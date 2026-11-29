@@ -153,4 +153,20 @@ public sealed class TerritoryTests
         Assert.AreEqual(rig.Owned(0), rig.Territory.OwnedNodes(0));
         Assert.AreEqual(rig.Owned(1), rig.Territory.OwnedNodes(1));
     }
+
+    // The update runs on a castle's placement, a military building's first knight, and a removal, never on every tick: a node of the
+    // castle's territory whose owner is cleared behind the game's back stays clear over ticks that change no claim, where an update
+    // on each tick would give it back.
+    [TestMethod]
+    public void TicksThatChangeNoClaimRunNoUpdate()
+    {
+        var game = GameBench.Create(MadeProgram.Made(), GameBench.Flat());
+        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceCastle, 15, 5));
+        Assert.AreEqual(Owner.Player(0), game.Map.At(18, 5).Owner, "the castle claims the node");
+        game.Map.At(18, 5).Owner = Owner.Nobody;
+
+        GameBench.Run(game, 200);
+
+        Assert.IsTrue(game.Map.At(18, 5).Owner.IsNobody);
+    }
 }
