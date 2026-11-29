@@ -9,8 +9,9 @@
 # so the line after it checks them one pass later.
 # The watchtower and the large castle are large sites on the node 14,8 of the sawmill's scenario: the digger levels the ground first, then the
 # builder takes the materials in the order of the program's order word and makes the blows of its steps. Each scenario's header names the
-# passes it runs to: the watchtower's site stalls at pass 3148 with a good still on the way, as the engine's does, and the
-# large castle's ends before its last blow.
+# passes it runs to: the watchtower's last change is at pass 3148, and the original's site changes no more in the 2852 passes to 6000, which
+# the test does not run, and the large castle's last change is at pass 9335 (progress word 0xEAB9): the original's site changes no more in the 1265 passes to 10600, which the
+# test does not run.
 # Not production code: no routine of the program is transcribed here, only values the program produced.
 
 # builder-guard-hut construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:1830:b@17,5,11
