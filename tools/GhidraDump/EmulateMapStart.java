@@ -152,7 +152,8 @@
 //                            d:x,y,D builds a road from the flag x,y along the directions D (0 east, 1 south-east, 2 south, 3 west, 4
 //                            north-west, 5 north), as the road verb draws it; the line reports sound 2 for a road built and 4 for a refusal. The
 //                            lines also list the nodes whose owner changed (o=x,y:old>new, the owner as 0 for nobody and 4 to 7 for the players 0 to 3)
-//                            and the nodes player 0 owns (own=, hexadecimal) where the count moved.
+//                            and the nodes player 0 owns (own=, hexadecimal) where the count moved. h:x,y,T stands a finished building of the
+//                            type T north-west of the flag x,y, as HUTS does, but at the pass of the click.
 //   construct:...           remove: (the same arguments and lines) with the phase routine 0x42965c run at the last phase of each
 //                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs: the castle's goods go out to the
 //                            flags whose requests rank highest, and the pass draws once from the random generator
@@ -1706,6 +1707,33 @@ public class EmulateMapStart extends GhidraScript {
         return line.toString();
     }
 
+    /** A finished building of the type T north-west of the flag fx,fy, with the marks the castle leaves as wood does. */
+    private void standHut(String label, int width, int height, int fx, int fy, int type) throws Exception {
+        int bits = getWord(STATE + 0x30);
+        long layerA = getInt(STATE + MAP_BUFFER);
+        int layerB = getWord(STATE + 0x36);
+        long node = ((((long) ((fy - 1) & (height - 1))) << bits) + ((fx - 1) & (width - 1))) * 4;
+        long fnode = (((long) fy << bits) + fx) * 4;
+        int flagSlot = getWord(layerA + layerB + fnode);
+        long flag = TABLES + (long) ITEM_SIZE * flagSlot;
+        putInt(REGISTERS + 0x20, 0);
+        call(0x45da8f);
+        int slot = getWord(REGISTERS + 0x1c);
+        long item = getInt(REGISTERS + 0x24);
+        emu.writeMemory(toAddr(item), new byte[0x12]);
+        putInt(item, node);
+        emu.writeMemory(toAddr(item + 4), new byte[] {(byte) (type << 2)});
+        putWord(item + 6, flagSlot);
+        putInt(flag + 0x34, item);
+        emu.writeMemory(toAddr(flag + 4), new byte[] {(byte) (emu.readMemory(toAddr(flag + 4), 1)[0] | 0x40)});
+        putWord(layerA + layerB + node, slot);
+        markBuilding(type, item, flag, layerA + node + 3);
+        emu.writeMemory(toAddr(layerA + node), new byte[] {(byte) (emu.readMemory(toAddr(layerA + node), 1)[0] | 0x42)});
+        emu.writeMemory(toAddr(layerA + fnode),
+                new byte[] {(byte) (emu.readMemory(toAddr(layerA + fnode), 1)[0] | 0x10)});
+        println("EMU " + label + " hut slot=" + slot + " flagslot=" + flagSlot + " item=" + hex(item, 0x12));
+    }
+
     /**
      * remove:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS]: see the header. The huts stand before the first pass, so
      * their workers walk in the passes before AT.
@@ -1733,30 +1761,7 @@ public class EmulateMapStart extends GhidraScript {
         if (!parts[6].isEmpty()) {
             for (String hut : parts[6].split(";")) {
                 String[] b = hut.split(",");
-                int fx = Integer.parseInt(b[0]);
-                int fy = Integer.parseInt(b[1]);
-                int type = Integer.parseInt(b[2]);
-                long node = ((((long) ((fy - 1) & (height - 1))) << bits) + ((fx - 1) & (width - 1))) * 4;
-                long fnode = (((long) fy << bits) + fx) * 4;
-                int flagSlot = getWord(layerA + layerB + fnode);
-                long flag = TABLES + (long) ITEM_SIZE * flagSlot;
-                putInt(REGISTERS + 0x20, 0);
-                call(0x45da8f);
-                int slot = getWord(REGISTERS + 0x1c);
-                long item = getInt(REGISTERS + 0x24);
-                emu.writeMemory(toAddr(item), new byte[0x12]);
-                putInt(item, node);
-                emu.writeMemory(toAddr(item + 4), new byte[] {(byte) (type << 2)});
-                putWord(item + 6, flagSlot);
-                putInt(flag + 0x34, item);
-                emu.writeMemory(toAddr(flag + 4), new byte[] {(byte) (emu.readMemory(toAddr(flag + 4), 1)[0] | 0x40)});
-                putWord(layerA + layerB + node, slot);
-                markBuilding(type, item, flag, layerA + node + 3);
-                emu.writeMemory(toAddr(layerA + node),
-                        new byte[] {(byte) (emu.readMemory(toAddr(layerA + node), 1)[0] | 0x42)});
-                emu.writeMemory(toAddr(layerA + fnode),
-                        new byte[] {(byte) (emu.readMemory(toAddr(layerA + fnode), 1)[0] | 0x10)});
-                println("EMU " + label + " hut slot=" + slot + " flagslot=" + flagSlot + " item=" + hex(item, 0x12));
+                standHut(label, width, height, Integer.parseInt(b[0]), Integer.parseInt(b[1]), Integer.parseInt(b[2]));
             }
         }
         int at = Integer.parseInt(parts[7]);
@@ -1854,6 +1859,15 @@ public class EmulateMapStart extends GhidraScript {
                         Snapshot now = snapshot(width, height);
                         println("EMU " + label + " click=" + click + " class=0 sound=" + (built ? 2 : 4)
                                 + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
+                    if (kind.equals("h")) {
+                        // h@x,y,T stands a finished building of the type T north-west of the flag x,y, as HUTS does before the first
+                        // pass, but before this pass: a hut on a flag that a road reaches, which the territory lets the road reach.
+                        standHut(label, width, height, x, y, Integer.parseInt(xy[2]));
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=-1" + difference(seen, now, width, height));
                         seen = now;
                         continue;
                     }

@@ -16,7 +16,8 @@ namespace OpenSettlers.Tests;
 // "x,y:old>new", 0 for nobody and 4 for the player), the nodes the player owns (own=, hexadecimal), the settlers (s<slot>), the flag
 // items (f<slot>), the building items (b<slot>), the counts of the tables (c=), and the generator (rng=). The clicks p@x,y (the flag
 // button), d@x,y,D (a road drawn from the flag x,y along the directions D), and b@x,y (a building site) lay a flag, a road, and a site
-// on nodes that only the military building's territory holds. The engine runs the same commands in the same passes and must hold the
+// on nodes that only the military building's territory holds, and h@x,y,T stands a finished building of type T north-west of the flag x,y
+// there (guard-hut-chain: a second guard hut in the first's territory, whose own node and flag lose their owner when it goes). The engine runs the same commands in the same passes and must hold the
 // same bytes and the same owners after each click and each pass. The slots of the original's tables are the engine's plus one.
 [TestClass]
 [TestCategory(Needs.Install)]
@@ -38,6 +39,7 @@ public sealed class MilitaryRemovalTests
                     'p' => [CommandKind.PlaceFlag],
                     'b' => [CommandKind.PlaceBuilding],
                     'd' => [CommandKind.BuildRoad],
+                    'h' => [],
                     _ => [CommandKind.RemoveBuilding],
                 },
             line => line["sound"] == "4"

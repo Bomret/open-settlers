@@ -859,7 +859,8 @@ public sealed class Removal(
     // (ReleaseGoodsFor), and its flag goes where no road leaves it. A military building first gives its territory up where a knight
     // stands inside (the update runs with the building marked, so it claims nothing), and it sends its knights home where its
     // status bit 6 is set (they stay inside where it is not: a layout's garrison, 0x41f2d2 sets only the occupied bit). A building
-    // that is marked already is left as it is (0x4617fd tests the mark first).
+    // that is marked already is left as it is (0x4617fd tests the mark first). Where the building's own node and flag lose their owner in that
+    // update, the flag is taken down inside it and the steps after the update run on the freed flag as the original's do (guard-hut-chain).
     void TakeBuildingDown(Building building)
     {
         if (building.IsDemolishing)

@@ -260,7 +260,8 @@ byte) and cleared the marks of its node and its flag, as [above](#taking-a-build
   takes state `0x1c`, which claims the node and goes on as `0x19` ([Settlers](settlers.md#walking-home)). The knight keeps its job, its timer, and
   the rest of its item, so a knight inside waits out the timer it had (6000 and what its promotion draws added) before its search for a flag begins.
   A knight that stands in a building through a layout (`0x41f2d2` sets only the occupied bit) stays inside: the loop does not run for it. **Inferred**
-  from the code; not emulated.
+  from the code; not emulated. The engine keeps such a knight inside, in its inside state on the building's node, after the building's slot is
+  free (`MilitaryRemovalLogicTests`): the inside turn reads nothing of the building.
 - **The knights on their way.** The routine does not touch them. `Flag_ReleaseGoods` (`0x4312ed`, [above](#taking-a-building-down)) takes a settler
   that walks to the building's flag with the mode `0xff` or `0xfe` and gives it the mode `0xfe` and target 0, so the knight goes on to the castle.
   **Emulated:** `guard-hut-on-the-way` (the click at the pass 100, before the knight left the castle's flag): no node changes its owner and the knight
@@ -279,7 +280,7 @@ claims stay the player's.
 
 ### The take-down of a lost node
 
-**Status:** confirmed, emulated (`guard-hut-border`).
+**Status:** confirmed, emulated (`guard-hut-border`, `guard-hut-chain`).
 
 Where the update takes a node from its owner, `Territory_Assign` (`0x45eb4c`) clears the node's owner bits, lowers the old owner's count, and calls
 `0x45ed5f` before it gives the node its new owner. The routine does this for the node and its six neighbours, in this order, each as the click would,
@@ -298,7 +299,10 @@ of its square in order from the north-west, so a lost node is handled after the 
 later node looks for it. The castle's node holds its claim outright, so it is never lost and the castle's branch is not reached.
 **Emulated:** `guard-hut-border` lays a flag, a road of seven steps, and a building site on nodes only the guard hut holds (with a carrier on the road and a
 stone on the flag) and removes the guard hut: the road, the site, and the flag go as the original takes them down, the carrier and the stone take the
-same states and places, and the nodes the castle claims stay.
+same states and places, and the nodes the castle claims stay. `guard-hut-chain` removes a guard hut whose own node and flag only its claim holds
+(a second guard hut on a flag the first one's road reaches, the first removed, then the second): the update of the second hut's removal, which runs
+after the hut is marked and before its request words, its knights, and its goods are dealt with, takes the hut's flag down by the rule above, and
+the later steps run on that flag's freed item as the engine's do.
 
 ## A good that is lost
 

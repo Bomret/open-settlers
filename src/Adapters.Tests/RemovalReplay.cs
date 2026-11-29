@@ -380,7 +380,16 @@ static class RemovalReplay
                     var line = clickLines[clickIndex++];
                     var node = click.Node;
                     var expectedClass = int.Parse(line["class"], CultureInfo.InvariantCulture);
-                    if (click.Kind != 'd')
+                    if (click.Kind == 'h')
+                    {
+                        // A finished building north-west of the flag, as the setup's HUTS stand: no command gives one.
+                        Assert.IsTrue(
+                            game.PlaceFinishedBuilding(TestCatalog.BuildingOf(node[2]), node[0] - 1, node[1] - 1),
+                            $"{name}: the hut at the flag {node[0]},{node[1]} has its site"
+                        );
+                    }
+
+                    if (click.Kind is not ('d' or 'h'))
                     {
                         Assert.AreEqual(
                             CommandOfClass(expectedClass),
@@ -420,7 +429,7 @@ static class RemovalReplay
                     {
                         Assert.AreEqual(digest, game.Digest(), $"{name}: a refused click changes nothing");
                     }
-                    else
+                    else if (click.Kind != 'h')
                     {
                         Assert.AreNotEqual(
                             digest,
