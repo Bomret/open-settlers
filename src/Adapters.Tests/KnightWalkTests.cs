@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Application.Testing;
+using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
@@ -13,8 +14,9 @@ namespace OpenSettlers.Tests;
 // hut (type 11), watchtower (type 21), or large castle (type 22) at a flag: the original's passes over the item tables, in which the
 // building asks the castle for knights, the knights walk out and enter, and the first entry occupies the building. A line gives, for a
 // pass, the 16 bytes of the castle's knights (slots 6, 7, and 8: s6=, s7=, s8=) and the 18 bytes of the building (b=) where they changed
-// and the count of nodes the player owns (own=) where it moved. The engine runs the same commands and must hold the same values at each
-// listed pass (docs/rules/military-buildings.md).
+// the count of nodes the player owns (own=) where it moved, the generator's words (rng=) where they moved, and the words of the castle's
+// storage item (c=: the swords and shields, the settlers sent out, the jobless settler, and the knights of the levels 0 to 4 that wait).
+// The engine runs the same commands and must hold the same values at each listed pass (docs/rules/military-buildings.md).
 //
 // **Inferred input:** the verb writes the marks the castle leaves on the building's node by hand, as the woodcutter's scenarios have
 // them, and the flag pointer a built site leaves in the building's item (0x43ef82).
@@ -75,6 +77,24 @@ public sealed class KnightWalkTests
 
         return hex[..16] + (fill & 0xff).ToString("X2") + (fill >> 8).ToString("X2") + hex[20..28];
     }
+
+    static string Words(RandomGenerator generator) =>
+        string.Join(',', new[] { generator.W0, generator.W1, generator.W2 }.Select(word => word.ToString("X4", CultureInfo.InvariantCulture)));
+
+    // The castle's words the fixture lists (c=): the stock of the goods 25 and 26 (0x36, 0x38), the settlers sent out (0x4a), the jobless
+    // settler (0x6c), and the knights that wait, of the levels 0 to 4 (0x6e to 0x76).
+    static string CastleWords(Game game) =>
+        string.Join(
+            ',',
+            ((int[])
+                [
+                    game.CastleStock.Count(Good.Sword),
+                    game.CastleStock.Count(Good.Shield),
+                    game.CastleLeavingCount,
+                    game.CastleWaitingSlot(new Jobless()),
+                    .. Enumerable.Range(0, Knight.LastLevel + 1).Select(level => game.CastleWaitingSlot(new Knight(level))),
+                ]).Select(word => word.ToString("X4", CultureInfo.InvariantCulture))
+        );
 
     static BuildingType TypeOf(string name) =>
         name switch
@@ -186,6 +206,16 @@ public sealed class KnightWalkTests
                     game.OwnedNodes(0),
                     $"{name}: the nodes the player owns after pass {pass}"
                 );
+            }
+
+            if (line.TryGetValue("rng", out var rng))
+            {
+                Assert.AreEqual(rng, Words(game.RandomState), $"{name}: the random generator after pass {pass}");
+            }
+
+            if (line.TryGetValue("c", out var castleWords))
+            {
+                Assert.AreEqual(castleWords, CastleWords(game), $"{name}: the castle's words after pass {pass}");
             }
         }
     }
