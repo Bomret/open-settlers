@@ -87,7 +87,8 @@ be a site for the type's size. The woodcutter, the forester, the stonecutter, th
 They need a site for a small or a large building. The sawmill, the farm, the pig farm, the butcher, the baker, the watchtower, and the large castle are large
 buildings. They need a site for a large building. Such a site has, for example, no tree or stone on it,
 and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road. A
-building site has no worker, and a finished guard hut, watchtower, or large castle holds no knight yet. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
+building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights; the first knight
+that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
 ### Remove
 
