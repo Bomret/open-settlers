@@ -378,7 +378,7 @@ static class StandInRulesReader
             var fields = entries[name]
                 .Fields(
                     ["size", "needs", "door", "materials", "blows", "secondFigure", "tieRank"],
-                    ["worker", "knightRoom", "claim"]
+                    ["worker", "knightRoom", "knightsWanted", "claim"]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
@@ -400,6 +400,9 @@ static class StandInRulesReader
                 SecondFigure = fields["secondFigure"].Term(SecondFigureTerms, "second figure"),
                 TieRank = fields["tieRank"].Int(1, 255),
                 KnightRoom = fields.TryGetValue("knightRoom", out var room) ? room.Int(1, 15) : 0,
+                KnightsWanted = fields.TryGetValue("knightRoom", out var wantedRoom)
+                    ? fields.TryGetValue("knightsWanted", out var wanted) ? wanted.Int(1, wantedRoom.Int(1, 15)) : 1
+                    : 0,
                 Claim = fields.TryGetValue("claim", out var claim) ? Claim(claim) : null,
             };
         }

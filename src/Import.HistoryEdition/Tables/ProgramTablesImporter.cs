@@ -353,6 +353,9 @@ static class ProgramTablesImporter
     /// <summary>The index of the byte of a room table that is the building's room: the count 4 with the status bit clear.</summary>
     internal const int KnightRoomIndex = 4;
 
+    /// <summary>The index of the byte of a room table the building asks for where no enemy lies near: the count 1 (setting 1, <c>0x42f0d5</c>).</summary>
+    internal const int KnightsWantedIndex = 1;
+
     /// <summary>
     /// The territory update's weight rows (<c>docs/rules/territory.md</c>): for each claiming type the instruction of the influence scan
     /// that loads its row (<c>lea esi, row</c>, 0x45e625 for the castle and the large castle, 0x45e648 for the watchtower, and 0x45e66b
@@ -537,7 +540,7 @@ static class ProgramTablesImporter
                     "loads the room table"
                 );
 
-                return (int)Slice(exe, room.Table + KnightRoomIndex, 1)[0];
+                return (Room: (int)Slice(exe, room.Table + KnightRoomIndex, 1)[0], Wanted: (int)Slice(exe, room.Table + KnightsWantedIndex, 1)[0]);
             }
         );
 
@@ -570,7 +573,8 @@ static class ProgramTablesImporter
                     LateBlowStep = tabled ? (ushort)blows[2 * type.Code + 1] : (ushort)0,
                     SecondFigure = BuildingTables.TakesSecondFigure(type.Code),
                     IsStorage = BuildingTables.IsStorage(type.Code),
-                    KnightRoom = rooms.GetValueOrDefault(type.Code),
+                    KnightRoom = rooms.GetValueOrDefault(type.Code).Room,
+                    KnightsWanted = rooms.GetValueOrDefault(type.Code).Wanted,
                     Claim = claims.GetValueOrDefault(type.Code),
                 };
             }),

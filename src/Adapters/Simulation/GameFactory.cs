@@ -129,8 +129,10 @@ public static class GameFactory
             id => causes.ForgetPlacement(id)
         );
         // The job rules modules (ADR 0016): the generated registry builds each from the shared parts.
+        var territory = new Territory(map, buildings, tables);
         var parts = new JobParts
         {
+            Territory = territory,
             Movement = movement,
             Buildings = buildings,
             Flags = flags,
@@ -190,7 +192,6 @@ public static class GameFactory
         {
             EveryPassTurns = everyPassTurns,
         };
-        var territory = new Territory(map, buildings, tables);
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog);
         var placement = new BuildingPlacement(tables, map, castle, flags, buildings, history, causes, removal);
         var planner = new RoadPlanner(tables, map, castle);

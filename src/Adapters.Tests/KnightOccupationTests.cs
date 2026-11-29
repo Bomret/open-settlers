@@ -1,0 +1,88 @@
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
+using OpenSettlers.Domain;
+using OpenSettlers.Domain.Testing;
+using OpenSettlers.Simulation;
+
+namespace OpenSettlers.Tests;
+
+// A finished military building asks the castle for knights, a knight leaves the castle, walks to the building, and occupies it
+// (docs/rules/military-buildings.md, "How a knight comes to occupy a building"). The world is ConstructionWorld's: the castle at 15,5
+// with its flag at 16,6, a road from there to the flag at 18,6, and a building at 17,5 whose flag that is. The tables are made up, so
+// no test needs the install; the program's own numbers are compared in KnightWalkTests.
+[TestClass]
+public sealed class KnightOccupationTests
+{
+    const int HutX = 17;
+    const int HutY = 5;
+
+    static Game World(BuildingType type, bool handOut = true)
+    {
+        var game = ConstructionWorld.Create(handsOutGoods: handOut);
+        Assert.IsTrue(game.PlaceFinishedBuilding(type, HutX, HutY), "the building stands");
+
+        return game;
+    }
+
+    static void Until(Game game, System.Func<bool> done, int ticks = 3000)
+    {
+        for (var tick = 0; tick < ticks && !done(); tick++)
+        {
+            game.Tick();
+        }
+    }
+
+    [TestMethod]
+    public void AFinishedGuardHutIsOccupiedByAKnightFromTheCastle()
+    {
+        var game = World(BuildingType.GuardHut);
+        var hut = game.Buildings[1];
+
+        Until(game, () => hut.Occupied);
+
+        Assert.AreEqual(1, hut.Knights.Count);
+        Assert.IsInstanceOfType<Knight>(game.Settlers[hut.Knights[0]].Job);
+    }
+
+    [TestMethod]
+    public void TheFirstKnightGrowsTheTerritoryAndTheTypesAskForTheirOwnNumberOfKnights()
+    {
+        foreach (var (type, wanted) in new[] { (BuildingType.GuardHut, 1), (BuildingType.Watchtower, 2), (BuildingType.LargeCastle, 3) })
+        {
+            var game = World(type);
+            var castleNodes = game.OwnedNodes(0);
+
+            Until(game, () => game.Buildings[1].Knights.Count == wanted);
+            ConstructionWorld.Run(game, 600);
+
+            Assert.AreEqual(wanted, game.Buildings[1].Knights.Count, type.Name);
+            Assert.AreEqual(0, game.Buildings[1].KnightsComing, type.Name);
+
+            // The guard hut's claim lies within the castle's at this node, so only the larger types add nodes.
+            Assert.AreEqual(type != BuildingType.GuardHut, game.OwnedNodes(0) > castleNodes, type.Name);
+        }
+    }
+
+    [TestMethod]
+    public void WithNoKnightInTheCastleTheBuildingWaitsAndAsksAgainAndASupplyKnightFillsTheRequest()
+    {
+        var game = ConstructionWorld.Create(
+            handsOutGoods: true,
+            castleSettlers: ConstructionWorld.CastleJobsWithout(new Knight(0))
+        );
+        while (game.CastleStock.Take(Good.Sword)) { }
+        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.GuardHut, HutX, HutY));
+        var hut = game.Buildings[1];
+
+        ConstructionWorld.Run(game, 600);
+        Assert.IsFalse(hut.Occupied, "no knight and no sword: the building waits");
+        Assert.AreEqual(0, hut.KnightsComing);
+
+        game.CastleStock.Add(Good.Sword);
+        game.CastleStock.Add(Good.Shield);
+        Until(game, () => hut.Occupied, 4000);
+
+        Assert.IsTrue(hut.Occupied, "the request asked again and a settler became its knight");
+    }
+}

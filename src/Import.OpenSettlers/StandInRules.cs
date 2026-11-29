@@ -67,6 +67,9 @@ sealed record StandInBuilding
     /// <summary>How many knights the building holds, 1 to 15; 0 for a type that is no military building.</summary>
     public int KnightRoom { get; init; }
 
+    /// <summary>How many knights the building asks for where no enemy lies near, 1 to the room; 0 for a type that is no military building.</summary>
+    public int KnightsWanted { get; init; }
+
     /// <summary>What the building claims of the territory once a knight occupies it; null for a type that claims none.</summary>
     public TerritoryClaim? Claim { get; init; }
 }
@@ -173,6 +176,7 @@ sealed record StandInRules
                 Name = entry.Key.Name,
                 TieRank = entry.Value.TieRank,
                 KnightRoom = entry.Value.KnightRoom,
+                KnightsWanted = entry.Value.KnightsWanted,
                 Claim = entry.Value.Claim,
                 Size = entry.Value.Size,
                 Needs = entry.Value.Needs,

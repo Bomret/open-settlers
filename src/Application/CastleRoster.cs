@@ -178,7 +178,11 @@ public sealed class CastleRoster(
     /// <param name="building">The building whose turn it is.</param>
     public void HandleBuilding(Building building)
     {
-        if (
+        if (!building.Constructing && tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 } military)
+        {
+            HandleMilitary(building, military);
+        }
+        else if (
             tables.WorkerOf(building.Type) is { } request
             && !building.Constructing
             && !(building.RequestFailed || building.WorkerInside || building.WorkerOnTheWay)
@@ -186,6 +190,77 @@ public sealed class CastleRoster(
         {
             AskForWorker(building, request);
         }
+    }
+
+    // The handler of a military type after its table (0x42f0d5): the building wants the knights of its type's default occupation
+    // (the table's byte for the setting 1, where no enemy lies near: the engine keeps no enemy distance), and where the knights
+    // inside and on the way are fewer it asks for one knight unless its last request failed (status bit 2). A request that finds
+    // none sets the bit, and the main pass's retry scan clears it again, so the building asks again. **Not ported:** the
+    // knights sent out where more stand inside than the building wants (state 7), and the rank of the flag's request.
+    void HandleMilitary(Building building, BuildingEntry entry)
+    {
+        if (building.Knights.Count + building.KnightsComing >= entry.KnightsWanted || building.RequestFailed)
+        {
+            return;
+        }
+
+        if (!RequestKnight(building))
+        {
+            building.RequestFailed = true;
+            causes.RecordBuilding(building, EventType.BuildingHandled);
+        }
+    }
+
+    /// <summary>
+    /// 0x42be63 with the job -1: a military building asks the castle for a knight and tells whether it got one. The castle gives its
+    /// waiting knight of the highest level (its list from level 4 down to 0); with none, a settler without a job that waits there
+    /// becomes a knight of level 0 where the stock holds a sword and a shield, and gives both up. The knight leaves as a worker does
+    /// (state 15, the walk to the building's flag), and the building counts it on the way. **Not ported:** the player's counters of
+    /// settlers and knights and the storage's counter (word at <c>0x40</c>).
+    /// </summary>
+    public bool RequestKnight(Building building)
+    {
+        if (roads.Route(flags.Count, building.Flag, 0) < 0)
+        {
+            return false;
+        }
+
+        var slot = 0;
+        for (var level = Knight.LastLevel; level >= 0 && slot == 0; level--)
+        {
+            slot = Entry(new Knight(level));
+            Entry(new Knight(level)) = 0;
+        }
+
+        if (slot == 0)
+        {
+            slot = Entry(new Jobless());
+            if (slot == 0 || stock.Count(Good.Sword) == 0 || stock.Count(Good.Shield) == 0)
+            {
+                return false;
+            }
+
+            Entry(new Jobless()) = 0;
+            settlers[slot].TakeUp(new Knight(0));
+            stock.Take(Good.Sword);
+            stock.Take(Good.Shield);
+        }
+
+        movement.Become(settlers[slot], new Leaving { Errand = new ToBuilding { At = building.Flag } });
+        building.KnightsComing++;
+        LeavingCount++;
+        var buildingSlot = buildings.SlotOf(building);
+        var buildingId = history.BuildingId(buildingSlot);
+        history.EndCarry(slot);
+        history.RecordSettler(slot, EventType.KnightRequested, causes.OfBuilding(buildingSlot), buildingId.ToString());
+        history.RecordBuilding(
+            buildingSlot,
+            EventType.KnightRequested,
+            causes.OfBuilding(buildingSlot),
+            history.SettlerId(slot).ToString()
+        );
+
+        return true;
     }
 
     /// <summary>

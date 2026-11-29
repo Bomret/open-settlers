@@ -61,6 +61,12 @@ public sealed record BuildingEntry
     public int KnightRoom { get; init; }
 
     /// <summary>
+    /// How many knights the building asks for where no enemy lies near: the byte of the handler's table at the count 1
+    /// (<c>docs/rules/military-buildings.md</c>), 1 to <see cref="KnightRoom"/>; 0 for a type that is no military building.
+    /// </summary>
+    public int KnightsWanted { get; init; }
+
+    /// <summary>
     /// What the type claims of the territory (<c>docs/rules/territory.md</c>): null for a type that claims none. A military building claims
     /// only while a knight occupies it (<see cref="KnightRoom"/> above 0); a type that holds no knights, the castle, claims from its
     /// placement. A source of the original's data reads the weights from the program; a set of its own states them in its data.
