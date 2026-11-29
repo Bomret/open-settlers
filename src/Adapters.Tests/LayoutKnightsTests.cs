@@ -241,18 +241,21 @@ public sealed class LayoutKnightsTests
         Assert.AreNotEqual(with, without);
     }
 
-    // Where the count of a player's owned nodes differs from the nodes the map holds for him, the digest mixes the count in.
+    // Where the count of a player's owned nodes differs from the nodes the map holds for him, the term mixes the count in; where it agrees,
+    // the term leaves the hash as it is.
     [TestMethod]
     public void AnOwnedNodeCountThatDiffersFromTheMapsNodesIsMixedIntoTheDigest()
     {
         var game = Apply(Castle, Hut("guard-hut", """{"knight-level-0": 2}"""), out _);
-        var twin = Apply(Castle, Hut("guard-hut", """{"knight-level-0": 2}"""), out _);
-        game.Map.At(10, 10).Owner = Owner.Nobody;
-        twin.Map.At(10, 10).Owner = Owner.Nobody;
+        var agreeing = 0UL;
+        GameDigest.MixOwnedNodes(game, ref agreeing);
 
-        Assert.AreEqual(game.OwnedNodes(0), twin.OwnedNodes(0));
-        Assert.AreEqual(game.Digest(), twin.Digest());
-        Assert.AreNotEqual(Apply(Castle, Hut("guard-hut", """{"knight-level-0": 2}"""), out _).Digest(), game.Digest());
+        game.Map.At(10, 10).Owner = Owner.Nobody;
+        var stale = 0UL;
+        GameDigest.MixOwnedNodes(game, ref stale);
+
+        Assert.AreEqual(0UL, agreeing);
+        Assert.AreNotEqual(0UL, stale);
     }
 
     // The emulator case of the castle at 15,5 and then a guard hut at 19,8, a watchtower at 12,8, and a large castle at 17,12 (each on a

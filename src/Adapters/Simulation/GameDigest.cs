@@ -95,7 +95,7 @@ public sealed class GameDigest : IGameDigest
 
     // The owned-node counts of the players (+0x112), where one differs from the nodes the map holds for the player: the owners are
     // in the layers above, so a count that agrees adds nothing.
-    static void MixOwnedNodes(Game game, ref ulong hash)
+    internal static void MixOwnedNodes(Game game, ref ulong hash)
     {
         var map = game.Map;
         var held = new int[Territory.Players];
