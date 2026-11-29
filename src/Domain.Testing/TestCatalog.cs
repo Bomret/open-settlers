@@ -30,6 +30,9 @@ public static class TestCatalog
         (0xf, BuildingType.Mill),
         (0x10, BuildingType.Baker),
         (0xa, BuildingType.Storehouse),
+        (0xb, BuildingType.GuardHut),
+        (0x15, BuildingType.Watchtower),
+        (0x16, BuildingType.LargeCastle),
     ];
 
     /// <summary>The names of the goods in the order of their codes, 1 to 26.</summary>
@@ -138,11 +141,11 @@ public static class TestCatalog
     public static BuildingType BuildingOf(int code) => BuildingCodes.Single(entry => entry.Code == code).Type;
 
     /// <summary>
-    /// The 12 building types with made-up facts, each given as an array by code (<see cref="BuildingSlots"/> long) where a test needs
+    /// The 15 building types with made-up facts, each given as an array by code (<see cref="BuildingSlots"/> long) where a test needs
     /// its own: <paramref name="sizes"/> (small for every type where null; a value other than 1 or 2 is a mine), <paramref name="needs"/>
     /// (planks then stones for each code), <paramref name="workers"/> (none where null), <paramref name="order"/> (the order word of
     /// materials, a set bit a stone), and <paramref name="blows"/> (two steps for each code). Every door speeds
-    /// <paramref name="door"/>, standing and constructing. The sawmill and the storehouse take the second figure and the castle and the
+    /// <paramref name="door"/>, standing and constructing. The sawmill, the large castle, and the storehouse take the second figure and the castle and the
     /// storehouse are storages, as the original has them.
     /// </summary>
     public static IEnumerable<BuildingEntry> Buildings(
@@ -177,7 +180,10 @@ public static class TestCatalog
                         : [],
                 EarlyBlowStep = tabled && blows is not null ? blows[2 * entry.Code] : (ushort)0,
                 LateBlowStep = tabled && blows is not null ? blows[2 * entry.Code + 1] : (ushort)0,
-                SecondFigure = entry.Type == BuildingType.Sawmill || entry.Type == BuildingType.Storehouse,
+                SecondFigure =
+                    entry.Type == BuildingType.Sawmill
+                    || entry.Type == BuildingType.Storehouse
+                    || entry.Type == BuildingType.LargeCastle,
                 IsStorage = entry.Type == BuildingType.Castle || entry.Type == BuildingType.Storehouse,
             };
         });

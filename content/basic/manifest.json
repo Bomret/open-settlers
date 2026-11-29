@@ -1336,6 +1336,27 @@
       -35
     ]
   },
+  "building/guard-hut": {
+    "image": "building/guard-hut.png",
+    "anchor": [
+      -14,
+      -29
+    ]
+  },
+  "building/watchtower": {
+    "image": "building/watchtower.png",
+    "anchor": [
+      -22,
+      -43
+    ]
+  },
+  "building/large-castle": {
+    "image": "building/large-castle.png",
+    "anchor": [
+      -26,
+      -43
+    ]
+  },
   "building/site-small": {
     "image": "building/site-small.png",
     "anchor": [

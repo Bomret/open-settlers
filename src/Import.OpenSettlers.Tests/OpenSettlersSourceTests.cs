@@ -124,6 +124,9 @@ public sealed class OpenSettlersSourceTests
         "building/mill",
         "building/pig-farm",
         "building/butcher",
+        "building/guard-hut",
+        "building/watchtower",
+        "building/large-castle",
         "building/site-small",
         "building/site-large",
         "building/stage-small",
@@ -691,6 +694,9 @@ public sealed class OpenSettlersSourceTests
     [DataRow(0xe, "building/pig-farm")]
     [DataRow(0xf, "building/mill")]
     [DataRow(0x10, "building/baker")]
+    [DataRow(0xb, "building/guard-hut")]
+    [DataRow(0x15, "building/watchtower")]
+    [DataRow(0x16, "building/large-castle")]
     public void ABuildingDrawsItsOwnImageWithNoShadow(int type, string key)
     {
         using var folder = new ContentFolder();
@@ -903,6 +909,9 @@ public sealed class OpenSettlersSourceTests
     [DataRow("building/mill")]
     [DataRow("building/pig-farm")]
     [DataRow("building/butcher")]
+    [DataRow("building/guard-hut")]
+    [DataRow("building/watchtower")]
+    [DataRow("building/large-castle")]
     [DataRow("building/site-small")]
     [DataRow("building/site-large")]
     [DataRow("building/stage-small")]

@@ -20,7 +20,7 @@ public sealed class BuildingPlacement(
     Removal removal
 )
 {
-    /// <summary>The building types a placement builds: the types of the construction milestone and the six food buildings.</summary>
+    /// <summary>The building types a placement builds: the types of the construction milestone, the six food buildings, and the three military buildings.</summary>
     public static IReadOnlyList<BuildingType> Types { get; } =
     [
         BuildingType.Woodcutter,
@@ -33,6 +33,9 @@ public sealed class BuildingPlacement(
         BuildingType.PigFarm,
         BuildingType.Mill,
         BuildingType.Baker,
+        BuildingType.GuardHut,
+        BuildingType.Watchtower,
+        BuildingType.LargeCastle,
     ];
 
     /// <summary>

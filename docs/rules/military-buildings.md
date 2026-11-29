@@ -42,8 +42,8 @@ entry *type* plus `0x20`.
 ### The evidence for the names
 
 **Status:** **inferred.** The manual of the install, `THE SETTLERS - Manual-EN.pdf`, calls the three buildings the guard hut, the
-watch tower, and the castle (page 38 of the printed pages: "have your settlers construct a guard hut, a watch tower and a castle";
-page 40: a hut can contain 3 knights, a watch tower 6 knights, and a castle 12 knights). Page 51 says that guard huts cannot be
+watch tower, and the castle (PDF page 40: "have your settlers construct a guard hut, a watch tower and a castle"; PDF page 41: a hut can
+contain 3 knights, a watch tower 6 knights, and a castle 12 knights). PDF page 53 says that guard huts cannot be
 constructed in the mountains. The program carries no name for a type. The handlers' room (below) gives the order of the three:
 3, 6, and 12 knights match the guard hut, the watchtower, and the castle in the manual's order, and the sizes small, large, and
 large match the manual's pictures. The program's first castle is the type `0x18`, so the engine calls the third type the large castle
@@ -67,7 +67,7 @@ The five bytes of the first half of each table, for the counts 0 to 4, are:
 The largest byte of the first half is the number of knights the manual names for the building: 3, 6, and 12. The engine takes it as the
 room of the type, its **knight room** (`BuildingEntry.KnightRoom`), and it is the fact the type's entry holds. The handlers' other
 numbers are the same table's largest byte with the status bit set, so the scratch word is that smaller room. What the counts and the status
-bit are, and what the handler does with the byte, is the work of the knights' slice. The manual (page 40) says the height of the flag
+bit are, and what the handler does with the byte, is the work of the knights' slice. The manual (PDF page 41) says the height of the flag
 flown on the building shows its occupation rate.
 
 ## What the site needs of the node
@@ -79,7 +79,7 @@ judge a node, and `BuildSite_Evaluate` leaves a site value ([Build sites](build-
 leaves the site 2, which the build overlay draws as a mine. Sites 3 and 4 are the small and the large building's. The click that
 chooses a building from the panel is not recovered ([Build sites](build-sites.md)), so the engine reads the size rule the food types
 use: a small type needs a site of 3 or 4, and a large type a site of 4. A guard hut is small, so it is refused in the mountains, as the
-manual's page 51 says, and a watchtower and a large castle need the site of a large building. This is a **stand-in** for the panel's
+manual's PDF page 53 says, and a watchtower and a large castle need the site of a large building. This is a **stand-in** for the panel's
 check.
 
 ## The drawing
@@ -103,7 +103,7 @@ with the building's item, its column, and its row. The routine scans three group
 nodes, from a table of offsets at `0x45f565` over the spiral table at game state `+0xc4`. At the first group in which a node has an owner
 other than the building's player it stops. It writes the number of the group counting down, 3 for the first, 2 for the second, and 1 for
 the third, into the two low bits of the building's status byte (item byte 5); where no node has another owner it writes 0. A node with
-no owner counts for nothing. The two bits are the enemy's distance the manual describes on page 40: the icon on the flag flown on the
+no owner counts for nothing. The two bits are the enemy's distance the manual describes on PDF page 41: the icon on the flag flown on the
 building. It is the building's two bits, not the flag's: the flag item is not touched. The castle placement (`0x442630`, `0x442704`) calls the routine too.
 
 The engine keeps no such bits: it draws no flag with a distance and keeps the status byte only as far as its other bits are ported, so

@@ -3,7 +3,7 @@
 
 The art is the project's own: a flat color per terrain code, a plain strip per road direction and height difference, and crude shapes for the
 flag, the map objects, the castle, the huts of the woodcutter, the stonecutter, and the forester, the sawmill, the six food
-buildings (fisher, farm, baker, mill, pig farm, butcher), the building sites that have not started with the scaffolds they grow, the goods, the border posts
+buildings (fisher, farm, baker, mill, pig farm, butcher), the three military buildings (guard hut, watchtower, large castle), the building sites that have not started with the scaffolds they grow, the goods, the border posts
 (a pole on land and a post in water), one pose per job and kind of activity for the
 settlers, and a flame per size and phase, all drawn here from nothing but numbers. The flames of a small and of a large building that burns,
 and of an early site, stand at places of the project's own choosing, read from nothing (ADR 0021). It holds nothing derived from an install (ADR 0015). A settler's
@@ -413,6 +413,40 @@ def butcher():
     return c, (-22, -35)
 
 
+def guard_hut():
+    """The guard hut, a small military building: a squat grey post with a flat roof and a dark door."""
+    c = Canvas(34, 30)
+    c.rect(4, 12, 22, 18, (135, 135, 145))
+    c.rect(4, 8, 22, 4, (100, 100, 112))
+    c.rect(12, 20, 7, 10, INK)
+    c.outline(INK)
+    return c, (-14, -29)
+
+
+def watchtower():
+    """The watchtower, a large military building: a tall grey tower with a crenellated top."""
+    c = Canvas(52, 44)
+    c.rect(14, 10, 24, 34, (140, 140, 150))
+    for x in (14, 22, 30, 36):
+        c.rect(x, 4, 4, 6, (110, 110, 122))
+    c.rect(22, 30, 8, 14, INK)
+    c.outline(INK)
+    return c, (-22, -43)
+
+
+def large_castle():
+    """The large castle, a large military building: a wide grey wall between two crenellated towers."""
+    c = Canvas(60, 44)
+    c.rect(4, 18, 52, 26, (150, 150, 158))
+    c.rect(2, 6, 14, 38, (125, 125, 135))
+    c.rect(44, 6, 14, 38, (125, 125, 135))
+    for x in (2, 8, 12, 44, 50, 54):
+        c.rect(x, 2, 4, 4, (100, 100, 112))
+    c.rect(24, 28, 12, 16, INK)
+    c.outline(INK)
+    return c, (-26, -43)
+
+
 def site(large):
     """A building site that has not started: stakes and a board, wider for a large building."""
     width = 34 if large else 22
@@ -747,6 +781,9 @@ def main():
     add("building/mill", "building/mill.png", mill())
     add("building/pig-farm", "building/pig-farm.png", pig_farm())
     add("building/butcher", "building/butcher.png", butcher())
+    add("building/guard-hut", "building/guard-hut.png", guard_hut())
+    add("building/watchtower", "building/watchtower.png", watchtower())
+    add("building/large-castle", "building/large-castle.png", large_castle())
     add("building/site-small", "building/site-small.png", site(False))
     add("building/site-large", "building/site-large.png", site(True))
     add("building/stage-small", "building/stage-small.png", scaffold(False))

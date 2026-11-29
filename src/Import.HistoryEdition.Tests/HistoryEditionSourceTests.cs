@@ -730,6 +730,9 @@ public sealed class HistoryEditionSourceTests
             BuildingType.PigFarm,
             BuildingType.Mill,
             BuildingType.Baker,
+            BuildingType.GuardHut,
+            BuildingType.Watchtower,
+            BuildingType.LargeCastle,
         ];
         foreach (var (type, earlySite) in placed.Select(type => (type, false)).Append((BuildingType.Woodcutter, true)))
         {

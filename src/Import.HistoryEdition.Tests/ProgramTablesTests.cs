@@ -49,6 +49,7 @@ public sealed class ProgramTablesTests
         WriteFigureRoutines(exe);
         WriteConstructionTables(exe);
         WriteWorkerTables(exe);
+        WriteKnightRoomTables(exe);
         fill(exe);
 
         return exe;
@@ -109,6 +110,19 @@ public sealed class ProgramTablesTests
     // the job 7 and the tool word 0x30, the building of the type t for its MadeJob and the tool word 2 * (t + 3) (none for the
     // forester). The builder's order of materials and steps of blows are made up: the order word of the type t has the bit t % 5 set,
     // and its steps are 0x100 * (2t + 1) and one more.
+    // The handlers of the military types load their room tables (lea esi, table); each table is made up: the counts 1 to 4 are 1 to 4 and
+    // the count 4 holds 5 for the first type, 6 for the second, and 7 for the third.
+    static void WriteKnightRoomTables(byte[] exe)
+    {
+        for (var at = 0; at < ProgramTablesImporter.KnightRoomTables.Length; at++)
+        {
+            var (_, load, table) = ProgramTablesImporter.KnightRoomTables[at];
+            byte[] lea = [0x8d, 0x35, .. BitConverter.GetBytes(table)];
+            lea.CopyTo(exe, FileOffset(load));
+            new byte[] { 1, 1, 2, 3, (byte)(5 + at), 1, 1, 1, 1, 2 }.CopyTo(exe, FileOffset(table));
+        }
+    }
+
     static void WriteWorkerTables(byte[] exe)
     {
         void Write(int address, params byte[] code) => code.CopyTo(exe, FileOffset(address));
@@ -405,7 +419,7 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
         var doors = ProgramTablesImporter.DoorSpeedBytes(TestProgram.OpenInstall().ReadAll(Install.Program));
 
-        Assert.AreEqual(12, tables.Catalog.Buildings.Length);
+        Assert.AreEqual(15, tables.Catalog.Buildings.Length);
         foreach (var entry in tables.Catalog.Buildings)
         {
             var type = new BuildingType { Name = entry.Name };
@@ -865,7 +879,78 @@ public sealed class ProgramTablesTests
     }
 
     [TestMethod]
-    public void TheCatalogHoldsTheTwelveBuildingTypesWithTheirCodesNamesAndEvidence()
+    public void TheMilitaryTypesTakeTheirKnightRoomFromTheTableTheirHandlerLoads()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        Assert.AreEqual(5, tables.Catalog.Require(BuildingType.GuardHut).KnightRoom);
+        Assert.AreEqual(6, tables.Catalog.Require(BuildingType.Watchtower).KnightRoom);
+        Assert.AreEqual(7, tables.Catalog.Require(BuildingType.LargeCastle).KnightRoom);
+        Assert.AreEqual(
+            0,
+            tables.Catalog.Require(BuildingType.Baker).KnightRoom,
+            "a type that is no military building has no room"
+        );
+        Assert.AreEqual(0x16, tables.Catalog.Require(BuildingType.LargeCastle).OriginalCode);
+        Assert.IsFalse(tables.Catalog.Require(BuildingType.LargeCastle).IsStorage, "the large castle is no storage");
+        Assert.IsTrue(tables.Catalog.Require(BuildingType.Castle).IsStorage);
+    }
+
+    [TestMethod]
+    public void AProgramWhoseHandlerLoadsNoRoomTableWhereExpectedIsRefused()
+    {
+        var exe = Executable(_ => { });
+        exe[FileOffset(ProgramTablesImporter.KnightRoomTables[1].LoadAddress)] = 0x90;
+
+        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+
+        StringAssert.Contains(refusal.Message, "0x42f02d");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheMilitaryTypesOfTheInstallHaveTheSizesNeedsDoorsAndRoomsOfTheProgram()
+    {
+        var tables = TestProgram.Tables();
+
+        (
+            BuildingType Type,
+            BuildingSize Size,
+            int Planks,
+            int Stones,
+            int Door,
+            int Room,
+            int Early,
+            int Late
+        )[] expected =
+        [
+            (BuildingType.GuardHut, BuildingSize.Small, 1, 1, 18, 3, 0x1000, 0x1000),
+            (BuildingType.Watchtower, BuildingSize.Large, 2, 3, 15, 6, 0x800, 0x556),
+            (BuildingType.LargeCastle, BuildingSize.Large, 5, 5, 20, 12, 0x400, 0x2ab),
+        ];
+        foreach (var (type, size, planks, stones, door, room, early, late) in expected)
+        {
+            var entry = tables.Catalog.Require(type);
+            Assert.AreEqual(size, entry.Size, type.Name);
+            Assert.AreEqual(new BuildingNeeds { Planks = planks, Stones = stones }, entry.Needs, type.Name);
+            Assert.AreEqual(door, entry.StandingDoor, type.Name);
+            Assert.AreEqual(1, entry.ConstructingDoor, type.Name);
+            Assert.AreEqual(room, entry.KnightRoom, type.Name);
+            Assert.AreEqual((ushort)early, entry.EarlyBlowStep, type.Name);
+            Assert.AreEqual((ushort)late, entry.LateBlowStep, type.Name);
+            Assert.IsNull(entry.Worker, type.Name);
+        }
+
+        Assert.IsTrue(tables.Catalog.Require(BuildingType.LargeCastle).SecondFigure);
+        Assert.IsFalse(tables.Catalog.Require(BuildingType.Watchtower).SecondFigure);
+        CollectionAssert.AreEqual(
+            new[] { false, true },
+            tables.Catalog.Require(BuildingType.GuardHut).Stones.Take(2).ToArray()
+        );
+    }
+
+    [TestMethod]
+    public void TheCatalogHoldsTheFifteenBuildingTypesWithTheirCodesNamesAndEvidence()
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
@@ -878,16 +963,19 @@ public sealed class ProgramTablesTests
                 "farm",
                 "fisher-hut",
                 "forester-hut",
+                "guard-hut",
+                "large-castle",
                 "mill",
                 "pig-farm",
                 "sawmill",
                 "stonecutter-hut",
                 "storehouse",
+                "watchtower",
                 "woodcutter-hut",
             },
             tables.Catalog.Buildings.Select(entry => entry.Name).ToArray()
         );
-        Assert.AreEqual(12, tables.Catalog.Buildings.Count(entry => entry.OriginalCode is not null));
+        Assert.AreEqual(15, tables.Catalog.Buildings.Count(entry => entry.OriginalCode is not null));
         Assert.IsTrue(tables.Catalog.Buildings.All(entry => !string.IsNullOrEmpty(entry.NameEvidence)));
         Assert.AreEqual(2, tables.Catalog.Require(BuildingType.Woodcutter).OriginalCode);
         Assert.AreEqual(0x18, tables.Catalog.Require(BuildingType.Castle).OriginalCode);
