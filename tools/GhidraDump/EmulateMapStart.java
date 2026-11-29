@@ -168,6 +168,17 @@
 //                            where a settler was made or the knights or the stock changed lists each new settler's 16 bytes
 //                            (s<slot>=), the countdown, the knight accumulator, and the knights owed (timer=), the castle storage's
 //                            stock of the goods 25 and 26 (goods=, decimal), and the generator's words (rng=)
+//   territory:N:S0,S1,S2:STEPS
+//                            the territory update (0x45e375, docs/rules/territory.md) on an empty map of the size N (the
+//                            geometry gen:N:S0,S1,S2 sets, every node zeroed, so every node is nobody's) with four player
+//                            blocks whose owned-node counts (+0x112) start at 0. STEPS are separated by ";": b:X,Y,TYPE,PLAYER,STATE[,s]
+//                            writes a building into the next slot of the building table (the object code of the node, the
+//                            building mark 0x42 in its flag byte, the slot in the node's link byte, the type and the player in
+//                            item byte 4 (TYPE hexadecimal, with s the site bit 7 too), STATE in item byte 5); u:X,Y runs the update with the
+//                            changed node X,Y. A line per update lists the owner counts of the four players (decimal) and the
+//                            nodes whose owner the update changed, each as X,Y:OWNER (the top three bits of the height byte, 0 for
+//                            nobody, 4 to 7 for the players 0 to 3), in the order of the node table. The takedown pass
+//                            0x45ed5f runs where an owned node changes hands: build no object on such a node.
 //   stockrows:x             the five rows of start stock numbers the placement interpolates (0x442e8a)
 //   opponents:S0,S1,S2       FreeGame_RandomizeOpponents (0x4692d4) for a free-game seed: the 20 setting bytes
 //   peek:ADDRESS:COUNT       COUNT bytes of the program at the address (hexadecimal), for investigations
@@ -226,6 +237,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "gen" -> gen(rest);
                     case "site" -> site(rest);
                     case "castle" -> castle(rest);
+                    case "territory" -> territory(rest);
                     case "flag" -> flag(rest);
                     case "flagput" -> flagput(rest);
                     case "road" -> road(rest);
@@ -2506,6 +2518,75 @@ public class EmulateMapStart extends GhidraScript {
                     + " first-bytes=" + settlers.toString().trim() + " player=" + String.format("b2=%02X b3=%02X p108=%d p116=%d",
                     emu.readMemory(toAddr(player + 2), 1)[0] & 0xff, emu.readMemory(toAddr(player + 3), 1)[0] & 0xff,
                     getWord(player + 0x108), getWord(player + 0x116)));
+            }
+        }
+    }
+
+
+    /** The territory update on an empty map with the buildings the steps write; see the header. */
+    private void territory(String rest) throws Exception {
+        String[] parts = rest.split(":", 3);
+        int[] size = generate(parts[0] + ":" + parts[1], false);
+        int width = size[1];
+        int height = size[2];
+        int bytes = height * 8 * width;
+        putInt(STATE + OFFSETS_POINTER, OFFSETS);
+        call(0x41f6a5);
+        putInt(STATE + 0x64, PLAYERS + 0x1000);
+        putInt(STATE + 0x68, PLAYERS + 0x3000);
+        putInt(STATE + 0x6c, PLAYERS + 0x5000);
+        putInt(STATE + 0x70, PLAYERS + 0x7000);
+        putInt(STATE + 0x78, PLAYERS + 0x9000);
+        putInt(STATE + 0x7c, PLAYERS + 0x9400);
+        putInt(STATE + 0x9c, TABLES + 0x20000);
+        long scratch = TABLES + 0x78000;
+        putInt(STATE + 0xbc, scratch);
+        zero(PLAYERS, 0xa000);
+        zero(TABLES, 0x80000);
+        emu.writeMemory(toAddr(MAP), new byte[bytes]);
+        long[] counts = new long[4];
+        int slot = 0;
+        byte[] owners = new byte[width * height];
+        for (String step : parts[2].split(";")) {
+            String[] kind = step.split(":");
+            String[] fields = kind[1].split(",");
+            int x = Integer.parseInt(fields[0]);
+            int y = Integer.parseInt(fields[1]);
+            long a = MAP + (long) y * 8 * width + (long) x * 4;
+            if (kind[0].equals("b")) {
+                int type = Integer.parseInt(fields[2], 16);
+                int player = Integer.parseInt(fields[3]);
+                int state = Integer.parseInt(fields[4], 16);
+                boolean site = fields.length > 5;
+                long item = TABLES + 0x20000 + 0x12L * slot;
+                int code = type == 0x18 ? 4 : type == 0xb ? 2 : 3;
+                emu.writeMemory(toAddr(a + 3), new byte[] {(byte) code});
+                emu.writeMemory(toAddr(a), new byte[] {(byte) (emu.readMemory(toAddr(a), 1)[0] | 0x42)});
+                emu.writeMemory(toAddr(a + 4L * width), new byte[] {(byte) slot});
+                emu.writeMemory(toAddr(item + 4), new byte[] {(byte) ((type << 2) | player | (site ? 0x80 : 0))});
+                emu.writeMemory(toAddr(item + 5), new byte[] {(byte) state});
+                slot++;
+            } else {
+                zero(scratch, 0x500);
+                putWord(REGISTERS, x);
+                putWord(REGISTERS + 4, y);
+                call(0x45e375);
+                StringBuilder changed = new StringBuilder();
+                for (int ty = 0; ty < height; ty++) {
+                    for (int tx = 0; tx < width; tx++) {
+                        int owner = emu.readMemory(toAddr(MAP + (long) ty * 8 * width + (long) tx * 4 + 1), 1)[0] & 0xe0;
+                        if (owner != (owners[ty * width + tx] & 0xff)) {
+                            owners[ty * width + tx] = (byte) owner;
+                            changed.append(changed.length() == 0 ? "" : ";").append(tx).append(",").append(ty)
+                                    .append(":").append(owner == 0 ? 0 : (owner >> 5));
+                        }
+                    }
+                }
+                for (int i = 0; i < 4; i++) {
+                    counts[i] = getInt(PLAYERS + 0x1000 + 0x2000L * i + 0x112);
+                }
+                println("EMU territory size=" + size[0] + " update=" + x + "," + y + " counts=" + counts[0] + ","
+                        + counts[1] + "," + counts[2] + "," + counts[3] + " changed=" + changed);
             }
         }
     }

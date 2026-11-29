@@ -168,7 +168,8 @@ public sealed partial class Layout
         }
 
         const string BuildingShape =
-            "{\"type\": a stable name, \"x\", \"y\"} (the node of the building, finished with its flag south-east of it)";
+            "{\"type\": a stable name, \"x\", \"y\", and for a military building optionally \"knights\": {\"knight-level-0\": 2}} "
+            + "(the node of the building, finished with its flag south-east of it, with the castle's knights inside)";
 
         // The building types a finished-building entry may name (docs/rules/layouts.md): the types the placement builds that the
         // catalog holds, by stable name in ordinal order.
@@ -192,7 +193,7 @@ public sealed partial class Layout
             var unknown = entry
                 .EnumerateObject()
                 .Select(p => p.Name)
-                .FirstOrDefault(n => n is not ("type" or "x" or "y"));
+                .FirstOrDefault(n => n is not ("type" or "x" or "y" or "knights"));
             if (unknown is not null)
             {
                 Fail(name, $"unknown key {unknown}, a building is {BuildingShape}");
@@ -219,6 +220,12 @@ public sealed partial class Layout
             {
                 Fail(name, "x and y must each be a whole number");
 
+                return false;
+            }
+
+            Job[]? knights = null;
+            if (entry.TryGetProperty("knights", out var knightsEntry) && !ReadKnights(name, knightsEntry, out knights))
+            {
                 return false;
             }
 
@@ -250,6 +257,7 @@ public sealed partial class Layout
                         PlaceableNames(game.Tables.Catalog).ToList() is var placeable && !placeable.Contains(type.Name)
                             ? $"the building type {given} is no stable name of a building type of this content set, use {string.Join(", ", placeable)}"
                         : !game.PlaceFinishedBuilding(type, x, y) ? BuildingRefusal
+                        : knights is not null ? game.StandKnightsInBuilding(x, y, knights)
                         : game.StandWorkerInFinishedHut(type, x, y),
                 }
             );
@@ -593,6 +601,61 @@ public sealed partial class Layout
 
             return good;
         }
+
+        // The knights key of a finished military building: an object of knight job names and counts, each count a whole number from 1,
+        // whose knights go inside the building in the order the file names them, from the castle's own (docs/rules/territory.md). The
+        // castle's knights and the building's room bound the count when the layout is built.
+        bool ReadKnights(string name, JsonElement entry, out Job[]? knights)
+        {
+            knights = null;
+            if (entry.ValueKind != JsonValueKind.Object || !entry.EnumerateObject().Any())
+            {
+                Fail(name, "knights must be an object of knight job names and counts, such as {\"knight-level-0\": 2}");
+
+                return false;
+            }
+
+            var named = new List<Job>();
+            var seen = new HashSet<string>();
+            foreach (var property in entry.EnumerateObject())
+            {
+                if (!JobsByName.TryGetValue(property.Name, out var job) || job is not Knight)
+                {
+                    Fail(name, $"knights: {property.Name} is no knight's job name: knights are {KnightNameList}");
+
+                    return false;
+                }
+
+                if (!seen.Add(property.Name))
+                {
+                    Fail(name, $"knights: {property.Name} is given twice");
+
+                    return false;
+                }
+
+                if (
+                    property.Value.ValueKind != JsonValueKind.Number
+                    || !property.Value.TryGetInt32(out var count)
+                    || count < 1
+                )
+                {
+                    Fail(name, $"knights: {property.Name}: the count must be a whole number from 1");
+
+                    return false;
+                }
+
+                named.AddRange(Enumerable.Repeat(job, Math.Min(count, MostKnights)));
+            }
+
+            knights = [.. named];
+
+            return true;
+        }
+
+        // A count above the largest room of a building is refused by the room's check; the reader keeps the list short.
+        const int MostKnights = 50;
+
+        static readonly string KnightNameList = string.Join(", ", JobsByName.Values.OfType<Knight>().Select(job => job.Name));
 
         // The directions of a road: one or more whole numbers from 0 to 5. A bad list is a problem naming the entry.
         bool ReadDirections(string name, JsonElement entry, out int[]? directions)

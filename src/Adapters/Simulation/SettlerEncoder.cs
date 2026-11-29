@@ -248,6 +248,16 @@ public static class SettlerEncoder
             },
             WalksFree a => OfTrip(a.Code, a.Trip),
             KnightWalks a => OfTrip(a.Code, a.Trip),
+            // The knight inside a military building: the word at 14 holds the knight that went in before him (the building's list of
+            // knights inside, whose head the building's word at 10 holds).
+            KnightInside a => new()
+            {
+                State = a.Code,
+                Mode = r.Mode,
+                Target = r.Target,
+                Heading = a.Previous & 0xff,
+                Next = a.Previous >> 8,
+            },
             Cuts a => new()
             {
                 State = a.Code,

@@ -11,20 +11,33 @@ public static class BuildingEncoder
     const int WorkerInsideBit = 0x40;
     const int WorkerOnTheWayBit = 0x80;
     const int ConstructingBit = 0x20;
+    const int OccupiedBit = 0x10;
+    const int KnightCountShift = 4;
 
     /// <summary>The status byte (byte 5): the building's flags and the bits with no recovered meaning.</summary>
     public static int Status(Building building) =>
         building.OtherStatus
         | (building.RequestFailed ? RequestFailedBit : 0)
         | (building.IsDemolishing ? DemolishingBit : 0)
+        | (building.Occupied ? OccupiedBit : 0)
         | (building.WorkerInside ? WorkerInsideBit : 0)
         | (building.WorkerOnTheWay ? WorkerOnTheWayBit : 0);
 
-    /// <summary>The word at 10: the slot of the worker inside, or the countdown of a building that burns.</summary>
-    public static int Worker(Building building) => building.IsDemolishing ? building.BurnLeft : building.Worker;
+    /// <summary>
+    /// The word at 10: the slot of the worker inside, the slot of the knight that went in last (the head of the list of the knights
+    /// inside), or the countdown of a building that burns.
+    /// </summary>
+    public static int Worker(Building building) =>
+        building.IsDemolishing ? building.BurnLeft
+        : building.Occupied ? building.Knights[^1]
+        : building.Worker;
 
-    /// <summary>The fill word (bytes 8 and 9): the counters of the goods the building takes in.</summary>
-    public static int Fill(Building building) => building.FillLow | (building.FillHigh << 8);
+    /// <summary>
+    /// The fill word (bytes 8 and 9): the counters of the goods the building takes in, and in the high nibble of byte 8 the count of the
+    /// knights inside a military building (<c>0x41f2d2</c> adds 0x10 for each).
+    /// </summary>
+    public static int Fill(Building building) =>
+        ((building.FillLow + (building.Knights.Count << KnightCountShift)) & 0xff) | (building.FillHigh << 8);
 
     /// <summary>
     /// The type as the tables of the walk index it: the type's word (<see cref="BuildingWords.Of"/>), plus 0x20 while the building is

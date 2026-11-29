@@ -353,6 +353,25 @@ static class ProgramTablesImporter
     /// <summary>The index of the byte of a room table that is the building's room: the count 4 with the status bit clear.</summary>
     internal const int KnightRoomIndex = 4;
 
+    /// <summary>
+    /// The territory update's weight rows (<c>docs/rules/territory.md</c>): for each claiming type the instruction of the influence scan
+    /// that loads its row (<c>lea esi, row</c>, 0x45e625 for the castle and the large castle, 0x45e648 for the watchtower, and 0x45e66b
+    /// for the guard hut) and the row itself, ten bytes indexed by the radius mask's value (9 less the distance from the building; the
+    /// byte 0xff holds the node outright). The castle and the large castle share the row.
+    /// </summary>
+    internal static readonly (BuildingType Type, int LoadAddress, int Row)[] ClaimRows =
+    [
+        (BuildingType.Castle, 0x45e625, 0x45e881),
+        (BuildingType.LargeCastle, 0x45e625, 0x45e881),
+        (BuildingType.Watchtower, 0x45e648, 0x45e88b),
+        (BuildingType.GuardHut, 0x45e66b, 0x45e895),
+    ];
+
+    /// <summary>The instruction that loads the radius mask (<c>lea esi, mask</c>) and the mask: 17 rows of 17 bytes around the building's node.</summary>
+    internal const int ClaimMaskLoadAddress = 0x45e6cd;
+
+    internal const int ClaimMaskAddress = 0x45e89f;
+
     /// <summary>The address of the builder's order of materials: a 16-bit word for each building type 0 to 0x17, a set bit meaning a stone (<c>0x43f0ba</c>).</summary>
     public const int MaterialOrderAddress = 0x43f0ba;
 
@@ -522,6 +541,8 @@ static class ProgramTablesImporter
             }
         );
 
+        var claims = ClaimTables(exe);
+
         return
         [
             .. BuildingTables.All.Select(type =>
@@ -550,6 +571,7 @@ static class ProgramTablesImporter
                     SecondFigure = BuildingTables.TakesSecondFigure(type.Code),
                     IsStorage = BuildingTables.IsStorage(type.Code),
                     KnightRoom = rooms.GetValueOrDefault(type.Code),
+                    Claim = claims.GetValueOrDefault(type.Code),
                 };
             }),
         ];
@@ -754,6 +776,52 @@ static class ProgramTablesImporter
 
         return BitConverter.ToUInt16(Slice(exe, address + AddFigureWord.Length, 2));
     }
+
+    // The claim of each claiming type, read from its weight row. The radius mask must be the one the engine's distance makes (9 less the
+    // distance out to 8, 0 beyond): else the program is not the one the rules were read from.
+    static Dictionary<int, TerritoryClaim> ClaimTables(byte[] exe)
+    {
+        Expect(exe, ClaimMaskLoadAddress, [0x8d, 0x35, .. BitConverter.GetBytes(ClaimMaskAddress)], "loads the radius mask");
+        var side = 2 * TerritoryClaim.MostRadius + 1;
+        var mask = Slice(exe, ClaimMaskAddress, side * side);
+        for (var row = 0; row < side; row++)
+        {
+            for (var column = 0; column < side; column++)
+            {
+                var distance = DistanceOf(column - TerritoryClaim.MostRadius, row - TerritoryClaim.MostRadius);
+                var expected = Math.Max(0, TerritoryClaim.MostRadius + 1 - distance);
+                if (mask[row * side + column] != expected)
+                {
+                    throw new InvalidDataException(
+                        $"Siedler1.exe holds no radius mask as expected: the byte at column {column}, row {row} of the mask at 0x{ClaimMaskAddress:x} is not {expected}."
+                    );
+                }
+            }
+        }
+
+        var claims = new Dictionary<int, TerritoryClaim>();
+        foreach (var (type, load, row) in ClaimRows)
+        {
+            Expect(exe, load, [0x8d, 0x35, .. BitConverter.GetBytes(row)], "loads the weight row");
+            var bytes = Slice(exe, row, TerritoryClaim.MostRadius + 2);
+            claims[BuildingTables.CodeOf(type)] = new TerritoryClaim
+            {
+                Weights =
+                [
+                    .. Enumerable
+                        .Range(0, TerritoryClaim.MostRadius + 1)
+                        .Select(distance => bytes[TerritoryClaim.MostRadius + 1 - distance])
+                        .Select(weight => weight >= 0x80 ? TerritoryClaim.Full : (int)weight),
+                ],
+            };
+        }
+
+        return claims;
+    }
+
+    // The steps between two nodes of the grid: the larger offset where the offsets have one sign, their sum where not.
+    static int DistanceOf(int dx, int dy) =>
+        dx * dy >= 0 ? Math.Max(Math.Abs(dx), Math.Abs(dy)) : Math.Abs(dx) + Math.Abs(dy);
 
     internal static void Expect(byte[] exe, int address, byte[] code, string what)
     {

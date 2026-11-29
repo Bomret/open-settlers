@@ -58,6 +58,9 @@ public sealed class Game(GameParts parts)
     /// <summary>The finished roads in the order they were built, and the questions the rules ask of them.</summary>
     public RoadNetwork Network => _parts.Network;
 
+    /// <summary>The territory: each player's count of owned nodes (each node's owner is in <see cref="Map"/>).</summary>
+    public Territory Territory => _parts.Territory;
+
     /// <summary>The buildings in the order of their slots: the castle first, then each placed building.</summary>
     public IReadOnlyList<Building> Buildings => _parts.Buildings;
 
@@ -189,6 +192,14 @@ public sealed class Game(GameParts parts)
     /// </summary>
     public string? StandWorkerInFinishedHut(BuildingType type, int x, int y) =>
         _parts.Walks.StandsWorker(type) ? _parts.Walks.StandWorkerInHut(x, y) : null;
+
+    /// <summary>
+    /// Takes the castle's waiting knights of the given jobs inside the finished military building on the node and updates the territory
+    /// for it, as a layout's building entry with <c>knights</c> does (<see cref="Garrison.StandKnights"/>). Returns why it refused, with no
+    /// change, or null.
+    /// </summary>
+    public string? StandKnightsInBuilding(int x, int y, IReadOnlyList<Job> knights) =>
+        _parts.Garrison.StandKnights(x, y, knights);
 
     /// <summary>
     /// Places the carrier of the road that leaves the flag on the node in the direction, as a layout's settler entry does

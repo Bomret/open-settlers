@@ -608,6 +608,23 @@ public sealed record KnightWalks : Activity
 }
 
 /// <summary>
+/// States 0x46 to 0x48: a knight stands inside a guard hut, a watchtower, or a large castle in the state the mission start writes for
+/// the settlers of an occupied building (<c>0x41f2d2</c>, <c>docs/rules/territory.md</c>). Its turn changes nothing here: the knights' work
+/// is not ported.
+/// </summary>
+public sealed record KnightInside : Activity
+{
+    /// <summary>The state code: 0x46 for the guard hut, 0x47 for the watchtower, 0x48 for the large castle.</summary>
+    public required int StateCode { get; init; }
+
+    /// <summary>The slot of the knight that went in before this one (the head of the building's list at the time), 0 for the first.</summary>
+    public int Previous { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => StateCode;
+}
+
+/// <summary>
 /// A state code the engine has no name for, kept as it is: no rule takes a settler into it and its turn changes nothing. The
 /// original's branches that reach the state 0x49 are not ported, and a settler a layout or a snapshot places in
 /// another state keeps it raw (INV-0006).

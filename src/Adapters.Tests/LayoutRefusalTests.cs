@@ -12,7 +12,8 @@ public sealed class LayoutRefusalTests
 {
     const string Shape = "{\"x\", \"y\"}";
     const string Building =
-        "{\"type\": a stable name, \"x\", \"y\"} (the node of the building, finished with its flag south-east of it)";
+        "{\"type\": a stable name, \"x\", \"y\", and for a military building optionally \"knights\": {\"knight-level-0\": 2}} "
+        + "(the node of the building, finished with its flag south-east of it, with the castle's knights inside)";
     const string Settler =
         "{\"job\": \"carrier\", \"state\": \"waiting-on-road\", \"x\", \"y\", \"direction\"} (a flag of the road and "
         + "the direction the road leaves it)";
