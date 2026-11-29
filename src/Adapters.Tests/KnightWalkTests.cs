@@ -13,7 +13,7 @@ namespace OpenSettlers.Tests;
 // The lines of knight-walks.txt are the output of the emulator verb goods (tools/GhidraDump/emulate.py, ADR 0008) with a finished guard
 // hut (type 11), watchtower (type 21), or large castle (type 22) at a flag: the original's passes over the item tables, in which the
 // building asks the castle for knights, the knights walk out and enter, and the first entry occupies the building. A line gives, for a
-// pass, the 16 bytes of the castle's knights (slots 6, 7, and 8: s6=, s7=, s8=) and the 18 bytes of the building (b=) where they changed
+// pass, the 16 bytes of the castle's knights (slots 6, 7, and 8: s6=, s7=, s8=) and the 18 bytes of the building (b=) where they changed,
 // the count of nodes the player owns (own=) where it moved, the generator's words (rng=) where they moved, and the words of the castle's
 // storage item (c=: the swords and shields, the settlers sent out, the jobless settler, and the knights of the levels 0 to 4 that wait).
 // The engine runs the same commands and must hold the same values at each listed pass (docs/rules/military-buildings.md).

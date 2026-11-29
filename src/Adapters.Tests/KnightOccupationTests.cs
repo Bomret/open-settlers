@@ -104,6 +104,14 @@ public sealed class KnightOccupationTests
             settlerRate: 40,
             castleSettlers: ConstructionWorld.CastleJobsWithout(new Jobless(), new Knight(0))
         );
+        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.GuardHut, HutX, HutY));
+        var hut = game.Buildings[1];
+
+        Until(game, () => hut.RequestFailed, 600);
+        Assert.IsTrue(hut.RequestFailed, "no knight in the castle: the request failed");
+        Assert.AreEqual(0, hut.KnightsComing);
+        Assert.AreEqual(0, ConstructionWorld.OfJob(game, new Knight(0)).Length);
+
         Until(game, () => ConstructionWorld.OfJob(game, new Knight(0)).Length > 0, 20000);
         var made = ConstructionWorld.OfJob(game, new Knight(0)).Single();
         var madeSlot = game.Settlers.ToList().IndexOf(made);
@@ -112,10 +120,8 @@ public sealed class KnightOccupationTests
             madeSlot,
             "the supply made a knight in the castle, with settlers without a job beside it"
         );
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.GuardHut, HutX, HutY));
-        var hut = game.Buildings[1];
 
-        Until(game, () => hut.Occupied);
+        Until(game, () => hut.Occupied, 4000);
 
         Assert.AreEqual(
             madeSlot,
