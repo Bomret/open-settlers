@@ -16,6 +16,9 @@
 //                 a building without this key asks for no worker.
 //   knightsWanted the knights a military building asks for where no enemy lies near, 1 to its room; default 1; a building without knightRoom takes none.
 //   knightRoom    the number of knights a military building holds, 1 to 15; a building without this key is no military building.
+//   claim         the territory a building claims: the nodes up to "fullUpTo" steps away held outright, then one weight of
+//                 "weights" (1 to 127) for each step after them, out to 8 steps. The castle claims from its placement; every
+//                 other building claims while knights occupy it, so it holds a claim where it holds a knightRoom and only there.
 //   tieRank       the rank that breaks a tie between two building types, the lower first, 1 to 255, one each: two commands of
 //                 one tick that differ only in the type they place come in its order. A stand-in: the ranks follow the order
 //                 the History Edition gives the same types, so that both sets break the tie alike.

@@ -241,6 +241,17 @@ public sealed partial class OpenSettlersRuleTablesTests
     public void AClaimOnABuildingWithoutKnightRoomIsRefusedNamingTheFile() =>
         Refuses(Buildings, "\"knightRoom\": 2,", "", "buildings.guard-hut.claim", "claim needs knightRoom");
 
+    // A military building without a claim would be occupied and never claim a node.
+    [TestMethod]
+    public void AKnightRoomOnABuildingWithoutClaimIsRefusedNamingTheFile() =>
+        Refuses(
+            Buildings,
+            "\"claim\": { \"fullUpTo\": 1, \"weights\": [20, 12, 6, 3, 1] },",
+            "",
+            "buildings.guard-hut.knightRoom",
+            "knightRoom needs claim"
+        );
+
     [TestMethod]
     public void AJobNameThatIsNoJobOfTheEngineIsRefusedWithTheNamesItKnows()
     {

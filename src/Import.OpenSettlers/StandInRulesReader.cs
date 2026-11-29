@@ -402,6 +402,11 @@ static class StandInRulesReader
                 throw strayClaim.Fault("claim needs knightRoom");
             }
 
+            if (room is not null && !fields.ContainsKey("claim"))
+            {
+                throw room.Fault("knightRoom needs claim");
+            }
+
             result[type] = new StandInBuilding
             {
                 Size = fields["size"].Term(SizeTerms, "size"),

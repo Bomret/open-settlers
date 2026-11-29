@@ -81,7 +81,8 @@ then calls `Territory_Update` for the building's node.
 
 - `Territory` (`src/Application/Territory.cs`) is the update: `Update(x, y)` and `OwnedNodes(player)`. The weights are the type's
   `BuildingEntry.Claim` (`TerritoryClaim`): `ProgramTablesImporter` reads the three rows and checks the mask, the basic set states them in
-  `content/basic/rules/buildings.jsonc` (a stand-in, with smaller radii for the guard hut and the watchtower).
+  `content/basic/rules/buildings.jsonc` (a stand-in, with smaller radii for the guard hut and the watchtower). Its reader refuses a `claim`
+  on a type other than the castle without a `knightRoom`, and a `knightRoom` without a `claim`.
 - `Building.Knights` and `Building.Occupied` hold the knights inside; `BuildingEncoder` writes bit 4 of byte 5, the high nibble of byte 8, and the
   word at 10. `KnightInside` is the knight's activity (states `0x46` to `0x48`); its turn is the promotion draw ([Military buildings](military-buildings.md#the-knights-inside)).
 - A layout's building entry takes `knights`: `Garrison` moves that many of the castle's waiting knights inside, from the castle's own settlers
