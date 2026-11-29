@@ -5,7 +5,7 @@ Goal and done condition: [roadmap, M7](../roadmap.md#m7-territory). Marks: [Lead
 ## Territory
 
 - `Territory_Update` (`0x45e375`, [program index](../rules/program-index.md#castle-and-build-sites)): claims the territory
-  around a building and updates the border marks. known
+  around a building and updates the border marks. likely
   - Its callers are the start-of-mission placement (`0x41f2d2`), the castle placement (`0x442704`), and `Building_Remove`
     (`0x4617fd`). The removal calls it for a military building only where the word at 10 of the item, the settler inside,
     is not 0, so an occupied one gives its territory back. likely

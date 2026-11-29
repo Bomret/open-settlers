@@ -735,7 +735,7 @@ The rules are in [Build sites](build-sites.md) and [Castle](castle.md).
 | `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | A copy of the judgment from the south-east node on, also entered from `0x44b63a`. | inferred | game | Called by `BuildSite_Evaluate` and `0x44b63a`. |
 | `0x44bd72` | `BuildSite_EvaluateBuilding` | The judgment for a node that holds a building, with its own copy of the conditions; its third-ring term (`0x44c151` to `0x44c204`) widens the range of the heights by the target height of a large site that waits for its digger ([the digger](digging.md#a-site-that-waits-in-the-build-site-evaluator)). | inferred | game | Called by `BuildSite_Evaluate` and `BuildSite_EvaluateFromSouthEast`. |
 | `0x44be72` | `BuildSite_SortTriangle` | Sorts one terrain code into plain land, mountain, or other kind. | confirmed | game | Called by `BuildSite_EvaluateBuilding`. |
-| `0x45e375` | `Territory_Update` | Claims the territory around the new building and updates the border marks. | confirmed | game | Called by the start-of-mission placement (`0x41f2d2`), `Castle_Place` (`0x442704`), and `Building_Remove` (`0x4617fd`); the removal calls it for a military building only where the word at 10 of the item, the settler inside, is not 0 ([military buildings](military-buildings.md)). |
+| `0x45e375` | `Territory_Update` | Claims the territory around the new building and updates the border marks. | inferred | game | Called by the start-of-mission placement (`0x41f2d2`), `Castle_Place` (`0x442704`), and `Building_Remove` (`0x4617fd`); the removal calls it for a military building only where the word at 10 of the item, the settler inside, is not 0 ([military buildings](military-buildings.md)). |
 | `0x442e8a` | `Castle_StartStockRows` | Data: five rows of 26 start stock numbers, for the levels 0, 10, 20, 30, and 40. | confirmed | game | Read by `Castle_Place` through `+0x162` of the player block. |
 | `0x41e640` | `Map_ObjectClassTable` | Data: 128 bytes, the class (size) of each object code; code 1 is class 3 (flag), codes 2 to 4 are classes 4 to 6 (buildings, castle), generated trees and stones classes 1 and 2. | confirmed | game | Stored into `+0xc8` by `0x41dbea`; read from the executable by `ProgramTablesImporter` (`RuleTables.ClassOf`). |
 | `0x45e44b` | — | One of the five checks `Territory_Update` runs on the tiles around a position. | unknown | game | Only caller is `Territory_Update`. |
@@ -1474,7 +1474,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x45e012` | `Table120_Free` | confirmed | Castle and build sites |
 | `0x45e121` | `Table16_Allocate` | confirmed | Castle and build sites |
 | `0x45e273` | `Table16_Free` | confirmed | Castle and build sites |
-| `0x45e375` | `Territory_Update` | confirmed | Castle and build sites |
+| `0x45e375` | `Territory_Update` | inferred | Castle and build sites |
 | `0x45e44b` | — | unknown | Castle and build sites |
 | `0x45e4ca` | — | unknown | Castle and build sites |
 | `0x45eb4c` | — | unknown | Castle and build sites |
@@ -1606,7 +1606,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 417 routines of the 513 functions in the dump's game code band and lists 66 more without a name: 367 confirmed, 69 inferred, 47 unknown.
+Coverage: the index names 417 routines of the 513 functions in the dump's game code band and lists 66 more without a name: 366 confirmed, 70 inferred, 47 unknown.
 <!-- coverage:end -->
 
 Open anchors:

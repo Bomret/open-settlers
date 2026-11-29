@@ -340,7 +340,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/military-sites.play`, `play/military-build.play`, and `play/military-large-castle.play` on the game view with the install: the guard hut, the
   watchtower, and the large castle placed as sites and built from the castle's stock, each with a pinned digest. The sites use seed
   `1234567812345678`, the builds seed `1234567812345634`. The run line is in each script's header.
-- `layouts/military.jsonc` and `play/military-layout.play`: the three military types standing finished from a layout, a finished large castle
+- `layouts/military.jsonc` with `play/military-layout.play` (the install, digest `0285c68c9893de88`) and `play/basic-military-layout.play`
+  (`--content-set basic`, no install, digest `5dca1e00fc2fa4b0`): the three military types standing finished from a layout, a finished large castle
   taken down with the Remove button, and a large castle site and a watchtower site built to their ends from a castle stock of 20 planks and 20 stones.
 - `play/basic-construction.play`, `play/basic-production.play`, `play/basic-military-sites.play`, `play/basic-military-build.play`, and `play/basic-large-castle-build.play` on the game view with `--content-set basic` and no install.
   The construction loop uses seed `1234567812345634`. The castle's materials build the sawmill and the woodcutter's hut. The woodcutter's logs reach
