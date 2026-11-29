@@ -1,0 +1,40 @@
+# A large castle site with the install: the castle hands the site's planks and stones out over the road and the digger levels the ground
+# first (a large site). The large castle needs 5 planks and 5 stones and the castle holds 5 planks and 2 stones, so the site is never finished:
+# the castle gives all it holds and the site waits for three more stones. Its expect values are the History Edition's
+# (play/basic-large-castle-build.play builds one from the basic stock). Run it on the game view with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh military-large-castle --game-view --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle stands at 24,3, so its flag is at 25,4. The large castle at 25,1 has its flag at 26,2.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+expect planks = 5
+expect stones = 2
+
+button Large castle
+click-tile 25 1
+button Large castle
+wait 0.3
+expect-at 25 1 large-castle
+
+button Road
+click-tile 25 4
+click-tile 25 3
+click-tile 26 3
+click-tile 26 2
+button Road
+wait 0.3
+expect-count road = 4
+
+fast-forward until ticks >= 16000 max 30000
+wait 0.3
+expect planks = 0
+expect stones = 0
+name castle 25 1 large-castle
+expect castle.constructing = true
+expect-count building = 2
+dump waiting
+shot waiting 25 3 4 2
+list waiting
+expect digest = 3f53cfa668351332

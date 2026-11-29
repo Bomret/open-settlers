@@ -113,9 +113,7 @@ public static class RemovalGame
         foreach (var (key, value) in line.Where(pair => pair.Key.StartsWith("fill", StringComparison.Ordinal)))
         {
             var high = key.EndsWith("h+", StringComparison.Ordinal);
-            var building = game.Buildings[
-                int.Parse(key[4..(high ? ^2 : ^1)], CultureInfo.InvariantCulture) - 1
-            ];
+            var building = game.Buildings[int.Parse(key[4..(high ? ^2 : ^1)], CultureInfo.InvariantCulture) - 1];
             var counter = high ? FillCounter.High : FillCounter.Low;
             building.SetFill(counter, building.FillOf(counter) + Convert.ToInt32(value, 16));
         }

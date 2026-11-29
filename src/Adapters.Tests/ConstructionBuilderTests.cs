@@ -33,7 +33,8 @@ public sealed class ConstructionBuilderTests
     // and the end of the construction, which the original follows with the call of 0x45f402 that the engine does not port.
     [TestMethod]
     [DataRow("builder-guard-hut")]
-    public void TheBuilderBuildsAMilitarySiteAsTheOriginalDoes(string name) => Replay("construction-military.txt", name);
+    public void TheBuilderBuildsAMilitarySiteAsTheOriginalDoes(string name) =>
+        Replay("construction-military.txt", name);
 
     static void Replay(string fixture, string name)
     {
