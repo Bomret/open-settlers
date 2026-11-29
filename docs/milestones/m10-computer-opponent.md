@@ -1,6 +1,6 @@
-# M9 Computer opponent: scope
+# M10 Computer opponent: scope
 
-Goal and done condition: [roadmap, M9](../roadmap.md#m9-computer-opponent). Marks:
+Goal and done condition: [roadmap, M10](../roadmap.md#m10-computer-opponent). Marks:
 [Leads](AGENTS.md#leads).
 
 ## Goal design

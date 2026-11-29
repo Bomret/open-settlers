@@ -8,10 +8,11 @@ is the input to that milestone's `/superdev:plan` interview.
 - [M4 Construction](m4-construction.md)
 - [M5 Food](m5-food.md)
 - [M6 Content catalog](m6-content-catalog.md)
-- [M7 Mining and metal](m7-mining-and-metal.md)
-- [M8 Military and territory](m8-military-and-territory.md)
-- [M9 Computer opponent](m9-computer-opponent.md)
-- [M10 Free-play release](m10-free-play-release.md)
+- [M7 Territory](m7-territory.md)
+- [M8 Mining and metal](m8-mining-and-metal.md)
+- [M9 Military](m9-military.md)
+- [M10 Computer opponent](m10-computer-opponent.md)
+- [M11 Free-play release](m11-free-play-release.md)
 
 ## Leads
 
