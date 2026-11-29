@@ -92,4 +92,27 @@ public sealed class KnightOccupationTests
 
         Assert.IsTrue(hut.Occupied, "the request asked again and a settler became its knight");
     }
+
+    [TestMethod]
+    public void AKnightTheSettlerSupplyMadeInTheCastleWalksToTheBuildingAndOccupiesIt()
+    {
+        // The castle starts with no knight and no settler without a job: the supply makes both over time, and a knight where one is owed
+        // and the stock holds a sword and a shield (0x428a75, docs/rules/new-settlers.md).
+        var game = ConstructionWorld.Create(
+            handsOutGoods: true,
+            settlerSupply: true,
+            settlerRate: 40,
+            castleSettlers: ConstructionWorld.CastleJobsWithout(new Jobless(), new Knight(0))
+        );
+        Until(game, () => ConstructionWorld.OfJob(game, new Knight(0)).Length > 0, 20000);
+        var made = ConstructionWorld.OfJob(game, new Knight(0)).Single();
+        var madeSlot = game.Settlers.ToList().IndexOf(made);
+        Assert.IsGreaterThan(0, madeSlot, "the supply made a knight in the castle, with settlers without a job beside it");
+        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.GuardHut, HutX, HutY));
+        var hut = game.Buildings[1];
+
+        Until(game, () => hut.Occupied);
+
+        Assert.AreEqual(madeSlot, hut.Knights.Single(), "the waiting knight the supply made came, and no settler without a job was made one");
+    }
 }
