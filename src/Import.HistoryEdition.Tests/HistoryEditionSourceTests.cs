@@ -756,6 +756,42 @@ public sealed class HistoryEditionSourceTests
         }
     }
 
+    // Each military type draws finished (the objects 171, 158, and 152) and at each stage of its site from the progress word alone (INV-0015).
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheInstallDrawsEachMilitaryTypeFinishedAndAtEachSiteStage()
+    {
+        var source = HistoryEditionSource.Load(TestProgram.OpenInstall(), TestProgram.Tables());
+
+        foreach (var type in new[] { BuildingType.GuardHut, BuildingType.Watchtower, BuildingType.LargeCastle })
+        {
+            var finished = source.Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = type,
+                }
+            );
+            Assert.IsNotNull(finished?.Image, $"{type} finished");
+            foreach (var progress in new ushort[] { 0, 1, 0x0100, 0x3000, 0x8000, 0xc000 })
+            {
+                var drawing = source.Draw(
+                    new BuildingDraw
+                    {
+                        Row = 0,
+                        X = 0,
+                        Y = 0,
+                        Type = type,
+                        SiteProgress = progress,
+                    }
+                );
+                Assert.IsNotNull(drawing?.Image, $"{type} site at {progress:x4}");
+            }
+        }
+    }
+
     // The castle under construction (0x44fd2f, 0x44fee2): the finished castle's sprite grown by the progress word itself over its whole shadow;
     // once it stands, the castle whole.
     [TestMethod]

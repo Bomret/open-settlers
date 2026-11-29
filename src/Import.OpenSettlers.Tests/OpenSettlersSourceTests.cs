@@ -176,7 +176,7 @@ public sealed class OpenSettlersSourceTests
                 select $"settler/{job}/{kind}"
             );
 
-    // The types a placement builds: the construction milestone's and the six food buildings.
+    // The types a placement builds: the construction milestone's, the six food buildings, and the three military buildings.
     static readonly BuildingType[] Placed =
     [
         BuildingType.Woodcutter,
@@ -189,6 +189,9 @@ public sealed class OpenSettlersSourceTests
         BuildingType.PigFarm,
         BuildingType.Mill,
         BuildingType.Baker,
+        BuildingType.GuardHut,
+        BuildingType.Watchtower,
+        BuildingType.LargeCastle,
     ];
 
     static readonly string[] FlamesKeys = ["flames/small", "flames/large", "flames/early-site"];
@@ -517,6 +520,41 @@ public sealed class OpenSettlersSourceTests
             )!;
 
         Assert.AreEqual((4, 9, -2, -8), (image.Width, image.Height, image.OffsetX, image.OffsetY));
+    }
+
+    // Every type a placement builds is drawn finished and at each stage of its site (INV-0015): the progress word alone picks the stage.
+    [TestMethod]
+    public void TheCheckedInContentSetDrawsEveryPlacedTypeFinishedAndAtEachSiteStage()
+    {
+        var source = OpenSettlersSource.Load(RepoPath("content/basic"), new HeaderDecoder());
+
+        foreach (var type in Placed)
+        {
+            var finished = source.Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = type,
+                }
+            );
+            Assert.IsNotNull(finished?.Image, $"{type} finished");
+            foreach (var progress in new ushort[] { 0, 1, 0x0100, 0x3000, 0x8000, 0xc000 })
+            {
+                var drawing = source.Draw(
+                    new BuildingDraw
+                    {
+                        Row = 0,
+                        X = 0,
+                        Y = 0,
+                        Type = type,
+                        SiteProgress = progress,
+                    }
+                );
+                Assert.IsNotNull(drawing?.Image, $"{type} site at {progress:x4}");
+            }
+        }
     }
 
     [TestMethod]

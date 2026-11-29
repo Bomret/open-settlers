@@ -220,6 +220,19 @@ public partial class MapViewControl(
             Food = _gameView ? _game?.CastleStock.FoodCounts ?? new int[PlayFields.Food.Length] : null,
         };
 
+    // The text of a build panel button, which a play script presses by (`button Sawmill`): the stable name of the type with its hyphens as
+    // spaces and its first letter capital, but for the four huts of the first types, whose button drops the word hut. One list drives
+    // the panel, the placement, the layout, and the drawing: BuildingPlacement.Types.
+    internal static string PanelText(BuildingType type)
+    {
+        var name = type.Name is "woodcutter-hut" or "stonecutter-hut" or "forester-hut" or "fisher-hut"
+            ? type.Name[..^"-hut".Length]
+            : type.Name;
+        var words = name.Replace('-', ' ');
+
+        return char.ToUpperInvariant(words[0]) + words[1..];
+    }
+
     // The castle bar's text: the castle's logs, planks, stones, and each food good, and each added good the castle holds.
     static string CastleBar(Game game) =>
         CastleReadout.Text(
@@ -350,50 +363,40 @@ public partial class MapViewControl(
         // asks for a building site of that type on the node under it, tied to the flag south-east of it (docs/rules/build-sites.md).
         _buildButtons =
         [
-            .. new (string Text, BuildingType Type)[]
-            {
-                ("Woodcutter", BuildingType.Woodcutter),
-                ("Forester", BuildingType.Forester),
-                ("Stonecutter", BuildingType.Stonecutter),
-                ("Sawmill", BuildingType.Sawmill),
-                ("Fisher", BuildingType.Fisher),
-                ("Farm", BuildingType.Farm),
-                ("Pig farm", BuildingType.PigFarm),
-                ("Butcher", BuildingType.Butcher),
-                ("Mill", BuildingType.Mill),
-                ("Baker", BuildingType.Baker),
-            }.Select(entry =>
-            {
-                var button = new Button
+            .. BuildingPlacement
+                .Types.Select(type => (Text: PanelText(type), Type: type))
+                .Select(entry =>
                 {
-                    Text = entry.Text,
-                    ToggleMode = true,
-                    Visible = _gameView,
-                    FocusMode = FocusModeEnum.None,
-                };
-                button.Toggled += pressed =>
-                {
-                    if (pressed)
+                    var button = new Button
                     {
-                        _flagButton.ButtonPressed = false;
-                        _roadButton.ButtonPressed = false;
-                        _removeButton.ButtonPressed = false;
-                        foreach (var other in _buildButtons.Where(other => other.Button != button))
+                        Text = entry.Text,
+                        ToggleMode = true,
+                        Visible = _gameView,
+                        FocusMode = FocusModeEnum.None,
+                    };
+                    button.Toggled += pressed =>
+                    {
+                        if (pressed)
                         {
-                            other.Button.ButtonPressed = false;
+                            _flagButton.ButtonPressed = false;
+                            _roadButton.ButtonPressed = false;
+                            _removeButton.ButtonPressed = false;
+                            foreach (var other in _buildButtons.Where(other => other.Button != button))
+                            {
+                                other.Button.ButtonPressed = false;
+                            }
                         }
-                    }
 
-                    // The reach markers follow the pressed build button.
-                    if (_workAreasButton.ButtonPressed)
-                    {
-                        Redraw();
-                    }
-                };
-                buttons.AddChild(button);
+                        // The reach markers follow the pressed build button.
+                        if (_workAreasButton.ButtonPressed)
+                        {
+                            Redraw();
+                        }
+                    };
+                    buttons.AddChild(button);
 
-                return (button, entry.Type);
-            }),
+                    return (button, entry.Type);
+                }),
         ];
         // Stand-in for the original's remove click (0x4615cf for a flag or a building, 0x462d88 for a road): while
         // it is pressed a click on a node takes down the flag, the building, or the road the original's check lets

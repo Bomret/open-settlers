@@ -27,9 +27,17 @@ public sealed class ConstructionBuilderTests
     [DataRow("builder-no-hammer")]
     [DataRow("builder-no-jobless")]
     [DataRow("builder-waits-at-the-door")]
-    public void TheBuilderBuildsTheSiteAsTheOriginalDoes(string name)
+    public void TheBuilderBuildsTheSiteAsTheOriginalDoes(string name) => Replay(Fixture, name);
+
+    // The guard hut, the smallest military building (docs/rules/military-buildings.md): a plank and a stone from the castle, 16 blows,
+    // and the end of the construction, which the original follows with the call of 0x45f402 that the engine does not port.
+    [TestMethod]
+    [DataRow("builder-guard-hut")]
+    public void TheBuilderBuildsAMilitarySiteAsTheOriginalDoes(string name) => Replay("construction-military.txt", name);
+
+    static void Replay(string fixture, string name)
     {
-        var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == name);
+        var scenario = EmulatorFixture.Load(fixture).Single(candidate => candidate.Name == name);
         // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS]
         var parts = scenario.Command.Split(':');
         var map = RemovalGame.MapOf(parts);

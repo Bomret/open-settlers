@@ -237,11 +237,43 @@ public sealed class BuildingCatalogTests
     [TestMethod]
     public void AScriptSelectorNamesABuildingTypeByItsStableName()
     {
-        foreach (var name in new[] { "castle", "woodcutter-hut", "fisher-hut", "sawmill", "storehouse", "pig-farm" })
+        foreach (
+            var name in new[]
+            {
+                "castle",
+                "woodcutter-hut",
+                "fisher-hut",
+                "sawmill",
+                "storehouse",
+                "pig-farm",
+                "guard-hut",
+                "watchtower",
+                "large-castle",
+            }
+        )
         {
             var (selector, problem) = ThingSelector.Parse(name);
 
             Assert.IsNotNull(selector, $"{name}: {problem}");
+        }
+    }
+
+    [TestMethod]
+    public void TheReadoutNamesEachMilitaryTypeByItsNameAndItsOriginalCode()
+    {
+        foreach (
+            var (type, code) in new[]
+            {
+                (BuildingType.GuardHut, 0x0b),
+                (BuildingType.Watchtower, 0x15),
+                (BuildingType.LargeCastle, 0x16),
+            }
+        )
+        {
+            var line = Thing.Of(new Building(type, 1, 1, 0), TestCatalog.Default).Line();
+
+            StringAssert.Contains(line, type.Name);
+            StringAssert.Contains(line, $"type=0x{code:x2}");
         }
     }
 }
