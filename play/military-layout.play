@@ -1,6 +1,6 @@
 # The three military building types from a layout (layouts/military.jsonc): each stands finished with no site, a finished large castle is
 # taken down by the Remove button with the first castle untouched, and a large castle site at 15,10 is built to its end from the castle's
-# 20 planks and 20 stones, so it stands finished too. The History Edition's needs are 5 planks and 5 stones for a large castle.
+# 20 planks and 20 stones, so it stands finished too, and so does a watchtower built at 6,10 afterwards. The History Edition's needs are 5 planks and 5 stones for a large castle.
 # Run it with the install:
 #   sh tools/play-run.sh military-layout --layout layouts/military.jsonc --fps 10
 # The castle stands at 10,10 with its flag at 11,11; the guard hut stands at 12,14, the watchtower at 10,5, and the large castle at 6,10.
@@ -39,3 +39,27 @@ expect second.constructing = false
 expect-count building = 4
 shot built 10 10 8 2
 list built
+
+# A watchtower site at 6,10, where the large castle stood, with a road of four steps west from the castle's flag to its flag at 7,11, is built
+# to its end from the same stock.
+button Watchtower
+click-tile 6 10
+button Watchtower
+wait 0.3
+expect-at 6 10 watchtower
+button Road
+click-tile 11 11
+click-tile 10 11
+click-tile 9 11
+click-tile 8 11
+click-tile 7 11
+button Road
+wait 0.3
+expect-count road = 10
+fast-forward until ticks >= 90000 max 140000
+wait 0.3
+name third 6 10 watchtower
+expect third.constructing = false
+expect-count building = 5
+shot watchtower 10 10 8 2
+list watchtower
