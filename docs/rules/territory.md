@@ -53,7 +53,8 @@ by its own offset. No node of the grid is reached twice, since the grid is narro
 four planes, the lowest player on a tie, and nobody where every cell is 0. It compares that with the owner bits of the node's height byte.
 Where the node had no owner it takes the new one and the player's count (`+0x112`) rises by 1. Where the owner differs, the node loses the old
 owner, whose count falls by 1, `0x45ed5f` takes down what the old owner had on the node (the buildings on it and round it, the roads, the
-flag), and the node takes the new owner, if any, and its count rises by 1. A node whose owner does not change is not touched. Nodes of the
+flag; [Removal](removal.md#the-take-down-of-a-lost-node)), and the node takes the new owner, if any, and its count rises by 1. The take-down runs
+with the node's owner cleared and the old owner's count already fallen. A node whose owner does not change is not touched. Nodes of the
 square that no claim reaches lose their owner, which is how a removed building gives its territory back.
 
 The first castle's territory, 217 nodes, is this update over the castle alone (emulated: 217 nodes on the maps of `castle-placements.txt`).
@@ -85,7 +86,9 @@ then calls `Territory_Update` for the building's node.
   word at 10. `KnightInside` is the knight's activity (states `0x46` to `0x48`); its turn is the promotion draw ([Military buildings](military-buildings.md#the-knights-inside)).
 - A layout's building entry takes `knights`: `Garrison` moves that many of the castle's waiting knights inside, from the castle's own settlers
   (they keep their slots), refuses more than the building's room or than the castle holds, and runs the update. The castle's placement runs it too.
-- **Not ported:** the take-down of `0x45ed5f` (a game of one player loses a node only through a removal, [Removal](removal.md), which is the work of the
-  removal slice), the rescan of `0x45f154`, the player counters `0x41f2d2` raises for each settler, and the settlers' own cap by owned nodes.
+- `Territory.TakeDownLost` is called for each node that loses its owner, after the node holds none and the old owner's count has fallen
+  (`0x45ed5f`); `Removal.TakeDownLostNode` is the take-down ([Removal](removal.md#the-take-down-of-a-lost-node)). A game of one player loses a node
+  only through the removal of an occupied military building ([Removal](removal.md#taking-a-military-building-down)).
+- **Not ported:** the rescan of `0x45f154`, the player counters `0x41f2d2` raises for each settler, and the settlers' own cap by owned nodes.
 - **Engine departure:** the digest holds the owned-node counts only where a count differs from the nodes the map holds for the player, because the
   owners are in the digest already.

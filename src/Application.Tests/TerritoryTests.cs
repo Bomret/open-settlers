@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
@@ -54,6 +55,33 @@ public sealed class TerritoryTests
         rig.Territory.Update(15, 5);
 
         Assert.AreEqual(217, rig.Territory.OwnedNodes(0));
+    }
+
+    [TestMethod]
+    public void ANodeThatLosesItsOwnerIsHandedToTheTakeDownWithNoOwnerAndItsOldOwnersCountFallen()
+    {
+        var rig = NewRig();
+        rig.Add(BuildingType.Castle, 15, 5);
+        var tower = rig.Add(BuildingType.Watchtower, 19, 5, knight: true);
+        rig.Territory.Update(15, 5);
+        rig.Territory.Update(19, 5);
+        var grown = rig.Territory.OwnedNodes(0);
+        var seen = new List<(int X, int Y, bool Nobody, int Count)>();
+        rig.Territory.TakeDownLost = (x, y) =>
+            seen.Add((x, y, rig.Map.At(x, y).Owner.IsNobody, rig.Territory.OwnedNodes(0)));
+        tower.IsDemolishing = true;
+
+        rig.Territory.Update(19, 5);
+
+        Assert.AreEqual(217, rig.Territory.OwnedNodes(0), "the castle's nodes stay");
+        Assert.AreEqual(grown - 217, seen.Count, "one call for each lost node");
+        Assert.IsTrue(seen.All(node => node.Nobody), "the node holds no owner while the take-down runs");
+        CollectionAssert.AreEqual(
+            Enumerable.Range(0, seen.Count).Select(call => grown - 1 - call).ToList(),
+            seen.Select(node => node.Count).ToList(),
+            "the count has fallen by the node already"
+        );
+        Assert.AreEqual(217, rig.Owned(0));
     }
 
     [TestMethod]

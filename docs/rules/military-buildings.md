@@ -191,4 +191,4 @@ with the knights inside, as the original's.
 State `0x34` (`0x43013b`, `Knight_ArriveAtFlag`) is a knight on the flag of a military building, reached from the knight's free walk (state `0x35`, the attack and
 reinforcement walk, M9). It is not the walk of a requested knight: that knight walks as a worker (state 2) and enters at the flag (state 4). A building of another
 player is conquered there (the owner changes, `Territory_Update` at `0x430b61`, the neighbours' buildings are taken down); an own building with fewer than its room takes the knight
-as a reinforcement. The engine keeps `KnightWalks` (state `0x35`) for the walk home of slice 04.
+as a reinforcement. The engine's `KnightWalks` (state `0x35`) is the walk home of a knight, which is the free walk ([Removal](removal.md#taking-a-military-building-down)).

@@ -25,6 +25,13 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
 
     readonly int[] _owned = new int[Players];
 
+    /// <summary>
+    /// What the update does with a node that loses its owner, called with the node's column and row after the node holds no owner and its
+    /// old owner's count has fallen (<c>0x45ed5f</c>, <c>docs/rules/territory.md</c>): the removal takes down what the old owner had on
+    /// it. Null where nothing stands to be taken down (a test of the update alone).
+    /// </summary>
+    public Action<int, int>? TakeDownLost { get; set; }
+
     /// <summary>The number of nodes the player owns, as the update counted them (0 to 3).</summary>
     public int OwnedNodes(int player) => _owned[player];
 
@@ -42,8 +49,8 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
     /// Runs the update for a changed node: the claims of every building within reach weigh on the nodes of the square of 17 by 17 around
     /// it, and each of those nodes goes to the player whose weight there is highest, to the lowest-numbered player where two weigh the
     /// same, and to nobody where none weighs. A node that changes hands moves one from the count of its old owner to its new owner's.
-    /// A node that loses its owner may hold objects of the player the original takes down (<c>0x45ed5f</c>); that is not ported, as a
-    /// game of one player never takes a node from its owner except through the removal of a building.
+    /// A node that loses its owner is first left with none, and <see cref="TakeDownLost"/> takes down what its old owner had on it
+    /// (<c>0x45ed5f</c>) before the node takes its new owner, if any.
     /// </summary>
     public void Update(int x, int y)
     {
@@ -139,6 +146,8 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
         if (!node.Owner.IsNobody)
         {
             _owned[node.Owner.PlayerNumber]--;
+            node.Owner = Owner.Nobody;
+            TakeDownLost?.Invoke(x, y);
         }
 
         if (!owner.IsNobody)
