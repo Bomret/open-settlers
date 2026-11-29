@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Application.Testing;
+using OpenSettlers.Simulation;
+
+namespace OpenSettlers.Tests;
+
+// The lines of knight-walks.txt are the output of the emulator verb goods (tools/GhidraDump/emulate.py, ADR 0008) with a finished guard
+// hut (type 11), watchtower (type 21), or large castle (type 22) at a flag: the original's passes over the item tables, in which the
+// building asks the castle for knights, the knights walk out and enter, and the first entry occupies the building. A line gives, for a
+// pass, the 16 bytes of the castle's knights (slots 6, 7, and 8: s6=, s7=, s8=) and the 18 bytes of the building (b=) where they changed
+// and the count of nodes the player owns (own=) where it moved. The engine runs the same commands and must hold the same values at each
+// listed pass (docs/rules/military-buildings.md).
+//
+// **Inferred input:** the verb writes the marks the castle leaves on the building's node by hand, as the woodcutter's scenarios have
+// them, and the flag pointer a built site leaves in the building's item (0x43ef82).
+[TestClass]
+[TestCategory(Needs.Install)]
+public sealed class KnightWalkTests
+{
+    const string Fixture = "knight-walks.txt";
+    const int HutSlot = 1;
+    static readonly int[] KnightSlots = [6, 7, 8];
+
+    sealed record Scenario
+    {
+        public required string Name { get; init; }
+
+        public required string Command { get; init; }
+
+        public required List<Dictionary<string, string>> Lines { get; init; }
+    }
+
+    public static IEnumerable<object[]> Scenarios => Load().Select(scenario => new object[] { scenario.Name });
+
+    static List<Scenario> Load()
+    {
+        var scenarios = new List<Scenario>();
+        foreach (var line in File.ReadAllLines(Fixture).Where(line => !line.StartsWith("//", StringComparison.Ordinal)))
+        {
+            if (line.StartsWith("# ", StringComparison.Ordinal))
+            {
+                var parts = line[2..].Split(' ', 2);
+                scenarios.Add(
+                    new Scenario
+                    {
+                        Name = parts[0],
+                        Command = parts[1],
+                        Lines = [],
+                    }
+                );
+                continue;
+            }
+
+            scenarios[^1]
+                .Lines.Add(line.Split(' ').Select(field => field.Split('=')).ToDictionary(p => p[0], p => p[1]));
+        }
+
+        return scenarios;
+    }
+
+    static List<int[]> Points(string list) =>
+        list.Length == 0 ? [] : [.. list.Split(';').Select(point => point.Split(',').Select(int.Parse).ToArray())];
+
+    static string BuildingHex(Building building, int width)
+    {
+        var hex = WorkerBytes.Hex(building, width);
+
+        return hex[..16] + building.FillLow.ToString("X2") + building.FillHigh.ToString("X2") + hex[20..];
+    }
+
+    static BuildingType TypeOf(string name) =>
+        name switch
+        {
+            "guard-hut" => BuildingType.GuardHut,
+            "watchtower" => BuildingType.Watchtower,
+            _ => BuildingType.LargeCastle,
+        };
+
+    [TestMethod]
+    [DynamicData(nameof(Scenarios))]
+    public void TheKnightsComeAndOccupyTheBuildingAsTheOriginalsPassesRunIt(string name)
+    {
+        var scenario = Load().Single(candidate => candidate.Name == name);
+        // goods:N:SEED:L:cx,cy:FLAGS:ROADS:fx,fy,T:PASSES
+        var parts = scenario.Command.Split(':');
+        MapSize.TryFromValue(int.Parse(parts[1], CultureInfo.InvariantCulture), out var size, out _);
+        var seed = parts[2].Split(',').Select(word => Convert.ToUInt16(word, 16)).ToArray();
+        var map = MapGenerator.Generate(
+            TestProgram.Tables(),
+            new MapSeed
+            {
+                W0 = seed[0],
+                W1 = seed[1],
+                W2 = seed[2],
+            },
+            size!
+        );
+        var game = GameFactory.Create(TestProgram.Tables(), map, int.Parse(parts[3], CultureInfo.InvariantCulture));
+        var castle = Points(parts[4]).Single();
+        game.Enqueue(
+            new Command
+            {
+                Tick = 0,
+                Player = 0,
+                Kind = CommandKind.PlaceCastle,
+                X = castle[0],
+                Y = castle[1],
+            }
+        );
+        foreach (var flag in Points(parts[5]))
+        {
+            game.Enqueue(
+                new Command
+                {
+                    Tick = 0,
+                    Player = 0,
+                    Kind = CommandKind.PlaceFlag,
+                    X = flag[0],
+                    Y = flag[1],
+                }
+            );
+        }
+
+        foreach (var road in parts[6].Split(';').Select(text => text.Split(',')))
+        {
+            game.Enqueue(
+                new Command
+                {
+                    Tick = 0,
+                    Player = 0,
+                    Kind = CommandKind.BuildRoad,
+                    X = int.Parse(road[0]),
+                    Y = int.Parse(road[1]),
+                    Directions = [.. road[2].Select(c => c - '0')],
+                }
+            );
+        }
+
+        game.ApplyCommands();
+        var hut = parts[7].Split(',').Select(int.Parse).ToArray();
+        Assert.IsTrue(Huts.Place(game, hut[0] - 1, hut[1] - 1, TypeOf(name)), "the fixture's building has its site");
+        var width = map.Size.Width;
+        var last = scenario.Lines.Max(line => int.Parse(line["pass"], CultureInfo.InvariantCulture));
+
+        for (var pass = 0; pass <= last; pass++)
+        {
+            game.Tick();
+            var line = scenario.Lines.SingleOrDefault(candidate =>
+                candidate["pass"] == pass.ToString(CultureInfo.InvariantCulture)
+            );
+            if (line is null)
+            {
+                continue;
+            }
+
+            foreach (var slot in KnightSlots.Where(slot => line.ContainsKey($"s{slot}")))
+            {
+                Assert.AreEqual(
+                    FlagWords.InEngineNumbers(line[$"s{slot}"], 24, game.Flags.Count),
+                    WorkerBytes.Hex(game.Settlers[slot], width),
+                    $"{name}: the knight in slot {slot} after pass {pass}"
+                );
+            }
+
+            if (line.TryGetValue("b", out var hutBytes))
+            {
+                Assert.AreEqual(
+                    FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
+                    BuildingHex(game.Buildings[HutSlot], width),
+                    $"{name}: the building after pass {pass}"
+                );
+            }
+
+            if (line.TryGetValue("own", out var own))
+            {
+                Assert.AreEqual(
+                    Convert.ToInt32(own, 16),
+                    game.OwnedNodes(0),
+                    $"{name}: the nodes the player owns after pass {pass}"
+                );
+            }
+        }
+    }
+}

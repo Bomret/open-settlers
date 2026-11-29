@@ -1131,6 +1131,9 @@ public class EmulateMapStart extends GhidraScript {
             call(0x445570);
             call(0x445752);
             call(0x44579c);
+            // The player setup (0x42055e) stores 0x10, 0x21, 0x32, 0x43 in the four bytes before the player block: the occupation
+            // settings (high nibble) a military building reads by its enemy distance (0x42f0d5, docs/rules/military-buildings.md).
+            emu.writeMemory(toAddr(player - 4), new byte[] {0x10, 0x21, 0x32, 0x43});
         }
         if (phaseRoutine) {
             // The clock step (+0x1fe, 2.0 while the clock runs) that the phase 32 routine tests.
@@ -1199,14 +1202,24 @@ public class EmulateMapStart extends GhidraScript {
     // The pig farm's building type, a large building (size table 0x42d307) whose handler (0x42e0fa) reads the flag pointer too.
     private static final int PIG_FARM = 14;
 
+    // The military types: the guard hut (small), the watchtower and the large castle (large); their handlers (0x42ef4c, 0x42efd0, 0x42f054)
+    // read the flag pointer at +0xe of the item only with status bit 6, which a knight's entry sets, so it is set as for the food types.
+    private static final int GUARD_HUT = 0xb;
+    private static final int WATCHTOWER = 0x15;
+    private static final int LARGE_CASTLE = 0x16;
+
+    private static boolean isMilitary(int type) {
+        return type == GUARD_HUT || type == WATCHTOWER || type == LARGE_CASTLE;
+    }
+
     // What a placed building holds beyond the small building's: the object code at the node (2 for a small building, 3 for a large one such as the sawmill, the farm, the baker,
     // the butcher's shop, and the pig farm, its top bit kept) and, for the sawmill, the mill, the baker, the butcher's shop, and the pig farm, the flag pointer a building holds at +0xe once its site is built
     // (0x43ef82), through which the handlers (0x42da0b, 0x42e2a0, 0x42e37e, 0x42e1b3, 0x42e0fa) keep their request's rank.
     private void markBuilding(int type, long item, long flag, long codeAddress) throws Exception {
-        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM) {
+        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || isMilitary(type)) {
             putInt(item + 0xe, flag);
         }
-        emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM ? 3 : 2))});
+        emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM || type == WATCHTOWER || type == LARGE_CASTLE ? 3 : 2))});
     }
 
     /** Draws one road as road does, silently: a start flag and its directions; returns whether it was built. */
@@ -1306,6 +1319,7 @@ public class EmulateMapStart extends GhidraScript {
             }
         }
         String markSeen = "";
+        String ownSeen = "";
         int clock = 0;
         putWord(STATE + PHASE, 0);
         int warm = parts.length > 8 ? Integer.parseInt(parts[8]) : 0;
@@ -1509,6 +1523,14 @@ public class EmulateMapStart extends GhidraScript {
             if (!java.util.Arrays.equals(snow, storage)) {
                 line.append(" st=").append(hex(TABLES + 0x60000, 120));
                 storage = snow.clone();
+            }
+            if (isMilitary(type)) {
+                // own= the nodes the player owns (word +0x112 of the player block) where the count moved: the territory update a knight's entry runs.
+                String ownNow = Long.toHexString(getInt(getInt(STATE + 0x64) + 0x112));
+                if (!ownNow.equals(ownSeen)) {
+                    line.append(" own=").append(ownNow);
+                    ownSeen = ownNow;
+                }
             }
             markSeen = appendMarks(line, markSeen);
             println("EMU " + label + " pass=" + pass + " phase=" + phase + " clock=" + clock + line);
