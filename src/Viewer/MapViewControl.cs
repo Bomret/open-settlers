@@ -363,40 +363,38 @@ public partial class MapViewControl(
         // asks for a building site of that type on the node under it, tied to the flag south-east of it (docs/rules/build-sites.md).
         _buildButtons =
         [
-            .. BuildingPlacement
-                .Types.Select(type => (Text: PanelText(type), Type: type))
-                .Select(entry =>
+            .. BuildingPlacement.Types.Select(type =>
+            {
+                var button = new Button
                 {
-                    var button = new Button
+                    Text = PanelText(type),
+                    ToggleMode = true,
+                    Visible = _gameView,
+                    FocusMode = FocusModeEnum.None,
+                };
+                button.Toggled += pressed =>
+                {
+                    if (pressed)
                     {
-                        Text = entry.Text,
-                        ToggleMode = true,
-                        Visible = _gameView,
-                        FocusMode = FocusModeEnum.None,
-                    };
-                    button.Toggled += pressed =>
+                        _flagButton.ButtonPressed = false;
+                        _roadButton.ButtonPressed = false;
+                        _removeButton.ButtonPressed = false;
+                        foreach (var other in _buildButtons.Where(other => other.Button != button))
+                        {
+                            other.Button.ButtonPressed = false;
+                        }
+                    }
+
+                    // The reach markers follow the pressed build button.
+                    if (_workAreasButton.ButtonPressed)
                     {
-                        if (pressed)
-                        {
-                            _flagButton.ButtonPressed = false;
-                            _roadButton.ButtonPressed = false;
-                            _removeButton.ButtonPressed = false;
-                            foreach (var other in _buildButtons.Where(other => other.Button != button))
-                            {
-                                other.Button.ButtonPressed = false;
-                            }
-                        }
+                        Redraw();
+                    }
+                };
+                buttons.AddChild(button);
 
-                        // The reach markers follow the pressed build button.
-                        if (_workAreasButton.ButtonPressed)
-                        {
-                            Redraw();
-                        }
-                    };
-                    buttons.AddChild(button);
-
-                    return (button, entry.Type);
-                }),
+                return (button, type);
+            }),
         ];
         // Stand-in for the original's remove click (0x4615cf for a flag or a building, 0x462d88 for a road): while
         // it is pressed a click on a node takes down the flag, the building, or the road the original's check lets
