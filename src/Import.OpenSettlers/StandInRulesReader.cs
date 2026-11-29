@@ -137,7 +137,7 @@ static class StandInRulesReader
         var buildings = Open(folder, OpenSettlersRuleTables.BuildingsFile).Fields(["buildings"]);
         var jobs = Open(folder, OpenSettlersRuleTables.JobsFile).Fields(["names", "jobs"]);
         var ranks = goods["ranks"].Fields(["plank", "mill"]);
-        var (buildingRules, castleDoor, castleTieRank) = Buildings(buildings["buildings"]);
+        var (buildingRules, castleDoor, castleTieRank, castleClaim) = Buildings(buildings["buildings"]);
         var jobData = jobs["jobs"].Fields(["builder", "digger", "pig-farmer"]);
         var pig = jobData["pig-farmer"].Fields(["rankBase", "growth"]);
 
@@ -166,6 +166,7 @@ static class StandInRulesReader
             Buildings = buildingRules,
             CastleDoor = castleDoor,
             CastleTieRank = castleTieRank,
+            CastleClaim = castleClaim,
             BuilderTool = Tool(jobData["builder"].Fields(["tool"])["tool"]),
             DiggerTool = Tool(jobData["digger"].Fields(["tool"])["tool"]),
             Jobs = JobsNamed(jobs["names"]),
@@ -365,18 +366,19 @@ static class StandInRulesReader
     static (
         IReadOnlyDictionary<BuildingType, StandInBuilding> Rules,
         (byte Standing, byte Constructing) CastleDoor,
-        int CastleTieRank
+        int CastleTieRank,
+        TerritoryClaim CastleClaim
     ) Buildings(RuleNode node)
     {
         var entries = node.Fields(Named().Select(entry => entry.Name));
-        var castle = entries["castle"].Fields(["door", "tieRank"]);
+        var castle = entries["castle"].Fields(["door", "tieRank", "claim"]);
         var result = new Dictionary<BuildingType, StandInBuilding>();
         foreach (var (type, name) in Named().Where(entry => entry.Type != BuildingType.Castle))
         {
             var fields = entries[name]
                 .Fields(
                     ["size", "needs", "door", "materials", "blows", "secondFigure", "tieRank"],
-                    ["worker", "knightRoom"]
+                    ["worker", "knightRoom", "claim"]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
@@ -397,11 +399,30 @@ static class StandInRulesReader
                 Worker = fields.TryGetValue("worker", out var worker) ? Worker(worker) : null,
                 SecondFigure = fields["secondFigure"].Term(SecondFigureTerms, "second figure"),
                 TieRank = fields["tieRank"].Int(1, 255),
-                KnightRoom = fields.TryGetValue("knightRoom", out var room) ? room.Int(1, 50) : 0,
+                KnightRoom = fields.TryGetValue("knightRoom", out var room) ? room.Int(1, 15) : 0,
+                Claim = fields.TryGetValue("claim", out var claim) ? Claim(claim) : null,
             };
         }
 
-        return (result, Door(castle["door"]), castle["tieRank"].Int(1, 255));
+        return (result, Door(castle["door"]), castle["tieRank"].Int(1, 255), Claim(castle["claim"]));
+    }
+
+    // What a building claims of the territory: the nodes up to "fullUpTo" steps away are held outright, and each node after them takes the
+    // next weight of "weights" (1 to 127), out to 8 steps.
+    static TerritoryClaim Claim(RuleNode node)
+    {
+        var fields = node.Fields(["fullUpTo", "weights"]);
+        var full = fields["fullUpTo"].Int(0, TerritoryClaim.MostRadius);
+        var weights = fields["weights"].Items(max: TerritoryClaim.MostRadius - full);
+
+        return new TerritoryClaim
+        {
+            Weights =
+            [
+                .. Enumerable.Repeat(TerritoryClaim.Full, full + 1),
+                .. weights.Select(weight => weight.Int(1, TerritoryClaim.Cap)),
+            ],
+        };
     }
 
     static (byte Standing, byte Constructing) Door(RuleNode node)

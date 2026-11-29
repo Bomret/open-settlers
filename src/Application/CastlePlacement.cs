@@ -2,19 +2,16 @@ namespace OpenSettlers.Simulation;
 
 /// <summary>
 /// What placing the first castle writes into the map (<c>0x442704</c>, <c>docs/rules/castle.md</c>): the castle on
-/// its node, its flag south-east of it, the levelled heights around it, and the player's territory.
+/// its node, its flag south-east of it, and the levelled heights around it. The territory is the update's (<see cref="Territory"/>).
 /// </summary>
 static class CastlePlacement
 {
-    // The territory is the castle's node and every node within 8 steps: the first 217 entries of the spiral.
-    const int TerritoryNodes = 217;
-
     /// <summary>
     /// Writes the placement of the player's first castle at a node judged a castle site, levelled to
     /// <paramref name="height"/>. The record that links a node to its building or flag holds the index of the
     /// first item of each table, 0.
     /// </summary>
-    internal static void Apply(Map map, int x, int y, int height, int player)
+    internal static void Apply(Map map, int x, int y, int height)
     {
         // The castle's node carries a large object and the road to its flag; the flag's node holds the flag's mark and
         // the road back to the castle.
@@ -35,17 +32,6 @@ static class CastlePlacement
         {
             var (dx, dy) = Spiral.Offsets[i];
             map.At(x + dx, y + dy).Height = height;
-        }
-
-        var owner = Owner.Player(player);
-        for (var i = 0; i < TerritoryNodes; i++)
-        {
-            var (dx, dy) = Spiral.Offsets[i];
-            ref var node = ref map.At(x + dx, y + dy);
-            if (node.Owner.IsNobody)
-            {
-                node.Owner = owner;
-            }
         }
     }
 }

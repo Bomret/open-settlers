@@ -208,7 +208,7 @@ public sealed partial class OpenSettlersRuleTablesTests
     }
 
     [TestMethod]
-    public void AKnightRoomOutsideOneToFiftyIsRefusedNamingTheFile()
+    public void AKnightRoomOutsideOneToFifteenIsRefusedNamingTheFile()
     {
         using var folder = new RuleFolder();
         folder.Replace(Buildings, "\"knightRoom\": 2,", "\"knightRoom\": 0,");

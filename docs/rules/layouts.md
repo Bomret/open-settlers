@@ -177,6 +177,15 @@ stock holds no scythe refuses the entry, so a layout's seed must draw a start st
 (`CastleRoster.HandleBuilding`, [Sawmilling](sawmilling.md#the-building-and-the-job)). A player's command places a building
 site and never a finished building.
 
+## Knights in a military building
+
+A finished-building entry of a guard hut, a watchtower, or a large castle can name `knights`, shaped as the castle's `settlers`:
+`{"knight-level-0": 2}`, a count from 1 up to the building's room. The knights are the castle's own (INV-0005): they leave the castle's waiting
+settlers, so the castle's count falls by as many, and each stands inside the building in the state the mission start writes for an occupied
+building's settlers (`0x41f2d2`; [Territory](territory.md#occupied-buildings-in-a-layout)). The building is then occupied and the territory
+update runs for it, so the layout's territory includes what it claims. The load fails, naming the limit, for more knights than the room or than the
+castle holds, and for `knights` on a type with no room for knights. An entry without `knights` stands a building that claims nothing.
+
 ## Not supported
 
 Some settlers have no entry state here. These are every other state of a settler and every other job: mid-walk, mid-cut, and in a building other than the woodcutter's hut, the stonecutter's, the forester's, the fisher's, the farm, or the butcher's shop, and a woodcutter, a stonecutter, a forester, a fisher, a farmer, or a butcher apart from his finished-building entry. The file reader refuses the entry.

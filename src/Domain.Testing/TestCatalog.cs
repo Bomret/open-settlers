@@ -185,8 +185,36 @@ public static class TestCatalog
                     || entry.Type == BuildingType.Storehouse
                     || entry.Type == BuildingType.LargeCastle,
                 IsStorage = entry.Type == BuildingType.Castle || entry.Type == BuildingType.Storehouse,
+                KnightRoom = RoomOf(entry.Type),
+                Claim = ClaimOf(entry.Type),
             };
         });
+
+    // Made-up room and claim of the military types and the castle, which no test restates from the program: the castle and the large
+    // castle hold the node and its neighbors outright and weigh 9 less 1 for each step out to 8, the watchtower and the guard hut reach
+    // 7 and 6 steps with lighter weights.
+    static int RoomOf(BuildingType type) =>
+        type == BuildingType.GuardHut ? 3
+        : type == BuildingType.Watchtower ? 6
+        : type == BuildingType.LargeCastle ? 12
+        : 0;
+
+    static TerritoryClaim? ClaimOf(BuildingType type) =>
+        type == BuildingType.Castle || type == BuildingType.LargeCastle ? Claim(8, 9)
+        : type == BuildingType.Watchtower ? Claim(7, 6)
+        : type == BuildingType.GuardHut ? Claim(6, 3)
+        : null;
+
+    static TerritoryClaim Claim(int radius, int top) =>
+        new()
+        {
+            Weights =
+            [
+                TerritoryClaim.Full,
+                TerritoryClaim.Full,
+                .. Enumerable.Range(2, radius - 1).Select(distance => Math.Max(1, top * (radius + 1 - distance) / 2)),
+            ],
+        };
 
     /// <summary>
     /// The jobs of the engine as catalog entries, each with the number of its type as its original code, as the History Edition has them:

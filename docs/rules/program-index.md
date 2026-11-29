@@ -735,13 +735,16 @@ The rules are in [Build sites](build-sites.md) and [Castle](castle.md).
 | `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | A copy of the judgment from the south-east node on, also entered from `0x44b63a`. | inferred | game | Called by `BuildSite_Evaluate` and `0x44b63a`. |
 | `0x44bd72` | `BuildSite_EvaluateBuilding` | The judgment for a node that holds a building, with its own copy of the conditions; its third-ring term (`0x44c151` to `0x44c204`) widens the range of the heights by the target height of a large site that waits for its digger ([the digger](digging.md#a-site-that-waits-in-the-build-site-evaluator)). | inferred | game | Called by `BuildSite_Evaluate` and `BuildSite_EvaluateFromSouthEast`. |
 | `0x44be72` | `BuildSite_SortTriangle` | Sorts one terrain code into plain land, mountain, or other kind. | confirmed | game | Called by `BuildSite_EvaluateBuilding`. |
-| `0x45e375` | `Territory_Update` | Claims the territory around the new building and updates the border marks. | inferred | game | Called by the start-of-mission placement (`0x41f2d2`), `Castle_Place` (`0x442704`), and `Building_Remove` (`0x4617fd`); the removal calls it for a military building only where the word at 10 of the item, the settler inside, is not 0 ([military buildings](military-buildings.md)). |
+| `0x45e375` | `Territory_Update` | Gives the nodes around a changed node their owners: five passes over the scratch grid, the influence of every castle and occupied military building, the owner assignment with the per-player owned-node counts, the take-down (`0x45ed5f`), and the enemy-distance rescan. | confirmed | game | Called by the start-of-mission placement (`0x41f2d2`), `Castle_Place` (`0x442704`), and `Building_Remove` (`0x4617fd`); the removal calls it for a military building only where the word at 10 of the item, the settler inside, is not 0. [Territory](territory.md). |
 | `0x442e8a` | `Castle_StartStockRows` | Data: five rows of 26 start stock numbers, for the levels 0, 10, 20, 30, and 40. | confirmed | game | Read by `Castle_Place` through `+0x162` of the player block. |
 | `0x41e640` | `Map_ObjectClassTable` | Data: 128 bytes, the class (size) of each object code; code 1 is class 3 (flag), codes 2 to 4 are classes 4 to 6 (buildings, castle), generated trees and stones classes 1 and 2. | confirmed | game | Stored into `+0xc8` by `0x41dbea`; read from the executable by `ProgramTablesImporter` (`RuleTables.ClassOf`). |
-| `0x45e44b` | — | One of the five checks `Territory_Update` runs on the tiles around a position. | unknown | game | Only caller is `Territory_Update`. |
-| `0x45e4ca` | — | One of the five checks `Territory_Update` runs on the tiles around a position. | unknown | game | Only caller is `Territory_Update`. |
-| `0x45eb4c` | — | One of the five checks `Territory_Update` runs on the tiles around a position; calls `0x45ed5f`. Keeps each player's count of owned nodes (`+0x112`): adds 1 where a node takes the player's owner bits, takes 1 where a node loses them. | unknown | game | Only caller is `Territory_Update`. [New settlers](new-settlers.md#the-cap). |
-| `0x45f154` | — | One of the five checks `Territory_Update` runs on the tiles around a position; reads the map geometry fields `+0x0` to `+0xc`. | unknown | game | Only caller is `Territory_Update`. |
+| `0x45e44b` | `Territory_ClearScratch` | Clears the scratch grid (4 planes of 17 by 17 bytes, game state `+0xbc`). | confirmed | game | Only caller is `Territory_Update`. [Territory](territory.md#the-update). |
+| `0x45e4ca` | `Territory_Influence` | Scans the window of 33 by 33 nodes around the changed node for castles (types 0x18) and military buildings (0xb, 0x15, 0x16) and adds each one's weights over its radius mask into the plane of its player; a building that is a site, burns, or (but for the castle) is not occupied adds none. | confirmed | game | Only caller is `Territory_Update`. [Territory](territory.md#the-influence-scan). |
+| `0x45eb4c` | `Territory_Assign` | Over the 17 by 17 nodes around the changed node, gives each node to the player of the highest weight (the lowest number on a tie, nobody on 0), and keeps each player's count of owned nodes (`+0x112`): adds 1 where a node takes an owner, takes 1 where it loses one. Calls `0x45ed5f` for a node that changes from one owner. | confirmed | game | Only caller is `Territory_Update`. [Territory](territory.md#the-owner-assignment), [New settlers](new-settlers.md#the-cap). |
+| `0x45ed5f` | `Territory_TakeDown` | Takes down what a player had on a node that lost its owner: the building on the node and on four of its neighbors (`Building_Remove`), and the roads and the flag round it (`Road_TakeDown`, `Flag_TakeDown`). Not ported. | confirmed | game | Called by `Territory_Assign`. [Territory](territory.md#the-owner-assignment). |
+| `0x45e881`, `0x45e88b`, `0x45e895` | `Territory_WeightRows` | Data: ten bytes for each of the castle (and the large castle), the watchtower, and the guard hut: the weight at each value of the radius mask, 0 to 9, where 0xff holds the node outright. | confirmed | game | Loaded by `Territory_Influence` at `0x45e625`, `0x45e648`, and `0x45e66b`; read by `ProgramTablesImporter` (`TerritoryClaim`). [Territory](territory.md#the-influence-scan). |
+| `0x45e89f` | `Territory_RadiusMask` | Data: 289 bytes, a mask of 17 by 17 nodes: 9 less the distance from the middle out to 8 steps, 0 beyond. | confirmed | game | Loaded by `Territory_Influence` at `0x45e6cd`; checked by `ProgramTablesImporter`. [Territory](territory.md#the-influence-scan). |
+| `0x45f154` | `Territory_EnemyDistance` | Over the 51 by 51 nodes around the changed node, runs the `Building_SetEnemyDistance` scan for each castle and military building. Not ported. | confirmed | game | Only caller is `Territory_Update`. [Territory](territory.md#the-enemy-distance-rescan). |
 | `0x674a30` | `BuildSite_NeighborTiles` | Data: a list of tile pointers around a node; the build-site checks read the object byte of each; game state `+0x98e`. | inferred | game | Read by `BuildSite_EvaluateFromSouthEast`, `Road_UpdateCursor`, `BuildSite_Evaluate`, `0x44bd72`. |
 
 Sites:
@@ -1474,11 +1477,16 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x45e012` | `Table120_Free` | confirmed | Castle and build sites |
 | `0x45e121` | `Table16_Allocate` | confirmed | Castle and build sites |
 | `0x45e273` | `Table16_Free` | confirmed | Castle and build sites |
-| `0x45e375` | `Territory_Update` | inferred | Castle and build sites |
-| `0x45e44b` | — | unknown | Castle and build sites |
-| `0x45e4ca` | — | unknown | Castle and build sites |
-| `0x45eb4c` | — | unknown | Castle and build sites |
-| `0x45f154` | — | unknown | Castle and build sites |
+| `0x45e375` | `Territory_Update` | confirmed | Castle and build sites |
+| `0x45e44b` | `Territory_ClearScratch` | confirmed | Castle and build sites |
+| `0x45e4ca` | `Territory_Influence` | confirmed | Castle and build sites |
+| `0x45e881` | `Territory_WeightRows` | confirmed | Castle and build sites |
+| `0x45e88b` | `Territory_WeightRows` | confirmed | Castle and build sites |
+| `0x45e895` | `Territory_WeightRows` | confirmed | Castle and build sites |
+| `0x45e89f` | `Territory_RadiusMask` | confirmed | Castle and build sites |
+| `0x45eb4c` | `Territory_Assign` | confirmed | Castle and build sites |
+| `0x45ed5f` | `Territory_TakeDown` | confirmed | Castle and build sites |
+| `0x45f154` | `Territory_EnemyDistance` | confirmed | Castle and build sites |
 | `0x45f402` | `Building_SetEnemyDistance` | inferred | Simulation |
 | `0x45f755` | `Save_WriteArchiveIndex` | confirmed | Save and load |
 | `0x45f7ab` | `Load_LoadSlot` | confirmed | Save and load |
@@ -1606,7 +1614,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 417 routines of the 513 functions in the dump's game code band and lists 66 more without a name: 366 confirmed, 70 inferred, 47 unknown.
+Coverage: the index names 426 routines of the 513 functions in the dump's game code band and lists 62 more without a name: 376 confirmed, 69 inferred, 43 unknown.
 <!-- coverage:end -->
 
 Open anchors:

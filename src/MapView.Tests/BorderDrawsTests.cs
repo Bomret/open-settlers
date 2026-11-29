@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Domain;
+using OpenSettlers.Domain.Testing;
 using OpenSettlers.MapView;
 using OpenSettlers.Simulation;
 
@@ -17,6 +19,53 @@ public sealed class BorderDrawsTests
     // The edges that carry a post, as the node each is drawn from and its direction.
     static List<(int Column, int Row, RoadDirection Direction)> Edges(Map map) =>
         [.. EdgeTerms.Posts(map).Select(post => (post.Column, post.Row, post.Direction))];
+
+    [TestMethod]
+    public void TheBordersFollowTheTerritoryAnOccupiedBuildingClaims()
+    {
+        var map = Blank();
+        var buildings = new BuildingTable();
+        var territory = new Territory(map, buildings, MadeProgram.Made());
+        buildings.Add(new Building(BuildingType.Castle, 10, 10, 0, constructing: true));
+        territory.Update(10, 10);
+        var before = EdgeTerms.Posts(map).Max(post => post.Column);
+        var hut = new Building(BuildingType.GuardHut, 14, 10, 0);
+        hut.Knights.Add(1);
+        buildings.Add(hut);
+
+        territory.Update(14, 10);
+
+        Assert.IsTrue(EdgeTerms.Posts(map).Max(post => post.Column) > before);
+    }
+
+    // The layout's castle at 10,10 alone, then with a guard hut at 13,10 whose knights come from the castle: the posts reach farther east.
+    [TestMethod]
+    public void TheBordersOfALayoutWithAnOccupiedBuildingReachPastTheCastlesAlone()
+    {
+        static Game Played(string buildings)
+        {
+            var read = Layout.Read(
+                LayoutText.Text(extra: "\n\"castle\": {\"x\": 10, \"y\": 10}," + buildings),
+                "test.jsonc"
+            );
+            Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+            var tables = MadeProgram.MadeTables(catalog: TestCatalog.StandIn(TestCatalog.Buildings()));
+            var game = GameFactory.Create(tables, read.Layout!.BuildMap());
+            Assert.IsNull(read.Layout.Apply(game));
+
+            return game;
+        }
+
+        var castleOnly = Played(""" "buildings": [] """);
+        var occupied = Played(
+            """ "buildings": [{"type": "guard-hut", "x": 13, "y": 10, "knights": {"knight-level-0": 1}}] """
+        );
+
+        Assert.IsTrue(
+            EdgeTerms.Posts(occupied.Map).Max(post => post.Column)
+                > EdgeTerms.Posts(castleOnly.Map).Max(post => post.Column)
+        );
+    }
 
     [TestMethod]
     public void APlayersNodeBesideANodeNobodyOwnsGetsAPostOnEachEdgeBetweenThem()

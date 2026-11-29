@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace OpenSettlers.Domain;
 
 /// <summary>
@@ -17,6 +19,9 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
 
     /// <summary>The building type.</summary>
     public BuildingType Type { get; } = type;
+
+    /// <summary>The player the building belongs to, 0 to 3 (the low two bits of byte 4). A game of one player has buildings of player 0 only.</summary>
+    public int Player { get; init; }
 
     /// <summary>True while the building is built: the castle at the start, and every building site.</summary>
     public bool Constructing { get; set; } = constructing;
@@ -70,6 +75,18 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
 
     /// <summary>The slot of the worker inside; 0 for none.</summary>
     public int Worker { get; set; }
+
+    /// <summary>
+    /// The slots of the knights inside a military building, in the order they went in; empty for any other building. The last one is the head
+    /// of the list the building's word at 10 holds, and the count is the high nibble of byte 8 (<c>0x41f2d2</c>, <c>docs/rules/territory.md</c>).
+    /// </summary>
+    public List<int> Knights { get; } = [];
+
+    /// <summary>
+    /// Whether the building holds at least one knight (CONTEXT.md, "Occupied"). The original keeps it as bit 4 of byte 5, the bit
+    /// <see cref="AtWork"/> reads for a worker of another kind of building.
+    /// </summary>
+    public bool Occupied => Knights.Count > 0;
 
     /// <summary>The clock units left of a building that burns, from 0x7ff when it is taken down (<c>docs/rules/removal.md</c>).</summary>
     public ushort BurnLeft { get; set; }

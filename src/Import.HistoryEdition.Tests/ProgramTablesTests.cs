@@ -50,6 +50,7 @@ public sealed class ProgramTablesTests
         WriteConstructionTables(exe);
         WriteWorkerTables(exe);
         WriteKnightRoomTables(exe);
+        WriteClaimTables(exe);
         fill(exe);
 
         return exe;
@@ -121,6 +122,34 @@ public sealed class ProgramTablesTests
             lea.CopyTo(exe, FileOffset(load));
             new byte[] { 1, 1, 2, 3, (byte)(5 + at), 1, 1, 1, 1, 2 }.CopyTo(exe, FileOffset(table));
         }
+    }
+
+    // The influence scan loads the weight rows and the radius mask (lea esi, table). The rows are made up: 0xff for the two inner values and
+    // the value itself times the row's number plus 1 for the others (a row holds 0, then 1 to 7 times that, then 0xff twice). The mask is
+    // 9 less the distance from the middle, which the importer checks: its shape is the one the engine's distance makes.
+    static void WriteClaimTables(byte[] exe)
+    {
+        foreach (var (_, load, row) in ProgramTablesImporter.ClaimRows)
+        {
+            byte[] lea = [0x8d, 0x35, .. BitConverter.GetBytes(row)];
+            lea.CopyTo(exe, FileOffset(load));
+            new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 0xff, 0xff }.CopyTo(exe, FileOffset(row));
+        }
+
+        var mask = new byte[17 * 17];
+        for (var r = 0; r < 17; r++)
+        {
+            for (var c = 0; c < 17; c++)
+            {
+                var (dx, dy) = (c - 8, r - 8);
+                var distance = dx * dy >= 0 ? Math.Max(Math.Abs(dx), Math.Abs(dy)) : Math.Abs(dx) + Math.Abs(dy);
+                mask[r * 17 + c] = (byte)Math.Max(0, 9 - distance);
+            }
+        }
+
+        byte[] load2 = [0x8d, 0x35, .. BitConverter.GetBytes(ProgramTablesImporter.ClaimMaskAddress)];
+        load2.CopyTo(exe, FileOffset(ProgramTablesImporter.ClaimMaskLoadAddress));
+        mask.CopyTo(exe, FileOffset(ProgramTablesImporter.ClaimMaskAddress));
     }
 
     static void WriteWorkerTables(byte[] exe)
@@ -894,6 +923,27 @@ public sealed class ProgramTablesTests
         Assert.AreEqual(0x16, tables.Catalog.Require(BuildingType.LargeCastle).OriginalCode);
         Assert.IsFalse(tables.Catalog.Require(BuildingType.LargeCastle).IsStorage, "the large castle is no storage");
         Assert.IsTrue(tables.Catalog.Require(BuildingType.Castle).IsStorage);
+    }
+
+    [TestMethod]
+    public void TheClaimOfEachTypeIsItsWeightRowReadByDistanceAndAMaskOfAnotherShapeIsRefused()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        CollectionAssert.AreEqual(
+            new[] { -1, -1, 7, 6, 5, 4, 3, 2, 1 },
+            tables.Catalog.Require(BuildingType.GuardHut).Claim!.Weights.ToArray()
+        );
+        CollectionAssert.AreEqual(
+            tables.Catalog.Require(BuildingType.Castle).Claim!.Weights.ToArray(),
+            tables.Catalog.Require(BuildingType.LargeCastle).Claim!.Weights.ToArray()
+        );
+
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.ClaimMaskAddress) + 8 * 17 + 8] = 3);
+
+        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+
+        StringAssert.Contains(refusal.Message, "radius mask");
     }
 
     [TestMethod]

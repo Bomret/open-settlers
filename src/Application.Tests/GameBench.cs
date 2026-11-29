@@ -205,6 +205,8 @@ static class GameBench
         {
             EveryPassTurns = everyPassTurns,
         };
+        var territory = new Territory(map, buildings, tables);
+        var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog);
         var placement = new BuildingPlacement(tables, map, castle, flags, buildings, history, causes, removal);
         var planner = new RoadPlanner(tables, map, castle);
         // simplicity: the castle's stock is the row 0 of the tables as it stands; StartStock in the adapters also takes away what the
@@ -219,6 +221,8 @@ static class GameBench
                 Flags = flags,
                 Network = network,
                 Buildings = buildings,
+                Territory = territory,
+                Garrison = garrison,
                 Settlers = settlers,
                 History = history,
                 Causes = causes,
@@ -249,6 +253,7 @@ static class GameBench
                         roster,
                         history,
                         causes,
+                        territory,
                         supply
                     ),
                     new PlaceFlagHandler(tables, map, castle, flags, history, causes, removal, buildings),

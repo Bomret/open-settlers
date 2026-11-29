@@ -14,7 +14,7 @@
 //   secondFigure  "second-figure" where the site's builder takes a second figure, "one-figure" where he does not.
 //   worker        the job the finished building asks for and the tool a jobless settler takes for it ("none" for no tool);
 //                 a building without this key asks for no worker.
-//   knightRoom    the number of knights a military building holds, 1 to 50; a building without this key is no military building.
+//   knightRoom    the number of knights a military building holds, 1 to 15; a building without this key is no military building.
 //   tieRank       the rank that breaks a tie between two building types, the lower first, 1 to 255, one each: two commands of
 //                 one tick that differ only in the type they place come in its order. A stand-in: the ranks follow the order
 //                 the History Edition gives the same types, so that both sets break the tie alike.
@@ -24,6 +24,7 @@
       // The castle only has a door and a rank: its site is not built from needs, and it asks for no worker.
       "door": { "standing": 20, "constructing": 20 }, // A settler passes in five eighths of a step: the longest pass of any building, for the biggest building.
       "tieRank": 14, // Last, after the large castle, as in the History Edition's order.
+      "claim": { "fullUpTo": 1, "weights": [31, 27, 23, 19, 14, 10, 6] }, // Holds its node and the six around it, then a weight that falls with each step out to eight: 217 nodes.
     },
     "woodcutter-hut": {
       "size": "small", // A hut beside the trees.
@@ -133,6 +134,7 @@
       "blows": { "firstHalf": 12, "secondHalf": 12 }, // Eight blows a material, three materials, split evenly.
       "secondFigure": "one-figure", // A small building is built by one builder's figure.
       "knightRoom": 2, // Room for two knights.
+      "claim": { "fullUpTo": 1, "weights": [20, 12, 6, 3, 1] }, // A small post: it reaches six steps.
       "tieRank": 5, // After the forester's hut, as in the History Edition's order.
     },
     "watchtower": {
@@ -143,6 +145,7 @@
       "blows": { "firstHalf": 24, "secondHalf": 24 }, // Eight blows a material, six materials, split evenly.
       "secondFigure": "one-figure", // The tower is built by one builder's figure.
       "knightRoom": 5, // Room for five knights.
+      "claim": { "fullUpTo": 1, "weights": [24, 16, 10, 6, 3, 1] }, // A tower reaches seven steps.
       "tieRank": 12, // After the sawmill, as in the History Edition's order.
     },
     "large-castle": {
@@ -153,6 +156,7 @@
       "blows": { "firstHalf": 32, "secondHalf": 32 }, // Eight blows a material, eight materials, split evenly.
       "secondFigure": "second-figure", // The castle is big enough for a second builder's figure.
       "knightRoom": 10, // Room for ten knights.
+      "claim": { "fullUpTo": 1, "weights": [31, 27, 23, 19, 14, 10, 6] }, // As the first castle's: eight steps.
       "tieRank": 13, // After the watchtower, as in the History Edition's order.
     },
   },

@@ -60,6 +60,13 @@ public sealed record BuildingEntry
     /// </summary>
     public int KnightRoom { get; init; }
 
+    /// <summary>
+    /// What the type claims of the territory (<c>docs/rules/territory.md</c>): null for a type that claims none. A military building claims
+    /// only while a knight occupies it (<see cref="KnightRoom"/> above 0); a type that holds no knights, the castle, claims from its
+    /// placement. A source of the original's data reads the weights from the program; a set of its own states them in its data.
+    /// </summary>
+    public TerritoryClaim? Claim { get; init; }
+
     /// <summary>Whether the type is a storage: a finished one counts no good on its way (<c>docs/rules/removal.md</c>).</summary>
     public required bool IsStorage { get; init; }
 }

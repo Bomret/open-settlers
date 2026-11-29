@@ -83,6 +83,8 @@ public sealed class SimulationBoundaryTests
             Flags = null!,
             Network = null!,
             Buildings = null!,
+            Territory = null!,
+            Garrison = null!,
             Settlers = null!,
             History = null!,
             Causes = null!,
