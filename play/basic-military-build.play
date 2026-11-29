@@ -6,6 +6,7 @@
 # On that map the castle stands at 24,3, so its flag is at 25,4, and it holds 6 planks and 5 stones: the guard hut (2 planks, 1 stone) at 26,4
 # and the watchtower (3 planks, 3 stones) at 25,1 take 5 planks and 4 stones. The rules are the basic set's stand-ins (ADR 0018), so the
 # values differ from the History Edition's `play/military-build.play`.
+# The digest covers the knights' occupation (INV-0007): the built building is occupied, a knight having walked out of the castle; the building's and the settlers' bytes are part of it.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3

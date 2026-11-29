@@ -5,6 +5,7 @@
 #   sh tools/play-run.sh military-build --game-view --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and it holds 5 planks and 2 stones: the guard hut (1 plank, 1 stone) at 26,4
 # is built and the watchtower (2 planks, 3 stones) at 25,1 gets the other stone and waits for two more, so it stays a site.
+# The digest covers the knights' occupation (INV-0007): the built building is occupied, a knight having walked out of the castle; the building's and the settlers' bytes are part of it.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3

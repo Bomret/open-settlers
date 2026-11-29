@@ -2,6 +2,7 @@
 # castle's. A flag is accepted on a node only the guard hut at 12,14 claims (12,19 lies 9 nodes from the castle and 5 from the hut).
 # Run it on the basic content set, with no install and no SIEDLER_DIR (the History Edition's counterpart is play/military-knights.play):
 #   sh tools/play-run.sh basic-military-knights --layout layouts/military-knights.jsonc --content-set basic --fps 10
+# The digest covers the knights' occupation (INV-0007): the knights inside the buildings take their promotion turns, which draw from the random generator, so the generator's words and the knights' bytes are part of it.
 wait 0.3
 name hut 12 14 guard-hut
 name tower 10 5 watchtower
