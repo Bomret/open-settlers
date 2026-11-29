@@ -38,6 +38,30 @@ public sealed class BorderDrawsTests
         Assert.IsTrue(EdgeTerms.Posts(map).Max(post => post.Column) > before);
     }
 
+    [TestMethod]
+    public void TheBordersFallBackToTheCastlesWhenTheBuildingThatMovedThemIsTakenDown()
+    {
+        var map = Blank();
+        var buildings = new BuildingTable();
+        var territory = new Territory(map, buildings, MadeProgram.Made());
+        buildings.Add(new Building(BuildingType.Castle, 10, 10, 0, constructing: true));
+        territory.Update(10, 10);
+        var castleOnly = EdgeTerms.Posts(map).Select(post => (post.Column, post.Row, post.Direction)).Order().ToList();
+        var hut = new Building(BuildingType.GuardHut, 14, 10, 0);
+        hut.Knights.Add(1);
+        buildings.Add(hut);
+        territory.Update(14, 10);
+        Assert.AreNotEqual(castleOnly.Count, EdgeTerms.Posts(map).Count(), "the occupied building moved the border");
+
+        hut.IsDemolishing = true;
+        territory.Update(14, 10);
+
+        CollectionAssert.AreEqual(
+            castleOnly,
+            EdgeTerms.Posts(map).Select(post => (post.Column, post.Row, post.Direction)).Order().ToList()
+        );
+    }
+
     // The layout's castle at 10,10 alone, then with a guard hut at 13,10 whose knights come from the castle: the posts reach farther east.
     [TestMethod]
     public void TheBordersOfALayoutWithAnOccupiedBuildingReachPastTheCastlesAlone()

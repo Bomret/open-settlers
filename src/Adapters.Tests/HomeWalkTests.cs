@@ -173,10 +173,10 @@ public sealed class HomeWalkTests
         );
     }
 
-    // The jobs 22 to 26 (the knights) take state 0x35 where the others take the free walk (0x435821); that state is not
-    // ported, so a knight sent home waits there.
+    // The jobs 22 to 26 (the knights) take state 0x35 where the others take the free walk (0x435821); the state walks as the free walk does
+    // (0x435e5d), so a knight sent home reaches the castle.
     [TestMethod]
-    public void AKnightSentHomeTakesState0x35()
+    public void AKnightSentHomeTakesState0x35AndWalksToTheCastle()
     {
         var game = CastleWithRoad();
         for (var pass = 0; pass < 5; pass++)
@@ -186,7 +186,7 @@ public sealed class HomeWalkTests
 
         var knight = game.Settlers.First(settler => settler.Job == new Knight(0));
         knight.Activity = new ClaimsHomeNode();
-        for (var pass = 0; pass < 80; pass++)
+        for (var pass = 0; pass < 80 && knight.Activity is not KnightWalks; pass++)
         {
             game.Tick();
         }
@@ -196,6 +196,12 @@ public sealed class HomeWalkTests
             ((KnightWalks)knight.Activity).Trip.Purpose,
             "the vector of the walk home is set as for the others"
         );
+        for (var pass = 0; pass < 600 && knight.Activity is not WaitsInCastle; pass++)
+        {
+            game.Tick();
+        }
+
+        Assert.IsInstanceOfType<WaitsInCastle>(knight.Activity, "the knight reached the castle");
     }
 
     [TestMethod]

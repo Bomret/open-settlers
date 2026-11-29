@@ -36,6 +36,21 @@ static class RemovalReplay
             _ => null,
         };
 
+    // The bytes of a building's item the engine keeps. The castle's from 14 hold a pointer to its storage; a standing military building's
+    // hold the flag pointer a built site leaves (0x43ef82), which the engine does not keep, and the pointer's high word stays in the item
+    // after the building is taken down (the word at 14 then holds the clock).
+    static int CompareLength(Building building) =>
+        building.Type == BuildingType.Castle
+        || (building is { IsDemolishing: false, Site: null } && IsMilitary(building))
+            ? 28
+        : IsMilitary(building) ? 32
+        : 36;
+
+    static bool IsMilitary(Building building) =>
+        building.Type == BuildingType.GuardHut
+        || building.Type == BuildingType.Watchtower
+        || building.Type == BuildingType.LargeCastle;
+
     // The settler's 16 bytes as the original's item holds them (Table16, WorkerBytes.Hex), where the engine keeps the same
     // bytes: the word at 12 holds the flag a settler walks to in the original's numbering (one more than the engine's, the
     // dummy of the flag table) and a pointer to a flag's item in the carriers' waiting states, which the engine keeps in its
@@ -62,7 +77,15 @@ static class RemovalReplay
             return string.Concat(actual[..24], "0100", actual[28..]);
         }
 
-        return flagWord || residue ? string.Concat(actual[..24], expected[24..32]) : actual;
+        // A carrier that walked a road when it was dismissed (state 0x19 with mode 0) keeps the flag it walked to in the word at 12, in
+        // the original's numbering: one more than the engine's.
+        var kept =
+            state == 0x19
+            && mode == 0
+            && Convert.ToInt32(expected[26..28] + expected[24..26], 16)
+                == Convert.ToInt32(actual[26..28] + actual[24..26], 16) + 1;
+
+        return flagWord || residue || kept ? string.Concat(actual[..24], expected[24..32]) : actual;
     }
 
     // The flag item's fields the engine holds, in the order of the verb's 70 bytes: byte 4 bit 7, the status, the road bytes, the
@@ -137,6 +160,29 @@ static class RemovalReplay
                 .Select(entry => $"{entry.Node}:{string.Join('/', entry.Layers)}")
         );
 
+    // The owner of each node as the verb lists it: 0 for nobody, 4 to 7 for the players 0 to 3.
+    static int[] Owners(Map map) =>
+        [
+            .. Enumerable
+                .Range(0, map.Size.Width * map.Size.Height)
+                .Select(index => map.At(index).Owner.IsNobody ? 0 : 4 + map.At(index).Owner.PlayerNumber),
+        ];
+
+    // The nodes whose owner a step changed, as the verb lists them: "x,y:old>new".
+    static string OwnerChanges(int[] before, Map map)
+    {
+        var after = Owners(map);
+        var width = map.Size.Width;
+
+        return string.Join(
+            ';',
+            Enumerable
+                .Range(0, after.Length)
+                .Where(index => after[index] != before[index])
+                .Select(index => $"{index % width},{index / width}:{before[index]}>{after[index]}")
+        );
+    }
+
     static byte[][] Snapshot(Map map) =>
         [Layers.Of(map, MapLayer.Flags), [], [], Layers.Of(map, MapLayer.Object), Layers.Of(map, MapLayer.Resource)];
 
@@ -204,6 +250,8 @@ static class RemovalReplay
         var buildings = new Dictionary<int, string>();
         string? rng = null;
         string? counts = null;
+        string? own = null;
+        var owners = Owners(map);
 
         void Take(Dictionary<string, string> line)
         {
@@ -234,6 +282,7 @@ static class RemovalReplay
 
             rng = line.GetValueOrDefault("rng") ?? rng;
             counts = line.GetValueOrDefault("c") ?? counts;
+            own = line.GetValueOrDefault("own") ?? own;
         }
 
         void Check(string when, Dictionary<string, string> line, byte[][] before)
@@ -243,6 +292,21 @@ static class RemovalReplay
                 MapChanges(before, map),
                 $"{name}: the map bytes that changed {when}"
             );
+            Assert.AreEqual(
+                line.GetValueOrDefault("o") ?? "",
+                OwnerChanges(owners, map),
+                $"{name}: the nodes whose owner changed {when}"
+            );
+            owners = Owners(map);
+            if (own is not null)
+            {
+                Assert.AreEqual(
+                    own,
+                    game.OwnedNodes(0).ToString("x", CultureInfo.InvariantCulture),
+                    $"{name}: the nodes the player owns {when}"
+                );
+            }
+
             foreach (var (slot, expected) in settlers)
             {
                 if (slot < game.Settlers.Count)
@@ -268,7 +332,7 @@ static class RemovalReplay
                 // Slot 0 is the dummy of the building table, which has no building of the engine's.
                 if (slot > 0 && slot - 1 < game.Buildings.Count && !game.Buildings[slot - 1].IsFree)
                 {
-                    var length = game.Buildings[slot - 1].Type == BuildingType.Castle ? 28 : 36;
+                    var length = CompareLength(game.Buildings[slot - 1]);
                     Assert.AreEqual(
                         expected[..length],
                         BuildingBytes(game.Buildings[slot - 1], width)[..length],
@@ -316,11 +380,15 @@ static class RemovalReplay
                     var line = clickLines[clickIndex++];
                     var node = click.Node;
                     var expectedClass = int.Parse(line["class"], CultureInfo.InvariantCulture);
-                    Assert.AreEqual(
-                        CommandOfClass(expectedClass),
-                        game.RemovalCommandAt(node[0], node[1]),
-                        $"{name}: the class of the click on {node[0]},{node[1]}"
-                    );
+                    if (click.Kind != 'd')
+                    {
+                        Assert.AreEqual(
+                            CommandOfClass(expectedClass),
+                            game.RemovalCommandAt(node[0], node[1]),
+                            $"{name}: the class of the click on {node[0]},{node[1]}"
+                        );
+                    }
+
                     var digest = game.Digest();
                     foreach (var kind in kindsOf(click.Kind, expectedClass))
                     {
@@ -338,6 +406,11 @@ static class RemovalReplay
                                 X = node[0],
                                 Y = node[1],
                                 Building = type,
+                                // The third number of a road's click is its directions, a digit for each step.
+                                Directions =
+                                    kind == CommandKind.BuildRoad
+                                        ? [.. node[2].ToString(CultureInfo.InvariantCulture).Select(c => c - '0')]
+                                        : null,
                             }
                         );
                     }
@@ -349,7 +422,11 @@ static class RemovalReplay
                     }
                     else
                     {
-                        Assert.AreNotEqual(digest, game.Digest(), $"{name}: the click changes the game");
+                        Assert.AreNotEqual(
+                            digest,
+                            game.Digest(),
+                            $"{name}: the click {click.Kind}@{node[0]},{node[1]} changes the game"
+                        );
                     }
 
                     Take(line);

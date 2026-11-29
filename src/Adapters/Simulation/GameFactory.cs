@@ -115,6 +115,7 @@ public static class GameFactory
             castle.Add,
             () => causes.InLayout
         );
+        var territory = new Territory(map, buildings, tables);
         var removal = new Removal(
             movement,
             settlers,
@@ -126,10 +127,11 @@ public static class GameFactory
             goods,
             walkHome.Begin,
             () => castle.Castle is not null,
-            id => causes.ForgetPlacement(id)
+            id => causes.ForgetPlacement(id),
+            territory
         );
+        territory.TakeDownLost = removal.TakeDownLostNode;
         // The job rules modules (ADR 0016): the generated registry builds each from the shared parts.
-        var territory = new Territory(map, buildings, tables);
         var parts = new JobParts
         {
             Territory = territory,

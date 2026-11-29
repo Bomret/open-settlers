@@ -130,6 +130,7 @@ static class GameBench
             castle.Add,
             () => causes.InLayout
         );
+        var territory = new Territory(map, buildings, tables);
         var removal = new Removal(
             movement,
             settlers,
@@ -141,8 +142,10 @@ static class GameBench
             goods,
             walkHome.Begin,
             () => castle.Castle is not null,
-            id => causes.ForgetPlacement(id)
+            id => causes.ForgetPlacement(id),
+            territory
         );
+        territory.TakeDownLost = removal.TakeDownLostNode;
         var modules = JobModules.Build(
             new JobParts
             {
@@ -205,7 +208,6 @@ static class GameBench
         {
             EveryPassTurns = everyPassTurns,
         };
-        var territory = new Territory(map, buildings, tables);
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog);
         var placement = new BuildingPlacement(tables, map, castle, flags, buildings, history, causes, removal);
         var planner = new RoadPlanner(tables, map, castle);
