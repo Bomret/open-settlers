@@ -15,6 +15,7 @@ wait 0.3
 name hut 17 10 guard-hut
 expect hut.knights = 1
 expect knights = 2
+shot occupied 14 10 12 2
 button Woodcutter
 click-tile 21 10
 button Woodcutter
@@ -41,3 +42,4 @@ wait 0.3
 expect-count woodcutter-hut = 0
 shot shrunk 14 10 12 2
 list shrunk
+expect digest = 8bc2442e8886782b
