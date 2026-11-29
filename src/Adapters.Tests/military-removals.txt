@@ -5,7 +5,9 @@
 # nodes whose owner changed (o=, x,y:old>new, 0 for nobody and 4 for the player), the nodes the player owns (own=, hexadecimal), the settlers (s<slot>=: 16 bytes),
 # the flag items (f<slot>=: 70 bytes), the building items (b<slot>=: 18 bytes), the counts of the tables (c=), and the generator (rng=). guard-hut-border
 # lays a flag (p@15,16), a road of seven steps (d@15,9,2222222), and a building site (b@14,15) on nodes that only the guard hut's territory holds, and a stone
-# on the flag (the put 450,4,0,10,0); two-guard-huts has a second guard hut at the flag 18,6 whose territory covers part of the first one's. Not production
+# on the flag (the put 450,4,0,10,0); two-guard-huts has a second guard hut at the flag 18,6 whose territory covers part of the first one's; guard-hut-chain
+# lays a flag (p@15,16), a road (d@15,9,2222222), and a second guard hut by the click h@15,16,11 (a finished building of type 11 north-west of the flag 15,16, in
+# the first guard hut's territory), and removes the first (f@14,8) and then the second (f@14,15), whose own node and flag lose their owner. Not production
 # code: no routine of the program is transcribed here, only values the program produced.
 # guard-hut-occupied remove:1:1234,5678,9ABC:30:15,5:15,9;18,6:16,6,00;16,6,2223:15,9,11:0:1000:340=f@14,8
 pass=0 m=23,0:4=06>05;23,1:4=02>03 rng=AEC7,C7E8,B97D

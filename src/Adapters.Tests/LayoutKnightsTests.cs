@@ -244,7 +244,7 @@ public sealed class LayoutKnightsTests
     // Where the count of a player's owned nodes differs from the nodes the map holds for him, the term mixes the count in; where it agrees,
     // the term leaves the hash as it is.
     [TestMethod]
-    public void AnOwnedNodeCountThatDiffersFromTheMapsNodesIsMixedIntoTheDigest()
+    public void TheOwnedNodesTermMixesInAPlayersCountOnlyWhereItDiffersFromTheMapsNodes()
     {
         var game = Apply(Castle, Hut("guard-hut", """{"knight-level-0": 2}"""), out _);
         var agreeing = 0UL;
