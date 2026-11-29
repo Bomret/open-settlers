@@ -1,0 +1,20 @@
+# The military buildings of layouts/military-knights.jsonc stand occupied: the castle's knights are inside, and the territory reaches beyond the
+# castle's. A flag is accepted on a node only the guard hut at 12,14 claims (12,19 lies 9 nodes from the castle and 5 from the hut).
+# Run it with the install (the basic set's counterpart is play/basic-military-knights.play):
+#   sh tools/play-run.sh military-knights --layout layouts/military-knights.jsonc --fps 10
+wait 0.3
+name hut 12 14 guard-hut
+name tower 10 5 watchtower
+name big 6 10 large-castle
+expect hut.constructing = false
+expect tower.constructing = false
+expect big.constructing = false
+expect-count building = 4
+button Flag
+click-tile 12 19
+button Flag
+wait 0.3
+expect-at 12 19 flag
+shot occupied 10 10 12 2
+list occupied
+expect digest = 960d784a5318f3dc

@@ -2,7 +2,7 @@
 
 This note records the three military building types of the program, the guard hut, the watchtower, and the large castle, as far as
 a building that no knight occupies yet needs them: their size, materials, doors, and drawing, the room each has for knights, and the
-call that ends their construction. How a knight occupies one and how it claims territory are not recovered yet
+call that ends their construction. How an occupied one claims territory is in [Territory](territory.md); how a knight comes to occupy one is not recovered yet
 ([M7 scope](../milestones/m7-territory.md)). Addresses and routine names are in the [Program index](program-index.md#simulation).
 The placement, the materials, and the builder are in [Build sites](build-sites.md), [Materials](construction-materials.md), and
 [Construction](construction.md).
@@ -127,4 +127,4 @@ of their entries (INV-0014): `BuildingEntry.IsStorage` is true for the first cas
   making and differ from the program's.
 - `BuildingPlacement.Types` is the one list of the types the placement builds. The build panel, the placement command, and the layout's
   `buildings` entry take it ([Layouts](layouts.md)).
-- A finished military building asks for no worker, holds no knight, and claims no territory. The engine keeps no border bits.
+- A finished military building asks for no worker. It holds no knight and claims no territory until a layout stands knights inside it ([Territory](territory.md#occupied-buildings-in-a-layout)). The engine keeps no border bits.

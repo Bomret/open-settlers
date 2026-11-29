@@ -42,7 +42,7 @@ public sealed class LayoutKnightsTests
 
         Assert.IsNull(problem);
         Assert.AreEqual((1, true, 2), (KnightsInCastle(game), game.Buildings[1].Occupied, game.Buildings[1].Knights.Count));
-        Assert.IsTrue(game.Territory.OwnedNodes(0) > 217);
+        Assert.IsTrue(game.OwnedNodes(0) > 217);
     }
 
     [TestMethod]
@@ -60,7 +60,7 @@ public sealed class LayoutKnightsTests
     {
         var game = Apply(Castle, """ "buildings": [{"type": "guard-hut", "x": 13, "y": 10}] """, out _);
 
-        Assert.AreEqual(217, game.Territory.OwnedNodes(0));
+        Assert.AreEqual(217, game.OwnedNodes(0));
     }
 
     [TestMethod]

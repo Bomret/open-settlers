@@ -58,8 +58,8 @@ public sealed class Game(GameParts parts)
     /// <summary>The finished roads in the order they were built, and the questions the rules ask of them.</summary>
     public RoadNetwork Network => _parts.Network;
 
-    /// <summary>The territory: each player's count of owned nodes (each node's owner is in <see cref="Map"/>).</summary>
-    public Territory Territory => _parts.Territory;
+    /// <summary>The number of nodes the player (0 to 3) owns, as the territory update counted them (each node's owner is in <see cref="Map"/>).</summary>
+    public int OwnedNodes(int player) => _parts.Territory.OwnedNodes(player);
 
     /// <summary>The buildings in the order of their slots: the castle first, then each placed building.</summary>
     public IReadOnlyList<Building> Buildings => _parts.Buildings;
