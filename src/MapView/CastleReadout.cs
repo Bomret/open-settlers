@@ -22,7 +22,8 @@ public static class CastleReadout
         int planks,
         int stones,
         IReadOnlyList<int> food,
-        IReadOnlyList<(string Name, int Count)>? added = null
+        IReadOnlyList<(string Name, int Count)>? added = null,
+        (int Knights, int Swords, int Shields)? army = null
     ) =>
         $"Logs {logs}  Planks {planks}  Stones {stones}"
         + string.Concat(
@@ -30,6 +31,14 @@ public static class CastleReadout
                 (field, index) =>
                     $"  {char.ToUpperInvariant(field[0])}{field[1..]} {food[index].ToString(CultureInfo.InvariantCulture)}"
             )
+        )
+        + (
+            army is { } troops
+                ? string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"  Knights {troops.Knights}  Swords {troops.Swords}  Shields {troops.Shields}"
+                )
+                : ""
         )
         + string.Concat(
             (added ?? []).Select(good => $"  {good.Name} {good.Count.ToString(CultureInfo.InvariantCulture)}")

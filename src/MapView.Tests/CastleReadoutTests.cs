@@ -32,6 +32,15 @@ public sealed class CastleReadoutTests
         );
     }
 
+    [TestMethod]
+    public void TheReadoutNamesTheKnightsInTheCastleAndTheSwordsAndShieldsInStock()
+    {
+        Assert.AreEqual(
+            "Logs 4  Planks 9  Stones 2  Fish 0  Pigs 0  Meat 0  Grain 0  Flour 0  Bread 0  Knights 3  Swords 2  Shields 1",
+            CastleReadout.Text(4, 9, 2, [0, 0, 0, 0, 0, 0], army: (3, 2, 1))
+        );
+    }
+
     // A castle of `catalog` holding `count` of each of `held`.
     static CastleStock Holding(ContentCatalog catalog, IEnumerable<string> held, int count)
     {
