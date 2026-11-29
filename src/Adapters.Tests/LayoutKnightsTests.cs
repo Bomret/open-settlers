@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
@@ -256,6 +257,25 @@ public sealed class LayoutKnightsTests
 
         Assert.AreEqual(0UL, agreeing);
         Assert.AreNotEqual(0UL, stale);
+    }
+
+    // The game holds no seam to its territory's counts, so the test reaches the territory's private count array through the
+    // game's parts.
+    [TestMethod]
+    public void ADigestMixesInAnOwnedNodeCountThatNoLongerAgreesWithTheMap()
+    {
+        var game = Apply(Castle, Hut("guard-hut", """{"knight-level-0": 2}"""), out _);
+        var agreeing = game.Digest();
+
+        var parts = typeof(Game).GetField("_parts", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(game)!;
+        var territory = parts.GetType().GetProperty("Territory")!.GetValue(parts)!;
+        var owned = (int[])territory.GetType().GetField("_owned", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(territory)!;
+        for (var player = 0; player < owned.Length; player++)
+        {
+            owned[player]++;
+        }
+
+        Assert.AreNotEqual(agreeing, game.Digest());
     }
 
     // The emulator case of the castle at 15,5 and then a guard hut at 19,8, a watchtower at 12,8, and a large castle at 17,12 (each on a
