@@ -1,6 +1,6 @@
-# M7 Mining and metal: scope
+# M8 Mining and metal: scope
 
-Goal and done condition: [roadmap, M7](../roadmap.md#m7-mining-and-metal). Marks: [Leads](AGENTS.md#leads).
+Goal and done condition: [roadmap, M8](../roadmap.md#m8-mining-and-metal). Marks: [Leads](AGENTS.md#leads).
 
 ## Resources
 
@@ -17,6 +17,6 @@ Goal and done condition: [roadmap, M7](../roadmap.md#m7-mining-and-metal). Marks
 
 ## Open questions
 
-- Where are the geologist, the mines, the smelters, and the toolmaker? No lead names them.
+- Where are the geologist, the mines, the smelters, the toolmaker, and the weaponsmith? No lead names them.
 - What does the rule data at `+0xb0` hold? `0x41e8e0` fills it with 199 entries, and `0x43f537` reads
   it. It may hold per-building rules.

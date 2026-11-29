@@ -1,7 +1,7 @@
 # Milestone roadmap
 
 This roadmap orders the work of Open Settlers toward the [free-play release](../CONTEXT.md#roadmap). The
-milestones M0 to M10 lead to that release. Missions (M11), music (M12), and the extensions follow it.
+milestones M0 to M11 lead to that release. Missions (M12), music (M13), and the extensions follow it.
 
 ## How the roadmap works
 
@@ -24,17 +24,17 @@ The roadmap rests on these recorded decisions, invariants, and glossary terms:
 - Glossary terms: [Rule, Simulation, and Tick](../CONTEXT.md#game-rules), and
   [Free-play release](../CONTEXT.md#roadmap).
 
-Each of M0 to M10 states its goal and these parts:
+Each of M0 to M11 states its goal and these parts:
 
 - **Runnable mode:** what a person can run at the end of the milestone.
 - **Done when:** the observable outcome that ends the milestone, and whether checking it needs an install.
 - **Depends on:** the earlier milestones it builds on.
 - **Investigate:** the parts of the original program that the milestone recovers rules from.
 
-M3 to M10 link their **Investigate** part to a [scope file](milestones/AGENTS.md) that lists the leads in
+M3 to M11 link their **Investigate** part to a [scope file](milestones/AGENTS.md) that lists the leads in
 `Siedler1.exe` where the investigation starts.
 
-M11, M12, and the extensions state only their goal and what they depend on.
+M12, M13, and the extensions state only their goal and what they depend on.
 
 ## Working names and M0 findings
 
@@ -144,62 +144,72 @@ by its stable name, and the original's code is an optional attribute of it
 - **Investigate:** the tables that give each good and each building type its facts, and the routines that
   test a code where a table could give the fact. Scope: [M6 scope](milestones/m6-content-catalog.md).
 
-### M7 Mining and metal
+### M7 Territory
 
-M7 adds the mines, the smelters, and the tools.
+M7 adds military buildings and the growth of territory. It comes before mining so that a game has room for
+the buildings of the later chains. Its knights come from the swords and shields in the castle's stock.
 
-- **Runnable mode:** a game where a person sends geologists and builds mines, smelters, and the
-  toolmaker.
-- **Done when:** a geologist marks resources, and a mine that receives food produces. A smelter makes
-  iron or gold, and the toolmaker makes the tools that new workers need. Checking the game needs an
-  install.
+- **Runnable mode:** a game where a person builds military buildings and knights occupy them.
+- **Done when:** knights occupy military buildings, and the territory grows with each occupied building.
+  Checking the game needs an install.
 - **Depends on:** M6.
+- **Investigate:** the military buildings, how a knight occupies one, and how an occupied building sets
+  the territory. Scope: [M7 scope](milestones/m7-territory.md).
+
+### M8 Mining and metal
+
+M8 adds the mines, the smelters, and the tools and weapons.
+
+- **Runnable mode:** a game where a person sends geologists and builds mines, smelters, the toolmaker,
+  and the weaponsmith.
+- **Done when:** a geologist marks resources, and a mine that receives food produces. A smelter makes
+  iron or gold, the toolmaker makes the tools that new workers need, and the weaponsmith equips new
+  knights. Checking the game needs an install.
+- **Depends on:** M7.
 - **Investigate:** the geologist, the resources in the ground, the food each mine uses, the smelters,
-  and the toolmaker. Scope: [M7 scope](milestones/m7-mining-and-metal.md).
+  the toolmaker, and the weaponsmith. Scope: [M8 scope](milestones/m8-mining-and-metal.md).
 
-### M8 Military and territory
+### M9 Military
 
-M8 adds knights, military buildings, and territory.
+M9 adds combat and the knight levels.
 
 - **Runnable mode:** a game with a second party that does not act, whose military buildings a person can
   attack.
-- **Done when:** knights occupy military buildings, the territory grows with each occupied building, and
-  an attack captures a building of the other party. The weaponsmith equips new knights. Checking the game
-  needs an install.
-- **Depends on:** M7.
-- **Investigate:** the military buildings, the territory borders, the knight levels and gold, the
-  weaponsmith, and the combat rules. Scope: [M8 scope](milestones/m8-military-and-territory.md).
+- **Done when:** an attack captures a building of the other party, and gold raises the level of knights.
+  Checking the game needs an install.
+- **Depends on:** M8.
+- **Investigate:** the knight levels and gold, and the combat rules. Scope: [M9 scope](milestones/m9-military.md).
 
-### M9 Computer opponent
+### M10 Computer opponent
 
-M9 adds a computer opponent that builds and fights.
+M10 adds a computer opponent that builds and fights.
 
 - **Runnable mode:** a game against a computer opponent.
 - **Done when:** the computer opponent builds an economy, occupies territory, and attacks the player.
   Checking the game needs an install.
-- **Depends on:** M8.
-- **Investigate:** the routines that decide what the computer opponent builds and attacks. Scope: [M9 scope](milestones/m9-computer-opponent.md).
+- **Depends on:** M9.
+- **Investigate:** the routines that decide what the computer opponent builds and attacks. Scope: [M10 scope](milestones/m10-computer-opponent.md).
 - **Open decision:** how much of the original opponent's logic the engine recovers.
 
-### M10 Free-play release
+### M11 Free-play release
 
-M10 completes the [free-play release](../CONTEXT.md#roadmap).
+M11 completes the [free-play release](../CONTEXT.md#roadmap).
 
 - **Runnable mode:** the engine with its free-game start menu.
 - **Done when:** a person starts a free game from the start menu and plays it to a win or a loss. The
   person saves the game and loads it again in the engine's own save format. The game plays its sound
   effects and shows the remaining original panels. Checking the game needs an install.
-- **Depends on:** M9.
+- **Depends on:** M10.
 - **Investigate:** the free-game start menu, the win and loss conditions, the triggers of the sound
-  effects, and the remaining panels. Scope: [M10 scope](milestones/m10-free-play-release.md).
+  effects, and the remaining panels. Scope: [M11 scope](milestones/m11-free-play-release.md).
 
 ## After the release
 
 The roadmap plans this work after the free-play release:
 
-- **M11 Missions:** the original missions. Depends on M10.
-- **M12 Music:** the original music. Depends on M10.
-- **Extensions:** features and rule changes that the original lacks. Depends on M11 and M12. Two parts are
+- **M12 Missions:** the original missions. Depends on M11.
+- **M13 Music:** the original music. Depends on M11.
+- **Extensions:** features and rule changes that the original lacks. Depends on M12 and M13. Two parts are
   recorded as later work: the end-state mod sketch
   ([intent #366](https://github.com/Bomret/open-settlers/issues/366)) and the decision on a generic converter
   rule ([intent #367](https://github.com/Bomret/open-settlers/issues/367)).
@@ -214,6 +224,6 @@ The roadmap excludes these goals:
 - Loading save games of either release of the original game
   ([ADR 0003](adr/0003-rule-fidelity-not-state-identity.md), [ADR 0004](adr/0004-history-edition-is-the-reference-install.md))
 - Reading a DOS CD install ([ADR 0006](adr/0006-the-engine-reads-what-siedler1-reads.md))
-- Any rule change before M11 completes the missions
+- Any rule change before M12 completes the missions
 - Game data or transcribed program content in the repository ([INV-0001](invariants.md#inv-0001))
 - Dates.

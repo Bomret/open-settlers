@@ -1,7 +1,6 @@
-# M8 Military and territory: scope
+# M7 Territory: scope
 
-Goal and done condition: [roadmap, M8](../roadmap.md#m8-military-and-territory). Marks:
-[Leads](AGENTS.md#leads).
+Goal and done condition: [roadmap, M7](../roadmap.md#m7-territory). Marks: [Leads](AGENTS.md#leads).
 
 ## Territory
 
@@ -14,14 +13,11 @@ Goal and done condition: [roadmap, M8](../roadmap.md#m8-military-and-territory).
 - `0x41e726` and `0x41f6a5`: build the spiral tables at `Map_SpiralTable` (known) and `+0xc4`, which
   bound the search radii. likely
 
-## Attack and loss of a building
+## Knights
 
-- `0x4615cf`: branches on player `+0x100`, plays a sound, and checks the `Table18` items of three types
-  near the player position. An attack on or the loss of a castle. guess
-- `0x462d88`: a sibling of `0x4615cf`. guess
-- `0x462153`: tears down a `Table70` item; also calls `0x4454e7`. guess
+- The new-settlers timer makes knights from the swords and shields in a storage: known
+  ([New settlers](../rules/new-settlers.md)).
 
 ## Open questions
 
-- Where are the military buildings, the knight levels, the gold, the weaponsmith, and combat? No lead
-  names them.
+- Where are the military buildings, and how does a knight walk to one and occupy it? No lead names them.
