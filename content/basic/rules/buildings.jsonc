@@ -14,7 +14,7 @@
 //   secondFigure  "second-figure" where the site's builder takes a second figure, "one-figure" where he does not.
 //   worker        the job the finished building asks for and the tool a jobless settler takes for it ("none" for no tool);
 //                 a building without this key asks for no worker.
-//   knightsWanted the knights a military building asks for where no enemy lies near, 1 to its room; default 1.
+//   knightsWanted the knights a military building asks for where no enemy lies near, 1 to its room; default 1; a building without knightRoom takes none.
 //   knightRoom    the number of knights a military building holds, 1 to 15; a building without this key is no military building.
 //   tieRank       the rank that breaks a tie between two building types, the lower first, 1 to 255, one each: two commands of
 //                 one tick that differ only in the type they place come in its order. A stand-in: the ranks follow the order

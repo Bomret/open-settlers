@@ -128,7 +128,7 @@ of their entries (INV-0014): `BuildingEntry.IsStorage` is true for the first cas
   `buildings` entry take it ([Layouts](layouts.md)).
 - A finished military building asks the castle for knights (`CastleRoster.HandleMilitary`, `RequestKnight`); a knight that arrives occupies it
   (`KnightRules.Start`). A layout can stand knights inside at once ([Territory](territory.md#occupied-buildings-in-a-layout)). The engine keeps no border bits.
-- `BuildingEntry.KnightsWanted` is the byte of the room table at the count 1: 1, 2, or 3 for the three types (the basic set's `knightsWanted`, default 1).
+- `BuildingEntry.KnightsWanted` is the byte of the room table at the count 1: 1, 2, or 3 for the three types (the basic set's `knightsWanted`, default 1, refused on a building without `knightRoom`).
 - `Building.KnightsComing` is the low nibble of byte 8; `KnightInside` is the state of a knight inside.
 
 ## The request for a knight
@@ -158,7 +158,7 @@ makes the settler job 22, takes the sword and the shield, and lowers the storage
 does ([Settlers](settlers.md#walking-home), the walk to a hut): state 15, step, state 2 along the roads, the step into the building at its flag
 (`0x43c7c2`), and state 4.
 
-**Emulated:** see `src/Adapters.Tests/knight-walks.txt` where the scenarios are recorded; the knight's states on the way are those of every worker.
+**Emulated:** see `src/Adapters.Tests/knight-walks.txt` where the scenarios are recorded: the three castle knights, the building's bytes, the nodes the player owns, the castle storage's words (swords, shields, the counter at `0x4a`, the jobless word, the knight words at `0x6e` to `0x76`), and the generator's words, over 2400 passes. The knight's states on the way are those of every worker.
 
 ## The knight's arrival
 
@@ -175,7 +175,7 @@ knight, and ports none of the messages, the flag bytes, or the counts.
 
 ## The knights inside
 
-**Status:** confirmed, **emulated** (`src/Adapters.Tests/knight-walks.txt`: the knight's bytes through its first turns inside).
+**Status:** confirmed, **emulated** (`src/Adapters.Tests/knight-walks.txt`: the knights' bytes and the generator's words through 2400 passes inside, past many timer wraps).
 
 The states `0x46`, `0x47`, `0x48`, and `0x4b` (`0x43949a`, `0x4394cd`, `0x439500`, `0x439533`) read the job's level, take a limit
 from the dwords at `0x439569` (4000, 2000, 1000, 500, 250, 125, 62, 31, 0) and jump through the entries of `0x43958d` (five routines, `0x439635` to
