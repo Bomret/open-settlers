@@ -15,7 +15,7 @@ public static class CastleReadout
     /// <summary>
     /// The text for a castle holding <paramref name="logs"/> logs, <paramref name="planks"/> planks, and <paramref name="stones"/> stones,
     /// then the count of each food good, written with the capitalized word of its <see cref="PlayFields.Food"/> field, the six of
-    /// <paramref name="food"/> in the order of <c>Good.Foods</c>, then each of <paramref name="added"/> by its stable name and count.
+    /// <paramref name="food"/> in the order of <c>Good.Foods</c>, then, on a line of its own so the bar keeps its width, the <paramref name="army"/> (the knights in the castle and the swords and shields in stock), then each of <paramref name="added"/> by its stable name and count.
     /// </summary>
     public static string Text(
         int logs,
@@ -36,7 +36,7 @@ public static class CastleReadout
             army is { } troops
                 ? string.Create(
                     CultureInfo.InvariantCulture,
-                    $"  Knights {troops.Knights}  Swords {troops.Swords}  Shields {troops.Shields}"
+                    $"\nKnights {troops.Knights}  Swords {troops.Swords}  Shields {troops.Shields}"
                 )
                 : ""
         )

@@ -63,4 +63,4 @@ expect third.constructing = false
 expect-count building = 5
 shot watchtower 10 10 8 2
 list watchtower
-expect digest = 0285c68c9893de88
+expect digest = c3f3dcb7f4324bce

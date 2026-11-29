@@ -550,7 +550,10 @@ static class ProgramTablesImporter
                     "loads the room table"
                 );
 
-                return (Room: (int)Slice(exe, room.Table + KnightRoomIndex, 1)[0], Wanted: (int)Slice(exe, room.Table + KnightsWantedIndex, 1)[0]);
+                return (
+                    Room: (int)Slice(exe, room.Table + KnightRoomIndex, 1)[0],
+                    Wanted: (int)Slice(exe, room.Table + KnightsWantedIndex, 1)[0]
+                );
             }
         );
 

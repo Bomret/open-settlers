@@ -401,7 +401,9 @@ static class StandInRulesReader
                 TieRank = fields["tieRank"].Int(1, 255),
                 KnightRoom = fields.TryGetValue("knightRoom", out var room) ? room.Int(1, 15) : 0,
                 KnightsWanted = fields.TryGetValue("knightRoom", out var wantedRoom)
-                    ? fields.TryGetValue("knightsWanted", out var wanted) ? wanted.Int(1, wantedRoom.Int(1, 15)) : 1
+                    ? fields.TryGetValue("knightsWanted", out var wanted)
+                        ? wanted.Int(1, wantedRoom.Int(1, 15))
+                        : 1
                     : 0,
                 Claim = fields.TryGetValue("claim", out var claim) ? Claim(claim) : null,
             };

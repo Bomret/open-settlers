@@ -17,4 +17,4 @@ wait 0.3
 expect-at 12 19 flag
 shot occupied 10 10 12 2
 list occupied
-expect digest = c4023ebafef720a8
+expect digest = 5775ab4c531241c8

@@ -1,7 +1,7 @@
 # A guard hut and a watchtower built from the basic stock, from a fresh game, with no install: the castle hands each site's planks and
 # stones out over the roads, the digger levels the watchtower's ground (a large site) and not the guard hut's (a small one), and the builders
-# build both in the order of the set's rules. Both stand finished and no knight is inside (a finished military building asks for nothing
-# yet). It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
+# build both in the order of the set's rules. Both stand finished and each holds the one knight it asks for (the default occupation, 1 in the basic set), who walked out of the castle and
+# occupied it. It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-military-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and it holds 6 planks and 5 stones: the guard hut (2 planks, 1 stone) at 26,4
 # and the watchtower (3 planks, 3 stones) at 25,1 take 5 planks and 4 stones. The rules are the basic set's stand-ins (ADR 0018), so the
@@ -50,9 +50,9 @@ name tower 25 1 watchtower
 name hut 26 4 guard-hut
 expect tower.constructing = false
 expect hut.constructing = false
-expect tower.worker = 0
-expect hut.worker = 0
+expect tower.knights = 1
+expect hut.knights = 1
 dump built
 shot built 25 3 4 2
 list built
-expect digest = 2ab99d60b11cbda6
+expect digest = 22221bfacee9667f

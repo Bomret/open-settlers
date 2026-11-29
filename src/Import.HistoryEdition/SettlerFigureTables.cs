@@ -61,6 +61,7 @@ sealed class SettlerFigureTables
 
     readonly FigureTables _figures;
     readonly byte[] _data;
+
     // By the job's type: the five knights' levels share one look, which reads the level from the settler's job.
     readonly Dictionary<System.Type, HistoryEditionLook> _looks;
 

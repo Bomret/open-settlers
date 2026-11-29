@@ -48,7 +48,14 @@ public sealed class KnightOccupationTests
     [TestMethod]
     public void TheFirstKnightGrowsTheTerritoryAndTheTypesAskForTheirOwnNumberOfKnights()
     {
-        foreach (var (type, wanted) in new[] { (BuildingType.GuardHut, 1), (BuildingType.Watchtower, 2), (BuildingType.LargeCastle, 3) })
+        foreach (
+            var (type, wanted) in new[]
+            {
+                (BuildingType.GuardHut, 1),
+                (BuildingType.Watchtower, 2),
+                (BuildingType.LargeCastle, 3),
+            }
+        )
         {
             var game = World(type);
             var castleNodes = game.OwnedNodes(0);

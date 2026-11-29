@@ -1,6 +1,6 @@
 # A large castle built from the basic stock, from a fresh game, with no install: the castle hands the site's 4 planks and 4 stones out over the
 # road, the digger levels the ground first (a large site), and two builder's figures build it in the order of the set's rules. It stands
-# finished, holds no stock, is no storage, and no knight is inside. It needs no install and no SIEDLER_DIR. Run it with seed
+# finished, holds no stock, is no storage, and holds the one knight it asks for. It needs no install and no SIEDLER_DIR. Run it with seed
 # 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-large-castle-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and it holds 6 planks and 5 stones. The large castle at 25,1 has its flag at
@@ -36,9 +36,9 @@ fast-forward until ticks >= 16000 max 30000
 wait 0.3
 name castle 25 1 large-castle
 expect castle.constructing = false
-expect castle.worker = 0
+expect castle.knights = 1
 expect-count building = 2
 dump built
 shot built 25 3 4 2
 list built
-expect digest = ce49f0ca3b52b2c7
+expect digest = 5dc31326ee2ce078

@@ -120,6 +120,15 @@ public sealed record Thing
             ("flag", building.Flag.ToString(CultureInfo.InvariantCulture)),
             ("worker", BuildingEncoder.Worker(building).ToString(CultureInfo.InvariantCulture)),
         ];
+        if (catalog.EntryOf(building.Type) is { KnightRoom: > 0 })
+        {
+            // A military building's knights inside and on their way (the high and the low nibble of its byte 8).
+            values.AddRange([
+                ("knights", building.Knights.Count.ToString(CultureInfo.InvariantCulture)),
+                ("coming", building.KnightsComing.ToString(CultureInfo.InvariantCulture)),
+            ]);
+        }
+
         if (building.Site is { } site)
         {
             values.AddRange([

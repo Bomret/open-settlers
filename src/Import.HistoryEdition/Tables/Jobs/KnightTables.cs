@@ -41,7 +41,10 @@ sealed class KnightTables : JobTables<Knight>
                     {
                         Walk = walk,
                         Carrying = walk,
-                        Cutting = ProgramTablesImporter.Immediate(exe, handler + ProgramTablesImporter.KnightHighOffset),
+                        Cutting = ProgramTablesImporter.Immediate(
+                            exe,
+                            handler + ProgramTablesImporter.KnightHighOffset
+                        ),
                     }
                 )
             );

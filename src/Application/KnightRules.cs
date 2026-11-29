@@ -113,10 +113,9 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         history.RecordBuilding(buildingSlot, EventType.KnightEntered, Cause, history.SettlerId(slot).ToString());
         if (first)
         {
-            (Parts.Territory ?? throw new System.InvalidOperationException("the knights' rules need the territory")).Update(
-                building.X,
-                building.Y
-            );
+            (
+                Parts.Territory ?? throw new System.InvalidOperationException("the knights' rules need the territory")
+            ).Update(building.X, building.Y);
             history.RecordBuilding(buildingSlot, EventType.Occupied, Cause, history.SettlerId(slot).ToString());
         }
     }
