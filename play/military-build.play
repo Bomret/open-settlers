@@ -1,11 +1,11 @@
 # A guard hut built and a watchtower begun from the castle's stock, from a fresh game, with the install: the castle hands each site's planks
 # and stones out over the roads, the digger levels the watchtower's ground (a large site) and not the guard hut's (a small one), and the
-# builder builds the guard hut in the original's order of materials. It stands finished and no knight is inside (a finished military
-# building asks for nothing yet). Its expect values are the History Edition's (play/basic-military-build.play runs the same steps on the basic set). Run it on
+# builder builds the guard hut in the original's order of materials. It stands finished and holds the one knight a guard hut asks for, who walked out of the castle and occupied it. Its expect values are the History Edition's (play/basic-military-build.play runs the same steps on the basic set). Run it on
 # the game view with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh military-build --game-view --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and it holds 5 planks and 2 stones: the guard hut (1 plank, 1 stone) at 26,4
 # is built and the watchtower (2 planks, 3 stones) at 25,1 gets the other stone and waits for two more, so it stays a site.
+# The digest covers the knights' occupation (INV-0007): the built building is occupied, a knight having walked out of the castle; the building's and the settlers' bytes are part of it.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -48,8 +48,8 @@ name tower 25 1 watchtower
 name hut 26 4 guard-hut
 expect tower.constructing = true
 expect hut.constructing = false
-expect hut.worker = 0
+expect hut.knights = 1
 dump built
 shot built 25 3 4 2
 list built
-expect digest = d09d98ce5429c80f
+expect digest = a6d9886182a0c28a

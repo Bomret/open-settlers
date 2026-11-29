@@ -64,6 +64,9 @@ public sealed class PlayStateTests
         Planks = 9,
         Stones = 2,
         Food = [1, 2, 3, 4, 5, 6],
+        Knights = 3,
+        Swords = 2,
+        Shields = 1,
     };
 
     [TestMethod]
@@ -71,7 +74,7 @@ public sealed class PlayStateTests
     {
         var expected =
             "camera-x=120\ncamera-y=40\nzoom=1.2500\nseed=1234567812345678\nsize=2\nticks=300\nlogs=4\nplanks=9\nstones=2\n"
-            + "fish=1\npigs=2\nmeat=3\ngrain=4\nflour=5\nbread=6\n";
+            + "fish=1\npigs=2\nmeat=3\ngrain=4\nflour=5\nbread=6\nknights=3\nswords=2\nshields=1\n";
 
         Assert.AreEqual(expected, GameState.Dump());
     }
@@ -148,11 +151,14 @@ public sealed class PlayStateTests
             Planks = castle.Planks,
             Stones = castle.Stones,
             Food = castle.FoodCounts,
+            Knights = 0,
+            Swords = 0,
+            Shields = 0,
         };
 
         StringAssert.EndsWith(
             state.Dump(),
-            "ticks=1\nlogs=3\nplanks=53\nstones=28\nfish=0\npigs=0\nmeat=0\ngrain=0\nflour=0\nbread=0\n"
+            "ticks=1\nlogs=3\nplanks=53\nstones=28\nfish=0\npigs=0\nmeat=0\ngrain=0\nflour=0\nbread=0\nknights=0\nswords=0\nshields=0\n"
         );
         Assert.IsNull(state.Check(Expect("planks", "=", "53")));
         Assert.IsNull(state.Check(Expect("stones", "=", "28")));
@@ -187,7 +193,7 @@ public sealed class PlayStateTests
         game.Tick();
         var dump = (GameState with { Game = game }).Dump();
 
-        StringAssert.EndsWith(dump, $"bread=6\ndigest={game.Digest():x16}\n");
+        StringAssert.EndsWith(dump, $"shields=1\ndigest={game.Digest():x16}\n");
     }
 
     [TestMethod]
@@ -223,7 +229,7 @@ public sealed class PlayStateTests
     {
         var expected =
             "camera-x=120\ncamera-y=40\nzoom=1.2500\nseed=1234567812345678\nsize=2\nticks=300\nlogs=4\nplanks=9\nstones=2\n"
-            + "fish=1\npigs=2\nmeat=3\ngrain=4\nflour=5\nbread=6\n"
+            + "fish=1\npigs=2\nmeat=3\ngrain=4\nflour=5\nbread=6\nknights=3\nswords=2\nshields=1\n"
             + "flag-goods:3,1=1\nflag-goods:27,5=2\n";
 
         Assert.AreEqual(expected, FlagState.Dump());
@@ -332,6 +338,9 @@ public sealed class PlayStateTests
                     Planks = game.CastleStock.Planks,
                     Stones = game.CastleStock.Stones,
                     Food = game.CastleStock.FoodCounts,
+                    Knights = CastleReadout.KnightsIn(game.Settlers),
+                    Swords = 0,
+                    Shields = 0,
                 }
             ).Dump();
         }

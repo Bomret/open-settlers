@@ -186,6 +186,7 @@ public static class TestCatalog
                     || entry.Type == BuildingType.LargeCastle,
                 IsStorage = entry.Type == BuildingType.Castle || entry.Type == BuildingType.Storehouse,
                 KnightRoom = RoomOf(entry.Type),
+                KnightsWanted = WantedOf(entry.Type),
                 Claim = ClaimOf(entry.Type),
             };
         });
@@ -193,6 +194,12 @@ public static class TestCatalog
     // Made-up room and claim of the military types and the castle, which no test restates from the program: the castle and the large
     // castle hold the node and its neighbors outright and weigh 9 less 1 for each step out to 8, the watchtower and the guard hut reach
     // 7 and 6 steps with lighter weights.
+    static int WantedOf(BuildingType type) =>
+        type == BuildingType.GuardHut ? 1
+        : type == BuildingType.Watchtower ? 2
+        : type == BuildingType.LargeCastle ? 3
+        : 0;
+
     static int RoomOf(BuildingType type) =>
         type == BuildingType.GuardHut ? 3
         : type == BuildingType.Watchtower ? 6

@@ -51,6 +51,11 @@ static class SettlerTables
                     (new Baker(), baker),
                     (new Butcher(), butcher),
                     (new PigFarmer(), pigFarmer),
+                    (new Knight(0), typeOneHut),
+                    (new Knight(1), typeOneHut),
+                    (new Knight(2), typeOneHut),
+                    (new Knight(3), typeOneHut),
+                    (new Knight(4), typeOneHut),
                 ]
             ),
             sequences

@@ -36,6 +36,7 @@ public sealed class JobModulesTests
                 typeof(Farmer),
                 typeof(Fisher),
                 typeof(Forester),
+                typeof(Knight),
                 typeof(Miller),
                 typeof(PigFarmer),
                 typeof(Sawmiller),

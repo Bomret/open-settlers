@@ -218,6 +218,9 @@ public partial class MapViewControl(
             Planks = _gameView ? _game?.CastleStock.Planks ?? 0 : null,
             Stones = _gameView ? _game?.CastleStock.Stones ?? 0 : null,
             Food = _gameView ? _game?.CastleStock.FoodCounts ?? new int[PlayFields.Food.Length] : null,
+            Knights = _gameView ? (_game is { } game ? CastleReadout.KnightsIn(game.Settlers) : 0) : null,
+            Swords = _gameView ? _game?.CastleStock.Count(Good.Sword) ?? 0 : null,
+            Shields = _gameView ? _game?.CastleStock.Count(Good.Shield) ?? 0 : null,
         };
 
     // The text of a build panel button, which a play script presses by (`button Sawmill`): the stable name of the type with its hyphens as
@@ -240,7 +243,12 @@ public partial class MapViewControl(
             game.CastleStock.Planks,
             game.CastleStock.Stones,
             game.CastleStock.FoodCounts,
-            CastleReadout.AddedGoods(game.CastleStock, game.Tables.StartStock)
+            CastleReadout.AddedGoods(game.CastleStock, game.Tables.StartStock),
+            (
+                CastleReadout.KnightsIn(game.Settlers),
+                game.CastleStock.Count(Good.Sword),
+                game.CastleStock.Count(Good.Shield)
+            )
         );
 
     /// <summary>

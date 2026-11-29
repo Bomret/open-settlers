@@ -31,6 +31,7 @@ public sealed class JobLooksTests
                 "farmer",
                 "butcher",
                 "pig-farmer",
+                "knight",
             },
             looks.Select(look => look.Key).ToArray()
         );

@@ -31,4 +31,7 @@ public sealed record JobParts
     /// modules record their changes and lay their goods through it.
     /// </summary>
     public required HutWork Hut { get; init; }
+
+    /// <summary>The territory, which a knight's arrival in a military building updates; null in a bench that builds no knights' rules.</summary>
+    public Territory? Territory { get; init; }
 }

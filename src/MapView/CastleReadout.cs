@@ -15,14 +15,15 @@ public static class CastleReadout
     /// <summary>
     /// The text for a castle holding <paramref name="logs"/> logs, <paramref name="planks"/> planks, and <paramref name="stones"/> stones,
     /// then the count of each food good, written with the capitalized word of its <see cref="PlayFields.Food"/> field, the six of
-    /// <paramref name="food"/> in the order of <c>Good.Foods</c>, then each of <paramref name="added"/> by its stable name and count.
+    /// <paramref name="food"/> in the order of <c>Good.Foods</c>, then, on a line of its own so the bar keeps its width, the <paramref name="army"/> (the knights in the castle and the swords and shields in stock), then each of <paramref name="added"/> by its stable name and count.
     /// </summary>
     public static string Text(
         int logs,
         int planks,
         int stones,
         IReadOnlyList<int> food,
-        IReadOnlyList<(string Name, int Count)>? added = null
+        IReadOnlyList<(string Name, int Count)>? added = null,
+        (int Knights, int Swords, int Shields)? army = null
     ) =>
         $"Logs {logs}  Planks {planks}  Stones {stones}"
         + string.Concat(
@@ -31,9 +32,21 @@ public static class CastleReadout
                     $"  {char.ToUpperInvariant(field[0])}{field[1..]} {food[index].ToString(CultureInfo.InvariantCulture)}"
             )
         )
+        + (
+            army is { } troops
+                ? string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"\nKnights {troops.Knights}  Swords {troops.Swords}  Shields {troops.Shields}"
+                )
+                : ""
+        )
         + string.Concat(
             (added ?? []).Select(good => $"  {good.Name} {good.Count.ToString(CultureInfo.InvariantCulture)}")
         );
+
+    /// <summary>The knights that wait in the castle, of every level (state 1 of the jobs 22 to 26).</summary>
+    public static int KnightsIn(IEnumerable<Settler> settlers) =>
+        settlers.Count(settler => settler.Job is Knight && settler.Activity is WaitsInCastle);
 
     /// <summary>
     /// The goods the castle holds that the content set's start stock does not list, an added good, each with its count, in the

@@ -4,6 +4,7 @@
 # Run it with the install (the basic set's counterpart is play/basic-military-layout.play):
 #   sh tools/play-run.sh military-layout --layout layouts/military.jsonc --fps 10
 # The castle stands at 10,10 with its flag at 11,11; the guard hut stands at 12,14, the watchtower at 10,5, and the large castle at 6,10.
+# The digest covers the knights' request (INV-0007): each finished military building asks the castle for knights, a request that finds none sets the building's status bit 2, and the large castle built here is occupied by a knight; the buildings' and settlers' bytes are part of it.
 wait 0.3
 name hut 12 14 guard-hut
 name tower 10 5 watchtower
@@ -63,4 +64,4 @@ expect third.constructing = false
 expect-count building = 5
 shot watchtower 10 10 8 2
 list watchtower
-expect digest = 0285c68c9893de88
+expect digest = c3f3dcb7f4324bce

@@ -1,0 +1,33 @@
+# A guard hut at the border of the first castle's territory, and a building beyond it (layouts/military-border.jsonc): the castle at 10,10 owns
+# the nodes up to 8 steps away, so a woodcutter's hut at 21,10 is refused at first. The guard hut at 17,10 (its flag at 18,11 is the last node
+# the castle owns, and a road joins it to the castle's flag at 11,11) is built from the castle's stock, asks the castle for a knight, and a
+# knight walks out and occupies it, which grows the territory; the woodcutter's hut is then placed on the node that was outside it.
+# Run it on the basic set, with no install (the History Edition's counterpart is play/military-border.play):
+#   sh tools/play-run.sh basic-military-border --layout layouts/military-border.jsonc --content-set basic --fps 10
+wait 0.3
+expect knights = 3
+button Woodcutter
+click-tile 21 10
+button Woodcutter
+wait 0.3
+expect-count woodcutter-hut = 0
+button Guard hut
+click-tile 17 10
+button Guard hut
+wait 0.3
+expect-at 17 10 guard-hut
+fast-forward until ticks >= 9000 max 20000
+wait 0.3
+name hut 17 10 guard-hut
+expect hut.constructing = false
+expect hut.knights = 1
+expect knights = 2
+shot occupied 14 10 12 2
+button Woodcutter
+click-tile 21 10
+button Woodcutter
+wait 0.3
+expect-at 21 10 woodcutter-hut
+shot placed 14 10 12 2
+list placed
+expect digest = 45f3de981e64a3d1

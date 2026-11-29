@@ -83,6 +83,12 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     public List<int> Knights { get; } = [];
 
     /// <summary>
+    /// The knights on their way to a military building, 0 to 15: the low nibble of byte 8, which the request for a knight raises
+    /// (<c>0x42be63</c>) and the knight's arrival lowers (<c>0x43d6e9</c>).
+    /// </summary>
+    public int KnightsComing { get; set; }
+
+    /// <summary>
     /// Whether the building holds at least one knight (CONTEXT.md, "Occupied"). The original keeps it as bit 4 of byte 5, the bit
     /// <see cref="AtWork"/> reads for a worker of another kind of building.
     /// </summary>
