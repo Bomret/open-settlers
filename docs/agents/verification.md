@@ -337,7 +337,10 @@ script alone. Add a layout only where none of them holds the situation.
   fast-forwarded to the castle's first bread.
 - `layouts/pig-farm.jsonc` and `play/pig-farm.play`: a finished pig farm with its pig farmer inside, a road to the castle, and two grains on
   the castle's flag, fast-forwarded to the pig on the step out and then to the castle's first pig.
-- `play/basic-construction.play` and `play/basic-production.play` on the game view with `--content-set basic` and no install.
+- `play/military-sites.play`, `play/military-build.play`, and `play/military-large-castle.play` on the game view with the install: the guard hut, the
+  watchtower, and the large castle placed as sites and built from the castle's stock, each with a pinned digest. The sites use seed
+  `1234567812345678`, the builds seed `1234567812345634`. The run line is in each script's header.
+- `play/basic-construction.play`, `play/basic-production.play`, `play/basic-military-sites.play`, `play/basic-military-build.play`, and `play/basic-large-castle-build.play` on the game view with `--content-set basic` and no install.
   The construction loop uses seed `1234567812345634`. The castle's materials build the sawmill and the woodcutter's hut. The woodcutter's logs reach
   the sawmill, and its planks build a stonecutter's hut. The production chains use seed `4455544685788642` and one game each for bread, meat, and fish. In the bread game, farm, mill, and baker give
   bread from the farm's grain. The chain needs more settlers without a job than the castle's five. The settler supply adds them. Butcher and pig

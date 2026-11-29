@@ -45,14 +45,17 @@ sh tools/play-run.sh zoom-pan --content-set basic --fps 10   # a play script on 
 
 `--content-set basic` is on every command that opens a game or a map. On it `--game` and `SIEDLER_DIR` are not read, and `--game` is a bad argument. A launch on the History Edition without an install exits with code 2 and a message that names the basic set as the way to run without one.
 
-Two play scripts prove the game's loops on the basic set. Each runs to its last step with no install and holds its `expect` lines. "Run a play script" lists the steps. `--repro` checks that two runs give the same files.
+Five play scripts prove the game's loops on the basic set. Each runs to its last step with no install and holds its `expect` lines. "Run a play script" lists the steps. `--repro` checks that two runs give the same files.
 
 ```sh
 sh tools/play-run.sh basic-construction --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-production --game-view --content-set basic --seed 4455544685788642 --size 1 --fps 10
+sh tools/play-run.sh basic-military-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-military-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-large-castle-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 ```
 
-`basic-construction` builds a sawmill, a woodcutter's hut, and a stonecutter's hut from a fresh game. The castle's materials build the first two sites. The woodcutter's logs go to the sawmill, and its planks build the third site. `basic-production` plays bread, meat, and fish, each in a game of its own. Bread comes from the farm's grain through the mill and the baker. Meat comes from the butcher and the pig farm. Fish comes from the fisher. Each chain starts from the start stock of a game of its own. The settler supply adds settlers without a job to the castle as a game runs. The bread chain needs more settlers without a job than the castle's five, and the supply adds them. The other game-view scripts in `play/` run with the install. Their `expect` values are the History Edition's.
+`basic-construction` builds a sawmill, a woodcutter's hut, and a stonecutter's hut from a fresh game. The castle's materials build the first two sites. The woodcutter's logs go to the sawmill, and its planks build the third site. The three military scripts place a guard hut, a watchtower, and a large castle, and build a guard hut with a watchtower and then a large castle from the castle's stock. `play/military-sites.play`, `play/military-build.play`, and `play/military-large-castle.play` run the same steps on the History Edition. `basic-production` plays bread, meat, and fish, each in a game of its own. Bread comes from the farm's grain through the mill and the baker. Meat comes from the butcher and the pig farm. Fish comes from the fisher. Each chain starts from the start stock of a game of its own. The settler supply adds settlers without a job to the castle as a game runs. The bread chain needs more settlers without a job than the castle's five, and the supply adds them. The other game-view scripts in `play/` run with the install. Their `expect` values are the History Edition's.
 
 These need the install: `mise run assets` and `mise run browser` (the asset check and the asset browser read the install), `mise run test:integration` (the `Install` and `Ghidra` test categories, which also need Ghidra), the commands above without `--content-set basic`, `--game <dir>`, and the rule recovery in `docs/rules/`.
 
