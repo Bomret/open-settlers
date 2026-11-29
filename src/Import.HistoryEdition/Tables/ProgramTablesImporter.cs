@@ -144,6 +144,16 @@ static class ProgramTablesImporter
     /// <summary>The handler of the digger's figure (<c>0x43fa87</c>, the target of the stub of job 2).</summary>
     public const int DiggerHandlerAddress = 0x43fa87;
 
+    /// <summary>The figure handler of the knight of level 0 (<c>0x4404ab</c>); the handler of each later level lies <see cref="KnightHandlerSize"/> bytes on.</summary>
+    public const int KnightHandlerAddress = 0x4404ab;
+
+    /// <summary>The size of one knight level's figure handler.</summary>
+    public const int KnightHandlerSize = 0x33;
+
+    /// <summary>The offsets in a knight handler of the instructions that add to the figure word: for a figure byte from 0xc0 and for one below 0x80.</summary>
+    public const int KnightHighOffset = 0x1d;
+    public const int KnightWalkOffset = 0x28;
+
     /// <summary>The <c>add word [edi+8], imm16</c> of the digger's handler for a figure byte from 0x80.</summary>
     public const int DiggerHighAddress = 0x43fade;
 

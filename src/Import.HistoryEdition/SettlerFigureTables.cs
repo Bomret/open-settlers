@@ -61,14 +61,15 @@ sealed class SettlerFigureTables
 
     readonly FigureTables _figures;
     readonly byte[] _data;
-    readonly Dictionary<Job, HistoryEditionLook> _looks;
+    // By the job's type: the five knights' levels share one look, which reads the level from the settler's job.
+    readonly Dictionary<System.Type, HistoryEditionLook> _looks;
 
     // The looks the History Edition source holds read the job data of the tables (the registry is generated from the look modules).
     // The figure tables are the tables' own, so a test that draws with part of them gives the rule tables those parts.
     internal SettlerFigureTables(RuleTables tables, byte[] sequences)
     {
         // The handler table at 0x43f744 holds 8 bytes for each job; the engine holds the looks of the jobs it draws.
-        _looks = HistoryEditionLookRegistry.Build(tables).ToDictionary(look => look.Job);
+        _looks = HistoryEditionLookRegistry.Build(tables).ToDictionary(look => look.Job.GetType());
         _figures = tables.Figures;
         _data = sequences;
     }
@@ -77,7 +78,7 @@ sealed class SettlerFigureTables
     public static SettlerFigureTables From(RuleTables tables, byte[] sequences) => new(tables, sequences);
 
     /// <summary>Whether the tables hold the figure handler of <paramref name="job"/>: a job without one has no drawn figure.</summary>
-    internal bool HasHandler(Job job) => _looks.ContainsKey(job);
+    internal bool HasHandler(Job job) => _looks.ContainsKey(job.GetType());
 
     /// <summary>The palette index of a player's colour.</summary>
     public static int ColourOf(int player) => ColourBase + ColourStep * player;
@@ -124,7 +125,7 @@ sealed class SettlerFigureTables
                 return null;
             }
 
-            if (!_looks.TryGetValue(draw.Job, out var look))
+            if (!_looks.TryGetValue(draw.Job.GetType(), out var look))
             {
                 return null;
             }

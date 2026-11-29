@@ -149,5 +149,10 @@ public static class SettlerCases
         new Baker(),
         new Butcher(),
         new PigFarmer(),
+        new Knight(0),
+        new Knight(1),
+        new Knight(2),
+        new Knight(3),
+        new Knight(4),
     ];
 }

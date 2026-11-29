@@ -437,7 +437,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
     {
         for (var at = 0; at < Jobs.Count; at++)
         {
-            if (Jobs[at].Job == job)
+            if (Jobs[at].Job.GetType() == job.GetType())
             {
                 return at;
             }

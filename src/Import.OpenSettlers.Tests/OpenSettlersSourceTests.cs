@@ -171,6 +171,7 @@ public sealed class OpenSettlersSourceTests
                     "farmer",
                     "butcher",
                     "pig-farmer",
+                    "knight",
                 }
                 from kind in new[] { "walks", "carries", "cuts", "door", "hands-over", "waits" }
                 select $"settler/{job}/{kind}"
@@ -1282,6 +1283,7 @@ public sealed class OpenSettlersSourceTests
     [DataRow("farmer")]
     [DataRow("butcher")]
     [DataRow("pig-farmer")]
+    [DataRow("knight")]
     public void EachJobDrawsAnImageForEveryActivityKind(string job)
     {
         using var folder = new ContentFolder();
@@ -1301,6 +1303,7 @@ public sealed class OpenSettlersSourceTests
             ["farmer"] = new Farmer(),
             ["butcher"] = new Butcher(),
             ["pig-farmer"] = new PigFarmer(),
+            ["knight"] = new Knight(),
         };
         Activity[] activities =
         [

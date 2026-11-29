@@ -25,5 +25,6 @@ public static class DrawnJobs
         new Farmer(),
         new Butcher(),
         new PigFarmer(),
+        new Knight(),
     ];
 }

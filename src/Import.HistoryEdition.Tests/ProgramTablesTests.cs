@@ -280,6 +280,15 @@ public sealed class ProgramTablesTests
         Add(ProgramTablesImporter.PigFarmerWalkAddress, 0x1b00);
         Add(ProgramTablesImporter.PigFarmerCarryingAddress, 0x1b80);
         Add(ProgramTablesImporter.PigFarmerWorkAddress, 0x1c00);
+        for (var level = 0; level <= Knight.LastLevel; level++)
+        {
+            var knightStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * (Knight.Number + level);
+            var handler = ProgramTablesImporter.KnightHandlerAddress + ProgramTablesImporter.KnightHandlerSize * level;
+            Write(knightStub, [0xe9, .. BitConverter.GetBytes(handler - (knightStub + 5))]);
+            Add(handler + ProgramTablesImporter.KnightWalkOffset, 0x7800 + 0x100 * level);
+            Add(handler + ProgramTablesImporter.KnightHighOffset, 0x7d90 + 0x100 * level);
+        }
+
         Write(ProgramTablesImporter.PigGrowthAddress, [.. Enumerable.Range(0, 16).Select(i => (byte)(i * 3))]);
     }
 
