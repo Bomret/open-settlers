@@ -395,6 +395,13 @@ static class StandInRulesReader
                 throw stray.Fault("knightsWanted needs knightRoom");
             }
 
+            // Every type but the castle, which the castle entry reads, claims territory only while knights occupy it: a claim and a
+            // knightRoom go together.
+            if (knightRoom == 0 && fields.TryGetValue("claim", out var strayClaim))
+            {
+                throw strayClaim.Fault("claim needs knightRoom");
+            }
+
             result[type] = new StandInBuilding
             {
                 Size = fields["size"].Term(SizeTerms, "size"),

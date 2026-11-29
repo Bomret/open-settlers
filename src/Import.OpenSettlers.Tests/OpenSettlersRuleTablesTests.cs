@@ -235,6 +235,12 @@ public sealed partial class OpenSettlersRuleTablesTests
         StringAssert.Contains(message, "knightsWanted");
     }
 
+    // Only a building that knights occupy claims territory, so a claim on a type other than the castle without a knightRoom would
+    // claim from its placement as the castle does.
+    [TestMethod]
+    public void AClaimOnABuildingWithoutKnightRoomIsRefusedNamingTheFile() =>
+        Refuses(Buildings, "\"knightRoom\": 2,", "", "buildings.guard-hut.claim", "claim needs knightRoom");
+
     [TestMethod]
     public void AJobNameThatIsNoJobOfTheEngineIsRefusedWithTheNamesItKnows()
     {
