@@ -97,7 +97,7 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
         {
             for (var column = 0; column < Side; column++)
             {
-                var distance = Distance(column - Reach - dx, row - Reach - dy);
+                var distance = TerritoryClaim.Distance(column - Reach - dx, row - Reach - dy);
                 if (distance > claim.Radius)
                 {
                     continue;
@@ -116,11 +116,6 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
             }
         }
     }
-
-    // The steps between two nodes of the grid whose neighbors are east, west, and the two diagonals south-east and north-west of it
-    // (the radius mask of 0x45e89f shows this shape): the larger offset where the two offsets have one sign, their sum where not.
-    internal static int Distance(int dx, int dy) =>
-        dx * dy >= 0 ? Math.Max(Math.Abs(dx), Math.Abs(dy)) : Math.Abs(dx) + Math.Abs(dy);
 
     void Assign(int[,,] weights, int row, int column, int x, int y)
     {

@@ -184,7 +184,7 @@ A finished-building entry of a guard hut, a watchtower, or a large castle can na
 settlers, so the castle's count falls by as many, and each stands inside the building in the state the mission start writes for an occupied
 building's settlers (`0x41f2d2`; [Territory](territory.md#occupied-buildings-in-a-layout)). The building is then occupied and the territory
 update runs for it, so the layout's territory includes what it claims. The load fails, naming the limit, for more knights than the room or than the
-castle holds, and for `knights` on a type with no room for knights. An entry without `knights` stands a building that claims nothing, as before.
+castle holds, and for `knights` on a type with no room for knights. An entry without `knights` stands a building that claims nothing.
 
 ## Not supported
 

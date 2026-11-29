@@ -399,7 +399,7 @@ static class StandInRulesReader
                 Worker = fields.TryGetValue("worker", out var worker) ? Worker(worker) : null,
                 SecondFigure = fields["secondFigure"].Term(SecondFigureTerms, "second figure"),
                 TieRank = fields["tieRank"].Int(1, 255),
-                KnightRoom = fields.TryGetValue("knightRoom", out var room) ? room.Int(1, 50) : 0,
+                KnightRoom = fields.TryGetValue("knightRoom", out var room) ? room.Int(1, 15) : 0,
                 Claim = fields.TryGetValue("claim", out var claim) ? Claim(claim) : null,
             };
         }

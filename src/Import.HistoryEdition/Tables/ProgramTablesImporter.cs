@@ -781,14 +781,22 @@ static class ProgramTablesImporter
     // distance out to 8, 0 beyond): else the program is not the one the rules were read from.
     static Dictionary<int, TerritoryClaim> ClaimTables(byte[] exe)
     {
-        Expect(exe, ClaimMaskLoadAddress, [0x8d, 0x35, .. BitConverter.GetBytes(ClaimMaskAddress)], "loads the radius mask");
+        Expect(
+            exe,
+            ClaimMaskLoadAddress,
+            [0x8d, 0x35, .. BitConverter.GetBytes(ClaimMaskAddress)],
+            "loads the radius mask"
+        );
         var side = 2 * TerritoryClaim.MostRadius + 1;
         var mask = Slice(exe, ClaimMaskAddress, side * side);
         for (var row = 0; row < side; row++)
         {
             for (var column = 0; column < side; column++)
             {
-                var distance = DistanceOf(column - TerritoryClaim.MostRadius, row - TerritoryClaim.MostRadius);
+                var distance = TerritoryClaim.Distance(
+                    column - TerritoryClaim.MostRadius,
+                    row - TerritoryClaim.MostRadius
+                );
                 var expected = Math.Max(0, TerritoryClaim.MostRadius + 1 - distance);
                 if (mask[row * side + column] != expected)
                 {
@@ -818,10 +826,6 @@ static class ProgramTablesImporter
 
         return claims;
     }
-
-    // The steps between two nodes of the grid: the larger offset where the offsets have one sign, their sum where not.
-    static int DistanceOf(int dx, int dy) =>
-        dx * dy >= 0 ? Math.Max(Math.Abs(dx), Math.Abs(dy)) : Math.Abs(dx) + Math.Abs(dy);
 
     internal static void Expect(byte[] exe, int address, byte[] code, string what)
     {

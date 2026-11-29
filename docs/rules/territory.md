@@ -7,7 +7,7 @@ start territory in [Castle](castle.md), and the military buildings in [Military 
 
 **Emulated.** `territory:` of the emulator harness (`tools/GhidraDump/emulate.py`, `EmulateMapStart.java`) runs `Territory_Update`
 (`0x45e375`) on an empty map with the buildings the command writes into the building table. `src/Adapters.Tests/territory-updates.txt` holds
-its output for twelve runs: the castle alone, each military type alone, the three together with the castle, a site, an unoccupied, and a
+its output for thirteen runs: the castle alone, each military type alone, the three together with the castle (twice, the second at nodes a layout can reach), a site, an unoccupied, and a
 burning building, four players, a tie in both orders, a claim across the edge of the 32 by 32 map, and one on the 64 by 32 map.
 `TerritoryUpdateTests` replays them.
 
@@ -16,8 +16,8 @@ burning building, four players, a tie in both orders, a claim across the edge of
 **Status:** confirmed, **emulated**.
 
 `Territory_Update` (`0x45e375`) takes the changed node in the register block's column and row and runs five passes: `0x45e44b` clears the
-scratch grid, `0x45e4ca` adds the influence of every claiming building, `0x45eb4c` assigns the owners, and `0x45f154` rescans the enemy
-distance. The scratch grid holds one plane of 17 by 17 bytes for each of the four players.
+scratch grid, `0x45e4ca` adds the influence of every claiming building, `0x45eb4c` assigns the owners, `0x45ed5f` takes a removed building's
+claim down, and `0x45f154` rescans the enemy distance. The scratch grid holds one plane of 17 by 17 bytes for each of the four players.
 
 ## The influence scan
 
@@ -87,5 +87,5 @@ then calls `Territory_Update` for the building's node.
   (they keep their slots), refuses more than the building's room or than the castle holds, and runs the update. The castle's placement runs it too.
 - **Not ported:** the take-down of `0x45ed5f` (a game of one player loses a node only through a removal, [Removal](removal.md), which is the work of the
   removal slice), the rescan of `0x45f154`, the player counters `0x41f2d2` raises for each settler, and the settlers' own cap by owned nodes.
-- **Stand-in:** the digest holds the owned-node counts only where a count differs from the nodes the map holds for the player, so the digests that
-  predate the counts stay.
+- **Engine departure:** the digest holds the owned-node counts only where a count differs from the nodes the map holds for the player, because the
+  owners are in the digest already.

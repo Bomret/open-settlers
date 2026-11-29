@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 
 namespace OpenSettlers.Domain;
@@ -21,6 +22,13 @@ public sealed record TerritoryClaim
 
     /// <summary>The weight at each distance from the building, <see cref="Full"/> or 0 to <see cref="Cap"/>; the first is the building's own node.</summary>
     public required ImmutableArray<int> Weights { get; init; }
+
+    /// <summary>
+    /// The steps between two nodes whose offsets are <paramref name="dx"/> and <paramref name="dy"/>, on the grid whose neighbors are east,
+    /// west, and the two diagonals south-east and north-west of a node: the larger offset where the two have one sign, their sum where not.
+    /// </summary>
+    public static int Distance(int dx, int dy) =>
+        dx * dy >= 0 ? Math.Max(Math.Abs(dx), Math.Abs(dy)) : Math.Abs(dx) + Math.Abs(dy);
 
     /// <summary>The farthest distance the claim reaches.</summary>
     public int Radius => Weights.Length - 1;

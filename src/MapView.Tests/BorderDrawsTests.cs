@@ -38,6 +38,35 @@ public sealed class BorderDrawsTests
         Assert.IsTrue(EdgeTerms.Posts(map).Max(post => post.Column) > before);
     }
 
+    // The layout's castle at 10,10 alone, then with a guard hut at 13,10 whose knights come from the castle: the posts reach farther east.
+    [TestMethod]
+    public void TheBordersOfALayoutWithAnOccupiedBuildingReachPastTheCastlesAlone()
+    {
+        static Game Played(string buildings)
+        {
+            var read = Layout.Read(
+                LayoutText.Text(extra: "\n\"castle\": {\"x\": 10, \"y\": 10}," + buildings),
+                "test.jsonc"
+            );
+            Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+            var tables = MadeProgram.MadeTables(catalog: TestCatalog.StandIn(TestCatalog.Buildings()));
+            var game = GameFactory.Create(tables, read.Layout!.BuildMap());
+            Assert.IsNull(read.Layout.Apply(game));
+
+            return game;
+        }
+
+        var castleOnly = Played(""" "buildings": [] """);
+        var occupied = Played(
+            """ "buildings": [{"type": "guard-hut", "x": 13, "y": 10, "knights": {"knight-level-0": 1}}] """
+        );
+
+        Assert.IsTrue(
+            EdgeTerms.Posts(occupied.Map).Max(post => post.Column)
+                > EdgeTerms.Posts(castleOnly.Map).Max(post => post.Column)
+        );
+    }
+
     [TestMethod]
     public void APlayersNodeBesideANodeNobodyOwnsGetsAPostOnEachEdgeBetweenThem()
     {

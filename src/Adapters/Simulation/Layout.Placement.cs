@@ -644,7 +644,17 @@ public sealed partial class Layout
                     return false;
                 }
 
-                named.AddRange(Enumerable.Repeat(job, Math.Min(count, MostKnights)));
+                if (count > MostKnights)
+                {
+                    Fail(
+                        name,
+                        $"knights: {property.Name}: {count} knights are more than the {MostKnights} that any building has room for"
+                    );
+
+                    return false;
+                }
+
+                named.AddRange(Enumerable.Repeat(job, count));
             }
 
             knights = [.. named];
@@ -652,10 +662,13 @@ public sealed partial class Layout
             return true;
         }
 
-        // A count above the largest room of a building is refused by the room's check; the reader keeps the list short.
-        const int MostKnights = 50;
+        // The largest room a building has: the basic set's knight room is 1 to 15 (the knight count of an exported building is a nibble).
+        const int MostKnights = 15;
 
-        static readonly string KnightNameList = string.Join(", ", JobsByName.Values.OfType<Knight>().Select(job => job.Name));
+        static readonly string KnightNameList = string.Join(
+            ", ",
+            JobsByName.Values.OfType<Knight>().Select(job => job.Name)
+        );
 
         // The directions of a road: one or more whole numbers from 0 to 5. A bad list is a problem naming the entry.
         bool ReadDirections(string name, JsonElement entry, out int[]? directions)

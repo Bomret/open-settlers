@@ -67,11 +67,16 @@ public sealed class Garrison(
         {
             var slot = Enumerable
                 .Range(1, settlers.Count - 1)
-                .FirstOrDefault(s => settlers[s].Job == job && settlers[s].Activity is WaitsInCastle && !taken.Contains(s), -1);
+                .FirstOrDefault(
+                    s => settlers[s].Job == job && settlers[s].Activity is WaitsInCastle && !taken.Contains(s),
+                    -1
+                );
             if (slot < 0)
             {
                 var asked = knights.Count(other => other == job);
-                var held = Enumerable.Range(1, settlers.Count - 1).Count(s => settlers[s].Job == job && settlers[s].Activity is WaitsInCastle);
+                var held = Enumerable
+                    .Range(1, settlers.Count - 1)
+                    .Count(s => settlers[s].Job == job && settlers[s].Activity is WaitsInCastle);
 
                 return $"{asked} {job.Name} are more than the {held} that the castle holds";
             }
@@ -86,13 +91,27 @@ public sealed class Garrison(
             roster.Take(settler.Job, slot);
             movement.Become(
                 settler,
-                new KnightInside { StateCode = StateOf(building.Type), Previous = building.Knights.Count > 0 ? building.Knights[^1] : 0 }
+                new KnightInside
+                {
+                    StateCode = StateOf(building.Type),
+                    Previous = building.Knights.Count > 0 ? building.Knights[^1] : 0,
+                }
             );
             (settler.X, settler.Y) = (building.X, building.Y);
             settler.Timer = EntryTimer;
             building.Knights.Add(slot);
-            history.RecordSettler(slot, EventType.LayoutInHut, Cause.Layout, history.BuildingId(buildingSlot).ToString());
-            history.RecordBuilding(buildingSlot, EventType.LayoutInHut, Cause.Layout, history.SettlerId(slot).ToString());
+            history.RecordSettler(
+                slot,
+                EventType.LayoutInHut,
+                Cause.Layout,
+                history.BuildingId(buildingSlot).ToString()
+            );
+            history.RecordBuilding(
+                buildingSlot,
+                EventType.LayoutInHut,
+                Cause.Layout,
+                history.SettlerId(slot).ToString()
+            );
         }
 
         territory.Update(building.X, building.Y);

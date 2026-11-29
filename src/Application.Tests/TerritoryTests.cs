@@ -19,7 +19,10 @@ public sealed class TerritoryTests
 
         public Building Add(BuildingType type, int x, int y, int player = 0, bool knight = false, bool site = false)
         {
-            var building = new Building(type, x, y, 0, constructing: site || type == BuildingType.Castle) { Player = player };
+            var building = new Building(type, x, y, 0, constructing: site || type == BuildingType.Castle)
+            {
+                Player = player,
+            };
             if (knight)
             {
                 building.Knights.Add(1);
@@ -30,7 +33,8 @@ public sealed class TerritoryTests
             return building;
         }
 
-        public int Owned(int player) => Enumerable.Range(0, Map.Count).Count(index => Map.At(index).Owner == Owner.Player(player));
+        public int Owned(int player) =>
+            Enumerable.Range(0, Map.Count).Count(index => Map.At(index).Owner == Owner.Player(player));
     }
 
     static Rig NewRig(int size = 1)

@@ -64,7 +64,7 @@ sealed record StandInBuilding
     /// <summary>The rank that breaks a tie between two building types, the lower first, 1 to 255.</summary>
     public required int TieRank { get; init; }
 
-    /// <summary>How many knights the building holds, 1 to 50; 0 for a type that is no military building.</summary>
+    /// <summary>How many knights the building holds, 1 to 15; 0 for a type that is no military building.</summary>
     public int KnightRoom { get; init; }
 
     /// <summary>What the building claims of the territory once a knight occupies it; null for a type that claims none.</summary>
