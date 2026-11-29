@@ -338,6 +338,21 @@ static class ProgramTablesImporter
         (BuildingType.Baker, 0x42e38b),
     ];
 
+    /// <summary>
+    /// The three military types with the instruction of their handler that loads the table of the building's room (<c>lea esi, table</c>,
+    /// 0x42efa9, 0x42f02d, and 0x42f0b1) and the table itself (<c>0x42efc6</c>, <c>0x42f04a</c>, and <c>0x42f0cb</c>): ten bytes, a count
+    /// 0 to 4 for each of two states of a status bit (<c>docs/rules/military-buildings.md</c>).
+    /// </summary>
+    internal static readonly (BuildingType Type, int LoadAddress, int Table)[] KnightRoomTables =
+    [
+        (BuildingType.GuardHut, 0x42efa9, 0x42efc6),
+        (BuildingType.Watchtower, 0x42f02d, 0x42f04a),
+        (BuildingType.LargeCastle, 0x42f0b1, 0x42f0cb),
+    ];
+
+    /// <summary>The index of the byte of a room table that is the building's room: the count 4 with the status bit clear.</summary>
+    internal const int KnightRoomIndex = 4;
+
     /// <summary>The address of the builder's order of materials: a 16-bit word for each building type 0 to 0x17, a set bit meaning a stone (<c>0x43f0ba</c>).</summary>
     public const int MaterialOrderAddress = 0x43f0ba;
 
@@ -492,6 +507,21 @@ static class ProgramTablesImporter
             request => WorkerRequest(exe, request.Address)
         );
 
+        var rooms = KnightRoomTables.ToDictionary(
+            room => BuildingTables.CodeOf(room.Type),
+            room =>
+            {
+                Expect(
+                    exe,
+                    room.LoadAddress,
+                    [0x8d, 0x35, .. BitConverter.GetBytes(room.Table)],
+                    "loads the room table"
+                );
+
+                return (int)Slice(exe, room.Table + KnightRoomIndex, 1)[0];
+            }
+        );
+
         return
         [
             .. BuildingTables.All.Select(type =>
@@ -519,6 +549,7 @@ static class ProgramTablesImporter
                     LateBlowStep = tabled ? (ushort)blows[2 * type.Code + 1] : (ushort)0,
                     SecondFigure = BuildingTables.TakesSecondFigure(type.Code),
                     IsStorage = BuildingTables.IsStorage(type.Code),
+                    KnightRoom = rooms.GetValueOrDefault(type.Code),
                 };
             }),
         ];

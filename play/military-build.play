@@ -1,0 +1,55 @@
+# A guard hut built and a watchtower begun from the castle's stock, from a fresh game, with the install: the castle hands each site's planks
+# and stones out over the roads, the digger levels the watchtower's ground (a large site) and not the guard hut's (a small one), and the
+# builder builds the guard hut in the original's order of materials. It stands finished and no knight is inside (a finished military
+# building asks for nothing yet). Its expect values are the History Edition's (play/basic-military-build.play runs the same steps on the basic set). Run it on
+# the game view with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh military-build --game-view --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle stands at 24,3, so its flag is at 25,4, and it holds 5 planks and 2 stones: the guard hut (1 plank, 1 stone) at 26,4
+# is built and the watchtower (2 planks, 3 stones) at 25,1 gets the other stone and waits for two more, so it stays a site.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+expect planks = 5
+expect stones = 2
+
+button Watchtower
+click-tile 25 1
+button Watchtower
+button Guard hut
+click-tile 26 4
+button Guard hut
+wait 0.3
+expect-at 25 1 watchtower
+expect-at 26 4 guard-hut
+
+# The roads to the castle's flag at 25,4: three steps north, east, and north to the watchtower's flag, and two steps south-east and east to
+# the guard hut's.
+button Road
+click-tile 25 4
+click-tile 25 3
+click-tile 26 3
+click-tile 26 2
+button Road
+button Road
+click-tile 25 4
+click-tile 26 5
+click-tile 27 5
+button Road
+wait 0.3
+expect-count road = 6
+
+fast-forward until ticks >= 12000 max 20000
+wait 0.3
+expect planks = 2
+expect stones = 0
+name tower 25 1 watchtower
+name hut 26 4 guard-hut
+expect tower.constructing = true
+expect hut.constructing = false
+expect hut.worker = 0
+dump built
+shot built 25 3 4 2
+list built
+expect digest = d09d98ce5429c80f

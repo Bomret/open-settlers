@@ -124,6 +124,9 @@ public sealed class OpenSettlersSourceTests
         "building/mill",
         "building/pig-farm",
         "building/butcher",
+        "building/guard-hut",
+        "building/watchtower",
+        "building/large-castle",
         "building/site-small",
         "building/site-large",
         "building/stage-small",
@@ -173,7 +176,7 @@ public sealed class OpenSettlersSourceTests
                 select $"settler/{job}/{kind}"
             );
 
-    // The types a placement builds: the construction milestone's and the six food buildings.
+    // The types a placement builds: the construction milestone's, the six food buildings, and the three military buildings.
     static readonly BuildingType[] Placed =
     [
         BuildingType.Woodcutter,
@@ -186,6 +189,9 @@ public sealed class OpenSettlersSourceTests
         BuildingType.PigFarm,
         BuildingType.Mill,
         BuildingType.Baker,
+        BuildingType.GuardHut,
+        BuildingType.Watchtower,
+        BuildingType.LargeCastle,
     ];
 
     static readonly string[] FlamesKeys = ["flames/small", "flames/large", "flames/early-site"];
@@ -516,6 +522,41 @@ public sealed class OpenSettlersSourceTests
         Assert.AreEqual((4, 9, -2, -8), (image.Width, image.Height, image.OffsetX, image.OffsetY));
     }
 
+    // Every type a placement builds is drawn finished and at each stage of its site (INV-0015): the progress word alone picks the stage.
+    [TestMethod]
+    public void TheCheckedInContentSetDrawsEveryPlacedTypeFinishedAndAtEachSiteStage()
+    {
+        var source = OpenSettlersSource.Load(RepoPath("content/basic"), new HeaderDecoder());
+
+        foreach (var type in Placed)
+        {
+            var finished = source.Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = type,
+                }
+            );
+            Assert.IsNotNull(finished?.Image, $"{type} finished");
+            foreach (var progress in new ushort[] { 0, 1, 0x0100, 0x3000, 0x8000, 0xc000 })
+            {
+                var drawing = source.Draw(
+                    new BuildingDraw
+                    {
+                        Row = 0,
+                        X = 0,
+                        Y = 0,
+                        Type = type,
+                        SiteProgress = progress,
+                    }
+                );
+                Assert.IsNotNull(drawing?.Image, $"{type} site at {progress:x4}");
+            }
+        }
+    }
+
     [TestMethod]
     public void TheCheckedInContentSetGivesFlamesForEveryBuildingTheGameCanTakeDownAndForAnEarlySite()
     {
@@ -691,6 +732,9 @@ public sealed class OpenSettlersSourceTests
     [DataRow(0xe, "building/pig-farm")]
     [DataRow(0xf, "building/mill")]
     [DataRow(0x10, "building/baker")]
+    [DataRow(0xb, "building/guard-hut")]
+    [DataRow(0x15, "building/watchtower")]
+    [DataRow(0x16, "building/large-castle")]
     public void ABuildingDrawsItsOwnImageWithNoShadow(int type, string key)
     {
         using var folder = new ContentFolder();
@@ -903,6 +947,9 @@ public sealed class OpenSettlersSourceTests
     [DataRow("building/mill")]
     [DataRow("building/pig-farm")]
     [DataRow("building/butcher")]
+    [DataRow("building/guard-hut")]
+    [DataRow("building/watchtower")]
+    [DataRow("building/large-castle")]
     [DataRow("building/site-small")]
     [DataRow("building/site-large")]
     [DataRow("building/stage-small")]

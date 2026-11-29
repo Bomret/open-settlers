@@ -169,6 +169,9 @@ public sealed class LayoutApplyTests
     [DataRow("pig-farm")]
     [DataRow("mill")]
     [DataRow("baker")]
+    [DataRow("guard-hut")]
+    [DataRow("watchtower")]
+    [DataRow("large-castle")]
     public void AFinishedBuildingEntryStandsFinishedWithItsFlagAndNoSite(string name)
     {
         var layout = Read(Castle + $$""" "buildings": [{"type": "{{name}}", "x": 13, "y": 10}] """);
@@ -221,6 +224,27 @@ public sealed class LayoutApplyTests
     }
 
     [TestMethod]
+    [DataRow("guard-hut")]
+    [DataRow("watchtower")]
+    [DataRow("large-castle")]
+    public void AFinishedMilitaryBuildingEntryStandsWithNoKnightAndNoStorage(string name)
+    {
+        var layout = Read(Castle + $$""" "buildings": [{"type": "{{name}}", "x": 13, "y": 10}] """);
+        var game = NewGameWithALargeSawmill(layout);
+
+        Assert.IsNull(layout.Apply(game));
+
+        var building = game.Buildings.Single(b => b.Type.Name == name);
+        Assert.IsFalse(building.WorkerInside || building.WorkerOnTheWay, "no knight stands in it");
+        Assert.IsFalse(game.Tables.IsStorage(building.Type));
+        Assert.AreEqual(
+            1,
+            game.Buildings.Count(b => b.Type == BuildingType.Castle),
+            "the first castle is still the one castle"
+        );
+    }
+
+    [TestMethod]
     public void ALargeFinishedBuildingTakesTheObjectCode3()
     {
         var layout = Read(Castle + """ "buildings": [{"type": "sawmill", "x": 13, "y": 10}] """);
@@ -249,7 +273,7 @@ public sealed class LayoutApplyTests
 
         Assert.AreEqual(
             $"test.jsonc: buildings[0]: the building type \"{name}\" is no stable name of a building type of this content set, use "
-                + "baker, butcher, farm, fisher-hut, forester-hut, mill, pig-farm, sawmill, stonecutter-hut, woodcutter-hut",
+                + "baker, butcher, farm, fisher-hut, forester-hut, guard-hut, large-castle, mill, pig-farm, sawmill, stonecutter-hut, watchtower, woodcutter-hut",
             problem
         );
         Assert.AreEqual(0, game.Buildings.Count(building => !building.IsFree && building.Type != BuildingType.Castle));

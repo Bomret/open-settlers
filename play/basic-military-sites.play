@@ -1,0 +1,41 @@
+# The build panel's three military toggles on the basic content set, from a fresh game, with no install: a guard hut (a small building), a
+# watchtower, and a large castle (large buildings, each on a site for one) are placed as building sites of their type, and a guard hut is
+# refused on a node that holds no site for a small building. It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634
+# and size 1:
+#   sh tools/play-run.sh basic-military-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle stands at 24,3, so its flag is at 25,4. Each building brings its flag south-east of it. The rules are the basic
+# set's stand-ins (ADR 0018), so the values differ from the History Edition's `play/military-sites.play`.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+
+button Guard hut
+click-tile 26 4
+button Guard hut
+button Watchtower
+click-tile 25 1
+button Watchtower
+button Large castle
+click-tile 21 6
+button Large castle
+wait 0.3
+expect-at 26 4 guard-hut
+expect-at 25 1 watchtower
+expect-at 21 6 large-castle
+expect-at 27 5 flag
+expect-at 26 2 flag
+expect-at 22 7 flag
+expect-count building = 4
+shot sites 24 3 6 2
+list sites
+dump sites
+
+# A guard hut on the castle's own flag node is refused: nothing is placed.
+button Guard hut
+click-tile 25 4
+button Guard hut
+wait 0.3
+expect-count building = 4
+expect digest = 021f6d16666b7b30

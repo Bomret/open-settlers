@@ -63,6 +63,9 @@ sealed record StandInBuilding
 
     /// <summary>The rank that breaks a tie between two building types, the lower first, 1 to 255.</summary>
     public required int TieRank { get; init; }
+
+    /// <summary>How many knights the building holds, 1 to 50; 0 for a type that is no military building.</summary>
+    public int KnightRoom { get; init; }
 }
 
 /// <summary>
@@ -162,6 +165,7 @@ sealed record StandInRules
             {
                 Name = entry.Key.Name,
                 TieRank = entry.Value.TieRank,
+                KnightRoom = entry.Value.KnightRoom,
                 Size = entry.Value.Size,
                 Needs = entry.Value.Needs,
                 StandingDoor = entry.Value.StandingDoor,

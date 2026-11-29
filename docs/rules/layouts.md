@@ -158,7 +158,7 @@ player block's counter of goods on flags (`0x436b46`).
 
 `{"type": <stable name>, "x", "y"}` in the `buildings` list stands a finished building
 of that type on the node. The stable names of the original's types are `woodcutter-hut`, `stonecutter-hut`, `forester-hut`,
-`sawmill`, `fisher-hut`, `farm`, `baker`, `mill`, `pig-farm`, and `butcher`, and the basic set names the same ones
+`sawmill`, `fisher-hut`, `farm`, `baker`, `mill`, `pig-farm`, `butcher`, `guard-hut`, `watchtower`, and `large-castle`, and the basic set names the same ones
 (`content/basic/rules/buildings.jsonc`). The name is checked when the layout is built, against the building types of the game's
 content catalog, since the catalog is unknown while the file is read: a name the catalog lacks, a build-panel name, a number, or the
 name of a storage (the castle, the storehouse) is refused with `<file>: buildings[i]: the building type <as written> is no stable

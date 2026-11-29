@@ -54,6 +54,12 @@ public sealed record BuildingEntry
     /// <summary>Whether the site's builder takes a second figure (<c>0x43ceb4</c>).</summary>
     public required bool SecondFigure { get; init; }
 
+    /// <summary>
+    /// How many knights the building holds: 0 for a type that is no military building (CONTEXT.md, "Military building"). A source of the
+    /// original's data reads it from the handler's table (<c>docs/rules/military-buildings.md</c>); a set of its own states it in its data.
+    /// </summary>
+    public int KnightRoom { get; init; }
+
     /// <summary>Whether the type is a storage: a finished one counts no good on its way (<c>docs/rules/removal.md</c>).</summary>
     public required bool IsStorage { get; init; }
 }

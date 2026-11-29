@@ -27,9 +27,23 @@ public sealed class ConstructionBuilderTests
     [DataRow("builder-no-hammer")]
     [DataRow("builder-no-jobless")]
     [DataRow("builder-waits-at-the-door")]
-    public void TheBuilderBuildsTheSiteAsTheOriginalDoes(string name)
+    public void TheBuilderBuildsTheSiteAsTheOriginalDoes(string name) => Replay(Fixture, name);
+
+    // The guard hut, the smallest military building (docs/rules/military-buildings.md): a plank and a stone from the castle, 16 blows,
+    // and the end of the construction, which the original follows with the call of 0x45f402 that the engine does not port. The watchtower
+    // and the large castle are compared to their end in the two scenarios named finished (see the fixture's header).
+    [TestMethod]
+    [DataRow("builder-guard-hut")]
+    [DataRow("builder-watchtower")]
+    [DataRow("builder-large-castle")]
+    [DataRow("builder-watchtower-finished")]
+    [DataRow("builder-large-castle-finished")]
+    public void TheBuilderBuildsAMilitarySiteAsTheOriginalDoes(string name) =>
+        Replay("construction-military.txt", name);
+
+    static void Replay(string fixture, string name)
     {
-        var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == name);
+        var scenario = EmulatorFixture.Load(fixture).Single(candidate => candidate.Name == name);
         // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS]
         var parts = scenario.Command.Split(':');
         var map = RemovalGame.MapOf(parts);
@@ -105,7 +119,9 @@ public sealed class ConstructionBuilderTests
                 game.ApplyCommands();
             }
 
-            foreach (var put in puts.Where(candidate => candidate[0] == pass))
+            // A good put on the flag it is destined for is the original's release of a good the site counted as on the way (the fixture's
+            // "fill-=" line carries it), so the engine lays none.
+            foreach (var put in puts.Where(candidate => candidate[0] == pass && candidate[4] != candidate[1]))
             {
                 game.LayGood(
                     put[1] - 1,

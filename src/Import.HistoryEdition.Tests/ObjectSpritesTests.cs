@@ -7,7 +7,7 @@ namespace OpenSettlers.Tests;
 public sealed class ObjectSpritesTests
 {
     // The finished building's object (the table at 0x44fd16, and the first sprite of the draw stub the jump table at 0x44e3aa reaches) and
-    // the scaffold's object (the table at 0x44fcfe) of the six food types, as the emulator's peek of both tables prints them (ADR 0008):
+    // the scaffold's object (the table at 0x44fcfe) of the six food types and the three military types, as the emulator's peek of both tables prints them (ADR 0008):
     // peek 44fcfe 00BABABABAB9B9B9B9BAC1BAB1B8B1BBB7B5B6B0B8B3AFB4, peek 44fd16 00A7A8AEA9A3A4A5A6AAC0AB9A9C9BBCA2A0A1999D9E989F.
     [TestMethod]
     [DataRow(1, 167, 186)]
@@ -16,7 +16,10 @@ public sealed class ObjectSpritesTests
     [DataRow(0xe, 155, 177)]
     [DataRow(0xf, 188, 187)]
     [DataRow(0x10, 162, 183)]
-    public void AFoodBuildingTakesTheFinishedAndScaffoldObjectsOfTheOriginalsTables(
+    [DataRow(0xb, 171, 186)]
+    [DataRow(0x15, 158, 179)]
+    [DataRow(0x16, 152, 175)]
+    public void AFoodOrMilitaryBuildingTakesTheFinishedAndScaffoldObjectsOfTheOriginalsTables(
         int code,
         int finished,
         int scaffold
@@ -39,7 +42,7 @@ public sealed class ObjectSpritesTests
     [TestMethod]
     public void EveryBuildingEntryIsOneTheSpritesAreReadFor()
     {
-        foreach (var entry in new[] { 167, 154, 156, 155, 188, 162, 177, 184, 187, 183 })
+        foreach (var entry in new[] { 167, 154, 156, 155, 188, 162, 177, 184, 187, 183, 171, 158, 152, 179, 175 })
         {
             CollectionAssert.Contains(ObjectSprites.BuildingEntries.ToArray(), 1250 + entry);
         }

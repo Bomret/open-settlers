@@ -1,0 +1,41 @@
+# The build panel's three military toggles place a building site of their type: a guard hut (a small building), a watchtower, and a large
+# castle (large buildings, each on a site for one) on a map with the castle placed. Each site shows as the original draws a site that has not
+# started; the list holds the site's needs and target height. A guard hut is refused on a node that holds no site for a small building.
+# Run it on the game view with seed 1234567812345678 and size 1, with the install; its expect values are the History Edition's
+# (play/basic-military-sites.play runs the same steps on the basic set):
+#   sh tools/play-run.sh military-sites --game-view --seed 1234567812345678 --size 1 --fps 10
+# On that map the castle stands at 21,4, so its flag is at 22,5. Each building brings its flag south-east of it.
+expect seed = 1234567812345678
+expect size = 1
+wait 0.3
+click-tile 21 4
+wait 0.3
+
+button Guard hut
+click-tile 26 4
+button Guard hut
+button Watchtower
+click-tile 23 1
+button Watchtower
+button Large castle
+click-tile 27 7
+button Large castle
+wait 0.3
+expect-at 26 4 guard-hut
+expect-at 23 1 watchtower
+expect-at 27 7 large-castle
+expect-at 27 5 flag
+expect-at 24 2 flag
+expect-at 28 8 flag
+expect-count building = 4
+shot sites 24 4 6 2
+list sites
+dump sites
+
+# A guard hut on the castle's own flag node is refused: nothing is placed.
+button Guard hut
+click-tile 22 5
+button Guard hut
+wait 0.3
+expect-count building = 4
+expect digest = 6660fb5e29aa4367

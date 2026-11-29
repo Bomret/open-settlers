@@ -1,0 +1,29 @@
+# Expected values for the placement of a building (Building_Place, 0x449a63) of each military type, captured from the original program in the
+# emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb remove with the click b@x,y,T, which runs the evaluator 0x44b6e6 on the node and
+# then the placement for the building type T (a decimal number), the object code taken from the size table 0x42d307 (2 small, 3 large). The
+# lines are the emulator's output with the label, the clock, the storage item, and the generator words left out; see building-sites.txt for
+# the form and the bytes of the building item b<slot>: from the byte 4 the type shifted left 2 with bit 7 (under construction), the status, the
+# flag's slot plus one, the fill, the worker, the progress word (1 for a small site, 0 for a large one), the target height, and the planks and
+# the stones the type needs (the table 0x449f18). Not production code: no routine of the program is transcribed here, only values the program
+# produced. docs/rules/military-buildings.md.
+
+# military-guard-hut remove:1:1234,5678,9ABC:0:15,5:20,6:16,6,0000::40:41:b@18,10,11
+# a guard hut (type 0xb, small, 1 plank and 1 stone) at 18,10
+pass=0 m=23,0:4=06>05;23,1:4=02>03
+pass=15 s0=100000003C05000080000A0000000000 b1=3C050000E0500100FFFF0000004000000623
+click=b@18,10 class=7 sound=-1 m=18,10:0=00>42/3=00>02/4=64>02;19,10:4=00>64;19,11:0=00>90/3=00>01/4=64>03;20,11:4=00>64 f3=00000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000240002230000000000000000000002001000 b2=480A0000AC0003000000000001000E000101 c=0004,0003,0014,0
+pass=40 s8=580028163C0500004801010000000000
+
+# military-watchtower remove:1:1234,5678,9ABC:0:15,5:20,6:16,6,0000::40:41:b@13,8,21
+# a watchtower (type 0x15, large, 2 planks and 3 stones) at 13,8
+pass=0 m=23,0:4=06>05;23,1:4=02>03
+pass=15 s0=100000003C05000080000A0000000000 b1=3C050000E0500100FFFF0000004000000623
+click=b@13,8 class=7 sound=-1 m=13,8:0=00>42/3=00>03/4=64>02;14,8:4=64>68;14,9:0=00>90/3=00>01/4=00>03 f3=00000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000240002230000000000000000000002001000 b2=34080000D40003000000000000000C000203 c=0004,0003,0014,0
+pass=40 s8=580028163C0500004801010000000000
+
+# military-large-castle remove:1:1234,5678,9ABC:0:15,5:20,6:16,6,0000::40:41:b@13,8,22
+# a large castle (type 0x16, large, 5 planks and 5 stones) at 13,8
+pass=0 m=23,0:4=06>05;23,1:4=02>03
+pass=15 s0=100000003C05000080000A0000000000 b1=3C050000E0500100FFFF0000004000000623
+click=b@13,8 class=7 sound=-1 m=13,8:0=00>42/3=00>03/4=64>02;14,8:4=64>68;14,9:0=00>90/3=00>01/4=00>03 f3=00000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000240002230000000000000000000002001000 b2=34080000D80003000000000000000C000505 c=0004,0003,0014,0
+pass=40 s8=580028163C0500004801010000000000

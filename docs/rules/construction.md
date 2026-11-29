@@ -81,7 +81,7 @@ The names of the tool goods are **inferred** from the job that asks for each and
 
 **The start (`0x43ce20`, entry 3 of the job start table `0x43ca54`).** The start runs where the builder has stepped through the site's door, in state 4 ([Settlers](settlers.md#the-walk)). He takes state 9 with these values:
 
-- The frame is `0x62`. For the types 10, 17, 19, and 22 it is `0x64`. The mask `0x4a0400` tests the type. The History Edition importer reads the mask into the `SecondFigure` fact of each building type's catalog entry (the sawmill and the storehouse among the catalog's types), and the builder reads that fact (`RuleTables.TakesSecondFigure`).
+- The frame is `0x62`. For the types 10, 17, 19, and 22 it is `0x64`. The mask `0x4a0400` tests the type. The History Edition importer reads the mask into the `SecondFigure` fact of each building type's catalog entry (the sawmill, the large castle, and the storehouse among the catalog's types), and the builder reads that fact (`RuleTables.TakesSecondFigure`).
 - The timer is `0x7f`.
 - The word at 12 holds the site's slot.
 - Byte 11 is 1.
@@ -118,7 +118,7 @@ The tables hold these values for the types:
 
 The player's counts of the type move. There is one less building site and one more building (`0x43f053` to `0x43f07b`). A counter at `+0x116` of the player grows by a byte of the table at `+0xdc` of the game state. This is **not ported**, as the player's other counts are not ([Removal](removal.md)).
 
-For the types 0xb, 0x15, and 0x16, the buildings of a mission's start, the routine calls `0x45f402`. This is **not ported**.
+For the types 0xb, 0x15, and 0x16, the military buildings, the routine calls `0x45f402`, which writes the building's two low status bits from the owners around it ([Military buildings](military-buildings.md#the-end-of-the-construction)). This is **not ported**.
 
 The builder's byte 11 becomes `0xfe`. Bytes 14 and 15 become 0 and 2. His timer is 0, and he takes state `0x4a`.
 

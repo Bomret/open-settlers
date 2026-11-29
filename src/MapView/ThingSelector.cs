@@ -28,21 +28,10 @@ public sealed record ThingSelector
     // The stable names of the building types the engine names (BuildingType): a script is read before a game and its catalog exist.
     static readonly HashSet<string> BuildingNames =
     [
-        .. new[]
-        {
-            BuildingType.Castle,
-            BuildingType.Woodcutter,
-            BuildingType.Stonecutter,
-            BuildingType.Forester,
-            BuildingType.Sawmill,
-            BuildingType.Fisher,
-            BuildingType.Farm,
-            BuildingType.Butcher,
-            BuildingType.PigFarm,
-            BuildingType.Mill,
-            BuildingType.Baker,
-            BuildingType.Storehouse,
-        }.Select(type => type.Name),
+        .. BuildingPlacement
+            .Types.Append(BuildingType.Castle)
+            .Append(BuildingType.Storehouse)
+            .Select(type => type.Name),
     ];
 
     /// <summary>Reads <paramref name="text"/>; the selector, or the problem when it is no kind, name, or raw code.</summary>

@@ -35,6 +35,15 @@ public sealed class BuildingSitePlacementTests
     public void AFoodSiteHoldsTheBytesTheOriginalWrites(string scenario) =>
         RemovalReplay.Replay("food-sites.txt", scenario, (_, _) => [CommandKind.PlaceBuilding], line => false);
 
+    // The three military types, each placed on a site the evaluator judged (docs/rules/military-buildings.md): the guard hut is small, the
+    // watchtower and the large castle are large, with the needs of the program's table.
+    [TestMethod]
+    [DataRow("military-guard-hut")]
+    [DataRow("military-watchtower")]
+    [DataRow("military-large-castle")]
+    public void AMilitarySiteHoldsTheBytesTheOriginalWrites(string scenario) =>
+        RemovalReplay.Replay("military-sites.txt", scenario, (_, _) => [CommandKind.PlaceBuilding], line => false);
+
     // On the emulator's game at its pass 40 the evaluator gives eight nodes the state and site of "food-evaluated". The engine's
     // evaluator gives the same, and a food type is placed on a node of site 4 for a large type (the farm, butcher, pig farm, baker)
     // or of site 3 or 4 for a small one (the fisher, mill), and refused, with the game unchanged, on every node of a smaller site.
