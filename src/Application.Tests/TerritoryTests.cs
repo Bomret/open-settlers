@@ -11,8 +11,12 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class TerritoryTests
 {
-    sealed record Rig(Map Map, BuildingTable Buildings, Territory Territory)
+    sealed class Rig(Map map, BuildingTable buildings, Territory territory)
     {
+        public Map Map => map;
+
+        public Territory Territory => territory;
+
         public Building Add(BuildingType type, int x, int y, int player = 0, bool knight = false, bool site = false)
         {
             var building = new Building(type, x, y, 0, constructing: site || type == BuildingType.Castle) { Player = player };
@@ -21,7 +25,7 @@ public sealed class TerritoryTests
                 building.Knights.Add(1);
             }
 
-            Buildings.Add(building);
+            buildings.Add(building);
 
             return building;
         }

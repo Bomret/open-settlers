@@ -143,12 +143,12 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
 
         if (!node.Owner.IsNobody)
         {
-            _owned[node.Owner.Code & 3]--;
+            _owned[node.Owner.PlayerNumber]--;
         }
 
         if (!owner.IsNobody)
         {
-            _owned[owner.Code & 3]++;
+            _owned[owner.PlayerNumber]++;
         }
 
         node.Owner = owner;
