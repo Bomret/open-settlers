@@ -218,11 +218,7 @@ public partial class MapViewControl(
             Planks = _gameView ? _game?.CastleStock.Planks ?? 0 : null,
             Stones = _gameView ? _game?.CastleStock.Stones ?? 0 : null,
             Food = _gameView ? _game?.CastleStock.FoodCounts ?? new int[PlayFields.Food.Length] : null,
-            Knights = _gameView
-                ? _game is null
-                    ? 0
-                    : CastleReadout.KnightsIn(_game.Settlers)
-                : null,
+            Knights = _gameView ? (_game is { } game ? CastleReadout.KnightsIn(game.Settlers) : 0) : null,
             Swords = _gameView ? _game?.CastleStock.Count(Good.Sword) ?? 0 : null,
             Shields = _gameView ? _game?.CastleStock.Count(Good.Shield) ?? 0 : null,
         };

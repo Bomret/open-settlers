@@ -107,12 +107,41 @@ public sealed class KnightOccupationTests
         Until(game, () => ConstructionWorld.OfJob(game, new Knight(0)).Length > 0, 20000);
         var made = ConstructionWorld.OfJob(game, new Knight(0)).Single();
         var madeSlot = game.Settlers.ToList().IndexOf(made);
-        Assert.IsGreaterThan(0, madeSlot, "the supply made a knight in the castle, with settlers without a job beside it");
+        Assert.IsGreaterThan(
+            0,
+            madeSlot,
+            "the supply made a knight in the castle, with settlers without a job beside it"
+        );
         Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.GuardHut, HutX, HutY));
         var hut = game.Buildings[1];
 
         Until(game, () => hut.Occupied);
 
-        Assert.AreEqual(madeSlot, hut.Knights.Single(), "the waiting knight the supply made came, and no settler without a job was made one");
+        Assert.AreEqual(
+            madeSlot,
+            hut.Knights.Single(),
+            "the waiting knight the supply made came, and no settler without a job was made one"
+        );
+    }
+
+    [TestMethod]
+    public void TheKnightsStepsCarryTheCauseOfTheBuildingsPlacementAsAWorkersDo()
+    {
+        var game = World(BuildingType.GuardHut);
+        var hut = game.Buildings[1];
+        var hutId = game.History.BuildingId(1);
+
+        Until(game, () => hut.Occupied);
+
+        var knight = game.History.SettlerId(hut.Knights.Single());
+        var events = game.History.EventsOf(knight);
+        var request = events.Single(e => e.Type == EventType.KnightRequested);
+        Assert.AreEqual($"placed {hutId}", request.Cause.ToString());
+        var steps = events.Where(e => e.Type == EventType.Stepped).ToList();
+        Assert.IsNotEmpty(steps);
+        Assert.IsTrue(
+            steps.All(e => e.Cause.Equals(request.Cause)),
+            "every step of the walk carries the request's cause"
+        );
     }
 }

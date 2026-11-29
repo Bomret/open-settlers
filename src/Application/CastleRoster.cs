@@ -251,6 +251,11 @@ public sealed class CastleRoster(
         var buildingSlot = buildings.SlotOf(building);
         var buildingId = history.BuildingId(buildingSlot);
         history.EndCarry(slot);
+        if (causes.TryPlacementOf(buildingSlot, out var command))
+        {
+            history.CarryCause(slot, command);
+        }
+
         history.RecordSettler(slot, EventType.KnightRequested, causes.OfBuilding(buildingSlot), buildingId.ToString());
         history.RecordBuilding(
             buildingSlot,

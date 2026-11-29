@@ -222,6 +222,20 @@ public sealed partial class OpenSettlersRuleTablesTests
     }
 
     [TestMethod]
+    public void AKnightsWantedOnABuildingWithoutKnightRoomIsRefusedNamingTheFile()
+    {
+        using var folder = new RuleFolder();
+        folder.Replace(Buildings, "\"knightRoom\": 2,", "\"knightsWanted\": 1,");
+
+        var message = Assert
+            .ThrowsExactly<InvalidDataException>(() => new OpenSettlersRuleTables(folder.Root).Read())
+            .Message;
+
+        StringAssert.StartsWith(message, $"{Buildings}: ");
+        StringAssert.Contains(message, "knightsWanted");
+    }
+
+    [TestMethod]
     public void AJobNameThatIsNoJobOfTheEngineIsRefusedWithTheNamesItKnows()
     {
         using var folder = new RuleFolder();

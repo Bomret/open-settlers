@@ -18,13 +18,17 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
     const ushort InsideTimer = 6000;
 
     /// <summary>
-    /// The state of a knight inside a building of the type: 0x46 for the guard hut, 0x47 for the watchtower, 0x48 for the other
-    /// military type, by the facts of the type's entry (the room), as <c>0x43d6e9</c> picks by the type byte.
+    /// The state of a knight inside a building of the type: 0x47 for the watchtower, 0x48 for the large castle, and 0x46 for every
+    /// other type, the guard hut included. It branches on the stable names of the two types (INV-0014), as <c>0x43d6e9</c> branches on
+    /// the type byte, and reads no catalog fact: a military type the catalog adds takes 0x46 until it is named here.
     /// </summary>
     internal static int StateOf(BuildingType type) =>
-        type == BuildingType.Watchtower ? 0x47
-        : type == BuildingType.LargeCastle ? 0x48
-        : 0x46;
+        type switch
+        {
+            _ when type == BuildingType.Watchtower => 0x47,
+            _ when type == BuildingType.LargeCastle => 0x48,
+            _ => 0x46,
+        };
 
     // The limits of the draws, the dwords at 0x439569: a knight of the level L inside a building of the state S draws against the entry
     // LimitStart(S) + L (the stubs of 0x43949a, 0x4394cd, and 0x439500 start at the fifth, third, and second dword).

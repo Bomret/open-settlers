@@ -79,21 +79,30 @@ public sealed class KnightWalkTests
     }
 
     static string Words(RandomGenerator generator) =>
-        string.Join(',', new[] { generator.W0, generator.W1, generator.W2 }.Select(word => word.ToString("X4", CultureInfo.InvariantCulture)));
+        string.Join(
+            ',',
+            new[] { generator.W0, generator.W1, generator.W2 }.Select(word =>
+                word.ToString("X4", CultureInfo.InvariantCulture)
+            )
+        );
 
     // The castle's words the fixture lists (c=): the stock of the goods 25 and 26 (0x36, 0x38), the settlers sent out (0x4a), the jobless
     // settler (0x6c), and the knights that wait, of the levels 0 to 4 (0x6e to 0x76).
     static string CastleWords(Game game) =>
         string.Join(
             ',',
-            ((int[])
-                [
-                    game.CastleStock.Count(Good.Sword),
-                    game.CastleStock.Count(Good.Shield),
-                    game.CastleLeavingCount,
-                    game.CastleWaitingSlot(new Jobless()),
-                    .. Enumerable.Range(0, Knight.LastLevel + 1).Select(level => game.CastleWaitingSlot(new Knight(level))),
-                ]).Select(word => word.ToString("X4", CultureInfo.InvariantCulture))
+            (
+                (int[])
+                    [
+                        game.CastleStock.Count(Good.Sword),
+                        game.CastleStock.Count(Good.Shield),
+                        game.CastleLeavingCount,
+                        game.CastleWaitingSlot(new Jobless()),
+                        .. Enumerable
+                            .Range(0, Knight.LastLevel + 1)
+                            .Select(level => game.CastleWaitingSlot(new Knight(level))),
+                    ]
+            ).Select(word => word.ToString("X4", CultureInfo.InvariantCulture))
         );
 
     static BuildingType TypeOf(string name) =>

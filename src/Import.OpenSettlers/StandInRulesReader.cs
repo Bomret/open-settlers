@@ -383,6 +383,18 @@ static class StandInRulesReader
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
             var (standing, constructing) = Door(fields["door"]);
+            var knightRoom = 0;
+            var knightsWanted = 0;
+            if (fields.TryGetValue("knightRoom", out var room))
+            {
+                knightRoom = room.Int(1, 15);
+                knightsWanted = fields.TryGetValue("knightsWanted", out var wanted) ? wanted.Int(1, knightRoom) : 1;
+            }
+            else if (fields.TryGetValue("knightsWanted", out var stray))
+            {
+                throw stray.Fault("knightsWanted needs knightRoom");
+            }
+
             result[type] = new StandInBuilding
             {
                 Size = fields["size"].Term(SizeTerms, "size"),
@@ -399,12 +411,8 @@ static class StandInRulesReader
                 Worker = fields.TryGetValue("worker", out var worker) ? Worker(worker) : null,
                 SecondFigure = fields["secondFigure"].Term(SecondFigureTerms, "second figure"),
                 TieRank = fields["tieRank"].Int(1, 255),
-                KnightRoom = fields.TryGetValue("knightRoom", out var room) ? room.Int(1, 15) : 0,
-                KnightsWanted = fields.TryGetValue("knightRoom", out var wantedRoom)
-                    ? fields.TryGetValue("knightsWanted", out var wanted)
-                        ? wanted.Int(1, wantedRoom.Int(1, 15))
-                        : 1
-                    : 0,
+                KnightRoom = knightRoom,
+                KnightsWanted = knightsWanted,
                 Claim = fields.TryGetValue("claim", out var claim) ? Claim(claim) : null,
             };
         }
