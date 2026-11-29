@@ -148,8 +148,6 @@ static class GameBench
             {
                 Movement = movement,
                 Buildings = buildings,
-                Territory = territory,
-                Garrison = garrison,
                 Flags = flags,
                 History = history,
                 Draws = draws,
@@ -223,6 +221,8 @@ static class GameBench
                 Flags = flags,
                 Network = network,
                 Buildings = buildings,
+                Territory = territory,
+                Garrison = garrison,
                 Settlers = settlers,
                 History = history,
                 Causes = causes,
