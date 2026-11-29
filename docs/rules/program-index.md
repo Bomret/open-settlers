@@ -522,7 +522,7 @@ entries per phase (see "Item tables").
 | `0x43013b` | `Knight_ArriveAtFlag` | State 0x34, a knight on the flag of a military building (the building lies north-west of the flag): a building of another player is conquered (messages, the owner changes, `Territory_Update` at `0x430b61`); an own building of the types 0xb, 0x15, and 0x16 takes it as a reinforcement where its two counts (byte 8, low and high nibble) are below the room 3, 6, or 12 (the knight steps in and takes state 4, the count of the low nibble rises); the first castle, a full building, and every other case send it home (state 0x19). The attack and reinforcement walk (state 0x35) leads here, not the walk of a requested knight. Not ported (M9). | confirmed | game | Entry 0x34 of `0x42fca1` (jump at `0x42fe41`); the dump holds no function, the Ghidra project holds `0x43013b` to `0x430c5a`. [Military buildings](military-buildings.md#the-attack-arrival-not-ported). |
 | `0x42f0d5` | `Building_HandleMilitary` | The tail the three military handlers jump to: the building wants the number of knights the room table gives for its setting (the high nibble of the player byte `-4` plus the enemy distance, the bytes `0x10, 0x21, 0x32, 0x43` set by `0x42055e`, plus 5 where player byte 2 bit 4 is set); where the knights on the way plus those inside (byte 8, low plus high nibble) are fewer it calls `Building_RequestWorker` with the job -1 unless status bit 2 is set, and sets bit 2 where it found none; where more stand inside than it wants it sends the lowest-level knight out (state 7); with status bit 6 it sets the rank of its flag's request. | confirmed | game | Jump target of `0x42ef4c`, `0x42efd0`, and `0x42f054`. [Military buildings](military-buildings.md#the-request-for-a-knight). |
 | `0x43d6e9` | `Knight_Start` | The start routine of the jobs 22 to 26 at a building's door (entries of `0x43ca54`, jump at `0x43cb04`): with byte 11 `0xfe` it goes into the storage; a burning building sends it home (state 0x19); else it joins the building's list of settlers (word 10), and a building whose byte 8 is `0xff` (the first castle) gets it as state `0x4b`; a military building takes it as state `0x46`, `0x47`, or `0x48` by type with the timer 6000, adds 15 to byte 8 (one less on the way, one more inside), and where bit 4 of byte 5 was clear sets it, posts a message, sets the flag's request bytes `0x42`, `0x44`, `0x45` to 0, 8, 0, and calls `Territory_Update`. | confirmed | game | Entries of `0x43ca54` for the jobs 22 to 26. [Military buildings](military-buildings.md#the-knights-arrival). |
-| `0x43949a`, `0x4394cd`, `0x439500`, `0x439533` | `Knight_InsideTurn` | The states `0x46`, `0x47`, `0x48` (a knight inside a guard hut, a watchtower, a large castle) and `0x4b` (inside the first castle): each reads the job's level and picks a limit from the dwords at `0x439569` (4000, 2000, 1000, 500, 250, 125, 62, 31, 0) and a routine from the jumps at `0x43958d`, which draw for promotion. Not read further; the engine's inside knight draws nothing. | inferred | game | Entries `0x46`, `0x47`, `0x48`, `0x4b` of `0x42fca1`. [Military buildings](military-buildings.md#the-knights-inside). |
+| `0x43949a`, `0x4394cd`, `0x439500`, `0x439533` | `Knight_InsideTurn` | The states `0x46`, `0x47`, `0x48` (a knight inside a guard hut, a watchtower, a large castle) and `0x4b` (inside the first castle): each reads the job's level and picks a limit from the dwords at `0x439569` (4000, 2000, 1000, 500, 250, 125, 62, 31, 0) and a routine from the jumps at `0x43958d`, which draw for promotion as the idle knights do (`0x439635` read, the others by their shape). | confirmed | game | Entries `0x46`, `0x47`, `0x48`, `0x4b` of `0x42fca1`. [Military buildings](military-buildings.md#the-knights-inside). |
 | `0x434946` | `Settler_ClaimNode` | State 0x1c: takes the node it stands on when no other settler stands there (frame `0x52`, no timer, mode 0) and goes on as state 0x19; else waits. Entry inferred. | confirmed | game | Entry 0x1c of `0x42fca1`. [Settlers](settlers.md#walking-home). |
 | `0x4350f8` | — | State 0x1a, the boatman's (water roads). Not ported. Entry inferred. | unknown | game | Entry 0x1a of `0x42fca1`. |
 | `0x4353ef` | `Settler_SearchFlag` | State 0x19: when the timer has run out, searches the spiral table (entries 1 to 258) for the nearest flag of the settler's player with a road and sets the vector to it; with none, a random offset. Entry inferred. | confirmed | game | Entry 0x19 of `0x42fca1`. [Settlers](settlers.md#walking-home). |
@@ -1311,10 +1311,10 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x438b8c` | `Woodcutter_SearchTree` | confirmed | Simulation |
 | `0x438c9f` | `Forester_SearchSpot` | confirmed | Simulation |
 | `0x438eeb` | `Settler_WaitInStorage` | confirmed | Simulation |
-| `0x43949a` | `Knight_InsideTurn` | inferred | Simulation |
-| `0x4394cd` | `Knight_InsideTurn` | inferred | Simulation |
-| `0x439500` | `Knight_InsideTurn` | inferred | Simulation |
-| `0x439533` | `Knight_InsideTurn` | inferred | Simulation |
+| `0x43949a` | `Knight_InsideTurn` | confirmed | Simulation |
+| `0x4394cd` | `Knight_InsideTurn` | confirmed | Simulation |
+| `0x439500` | `Knight_InsideTurn` | confirmed | Simulation |
+| `0x439533` | `Knight_InsideTurn` | confirmed | Simulation |
 | `0x4398ea` | `Settler_Walk` | confirmed | Simulation |
 | `0x43a64c` | `Settler_StepEast` | confirmed | Simulation |
 | `0x43ad78` | `Settler_WalkRoad` | confirmed | Simulation |
@@ -1623,7 +1623,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 433 routines of the 513 functions in the dump's game code band and lists 61 more without a name: 379 confirmed, 72 inferred, 43 unknown.
+Coverage: the index names 433 routines of the 513 functions in the dump's game code band and lists 61 more without a name: 383 confirmed, 68 inferred, 43 unknown.
 <!-- coverage:end -->
 
 Open anchors:

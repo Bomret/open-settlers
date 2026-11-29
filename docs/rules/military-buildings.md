@@ -175,10 +175,16 @@ knight, and ports none of the messages, the flag bytes, or the counts.
 
 ## The knights inside
 
-**Status:** **inferred.** The states `0x46`, `0x47`, `0x48`, and `0x4b` (`0x43949a`, `0x4394cd`, `0x439500`, `0x439533`) read the job's level, take a limit
-from the dwords at `0x439569` (4000, 2000, 1000, 500, 250, 125, 62, 31, 0) and jump through the entries of `0x43958d` (five routines, `0x439635` to `0x4398e9`),
-which draw for promotion as the idle knights do. The engine's inside knight draws nothing, so the generator's sequence differs from the original's once a knight
-stands inside; **stand-in**, until the knights' levels (M9).
+**Status:** confirmed, **emulated** (`src/Adapters.Tests/knight-walks.txt`: the knight's bytes through its first turns inside).
+
+The states `0x46`, `0x47`, `0x48`, and `0x4b` (`0x43949a`, `0x4394cd`, `0x439500`, `0x439533`) read the job's level, take a limit
+from the dwords at `0x439569` (4000, 2000, 1000, 500, 250, 125, 62, 31, 0) and jump through the entries of `0x43958d` (five routines, `0x439635` to
+`0x4398e9`). The limit is the dword at the fifth place (guard hut), the third (watchtower), or the second (large castle) plus the level. A
+routine, as the idle knight's in the castle ([Woodcutting](woodcutting.md#the-random-generator)), takes the clock units since the knight's last turn
+off its timer; where that wraps the timer it draws until a draw is below the limit, which promotes the knight (job plus one, timer 6000); each
+draw above the limit adds 6000 to the timer until that wraps. The routine of the last level returns at once. The player's counts of knights move on
+a promotion (`+0x11a`, `-0xe`, `-0xc`); **not ported**. The engine runs the turn (`KnightRules.Inside`), so the generator's sequence moves
+with the knights inside, as the original's.
 
 ## The attack arrival (not ported)
 

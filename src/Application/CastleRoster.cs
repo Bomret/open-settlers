@@ -93,7 +93,6 @@ public sealed class CastleRoster(
         registry.Register<RawState>((_, _, _) => { });
         registry.Register<Leaving>((slot, settler, _) => Leave(slot, settler));
         registry.Register<KnightWalks>((_, _, _) => { });
-        registry.Register<KnightInside>((_, _, _) => { });
     }
 
     /// <summary>The slot of the settler that waits in the castle's list for a job, 0 for none.</summary>

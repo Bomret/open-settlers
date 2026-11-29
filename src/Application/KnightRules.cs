@@ -26,6 +26,67 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         : type == BuildingType.LargeCastle ? 0x48
         : 0x46;
 
+    // The limits of the draws, the dwords at 0x439569: a knight of the level L inside a building of the state S draws against the entry
+    // LimitStart(S) + L (the stubs of 0x43949a, 0x4394cd, and 0x439500 start at the fifth, third, and second dword).
+    static readonly int[] Limits = [4000, 2000, 1000, 500, 250, 125, 62, 31, 0];
+
+    // The first dword of the limits of each state: 0x46 the fifth, 0x47 the third, 0x48 the second.
+    static int LimitStart(int state) =>
+        state switch
+        {
+            0x46 => 4,
+            0x47 => 2,
+            _ => 1,
+        };
+
+    // The time a knight's timer is set to after a promotion and grows by for each draw that does not promote it.
+    const ushort TimerStep = 6000;
+
+    /// <summary>Registers the behaviour of a knight inside a military building.</summary>
+    public override void Register(ActivityRegistry registry) =>
+        registry.Register<KnightInside>((slot, settler, _) => Inside(slot, settler));
+
+    // The turn of a knight inside (0x439635 and its four siblings by level): its timer runs down by the clock units since its last turn and,
+    // where that wraps it, it draws until a draw is below the limit of its level and building, which promotes it (job plus one, timer 6000,
+    // the player's counts of knights move: not ported), adding 6000 to the timer for each draw above it until that wraps. The last
+    // level only waits (the routine at 0x4398e9 returns at once).
+    void Inside(int slot, Settler settler)
+    {
+        var inside = (KnightInside)settler.Activity;
+        if (settler.Job is not Knight { CanBePromoted: true } knight)
+        {
+            return;
+        }
+
+        var clock = Parts.Movement.Clock;
+        var delta = (ushort)(clock - settler.Stamp);
+        settler.Stamp = (ushort)clock;
+        var old = settler.Timer;
+        settler.Timer = (ushort)(old - delta);
+        if (delta > old)
+        {
+            var limit = Limits[LimitStart(inside.StateCode) + knight.Level];
+            while (true)
+            {
+                if (Parts.Draws.Draw() < limit)
+                {
+                    settler.TakeUp(knight.Promoted);
+                    settler.Timer = TimerStep;
+                    break;
+                }
+
+                var timer = settler.Timer;
+                settler.Timer = (ushort)(timer + TimerStep);
+                if (timer >= 0x10000 - TimerStep)
+                {
+                    break;
+                }
+            }
+        }
+
+        Parts.History.RecordSettler(slot, EventType.KnightIdled, Cause);
+    }
+
     /// <inheritdoc />
     public override void Start(int slot, Settler settler, Building building)
     {

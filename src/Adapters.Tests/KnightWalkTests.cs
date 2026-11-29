@@ -66,11 +66,14 @@ public sealed class KnightWalkTests
     static List<int[]> Points(string list) =>
         list.Length == 0 ? [] : [.. list.Split(';').Select(point => point.Split(',').Select(int.Parse).ToArray())];
 
+    // The building's first 14 bytes (the flag pointer a built site leaves at +0xe is no byte of the engine's), with the two fill bytes
+    // as the encoder writes them: the knights on the way and inside are in byte 8.
     static string BuildingHex(Building building, int width)
     {
         var hex = WorkerBytes.Hex(building, width);
+        var fill = BuildingEncoder.Fill(building);
 
-        return hex[..16] + building.FillLow.ToString("X2") + building.FillHigh.ToString("X2") + hex[20..];
+        return hex[..16] + (fill & 0xff).ToString("X2") + (fill >> 8).ToString("X2") + hex[20..28];
     }
 
     static BuildingType TypeOf(string name) =>
@@ -170,7 +173,7 @@ public sealed class KnightWalkTests
             if (line.TryGetValue("b", out var hutBytes))
             {
                 Assert.AreEqual(
-                    FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
+                    FlagWords.InEngineNumbers(hutBytes[..28], 12, game.Flags.Count),
                     BuildingHex(game.Buildings[HutSlot], width),
                     $"{name}: the building after pass {pass}"
                 );

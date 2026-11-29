@@ -609,8 +609,7 @@ public sealed record KnightWalks : Activity
 
 /// <summary>
 /// States 0x46 to 0x48: a knight stands inside a guard hut, a watchtower, or a large castle in the state the mission start writes for
-/// the settlers of an occupied building (<c>0x41f2d2</c>, <c>docs/rules/territory.md</c>). Its turn changes nothing here: the knights' work
-/// is not ported.
+/// the settlers of an occupied building (<c>0x41f2d2</c>, <c>docs/rules/territory.md</c>). Its turn is the promotion draw of the knight inside (<c>0x439635</c>, <c>docs/rules/military-buildings.md</c>).
 /// </summary>
 public sealed record KnightInside : Activity
 {
