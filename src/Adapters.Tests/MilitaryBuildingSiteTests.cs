@@ -166,4 +166,25 @@ public sealed class MilitaryBuildingSiteTests
         Assert.IsTrue(game.Buildings[1].IsDemolishing);
         Assert.AreEqual(BuildingType.Castle, game.Buildings[0].Type, "the first castle is the one castle");
     }
+
+    [TestMethod]
+    public void AFinishedLargeCastleOfALayoutIsTakenDownByTheRemoveClickAndTheCastleStands()
+    {
+        var read = Layout.Read(
+            LayoutText.Text(
+                extra: """ "castle": {"x": 10, "y": 10}, "buildings": [{"type": "large-castle", "x": 13, "y": 10}] """
+            ),
+            "test.jsonc"
+        );
+        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        var game = GameFactory.Create(Made(), read.Layout!.BuildMap());
+        Assert.IsNull(read.Layout.Apply(game));
+        var finished = game.Buildings.Single(building => building.Type == BuildingType.LargeCastle);
+        Assert.IsFalse(finished.Constructing, "the layout's large castle stands finished");
+
+        Assert.IsTrue(Apply(game, CommandKind.RemoveBuilding, 13, 10));
+
+        Assert.IsTrue(finished.IsDemolishing);
+        Assert.IsFalse(game.Buildings.Single(building => building.Type == BuildingType.Castle).IsDemolishing);
+    }
 }
