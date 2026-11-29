@@ -8,6 +8,21 @@ namespace OpenSettlers.Import.HistoryEdition;
 /// high add and one below 0x80 the walk's; the bytes between (a call to <c>0x440611</c> first) are fight frames, which the engine draws
 /// nothing for (M9).
 /// </summary>
+[StateName(
+    0x46,
+    "knight-in-guard-hut",
+    "0x43d6e9 sets it when a knight enters a guard hut (type byte 0x2c), 0x43949a draws for its promotion; inferred name, docs/rules/military-buildings.md"
+)]
+[StateName(
+    0x47,
+    "knight-in-watchtower",
+    "0x43d6e9 sets it when a knight enters a watchtower (type byte 0x54), 0x4394cd draws for its promotion; inferred name, docs/rules/military-buildings.md"
+)]
+[StateName(
+    0x48,
+    "knight-in-large-castle",
+    "0x43d6e9 sets it when a knight enters a large castle (any other military type), 0x439500 draws for its promotion; inferred name, docs/rules/military-buildings.md"
+)]
 sealed class KnightTables : JobTables<Knight>
 {
     /// <inheritdoc />

@@ -338,7 +338,7 @@ public sealed class PlayStateTests
                     Planks = game.CastleStock.Planks,
                     Stones = game.CastleStock.Stones,
                     Food = game.CastleStock.FoodCounts,
-                    Knights = game.KnightsInCastle,
+                    Knights = CastleReadout.KnightsIn(game.Settlers),
                     Swords = 0,
                     Shields = 0,
                 }
