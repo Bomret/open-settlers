@@ -514,6 +514,11 @@ entries per phase (see "Item tables").
 | `0x42a567` | `Player_UpdateSettlerCap` | The player's cap of settlers: its share of the owned nodes times `+0x4a`, plus `+0x58`; sets bit 2 of player byte 3 where the sum of the player's 27 counts at `-0x3a` to `-6` is below the cap, else clears it. | confirmed | game | Called by `Player_UpdateSettlerCaps`. [New settlers](new-settlers.md#the-cap). |
 | `0x42b1ce` | — | Writes player `+0x188` (sum of `+0x17c` and `+0x180`, capped) and `+0x184` (a ratio to `+0x4c` scaled by `+0x5a`, plus `0x400`, adjusted by `+0x15e`). | unknown | game | Called by `0x42b18d`. |
 | `0x42e7e0` | `Building_HandleCastle` | The handler of the building type 0x18, the castle (knights and defence). Not ported. Entry inferred. At its common tail (from `0x42edb9`) it sets the scratch word `+0x30` of the item block to a map-table address on every turn, and on some turns to a slot address after that, never to the player block: the pig farm's handler reads its rank through that word ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). | inferred | game | Entry 0x18 of `0x42cd1d` (jump at `0x42cddd`); follows a `ret`. |
+| `0x42ef4c` | `Building_HandleGuardHut` | The handler of the building type 0xb, the guard hut: picks a byte of the ten-byte table at `0x42efc6` by a count of the building plus 5 where a status bit is set, stores 2 in a scratch word, and goes on to the military tail at `0x42f0d5`. It asks for no worker. Not ported beyond the type's facts. | confirmed | game | Entry 0xb of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights); the engine's `BuildingEntry.KnightRoom` reads the largest byte of the first five. |
+| `0x42efd0` | `Building_HandleWatchtower` | The handler of the building type 0x15, the watchtower: as the guard hut's, with the table at `0x42f04a` and the scratch word 4. | confirmed | game | Entry 0x15 of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights). |
+| `0x42f054` | `Building_HandleLargeCastle` | The handler of the building type 0x16, the large castle: as the guard hut's, with the table at `0x42f0cb` and the scratch word 8. | confirmed | game | Entry 0x16 of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights). |
+| `0x42efc6`, `0x42f04a`, `0x42f0cb` | `Building_MilitaryRoomTables` | Data: ten bytes for each of the types 0xb, 0x15, and 0x16, a count 0 to 4 for each of two states of a status bit; the largest byte of the first five is 3, 6, and 12 (the manual's knights of a hut, a watch tower, and a castle). | inferred | game | Read by the three handlers; `ProgramTablesImporter` reads the fifth byte of each (`BuildingEntry.KnightRoom`). [Military buildings](military-buildings.md#the-room-for-knights). |
+| `0x45f402` | `Building_SetEnemyDistance` | Called at the end of a military building's construction (`0x43efa4` to `0x43efe7`, types 0xb, 0x15, 0x16): scans three groups of 60, 12, and 18 nodes around the building and writes 3, 2, or 1 for the first group with a node of another owner (0 for none) into the two low bits of the building's status byte. Not ported. | inferred | game | Called by `0x43ef20`, `0x442630`, and `0x442704` (the castle placement). [Military buildings](military-buildings.md#the-end-of-the-construction). |
 | `0x43013b` | — | A soldier's work at a military building (code to `0x4312ed`). Entry inferred. | inferred | game | Entry 0x34 of `0x42fca1` (jump at `0x42fe41`). |
 | `0x434946` | `Settler_ClaimNode` | State 0x1c: takes the node it stands on when no other settler stands there (frame `0x52`, no timer, mode 0) and goes on as state 0x19; else waits. Entry inferred. | confirmed | game | Entry 0x1c of `0x42fca1`. [Settlers](settlers.md#walking-home). |
 | `0x4350f8` | — | State 0x1a, the boatman's (water roads). Not ported. Entry inferred. | unknown | game | Entry 0x1a of `0x42fca1`. |
@@ -744,7 +749,7 @@ Sites:
 - `Building_Draw` (`0x44e329`) draws a building by byte 4 of its item through the jump table at `0x44e3aa`. The castle that stands
   (`0x60`) reaches `Gfx_DrawCastle` (`0x44f91d`) and the castle under construction (`0xe0`) reaches
   `Gfx_DrawCastleGrowing` (`0x44fd2f`); both draw object 178, entry 1428 ([the castle under construction](construction.md#the-castle-under-construction)).
-- `0x45f402` sets two border bits of the new flag from the owners around it; not ported.
+- `0x45f402` sets the two low status bits of a finished military building from the owners around it ([Military buildings](military-buildings.md#the-end-of-the-construction)); not ported.
 - `0x41f2d2`: places a group of 3, 6, or 12 settlers on the start node of a mission start; not recovered further.
 - `0x44e62b` to `0x44fd2f`: the building stubs that the jump table at `0x44e3aa` in `0x44e329` reaches; each stores an object number and jumps or calls into `Gfx_DrawObjectSprite` or `Gfx_DrawSpriteBase320`. `0x44e62b` stores object 0xa7 (entry 1417), `0x44e63b` object 0xa8 (entry 1418); `0x44e636` and on to `0x44f928` are the jumps into `Gfx_DrawObjectSprite` for objects 152 to 171 and 174; `0x44e653` tests object byte 9 before `0x44e6c5` draws byte 9 plus 174 plus 320; `0x44e720`, `0x44e86d`, `0x44e9ba`, `0x44eb07` and `0x44e781`, `0x44e8ce`, `0x44ea1b`, `0x44eb68` draw 152 and 153 plus 320; `0x44ecfc`, `0x44f6aa`, `0x44f79a`, `0x44f82d` draw entries 502 to 517; `0x44ee56`, `0x44eeda`, `0x44ef5e`, `0x44efd8`, `0x44f05c`, `0x44f0e0`, `0x44f160`, `0x44f1e3` draw the first byte of a pair of the table `0x44f225` plus 320 (data after the jump at `0x44f220`, code again at `0x44f325`); `0x44f42e` and `0x44f528`, `0x44f5c8`, `0x44f908` are tail jumps for 474 to 481 and 448 to 455; `0x44f3a8` forms 188 plus 0 to 3 and jumps at `0x44f3ae`; `0x44ec2a` jumps with 192; `0x44f933` to `0x44fa5d` store an index of 1 to 23 for the table that `0x44fc87` reads before the call at `0x44fcac`; `0x44fa74` jumps for object 144; `0x44faf3`, `0x44fba7` draw 330 and 328. Source: [Graphics archives](graphics-archives.md#entries-no-routine-reads), [Graphics images](graphics-images.md).
 - `0x461b77`: a settler inside the building is sent home: its state byte (`+0xa`) is set to `0x1c` and nothing else (in `Building_Remove`).
@@ -1248,6 +1253,12 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x42e2a0` | `Building_HandleMill` | confirmed | Simulation |
 | `0x42e37e` | `Building_HandleBaker` | confirmed | Simulation |
 | `0x42e7e0` | `Building_HandleCastle` | inferred | Simulation |
+| `0x42ef4c` | `Building_HandleGuardHut` | confirmed | Simulation |
+| `0x42efc6` | `Building_MilitaryRoomTables` | inferred | Simulation |
+| `0x42efd0` | `Building_HandleWatchtower` | confirmed | Simulation |
+| `0x42f04a` | `Building_MilitaryRoomTables` | inferred | Simulation |
+| `0x42f054` | `Building_HandleLargeCastle` | confirmed | Simulation |
+| `0x42f0cb` | `Building_MilitaryRoomTables` | inferred | Simulation |
 | `0x42f3d9` | `Table16_Pass` | confirmed | Simulation |
 | `0x42f4f1` | `View_BuildSettlerRecords` | confirmed | Simulation |
 | `0x42f512` | `View_ScanSettlers` | confirmed | Simulation |
@@ -1468,6 +1479,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x45e4ca` | — | unknown | Castle and build sites |
 | `0x45eb4c` | — | unknown | Castle and build sites |
 | `0x45f154` | — | unknown | Castle and build sites |
+| `0x45f402` | `Building_SetEnemyDistance` | inferred | Simulation |
 | `0x45f755` | `Save_WriteArchiveIndex` | confirmed | Save and load |
 | `0x45f7ab` | `Load_LoadSlot` | confirmed | Save and load |
 | `0x45f961` | `Panel_DrawStateImage` | confirmed | Views, panels, and drawing |
@@ -1594,7 +1606,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 410 routines of the 513 functions in the dump's game code band and lists 66 more without a name: 363 confirmed, 66 inferred, 47 unknown.
+Coverage: the index names 417 routines of the 513 functions in the dump's game code band and lists 66 more without a name: 366 confirmed, 70 inferred, 47 unknown.
 <!-- coverage:end -->
 
 Open anchors:

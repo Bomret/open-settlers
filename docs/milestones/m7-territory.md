@@ -4,14 +4,27 @@ Goal and done condition: [roadmap, M7](../roadmap.md#m7-territory). Marks: [Lead
 
 ## Territory
 
-- Owner bits: `0x444e68`, `0x44bd72`, and `0x44a0aa` compare the top three bits of tile byte 1 with a
-  player number. The program index calls byte 1 the height, so either the bits hold the owner or the
-  survey misread the layer. guess
-- `0x444e68`: counts the tiles of one owner in a ring and maps the count to a level through
-  `0x4454e7`. guess
-- `0x4454e7`: maps a count to steps of 16 at thresholds from 4 to 24. guess
-- `0x41e726` and `0x41f6a5`: build the spiral tables at `Map_SpiralTable` (known) and `+0xc4`, which
-  bound the search radii. likely
+- `Territory_Update` (`0x45e375`, [program index](../rules/program-index.md#castle-and-build-sites)): claims the territory
+  around a building and updates the border marks. known
+  - Its callers are the start-of-mission placement (`0x41f2d2`), the castle placement (`0x442704`), and `Building_Remove`
+    (`0x4617fd`). The removal calls it for a military building only where the word at 10 of the item, the settler inside,
+    is not 0, so an occupied one gives its territory back. likely
+  - It runs five passes over the tiles around the building: `0x45e44b`, `0x45e4ca`, `0x45eb4c`, `0x45ed5f`, and `0x45f154`. The
+    second to last is called by `0x45eb4c`, which keeps each player's count of owned nodes (player `+0x112`). likely
+- The owner bits: the top three bits of tile byte 1 hold the owner as the player's number plus 4 (`BuildSite_Evaluate`,
+  [Build sites](../rules/build-sites.md#the-node-state)). known
+- The routines `0x444e68`, `0x44bd72`, `0x44a0aa`, `0x4454e7`, and `0x41f6a5` that an earlier survey listed here are road and
+  build-site routines the program index already names (`0x44bd72` is `BuildSite_EvaluateBuilding`, `0x44a0aa` is
+  `Deposit_MergeInto`). They hold no territory rule.
+
+## Military buildings
+
+- The three types, their tables, handlers, and the call that ends their construction: [Military buildings](../rules/military-buildings.md).
+  known
+- The soldier handler range `0x43013b` to `0x4312ed`: a soldier's work at a military building, entry `0x34` of the settler jump
+  table. The program index calls its entry inferred. likely
+- `Building_Remove`'s military branch (`0x4617fd`, the type bytes `0x2c`, `0x54`, and `0x58`): takes the high nibble of item byte 9
+  off the player word at `+0x4c` and runs `Territory_Update` for an occupied building. likely
 
 ## Knights
 
@@ -20,4 +33,4 @@ Goal and done condition: [roadmap, M7](../roadmap.md#m7-territory). Marks: [Lead
 
 ## Open questions
 
-- Where are the military buildings, and how does a knight walk to one and occupy it? No lead names them.
+- How does a knight walk to a military building and occupy it? The soldier handler range above is the lead.
