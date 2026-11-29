@@ -127,7 +127,7 @@ When the dump is missing, build it before you investigate.
   program allocates a slot.
 - [Build sites](build-sites.md): how the program judges a node for a flag, a building, or the first castle.
 - [Castle](castle.md): how the program places the first castle and what the castle holds.
-- [Territory](territory.md): how the update gives the nodes around a building their owners: the claims, their weights, the tie rule, and the count of owned nodes.
+- [Territory](territory.md): how the update gives the nodes around a building their owners. It covers the claims, their weights, the tie rule, and the count of owned nodes.
 - [Flags](flags.md): where a flag may stand, what the placement writes, and how a flag is drawn.
 - [Roads](roads.md): how the player draws a road between two flags, what it writes, and how it is drawn.
 - [Carriers](carriers.md): how a road gets its carrier, its walk from the castle, and where it waits.

@@ -45,7 +45,7 @@ sh tools/play-run.sh zoom-pan --content-set basic --fps 10   # a play script on 
 
 `--content-set basic` is on every command that opens a game or a map. On it `--game` and `SIEDLER_DIR` are not read, and `--game` is a bad argument. A launch on the History Edition without an install exits with code 2 and a message that names the basic set as the way to run without one.
 
-Five play scripts prove the game's loops on the basic set. Each runs to its last step with no install and holds its `expect` lines. "Run a play script" lists the steps. `--repro` checks that two runs give the same files.
+The play scripts of the basic set prove the game's loops. Each runs to its last step with no install and holds its `expect` lines. "Run a play script" lists the steps. `--repro` checks that two runs give the same files.
 
 ```sh
 sh tools/play-run.sh basic-construction --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10

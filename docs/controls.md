@@ -33,7 +33,7 @@ has the focus.
 
 ## Game view
 
-The seed bar shows the tick count and the castle's log, plank, stone, and food counts, then each good that the content set's start stock does not list and the castle holds, by its stable name. A new seed or size starts a new game on the new map.
+The seed bar shows the tick count and the castle's log, plank, stone, and food counts, then each good that the content set's start stock does not list and the castle holds, by its stable name. A second line shows the knights that wait in the castle, then the swords and the shields in its stock. A new seed or size starts a new game on the new map.
 
 A click is a press and release of the left mouse button, or a tap on a touchpad, that does not move the view. A
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
@@ -87,7 +87,7 @@ be a site for the type's size. The woodcutter, the forester, the stonecutter, th
 They need a site for a small or a large building. The sawmill, the farm, the pig farm, the butcher, the baker, the watchtower, and the large castle are large
 buildings. They need a site for a large building. Such a site has, for example, no tree or stone on it,
 and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road. A
-building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights; the first knight
+building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
 ### Remove

@@ -242,67 +242,69 @@ What the routine does to the parts of a site:
 
 **Status:** confirmed, emulated for the guard hut, the watchtower, and the large castle (`src/Adapters.Tests/military-removals.txt`).
 
-A building of the types 0xb, 0x15, and 0x16 (the type byte with its two player bits dropped is `0x2c`, `0x54`, or `0x58`; a site has bit 7 and is
-no military building yet) takes the branch of `Building_Remove` (`0x4617fd`) that runs after the routine has marked the building (bit 5 of its status
+A building of the types 0xb, 0x15, and 0x16 takes a branch of `Building_Remove` (`0x4617fd`). The type byte with its two player bits dropped is `0x2c`, `0x54`, or `0x58`.
+A site has bit 7 and is no military building yet. The branch runs after the routine has marked the building (bit 5 of its status
 byte) and cleared the marks of its node and its flag, as [above](#taking-a-building-down):
 
 - **The player's count.** The count at state `+0x4c` falls by the high nibble of byte 9 of the item. A finished military building holds 0 there.
   **Not ported.**
-- **The territory.** Where the word at 10 of the item, the head of the list of knights inside, is not 0, the routine calls `Territory_Update`
-  (`0x45e375`) for the building's node. The building is marked, so the update counts it among the buildings that claim nothing, and each node that
-  only its claim held loses its owner ([Territory](territory.md#the-owner-assignment)). Where the word is 0 (the knights are still on their way, or
-  one stands at the door) it makes no call and no node changes its owner. The building's occupied bit (bit 4 of byte 5) goes after the call.
-- **What the building keeps.** The common part of the routine then clears bytes 8 and 9 (the knights on the way and inside go with them), byte `0x10`, and
-  status bit 3, puts `0x7ff` in the word at 10 and the clock in the word at 14, as for a hut. The building burns as a hut does.
-- **The knights inside.** Only where status bit 6 of the building is set (the bit a knight sets when it reaches the door, so the bit of a building whose
-  first knight has arrived) the routine clears the bit and walks the list of knights from the head it held (the knight that came last), each next knight
-  through the word at 14 of the settler's item. A knight whose node's settler word is its own slot takes state `0x19` with mode 0, and any other knight
-  takes state `0x1c`, which claims the node and goes on as `0x19` ([Settlers](settlers.md#walking-home)). The knight keeps its job, its timer, and
-  the rest of its item, so a knight inside waits out the timer it had (6000 and what its promotion draws added) before its search for a flag begins.
-  A knight that stands in a building through a layout (`0x41f2d2` sets only the occupied bit) stays inside: the loop does not run for it. **Inferred**
-  from the code; not emulated. The engine keeps such a knight inside, in its inside state on the building's node, after the building's slot is
-  free (`MilitaryRemovalLogicTests`): the inside turn reads nothing of the building.
+- **The territory.** The word at 10 of the item is the head of the list of knights inside. Where it is not 0, the routine calls `Territory_Update`
+  (`0x45e375`) for the building's node. The building is marked, so the update counts it among the buildings that claim nothing. Each node that
+  only its claim held loses its owner ([Territory](territory.md#the-owner-assignment)). Where the word is 0, the knights are still on their way or
+  one stands at the door. The routine then makes no call, and no node changes its owner. The building's occupied bit (bit 4 of byte 5) goes after the call.
+- **What the building keeps.** The common part of the routine then clears bytes 8 and 9, so the knights on the way and inside go with them. It also clears byte `0x10` and
+  bit 3 of the status byte. It puts `0x7ff` in the word at 10 and the clock in the word at 14, as for a hut. The building burns as a hut does.
+- **The knights inside.** Bit 6 of the status byte is set when a knight reaches the door, so it marks a building whose first knight has arrived.
+  Only where it is set, the routine clears the bit and walks the list of knights from the head it held, which is the knight that came last. It reaches each next knight
+  through the word at 14 of the settler's item. A knight whose node's settler word is its own slot takes state `0x19` with mode 0.
+  Any other knight takes state `0x1c`, which claims the node and goes on as `0x19` ([Settlers](settlers.md#walking-home)). The knight keeps its job, its timer, and
+  the rest of its item. So a knight inside waits out the timer it had (6000 and what its promotion draws added) before its search for a flag begins.
+  A layout can stand a knight in a building (`0x41f2d2` sets only the occupied bit). Such a knight stays inside, because the loop does not run for it. This is **inferred**
+  from the code and not emulated. The engine keeps such a knight inside, in its inside state on the building's node, after the building's slot is
+  free (`MilitaryRemovalLogicTests`). The inside turn reads nothing of the building.
 - **The knights on their way.** The routine does not touch them. `Flag_ReleaseGoods` (`0x4312ed`, [above](#taking-a-building-down)) takes a settler
-  that walks to the building's flag with the mode `0xff` or `0xfe` and gives it the mode `0xfe` and target 0, so the knight goes on to the castle.
-  **Emulated:** `guard-hut-on-the-way` (the click at the pass 100, before the knight left the castle's flag): no node changes its owner and the knight
-  ends in the castle. A knight at the door (state 4, status bit 6 set, not in the list yet) is sent home by the door's turn, which finds the
-  building burning (`0x43d6e9`): `guard-hut-at-the-door`.
+  that walks to the building's flag with the mode `0xff` or `0xfe`. It gives the settler the mode `0xfe` and target 0, so the knight goes on to the castle.
+  **Emulated:** in `guard-hut-on-the-way` the click comes at the pass 100, before the knight left the castle's flag. No node changes its owner, and the knight
+  ends in the castle. A knight at the door has state 4, bit 6 set, and no place in the list yet. The door's turn finds the
+  building burning (`0x43d6e9`) and sends the knight home (`guard-hut-at-the-door`).
 - **The walk home of a knight.** The search of state `0x19` ends in state `0x35` for the jobs 22 to 26 (`0x435821`). State `0x35` (`0x435e5d`) takes
-  the clock since its last turn off its timer, then looks at the six neighbours for a knight of another player in state `0x35` (a fight begins), and
+  the clock since its last turn off its timer. It then looks at the six neighbours for a knight of another player in state `0x35`, where a fight begins. After that it
   goes on into the body of the free walk of `0x436c38` (`0x436c70`). Every other part of the walk, and its arrival (`0x437ddd`), is the free walk's.
-  A game of one player has no knight of another, so the engine runs the free walk. **Not ported:** the fight check (M9). **Emulated:** all seven
+  A game of one player has no knight of another, so the engine runs the free walk. The fight check is **not ported** (M9). **Emulated:** all seven
   scenarios compare the knights' 16 bytes through their walk to the castle.
 
-**Emulated:** `guard-hut-occupied`, `watchtower-occupied`, and `large-castle-occupied` (one, two, and three knights inside; the click at the pass 340, 420,
-and 500) match the knights' bytes through their walk home into the castle, the building, the nodes whose owner changed (the player's nodes beyond the
-castle's go, the castle's 217 stay), and the count of owned nodes. `two-guard-huts` removes one of two occupied guard huts: the nodes the second one
+**Emulated:** `guard-hut-occupied`, `watchtower-occupied`, and `large-castle-occupied` hold one, two, and three knights inside. The click comes at the pass 340, 420,
+and 500. The scenarios match the knights' bytes through their walk home into the castle, the building, the nodes whose owner changed, and the count of owned nodes.
+The player's nodes beyond the castle's go, and the castle's 217 stay. `two-guard-huts` removes one of two occupied guard huts. The nodes the second one
 claims stay the player's.
 
 ### The take-down of a lost node
 
 **Status:** confirmed, emulated (`guard-hut-border`, `guard-hut-chain`).
 
-Where the update takes a node from its owner, `Territory_Assign` (`0x45eb4c`) clears the node's owner bits, lowers the old owner's count, and calls
-`0x45ed5f` before it gives the node its new owner. The routine does this for the node and its six neighbours, in this order, each as the click would,
-with no check of the click (the node has no owner now):
+Where the update takes a node from its owner, `Territory_Assign` (`0x45eb4c`) clears the node's owner bits and lowers the old owner's count. It then calls
+`0x45ed5f` before it gives the node its new owner. The routine works on the node and its six neighbours in this order, each as the click would,
+with no check of the click, because the node has no owner now:
 
 1. A node whose object code is 2, 3, or 4 (a building or a site) is taken down by `Building_Remove`. A building that is marked already is left as it is.
 2. Where the node holds no flag (bit 7 of its flag byte is clear) and its road bits (the low six) are not 0, `Road_TakeDown` (`0x462e1d`) takes down the
    road through the node.
-3. For each neighbour in the order east, south-east, south, west, north-west, north: the same test for a building on it, and, where the node itself
-   holds a flag, the test of the neighbour's road bit that points back at the node (bit 3, 4, 5, 0, 1, 2): where it is set, `Road_TakeDown` takes the
-   road through the neighbour down.
-4. Where the node's object code is 1 (a flag) `Flag_TakeDown` (`0x462153`) takes the flag down.
+3. For each neighbour in the order east, south-east, south, west, north-west, north, the routine runs the same test for a building on it.
+   Where the node itself holds a flag, it also tests the neighbour's road bit that points back at the node (bit 3, 4, 5, 0, 1, 2).
+   Where that bit is set, `Road_TakeDown` takes the road through the neighbour down.
+4. Where the node's object code is 1 (a flag), `Flag_TakeDown` (`0x462153`) takes the flag down.
 
 The settlers on a road that goes, and the goods on the flag that goes, are dealt with as the routines above deal with them. The update visits the nodes
-of its square in order from the north-west, so a lost node is handled after the nodes before it: a road that an earlier node took down is gone when a
+of its square in order from the north-west. So a lost node is handled after the nodes before it, and a road that an earlier node took down is gone when a
 later node looks for it. The castle's node holds its claim outright, so it is never lost and the castle's branch is not reached.
-**Emulated:** `guard-hut-border` lays a flag, a road of seven steps, and a building site on nodes only the guard hut holds (with a carrier on the road and a
-stone on the flag) and removes the guard hut: the road, the site, and the flag go as the original takes them down, the carrier and the stone take the
-same states and places, and the nodes the castle claims stay. `guard-hut-chain` removes a guard hut whose own node and flag only its claim holds
-(a second guard hut on a flag the first one's road reaches, the first removed, then the second): the update of the second hut's removal, which runs
-after the hut is marked and before its request words, its knights, and its goods are dealt with, takes the hut's flag down by the rule above, and
-the later steps run on that flag's freed item as the engine's do.
+
+**Emulated:** `guard-hut-border` lays a flag, a road of seven steps, and a building site on nodes only the guard hut holds, with a carrier on the road and a
+stone on the flag. It removes the guard hut. The road, the site, and the flag go as the original takes them down. The carrier and the stone take the
+same states and places, and the nodes the castle claims stay.
+
+`guard-hut-chain` places a second guard hut on a flag the first one's road reaches. It removes the first hut, then the second. The second hut's own node and flag
+are held by its claim only. The update of the second hut's removal runs after the hut is marked and before its request words, its knights, and its goods are dealt with.
+It takes the hut's flag down by the rule above, and the later steps run on that flag's freed item as the engine's do.
 
 ## A good that is lost
 
