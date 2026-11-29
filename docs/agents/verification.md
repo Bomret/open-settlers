@@ -176,7 +176,7 @@ packages itself.
 
 ## Test paths
 
-- `*.Tests/`
+- `**/*.Tests/`
 
 ## CI
 
@@ -340,6 +340,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/military-sites.play`, `play/military-build.play`, and `play/military-large-castle.play` on the game view with the install: the guard hut, the
   watchtower, and the large castle placed as sites and built from the castle's stock, each with a pinned digest. The sites use seed
   `1234567812345678`, the builds seed `1234567812345634`. The run line is in each script's header.
+- `layouts/military.jsonc` and `play/military-layout.play`: the three military types standing finished from a layout, a finished large castle
+  taken down with the Remove button, and a large castle site built to its end from a castle stock of 20 planks and 20 stones.
 - `play/basic-construction.play`, `play/basic-production.play`, `play/basic-military-sites.play`, `play/basic-military-build.play`, and `play/basic-large-castle-build.play` on the game view with `--content-set basic` and no install.
   The construction loop uses seed `1234567812345634`. The castle's materials build the sawmill and the woodcutter's hut. The woodcutter's logs reach
   the sawmill, and its planks build a stonecutter's hut. The production chains use seed `4455544685788642` and one game each for bread, meat, and fish. In the bread game, farm, mill, and baker give

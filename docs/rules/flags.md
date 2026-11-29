@@ -65,7 +65,7 @@ recovered, and the harness sets 100. The engine holds 256 flags, the most a one-
 is refused (`simplicity:` ceiling).
 
 The placement sets **no border bits.** `0x45f402` (the two low status bits of a military building from the owners around it)
-runs from the castle placement (`0x442704`) and from the end of a military building's construction (`0x43ef20`); the flag button's path never reaches it, and the emulated map
+runs from the castle placement (`0x442630`, `0x442704`) and from the end of a military building's construction (`0x43ef20`); the flag button's path never reaches it, and the emulated map
 bytes show no change to a neighbor's flag byte. The castle's flag keeps the bits 0x90 as [Castle](castle.md) states.
 
 `0x4617fd` is not a placement. It takes a building down: it clears the building's bits on its node and the
