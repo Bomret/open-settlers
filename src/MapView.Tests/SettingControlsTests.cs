@@ -101,6 +101,25 @@ public sealed class SettingControlsTests
     }
 
     [TestMethod]
+    public void APressInANewGameMovesFromThatGamesStepAtItsOwnTick()
+    {
+        var first = NewGame(13100);
+        var presses = new SettingPresses();
+        for (var i = 0; i < 5; i++)
+        {
+            first.Tick();
+        }
+
+        first.Enqueue(presses.Set(first, DistributionSetting.ConstructionPlanks, 30));
+
+        var second = NewGame(13100);
+        var press = presses.Press(second, DistributionSetting.ConstructionPlanks, 1);
+
+        Assert.AreEqual(11, press.Value, "from the new game's step 10");
+        Assert.AreEqual(second.TickCount, press.Tick, "queued for the new game's present tick");
+    }
+
+    [TestMethod]
     public void TheReadoutNamesTheSettingAndShowsItsWordAndStep()
     {
         var game = NewGame(13100);

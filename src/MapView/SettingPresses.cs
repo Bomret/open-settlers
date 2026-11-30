@@ -7,21 +7,36 @@ namespace OpenSettlers.MapView;
 /// The presses of the stand-in controls (<see cref="SettingControls"/>), counted in press order. A press moves from the step the last
 /// press queued while that command still waits, so two raises of one tick raise twice. The queue orders the commands of one tick by value, not
 /// by arrival, so a press whose setting has a command waiting is queued for the tick after it, and the presses apply in the order made.
+/// The presses belong to one game: a press for another game forgets them, since a new game counts its ticks from 0.
 /// </summary>
 public sealed class SettingPresses
 {
     readonly System.Collections.Generic.Dictionary<DistributionSetting, (long Tick, int Step)> _last = [];
+    Game? _game;
+
+    void Serve(Game game)
+    {
+        if (!ReferenceEquals(_game, game))
+        {
+            _last.Clear();
+            _game = game;
+        }
+    }
 
     /// <summary>
     /// The command that moves the setting's slider step by <paramref name="delta"/> steps, from the step its last queued command sets or else
     /// its present step, held to 0 to <see cref="DistributionSetting.MaxStep"/>.
     /// </summary>
-    public Command Press(Game game, DistributionSetting setting, int delta) =>
-        Set(game, setting, System.Math.Clamp(From(game, setting) + delta, 0, DistributionSetting.MaxStep));
+    public Command Press(Game game, DistributionSetting setting, int delta)
+    {
+        Serve(game);
+        return Set(game, setting, System.Math.Clamp(From(game, setting) + delta, 0, DistributionSetting.MaxStep));
+    }
 
     /// <summary>The command that sets the setting to the slider step, queued after any command of the setting still waiting.</summary>
     public Command Set(Game game, DistributionSetting setting, int step)
     {
+        Serve(game);
         var tick =
             _last.TryGetValue(setting, out var last) && last.Tick >= game.TickCount ? last.Tick + 1 : game.TickCount;
         _last[setting] = (tick, step);
