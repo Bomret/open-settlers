@@ -17,6 +17,9 @@ public sealed class GameParts
     /// <summary>The castle and its stock.</summary>
     public required CastleStock CastleStock { get; init; }
 
+    /// <summary>The player's distribution settings.</summary>
+    public required DistributionSettings Settings { get; init; }
+
     /// <summary>The flag table.</summary>
     public required FlagTable Flags { get; init; }
 

@@ -30,7 +30,8 @@ No fraction and no counter shares grain between the two buildings. `Player_SetDe
   pushes of the number or accesses to other structures at `0x47e7d2` and above, none in a routine that handles the player block. The hits
   above `0x47e000` were not read one by one. That no routine in the unanalysed code reads the words is therefore **inferred** from the
   search alone.
-- The words at `+0x152`, `+0x154`, and `+0x156`, stored by the same routine, have no read through a fixed displacement either. Their role is open.
+- The words at `+0x152`, `+0x154`, and `+0x156`, stored by the same routine, are the iron smelter's, the gold smelter's, and the weaponsmith's
+  coal ranks ([Distribution settings](distribution.md#the-words)); the search above ran over routines the index named then.
 
 The rank of a request is its start rank shifted right by the goods the building counts, which are both nibbles of its fill byte. The mill
 starts at `0x7f` and the pig farm at `0xff`, and each grain halves what the request asks with. Both requests are class 4 of the first request
@@ -90,4 +91,4 @@ order. The bit means a storage that sends all its goods away, which is inferred 
 
 ## The program's other default words
 
-`0x4457e6` and the sibling `0x445716` are not read by the split either; their roles stay open ([Program index](program-index.md#simulation), [M5 open questions](../milestones/m5-food.md#open-questions)).
+`0x4457e6` and the sibling `0x445716` are not read by the split either; they store the tool weights and the mines' food words ([Distribution settings](distribution.md)).

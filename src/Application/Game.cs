@@ -46,6 +46,9 @@ public sealed class Game(GameParts parts)
     /// <summary>The rule tables.</summary>
     public RuleTables Tables => _parts.Tables;
 
+    /// <summary>The player's distribution settings (<c>docs/rules/distribution.md</c>).</summary>
+    public DistributionSettings Settings => _parts.Settings;
+
     /// <summary>The castle of the one player (null before it is placed) and the goods in it.</summary>
     public CastleStock CastleStock => _parts.CastleStock;
 
@@ -278,7 +281,10 @@ public sealed class Game(GameParts parts)
         }
 
         var size = Map.Size;
-        if (command.X < 0 || command.X >= size.Width || command.Y < 0 || command.Y >= size.Height)
+        if (
+            CommandKind.TargetsNode(command.Kind)
+            && (command.X < 0 || command.X >= size.Width || command.Y < 0 || command.Y >= size.Height)
+        )
         {
             return false;
         }

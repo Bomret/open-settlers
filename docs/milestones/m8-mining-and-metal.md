@@ -12,8 +12,9 @@ Goal and done condition: [roadmap, M8](../roadmap.md#m8-mining-and-metal). Marks
 
 ## Food and distribution
 
-- `0x445716`, `0x445752`, `0x44579c`, `0x4457e6`: default distribution fractions; see
-  [M5](m5-food.md). Some may set the food each mine receives. guess
+- The distribution settings (the words at player `+0x140` to `+0x15a`, the nine tool weights at `-0x80` to `-0x70`, and the four setup
+  routines `0x445716` to `0x4457e6`) are known: [Distribution settings](../rules/distribution.md). The toolmaker's choice of tool by
+  the weights, and the order of the weights' tools, are open (slice #484).
 
 ## Open questions
 

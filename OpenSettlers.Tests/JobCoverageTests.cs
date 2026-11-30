@@ -36,6 +36,7 @@ public sealed class JobCoverageTests
                 new JobParts
                 {
                     Movement = null!,
+                    Settings = null!,
                     Buildings = null!,
                     Flags = null!,
                     History = null!,

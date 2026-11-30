@@ -80,6 +80,12 @@ public partial class MapViewControl(
     Button _removeButton = null!;
     Button _buildHelpButton = null!;
     Button _workAreasButton = null!;
+    Button _settingsButton = null!;
+    VBoxContainer _settingsPanel = null!;
+    PanelContainer _settingsOverlay = null!;
+    readonly System.Collections.Generic.Dictionary<DistributionSetting, Label> _settingLabels = [];
+    readonly SettingPresses _settingPresses = new();
+    readonly System.Collections.Generic.Dictionary<DistributionSetting, Button[]> _settingButtons = [];
 
     // The placement of the walking settlers (game view only), the images the source drew for them so far, and the material
     // over them.
@@ -171,8 +177,69 @@ public partial class MapViewControl(
                 .Append(_removeButton)
                 .Append(_buildHelpButton)
                 .Append(_workAreasButton)
+                .Append(_settingsButton)
                 .Where(b => b.IsVisibleInTree()),
         ];
+
+    /// <summary>
+    /// A play run's <c>set-setting</c> step: queues the command that sets the setting to the slider step, as the stand-in controls do. Returns
+    /// the problem where no game runs.
+    /// </summary>
+    public string? SetSetting(DistributionSetting setting, int step)
+    {
+        if (_game is null || !_gameView)
+        {
+            return "set-setting: no game runs, use --game-view";
+        }
+
+        _game.Enqueue(_settingPresses.Set(_game, setting, step));
+
+        return null;
+    }
+
+    /// <summary>
+    /// A play run's <c>press-setting</c> step: presses the "-" or "+" button of the setting's row, as a player's click on it does. Returns the
+    /// problem where no game runs or the Settings list is hidden.
+    /// </summary>
+    public string? PressSetting(DistributionSetting setting, int delta)
+    {
+        if (_game is null || !_gameView)
+        {
+            return "press-setting: no game runs, use --game-view";
+        }
+
+        if (!_settingsOverlay.Visible)
+        {
+            return "press-setting: the Settings list is hidden, press the Settings button first";
+        }
+
+        _settingButtons[setting][delta < 0 ? 0 : 1].EmitSignal(BaseButton.SignalName.Pressed);
+
+        return null;
+    }
+
+    // A press of a setting's "-" or "+": one slider step down or up.
+    void MoveSetting(DistributionSetting setting, int delta)
+    {
+        if (_game is not null)
+        {
+            _game.Enqueue(_settingPresses.Press(_game, setting, delta));
+        }
+    }
+
+    // The rows of the settings panel show the words the game holds now.
+    void RefreshSettings()
+    {
+        if (_game is null || !_settingsOverlay.Visible)
+        {
+            return;
+        }
+
+        foreach (var (setting, label) in _settingLabels)
+        {
+            label.Text = SettingControls.Readout(_game.Settings, setting);
+        }
+    }
 
     /// <summary>A play run's <c>seed</c> step: types the text into the seed field and submits it, as a player's Enter does.</summary>
     public void EnterSeed(string text)
@@ -265,6 +332,7 @@ public partial class MapViewControl(
 
         _ticks.Text = $"Tick {_game.TickCount}";
         _logs.Text = CastleBar(_game);
+        RefreshSettings();
         Redraw();
 
         return problem;
@@ -451,6 +519,40 @@ public partial class MapViewControl(
         };
         _workAreasButton.Toggled += _ => Redraw();
         buttons.AddChild(_workAreasButton);
+        // The stand-in for the original's distribution panels (0x454cce, 0x454dcc, 0x454ee9, 0x4551d5, docs/rules/distribution.md): while the
+        // button is pressed the player's distribution settings are listed, each with a button that lowers its slider step by one and one that
+        // raises it. Each press queues the command that sets the setting (CommandKind.SetSetting); the label shows the word and step.
+        _settingsButton = new Button
+        {
+            Text = "Settings",
+            ToggleMode = true,
+            Visible = _gameView,
+            FocusMode = FocusModeEnum.None,
+        };
+        _settingsPanel = new VBoxContainer();
+        foreach (var (setting, _) in DistributionSetting.All)
+        {
+            var settingRow = new HBoxContainer();
+            var label = new Label { Text = setting.Name, CustomMinimumSize = new Vector2(260, 0) };
+            _settingLabels[setting] = label;
+            var lower = new Button { Text = "-", FocusMode = FocusModeEnum.None };
+            var raise = new Button { Text = "+", FocusMode = FocusModeEnum.None };
+            _settingButtons[setting] = [lower, raise];
+            lower.Pressed += () => MoveSetting(setting, -1);
+            raise.Pressed += () => MoveSetting(setting, 1);
+            settingRow.AddChild(label);
+            settingRow.AddChild(lower);
+            settingRow.AddChild(raise);
+            _settingsPanel.AddChild(settingRow);
+        }
+
+        // The rows lie in a scrolling panel over the canvas's top left, which the 23 rows would overflow the button column with.
+        _settingsOverlay = new PanelContainer { Visible = false, Position = new Vector2(8, 8) };
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(400, 420) };
+        scroll.AddChild(_settingsPanel);
+        _settingsOverlay.AddChild(scroll);
+        _settingsButton.Toggled += pressed => _settingsOverlay.Visible = pressed;
+        buttons.AddChild(_settingsButton);
         // Stand-in for the History Edition's game-speed switch (Speed_SetFactor, 0x405fe0): each press doubles the tick
         // rate, and 8 times goes back to normal speed (docs/rules/timing.md). The speed stays when a new game starts.
         var speedButton = new Button
@@ -478,6 +580,7 @@ public partial class MapViewControl(
         row.AddChild(buttons);
         _world = new Node2D();
         _canvas.AddChild(_world);
+        _canvas.AddChild(_settingsOverlay);
         _preview = new Node2D { ZAsRelative = false, ZIndex = 2 };
         _world.AddChild(_preview);
 
@@ -584,6 +687,7 @@ public partial class MapViewControl(
             // The original clears the overlay's bit when it sets up a view at the start of a game (View_Setup, 0x41f86b).
             _buildHelpButton.ButtonPressed = false;
             _workAreasButton.ButtonPressed = false;
+            _settingsButton.ButtonPressed = false;
             _revisionDrawn = 0;
             DrawPreview();
             _pacer.Reset();
@@ -604,6 +708,7 @@ public partial class MapViewControl(
 
             _ticks.Text = $"Tick {_game.TickCount}";
             _logs.Text = CastleBar(_game);
+            RefreshSettings();
             // Evaluated each frame, so the watch sees every change.
             var objectsChanged = _objectWatch.Changed(_game);
             if (

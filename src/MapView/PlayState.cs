@@ -71,7 +71,7 @@ public sealed record PlayState
 
     /// <summary>
     /// The state as one <c>field=value</c> line per field, each ending in a newline: <see cref="PlayFields.All"/>, then
-    /// in the game view <see cref="PlayFields.Game"/>, the <see cref="PlayFields.Digest"/> where a game runs, and a <see cref="PlayFields.FlagGoods"/> line for each flag that holds
+    /// in the game view <see cref="PlayFields.Game"/>, a <see cref="PlayFields.Setting"/> line for each distribution setting, the <see cref="PlayFields.Digest"/> where a game runs, and a <see cref="PlayFields.FlagGoods"/> line for each flag that holds
     /// goods, by row and then column.
     /// </summary>
     public string Dump()
@@ -84,6 +84,14 @@ public sealed record PlayState
 
         if (Game is not null)
         {
+            foreach (var (setting, _) in DistributionSetting.All)
+            {
+                text.Append(PlayFields.SettingField(setting))
+                    .Append('=')
+                    .Append(Game.Settings.Word(setting))
+                    .Append('\n');
+            }
+
             text.Append(PlayFields.Digest)
                 .Append('=')
                 .Append(Game.Digest().ToString("x16", CultureInfo.InvariantCulture))
@@ -188,6 +196,15 @@ public sealed record PlayState
             PlayFields.Shields => Shields ?? throw new InvalidOperationException("the map view has no shields"),
             _ when Array.IndexOf(PlayFields.Food, field) is >= 0 and var food => Food?[food]
                 ?? throw new InvalidOperationException($"the map view has no {field}"),
+            _ when PlayFields.SettingOf(field) is { } setting => (
+                Game ?? throw new InvalidOperationException("no game runs")
+            ).Settings.Word(setting),
+            _ when PlayFields.FlagRankNode(field) is { } at => (
+                Game ?? throw new InvalidOperationException("no game runs")
+            )
+                .Flags.Where(flag => flag.X == at.X && flag.Y == at.Y)
+                .Select(flag => (double)flag.RequestOf(RequestWord.First).Rank)
+                .FirstOrDefault(),
             _ when PlayFields.FlagNode(field) is { } node => FlagGoods?.GetValueOrDefault(node)
                 ?? throw new InvalidOperationException("the map view has no flag goods"),
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "no numeric play field"),
@@ -292,14 +309,26 @@ public static class PlayFields
     public static string FlagGoodsAt(int x, int y) => $"{FlagGoods}{x},{y}";
 
     /// <summary>The node a <see cref="FlagGoods"/> field names; null for any other field.</summary>
-    public static (int X, int Y)? FlagNode(string field)
+    public static (int X, int Y)? FlagNode(string field) => NodeOf(field, FlagGoods);
+
+    /// <summary>
+    /// The start of the field of a flag's request rank, in the game view only: <c>flag-rank:&lt;column&gt;,&lt;row&gt;</c> is the rank of the
+    /// first request word of the flag at that node (<see cref="Flag.RequestOf"/>), 0 where no flag stands there or it asks for nothing. A
+    /// building site's flag holds its plank request there.
+    /// </summary>
+    public const string FlagRank = "flag-rank:";
+
+    /// <summary>The node a <see cref="FlagRank"/> field names; null for any other field.</summary>
+    public static (int X, int Y)? FlagRankNode(string field) => NodeOf(field, FlagRank);
+
+    static (int X, int Y)? NodeOf(string field, string prefix)
     {
-        if (!field.StartsWith(FlagGoods, StringComparison.Ordinal))
+        if (!field.StartsWith(prefix, StringComparison.Ordinal))
         {
             return null;
         }
 
-        var parts = field[FlagGoods.Length..].Split(',');
+        var parts = field[prefix.Length..].Split(',');
         return
             parts.Length == 2
             && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var x)
@@ -308,11 +337,29 @@ public static class PlayFields
             : null;
     }
 
+    /// <summary>
+    /// The start of the field of a distribution setting, in the game view only: <c>setting:&lt;name&gt;</c> is the setting's word
+    /// (<see cref="DistributionSettings.Word"/>), <c>setting:coal-mine-food</c> for example.
+    /// </summary>
+    public const string Setting = "setting:";
+
+    /// <summary>The field of the distribution setting.</summary>
+    public static string SettingField(DistributionSetting setting) => Setting + setting.Name;
+
+    /// <summary>The setting a <see cref="Setting"/> field names; null for any other field and for a name that is no setting's.</summary>
+    public static DistributionSetting? SettingOf(string field) =>
+        field.StartsWith(Setting, StringComparison.Ordinal) ? DistributionSetting.Named(field[Setting.Length..]) : null;
+
     /// <summary>Whether an <c>expect</c> step can name the field.</summary>
     public static bool IsKnown(string field) => All.Contains(field) || IsGame(field);
 
     /// <summary>Whether the field belongs to the game view only.</summary>
-    public static bool IsGame(string field) => Game.Contains(field) || field == Digest || FlagNode(field) is not null;
+    public static bool IsGame(string field) =>
+        Game.Contains(field)
+        || field == Digest
+        || FlagNode(field) is not null
+        || FlagRankNode(field) is not null
+        || SettingOf(field) is not null;
 
     /// <summary>Whether the field is a number; the seed and the digest are text and take only <c>=</c>.</summary>
     public static bool IsNumeric(string field) => field != Seed && field != Digest;

@@ -53,6 +53,7 @@ public static class GameFactory
         );
         var clock = new GameClock();
         var castle = new CastleStock(tables.Catalog);
+        var settings = new DistributionSettings(tables.DistributionDefaults);
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -135,6 +136,7 @@ public static class GameFactory
         var parts = new JobParts
         {
             Territory = territory,
+            Settings = settings,
             Movement = movement,
             Buildings = buildings,
             Flags = flags,
@@ -184,7 +186,7 @@ public static class GameFactory
             hut,
             removal,
             roster,
-            new SitePass(map, flags, tables, modules, roster.AskForWorker),
+            new SitePass(map, flags, tables, settings, modules, roster.AskForWorker),
             modules,
             handsOutGoods
                 ? new StorageDistribution(tables, castle, flags, network, buildings, goods, draws, history)
@@ -204,6 +206,7 @@ public static class GameFactory
                 Tables = tables,
                 Map = map,
                 CastleStock = castle,
+                Settings = settings,
                 Flags = flags,
                 Network = network,
                 Buildings = buildings,
@@ -248,6 +251,7 @@ public static class GameFactory
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
+                    new SetSettingHandler(settings, castle, history, causes),
                 ],
                 Supply = supply,
                 Digest = digest ?? new GameDigest(),

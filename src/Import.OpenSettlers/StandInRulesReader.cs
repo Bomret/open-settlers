@@ -133,13 +133,13 @@ static class StandInRulesReader
         var world = Open(folder, OpenSettlersRuleTables.WorldFile)
             .Fields(["objectClasses", "stepTimes", "scanWindows", "frameRows", "roadCapacities", "walkRows"]);
         var goods = Open(folder, OpenSettlersRuleTables.GoodsFile)
-            .Fields(["goods", "distribution", "startStock", "ranks"]);
+            .Fields(["goods", "distribution", "startStock", "settings"]);
         var buildings = Open(folder, OpenSettlersRuleTables.BuildingsFile).Fields(["buildings"]);
         var jobs = Open(folder, OpenSettlersRuleTables.JobsFile).Fields(["names", "jobs"]);
-        var ranks = goods["ranks"].Fields(["plank", "mill"]);
+        var settings = goods["settings"].Fields([.. DistributionSetting.All.Select(entry => entry.Setting.Name)]);
         var (buildingRules, castleDoor, castleTieRank, castleClaim) = Buildings(buildings["buildings"]);
         var jobData = jobs["jobs"].Fields(["builder", "digger", "pig-farmer"]);
-        var pig = jobData["pig-farmer"].Fields(["rankBase", "growth"]);
+        var pig = jobData["pig-farmer"].Fields(["growth"]);
 
         return new StandInRules
         {
@@ -161,8 +161,10 @@ static class StandInRulesReader
             [
                 .. goods["distribution"].Items(3).Select(order => order.Items().Select(ReadStep).ToImmutableArray()),
             ],
-            PlankRank = (byte)ranks["plank"].Int(1, 255),
-            MillRank = (byte)ranks["mill"].Int(1, 255),
+            Settings = settings.ToDictionary(
+                pair => DistributionSetting.Named(pair.Key)!.Value,
+                pair => (ushort)pair.Value.Int(0, ushort.MaxValue)
+            ),
             Buildings = buildingRules,
             CastleDoor = castleDoor,
             CastleTieRank = castleTieRank,
@@ -170,7 +172,6 @@ static class StandInRulesReader
             BuilderTool = Tool(jobData["builder"].Fields(["tool"])["tool"]),
             DiggerTool = Tool(jobData["digger"].Fields(["tool"])["tool"]),
             Jobs = JobsNamed(jobs["names"]),
-            PigRank = (byte)pig["rankBase"].Int(1, 255),
             PigGrowthPercent = [.. pig["growth"].Items(8).Select(item => item.Int(0, 100))],
         };
     }

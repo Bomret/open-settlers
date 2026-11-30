@@ -140,7 +140,8 @@
 //                            +0x101 of the player), s:0,0 the classification of every tile of the territory, v:0,0 the same with the height the
 //                            evaluator leaves (the word at +0x102), and l:x,y,H the heights of
 //                            the node and its six neighbours set to H (the ground a digger leaves a large site), and k:G,N the castle
-//                            storage's stock word of the good G set to N (a stock written by hand). The sound
+//                            storage's stock word of the good G set to N (a stock written by hand), and w:O,V the player word at +O set to V
+//                            (a distribution setting written as the panels' click does, with O in decimal, 328 for +0x148). The sound
 //                            requests of the routines are skipped, and the line says which one was asked (8 flag, 0x4c building,
 //                            2 road, 4 refusal). PUTS (PASS,FLAG,PLACE,GOOD,DEST;...) lay a good on a place of the flag of that slot
 //                            before that pass, as goods does, with the destination word DEST. SETS (PASS,X,Y,CODE;...) write an object
@@ -1841,6 +1842,15 @@ public class EmulateMapStart extends GhidraScript {
                             }
                         }
                         println("EMU " + label + " classes=" + classes);
+                        continue;
+                    }
+                    if (kind.equals("w")) {
+                        // w@O,V writes the player word at +O to V, as a click of the distribution panels does (the click handlers
+                        // 0x448d80 and 0x448f2e store the slider position times 0x51e): the settings the handlers read, docs/rules/distribution.md.
+                        putWord(player + x, y);
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=w@" + x + "," + y + difference(seen, now, width, height));
+                        seen = now;
                         continue;
                     }
                     if (kind.equals("k")) {

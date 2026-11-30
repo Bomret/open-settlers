@@ -62,6 +62,7 @@
     <None Include="worker-tools.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="forester-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="grain-split-farm.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="grain-split-settings.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="grain-split.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="home-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="mill-materials.txt" CopyToOutputDirectory="PreserveNewest" />

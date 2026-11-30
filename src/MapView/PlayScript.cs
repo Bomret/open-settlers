@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using OpenSettlers.Domain;
+using OpenSettlers.Simulation;
 
 namespace OpenSettlers.MapView;
 
@@ -143,6 +145,32 @@ public sealed record ButtonStep : PlayStep
         shown.Contains(Name) ? null
         : shown.Count == 0 ? $"no button '{Name}': no button is shown"
         : $"no button '{Name}', shown: {string.Join(", ", shown)}";
+}
+
+/// <summary>
+/// <c>set-setting &lt;name&gt; &lt;step&gt;</c>: sends the command that sets the distribution setting of the stable name to the slider step, 0 to
+/// 50 (<see cref="CommandKind.SetSetting"/>), as the stand-in controls of the game view do.
+/// </summary>
+public sealed record SetSettingStep : PlayStep
+{
+    /// <summary>The stable name of a setting (<see cref="DistributionSetting.Name"/>).</summary>
+    public required string Name { get; init; }
+
+    /// <summary>The slider step, 0 to <see cref="DistributionSetting.MaxStep"/>.</summary>
+    public required int Step { get; init; }
+}
+
+/// <summary>
+/// <c>press-setting &lt;name&gt; &lt;+|-&gt;</c>: presses the "+" or the "-" button of the setting's row in the Settings list, so the
+/// stand-in controls' own press queues the command (<see cref="SettingPresses"/>). The list must be shown.
+/// </summary>
+public sealed record PressSettingStep : PlayStep
+{
+    /// <summary>The stable name of a setting (<see cref="DistributionSetting.Name"/>).</summary>
+    public required string Name { get; init; }
+
+    /// <summary>1 for the "+" button, -1 for the "-" button.</summary>
+    public required int Delta { get; init; }
 }
 
 /// <summary><c>seed &lt;text&gt;</c>: types the text into the seed field and submits it, as a player's Enter does.</summary>
@@ -550,6 +578,58 @@ public sealed class PlayScript
 
                 // A label may hold spaces ("Build help"): the name is the rest of the line, one space between its words.
                 return (new ButtonStep { Line = number, Name = string.Join(' ', args) }, null);
+            case "set-setting":
+                if (args.Length != 2)
+                {
+                    return Wrong(words[0], "2 arguments", args.Length);
+                }
+
+                if (DistributionSetting.Named(args[0]) is null)
+                {
+                    return (
+                        null,
+                        $"'{args[0]}' is no distribution setting, use {string.Join(", ", DistributionSetting.All.Select(entry => entry.Setting.Name))}"
+                    );
+                }
+
+                return
+                    int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var step)
+                    && step <= DistributionSetting.MaxStep
+                    ? (
+                        new SetSettingStep
+                        {
+                            Line = number,
+                            Name = args[0],
+                            Step = step,
+                        },
+                        null
+                    )
+                    : (null, $"'{args[1]}' is not a step of 0 to {DistributionSetting.MaxStep}");
+            case "press-setting":
+                if (args.Length != 2)
+                {
+                    return Wrong(words[0], "2 arguments", args.Length);
+                }
+
+                if (DistributionSetting.Named(args[0]) is null)
+                {
+                    return (
+                        null,
+                        $"'{args[0]}' is no distribution setting, use {string.Join(", ", DistributionSetting.All.Select(entry => entry.Setting.Name))}"
+                    );
+                }
+
+                return args[1] is "+" or "-"
+                    ? (
+                        new PressSettingStep
+                        {
+                            Line = number,
+                            Name = args[0],
+                            Delta = args[1] == "+" ? 1 : -1,
+                        },
+                        null
+                    )
+                    : (null, $"'{args[1]}' is neither + nor -");
             case "seed":
                 return args.Length == 1
                     ? (new SeedStep { Line = number, Text = args[0] }, null)

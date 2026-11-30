@@ -118,8 +118,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.AreNotEqual(0, made.NeedsOf(BuildingType.Sawmill).Planks, "building needs");
         Assert.IsNotNull(made.ClassOfGood(Good.Plank), "good classes");
         Assert.IsGreaterThan(0, made.DistributionOrder(0).Length, "distribution orders");
-        Assert.AreNotEqual(0, made.PlankRankBase, "plank rank base");
-        Assert.AreNotEqual(0, made.MillRankBase, "mill rank base");
+        Assert.AreEqual(23, made.DistributionDefaults.Count, "a stand-in word for each distribution setting");
         Assert.IsNotNull(made.WorkerOf(BuildingType.Woodcutter), "worker requests");
         Assert.IsTrue(made.StoneAt(BuildingType.Mill, 2), "material order");
         Assert.AreNotEqual(0, made.BlowStep(BuildingType.Woodcutter, late: false), "blow steps");
@@ -364,13 +363,14 @@ public sealed partial class OpenSettlersRuleTablesTests
             tables.DistributionOrder(2)[0].Goods.Single(),
             "any other draw takes the first list"
         );
-        Assert.AreEqual(240, tables.PlankRankBase);
+        Assert.AreEqual((ushort)61440, tables.DistributionDefaults[DistributionSetting.ConstructionPlanks], "rank 240");
+        Assert.AreEqual((ushort)51200, tables.DistributionDefaults[DistributionSetting.MillGrain], "rank 200");
+        Assert.AreEqual((ushort)46080, tables.DistributionDefaults[DistributionSetting.PigFarmGrain], "rank 180");
         Assert.AreEqual(BuildingSize.Large, tables.SizeOf(BuildingType.Sawmill));
         Assert.AreEqual(2, tables.NeedsOf(BuildingType.Sawmill).Stones);
         Assert.AreEqual("hatchet", tables.WorkerOf(BuildingType.Woodcutter)!.Tool.Name, "the hatchet");
         Assert.AreEqual(4096, tables.BlowStep(BuildingType.Woodcutter, late: false), "32768 over eight blows");
         Assert.AreEqual(12, tables.StartStock[0][Good.Plank], "the plank of the first start stock level");
-        Assert.AreEqual(180, tables.Get<PigFarmRates>(new PigFarmer()).RankBase);
         Assert.AreEqual(58982, tables.Get<PigFarmRates>(new PigFarmer()).Growth[0], "90 percent of the 16-bit draw");
     }
 

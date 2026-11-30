@@ -7,7 +7,7 @@ namespace OpenSettlers.Simulation;
 /// <summary>
 /// A player's action that the simulation takes at a given tick. <c>Kind</c> names the action; its codes belong to
 /// the slices that add actions. <c>X</c> and <c>Y</c> are the tile the action aims at. Two commands are equal when
-/// their fields, their <c>Directions</c> and their <c>Settlers</c>, element by element, and their <c>Stock</c>, good by good, are equal; a
+/// their fields (the <c>Setting</c> and the <c>Value</c> included), their <c>Directions</c> and their <c>Settlers</c>, element by element, and their <c>Stock</c>, good by good, are equal; a
 /// good a stock does not name counts 0 there.
 /// </summary>
 public readonly record struct Command : IEquatable<Command>
@@ -50,6 +50,18 @@ public readonly record struct Command : IEquatable<Command>
     /// </summary>
     public IReadOnlyList<Job>? Settlers { get; init; }
 
+    /// <summary>
+    /// The distribution setting a <see cref="CommandKind.SetSetting"/> changes, by stable name; null for every other action. A command with
+    /// no setting, or one that names no setting of the game, changes nothing.
+    /// </summary>
+    public DistributionSetting? Setting { get; init; }
+
+    /// <summary>
+    /// The slider step a <see cref="CommandKind.SetSetting"/> sets the setting to, 0 to <see cref="DistributionSetting.MaxStep"/>; null for
+    /// every other action. A command with no value, or one out of that range, changes nothing.
+    /// </summary>
+    public int? Value { get; init; }
+
     /// <inheritdoc/>
     public bool Equals(Command other) =>
         Tick == other.Tick
@@ -58,6 +70,8 @@ public readonly record struct Command : IEquatable<Command>
         && X == other.X
         && Y == other.Y
         && Building == other.Building
+        && Setting == other.Setting
+        && Value == other.Value
         && (Directions ?? []).SequenceEqual(other.Directions ?? [])
         && (Stock is null) == (other.Stock is null)
         && Holds(Stock ?? Empty, other.Stock ?? Empty)
@@ -74,7 +88,7 @@ public readonly record struct Command : IEquatable<Command>
     /// <inheritdoc/>
     public override int GetHashCode()
     {
-        var hash = HashCode.Combine(Tick, Player, Kind, X, Y, Building);
+        var hash = HashCode.Combine(Tick, Player, Kind, X, Y, Building, HashCode.Combine(Setting, Value));
         foreach (var direction in Directions ?? [])
         {
             hash = HashCode.Combine(hash, direction);

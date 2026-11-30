@@ -14,6 +14,7 @@ public sealed class JobModulesTests
             new JobParts
             {
                 Movement = null!,
+                Settings = null!,
                 Buildings = null!,
                 Flags = null!,
                 History = null!,

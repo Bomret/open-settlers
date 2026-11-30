@@ -49,7 +49,7 @@ Then the pass keeps the rank of the flag's request for each good, the planks fir
 
 The rank is 0 where the site holds 8 or more goods, or exactly the number it needs. The needed numbers are the bytes at 16 and 17 of the item. Otherwise the rank starts from a byte. The pass shifts that byte right by the goods held. It shifts it right by 2 more unless status bit 6 is set, which means a builder is inside. It then clears bit 0.
 
-The start byte for the stones is `0xff`. The start byte for the planks is the high byte of the player word at `+0x148`. The player setup of a new game writes that word (`Player_SetDefaults2`, `0x445752`, called by `0x42055e`). It is `0xffdc`, so the high byte is also `0xff`.
+The start byte for the stones is `0xff`. The start byte for the planks is the high byte of the player word at `+0x148`, the construction-planks setting ([Distribution settings](distribution.md)). The player setup of a new game writes that word (`Player_SetDefaults2`, `0x445752`, called by `0x42055e`). It is `0xffdc`, so the high byte is also `0xff`.
 
 **Emulated:** a forester site with nothing held and no builder has the rank `0x3e`. A site that holds one good has `0x1e`. With the builder inside, the rank is `0xfe`. A site never asks for more than it needs. With no builder it stops asking at the second good, because `0x0e` is below the 15 that the hand-out requires.
 
@@ -123,7 +123,7 @@ The storage's first settler carries the good out. That is the castle's job-4 set
 
 ## In the engine
 
-`RuleTables.ClassOfGood`, `RuleTables.DistributionOrder`, and `RuleTables.PlankRankBase` hold the program's tables as typed values. `ProgramTablesImporter` reads `0x464117`, the three tables at `0x42a313`, and the word of `0x445752`. It turns the class bytes, the request word offsets, and the stock offsets into a `GoodClass`, a `DistributionStep` with its goods, and a rank.
+`RuleTables.ClassOfGood` and `RuleTables.DistributionOrder` hold the program's tables as typed values, and `RuleTables.DistributionDefaults` the words of the player setup (`SitePass` reads the plank setting from the player's `DistributionSettings`). `ProgramTablesImporter` reads `0x464117`, the three tables at `0x42a313`, and the words of the four setup routines. It turns the class bytes, the request word offsets, and the stock offsets into a `GoodClass`, a `DistributionStep` with its goods, and a rank.
 
 `Flag.RequestOf` and `Request` are the request words. The class a word asks for is a `GoodClass`. A site's placement takes it from the table's rows of the plank and the stone.
 

@@ -110,7 +110,7 @@ public static class ConstructionTables
     // The made-up growth table of the pigs a pig farm holds: no pig grows where none is held, and each pause of the work makes one more
     // where the draw is below 0x8000, which the first word of a draw is half of the time.
     public static PigFarmRates PigRates(ushort draw = 0x8000) =>
-        new() { RankBase = PigRankBase, Growth = [0, draw, draw, draw, draw, draw, draw, draw] };
+        new() { Growth = [0, draw, draw, draw, draw, draw, draw, draw] };
 
     // The made-up job data of a game with a pig farm: the table above for the pig farmer's job.
     public static (Job Job, object Data)[] PigData(ushort draw = 0x8000) => [(new PigFarmer(), PigRates(draw))];
@@ -245,8 +245,7 @@ public static class ConstructionTables
             goodKinds: goodKinds,
             goodClasses: Classes(),
             distribution: distribution ?? Orders(),
-            plankRankBase: plankRankBase,
-            millRankBase: MillRankBase,
+            distributionDefaults: MadeProgram.RankDefaults(plankRankBase, MillRankBase, PigRankBase),
             diggerRequest: new WorkerRequest { Job = new Digger(), Tool = DiggerTool },
             jobData: jobData,
             // Made-up carriers a road holds by length class: with none, a busy road would ask for carriers while the castle has any.
