@@ -332,6 +332,22 @@ _Avoid_: barracks, fort, garrison building, soldier building
 The state of a military building that holds at least one knight. Only an occupied military building claims territory.
 _Avoid_: manned, garrisoned, staffed
 
+**Deposit**
+What a mountain node holds in the ground: its type (gold, iron ore, coal, or stone) and an amount that a mine's digging
+takes down. The map generator lays the deposits, and a geologist reads them.
+_Avoid_: resource, ore field, vein
+
+**Geologist sign**
+The object a geologist puts on a node he tested: one sign per deposit type and amount, or the sign that nothing was found.
+It fades after a time.
+_Avoid_: resource marker, flag (for the sign)
+
+**Distribution setting**
+One of a player's values that steer where goods go and what is made: the rank base of a building's request for a good, such
+as the food a coal mine asks for, and the weight of each tool the toolmaker picks. Each player starts with the original's
+values, and a command changes one.
+_Avoid_: priority, preference, slider
+
 **Carrier**
 A settler who walks one road and carries goods between its two flags.
 _Avoid_: porter, transporter, worker
