@@ -88,6 +88,46 @@ public readonly record struct BuildingType
     /// </summary>
     public static BuildingType LargeCastle => new() { Name = "large-castle" };
 
+    /// <summary>
+    /// The granite mine, a mine (<c>docs/rules/mining-buildings.md</c>). **Inferred** name: the handler of the type 5 asks for job 9 and reads
+    /// the first of the four mine words of the player block; the manual lists the granite mine with the other three mines, and the survey
+    /// ordered the mines granite, coal, iron, gold. The miner's digging confirms which deposit it takes.
+    /// </summary>
+    public static BuildingType GraniteMine => new() { Name = "granite-mine" };
+
+    /// <summary>The coal mine, the second mine type (<c>docs/rules/mining-buildings.md</c>). **Inferred** name, as <see cref="GraniteMine"/>.</summary>
+    public static BuildingType CoalMine => new() { Name = "coal-mine" };
+
+    /// <summary>The iron mine, the third mine type (<c>docs/rules/mining-buildings.md</c>). **Inferred** name, as <see cref="GraniteMine"/>.</summary>
+    public static BuildingType IronMine => new() { Name = "iron-mine" };
+
+    /// <summary>The gold mine, the fourth mine type (<c>docs/rules/mining-buildings.md</c>). **Inferred** name, as <see cref="GraniteMine"/>.</summary>
+    public static BuildingType GoldMine => new() { Name = "gold-mine" };
+
+    /// <summary>
+    /// The iron smelter, a large building whose worker is the smelter worker, job 10 (<c>docs/rules/mining-buildings.md</c>). **Inferred**
+    /// name: the manual's iron foundry (PDF page 50).
+    /// </summary>
+    public static BuildingType IronSmelter => new() { Name = "iron-smelter" };
+
+    /// <summary>
+    /// The gold smelter, a large building that asks for the same worker as the <see cref="IronSmelter"/> (<c>docs/rules/mining-buildings.md</c>).
+    /// **Inferred** name: the manual's gold foundry (PDF page 50).
+    /// </summary>
+    public static BuildingType GoldSmelter => new() { Name = "gold-smelter" };
+
+    /// <summary>
+    /// The toolmaker, a large building whose worker needs a hammer and a saw (<c>docs/rules/mining-buildings.md</c>). **Inferred** name: the
+    /// manual's tool maker (PDF page 65).
+    /// </summary>
+    public static BuildingType Toolmaker => new() { Name = "toolmaker" };
+
+    /// <summary>
+    /// The weaponsmith, a large building whose worker needs a hammer and pliers (<c>docs/rules/mining-buildings.md</c>). **Inferred** name:
+    /// the manual's blacksmith, who makes the swords and shields (PDF pages 52 and 58).
+    /// </summary>
+    public static BuildingType Weaponsmith => new() { Name = "weaponsmith" };
+
     /// <summary>The storehouse: a storage like the castle (<c>docs/rules/removal.md</c>).</summary>
     public static BuildingType Storehouse => new() { Name = "storehouse" };
 

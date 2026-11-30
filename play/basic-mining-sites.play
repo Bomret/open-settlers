@@ -1,0 +1,64 @@
+# The build panel's eight mining toggles on the basic content set, from a fresh game, with no install: the four mines are placed only on a
+# mountain site (a mine on a node that holds a site for a small building is refused), and the two smelters, the toolmaker, and the
+# weaponsmith only on a site for a large building (a large type on a mountain site is refused). Every toggle is pressed once, which fails the
+# run where a button is not shown. It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-mining-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle stands at 24,3, so its flag is at 25,4, and the mountain lies to the south: the nodes 25,8 and 28,9 are mine
+# sites, whose flags stand at 26,9 and 29,10. The rules are the basic set's stand-ins (ADR 0018).
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+
+button Granite mine
+button Granite mine
+button Coal mine
+button Coal mine
+button Iron mine
+button Iron mine
+button Gold mine
+button Gold mine
+button Iron smelter
+button Iron smelter
+button Gold smelter
+button Gold smelter
+button Toolmaker
+button Toolmaker
+button Weaponsmith
+button Weaponsmith
+
+# A mine on a node that holds a site for a small building, and a large type on a mountain site, are refused: nothing is placed.
+button Granite mine
+click-tile 26 4
+button Granite mine
+button Toolmaker
+click-tile 25 8
+button Toolmaker
+wait 0.3
+expect-count building = 1
+
+button Granite mine
+click-tile 25 8
+button Granite mine
+button Gold mine
+click-tile 28 9
+button Gold mine
+button Toolmaker
+click-tile 25 1
+button Toolmaker
+button Weaponsmith
+click-tile 21 6
+button Weaponsmith
+wait 0.3
+expect-at 25 8 granite-mine
+expect-at 28 9 gold-mine
+expect-at 25 1 toolmaker
+expect-at 21 6 weaponsmith
+expect-at 26 9 flag
+expect-at 29 10 flag
+expect-count building = 5
+shot sites 25 6 8 2
+list sites
+dump sites
+expect digest = 69ed35a9f867b1e7

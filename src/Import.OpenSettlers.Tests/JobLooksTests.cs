@@ -32,6 +32,11 @@ public sealed class JobLooksTests
                 "butcher",
                 "pig-farmer",
                 "knight",
+                "miner",
+                "smelter-worker",
+                "toolmaker",
+                "weaponsmith",
+                "geologist",
             },
             looks.Select(look => look.Key).ToArray()
         );

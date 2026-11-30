@@ -26,5 +26,10 @@ public static class DrawnJobs
         new Butcher(),
         new PigFarmer(),
         new Knight(),
+        new Miner(),
+        new SmelterWorker(),
+        new Toolmaker(),
+        new Weaponsmith(),
+        new Geologist(),
     ];
 }

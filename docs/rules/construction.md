@@ -34,7 +34,7 @@ A site that holds its materials and has no builder inside does not progress. Not
 
 **Status:** confirmed for the search and the second way, emulated for both.
 
-`Building_RequestWorker` (`0x42be63`) takes the job and two tool words. The second tool word is 0 in every handler of the engine's types; only the handlers of the types 0x13 and 0x14 load one ([Food buildings](food-buildings.md#the-six-types)). The search runs over the flags from the building's flag, as [Settlers](settlers.md#the-request) describes.
+`Building_RequestWorker` (`0x42be63`) takes the job and two tool words. Every handler loads the second tool word, and it is 0 in every handler but those of the types 0x13 and 0x14 ([Mining buildings](mining-buildings.md#the-workers-and-their-tools)). The second way makes the worker only where the stock holds each tool the request names, and takes each. The search runs over the flags from the building's flag, as [Settlers](settlers.md#the-request) describes.
 
 At the castle's flag, the request first takes the settler that the castle's list of waiting settlers holds for the job. That list is the word at `0x42` plus twice the job. The settler leaves the castle (state 15), the building takes bit 7 (a worker on the way), and the list loses him.
 
@@ -47,7 +47,7 @@ The settler takes the job in bits 2 to 6 of his first byte. The stock loses a to
 
 The request fails with no settler of the job and no settler without a job, or with no tool. Then the building's handler sets bit 2.
 
-Each handler asks for one job and tool. `ProgramTablesImporter` reads them from the handlers' instructions (`RuleTables.WorkerOf`, and `RuleTables.Get<WorkerRequest>(new Builder())` for the builder's):
+Each handler asks for one job and a first tool, and the handlers of the types 0x13 and 0x14 a second tool too ([Mining buildings](mining-buildings.md#the-workers-and-their-tools)). `ProgramTablesImporter` reads them from the handlers' instructions (`RuleTables.WorkerOf`, and `RuleTables.Get<WorkerRequest>(new Builder())` for the builder's):
 
 | Asker | Handler (the request) | Job | Tool good (word / 2) |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ The names of the tool goods are **inferred** from the job that asks for each and
 
 **Emulated** (`builder-no-jobless`): five roads have carriers that take the five settlers without a job. Then a second site's request fails at each of its turns in the same way. It also fails at a turn where the castle's list of settlers without a job is empty because the next one has not entered it yet. The castle's goods still go out to both sites.
 
-**Not ported:** the second tool word, the storage's counter of settlers (the word at `0x40`), and the player's counts per job.
+**Not ported:** the storage's counter of settlers (the word at `0x40`), and the player's counts per job.
 
 ## The builder's turn
 

@@ -190,6 +190,51 @@ static class ProgramTablesImporter
     /// <summary>The <c>add word [edi+8], imm16</c> of the miller's handler for any other figure byte below 0x80 (the walk).</summary>
     public const int MillerWalkAddress = 0x440107;
 
+    /// <summary>The handler of the figure of job 9 (miner, <c>0x43fdf5</c>, the target of the stub of job 9).</summary>
+    public const int MinerHandlerAddress = 0x43fdf5;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for a figure byte from 0x80 (the work's frames).</summary>
+    public const int MinerWorkAddress = 0x43fdfc;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
+    public const int MinerWalkAddress = 0x43fe7a;
+
+    /// <summary>The handler of the figure of job 10 (smelterworker, <c>0x43fe85</c>, the target of the stub of job 10).</summary>
+    public const int SmelterWorkerHandlerAddress = 0x43fe85;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the smelterworker's handler for a figure byte from 0x80 (the work's frames).</summary>
+    public const int SmelterWorkerWorkAddress = 0x43fe91;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the smelterworker's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
+    public const int SmelterWorkerWalkAddress = 0x43fecd;
+
+    /// <summary>The handler of the figure of job 18 (toolmaker, <c>0x4401e1</c>, the target of the stub of job 18).</summary>
+    public const int ToolmakerHandlerAddress = 0x4401e1;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the toolmaker's handler for a figure byte from 0x80 (the work's frames).</summary>
+    public const int ToolmakerWorkAddress = 0x440280;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the toolmaker's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
+    public const int ToolmakerWalkAddress = 0x440341;
+
+    /// <summary>The handler of the figure of job 19 (weaponsmith, <c>0x44034c</c>, the target of the stub of job 19).</summary>
+    public const int WeaponsmithHandlerAddress = 0x44034c;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the weaponsmith's handler for a figure byte from 0x80 (the work's frames).</summary>
+    public const int WeaponsmithWorkAddress = 0x4403a8;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the weaponsmith's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
+    public const int WeaponsmithWalkAddress = 0x4403ea;
+
+    /// <summary>The handler of the figure of job 20 (geologist, <c>0x4403f5</c>, the target of the stub of job 20).</summary>
+    public const int GeologistHandlerAddress = 0x4403f5;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the geologist's handler for a figure byte from 0x80 (the work's frames).</summary>
+    public const int GeologistWorkAddress = 0x440495;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the geologist's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
+    public const int GeologistWalkAddress = 0x4404a0;
+
     /// <summary>The handler of the baker's figure (<c>0x440112</c>, the target of the stub of job 16).</summary>
     public const int BakerHandlerAddress = 0x440112;
 
@@ -322,17 +367,20 @@ static class ProgramTablesImporter
 
     /// <summary>
     /// The instructions of the building under construction's request for a builder (<c>0x42d5fc</c>, in <c>0x42d55f</c>): <c>mov eax, job</c> and
-    /// <c>mov [edi], eax</c>, <c>mov eax, tool</c> and <c>mov [edi+0x18], eax</c> before the call of <c>0x42be63</c>. The tool is the offset of the
-    /// stock word in the storage item (from +4), which is twice the good's number.
+    /// <c>mov [edi], eax</c>, <c>mov eax, tool</c> and <c>mov [edi+0x18], eax</c>, <c>mov eax, tool2</c> and <c>mov [edi+0x1c], eax</c> before the call
+    /// of <c>0x42be63</c>. A tool is the offset of the stock word in the storage item (from +4), which is twice the good's number; the second is 0
+    /// for a builder.
     /// </summary>
     public const int BuilderRequestAddress = 0x42d5fc;
 
     /// <summary>
-    /// The same instructions in the handlers of the ten types: the woodcutter's (<c>0x42d945</c>), the stonecutter's (<c>0x42d987</c>), the
-    /// forester's (<c>0x42d9c9</c>), the sawmill's (<c>0x42da0b</c>), the fisher's (<c>0x42e0b8</c>), the farm's (<c>0x42e25e</c>), the
-    /// butcher's (<c>0x42e1b3</c>), the pig farm's (<c>0x42e0fa</c>), the mill's (<c>0x42e2a0</c>), and the baker's (<c>0x42e37e</c>),
-    /// each 13 bytes in, except the mill's, whose handler first reads the building's bytes (<c>0x42e2a0</c> to <c>0x42e2c5</c>) and
-    /// asks at <c>0x42e2d2</c>.
+    /// The same instructions in the handlers of the 18 types that ask for a worker: the woodcutter's (<c>0x42d945</c>), the stonecutter's
+    /// (<c>0x42d987</c>), the forester's (<c>0x42d9c9</c>), the sawmill's (<c>0x42da0b</c>), the fisher's (<c>0x42e0b8</c>), the farm's
+    /// (<c>0x42e25e</c>), the butcher's (<c>0x42e1b3</c>), the pig farm's (<c>0x42e0fa</c>), the mill's (<c>0x42e2a0</c>), the baker's
+    /// (<c>0x42e37e</c>), the four mines', the two smelters', the toolmaker's, and the weaponsmith's, the entries below. The first ten ask 13 bytes
+    /// into the handler, except the mill's, whose handler first reads the building's bytes (<c>0x42e2a0</c> to <c>0x42e2c5</c>) and asks at
+    /// <c>0x42e2d2</c>; the other eight ask further in (<c>docs/rules/mining-buildings.md</c>). A tool word is 0 for no tool: the second is 0 in
+    /// every handler but the toolmaker's and the weaponsmith's.
     /// </summary>
     public static readonly (BuildingType Type, int Address)[] WorkerRequestAddresses =
     [
@@ -346,6 +394,14 @@ static class ProgramTablesImporter
         (BuildingType.PigFarm, 0x42e107),
         (BuildingType.Mill, 0x42e2d2),
         (BuildingType.Baker, 0x42e38b),
+        (BuildingType.GraniteMine, 0x42dae8),
+        (BuildingType.CoalMine, 0x42dbc6),
+        (BuildingType.IronMine, 0x42dca4),
+        (BuildingType.GoldMine, 0x42dd82),
+        (BuildingType.IronSmelter, 0x42de60),
+        (BuildingType.GoldSmelter, 0x42dfa5),
+        (BuildingType.Toolmaker, 0x42e554),
+        (BuildingType.Weaponsmith, 0x42e6be),
     ];
 
     /// <summary>
@@ -481,7 +537,7 @@ static class ProgramTablesImporter
         }),
     ];
 
-    // The catalog of the original's 26 goods, 12 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
+    // The catalog of the original's 26 goods, 23 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
     // from the class table, its counter from the kind table, its rank from the routine of the transport priorities, and the two rules the
     // program holds as comparisons of the good's code (the handover's counter, resource 1). A building type has its code, name, and
     // evidence (BuildingTables) and the facts of its tables (Buildings).
@@ -523,9 +579,9 @@ static class ProgramTablesImporter
         }
     }
 
-    // The 12 building types with the facts of the program's tables: the size (0x42d307), the needs (0x449f18), the two door speeds
+    // The 23 building types with the facts of the program's tables: the size (0x42d307), the needs (0x449f18), the two door speeds
     // (0x43c92b), the worker (the handlers, 0x42cd1d), the order of materials (0x43f0ba), and the two blow steps (0x43f0fa). The castle is
-    // in none of the size, needs, order, and blow tables (they hold the types 0 to 0x17): it is a mine with no needs, no worker, no
+    // in none of the size, needs, order, and blow tables (they hold the types 0 to 0x17): it has no size, no needs, no worker, no
     // materials, and no blows.
     static List<BuildingEntry> Buildings(byte[] exe)
     {
@@ -572,7 +628,8 @@ static class ProgramTablesImporter
                     OriginalCode = type.Code,
                     // Two commands of one tick that differ only in the type come in the order of the original's codes.
                     TieRank = type.Code,
-                    Size = tabled && sizes[type.Code] is 1 or 2 ? (BuildingSize)sizes[type.Code] : BuildingSize.Mine,
+                    Size =
+                        tabled && sizes[type.Code] is 0 or 1 or 2 ? (BuildingSize)sizes[type.Code] : BuildingSize.None,
                     Needs = tabled
                         ? new BuildingNeeds { Planks = needs[2 * type.Code], Stones = needs[2 * type.Code + 1] }
                         : new BuildingNeeds { Planks = 0, Stones = 0 },
@@ -645,20 +702,23 @@ static class ProgramTablesImporter
         Expect(exe, stub, [0xe9, .. BitConverter.GetBytes(handler - (stub + 5))], what);
     }
 
-    // A request for a worker: mov eax, job; mov [edi], eax; mov eax, tool; mov [edi+0x18], eax. The tool word halved is the good. A job
-    // with no entry among the catalog's jobs (JobEntries), and a tool with no entry among the goods, refuse the program.
+    // A request for a worker: mov eax, job; mov [edi], eax; mov eax, tool; mov [edi+0x18], eax; mov eax, tool2; mov [edi+0x1c], eax. The
+    // tool words halved are the goods; the second is 0 in every handler but the toolmaker's and the weaponsmith's. A job with no entry among
+    // the catalog's jobs (JobEntries), and a tool with no entry among the goods, refuse the program.
     internal static WorkerRequest WorkerRequest(byte[] exe, int address)
     {
-        var code = Slice(exe, address, 15);
+        var code = Slice(exe, address, 23);
         if (
             code[0] != 0xb8
             || !code[5..7].SequenceEqual<byte>([0x89, 0x07])
             || code[7] != 0xb8
             || !code[12..15].SequenceEqual<byte>([0x89, 0x47, 0x18])
+            || code[15] != 0xb8
+            || !code[20..23].SequenceEqual<byte>([0x89, 0x47, 0x1c])
         )
         {
             throw new InvalidDataException(
-                $"Siedler1.exe holds no request for a worker at 0x{address:x}: the code does not load a job and a tool as the handlers do."
+                $"Siedler1.exe holds no request for a worker at 0x{address:x}: the code does not load a job and two tools as the handlers do."
             );
         }
 
@@ -670,7 +730,12 @@ static class ProgramTablesImporter
             );
         }
 
-        return new WorkerRequest { Job = Job.Of(number), Tool = ToolGood(BitConverter.ToInt32(code, 8), address) };
+        return new WorkerRequest
+        {
+            Job = Job.Of(number),
+            Tool = ToolGood(BitConverter.ToInt32(code, 8), address),
+            SecondTool = ToolGood(BitConverter.ToInt32(code, 16), address),
+        };
     }
 
     // The good a tool word names: twice the good's number, 0 for no tool. A tool with no entry in the goods refuses the program.

@@ -112,7 +112,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.IsFalse(made.RoadCapacities.SequenceEqual(empty.RoadCapacities), "road capacities");
         Assert.IsFalse(made.WalkRows.SequenceEqual(empty.WalkRows), "walk rows");
         Assert.AreNotEqual(0, made.TransportPriority(Good.Log), "transport priorities");
-        Assert.AreEqual(14, made.Catalog.Buildings.Length, "building types");
+        Assert.AreEqual(22, made.Catalog.Buildings.Length, "building types");
         Assert.IsTrue(made.Catalog.Buildings.All(type => type.OriginalCode is null), "no original building codes");
         Assert.AreEqual(BuildingSize.Large, made.SizeOf(BuildingType.Sawmill), "building sizes");
         Assert.AreNotEqual(0, made.NeedsOf(BuildingType.Sawmill).Planks, "building needs");
@@ -152,7 +152,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.AreEqual("knight-level-3", tables.Catalog.Require(new Knight(3)).Name);
     }
 
-    // The order the History Edition's codes give the same types (fisher-hut 1, woodcutter-hut 2, ... sawmill 0x11, the military types 0xb, 0x15, and 0x16, castle 0x18).
+    // The order the History Edition's codes give the same types (fisher-hut 1, woodcutter-hut 2, ... sawmill 0x11, the mines 5 to 8, the military types 0xb, 0x15, and 0x16, the smelters 0x12 and 0x17, the toolmaker 0x13, the weaponsmith 0x14, castle 0x18).
     [TestMethod]
     public void TheBasicSetsTieRanksOrderItsBuildingTypesAsTheHistoryEditionOrdersThem()
     {
@@ -164,6 +164,10 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "fisher-hut",
                 "woodcutter-hut",
                 "stonecutter-hut",
+                "granite-mine",
+                "coal-mine",
+                "iron-mine",
+                "gold-mine",
                 "forester-hut",
                 "guard-hut",
                 "farm",
@@ -172,8 +176,12 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "mill",
                 "baker",
                 "sawmill",
+                "iron-smelter",
+                "toolmaker",
+                "weaponsmith",
                 "watchtower",
                 "large-castle",
+                "gold-smelter",
                 "castle",
             },
             tables.Catalog.Buildings.OrderBy(entry => entry.TieRank).Select(entry => entry.Name).ToArray()
@@ -285,16 +293,24 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "baker",
                 "butcher",
                 "castle",
+                "coal-mine",
                 "farm",
                 "fisher-hut",
                 "forester-hut",
+                "gold-mine",
+                "gold-smelter",
+                "granite-mine",
                 "guard-hut",
+                "iron-mine",
+                "iron-smelter",
                 "large-castle",
                 "mill",
                 "pig-farm",
                 "sawmill",
                 "stonecutter-hut",
+                "toolmaker",
                 "watchtower",
+                "weaponsmith",
                 "woodcutter-hut",
             },
             tables.Catalog.Buildings.Select(entry => entry.Name).ToArray()

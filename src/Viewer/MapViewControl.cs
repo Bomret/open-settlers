@@ -367,6 +367,9 @@ public partial class MapViewControl(
             }
         };
         buttons.AddChild(_roadButton);
+        // The build buttons stand in two columns of a grid, so the 21 of them and the buttons below fit the window's height.
+        var buildPanel = new GridContainer { Columns = 2, Visible = _gameView };
+        buttons.AddChild(buildPanel);
         // Stand-in for the original's build panel: one toggle for each building type the placement builds. While one is pressed a click
         // asks for a building site of that type on the node under it, tied to the flag south-east of it (docs/rules/build-sites.md).
         _buildButtons =
@@ -399,7 +402,7 @@ public partial class MapViewControl(
                         Redraw();
                     }
                 };
-                buttons.AddChild(button);
+                buildPanel.AddChild(button);
 
                 return (button, type);
             }),

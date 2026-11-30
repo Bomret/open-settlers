@@ -267,6 +267,21 @@ public sealed record Grinds : Activity
 }
 
 /// <summary>
+/// The state a worker of a mine, a smelter, the toolmaker, or the weaponsmith takes at his job's start routine, with his node let go: 0x1d
+/// (the miner, <c>0x43dc62</c>), 0x1e (the smelter worker, <c>0x43d13c</c>), 0x28 (the toolmaker, <c>0x43d5ec</c>), or 0x27 (the weaponsmith,
+/// <c>0x43d6d8</c>, <c>docs/rules/mining-buildings.md</c>). The state is the job's work, which the later M8 slices port; until then the
+/// worker waits in his building, not drawn, and his turn changes nothing.
+/// </summary>
+public sealed record WaitsForWork : Activity
+{
+    /// <summary>The code of the original's state the worker is in.</summary>
+    public required int State { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => State;
+}
+
+/// <summary>
 /// State 0x24: the baker works in the bakery he stands in (<c>0x433694</c>, <c>docs/rules/baking.md</c>). Without flour on site he waits for
 /// some; with flour, he takes it out of the building's fill and bakes in two stretches (byte 11 counts them from 1): a baking of 0x2ff clock
 /// units with the node held, then a pause of 0x5dc units with the node free. After the pause he carries the bread out to the flag.

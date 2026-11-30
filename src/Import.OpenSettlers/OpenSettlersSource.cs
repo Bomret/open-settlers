@@ -166,6 +166,30 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <summary>The manifest key of the large castle.</summary>
     public const string LargeCastleKey = "building/large-castle";
 
+    /// <summary>The manifest key of the granite mine.</summary>
+    public const string GraniteMineKey = "building/granite-mine";
+
+    /// <summary>The manifest key of the coal mine.</summary>
+    public const string CoalMineKey = "building/coal-mine";
+
+    /// <summary>The manifest key of the iron mine.</summary>
+    public const string IronMineKey = "building/iron-mine";
+
+    /// <summary>The manifest key of the gold mine.</summary>
+    public const string GoldMineKey = "building/gold-mine";
+
+    /// <summary>The manifest key of the iron smelter.</summary>
+    public const string IronSmelterKey = "building/iron-smelter";
+
+    /// <summary>The manifest key of the gold smelter.</summary>
+    public const string GoldSmelterKey = "building/gold-smelter";
+
+    /// <summary>The manifest key of the toolmaker.</summary>
+    public const string ToolmakerKey = "building/toolmaker";
+
+    /// <summary>The manifest key of the weaponsmith.</summary>
+    public const string WeaponsmithKey = "building/weaponsmith";
+
     /// <summary>The manifest key of a building site of a small building that has not started (progress 1).</summary>
     public const string SiteSmallKey = "building/site-small";
 
@@ -189,6 +213,14 @@ public sealed class OpenSettlersSource : IGraphicsSource
         (BuildingType.GuardHut, GuardHutKey),
         (BuildingType.Watchtower, WatchtowerKey),
         (BuildingType.LargeCastle, LargeCastleKey),
+        (BuildingType.GraniteMine, GraniteMineKey),
+        (BuildingType.CoalMine, CoalMineKey),
+        (BuildingType.IronMine, IronMineKey),
+        (BuildingType.GoldMine, GoldMineKey),
+        (BuildingType.IronSmelter, IronSmelterKey),
+        (BuildingType.GoldSmelter, GoldSmelterKey),
+        (BuildingType.Toolmaker, ToolmakerKey),
+        (BuildingType.Weaponsmith, WeaponsmithKey),
     ];
 
     /// <summary>The manifest key of the scaffold a small building's site grows as its progress rises (the stage object 186 of the program).</summary>

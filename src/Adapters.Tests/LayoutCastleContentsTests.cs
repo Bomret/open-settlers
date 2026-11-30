@@ -312,9 +312,9 @@ public sealed class LayoutCastleContentsTests
     }
 
     const string NoJob =
-        " is no job's name: a castle names baker, builder, butcher, carrier, digger, farmer, fisher, forester, jobless, "
-        + "knight-level-0, knight-level-1, knight-level-2, knight-level-3, knight-level-4, miller, pig-farmer, sawmiller, "
-        + "stonecutter, or woodcutter";
+        " is no job's name: a castle names baker, builder, butcher, carrier, digger, farmer, fisher, forester, geologist, "
+        + "jobless, knight-level-0, knight-level-1, knight-level-2, knight-level-3, knight-level-4, miller, miner, pig-farmer, "
+        + "sawmiller, smelter-worker, stonecutter, toolmaker, weaponsmith, or woodcutter";
     const string BadCount = ": the count must be a whole number from 0";
 
     [TestMethod]

@@ -226,7 +226,7 @@ public static class MadeProgram
     /// <summary>
     /// Made-up tables as the hut and carrier tests have them: every step takes 100 clock units, the flag's object class is 3,
     /// and the walk's direction rows hold the heading class's own first direction first. The object class of the building's
-    /// code (2) is 0 unless <paramref name="buildingClass"/> names one: the removal click (0x44b6e6) takes a building for class 4.
+    /// code (2) is 0 unless <paramref name="buildingClass"/> names one, and that of the large building's (3) unless <paramref name="largeBuildingClass"/> does: the removal click (0x44b6e6) takes a building for class 4.
     /// </summary>
     public static RuleTables MadeTables(
         byte buildingClass = 0,
@@ -247,12 +247,14 @@ public static class MadeProgram
         byte[]? goodKinds = null,
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
-        byte[]? roadCapacities = null
+        byte[]? roadCapacities = null,
+        byte largeBuildingClass = 0
     )
     {
         var classes = new ObjectClass[RuleTables.ClassCount];
         classes[MapObject.Flag.Code] = 3;
         classes[2] = buildingClass;
+        classes[3] = largeBuildingClass;
         var rows = new byte[RuleTables.WalkRowCount * RuleTables.WalkRowSize];
         for (var row = 0; row < RuleTables.WalkRowCount; row++)
         {

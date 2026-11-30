@@ -54,7 +54,7 @@ A node whose own object is a tree or a stone (class 1 or 2) ends here with the s
 ## The site
 
 **Status:** confirmed for the conditions; the meaning of the site values is **inferred** from where they are
-used (`0x442244` puts a flag where the site is not 0 and the node state is 4, 6, or 7: **emulated** by the harness verbs
+used (the site 2 is **confirmed** as the mine's: `0x42d207` of `Building_Free` asks for it where the size table says mine, [Mining buildings](mining-buildings.md#the-mine-site)) (`0x442244` puts a flag where the site is not 0 and the node state is 4, 6, or 7: **emulated** by the harness verbs
 `flag` and `castle` with sites on the pairs 6.0, 6.1, 7.0, 7.1 to 7.5 and 0.0, none of the node states 4 and 5 occurs
 on those maps, so those two are read from the routine only; `0x442630` puts the first
 castle where the node state is 7 and the site is 5).

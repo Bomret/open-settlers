@@ -252,9 +252,16 @@ public sealed class RuleTables
 
     /// <summary>
     /// How much room the building type <paramref name="type"/> takes (<c>0x42d307</c>, <c>docs/rules/build-sites.md</c>): the size of its
-    /// entry, a mine for the castle and for no building. A type the catalog lacks is an error.
+    /// entry, <see cref="BuildingSize.None"/> for no building. The castle's entry holds <see cref="BuildingSize.None"/> too. A type the
+    /// catalog lacks is an error.
     /// </summary>
-    public BuildingSize SizeOf(BuildingType type) => type.IsNone ? BuildingSize.Mine : Catalog.Require(type).Size;
+    public BuildingSize SizeOf(BuildingType type) => type.IsNone ? BuildingSize.None : Catalog.Require(type).Size;
+
+    /// <summary>
+    /// Whether the building type <paramref name="type"/> is a mine (the size 0 of the table at <c>0x42d307</c>): never the castle, whose
+    /// entry has no size, and never no building. A type the catalog lacks is an error.
+    /// </summary>
+    public bool IsMine(BuildingType type) => SizeOf(type) == BuildingSize.Mine;
 
     /// <summary>
     /// The planks and stones the building type <paramref name="type"/> needs (<c>0x449f18</c>): the needs of its entry, none for no
@@ -448,6 +455,20 @@ public readonly record struct FisherFigureAdds
 
     /// <summary>The add for a figure byte from 0x80 where the settler's heading, byte 14, is 1.</summary>
     public required ushort HighFacing { get; init; }
+}
+
+/// <summary>
+/// What the figure handler of a worker of the mines, the smelters, the toolmaker, the weaponsmith, or the geologist adds to the figure byte
+/// (<c>docs/rules/mining-buildings.md</c>): <see cref="Walk"/> for a byte below 0x80 with nothing carried, <see cref="Work"/> for one from
+/// 0x80. The frames of a carried good and of the work's own states belong to the slices that port the work.
+/// </summary>
+public readonly record struct WorkerFigureAdds
+{
+    /// <summary>The add for a figure byte below 0x80: the walk.</summary>
+    public required ushort Walk { get; init; }
+
+    /// <summary>The add for a figure byte from 0x80: the work's frames.</summary>
+    public required ushort Work { get; init; }
 }
 
 /// <summary>

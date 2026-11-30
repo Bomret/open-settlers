@@ -154,5 +154,6 @@ When the dump is missing, build it before you investigate.
   into meat.
 - [The split of grain](grain-split.md): how grain is shared when the mill and the pig farm both ask for it.
 - [Removal](removal.md): what taking down a flag, a road, or a building does.
+- [Mining buildings](mining-buildings.md): the four mines, the two smelters, the toolmaker, and the weaponsmith: their size, materials, doors, drawing, workers and tools, the mine site, and the first settlers of the new jobs.
 - [Military buildings](military-buildings.md): the guard hut, the watchtower, and the large castle: their size, materials, doors, drawing, room for knights, and the call that ends their construction.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.

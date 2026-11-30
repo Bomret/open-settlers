@@ -38,9 +38,13 @@ public sealed class JobModulesTests
                 typeof(Forester),
                 typeof(Knight),
                 typeof(Miller),
+                typeof(Miner),
                 typeof(PigFarmer),
                 typeof(Sawmiller),
+                typeof(SmelterWorker),
                 typeof(Stonecutter),
+                typeof(Toolmaker),
+                typeof(Weaponsmith),
                 typeof(Woodcutter),
             },
             Modules().Select(module => module.JobType).ToArray()
