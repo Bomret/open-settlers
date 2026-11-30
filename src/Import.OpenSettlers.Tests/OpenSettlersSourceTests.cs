@@ -127,6 +127,14 @@ public sealed class OpenSettlersSourceTests
         "building/guard-hut",
         "building/watchtower",
         "building/large-castle",
+        "building/granite-mine",
+        "building/coal-mine",
+        "building/iron-mine",
+        "building/gold-mine",
+        "building/iron-smelter",
+        "building/gold-smelter",
+        "building/toolmaker",
+        "building/weaponsmith",
         "building/site-small",
         "building/site-large",
         "building/stage-small",
@@ -172,6 +180,11 @@ public sealed class OpenSettlersSourceTests
                     "butcher",
                     "pig-farmer",
                     "knight",
+                    "miner",
+                    "smelter-worker",
+                    "toolmaker",
+                    "weaponsmith",
+                    "geologist",
                 }
                 from kind in new[] { "walks", "carries", "cuts", "door", "hands-over", "waits" }
                 select $"settler/{job}/{kind}"
@@ -193,6 +206,14 @@ public sealed class OpenSettlersSourceTests
         BuildingType.GuardHut,
         BuildingType.Watchtower,
         BuildingType.LargeCastle,
+        BuildingType.GraniteMine,
+        BuildingType.CoalMine,
+        BuildingType.IronMine,
+        BuildingType.GoldMine,
+        BuildingType.IronSmelter,
+        BuildingType.GoldSmelter,
+        BuildingType.Toolmaker,
+        BuildingType.Weaponsmith,
     ];
 
     static readonly string[] FlamesKeys = ["flames/small", "flames/large", "flames/early-site"];

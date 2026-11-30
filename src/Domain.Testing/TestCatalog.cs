@@ -33,6 +33,14 @@ public static class TestCatalog
         (0xb, BuildingType.GuardHut),
         (0x15, BuildingType.Watchtower),
         (0x16, BuildingType.LargeCastle),
+        (5, BuildingType.GraniteMine),
+        (6, BuildingType.CoalMine),
+        (7, BuildingType.IronMine),
+        (8, BuildingType.GoldMine),
+        (0x12, BuildingType.IronSmelter),
+        (0x17, BuildingType.GoldSmelter),
+        (0x13, BuildingType.Toolmaker),
+        (0x14, BuildingType.Weaponsmith),
     ];
 
     /// <summary>The names of the goods in the order of their codes, 1 to 26.</summary>
@@ -141,8 +149,8 @@ public static class TestCatalog
     public static BuildingType BuildingOf(int code) => BuildingCodes.Single(entry => entry.Code == code).Type;
 
     /// <summary>
-    /// The 15 building types with made-up facts, each given as an array by code (<see cref="BuildingSlots"/> long) where a test needs
-    /// its own: <paramref name="sizes"/> (small for every type where null; a value other than 1 or 2 is a mine), <paramref name="needs"/>
+    /// The 23 building types with made-up facts, each given as an array by code (<see cref="BuildingSlots"/> long) where a test needs
+    /// its own: <paramref name="sizes"/> (small for every type where null; 0 is a mine, a value other than 0, 1, or 2 none), <paramref name="needs"/>
     /// (planks then stones for each code), <paramref name="workers"/> (none where null), <paramref name="order"/> (the order word of
     /// materials, a set bit a stone), and <paramref name="blows"/> (two steps for each code). Every door speeds
     /// <paramref name="door"/>, standing and constructing. The sawmill, the large castle, and the storehouse take the second figure and the castle and the
@@ -166,7 +174,7 @@ public static class TestCatalog
                 Name = entry.Type.Name,
                 OriginalCode = entry.Code,
                 TieRank = entry.Code,
-                Size = size is 1 or 2 ? (BuildingSize)size : BuildingSize.Mine,
+                Size = tabled && size is 0 or 1 or 2 ? (BuildingSize)size : BuildingSize.None,
                 Needs =
                     tabled && needs is not null
                         ? new BuildingNeeds { Planks = needs[2 * entry.Code], Stones = needs[2 * entry.Code + 1] }
@@ -183,7 +191,8 @@ public static class TestCatalog
                 SecondFigure =
                     entry.Type == BuildingType.Sawmill
                     || entry.Type == BuildingType.Storehouse
-                    || entry.Type == BuildingType.LargeCastle,
+                    || entry.Type == BuildingType.LargeCastle
+                    || entry.Type == BuildingType.Toolmaker,
                 IsStorage = entry.Type == BuildingType.Castle || entry.Type == BuildingType.Storehouse,
                 KnightRoom = RoomOf(entry.Type),
                 KnightsWanted = WantedOf(entry.Type),

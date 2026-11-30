@@ -22,17 +22,17 @@ public static class ConstructionWorld
         new Knight(0),
         new Knight(0),
         new Knight(0),
-        new UnportedJob(18),
+        new Toolmaker(),
         new Woodcutter(),
         new Sawmiller(),
         new Stonecutter(),
         new Digger(),
         new Builder(),
         new Fisher(),
-        new UnportedJob(20),
-        new UnportedJob(20),
-        new UnportedJob(9),
-        new UnportedJob(9),
+        new Geologist(),
+        new Geologist(),
+        new Miner(),
+        new Miner(),
     ];
 
     // The castle's settlers with no settler of the jobs given: a castle that has run out of them. A castle command names them

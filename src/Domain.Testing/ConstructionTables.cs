@@ -62,6 +62,32 @@ public static class ConstructionTables
     // The made-up rank the mill's request for grain starts from, which differs from the program's own (0x7f).
     public const byte MillRankBase = 0x3f;
 
+    // The made-up facts of the mining types (docs/rules/mining-buildings.md): the four mines are mines, the two smelters, the toolmaker, and the
+    // weaponsmith are large. A mine needs two planks, a large one two planks and a stone.
+    public static readonly BuildingType[] Mines =
+    [
+        BuildingType.GraniteMine,
+        BuildingType.CoalMine,
+        BuildingType.IronMine,
+        BuildingType.GoldMine,
+    ];
+
+    public static readonly BuildingType[] MiningTypes =
+    [
+        .. Mines,
+        BuildingType.IronSmelter,
+        BuildingType.GoldSmelter,
+        BuildingType.Toolmaker,
+        BuildingType.Weaponsmith,
+    ];
+
+    // The made-up tools of the mining workers: the miner's pickaxe, the toolmaker's two tools, and the weaponsmith's two.
+    public static readonly Good MinerTool = TestCatalog.GoodOf(21);
+    public static readonly Good ToolmakerTool = TestCatalog.GoodOf(22);
+    public static readonly Good ToolmakerSecondTool = TestCatalog.GoodOf(23);
+    public static readonly Good WeaponsmithTool = TestCatalog.GoodOf(24);
+    public static readonly Good WeaponsmithSecondTool = TestCatalog.GoodOf(25);
+
     // The sizes of the types: the sawmill (0x11) and the butcher's shop (0xd) are large, the others small.
     public static byte[] Sizes()
     {
@@ -69,6 +95,10 @@ public static class ConstructionTables
         sizes[TestCatalog.CodeOf(BuildingType.Sawmill)] = 2;
         sizes[TestCatalog.CodeOf(BuildingType.Butcher)] = 2;
         sizes[TestCatalog.CodeOf(BuildingType.PigFarm)] = 2;
+        foreach (var type in MiningTypes)
+        {
+            sizes[TestCatalog.CodeOf(type)] = (byte)(Mines.Contains(type) ? 0 : 2);
+        }
 
         return sizes;
     }
@@ -93,6 +123,11 @@ public static class ConstructionTables
     {
         var needs = new byte[2 * TestCatalog.BuildingSlots];
         needs[2 * TestCatalog.CodeOf(BuildingType.Forester)] = ForesterPlanks;
+        foreach (var type in MiningTypes)
+        {
+            needs[2 * TestCatalog.CodeOf(type)] = (byte)2;
+            needs[2 * TestCatalog.CodeOf(type) + 1] = (byte)(Mines.Contains(type) ? 0 : 1);
+        }
 
         return needs;
     }
@@ -121,6 +156,31 @@ public static class ConstructionTables
         Ask(BuildingType.Baker, new WorkerRequest { Job = new Baker(), Tool = Good.None });
         Ask(BuildingType.Butcher, new WorkerRequest { Job = new Butcher(), Tool = Good.None });
         Ask(BuildingType.PigFarm, new WorkerRequest { Job = new PigFarmer(), Tool = Good.None });
+        foreach (var mine in Mines)
+        {
+            Ask(mine, new WorkerRequest { Job = new Miner(), Tool = MinerTool });
+        }
+
+        Ask(BuildingType.IronSmelter, new WorkerRequest { Job = new SmelterWorker(), Tool = Good.None });
+        Ask(BuildingType.GoldSmelter, new WorkerRequest { Job = new SmelterWorker(), Tool = Good.None });
+        Ask(
+            BuildingType.Toolmaker,
+            new WorkerRequest
+            {
+                Job = new Toolmaker(),
+                Tool = ToolmakerTool,
+                SecondTool = ToolmakerSecondTool,
+            }
+        );
+        Ask(
+            BuildingType.Weaponsmith,
+            new WorkerRequest
+            {
+                Job = new Weaponsmith(),
+                Tool = WeaponsmithTool,
+                SecondTool = WeaponsmithSecondTool,
+            }
+        );
 
         return workers;
     }
@@ -147,6 +207,11 @@ public static class ConstructionTables
 
         steps[2 * TestCatalog.CodeOf(BuildingType.Sawmill)] = 0x800;
         steps[2 * TestCatalog.CodeOf(BuildingType.Sawmill) + 1] = 0x556;
+        foreach (var type in MiningTypes)
+        {
+            steps[2 * TestCatalog.CodeOf(type)] = (ushort)(Mines.Contains(type) ? 0x1000 : 0x800);
+            steps[2 * TestCatalog.CodeOf(type) + 1] = (ushort)(Mines.Contains(type) ? 0x1000 : 0x556);
+        }
 
         return steps;
     }
@@ -161,7 +226,8 @@ public static class ConstructionTables
         ushort[]? blowSteps = null,
         DistributionStep[][]? distribution = null,
         byte[]? goodKinds = null,
-        IEnumerable<(Job Job, object Data)>? jobData = null
+        IEnumerable<(Job Job, object Data)>? jobData = null,
+        byte largeBuildingClass = 0
     ) =>
         MadeProgram.MadeTables(
             stepTime: stepTime,
@@ -170,6 +236,7 @@ public static class ConstructionTables
             materialOrder: materialOrder ?? MaterialOrder(),
             blowSteps: blowSteps ?? BlowSteps(),
             buildingClass: 4,
+            largeBuildingClass: largeBuildingClass,
             // A made-up transport priority for each good (the good's own number): a carrier takes a waiting good only where its
             // priority is above 0.
             transportPriorities: [.. Enumerable.Range(1, TestCatalog.Names.Length).Select(good => (byte)good)],

@@ -104,6 +104,10 @@ public sealed class ProgramTablesTests
             "farm" => 14,
             "mill" => 15,
             "baker" => 16,
+            "granite-mine" or "coal-mine" or "iron-mine" or "gold-mine" => 9,
+            "iron-smelter" or "gold-smelter" => 10,
+            "toolmaker" => 18,
+            "weaponsmith" => 19,
             _ => throw new ArgumentException($"{type.Name} asks for no worker"),
         };
 
@@ -156,14 +160,31 @@ public sealed class ProgramTablesTests
     {
         void Write(int address, params byte[] code) => code.CopyTo(exe, FileOffset(address));
 
-        void Request(int address, int job, int tool) =>
-            Write(address, [0xb8, (byte)job, 0, 0, 0, 0x89, 0x07, 0xb8, (byte)tool, 0, 0, 0, 0x89, 0x47, 0x18]);
+        void Request(int address, int job, int tool, int second = 0) =>
+            Write(
+                address,
+                [
+                    0xb8, (byte)job, 0, 0, 0, 0x89, 0x07,
+                    0xb8, (byte)tool, 0, 0, 0, 0x89, 0x47, 0x18,
+                    0xb8, (byte)second, 0, 0, 0, 0x89, 0x47, 0x1c,
+                ]
+            );
 
         Request(ProgramTablesImporter.BuilderRequestAddress, 7, 0x30);
         Request(ProgramTablesImporter.DiggerRequestAddress, 5, 0x24);
         foreach (var (type, address) in ProgramTablesImporter.WorkerRequestAddresses)
         {
-            Request(address, MadeJob(type), type == BuildingType.Forester ? 0 : 2 * (TestCatalog.CodeOf(type) + 3));
+            // The first tool is made up from the type's code, none for the forester's and the smelters' handlers; the toolmaker's and the
+            // weaponsmith's handlers load a second tool too.
+            var tool =
+                type == BuildingType.Forester || type == BuildingType.IronSmelter || type == BuildingType.GoldSmelter
+                    ? 0
+                    : 2 * (TestCatalog.CodeOf(type) + 3);
+            var second =
+                type == BuildingType.Toolmaker ? 2 * 5
+                : type == BuildingType.Weaponsmith ? 2 * 6
+                : 0;
+            Request(address, MadeJob(type), tool, second);
         }
 
         for (var type = 0; type < BuildingTables.TableTypes; type++)
@@ -280,6 +301,41 @@ public sealed class ProgramTablesTests
         Add(ProgramTablesImporter.PigFarmerWalkAddress, 0x1b00);
         Add(ProgramTablesImporter.PigFarmerCarryingAddress, 0x1b80);
         Add(ProgramTablesImporter.PigFarmerWorkAddress, 0x1c00);
+        var minerStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Miner.Number;
+        Write(
+            minerStub,
+            [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.MinerHandlerAddress - (minerStub + 5))]
+        );
+        Add(ProgramTablesImporter.MinerWalkAddress, 0x2000);
+        Add(ProgramTablesImporter.MinerWorkAddress, 0x2080);
+        var smelterWorkerStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * SmelterWorker.Number;
+        Write(
+            smelterWorkerStub,
+            [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.SmelterWorkerHandlerAddress - (smelterWorkerStub + 5))]
+        );
+        Add(ProgramTablesImporter.SmelterWorkerWalkAddress, 0x2100);
+        Add(ProgramTablesImporter.SmelterWorkerWorkAddress, 0x2180);
+        var toolmakerStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Toolmaker.Number;
+        Write(
+            toolmakerStub,
+            [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.ToolmakerHandlerAddress - (toolmakerStub + 5))]
+        );
+        Add(ProgramTablesImporter.ToolmakerWalkAddress, 0x2200);
+        Add(ProgramTablesImporter.ToolmakerWorkAddress, 0x2280);
+        var weaponsmithStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Weaponsmith.Number;
+        Write(
+            weaponsmithStub,
+            [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.WeaponsmithHandlerAddress - (weaponsmithStub + 5))]
+        );
+        Add(ProgramTablesImporter.WeaponsmithWalkAddress, 0x2300);
+        Add(ProgramTablesImporter.WeaponsmithWorkAddress, 0x2380);
+        var geologistStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Geologist.Number;
+        Write(
+            geologistStub,
+            [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.GeologistHandlerAddress - (geologistStub + 5))]
+        );
+        Add(ProgramTablesImporter.GeologistWalkAddress, 0x2400);
+        Add(ProgramTablesImporter.GeologistWorkAddress, 0x2480);
         for (var level = 0; level <= Knight.LastLevel; level++)
         {
             var knightStub =
@@ -458,7 +514,7 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
         var doors = ProgramTablesImporter.DoorSpeedBytes(TestProgram.OpenInstall().ReadAll(Install.Program));
 
-        Assert.AreEqual(15, tables.Catalog.Buildings.Length);
+        Assert.AreEqual(23, tables.Catalog.Buildings.Length);
         foreach (var entry in tables.Catalog.Buildings)
         {
             var type = new BuildingType { Name = entry.Name };
@@ -1010,7 +1066,7 @@ public sealed class ProgramTablesTests
     }
 
     [TestMethod]
-    public void TheCatalogHoldsTheFifteenBuildingTypesWithTheirCodesNamesAndEvidence()
+    public void TheCatalogHoldsTheTwentyThreeBuildingTypesWithTheirCodesNamesAndEvidence()
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
@@ -1020,22 +1076,30 @@ public sealed class ProgramTablesTests
                 "baker",
                 "butcher",
                 "castle",
+                "coal-mine",
                 "farm",
                 "fisher-hut",
                 "forester-hut",
+                "gold-mine",
+                "gold-smelter",
+                "granite-mine",
                 "guard-hut",
+                "iron-mine",
+                "iron-smelter",
                 "large-castle",
                 "mill",
                 "pig-farm",
                 "sawmill",
                 "stonecutter-hut",
                 "storehouse",
+                "toolmaker",
                 "watchtower",
+                "weaponsmith",
                 "woodcutter-hut",
             },
             tables.Catalog.Buildings.Select(entry => entry.Name).ToArray()
         );
-        Assert.AreEqual(15, tables.Catalog.Buildings.Count(entry => entry.OriginalCode is not null));
+        Assert.AreEqual(23, tables.Catalog.Buildings.Count(entry => entry.OriginalCode is not null));
         Assert.IsTrue(tables.Catalog.Buildings.All(entry => !string.IsNullOrEmpty(entry.NameEvidence)));
         Assert.AreEqual(2, tables.Catalog.Require(BuildingType.Woodcutter).OriginalCode);
         Assert.AreEqual(0x18, tables.Catalog.Require(BuildingType.Castle).OriginalCode);
@@ -1046,8 +1110,10 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        // The mask 0x4a0400 tests the codes 10, 17, 19, and 22 (0x43ceb4): the storehouse and the sawmill among the catalog's types.
+        // The mask 0x4a0400 tests the codes 10, 17, 19, and 22 (0x43ceb4): the storehouse, the sawmill, the toolmaker, and the large castle.
         Assert.IsTrue(tables.TakesSecondFigure(BuildingType.Sawmill));
+        Assert.IsTrue(tables.TakesSecondFigure(BuildingType.Toolmaker));
+        Assert.IsFalse(tables.TakesSecondFigure(BuildingType.Weaponsmith));
         Assert.IsTrue(tables.TakesSecondFigure(BuildingType.Storehouse));
         Assert.IsFalse(tables.TakesSecondFigure(BuildingType.Woodcutter));
         Assert.IsFalse(tables.TakesSecondFigure(BuildingType.Castle));
@@ -1058,7 +1124,7 @@ public sealed class ProgramTablesTests
 
     [TestMethod]
     [DataRow(30)]
-    [DataRow(9)]
+    [DataRow(17)]
     public void AHandlerThatAsksForAJobTheCatalogLacksIsRefused(int job)
     {
         var address = ProgramTablesImporter.WorkerRequestAddresses[0].Address;
@@ -1084,7 +1150,7 @@ public sealed class ProgramTablesTests
         Assert.AreEqual(5, tables.Catalog.Require(new Woodcutter()).OriginalCode);
         Assert.AreEqual(4, tables.Catalog.Require(new CastleSettler()).OriginalCode);
         Assert.AreEqual(24, tables.Catalog.Require(new Knight(2)).OriginalCode);
-        Assert.IsNull(tables.Catalog.EntryOf(new UnportedJob(9)));
+        Assert.IsNull(tables.Catalog.EntryOf(new UnportedJob(17)));
     }
 
     [TestMethod]

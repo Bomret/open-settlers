@@ -53,13 +53,13 @@ public sealed class JobCatalogTests
     {
         var catalog = new ContentCatalog([], null, [Entry("baker")]);
 
-        Assert.IsNull(catalog.EntryOf(new UnportedJob(9)));
+        Assert.IsNull(catalog.EntryOf(new UnportedJob(17)));
         Assert.IsNull(catalog.EntryOf(new Miller()));
         Assert.AreEqual("baker", catalog.Require(new Baker()).Name);
         var error = Assert.ThrowsExactly<InvalidOperationException>(() => catalog.Require(new Miller()));
         StringAssert.Contains(error.Message, "miller");
         StringAssert.Contains(error.Message, "baker");
-        Assert.ThrowsExactly<InvalidOperationException>(() => catalog.Require(new UnportedJob(9)));
+        Assert.ThrowsExactly<InvalidOperationException>(() => catalog.Require(new UnportedJob(17)));
     }
 
     [TestMethod]
@@ -79,8 +79,8 @@ public sealed class JobCatalogTests
     [TestMethod]
     public void AnUnportedJobWritesItsRawNumberWhateverTheCatalogHolds()
     {
-        Assert.AreEqual(18, JobWords.Of(ContentCatalog.Empty, new UnportedJob(18)));
-        Assert.IsTrue(JobWords.HasCode(ContentCatalog.Empty, new UnportedJob(18)));
+        Assert.AreEqual(17, JobWords.Of(ContentCatalog.Empty, new UnportedJob(17)));
+        Assert.IsTrue(JobWords.HasCode(ContentCatalog.Empty, new UnportedJob(17)));
     }
 
     [TestMethod]

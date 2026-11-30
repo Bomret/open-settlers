@@ -24,8 +24,8 @@ public sealed class CastleRoster(
     RuleTables tables
 ) : ICastleRoster
 {
-    // The jobs of the castle's 20 first settlers in the order of their slots (docs/rules/castle.md). The jobs the engine does not port
-    // are the original's numbers 18, 20 (which the table at 0x437dfb excepts from the generic arrival home), and 9.
+    // The jobs of the castle's 20 first settlers in the order of their slots (docs/rules/castle.md): the toolmaker, two geologists, and two
+    // miners among them (docs/rules/mining-buildings.md).
     static readonly Job[] CastleJobs =
     [
         new CastleSettler(),
@@ -37,21 +37,18 @@ public sealed class CastleRoster(
         new Knight(0),
         new Knight(0),
         new Knight(0),
-        new UnportedJob(18),
+        new Toolmaker(),
         new Woodcutter(),
         new Sawmiller(),
         new Stonecutter(),
         new Digger(),
         new Builder(),
         new Fisher(),
-        new UnportedJob(20),
-        new UnportedJob(20),
-        new UnportedJob(9),
-        new UnportedJob(9),
+        new Geologist(),
+        new Geologist(),
+        new Miner(),
+        new Miner(),
     ];
-
-    // The job whose waiting settler's turn in the castle takes another branch (not ported): the original's job 10.
-    static readonly Job UnportedWaitingJob = new UnportedJob(10);
 
     // The castle's status bit 4, the only status bit it has besides the bit of its worker inside, with no recovered meaning in the
     // castle. It is the bit Building.AtWork names, so the castle reads at work from its placement.
@@ -91,6 +88,8 @@ public sealed class CastleRoster(
         registry.Register<BuildsCastle>((slot, settler, _) => StandByCastle(slot, settler));
         registry.Register<BuiltCastle>((_, _, _) => { });
         registry.Register<RawState>((_, _, _) => { });
+        // The worker of a mine, a smelter, the toolmaker, or the weaponsmith waits inside: his work is ported by the later M8 slices.
+        registry.Register<WaitsForWork>((_, _, _) => { });
         registry.Register<Leaving>((slot, settler, _) => Leave(slot, settler));
     }
 
@@ -284,8 +283,9 @@ public sealed class CastleRoster(
     /// building's flag; the castle's flag is the only storage, so it finds a settler where the flag is reached. The settler is the one
     /// the castle's list of waiting settlers holds for the job; where there is none, a settler without a job takes the job and the tool
     /// of the request from the stock (the second way, <c>docs/rules/construction.md</c>), where one waits and the stock holds the tool.
-    /// A request that finds neither returns false and changes nothing. **Not ported:** the second tool word (the requests of the
-    /// engine's types pass none), the storage's counter of settlers (word at <c>0x40</c>), and the player's counts per job.
+    /// A request that finds neither returns false and changes nothing: where a second tool is named, the stock must hold both tools, and
+    /// the settler takes both (<c>0x42c4e1</c> to <c>0x42c521</c>, <c>0x42c9a7</c> to <c>0x42c9d1</c>). **Not ported:** the storage's
+    /// counter of settlers (word at <c>0x40</c>), and the player's counts per job.
     /// </summary>
     public bool RequestWorker(Building building, WorkerRequest request)
     {
@@ -297,7 +297,7 @@ public sealed class CastleRoster(
 
         var jobless = Entry(new Jobless());
         var made = Entry(job) == 0;
-        if (made && (jobless == 0 || (!request.Tool.IsNone && stock.Count(request.Tool) == 0)))
+        if (made && (jobless == 0 || !HasTool(request.Tool) || !HasTool(request.SecondTool)))
         {
             return false;
         }
@@ -309,6 +309,7 @@ public sealed class CastleRoster(
         {
             settler.TakeUp(job);
             stock.Take(request.Tool);
+            stock.Take(request.SecondTool);
         }
 
         movement.Become(settler, new Leaving { Errand = new ToBuilding { At = building.Flag } });
@@ -334,15 +335,15 @@ public sealed class CastleRoster(
     }
 
     // State 1, a settler waiting in the castle (0x438eeb): it enters its slot in the castle's list of waiting settlers
-    // each turn. The job 10 takes another branch (not ported); the knights, the jobs 22 to 26, also draw
-    // (docs/rules/woodcutting.md, "The random generator").
+    // each turn. The smelter worker, job 10, takes the branch that returns at once (0x43910a), so no list names him
+    // (docs/rules/mining-buildings.md); the knights, the jobs 22 to 26, also draw (docs/rules/woodcutting.md, "The random generator").
     void Idle(int slot, Settler settler)
     {
         if (settler.Job is Knight knight)
         {
             KnightIdle(slot, settler, knight);
         }
-        else if (settler.Job != UnportedWaitingJob)
+        else if (settler.Job is not SmelterWorker)
         {
             Entry(settler.Job) = (ushort)slot;
         }

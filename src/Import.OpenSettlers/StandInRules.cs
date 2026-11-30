@@ -160,7 +160,7 @@ sealed record StandInRules
         {
             Name = BuildingType.Castle.Name,
             TieRank = CastleTieRank,
-            Size = BuildingSize.Mine,
+            Size = BuildingSize.None,
             Needs = new BuildingNeeds { Planks = 0, Stones = 0 },
             StandingDoor = CastleDoor.Standing,
             ConstructingDoor = CastleDoor.Constructing,

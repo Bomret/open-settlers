@@ -154,5 +154,10 @@ public static class SettlerCases
         new Knight(2),
         new Knight(3),
         new Knight(4),
+        new Miner(),
+        new SmelterWorker(),
+        new Toolmaker(),
+        new Weaponsmith(),
+        new Geologist(),
     ];
 }

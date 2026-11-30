@@ -56,6 +56,11 @@ static class SettlerTables
                     (new Knight(2), typeOneHut),
                     (new Knight(3), typeOneHut),
                     (new Knight(4), typeOneHut),
+                    (new Miner(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
+                    (new SmelterWorker(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
+                    (new Toolmaker(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
+                    (new Weaponsmith(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
+                    (new Geologist(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
                 ]
             ),
             sequences

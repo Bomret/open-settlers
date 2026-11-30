@@ -459,9 +459,14 @@ static class StandInRulesReader
 
     static WorkerRequest Worker(RuleNode node)
     {
-        var fields = node.Fields(["job", "tool"]);
+        var fields = node.Fields(["job", "tool"], ["secondTool"]);
 
-        return new WorkerRequest { Job = fields["job"].Term(JobTerms, "job"), Tool = Tool(fields["tool"]) };
+        return new WorkerRequest
+        {
+            Job = fields["job"].Term(JobTerms, "job"),
+            Tool = Tool(fields["tool"]),
+            SecondTool = fields.TryGetValue("secondTool", out var second) ? Tool(second) : Good.None,
+        };
     }
 
     // A tool is a good, or "none" for a job that needs none.

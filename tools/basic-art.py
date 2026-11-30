@@ -3,7 +3,7 @@
 
 The art is the project's own: a flat color per terrain code, a plain strip per road direction and height difference, and crude shapes for the
 flag, the map objects, the castle, the huts of the woodcutter, the stonecutter, and the forester, the sawmill, the six food
-buildings (fisher, farm, baker, mill, pig farm, butcher), the three military buildings (guard hut, watchtower, large castle), the building sites that have not started with the scaffolds they grow, the goods, the border posts
+buildings (fisher, farm, baker, mill, pig farm, butcher), the three military buildings (guard hut, watchtower, large castle), the four mines, the two smelters, the toolmaker, the weaponsmith, the building sites that have not started with the scaffolds they grow, the goods, the border posts
 (a pole on land and a post in water), one pose per job and kind of activity for the
 settlers, and a flame per size and phase, all drawn here from nothing but numbers. The flames of a small and of a large building that burns,
 and of an early site, stand at places of the project's own choosing, read from nothing (ADR 0021). It holds nothing derived from an install (ADR 0015). A settler's
@@ -447,6 +447,50 @@ def large_castle():
     return c, (-26, -43)
 
 
+def mine(ore):
+    """A mine, a small building of its own: a dark pit head in a rock face, with a heap of its ore in front (the color of the ore tells the four apart)."""
+    c = Canvas(34, 30)
+    c.rect(2, 8, 30, 22, (110, 105, 100))
+    c.rect(10, 12, 14, 18, INK)
+    c.rect(8, 10, 18, 3, WOOD)
+    c.disc(27, 26, 4, ore)
+    c.outline(INK)
+    return c, (-14, -29)
+
+
+def smelter(fire):
+    """A smelter, a large building: a stout brick hall with a tall chimney and a glowing mouth (the color of the glow tells the two apart)."""
+    c = Canvas(52, 40)
+    c.rect(4, 14, 36, 26, (150, 80, 60))
+    c.rect(30, 2, 8, 14, (90, 90, 95))
+    c.rect(14, 26, 12, 14, fire)
+    c.rect(16, 28, 8, 12, INK)
+    c.outline(INK)
+    return c, (-22, -39)
+
+
+def toolmaker():
+    """The toolmaker, a large building: a workshop with a wide bench in front and a hammer over the door."""
+    c = Canvas(52, 36)
+    c.rect(4, 12, 36, 24, shade(WOOD, 20))
+    c.triangle((22, 2), 18, 12, (120, 90, 70))
+    c.rect(16, 22, 10, 14, INK)
+    c.rect(41, 26, 10, 3, (170, 170, 175))
+    c.outline(INK)
+    return c, (-22, -35)
+
+
+def weaponsmith():
+    """The weaponsmith, a large building: a dark forge with a blade over the door."""
+    c = Canvas(52, 36)
+    c.rect(4, 12, 36, 24, (95, 95, 105))
+    c.triangle((22, 2), 18, 12, (60, 60, 70))
+    c.rect(16, 22, 10, 14, INK)
+    c.rect(41, 8, 3, 16, (205, 205, 215))
+    c.outline(INK)
+    return c, (-22, -35)
+
+
 def site(large):
     """A building site that has not started: stakes and a board, wider for a large building."""
     width = 34 if large else 22
@@ -676,6 +720,11 @@ JOBS = {
     "baker": (225, 185, 120),
     "butcher": (200, 70, 70),
     "knight": (150, 150, 175),
+    "miner": (110, 100, 90),
+    "smelter-worker": (170, 80, 50),
+    "toolmaker": (130, 130, 150),
+    "weaponsmith": (80, 80, 100),
+    "geologist": (200, 190, 120),
 }
 STONE = (185, 185, 190)
 GRAIN = (225, 195, 70)
@@ -785,6 +834,17 @@ def main():
     add("building/guard-hut", "building/guard-hut.png", guard_hut())
     add("building/watchtower", "building/watchtower.png", watchtower())
     add("building/large-castle", "building/large-castle.png", large_castle())
+    for name, ore in (
+        ("granite-mine", (165, 165, 170)),
+        ("coal-mine", (40, 40, 45)),
+        ("iron-mine", (150, 100, 80)),
+        ("gold-mine", (235, 200, 60)),
+    ):
+        add(f"building/{name}", f"building/{name}.png", mine(ore))
+    add("building/iron-smelter", "building/iron-smelter.png", smelter((230, 120, 60)))
+    add("building/gold-smelter", "building/gold-smelter.png", smelter((240, 210, 90)))
+    add("building/toolmaker", "building/toolmaker.png", toolmaker())
+    add("building/weaponsmith", "building/weaponsmith.png", weaponsmith())
     add("building/site-small", "building/site-small.png", site(False))
     add("building/site-large", "building/site-large.png", site(True))
     add("building/stage-small", "building/stage-small.png", scaffold(False))

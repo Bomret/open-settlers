@@ -229,7 +229,7 @@ public sealed class BuildingCatalogTests
             problem,
             "test.jsonc: buildings[0]: the building type \"woodcutter-hut\" is no stable name"
         );
-        StringAssert.Contains(problem, "use baker, butcher, farm, fisher-hut");
+        StringAssert.Contains(problem, "use baker, butcher, coal-mine, farm, fisher-hut");
         Assert.IsFalse(problem!.Contains("woodcutter-hut,"));
         Assert.IsFalse(game.Buildings.Any(building => building.Type == BuildingType.Woodcutter));
     }
