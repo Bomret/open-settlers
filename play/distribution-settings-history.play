@@ -39,3 +39,18 @@ wait 4
 expect setting:construction-planks = 13100
 expect setting:coal-mine-food = 3930
 expect flag-rank:27,5 = 12
+
+# The Settings list's own "-" and "+" buttons: press-setting presses the button of a row by the setting's name. A press of the plank setting
+# moves it from step 10 to 9 (word 11790, rank 46, which gives 10 at the flag). The coal setting moves from step 3 to 2, and two presses
+# of the hatchet weight in one tick both count, from step 20 to 22.
+press-setting construction-planks -
+press-setting coal-mine-food -
+press-setting hatchet-weight +
+press-setting hatchet-weight +
+wait 4
+expect setting:construction-planks = 11790
+expect flag-rank:27,5 = 10
+expect setting:coal-mine-food = 2620
+expect setting:hatchet-weight = 28820
+dump settings-pressed
+shot settings-pressed

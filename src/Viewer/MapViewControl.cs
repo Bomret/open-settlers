@@ -84,6 +84,8 @@ public partial class MapViewControl(
     VBoxContainer _settingsPanel = null!;
     PanelContainer _settingsOverlay = null!;
     readonly System.Collections.Generic.Dictionary<DistributionSetting, Label> _settingLabels = [];
+    readonly SettingPresses _settingPresses = new();
+    readonly System.Collections.Generic.Dictionary<DistributionSetting, Button[]> _settingButtons = [];
 
     // The placement of the walking settlers (game view only), the images the source drew for them so far, and the material
     // over them.
@@ -190,7 +192,28 @@ public partial class MapViewControl(
             return "set-setting: no game runs, use --game-view";
         }
 
-        _game.Enqueue(SettingControls.To(_game, setting, step));
+        _game.Enqueue(_settingPresses.Set(_game, setting, step));
+
+        return null;
+    }
+
+    /// <summary>
+    /// A play run's <c>press-setting</c> step: presses the "-" or "+" button of the setting's row, as a player's click on it does. Returns the
+    /// problem where no game runs or the Settings list is hidden.
+    /// </summary>
+    public string? PressSetting(DistributionSetting setting, int delta)
+    {
+        if (_game is null || !_gameView)
+        {
+            return "press-setting: no game runs, use --game-view";
+        }
+
+        if (!_settingsOverlay.Visible)
+        {
+            return "press-setting: the Settings list is hidden, press the Settings button first";
+        }
+
+        _settingButtons[setting][delta < 0 ? 0 : 1].EmitSignal(BaseButton.SignalName.Pressed);
 
         return null;
     }
@@ -200,7 +223,7 @@ public partial class MapViewControl(
     {
         if (_game is not null)
         {
-            _game.Enqueue(SettingControls.Move(_game, setting, delta));
+            _game.Enqueue(_settingPresses.Press(_game, setting, delta));
         }
     }
 
@@ -514,6 +537,7 @@ public partial class MapViewControl(
             _settingLabels[setting] = label;
             var lower = new Button { Text = "-", FocusMode = FocusModeEnum.None };
             var raise = new Button { Text = "+", FocusMode = FocusModeEnum.None };
+            _settingButtons[setting] = [lower, raise];
             lower.Pressed += () => MoveSetting(setting, -1);
             raise.Pressed += () => MoveSetting(setting, 1);
             settingRow.AddChild(label);

@@ -7,7 +7,7 @@ namespace OpenSettlers.Domain;
 /// <summary>
 /// One distribution setting of a player (<c>CONTEXT.md</c>, <c>docs/rules/distribution.md</c>): the rank base of one building type's
 /// request for one good, or the weight of one tool. The stable name is the setting's whole identity (<c>coal-mine-food</c>,
-/// <c>hatchet-weight</c>). The original keeps each as a 16-bit word of the player block; <see cref="Offset"/> is where.
+/// <c>hatchet-weight</c>). The original keeps each as a 16-bit word of the player block; <see cref="All"/> holds where.
 /// </summary>
 public readonly record struct DistributionSetting
 {
@@ -38,17 +38,6 @@ public readonly record struct DistributionSetting
         }
 
         return null;
-    }
-
-    /// <summary>The offset of the setting's word in the player block of the original, from the player pointer (negative for a tool weight).</summary>
-    public int Offset
-    {
-        get
-        {
-            var name = Name;
-
-            return All.First(entry => entry.Setting.Name == name).Offset;
-        }
     }
 
     /// <summary>The word a step of the slider stores: the step times <see cref="WordsPerStep"/>.</summary>

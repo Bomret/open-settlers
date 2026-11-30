@@ -157,8 +157,9 @@ shows the settings as sliders on four panels; the list is a stand-in.
 
 Each of the 23 settings has a row with its stable name, its word, and its slider step (`coal-mine-food: 45850 (step 35)`), then a
 "-" and a "+" button. A press queues the command that sets the setting one step lower or higher, from the step the word
-divides to, held to 0 to 50. The command applies at the next tick, and the row shows the new word after it. A press at either
-end of the range changes nothing. Pressing Settings leaves the other buttons as they are, and Settings changes nothing in the
+divides to (or the step of the last press still waiting), held to 0 to 50. The command applies at the next tick, and the row shows the new word after it. A press at either
+end of the range changes nothing. Presses count in the order made: a press moves from the step the last press queued while its command
+waits, so two presses of one tick move two steps, and a later press of the setting queues for the tick after an earlier one. Pressing Settings leaves the other buttons as they are, and Settings changes nothing in the
 game itself. The map view has no Settings button.
 
 ### Speed

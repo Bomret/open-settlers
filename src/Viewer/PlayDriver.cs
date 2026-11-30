@@ -198,6 +198,11 @@ public partial class PlayDriver : Node
                     OpenSettlers.Domain.DistributionSetting.Named(setting.Name)!.Value,
                     setting.Step
                 );
+            case PressSettingStep press:
+                return _view.PressSetting(
+                    OpenSettlers.Domain.DistributionSetting.Named(press.Name)!.Value,
+                    press.Delta
+                );
             case SeedStep seed:
                 _view.EnterSeed(seed.Text);
 

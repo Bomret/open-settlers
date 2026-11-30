@@ -30,17 +30,17 @@ public sealed class SettingControlsTests
 
         Assert.AreEqual(
             49,
-            SettingControls.Move(game, DistributionSetting.ConstructionPlanks, -1).Value,
+            new SettingPresses().Press(game, DistributionSetting.ConstructionPlanks, -1).Value,
             "down from 50"
         );
         Assert.AreEqual(
             50,
-            SettingControls.Move(game, DistributionSetting.ConstructionPlanks, 1).Value,
+            new SettingPresses().Press(game, DistributionSetting.ConstructionPlanks, 1).Value,
             "up from 50 stays at 50"
         );
         Assert.AreEqual(
             0,
-            SettingControls.Move(NewGame(0), DistributionSetting.ConstructionPlanks, -1).Value,
+            new SettingPresses().Press(NewGame(0), DistributionSetting.ConstructionPlanks, -1).Value,
             "down from 0 stays at 0"
         );
     }
@@ -50,10 +50,54 @@ public sealed class SettingControlsTests
     {
         var game = NewGame();
 
-        game.Enqueue(SettingControls.Move(game, DistributionSetting.ConstructionPlanks, -10));
+        game.Enqueue(new SettingPresses().Press(game, DistributionSetting.ConstructionPlanks, -10));
         game.Tick();
 
         Assert.AreEqual(40, game.Settings.Step(DistributionSetting.ConstructionPlanks));
+    }
+
+    [TestMethod]
+    public void TwoRaisesOfOneTickBothCount()
+    {
+        var game = NewGame(13100);
+        var presses = new SettingPresses();
+
+        game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, 1));
+        game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, 1));
+        game.Tick();
+        game.Tick();
+
+        Assert.AreEqual(12, game.Settings.Step(DistributionSetting.ConstructionPlanks), "10 and two presses up");
+    }
+
+    [TestMethod]
+    public void ARaiseThenALowerOfOneTickEndsWhereTheLastPressLeftTheStep()
+    {
+        var game = NewGame(13100);
+        var presses = new SettingPresses();
+
+        game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, 1));
+        game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, -1));
+        game.Tick();
+        game.Tick();
+        Assert.AreEqual(10, game.Settings.Step(DistributionSetting.ConstructionPlanks), "up, then down");
+
+        game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, -1));
+        game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, 1));
+        game.Tick();
+        game.Tick();
+        Assert.AreEqual(10, game.Settings.Step(DistributionSetting.ConstructionPlanks), "down, then up");
+    }
+
+    [TestMethod]
+    public void APressAfterTheTickRanMovesFromTheAppliedStep()
+    {
+        var game = NewGame(13100);
+        var presses = new SettingPresses();
+        game.Enqueue(presses.Set(game, DistributionSetting.ConstructionPlanks, 30));
+        game.Tick();
+
+        Assert.AreEqual(31, presses.Press(game, DistributionSetting.ConstructionPlanks, 1).Value);
     }
 
     [TestMethod]
@@ -75,6 +119,41 @@ public sealed class SettingControlsTests
         Assert.IsEmpty(script.Problems);
         var step = (SetSettingStep)script.Steps[0];
         Assert.AreEqual(("construction-planks", 12), (step.Name, step.Step));
+    }
+
+    [TestMethod]
+    public void APressSettingStepNamesTheSettingAndTheDirection()
+    {
+        var script = Parse("press-setting hatchet-weight -\npress-setting coal-mine-food +");
+
+        Assert.IsEmpty(script.Problems);
+        Assert.AreEqual(
+            new PressSettingStep
+            {
+                Line = 1,
+                Name = "hatchet-weight",
+                Delta = -1,
+            },
+            script.Steps[0]
+        );
+        Assert.AreEqual(
+            new PressSettingStep
+            {
+                Line = 2,
+                Name = "coal-mine-food",
+                Delta = 1,
+            },
+            script.Steps[1]
+        );
+    }
+
+    [TestMethod]
+    [DataRow("press-setting construction-planks")]
+    [DataRow("press-setting no-such +")]
+    [DataRow("press-setting construction-planks up")]
+    public void APressSettingStepWithABadArgumentIsAProblem(string line)
+    {
+        Assert.HasCount(1, Parse(line).Problems);
     }
 
     [TestMethod]

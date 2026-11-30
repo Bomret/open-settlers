@@ -1,7 +1,7 @@
 # The distribution settings (docs/rules/distribution.md) in the game view, on any content set: a site's plank request ranks by the player's
 # plank setting, and a command that lowers the setting lowers the rank of the next request. The `Settings` button lists every setting with a
-# "-" and a "+" button; `set-setting` sends the same command from the script, which this script uses because the panel's rows have no label to
-# press. `expect setting:<name>` reads the word, and `expect flag-rank:<column>,<row>` the rank of the first request word of the flag at a node.
+# "-" and a "+" button; `set-setting` sends the command from the script, and `press-setting` presses a row's own button by the setting's name.
+# `expect setting:<name>` reads the word, and `expect flag-rank:<column>,<row>` the rank of the first request word of the flag at a node.
 # Run it on the basic content set with seed 1234567812345634 and size 1 (the castle stands at 24,3, its flag at 25,4):
 #   sh tools/play-run.sh distribution-settings --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 # The basic set's plank setting is the word 61440 (rank 240); step 25 is the word 32750 (rank 127), and step 10 the word 13100 (rank 51). The
@@ -43,3 +43,18 @@ wait 4
 expect setting:construction-planks = 13100
 expect setting:coal-mine-food = 3930
 expect flag-rank:27,5 = 12
+
+# The Settings list's own "-" and "+" buttons: press-setting presses the button of a row by the setting's name. A press of the plank setting
+# moves it from step 10 to 9 (word 11790, rank 46, which gives 10 at the flag). The coal setting moves from step 3 to 2, and two presses
+# of the hatchet weight in one tick both count, from step 20 to 22.
+press-setting construction-planks -
+press-setting coal-mine-food -
+press-setting hatchet-weight +
+press-setting hatchet-weight +
+wait 4
+expect setting:construction-planks = 11790
+expect flag-rank:27,5 = 10
+expect setting:coal-mine-food = 2620
+expect setting:hatchet-weight = 28820
+dump settings-pressed
+shot settings-pressed

@@ -1426,6 +1426,46 @@ public sealed class ProgramTablesTests
 
     [TestMethod]
     [TestCategory(Needs.Install)]
+    public void EveryDistributionDefaultOfTheInstallIsTheWordOfTheTableOfTheRules()
+    {
+        // The 23 defaults the four setup routines store (docs/rules/distribution.md, the table of the settings), by stable name.
+        var expected = new System.Collections.Generic.Dictionary<string, ushort>
+        {
+            ["granite-mine-food"] = 0x332c,
+            ["coal-mine-food"] = 0xb31a,
+            ["iron-mine-food"] = 0xb31a,
+            ["gold-mine-food"] = 0xffdc,
+            ["construction-planks"] = 0xffdc,
+            ["boat-builder-planks"] = 0x0ccb,
+            ["toolmaker-planks"] = 0x4cc2,
+            ["toolmaker-iron"] = 0xb31a,
+            ["weaponsmith-iron"] = 0xffdc,
+            ["iron-smelter-coal"] = 0x7fee,
+            ["gold-smelter-coal"] = 0xffdc,
+            ["weaponsmith-coal"] = 0xccb0,
+            ["pig-farm-grain"] = 0xffdc,
+            ["mill-grain"] = 0x7fee,
+            ["shovel-weight"] = 0x2661,
+            ["hammer-weight"] = 0xffdc,
+            ["fishing-rod-weight"] = 0x332c,
+            ["butcher-knife-weight"] = 0x1996,
+            ["scythe-weight"] = 0x332c,
+            ["hatchet-weight"] = 0x6658,
+            ["saw-weight"] = 0x7fee,
+            ["pickaxe-weight"] = 0xb31a,
+            ["pliers-weight"] = 0x1996,
+        };
+        var tables = TestProgram.Tables();
+
+        Assert.AreEqual(expected.Count, tables.DistributionDefaults.Count);
+        foreach (var (setting, _) in DistributionSetting.All)
+        {
+            Assert.AreEqual(expected[setting.Name], tables.DistributionDefaults[setting], setting.Name);
+        }
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
     public void TheBakersFigureAddsOfTheInstallMatchTheProgram()
     {
         // The handler of the stub of job 16 (0x440112, read from the program's instructions): add word [edi+8], 0x4880 at 0x44011e for a

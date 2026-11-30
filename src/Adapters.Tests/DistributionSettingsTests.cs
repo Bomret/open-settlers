@@ -237,8 +237,8 @@ public sealed class DistributionSettingsTests
     {
         Assert.AreEqual(23, DistributionSetting.All.Count, "twelve words, the two grain words, and nine weights");
         Assert.AreEqual(23, DistributionSetting.All.Select(entry => entry.Setting.Name).Distinct().Count());
-        Assert.AreEqual(0x148, DistributionSetting.ConstructionPlanks.Offset);
-        Assert.AreEqual(-0x76, DistributionSetting.HatchetWeight.Offset);
+        Assert.AreEqual(DistributionSetting.ConstructionPlanks, DistributionSetting.AtOffset(0x148));
+        Assert.AreEqual(DistributionSetting.HatchetWeight, DistributionSetting.AtOffset(-0x76));
         Assert.AreEqual(DistributionSetting.CoalMineFood, DistributionSetting.Named("coal-mine-food"));
         Assert.IsNull(DistributionSetting.Named("coal"));
     }

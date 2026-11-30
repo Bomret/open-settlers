@@ -91,10 +91,7 @@ public sealed record PlayState
                     .Append(Game.Settings.Word(setting))
                     .Append('\n');
             }
-        }
 
-        if (Game is not null)
-        {
             text.Append(PlayFields.Digest)
                 .Append('=')
                 .Append(Game.Digest().ToString("x16", CultureInfo.InvariantCulture))

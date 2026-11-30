@@ -160,6 +160,19 @@ public sealed record SetSettingStep : PlayStep
     public required int Step { get; init; }
 }
 
+/// <summary>
+/// <c>press-setting &lt;name&gt; &lt;+|-&gt;</c>: presses the "+" or the "-" button of the setting's row in the Settings list, so the
+/// stand-in controls' own press queues the command (<see cref="SettingPresses"/>). The list must be shown.
+/// </summary>
+public sealed record PressSettingStep : PlayStep
+{
+    /// <summary>The stable name of a setting (<see cref="DistributionSetting.Name"/>).</summary>
+    public required string Name { get; init; }
+
+    /// <summary>1 for the "+" button, -1 for the "-" button.</summary>
+    public required int Delta { get; init; }
+}
+
 /// <summary><c>seed &lt;text&gt;</c>: types the text into the seed field and submits it, as a player's Enter does.</summary>
 public sealed record SeedStep : PlayStep
 {
@@ -592,6 +605,31 @@ public sealed class PlayScript
                         null
                     )
                     : (null, $"'{args[1]}' is not a step of 0 to {DistributionSetting.MaxStep}");
+            case "press-setting":
+                if (args.Length != 2)
+                {
+                    return Wrong(words[0], "2 arguments", args.Length);
+                }
+
+                if (DistributionSetting.Named(args[0]) is null)
+                {
+                    return (
+                        null,
+                        $"'{args[0]}' is no distribution setting, use {string.Join(", ", DistributionSetting.All.Select(entry => entry.Setting.Name))}"
+                    );
+                }
+
+                return args[1] is "+" or "-"
+                    ? (
+                        new PressSettingStep
+                        {
+                            Line = number,
+                            Name = args[0],
+                            Delta = args[1] == "+" ? 1 : -1,
+                        },
+                        null
+                    )
+                    : (null, $"'{args[1]}' is neither + nor -");
             case "seed":
                 return args.Length == 1
                     ? (new SeedStep { Line = number, Text = args[0] }, null)
