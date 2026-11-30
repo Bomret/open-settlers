@@ -12,10 +12,12 @@ public sealed class SettingControlsTests
 {
     static Game NewGame(ushort plankWord = 0xffdc) =>
         GameFactory.Create(
-            MadeProgram.MadeTables(distributionDefaults: new System.Collections.Generic.Dictionary<DistributionSetting, ushort>
-            {
-                [DistributionSetting.ConstructionPlanks] = plankWord,
-            }),
+            MadeProgram.MadeTables(
+                distributionDefaults: new System.Collections.Generic.Dictionary<DistributionSetting, ushort>
+                {
+                    [DistributionSetting.ConstructionPlanks] = plankWord,
+                }
+            ),
             new Map(MapSize.Offered[0])
         );
 
@@ -26,9 +28,21 @@ public sealed class SettingControlsTests
     {
         var game = NewGame();
 
-        Assert.AreEqual(49, SettingControls.Move(game, DistributionSetting.ConstructionPlanks, -1).Value, "down from 50");
-        Assert.AreEqual(50, SettingControls.Move(game, DistributionSetting.ConstructionPlanks, 1).Value, "up from 50 stays at 50");
-        Assert.AreEqual(0, SettingControls.Move(NewGame(0), DistributionSetting.ConstructionPlanks, -1).Value, "down from 0 stays at 0");
+        Assert.AreEqual(
+            49,
+            SettingControls.Move(game, DistributionSetting.ConstructionPlanks, -1).Value,
+            "down from 50"
+        );
+        Assert.AreEqual(
+            50,
+            SettingControls.Move(game, DistributionSetting.ConstructionPlanks, 1).Value,
+            "up from 50 stays at 50"
+        );
+        Assert.AreEqual(
+            0,
+            SettingControls.Move(NewGame(0), DistributionSetting.ConstructionPlanks, -1).Value,
+            "down from 0 stays at 0"
+        );
     }
 
     [TestMethod]

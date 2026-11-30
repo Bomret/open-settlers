@@ -86,7 +86,10 @@ public sealed record PlayState
         {
             foreach (var (setting, _) in DistributionSetting.All)
             {
-                text.Append(PlayFields.SettingField(setting)).Append('=').Append(Game.Settings.Word(setting)).Append('\n');
+                text.Append(PlayFields.SettingField(setting))
+                    .Append('=')
+                    .Append(Game.Settings.Word(setting))
+                    .Append('\n');
             }
         }
 
@@ -196,8 +199,12 @@ public sealed record PlayState
             PlayFields.Shields => Shields ?? throw new InvalidOperationException("the map view has no shields"),
             _ when Array.IndexOf(PlayFields.Food, field) is >= 0 and var food => Food?[food]
                 ?? throw new InvalidOperationException($"the map view has no {field}"),
-            _ when PlayFields.SettingOf(field) is { } setting => (Game ?? throw new InvalidOperationException("no game runs")).Settings.Word(setting),
-            _ when PlayFields.FlagRankNode(field) is { } at => (Game ?? throw new InvalidOperationException("no game runs"))
+            _ when PlayFields.SettingOf(field) is { } setting => (
+                Game ?? throw new InvalidOperationException("no game runs")
+            ).Settings.Word(setting),
+            _ when PlayFields.FlagRankNode(field) is { } at => (
+                Game ?? throw new InvalidOperationException("no game runs")
+            )
                 .Flags.Where(flag => flag.X == at.X && flag.Y == at.Y)
                 .Select(flag => (double)flag.RequestOf(RequestWord.First).Rank)
                 .FirstOrDefault(),

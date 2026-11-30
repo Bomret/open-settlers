@@ -399,4 +399,3 @@ public sealed class PlayStateTests
         Assert.AreEqual("expect seed = 1 failed: actual 1234567812345678", problem);
     }
 }
-

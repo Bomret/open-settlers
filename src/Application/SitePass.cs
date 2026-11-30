@@ -70,7 +70,14 @@ public sealed class SitePass(
         }
 
         var flag = flags[site.Flag];
-        Keep(flag, RequestWord.First, needs.Planks, site.FillLow, settings.Rank(DistributionSetting.ConstructionPlanks), site.WorkerInside);
+        Keep(
+            flag,
+            RequestWord.First,
+            needs.Planks,
+            site.FillLow,
+            settings.Rank(DistributionSetting.ConstructionPlanks),
+            site.WorkerInside
+        );
         Keep(flag, RequestWord.Second, needs.Stones, site.FillHigh, StoneRankStart, site.WorkerInside);
     }
 

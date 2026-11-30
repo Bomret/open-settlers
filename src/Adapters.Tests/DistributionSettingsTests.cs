@@ -47,7 +47,11 @@ public sealed class DistributionSettingsTests
 
         Assert.AreEqual((ushort)0x7f00, game.Settings.Word(DistributionSetting.MillGrain), "the made-up mill word");
         Assert.AreEqual((byte)0x7f, game.Settings.Rank(DistributionSetting.MillGrain), "its rank, the high byte");
-        Assert.AreEqual(0, game.Settings.Word(DistributionSetting.CoalMineFood), "a setting the tables do not name starts at 0");
+        Assert.AreEqual(
+            0,
+            game.Settings.Word(DistributionSetting.CoalMineFood),
+            "a setting the tables do not name starts at 0"
+        );
     }
 
     [TestMethod]
@@ -106,7 +110,11 @@ public sealed class DistributionSettingsTests
         game.Tick();
 
         Assert.AreEqual((ushort)0, game.Settings.Word(DistributionSetting.CoalMineFood));
-        Assert.AreEqual((ushort)0xffdc, game.Settings.Word(DistributionSetting.IronMineFood), "50 steps are the original's 0xffdc");
+        Assert.AreEqual(
+            (ushort)0xffdc,
+            game.Settings.Word(DistributionSetting.IronMineFood),
+            "50 steps are the original's 0xffdc"
+        );
     }
 
     [TestMethod]
@@ -132,8 +140,16 @@ public sealed class DistributionSettingsTests
         second.Tick();
 
         Assert.AreEqual(3, first.AppliedCommands.Count, "both commands of the same setting apply, and the third");
-        CollectionAssert.AreEqual(first.AppliedCommands.ToArray(), second.AppliedCommands.ToArray(), "the order does not depend on the queueing");
-        Assert.AreEqual((ushort)26200, first.Settings.Word(DistributionSetting.CoalMineFood), "the larger value, applied last, stands");
+        CollectionAssert.AreEqual(
+            first.AppliedCommands.ToArray(),
+            second.AppliedCommands.ToArray(),
+            "the order does not depend on the queueing"
+        );
+        Assert.AreEqual(
+            (ushort)26200,
+            first.Settings.Word(DistributionSetting.CoalMineFood),
+            "the larger value, applied last, stands"
+        );
         Assert.AreEqual(first.Digest(), second.Digest());
     }
 
@@ -142,8 +158,14 @@ public sealed class DistributionSettingsTests
     {
         var game = NewGame();
 
-        Assert.AreNotEqual(Set(game, DistributionSetting.CoalMineFood, 5), Set(game, DistributionSetting.CoalMineFood, 6));
-        Assert.AreNotEqual(Set(game, DistributionSetting.CoalMineFood, 5), Set(game, DistributionSetting.IronMineFood, 5));
+        Assert.AreNotEqual(
+            Set(game, DistributionSetting.CoalMineFood, 5),
+            Set(game, DistributionSetting.CoalMineFood, 6)
+        );
+        Assert.AreNotEqual(
+            Set(game, DistributionSetting.CoalMineFood, 5),
+            Set(game, DistributionSetting.IronMineFood, 5)
+        );
         Assert.AreEqual(Set(game, DistributionSetting.CoalMineFood, 5), Set(game, DistributionSetting.CoalMineFood, 5));
     }
 

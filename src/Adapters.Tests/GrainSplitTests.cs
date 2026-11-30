@@ -199,7 +199,13 @@ public sealed class GrainSplitTests
             {
                 if (pass == 700)
                 {
-                    foreach (var (setting, step) in new[] { (DistributionSetting.PigFarmGrain, 25), (DistributionSetting.MillGrain, 50) })
+                    foreach (
+                        var (setting, step) in new[]
+                        {
+                            (DistributionSetting.PigFarmGrain, 25),
+                            (DistributionSetting.MillGrain, 50),
+                        }
+                    )
                     {
                         game.Enqueue(
                             new Command

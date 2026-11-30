@@ -4,8 +4,12 @@ namespace OpenSettlers.Simulation;
 /// Sets a distribution setting (<see cref="CommandKind.SetSetting"/>): the setting <see cref="Command.Setting"/> names takes the slider step
 /// <see cref="Command.Value"/> (<c>docs/rules/distribution.md</c>). The change is recorded in the history of the castle where one stands.
 /// </summary>
-public sealed class SetSettingHandler(DistributionSettings settings, CastleStock castle, GameHistory history, Causes causes)
-    : ICommandHandler
+public sealed class SetSettingHandler(
+    DistributionSettings settings,
+    CastleStock castle,
+    GameHistory history,
+    Causes causes
+) : ICommandHandler
 {
     /// <inheritdoc/>
     public int Kind => CommandKind.SetSetting;

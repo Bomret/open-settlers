@@ -83,9 +83,7 @@ public sealed class ProgramTablesTests
         {
             for (var word = 0; word < words; word++)
             {
-                var offset = wide
-                    ? BitConverter.GetBytes(AllSettingOffsets[index])
-                    : [(byte)AllSettingOffsets[index]];
+                var offset = wide ? BitConverter.GetBytes(AllSettingOffsets[index]) : [(byte)AllSettingOffsets[index]];
                 var value = AllSettingOffsets[index] switch
                 {
                     0x148 => (ushort)0x9234,
@@ -95,7 +93,19 @@ public sealed class ProgramTablesTests
                 };
                 Write(
                     address + (wide ? 14 : 11) * word,
-                    [0x66, 0xb8, (byte)value, (byte)(value >> 8), 0x8b, 0x5f, 0x30, 0x66, 0x89, wide ? (byte)0x83 : (byte)0x43, .. offset]
+                    [
+                        0x66,
+                        0xb8,
+                        (byte)value,
+                        (byte)(value >> 8),
+                        0x8b,
+                        0x5f,
+                        0x30,
+                        0x66,
+                        0x89,
+                        wide ? (byte)0x83 : (byte)0x43,
+                        .. offset,
+                    ]
                 );
                 index++;
             }
@@ -900,8 +910,16 @@ public sealed class ProgramTablesTests
         Assert.AreEqual((ushort)0x9234, defaults[DistributionSetting.ConstructionPlanks]);
         Assert.AreEqual((ushort)0x6d56, defaults[DistributionSetting.MillGrain]);
         Assert.AreEqual((ushort)0x6e57, defaults[DistributionSetting.PigFarmGrain]);
-        Assert.AreEqual((ushort)0x1100, defaults[DistributionSetting.GraniteMineFood], "the first word of the first routine");
-        Assert.AreEqual((ushort)(0x1100 + 22), defaults[DistributionSetting.PliersWeight], "the last word of the last routine");
+        Assert.AreEqual(
+            (ushort)0x1100,
+            defaults[DistributionSetting.GraniteMineFood],
+            "the first word of the first routine"
+        );
+        Assert.AreEqual(
+            (ushort)(0x1100 + 22),
+            defaults[DistributionSetting.PliersWeight],
+            "the last word of the last routine"
+        );
     }
 
     [TestMethod]

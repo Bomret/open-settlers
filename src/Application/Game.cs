@@ -281,7 +281,10 @@ public sealed class Game(GameParts parts)
         }
 
         var size = Map.Size;
-        if (CommandKind.TargetsNode(command.Kind) && (command.X < 0 || command.X >= size.Width || command.Y < 0 || command.Y >= size.Height))
+        if (
+            CommandKind.TargetsNode(command.Kind)
+            && (command.X < 0 || command.X >= size.Width || command.Y < 0 || command.Y >= size.Height)
+        )
         {
             return false;
         }

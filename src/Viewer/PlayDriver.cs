@@ -194,7 +194,10 @@ public partial class PlayDriver : Node
             case ButtonStep button:
                 return ClickButton(button);
             case SetSettingStep setting:
-                return _view.SetSetting(OpenSettlers.Domain.DistributionSetting.Named(setting.Name)!.Value, setting.Step);
+                return _view.SetSetting(
+                    OpenSettlers.Domain.DistributionSetting.Named(setting.Name)!.Value,
+                    setting.Step
+                );
             case SeedStep seed:
                 _view.EnterSeed(seed.Text);
 

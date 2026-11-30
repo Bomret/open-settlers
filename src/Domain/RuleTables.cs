@@ -131,7 +131,9 @@ public sealed class RuleTables
                 order.Select(step => step with { Goods = step.Goods.ToImmutableArray() }).ToImmutableArray()
             ),
         ];
-        DistributionDefaults = (distributionDefaults ?? new Dictionary<DistributionSetting, ushort>()).ToImmutableDictionary();
+        DistributionDefaults = (
+            distributionDefaults ?? new Dictionary<DistributionSetting, ushort>()
+        ).ToImmutableDictionary();
         // A job's data is exactly what is given: a job's data that is missing is an error when read (see Get).
         _jobData = [];
         foreach (var (job, data) in jobData ?? [])

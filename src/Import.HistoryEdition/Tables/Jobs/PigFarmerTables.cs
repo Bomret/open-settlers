@@ -34,14 +34,6 @@ sealed class PigFarmerTables : JobTables<PigFarmer>
                 }
             )
         );
-        data.Add(
-            (
-                Job,
-                new PigFarmRates
-                {
-                    Growth = ProgramTablesImporter.PigGrowth(exe),
-                }
-            )
-        );
+        data.Add((Job, new PigFarmRates { Growth = ProgramTablesImporter.PigGrowth(exe) }));
     }
 }

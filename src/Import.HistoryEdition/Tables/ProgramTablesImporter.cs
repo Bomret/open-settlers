@@ -808,9 +808,7 @@ static class ProgramTablesImporter
                     wide ? [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83] : [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x43],
                     "stores the word in the player block"
                 );
-                var offset = wide
-                    ? BitConverter.ToInt32(Slice(exe, at + 10, 4))
-                    : (sbyte)Slice(exe, at + 10, 1)[0];
+                var offset = wide ? BitConverter.ToInt32(Slice(exe, at + 10, 4)) : (sbyte)Slice(exe, at + 10, 1)[0];
                 var setting =
                     DistributionSetting.AtOffset(offset)
                     ?? throw new InvalidDataException(

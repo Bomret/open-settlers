@@ -573,11 +573,24 @@ public sealed class PlayScript
 
                 if (DistributionSetting.Named(args[0]) is null)
                 {
-                    return (null, $"'{args[0]}' is no distribution setting, use {string.Join(", ", DistributionSetting.All.Select(entry => entry.Setting.Name))}");
+                    return (
+                        null,
+                        $"'{args[0]}' is no distribution setting, use {string.Join(", ", DistributionSetting.All.Select(entry => entry.Setting.Name))}"
+                    );
                 }
 
-                return int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var step) && step <= DistributionSetting.MaxStep
-                    ? (new SetSettingStep { Line = number, Name = args[0], Step = step }, null)
+                return
+                    int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var step)
+                    && step <= DistributionSetting.MaxStep
+                    ? (
+                        new SetSettingStep
+                        {
+                            Line = number,
+                            Name = args[0],
+                            Step = step,
+                        },
+                        null
+                    )
                     : (null, $"'{args[1]}' is not a step of 0 to {DistributionSetting.MaxStep}");
             case "seed":
                 return args.Length == 1
