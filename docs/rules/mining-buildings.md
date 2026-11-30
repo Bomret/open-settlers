@@ -7,9 +7,26 @@ job is not in this note: later M8 slices record it. Addresses and routine names 
 The placement, the materials, and the builder are in [Build sites](build-sites.md), [Materials](construction-materials.md), and
 [Construction](construction.md).
 
-**Emulated.** None of the values below was run in the emulator of `tools/GhidraDump/emulate.py`. They were read from the program's
-tables and handlers with a disassembler over the image of `Siedler1.exe`, which gives the bytes the importer reads at run time. The tests
-that read the install pin them (`ProgramTablesTests`, category `Install`).
+**Emulated.** The sites of the eight types and the requests of the finished buildings for their workers were run in the emulator
+(`tools/GhidraDump/emulate.py`, the verb `construct`) and compared with the engine: `src/Adapters.Tests/construction-mining.txt` and
+`src/Adapters.Tests/worker-tools.txt`, replayed by `ConstructionBuilderTests`.
+
+- The four mines stand on the mountain node 13,5 of the map of the seed `1234,5678,9ABC` (flag 14,6). The site takes the object code 2 and the
+  progress word 1, no digger is asked for, and the builder takes the planks and the stone in the order of the type's table with the blows of
+  its steps. Every mine stands at the pass 3841. The four large sites (node 14,8) wait for the digger first. They stall as the watchtower and
+  the large castle do ([Military buildings](military-buildings.md)): the last plank is handed out and counted on the way but never reaches the
+  site, so the fixtures end at the site's last change.
+- A weaponsmith with no settler of his job waiting in the castle is made of a settler without a job and takes the hammer and the pliers (20 and 20
+  after 21 and 21). With the pliers (or the hammer) missing the request fails at each turn (status bit 2 set, then cleared by the retry scan),
+  nothing is taken, and once the tool is in the stock the request makes him. The toolmaker's request is met by the castle's own toolmaker, the
+  smelters' by a settler without a job, and the mine's by one of the castle's two miners.
+- Each worker walks to the door and takes the state of his job at the pass of the start routine. The start sets byte 11 to 0, and the smelter
+  worker's byte 13 to 0 for the iron smelter and `0xff` for the gold smelter. The miner's start also writes the digging byte of the mine's
+  type, the table at `0x43dc83` (4, 3, 2, and 1 for the types 5 to 8); the deposit type numbering and the order of the mines are not yet shown,
+  so the names of the four mines stay **inferred** until the slice of his digging.
+
+The table values of the next sections (sizes, doors, objects) were read from the program's tables, which the importer reads at run time;
+the tests that read the install pin them (`ProgramTablesTests`, category `Install`).
 
 ## The eight types
 

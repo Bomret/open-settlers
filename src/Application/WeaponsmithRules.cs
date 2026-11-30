@@ -17,6 +17,7 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
     public override void Start(int slot, Settler settler, Building building)
     {
         _movement.Release(_movement.Map.Index(settler.X, settler.Y));
-        _movement.Become(settler, new WaitsForWork { State = 0x27 });
+        // The start routine sets byte 11 to 0 (the door's mode, 0xff, does not stay).
+        _movement.Become(settler, new WaitsForWork { State = 0x27 }, _movement.ResidueOf(settler.Activity) with { Mode = 0 });
     }
 }

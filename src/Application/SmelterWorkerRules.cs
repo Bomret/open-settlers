@@ -17,6 +17,9 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
     public override void Start(int slot, Settler settler, Building building)
     {
         _movement.Release(_movement.Map.Index(settler.X, settler.Y));
-        _movement.Become(settler, new WaitsForWork { State = 0x1e });
+        // The start routine sets byte 11 to 0 and byte 13 to 0 for the iron smelter, 0xff for any other building (the gold smelter).
+        var residue = _movement.ResidueOf(settler.Activity);
+        var target = (residue.Target & 0xff) | (building.Type == BuildingType.IronSmelter ? 0 : 0xff00);
+        _movement.Become(settler, new WaitsForWork { State = 0x1e }, residue with { Mode = 0, Target = target });
     }
 }
