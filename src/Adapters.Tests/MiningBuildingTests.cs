@@ -276,6 +276,8 @@ public sealed class MiningBuildingTests
             var building = Placed(game, type);
             Assert.IsTrue(building.WorkerInside, $"{type.Name}: his worker is inside");
             var flag = game.Flags[building.Flag];
+            var job = ConstructionTables.Workers()[TestCatalog.CodeOf(type)]!.Job;
+            var worker = ConstructionWorld.OfJob(game, job).Single(settler => settler.Activity is WaitsForWork);
 
             Remove(game, type);
 
@@ -286,16 +288,18 @@ public sealed class MiningBuildingTests
                 $"{type.Name}: the flag's mark for the building is gone"
             );
             Assert.IsFalse(game.Map.At(x, y).Roads.Has(1), $"{type.Name}: and the building's own");
-            var worker = game.Settlers.Skip(1).Single(settler => settler.Activity is SearchesHome or ClaimsHomeNode);
-            Assert.AreEqual(Placed(game, type).Type, type, "the building is the one that was removed");
-            Assert.IsNotNull(worker, type.Name);
+            Assert.AreEqual(job, worker.Job, $"{type.Name}: the settler who was inside is of the building's job");
+            Assert.IsTrue(
+                worker.Activity is SearchesHome or ClaimsHomeNode,
+                $"{type.Name}: the settler who was inside is on his way home: {worker.Activity.GetType().Name}"
+            );
         }
     }
 
     [TestMethod]
     public void ALostNodeTakesDownAMineAndALargeMiningBuilding()
     {
-        foreach (var type in new[] { BuildingType.IronMine, BuildingType.Toolmaker })
+        foreach (var type in ConstructionTables.MiningTypes)
         {
             var game = ConstructionWorld.Create(ConstructionTables.Tables(largeBuildingClass: 5), handsOutGoods: true);
             var castleNodes = Owned(game);

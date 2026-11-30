@@ -61,6 +61,9 @@ public sealed class ConstructionBuilderTests
     [DataRow("worker-weaponsmith-no-pliers")]
     [DataRow("worker-weaponsmith-no-hammer")]
     [DataRow("worker-toolmaker")]
+    [DataRow("worker-toolmaker-second-with-tools")]
+    [DataRow("worker-toolmaker-second-no-saw")]
+    [DataRow("worker-toolmaker-second-no-hammer")]
     [DataRow("worker-iron-smelter")]
     [DataRow("worker-gold-smelter")]
     [DataRow("worker-granite-mine")]
@@ -230,6 +233,14 @@ public sealed class ConstructionBuilderTests
                         value,
                         $"{game.CastleStock.Count(TestCatalog.GoodOf(17))},{game.CastleStock.Count(TestCatalog.GoodOf(24))}",
                         $"{when}: the tools in the stock"
+                    );
+                    break;
+                case ('t', false) when key == "toolmaker":
+                    // The stock words of the first and the second tool of the toolmaker (the hammer, good 17, and the saw, good 22).
+                    Assert.AreEqual(
+                        value,
+                        $"{game.CastleStock.Count(TestCatalog.GoodOf(17))},{game.CastleStock.Count(TestCatalog.GoodOf(22))}",
+                        $"{when}: the toolmaker's tools in the stock"
                     );
                     break;
                 case ('r', false) when key == "rng":
