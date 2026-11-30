@@ -18,6 +18,13 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     {
         _movement.Release(_movement.Map.Index(settler.X, settler.Y));
         // The start routine sets byte 11 to 0 (the door's mode, 0xff, does not stay).
-        _movement.Become(settler, new WaitsForWork { State = 0x1d }, _movement.ResidueOf(settler.Activity) with { Mode = 0 });
+        _movement.Become(
+            settler,
+            new WaitsForWork { State = 0x1d },
+            _movement.ResidueOf(settler.Activity) with
+            {
+                Mode = 0,
+            }
+        );
     }
 }

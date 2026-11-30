@@ -51,6 +51,7 @@ The play scripts of the basic set prove the game's loops. Each runs to its last 
 sh tools/play-run.sh basic-construction --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-production --game-view --content-set basic --seed 4455544685788642 --size 1 --fps 10
 sh tools/play-run.sh basic-military-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-mining-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-military-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-large-castle-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 ```
