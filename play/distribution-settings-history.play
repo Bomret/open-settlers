@@ -1,0 +1,41 @@
+# The distribution settings on the History Edition content set (needs the install, SIEDLER_DIR): the player starts with the original's words, so
+# the plank setting is 0xffdc = 65500 (the high byte 0xff is the rank), and a woodcutter's site, with no builder inside, asks for planks at
+# 0xff >> 2 with bit 0 cleared = 62. The lowered steps give the ranks of distribution-settings.play (30 and 12).
+# Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh distribution-settings-history --game-view --seed 1234567812345634 --size 1 --fps 10
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+# A woodcutter's site at 26,4 brings its flag at 27,5, which asks for planks at the setting's rank (shifted right by 2: no builder is inside).
+button Woodcutter
+click-tile 26 4
+button Woodcutter
+wait 0.3
+expect-at 26 4 woodcutter-hut
+wait 4
+expect setting:construction-planks = 65500
+expect flag-rank:27,5 = 62
+
+# The settings panel lists each setting with its word and step.
+button Settings
+wait 0.3
+dump settings-before
+shot settings-before
+
+# The player lowers the plank setting to step 25: the site's request ranks by the new word at once.
+set-setting construction-planks 25
+wait 4
+expect setting:construction-planks = 32750
+expect flag-rank:27,5 = 30
+dump settings-lowered
+shot settings-lowered
+
+# A step of 10 lowers the rank further, and a second setting of the same tick applies beside it.
+set-setting construction-planks 10
+set-setting coal-mine-food 3
+wait 4
+expect setting:construction-planks = 13100
+expect setting:coal-mine-food = 3930
+expect flag-rank:27,5 = 12

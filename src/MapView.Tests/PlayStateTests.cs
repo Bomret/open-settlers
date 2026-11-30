@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Domain;
 using OpenSettlers.MapView;
 using OpenSettlers.Simulation;
 
@@ -193,7 +194,11 @@ public sealed class PlayStateTests
         game.Tick();
         var dump = (GameState with { Game = game }).Dump();
 
-        StringAssert.EndsWith(dump, $"shields=1\ndigest={game.Digest():x16}\n");
+        StringAssert.Contains(dump, "shields=1\nsetting:shovel-weight=");
+        StringAssert.EndsWith(
+            dump,
+            $"setting:mill-grain={game.Settings.Word(DistributionSetting.MillGrain)}\ndigest={game.Digest():x16}\n"
+        );
     }
 
     [TestMethod]
@@ -394,3 +399,4 @@ public sealed class PlayStateTests
         Assert.AreEqual("expect seed = 1 failed: actual 1234567812345678", problem);
     }
 }
+

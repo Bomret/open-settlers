@@ -40,7 +40,7 @@ press that moves the view by more than a few pixels is a drag and places nothing
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
 The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to Weaponsmith), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, and Remove buttons are on/off buttons. At most one is on: pressing one turns the others
-off. The Build help and Work areas buttons are on/off buttons apart from them (below). The Speed button stands last (below).
+off. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
 
@@ -148,6 +148,18 @@ its road exist. So a target that the building's own site would cover still count
 or off. They draw over Build help's markers. Before the castle stands, no gatherer fits, so no marker shows. Another build
 button, or none, shows no reach marker. The markers change with the pressed button and follow every change of the game in
 the frame that shows it.
+
+### Settings
+
+Use Settings to change the player's distribution settings ([Distribution](rules/distribution.md)). The button shows and hides
+a list over the top left of the map. It starts hidden and hides again when a new seed or size starts a new game. The original
+shows the settings as sliders on four panels; the list is a stand-in.
+
+Each of the 23 settings has a row with its stable name, its word, and its slider step (`coal-mine-food: 45850 (step 35)`), then a
+"-" and a "+" button. A press queues the command that sets the setting one step lower or higher, from the step the word
+divides to, held to 0 to 50. The command applies at the next tick, and the row shows the new word after it. A press at either
+end of the range changes nothing. Pressing Settings leaves the other buttons as they are, and Settings changes nothing in the
+game itself. The map view has no Settings button.
 
 ### Speed
 
