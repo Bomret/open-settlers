@@ -318,6 +318,20 @@ One piece of the territory border that the views draw between two neighbor nodes
 lies: a pole on land, a post in water. The views draw it in the pass that draws the roads, so trees and buildings cover it.
 _Avoid_: border marker, pole, boundary line
 
+**Territory**
+The nodes a player owns: each node carries one owner, a player or nobody. A player places flags, roads, and buildings
+only on its own territory, and the castle and the occupied military buildings decide which player owns each node.
+_Avoid_: land, realm, area, property
+
+**Military building**
+A building that claims territory for its player once a knight occupies it: the guard hut, the watchtower, and the large
+castle, each with room for its own number of knights. The castle claims territory in the same way.
+_Avoid_: barracks, fort, garrison building, soldier building
+
+**Occupied**
+The state of a military building that holds at least one knight. Only an occupied military building claims territory.
+_Avoid_: manned, garrisoned, staffed
+
 **Carrier**
 A settler who walks one road and carries goods between its two flags.
 _Avoid_: porter, transporter, worker

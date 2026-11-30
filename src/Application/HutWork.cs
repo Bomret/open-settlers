@@ -91,6 +91,20 @@ public sealed class HutWork(
         registry.Register<StepsOutWithGood>((slot, settler, _) => StepOutWithGood(slot, settler));
         registry.Register<PutsDownGood>((slot, settler, _) => PutDownGood(slot, settler));
         registry.Register<WalksFree>((slot, settler, _) => FreeWalk(slot, settler));
+        registry.Register<KnightWalks>((slot, settler, _) => KnightWalk(slot, settler));
+    }
+
+    // State 0x35 (0x435e5d), a knight's free walk: the free walk of state 0x10 (0x436c38) behind a check of the six neighbours for a knight
+    // of another player in state 0x35, which starts a fight. A game of one player has no such knight, so the walk is the free walk.
+    // **Not ported:** the fight check (M9).
+    void KnightWalk(int slot, Settler settler)
+    {
+        settler.Activity = new WalksFree { Trip = ((KnightWalks)settler.Activity).Trip };
+        FreeWalk(slot, settler);
+        if (settler.Activity is WalksFree walk)
+        {
+            settler.Activity = new KnightWalks { Trip = walk.Trip };
+        }
     }
 
     // The frame of a settler that waits for a busy node (0x43e44b).

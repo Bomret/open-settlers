@@ -75,7 +75,7 @@ static class ObjectSprites
     public const int ScaffoldLargeEntry = FirstEntry + 181;
 
     // The object of the scaffold of each type's site, from the table at 0x44fcfe (the emulator's peek of it prints one byte for each type 0 to
-    // 0x17), and of its finished building, from the table at 0x44fd16: the types of the huts and the sawmill, then the six food types.
+    // 0x17), and of its finished building, from the table at 0x44fd16: the types of the huts and the sawmill, then the six food types and the three military types.
     static readonly Dictionary<BuildingType, (int Scaffold, int Finished)> Objects = new()
     {
         [BuildingType.Woodcutter] = (186, 168),
@@ -88,11 +88,14 @@ static class ObjectSprites
         [BuildingType.PigFarm] = (177, 155),
         [BuildingType.Mill] = (187, 188),
         [BuildingType.Baker] = (183, 162),
+        [BuildingType.GuardHut] = (186, 171),
+        [BuildingType.Watchtower] = (179, 158),
+        [BuildingType.LargeCastle] = (175, 152),
     };
 
     /// <summary>
     /// The sprite entries of the building types' sites and finished buildings, besides the castle's: the scaffolds, the finished buildings of
-    /// the huts, the sawmill, and the food types, and the two site bases.
+    /// the huts, the sawmill, the food types, and the military types, and the two site bases.
     /// </summary>
     public static IEnumerable<int> BuildingEntries { get; } =
     [

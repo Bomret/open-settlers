@@ -45,7 +45,7 @@ every time (`src/Adapters.Tests/castle-placements.txt`).
 - The node and its six neighbors take the height that the evaluator handed on (the low 5 bits of the height byte).
 - The player owns the castle's node and every node within 8 steps (the first 217 nodes of the spiral table): the
   top three bits of each unowned node's height byte become the player's number plus 4. The routines that do it are
-  `0x45e375` and its callees; the engine holds the result (`CastlePlacement`) and not their walk. A node another
+  `0x45e375` ([Territory](territory.md)); the engine runs the same update (`Territory`) once the castle stands in the building table. A node another
   player owns is not reached by this slice, which has one player.
 - 20 settlers are created in the castle, one of each of these jobs: 1 of job byte 0x10, 5 of 0x54, 3 of 0x58, and
   one each of 0x48, 0x14, 0x18, 0x1c, 0x08, 0x0c, 0x2c, 0x50, 0x50, 0x24, 0x24 (as the emulator listed the first byte of

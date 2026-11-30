@@ -30,6 +30,9 @@ public static class TestCatalog
         (0xf, BuildingType.Mill),
         (0x10, BuildingType.Baker),
         (0xa, BuildingType.Storehouse),
+        (0xb, BuildingType.GuardHut),
+        (0x15, BuildingType.Watchtower),
+        (0x16, BuildingType.LargeCastle),
     ];
 
     /// <summary>The names of the goods in the order of their codes, 1 to 26.</summary>
@@ -138,11 +141,11 @@ public static class TestCatalog
     public static BuildingType BuildingOf(int code) => BuildingCodes.Single(entry => entry.Code == code).Type;
 
     /// <summary>
-    /// The 12 building types with made-up facts, each given as an array by code (<see cref="BuildingSlots"/> long) where a test needs
+    /// The 15 building types with made-up facts, each given as an array by code (<see cref="BuildingSlots"/> long) where a test needs
     /// its own: <paramref name="sizes"/> (small for every type where null; a value other than 1 or 2 is a mine), <paramref name="needs"/>
     /// (planks then stones for each code), <paramref name="workers"/> (none where null), <paramref name="order"/> (the order word of
     /// materials, a set bit a stone), and <paramref name="blows"/> (two steps for each code). Every door speeds
-    /// <paramref name="door"/>, standing and constructing. The sawmill and the storehouse take the second figure and the castle and the
+    /// <paramref name="door"/>, standing and constructing. The sawmill, the large castle, and the storehouse take the second figure and the castle and the
     /// storehouse are storages, as the original has them.
     /// </summary>
     public static IEnumerable<BuildingEntry> Buildings(
@@ -177,10 +180,48 @@ public static class TestCatalog
                         : [],
                 EarlyBlowStep = tabled && blows is not null ? blows[2 * entry.Code] : (ushort)0,
                 LateBlowStep = tabled && blows is not null ? blows[2 * entry.Code + 1] : (ushort)0,
-                SecondFigure = entry.Type == BuildingType.Sawmill || entry.Type == BuildingType.Storehouse,
+                SecondFigure =
+                    entry.Type == BuildingType.Sawmill
+                    || entry.Type == BuildingType.Storehouse
+                    || entry.Type == BuildingType.LargeCastle,
                 IsStorage = entry.Type == BuildingType.Castle || entry.Type == BuildingType.Storehouse,
+                KnightRoom = RoomOf(entry.Type),
+                KnightsWanted = WantedOf(entry.Type),
+                Claim = ClaimOf(entry.Type),
             };
         });
+
+    // Made-up room and claim of the military types and the castle, which no test restates from the program: the castle and the large
+    // castle hold the node and its neighbors outright and weigh 9 less 1 for each step out to 8, the watchtower and the guard hut reach
+    // 7 and 6 steps with lighter weights.
+    static int WantedOf(BuildingType type) =>
+        type == BuildingType.GuardHut ? 1
+        : type == BuildingType.Watchtower ? 2
+        : type == BuildingType.LargeCastle ? 3
+        : 0;
+
+    static int RoomOf(BuildingType type) =>
+        type == BuildingType.GuardHut ? 3
+        : type == BuildingType.Watchtower ? 6
+        : type == BuildingType.LargeCastle ? 12
+        : 0;
+
+    static TerritoryClaim? ClaimOf(BuildingType type) =>
+        type == BuildingType.Castle || type == BuildingType.LargeCastle ? Claim(8, 9)
+        : type == BuildingType.Watchtower ? Claim(7, 6)
+        : type == BuildingType.GuardHut ? Claim(6, 3)
+        : null;
+
+    static TerritoryClaim Claim(int radius, int top) =>
+        new()
+        {
+            Weights =
+            [
+                TerritoryClaim.Full,
+                TerritoryClaim.Full,
+                .. Enumerable.Range(2, radius - 1).Select(distance => Math.Max(1, top * (radius + 1 - distance) / 2)),
+            ],
+        };
 
     /// <summary>
     /// The jobs of the engine as catalog entries, each with the number of its type as its original code, as the History Edition has them:

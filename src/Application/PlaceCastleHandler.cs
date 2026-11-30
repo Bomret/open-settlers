@@ -2,7 +2,7 @@ namespace OpenSettlers.Simulation;
 
 /// <summary>
 /// Puts the player's first castle on the node where the original allows it, and once (<see cref="CommandKind.PlaceCastle"/>):
-/// the castle with its stock, its flag, and its 20 first settlers, or the stock and settlers the command names.
+/// the castle with its stock, its flag, its territory, and its 20 first settlers, or the stock and settlers the command names.
 /// </summary>
 /// <param name="tables">The rule tables.</param>
 /// <param name="map">The map the castle is written into: the castle, its flag, the heights, and the territory.</param>
@@ -13,6 +13,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="roster">The castle's settlers.</param>
 /// <param name="history">The history.</param>
 /// <param name="causes">The causes.</param>
+/// <param name="territory">The territory update, which gives the castle its start territory once the castle stands in the building table.</param>
 /// <param name="supply">The settler supply, which counts from the placement; null in a game without it.</param>
 public sealed class PlaceCastleHandler(
     RuleTables tables,
@@ -24,6 +25,7 @@ public sealed class PlaceCastleHandler(
     CastleRoster roster,
     GameHistory history,
     Causes causes,
+    Territory territory,
     SettlerSupply? supply = null
 ) : ICommandHandler
 {
@@ -54,10 +56,11 @@ public sealed class PlaceCastleHandler(
             },
             command.Stock ?? startStock
         );
-        CastlePlacement.Apply(map, x, y, site.Height, 0);
+        CastlePlacement.Apply(map, x, y, site.Height);
         // The castle's flag stands south-east of it and takes the first slot of the flag table.
         FlagSlots.Add(flags, history, (x + 1) & (map.Size.Width - 1), (y + 1) & (map.Size.Height - 1));
         roster.CreateCastleSettlers(x, y, command.Settlers);
+        territory.Update(x, y);
         supply?.Start();
         var cause = causes.Command(history.BuildingId(0));
         history.RecordBuilding(0, EventType.PlaceCastle, cause, history.FlagId(0).ToString());

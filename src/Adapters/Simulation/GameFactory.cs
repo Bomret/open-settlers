@@ -115,6 +115,7 @@ public static class GameFactory
             castle.Add,
             () => causes.InLayout
         );
+        var territory = new Territory(map, buildings, tables);
         var removal = new Removal(
             movement,
             settlers,
@@ -126,11 +127,14 @@ public static class GameFactory
             goods,
             walkHome.Begin,
             () => castle.Castle is not null,
-            id => causes.ForgetPlacement(id)
+            id => causes.ForgetPlacement(id),
+            territory
         );
+        territory.TakeDownLost = removal.TakeDownLostNode;
         // The job rules modules (ADR 0016): the generated registry builds each from the shared parts.
         var parts = new JobParts
         {
+            Territory = territory,
             Movement = movement,
             Buildings = buildings,
             Flags = flags,
@@ -190,6 +194,7 @@ public static class GameFactory
         {
             EveryPassTurns = everyPassTurns,
         };
+        var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog);
         var placement = new BuildingPlacement(tables, map, castle, flags, buildings, history, causes, removal);
         var planner = new RoadPlanner(tables, map, castle);
         var startStock = StartStock.At(tables, stockLevel);
@@ -202,6 +207,8 @@ public static class GameFactory
                 Flags = flags,
                 Network = network,
                 Buildings = buildings,
+                Territory = territory,
+                Garrison = garrison,
                 Settlers = settlers,
                 History = history,
                 Causes = causes,
@@ -232,6 +239,7 @@ public static class GameFactory
                         roster,
                         history,
                         causes,
+                        territory,
                         supply
                     ),
                     new PlaceFlagHandler(tables, map, castle, flags, history, causes, removal, buildings),

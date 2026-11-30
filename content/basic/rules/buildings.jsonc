@@ -14,6 +14,11 @@
 //   secondFigure  "second-figure" where the site's builder takes a second figure, "one-figure" where he does not.
 //   worker        the job the finished building asks for and the tool a jobless settler takes for it ("none" for no tool);
 //                 a building without this key asks for no worker.
+//   knightsWanted the knights a military building asks for where no enemy lies near, 1 to its room; default 1; a building without knightRoom takes none.
+//   knightRoom    the number of knights a military building holds, 1 to 15; a building without this key is no military building.
+//   claim         the territory a building claims: the nodes up to "fullUpTo" steps away held outright, then one weight of
+//                 "weights" (1 to 127) for each step after them, out to 8 steps. The castle claims from its placement; every
+//                 other building claims while knights occupy it, so it holds a claim where it holds a knightRoom and only there.
 //   tieRank       the rank that breaks a tie between two building types, the lower first, 1 to 255, one each: two commands of
 //                 one tick that differ only in the type they place come in its order. A stand-in: the ranks follow the order
 //                 the History Edition gives the same types, so that both sets break the tie alike.
@@ -22,7 +27,8 @@
     "castle": {
       // The castle only has a door and a rank: its site is not built from needs, and it asks for no worker.
       "door": { "standing": 20, "constructing": 20 }, // A settler passes in five eighths of a step: the longest pass of any building, for the biggest building.
-      "tieRank": 11, // Last, after the sawmill, as in the History Edition's order.
+      "tieRank": 14, // Last, after the large castle, as in the History Edition's order.
+      "claim": { "fullUpTo": 1, "weights": [31, 27, 23, 19, 14, 10, 6] }, // Holds its node and the six around it, then a weight that falls with each step out to eight: 217 nodes.
     },
     "woodcutter-hut": {
       "size": "small", // A hut beside the trees.
@@ -72,7 +78,7 @@
       "blows": { "firstHalf": 16, "secondHalf": 16 }, // Eight blows a material, four materials, split evenly.
       "secondFigure": "one-figure", // A small building is built by one builder's figure.
       "worker": { "job": "miller", "tool": "none" }, // A miller grinds without a tool.
-      "tieRank": 8, // After the pig farm, as in the History Edition's order.
+      "tieRank": 9, // After the pig farm, as in the History Edition's order.
     },
     "sawmill": {
       "size": "large", // The saw frame needs a large plot.
@@ -82,7 +88,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "second-figure", // The saw frame is big enough for a second builder's figure.
       "worker": { "job": "sawmiller", "tool": "saw" }, // A sawmiller saws with a saw.
-      "tieRank": 10, // After the baker, as in the History Edition's order.
+      "tieRank": 11, // After the baker, as in the History Edition's order.
     },
     "farm": {
       "size": "large", // The fields need a large plot.
@@ -92,7 +98,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The farm is built by one builder's figure.
       "worker": { "job": "farmer", "tool": "scythe" }, // A farmer harvests with a scythe.
-      "tieRank": 5, // After the forester's hut, as in the History Edition's order.
+      "tieRank": 6, // After the guard hut, as in the History Edition's order.
     },
     "pig-farm": {
       "size": "large", // The pens need a large plot.
@@ -102,7 +108,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The farm's twin is built by one builder's figure.
       "worker": { "job": "pig-farmer", "tool": "none" }, // A pig farmer feeds the pigs by hand.
-      "tieRank": 7, // After the butcher, as in the History Edition's order.
+      "tieRank": 8, // After the butcher, as in the History Edition's order.
     },
     "butcher": {
       "size": "large", // The slaughter house needs a large plot.
@@ -112,7 +118,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The slaughter house is built by one builder's figure.
       "worker": { "job": "butcher", "tool": "butcher-knife" }, // A butcher cuts with his knife.
-      "tieRank": 6, // After the farm, as in the History Edition's order.
+      "tieRank": 7, // After the farm, as in the History Edition's order.
     },
     "baker": {
       "size": "large", // The oven needs a large plot.
@@ -122,7 +128,40 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The oven is built by one builder's figure.
       "worker": { "job": "baker", "tool": "none" }, // A baker bakes without a tool.
-      "tieRank": 9, // After the mill, as in the History Edition's order.
+      "tieRank": 10, // After the mill, as in the History Edition's order.
+    },
+    "guard-hut": {
+      "size": "small", // A small post for a few knights.
+      "needs": { "planks": 2, "stones": 1 }, // Timber for the frame and a stone for the base.
+      "door": { "standing": 12, "constructing": 12 }, // A quick door: three eighths of a step.
+      "materials": ["plank", "stone", "plank"], // The base stone goes between the planks.
+      "blows": { "firstHalf": 12, "secondHalf": 12 }, // Eight blows a material, three materials, split evenly.
+      "secondFigure": "one-figure", // A small building is built by one builder's figure.
+      "knightRoom": 2, // Room for two knights.
+      "claim": { "fullUpTo": 1, "weights": [20, 12, 6, 3, 1] }, // A small post: it reaches six steps.
+      "tieRank": 5, // After the forester's hut, as in the History Edition's order.
+    },
+    "watchtower": {
+      "size": "large", // The tower needs a large plot.
+      "needs": { "planks": 3, "stones": 3 }, // A large building: timber and as much stone.
+      "door": { "standing": 16, "constructing": 16 }, // A slower door: half a step.
+      "materials": ["plank", "plank", "stone", "plank", "stone", "stone"], // The walls rise on the planks' frame.
+      "blows": { "firstHalf": 24, "secondHalf": 24 }, // Eight blows a material, six materials, split evenly.
+      "secondFigure": "one-figure", // The tower is built by one builder's figure.
+      "knightRoom": 5, // Room for five knights.
+      "claim": { "fullUpTo": 1, "weights": [24, 16, 10, 6, 3, 1] }, // A tower reaches seven steps.
+      "tieRank": 12, // After the sawmill, as in the History Edition's order.
+    },
+    "large-castle": {
+      "size": "large", // The castle needs a large plot.
+      "needs": { "planks": 4, "stones": 4 }, // The most the set asks of any building.
+      "door": { "standing": 18, "constructing": 18 }, // A slow door, a little quicker than the first castle's.
+      "materials": ["plank", "stone", "plank", "stone", "plank", "stone", "plank", "stone"], // Planks and stones alternate.
+      "blows": { "firstHalf": 32, "secondHalf": 32 }, // Eight blows a material, eight materials, split evenly.
+      "secondFigure": "second-figure", // The castle is big enough for a second builder's figure.
+      "knightRoom": 10, // Room for ten knights.
+      "claim": { "fullUpTo": 1, "weights": [31, 27, 23, 19, 14, 10, 6] }, // As the first castle's: eight steps.
+      "tieRank": 13, // After the watchtower, as in the History Edition's order.
     },
   },
 }

@@ -26,6 +26,12 @@ public sealed class GameParts
     /// <summary>The building table.</summary>
     public required BuildingTable Buildings { get; init; }
 
+    /// <summary>The territory: the update and each player's count of owned nodes.</summary>
+    public required Territory Territory { get; init; }
+
+    /// <summary>The knights a layout stands inside a military building.</summary>
+    public required Garrison Garrison { get; init; }
+
     /// <summary>The settler table.</summary>
     public required SettlerTable Settlers { get; init; }
 

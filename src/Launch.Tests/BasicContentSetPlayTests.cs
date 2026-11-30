@@ -430,6 +430,71 @@ public sealed class BasicContentSetPlayTests
         Assert.IsTrue(Until(game, LoopCap, () => !fisher.Constructing), "the fisher's site never finished");
     }
 
+    // Each military type built by command on the loop's map from the basic stock: the guard hut at the woodcutter's spot (a small site, no
+    // digger), the watchtower and the large castle at the sawmill's (a large site, which the digger levels first). The castle pays the needs
+    // and the site finishes as a military building: no worker inside, no storage, and the first castle is still the one castle.
+    [TestMethod]
+    [DataRow("guard-hut", 26, 4, 27, 5)]
+    [DataRow("watchtower", 25, 1, 26, 2)]
+    [DataRow("large-castle", 25, 1, 26, 2)]
+    public void AMilitaryBuildingBuiltByCommandIsFinishedFromTheBasicStock(
+        string name,
+        int x,
+        int y,
+        int flagX,
+        int flagY
+    )
+    {
+        var tables = new OpenSettlersRuleTables(CheckedIn()).Read();
+        var type = tables.Catalog.Buildings.Single(entry => entry.Name == name).Name;
+        Assert.IsTrue(Seed.TryParse(LoopSeed, out var seed, out var problem), problem);
+        var game = GameFactory.Create(
+            tables,
+            MapGenerator.Generate(tables, seed.ToMapSeed(), MapSize.Offered[0]),
+            everyPassTurns: true,
+            handsOutGoods: true
+        );
+        Do(game, CommandKind.PlaceCastle, 24, 3);
+        var planks = game.CastleStock.Planks;
+        var stones = game.CastleStock.Stones;
+        var building = new BuildingType { Name = type };
+
+        Do(game, CommandKind.PlaceBuilding, x, y, building: building);
+        Assert.AreEqual(2, game.Buildings.Count, "the site stands with the castle");
+        var site = game.Buildings[1];
+        var large = tables.SizeOf(building) == BuildingSize.Large;
+        Assert.AreEqual(large ? 0 : 1, site.Progress, "only a large site waits for its digger");
+        Do(game, CommandKind.BuildRoad, 25, 4, large ? [5, 0, 5] : [1, 0]);
+        var target = site.Site!.TargetHeight;
+        if (large)
+        {
+            Assert.AreNotEqual(target, game.Map.At(x, y).Height, "the ground is not level before the digger comes");
+        }
+
+        Assert.IsTrue(Until(game, LoopCap, () => !site.Constructing), $"the {name} site never finished");
+
+        Assert.AreEqual(
+            planks - tables.NeedsOf(building).Planks,
+            game.CastleStock.Planks,
+            "the castle paid the planks"
+        );
+        Assert.AreEqual(
+            stones - tables.NeedsOf(building).Stones,
+            game.CastleStock.Stones,
+            "the castle paid the stones"
+        );
+        if (large)
+        {
+            Assert.AreEqual(target, game.Map.At(x, y).Height, "the digger levelled the ground");
+        }
+
+        Assert.IsFalse(site.WorkerInside, "a finished military building holds no knight yet");
+        Assert.AreEqual(BuildingType.Castle, game.Buildings[0].Type);
+        Assert.AreEqual(1, game.Buildings.Count(candidate => candidate.Type == BuildingType.Castle));
+        Assert.AreEqual(flagX, game.Flags[site.Flag].X);
+        Assert.AreEqual(flagY, game.Flags[site.Flag].Y);
+    }
+
     // The settler supply at rate 40, a period of 125 passes, on the loop's map: the castle's first settlers take every sword and
     // shield of the start stock, so the knight the second try owes is not made and stays owed, and both new settlers are without a job.
     [TestMethod]

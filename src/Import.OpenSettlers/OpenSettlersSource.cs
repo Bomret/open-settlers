@@ -157,6 +157,15 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <summary>The manifest key of the butcher.</summary>
     public const string ButcherKey = "building/butcher";
 
+    /// <summary>The manifest key of the guard hut.</summary>
+    public const string GuardHutKey = "building/guard-hut";
+
+    /// <summary>The manifest key of the watchtower.</summary>
+    public const string WatchtowerKey = "building/watchtower";
+
+    /// <summary>The manifest key of the large castle.</summary>
+    public const string LargeCastleKey = "building/large-castle";
+
     /// <summary>The manifest key of a building site of a small building that has not started (progress 1).</summary>
     public const string SiteSmallKey = "building/site-small";
 
@@ -177,6 +186,9 @@ public sealed class OpenSettlersSource : IGraphicsSource
         (BuildingType.Mill, MillKey),
         (BuildingType.PigFarm, PigFarmKey),
         (BuildingType.Butcher, ButcherKey),
+        (BuildingType.GuardHut, GuardHutKey),
+        (BuildingType.Watchtower, WatchtowerKey),
+        (BuildingType.LargeCastle, LargeCastleKey),
     ];
 
     /// <summary>The manifest key of the scaffold a small building's site grows as its progress rises (the stage object 186 of the program).</summary>
@@ -425,7 +437,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
     {
         for (var at = 0; at < Jobs.Count; at++)
         {
-            if (Jobs[at].Job == job)
+            if (Jobs[at].Job.GetType() == job.GetType())
             {
                 return at;
             }

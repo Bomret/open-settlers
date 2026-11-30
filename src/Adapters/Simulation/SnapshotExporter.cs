@@ -39,6 +39,12 @@ public sealed class SnapshotExporter(
             ("fill", BuildingEncoder.Fill(b)),
             ("progress", b.Progress),
         ];
+        if (catalog.EntryOf(b.Type) is { KnightRoom: > 0 })
+        {
+            // The knights inside (the high nibble of byte 8) and on their way (the low nibble): what a military building's readout shows.
+            fields.AddRange([("knights", b.Knights.Count), ("coming", b.KnightsComing)]);
+        }
+
         if (b.Site is { } site)
         {
             fields.AddRange([("planks", site.Planks), ("stones", site.Stones), ("height", site.TargetHeight)]);

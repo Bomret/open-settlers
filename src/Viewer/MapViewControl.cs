@@ -218,7 +218,23 @@ public partial class MapViewControl(
             Planks = _gameView ? _game?.CastleStock.Planks ?? 0 : null,
             Stones = _gameView ? _game?.CastleStock.Stones ?? 0 : null,
             Food = _gameView ? _game?.CastleStock.FoodCounts ?? new int[PlayFields.Food.Length] : null,
+            Knights = _gameView ? (_game is { } game ? CastleReadout.KnightsIn(game.Settlers) : 0) : null,
+            Swords = _gameView ? _game?.CastleStock.Count(Good.Sword) ?? 0 : null,
+            Shields = _gameView ? _game?.CastleStock.Count(Good.Shield) ?? 0 : null,
         };
+
+    // The text of a build panel button, which a play script presses by (`button Sawmill`): the stable name of the type with its hyphens as
+    // spaces and its first letter capital, but for the four huts of the first types, whose button drops the word hut. One list drives
+    // the panel, the placement, the layout, and the drawing: BuildingPlacement.Types.
+    internal static string PanelText(BuildingType type)
+    {
+        var name = type.Name is "woodcutter-hut" or "stonecutter-hut" or "forester-hut" or "fisher-hut"
+            ? type.Name[..^"-hut".Length]
+            : type.Name;
+        var words = name.Replace('-', ' ');
+
+        return char.ToUpperInvariant(words[0]) + words[1..];
+    }
 
     // The castle bar's text: the castle's logs, planks, stones, and each food good, and each added good the castle holds.
     static string CastleBar(Game game) =>
@@ -227,7 +243,12 @@ public partial class MapViewControl(
             game.CastleStock.Planks,
             game.CastleStock.Stones,
             game.CastleStock.FoodCounts,
-            CastleReadout.AddedGoods(game.CastleStock, game.Tables.StartStock)
+            CastleReadout.AddedGoods(game.CastleStock, game.Tables.StartStock),
+            (
+                CastleReadout.KnightsIn(game.Settlers),
+                game.CastleStock.Count(Good.Sword),
+                game.CastleStock.Count(Good.Shield)
+            )
         );
 
     /// <summary>
@@ -350,23 +371,11 @@ public partial class MapViewControl(
         // asks for a building site of that type on the node under it, tied to the flag south-east of it (docs/rules/build-sites.md).
         _buildButtons =
         [
-            .. new (string Text, BuildingType Type)[]
-            {
-                ("Woodcutter", BuildingType.Woodcutter),
-                ("Forester", BuildingType.Forester),
-                ("Stonecutter", BuildingType.Stonecutter),
-                ("Sawmill", BuildingType.Sawmill),
-                ("Fisher", BuildingType.Fisher),
-                ("Farm", BuildingType.Farm),
-                ("Pig farm", BuildingType.PigFarm),
-                ("Butcher", BuildingType.Butcher),
-                ("Mill", BuildingType.Mill),
-                ("Baker", BuildingType.Baker),
-            }.Select(entry =>
+            .. BuildingPlacement.Types.Select(type =>
             {
                 var button = new Button
                 {
-                    Text = entry.Text,
+                    Text = PanelText(type),
                     ToggleMode = true,
                     Visible = _gameView,
                     FocusMode = FocusModeEnum.None,
@@ -392,7 +401,7 @@ public partial class MapViewControl(
                 };
                 buttons.AddChild(button);
 
-                return (button, entry.Type);
+                return (button, type);
             }),
         ];
         // Stand-in for the original's remove click (0x4615cf for a flag or a building, 0x462d88 for a road): while

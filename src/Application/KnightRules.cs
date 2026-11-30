@@ -1,0 +1,126 @@
+using OpenSettlers.Domain;
+
+namespace OpenSettlers.Simulation;
+
+/// <summary>
+/// The knights' start routine at the door of a military building (<c>0x43d6e9</c>, entries 22 to 26 of the table at <c>0x43ca54</c>,
+/// <c>docs/rules/military-buildings.md</c>). A knight that a building asked for has walked to its flag and stepped through its door
+/// (<see cref="WalkBehavior.Enter"/>, <see cref="HutWork"/>): it clears its node, goes into the building's list of knights, takes
+/// the state of the building's type (<see cref="KnightInside"/>) with the timer 6000, and the building counts it inside instead of
+/// on the way. The first knight sets the building occupied and runs the territory update for it. **Not ported:** the message the
+/// original posts to the player, the flag's request bytes the first entry sets (<c>0x42</c>, <c>0x44</c>, <c>0x45</c>), the player
+/// statistics the entry copies and compares (<c>0x43dc87</c>), and the knight entering the first castle (state <c>0x4b</c>).
+/// </summary>
+/// <param name="parts">The shared parts.</param>
+public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
+{
+    // The timer of a knight inside a building (0x43d6e9 stores 6000 in the word at 2 of the item).
+    const ushort InsideTimer = 6000;
+
+    /// <summary>
+    /// The state of a knight inside a building of the type: 0x47 for the watchtower, 0x48 for the large castle, and 0x46 for every
+    /// other type, the guard hut included. It branches on the stable names of the two types (INV-0014), as <c>0x43d6e9</c> branches on
+    /// the type byte, and reads no catalog fact: a military type the catalog adds takes 0x46 until it is named here.
+    /// </summary>
+    internal static int StateOf(BuildingType type) =>
+        type switch
+        {
+            _ when type == BuildingType.Watchtower => 0x47,
+            _ when type == BuildingType.LargeCastle => 0x48,
+            _ => 0x46,
+        };
+
+    // The limits of the draws, the dwords at 0x439569: a knight of the level L inside a building of the state S draws against the entry
+    // LimitStart(S) + L (the stubs of 0x43949a, 0x4394cd, and 0x439500 start at the fifth, third, and second dword).
+    static readonly int[] Limits = [4000, 2000, 1000, 500, 250, 125, 62, 31, 0];
+
+    // The first dword of the limits of each state: 0x46 the fifth, 0x47 the third, 0x48 the second.
+    static int LimitStart(int state) =>
+        state switch
+        {
+            0x46 => 4,
+            0x47 => 2,
+            _ => 1,
+        };
+
+    // The time a knight's timer is set to after a promotion and grows by for each draw that does not promote it.
+    const ushort TimerStep = 6000;
+
+    /// <summary>Registers the behaviour of a knight inside a military building.</summary>
+    public override void Register(ActivityRegistry registry) =>
+        registry.Register<KnightInside>((slot, settler, _) => Inside(slot, settler));
+
+    // The turn of a knight inside (0x439635 and its four siblings by level): its timer runs down by the clock units since its last turn and,
+    // where that wraps it, it draws until a draw is below the limit of its level and building, which promotes it (job plus one, timer 6000,
+    // the player's counts of knights move: not ported), adding 6000 to the timer for each draw above it until that wraps. The last
+    // level only waits (the routine at 0x4398e9 returns at once).
+    void Inside(int slot, Settler settler)
+    {
+        var inside = (KnightInside)settler.Activity;
+        if (settler.Job is not Knight { CanBePromoted: true } knight)
+        {
+            return;
+        }
+
+        var clock = Parts.Movement.Clock;
+        var delta = (ushort)(clock - settler.Stamp);
+        settler.Stamp = (ushort)clock;
+        var old = settler.Timer;
+        settler.Timer = (ushort)(old - delta);
+        if (delta > old)
+        {
+            var limit = Limits[LimitStart(inside.StateCode) + knight.Level];
+            while (true)
+            {
+                if (Parts.Draws.Draw() < limit)
+                {
+                    settler.TakeUp(knight.Promoted);
+                    settler.Timer = TimerStep;
+                    break;
+                }
+
+                var timer = settler.Timer;
+                settler.Timer = (ushort)(timer + TimerStep);
+                if (timer >= 0x10000 - TimerStep)
+                {
+                    break;
+                }
+            }
+        }
+
+        Parts.History.RecordSettler(slot, EventType.KnightIdled, Cause);
+    }
+
+    /// <inheritdoc />
+    public override void Start(int slot, Settler settler, Building building)
+    {
+        var movement = Parts.Movement;
+        if ((movement.Tables.Catalog.EntryOf(building.Type)?.KnightRoom ?? 0) == 0)
+        {
+            movement.Become(settler, new SearchesHome());
+            settler.Timer = 0;
+
+            return;
+        }
+
+        var node = movement.Map.Index(building.X, building.Y);
+        movement.Release(node);
+        var first = !building.Occupied;
+        var previous = building.Knights.Count > 0 ? building.Knights[^1] : 0;
+        building.Knights.Add(slot);
+        building.KnightsComing = System.Math.Max(0, building.KnightsComing - 1);
+        movement.Become(settler, new KnightInside { StateCode = StateOf(building.Type), Previous = previous });
+        settler.Timer = InsideTimer;
+        var history = Parts.History;
+        var buildingSlot = Parts.Buildings.SlotOf(building);
+        Parts.Hut.RecordWork(slot, EventType.KnightEntered, history.BuildingId(buildingSlot).ToString());
+        history.RecordBuilding(buildingSlot, EventType.KnightEntered, Cause, history.SettlerId(slot).ToString());
+        if (first)
+        {
+            (
+                Parts.Territory ?? throw new System.InvalidOperationException("the knights' rules need the territory")
+            ).Update(building.X, building.Y);
+            history.RecordBuilding(buildingSlot, EventType.Occupied, Cause, history.SettlerId(slot).ToString());
+        }
+    }
+}

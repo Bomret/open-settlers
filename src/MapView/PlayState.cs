@@ -57,6 +57,15 @@ public sealed record PlayState
     /// </summary>
     public IReadOnlyList<int>? Food { get; init; } = null;
 
+    /// <summary>The knights that wait in the castle, 0 before a castle stands; null in the map view.</summary>
+    public int? Knights { get; init; } = null;
+
+    /// <summary>The castle's sword count; null in the map view.</summary>
+    public int? Swords { get; init; } = null;
+
+    /// <summary>The castle's shield count; null in the map view.</summary>
+    public int? Shields { get; init; } = null;
+
     /// <summary>The decimals zoom is written with and compared at.</summary>
     public const int ZoomDecimals = 4;
 
@@ -174,6 +183,9 @@ public sealed record PlayState
             PlayFields.Logs => Logs ?? throw new InvalidOperationException("the map view has no logs"),
             PlayFields.Planks => Planks ?? throw new InvalidOperationException("the map view has no planks"),
             PlayFields.Stones => Stones ?? throw new InvalidOperationException("the map view has no stones"),
+            PlayFields.Knights => Knights ?? throw new InvalidOperationException("the map view has no knights"),
+            PlayFields.Swords => Swords ?? throw new InvalidOperationException("the map view has no swords"),
+            PlayFields.Shields => Shields ?? throw new InvalidOperationException("the map view has no shields"),
             _ when Array.IndexOf(PlayFields.Food, field) is >= 0 and var food => Food?[food]
                 ?? throw new InvalidOperationException($"the map view has no {field}"),
             _ when PlayFields.FlagNode(field) is { } node => FlagGoods?.GetValueOrDefault(node)
@@ -243,6 +255,15 @@ public static class PlayFields
     /// <summary>The castle's stone count, in the game view only.</summary>
     public const string Stones = "stones";
 
+    /// <summary>The knights that wait in the castle, in the game view only.</summary>
+    public const string Knights = "knights";
+
+    /// <summary>The castle's sword count, in the game view only.</summary>
+    public const string Swords = "swords";
+
+    /// <summary>The castle's shield count, in the game view only.</summary>
+    public const string Shields = "shields";
+
     /// <summary>
     /// The game's digest (<c>Game.Digest()</c>) as 16 hex digits, in the game view's dump after the last game field. An
     /// <c>expect</c> step compares it as text and takes only <c>=</c>.
@@ -258,8 +279,8 @@ public static class PlayFields
     /// </summary>
     public static readonly string[] Food = ["fish", "pigs", "meat", "grain", "flour", "bread"];
 
-    /// <summary>The fields the game view dumps after <see cref="All"/>: the log, plank, and stone counts, then <see cref="Food"/>.</summary>
-    public static readonly string[] Game = [Ticks, Logs, Planks, Stones, .. Food];
+    /// <summary>The fields the game view dumps after <see cref="All"/>: the log, plank, and stone counts, then <see cref="Food"/>, then the knights, swords, and shields.</summary>
+    public static readonly string[] Game = [Ticks, Logs, Planks, Stones, .. Food, Knights, Swords, Shields];
 
     /// <summary>
     /// The start of the field of a flag's goods, in the game view only: <c>flag-goods:&lt;column&gt;,&lt;row&gt;</c> is the

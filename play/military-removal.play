@@ -1,0 +1,44 @@
+# A guard hut taken down gives its territory back (layouts/military-border.jsonc): the guard hut at 17,10 is occupied, which grows the
+# territory, and a woodcutter's hut is placed on the node at 21,10 that only the guard hut holds. The Remove button razes the guard hut: its
+# knight walks home to the castle, the nodes the castle does not claim lose their owner, and the woodcutter's hut and its flag, which stand
+# on them, are taken down. A woodcutter's hut is then refused at 21,10 again.
+# Run it with the install (the basic set's counterpart is play/basic-military-removal.play):
+#   sh tools/play-run.sh military-removal --layout layouts/military-border.jsonc --fps 10
+expect knights = 3
+button Guard hut
+click-tile 17 10
+button Guard hut
+wait 0.3
+fast-forward until ticks >= 9000 max 20000
+wait 0.3
+name hut 17 10 guard-hut
+expect hut.knights = 1
+expect knights = 2
+shot occupied 14 10 12 2
+button Woodcutter
+click-tile 21 10
+button Woodcutter
+wait 0.3
+expect-at 21 10 woodcutter-hut
+name cutter 21 10 woodcutter-hut
+shot grown 14 10 12 2
+button Remove
+click-tile 17 10
+button Remove
+wait 0.3
+expect-at 21 10 woodcutter-hut
+shot razed 14 10 12 2
+fast-forward until knights = 3 max 20000
+fast-forward until count woodcutter-hut = 0 max 20000
+wait 0.3
+expect knights = 3
+expect-gone cutter
+expect-gone hut
+button Woodcutter
+click-tile 21 10
+button Woodcutter
+wait 0.3
+expect-count woodcutter-hut = 0
+shot shrunk 14 10 12 2
+list shrunk
+expect digest = 7b907cbccf725651

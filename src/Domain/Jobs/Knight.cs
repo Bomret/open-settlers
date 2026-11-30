@@ -31,6 +31,10 @@ namespace OpenSettlers.Domain;
 )]
 public sealed record Knight(int Level) : Job
 {
+    /// <summary>A knight of the first level: the job the knights' modules and looks are registered under.</summary>
+    public Knight()
+        : this(0) { }
+
     /// <summary>The number of the first knight's job.</summary>
     public const int Number = 22;
 

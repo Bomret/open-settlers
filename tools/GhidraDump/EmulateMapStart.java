@@ -149,6 +149,11 @@
 //                            i=5) (m=x,y:i=old>new), the heights of the nodes (h=x,y:old>new), the settlers (s<slot>=, 16
 //                            bytes), the flag items (f<slot>=, 70 bytes), the building items (b<slot>=, 18 bytes), the storage item
 //                            (st=), the counts of the tables (c=), the total of resource 1 (r1=), and the generator (rng=).
+//                            d:x,y,D builds a road from the flag x,y along the directions D (0 east, 1 south-east, 2 south, 3 west, 4
+//                            north-west, 5 north), as the road verb draws it; the line reports sound 2 for a road built and 4 for a refusal. The
+//                            lines also list the nodes whose owner changed (o=x,y:old>new, the owner as 0 for nobody and 4 to 7 for the players 0 to 3)
+//                            and the nodes player 0 owns (own=, hexadecimal) where the count moved. h:x,y,T stands a finished building of the
+//                            type T north-west of the flag x,y, as HUTS does, but at the pass of the click.
 //   construct:...           remove: (the same arguments and lines) with the phase routine 0x42965c run at the last phase of each
 //                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs: the castle's goods go out to the
 //                            flags whose requests rank highest, and the pass draws once from the random generator
@@ -168,6 +173,17 @@
 //                            where a settler was made or the knights or the stock changed lists each new settler's 16 bytes
 //                            (s<slot>=), the countdown, the knight accumulator, and the knights owed (timer=), the castle storage's
 //                            stock of the goods 25 and 26 (goods=, decimal), and the generator's words (rng=)
+//   territory:N:S0,S1,S2:STEPS
+//                            the territory update (0x45e375, docs/rules/territory.md) on an empty map of the size N (the
+//                            geometry gen:N:S0,S1,S2 sets, every node zeroed, so every node is nobody's) with four player
+//                            blocks whose owned-node counts (+0x112) start at 0. STEPS are separated by ";": b:X,Y,TYPE,PLAYER,STATE[,s]
+//                            writes a building into the next slot of the building table (the object code of the node, the
+//                            building mark 0x42 in its flag byte, the slot in the node's link byte, the type and the player in
+//                            item byte 4 (TYPE hexadecimal, with s the site bit 7 too), STATE in item byte 5); u:X,Y runs the update with the
+//                            changed node X,Y. A line per update lists the owner counts of the four players (decimal) and the
+//                            nodes whose owner the update changed, each as X,Y:OWNER (the top three bits of the height byte, 0 for
+//                            nobody, 4 to 7 for the players 0 to 3), in the order of the node table. The takedown pass
+//                            0x45ed5f runs where an owned node changes hands: build no object on such a node.
 //   stockrows:x             the five rows of start stock numbers the placement interpolates (0x442e8a)
 //   opponents:S0,S1,S2       FreeGame_RandomizeOpponents (0x4692d4) for a free-game seed: the 20 setting bytes
 //   peek:ADDRESS:COUNT       COUNT bytes of the program at the address (hexadecimal), for investigations
@@ -226,6 +242,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "gen" -> gen(rest);
                     case "site" -> site(rest);
                     case "castle" -> castle(rest);
+                    case "territory" -> territory(rest);
                     case "flag" -> flag(rest);
                     case "flagput" -> flagput(rest);
                     case "road" -> road(rest);
@@ -1119,6 +1136,9 @@ public class EmulateMapStart extends GhidraScript {
             call(0x445570);
             call(0x445752);
             call(0x44579c);
+            // The player setup (0x42055e) stores 0x10, 0x21, 0x32, 0x43 in the four bytes before the player block: the occupation
+            // settings (high nibble) a military building reads by its enemy distance (0x42f0d5, docs/rules/military-buildings.md).
+            emu.writeMemory(toAddr(player - 4), new byte[] {0x10, 0x21, 0x32, 0x43});
         }
         if (phaseRoutine) {
             // The clock step (+0x1fe, 2.0 while the clock runs) that the phase 32 routine tests.
@@ -1187,14 +1207,24 @@ public class EmulateMapStart extends GhidraScript {
     // The pig farm's building type, a large building (size table 0x42d307) whose handler (0x42e0fa) reads the flag pointer too.
     private static final int PIG_FARM = 14;
 
+    // The military types: the guard hut (small), the watchtower and the large castle (large); their handlers (0x42ef4c, 0x42efd0, 0x42f054)
+    // read the flag pointer at +0xe of the item only with status bit 6, which a knight's entry sets, so it is set as for the food types.
+    private static final int GUARD_HUT = 0xb;
+    private static final int WATCHTOWER = 0x15;
+    private static final int LARGE_CASTLE = 0x16;
+
+    private static boolean isMilitary(int type) {
+        return type == GUARD_HUT || type == WATCHTOWER || type == LARGE_CASTLE;
+    }
+
     // What a placed building holds beyond the small building's: the object code at the node (2 for a small building, 3 for a large one such as the sawmill, the farm, the baker,
     // the butcher's shop, and the pig farm, its top bit kept) and, for the sawmill, the mill, the baker, the butcher's shop, and the pig farm, the flag pointer a building holds at +0xe once its site is built
     // (0x43ef82), through which the handlers (0x42da0b, 0x42e2a0, 0x42e37e, 0x42e1b3, 0x42e0fa) keep their request's rank.
     private void markBuilding(int type, long item, long flag, long codeAddress) throws Exception {
-        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM) {
+        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || isMilitary(type)) {
             putInt(item + 0xe, flag);
         }
-        emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM ? 3 : 2))});
+        emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM || type == WATCHTOWER || type == LARGE_CASTLE ? 3 : 2))});
     }
 
     /** Draws one road as road does, silently: a start flag and its directions; returns whether it was built. */
@@ -1294,6 +1324,7 @@ public class EmulateMapStart extends GhidraScript {
             }
         }
         String markSeen = "";
+        String ownSeen = "";
         int clock = 0;
         putWord(STATE + PHASE, 0);
         int warm = parts.length > 8 ? Integer.parseInt(parts[8]) : 0;
@@ -1498,6 +1529,14 @@ public class EmulateMapStart extends GhidraScript {
                 line.append(" st=").append(hex(TABLES + 0x60000, 120));
                 storage = snow.clone();
             }
+            if (isMilitary(type)) {
+                // own= the nodes the player owns (word +0x112 of the player block) where the count moved: the territory update a knight's entry runs.
+                String ownNow = Long.toHexString(getInt(getInt(STATE + 0x64) + 0x112));
+                if (!ownNow.equals(ownSeen)) {
+                    line.append(" own=").append(ownNow);
+                    ownSeen = ownNow;
+                }
+            }
             markSeen = appendMarks(line, markSeen);
             println("EMU " + label + " pass=" + pass + " phase=" + phase + " clock=" + clock + line);
         }
@@ -1556,6 +1595,7 @@ public class EmulateMapStart extends GhidraScript {
         byte[] storage;
         String counts;
         String rng;
+        String own;
     }
 
     private Snapshot snapshot(int width, int height) throws Exception {
@@ -1568,6 +1608,7 @@ public class EmulateMapStart extends GhidraScript {
         s.counts = hex4(getWord(STATE + 0x25e)) + "," + hex4(getWord(STATE + 0x260)) + "," + hex4(getWord(STATE + 0x262))
                 + "," + Long.toHexString(getInt(STATE + RESOURCE_TOTAL));
         s.rng = hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2));
+        s.own = Long.toHexString(getInt(getInt(STATE + 0x64) + 0x112));
         return s;
     }
 
@@ -1627,6 +1668,23 @@ public class EmulateMapStart extends GhidraScript {
         if (heights.length() > 0) {
             line.append(" h=").append(heights);
         }
+        // o= lists the nodes whose owner (the top three bits of byte 1 of record A, 0 for nobody, 4 to 7 for the players 0 to 3)
+        // changed, as x,y:old>new in decimal: the territory update of a military building's removal.
+        StringBuilder owners = new StringBuilder();
+        for (int ty = 0; ty < height; ty++) {
+            for (int tx = 0; tx < width; tx++) {
+                int at = ty * 8 * width + tx * 4 + 1;
+                int was = (before.map[at] & 0xe0) >> 5;
+                int is = (after.map[at] & 0xe0) >> 5;
+                if (was != is) {
+                    owners.append(owners.length() == 0 ? "" : ";").append(tx).append(",").append(ty).append(":")
+                            .append(was).append(">").append(is);
+                }
+            }
+        }
+        if (owners.length() > 0) {
+            line.append(" o=").append(owners);
+        }
         line.append(chunks("s", before.settlers, after.settlers, 16));
         line.append(chunks("f", before.flags, after.flags, ITEM_SIZE));
         line.append(chunks("b", before.buildings, after.buildings, 0x12));
@@ -1642,7 +1700,38 @@ public class EmulateMapStart extends GhidraScript {
         if (!before.rng.equals(after.rng)) {
             line.append(" rng=").append(after.rng);
         }
+        // own= the nodes player 0 owns (word +0x112 of the player block), in hexadecimal, where the count moved.
+        if (!before.own.equals(after.own)) {
+            line.append(" own=").append(after.own);
+        }
         return line.toString();
+    }
+
+    /** A finished building of the type T north-west of the flag fx,fy, with the marks the castle leaves as wood does. */
+    private void standHut(String label, int width, int height, int fx, int fy, int type) throws Exception {
+        int bits = getWord(STATE + 0x30);
+        long layerA = getInt(STATE + MAP_BUFFER);
+        int layerB = getWord(STATE + 0x36);
+        long node = ((((long) ((fy - 1) & (height - 1))) << bits) + ((fx - 1) & (width - 1))) * 4;
+        long fnode = (((long) fy << bits) + fx) * 4;
+        int flagSlot = getWord(layerA + layerB + fnode);
+        long flag = TABLES + (long) ITEM_SIZE * flagSlot;
+        putInt(REGISTERS + 0x20, 0);
+        call(0x45da8f);
+        int slot = getWord(REGISTERS + 0x1c);
+        long item = getInt(REGISTERS + 0x24);
+        emu.writeMemory(toAddr(item), new byte[0x12]);
+        putInt(item, node);
+        emu.writeMemory(toAddr(item + 4), new byte[] {(byte) (type << 2)});
+        putWord(item + 6, flagSlot);
+        putInt(flag + 0x34, item);
+        emu.writeMemory(toAddr(flag + 4), new byte[] {(byte) (emu.readMemory(toAddr(flag + 4), 1)[0] | 0x40)});
+        putWord(layerA + layerB + node, slot);
+        markBuilding(type, item, flag, layerA + node + 3);
+        emu.writeMemory(toAddr(layerA + node), new byte[] {(byte) (emu.readMemory(toAddr(layerA + node), 1)[0] | 0x42)});
+        emu.writeMemory(toAddr(layerA + fnode),
+                new byte[] {(byte) (emu.readMemory(toAddr(layerA + fnode), 1)[0] | 0x10)});
+        println("EMU " + label + " hut slot=" + slot + " flagslot=" + flagSlot + " item=" + hex(item, 0x12));
     }
 
     /**
@@ -1672,30 +1761,7 @@ public class EmulateMapStart extends GhidraScript {
         if (!parts[6].isEmpty()) {
             for (String hut : parts[6].split(";")) {
                 String[] b = hut.split(",");
-                int fx = Integer.parseInt(b[0]);
-                int fy = Integer.parseInt(b[1]);
-                int type = Integer.parseInt(b[2]);
-                long node = ((((long) ((fy - 1) & (height - 1))) << bits) + ((fx - 1) & (width - 1))) * 4;
-                long fnode = (((long) fy << bits) + fx) * 4;
-                int flagSlot = getWord(layerA + layerB + fnode);
-                long flag = TABLES + (long) ITEM_SIZE * flagSlot;
-                putInt(REGISTERS + 0x20, 0);
-                call(0x45da8f);
-                int slot = getWord(REGISTERS + 0x1c);
-                long item = getInt(REGISTERS + 0x24);
-                emu.writeMemory(toAddr(item), new byte[0x12]);
-                putInt(item, node);
-                emu.writeMemory(toAddr(item + 4), new byte[] {(byte) (type << 2)});
-                putWord(item + 6, flagSlot);
-                putInt(flag + 0x34, item);
-                emu.writeMemory(toAddr(flag + 4), new byte[] {(byte) (emu.readMemory(toAddr(flag + 4), 1)[0] | 0x40)});
-                putWord(layerA + layerB + node, slot);
-                markBuilding(type, item, flag, layerA + node + 3);
-                emu.writeMemory(toAddr(layerA + node),
-                        new byte[] {(byte) (emu.readMemory(toAddr(layerA + node), 1)[0] | 0x42)});
-                emu.writeMemory(toAddr(layerA + fnode),
-                        new byte[] {(byte) (emu.readMemory(toAddr(layerA + fnode), 1)[0] | 0x10)});
-                println("EMU " + label + " hut slot=" + slot + " flagslot=" + flagSlot + " item=" + hex(item, 0x12));
+                standHut(label, width, height, Integer.parseInt(b[0]), Integer.parseInt(b[1]), Integer.parseInt(b[2]));
             }
         }
         int at = Integer.parseInt(parts[7]);
@@ -1783,6 +1849,25 @@ public class EmulateMapStart extends GhidraScript {
                         putWord(TABLES + 0x60000 + 4 + 2L * x, y);
                         Snapshot now = snapshot(width, height);
                         println("EMU " + label + " click=k@" + x + "," + y + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
+                    if (kind.equals("d")) {
+                        // d@x,y,D builds a road from the flag x,y along the directions D (0 to 5), as the road verb draws one, after
+                        // the flags a road needs stand: a road drawn in a pass of its own, on the nodes the territory holds then.
+                        boolean built = silentRoad(width, click.substring(2));
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=" + (built ? 2 : 4)
+                                + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
+                    if (kind.equals("h")) {
+                        // h@x,y,T stands a finished building of the type T north-west of the flag x,y, as HUTS does before the first
+                        // pass, but before this pass: a hut on a flag that a road reaches, which the territory lets the road reach.
+                        standHut(label, width, height, x, y, Integer.parseInt(xy[2]));
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=-1" + difference(seen, now, width, height));
                         seen = now;
                         continue;
                     }
@@ -2506,6 +2591,75 @@ public class EmulateMapStart extends GhidraScript {
                     + " first-bytes=" + settlers.toString().trim() + " player=" + String.format("b2=%02X b3=%02X p108=%d p116=%d",
                     emu.readMemory(toAddr(player + 2), 1)[0] & 0xff, emu.readMemory(toAddr(player + 3), 1)[0] & 0xff,
                     getWord(player + 0x108), getWord(player + 0x116)));
+            }
+        }
+    }
+
+
+    /** The territory update on an empty map with the buildings the steps write; see the header. */
+    private void territory(String rest) throws Exception {
+        String[] parts = rest.split(":", 3);
+        int[] size = generate(parts[0] + ":" + parts[1], false);
+        int width = size[1];
+        int height = size[2];
+        int bytes = height * 8 * width;
+        putInt(STATE + OFFSETS_POINTER, OFFSETS);
+        call(0x41f6a5);
+        putInt(STATE + 0x64, PLAYERS + 0x1000);
+        putInt(STATE + 0x68, PLAYERS + 0x3000);
+        putInt(STATE + 0x6c, PLAYERS + 0x5000);
+        putInt(STATE + 0x70, PLAYERS + 0x7000);
+        putInt(STATE + 0x78, PLAYERS + 0x9000);
+        putInt(STATE + 0x7c, PLAYERS + 0x9400);
+        putInt(STATE + 0x9c, TABLES + 0x20000);
+        long scratch = TABLES + 0x78000;
+        putInt(STATE + 0xbc, scratch);
+        zero(PLAYERS, 0xa000);
+        zero(TABLES, 0x80000);
+        emu.writeMemory(toAddr(MAP), new byte[bytes]);
+        long[] counts = new long[4];
+        int slot = 0;
+        byte[] owners = new byte[width * height];
+        for (String step : parts[2].split(";")) {
+            String[] kind = step.split(":");
+            String[] fields = kind[1].split(",");
+            int x = Integer.parseInt(fields[0]);
+            int y = Integer.parseInt(fields[1]);
+            long a = MAP + (long) y * 8 * width + (long) x * 4;
+            if (kind[0].equals("b")) {
+                int type = Integer.parseInt(fields[2], 16);
+                int player = Integer.parseInt(fields[3]);
+                int state = Integer.parseInt(fields[4], 16);
+                boolean site = fields.length > 5;
+                long item = TABLES + 0x20000 + 0x12L * slot;
+                int code = type == 0x18 ? 4 : type == 0xb ? 2 : 3;
+                emu.writeMemory(toAddr(a + 3), new byte[] {(byte) code});
+                emu.writeMemory(toAddr(a), new byte[] {(byte) (emu.readMemory(toAddr(a), 1)[0] | 0x42)});
+                emu.writeMemory(toAddr(a + 4L * width), new byte[] {(byte) slot});
+                emu.writeMemory(toAddr(item + 4), new byte[] {(byte) ((type << 2) | player | (site ? 0x80 : 0))});
+                emu.writeMemory(toAddr(item + 5), new byte[] {(byte) state});
+                slot++;
+            } else {
+                zero(scratch, 0x500);
+                putWord(REGISTERS, x);
+                putWord(REGISTERS + 4, y);
+                call(0x45e375);
+                StringBuilder changed = new StringBuilder();
+                for (int ty = 0; ty < height; ty++) {
+                    for (int tx = 0; tx < width; tx++) {
+                        int owner = emu.readMemory(toAddr(MAP + (long) ty * 8 * width + (long) tx * 4 + 1), 1)[0] & 0xe0;
+                        if (owner != (owners[ty * width + tx] & 0xff)) {
+                            owners[ty * width + tx] = (byte) owner;
+                            changed.append(changed.length() == 0 ? "" : ";").append(tx).append(",").append(ty)
+                                    .append(":").append(owner == 0 ? 0 : (owner >> 5));
+                        }
+                    }
+                }
+                for (int i = 0; i < 4; i++) {
+                    counts[i] = getInt(PLAYERS + 0x1000 + 0x2000L * i + 0x112);
+                }
+                println("EMU territory size=" + size[0] + " update=" + x + "," + y + " counts=" + counts[0] + ","
+                        + counts[1] + "," + counts[2] + "," + counts[3] + " changed=" + changed);
             }
         }
     }

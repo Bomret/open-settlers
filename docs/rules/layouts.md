@@ -158,7 +158,7 @@ player block's counter of goods on flags (`0x436b46`).
 
 `{"type": <stable name>, "x", "y"}` in the `buildings` list stands a finished building
 of that type on the node. The stable names of the original's types are `woodcutter-hut`, `stonecutter-hut`, `forester-hut`,
-`sawmill`, `fisher-hut`, `farm`, `baker`, `mill`, `pig-farm`, and `butcher`, and the basic set names the same ones
+`sawmill`, `fisher-hut`, `farm`, `baker`, `mill`, `pig-farm`, `butcher`, `guard-hut`, `watchtower`, and `large-castle`, and the basic set names the same ones
 (`content/basic/rules/buildings.jsonc`). The name is checked when the layout is built, against the building types of the game's
 content catalog, since the catalog is unknown while the file is read: a name the catalog lacks, a build-panel name, a number, or the
 name of a storage (the castle, the storehouse) is refused with `<file>: buildings[i]: the building type <as written> is no stable
@@ -176,6 +176,18 @@ start creates a new settler. The forester's worker is a settler without a job th
 stock holds no scythe refuses the entry, so a layout's seed must draw a start stock level that holds one: `layouts/farm.jsonc`'s draws 38). The butcher's is made the same way with the butcher's knife (good 19), walked in as the farmer is, and his start routine `0x43d275` then asks for pigs ([Butchering](butchering.md)); `layouts/butcher.jsonc` uses the seed of the farm layout. The sawmill stands with no worker inside: its worker comes through the building's worker request as the game runs
 (`CastleRoster.HandleBuilding`, [Sawmilling](sawmilling.md#the-building-and-the-job)). A player's command places a building
 site and never a finished building.
+
+## Knights in a military building
+
+A finished-building entry of a guard hut, a watchtower, or a large castle can name `knights`, shaped as the castle's `settlers`:
+`{"knight-level-0": 2}`. The count runs from 1 up to the building's room. The knights are the castle's own (INV-0005). They leave the castle's waiting
+settlers, so the castle's count falls by as many.
+
+Each knight stands inside the building in the state the mission start writes for an occupied building's settlers (`0x41f2d2`). The state is in
+[Territory](territory.md#occupied-buildings-in-a-layout). The building is then occupied, and the territory update runs for it. So the layout's territory includes what it claims.
+
+The load fails and names the limit for more knights than the room or than the castle holds. It also fails for `knights` on a type with no room for knights.
+An entry without `knights` stands a building that claims nothing.
 
 ## Not supported
 

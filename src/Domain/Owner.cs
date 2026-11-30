@@ -15,6 +15,9 @@ public readonly record struct Owner
     /// <summary>True for a node nobody owns.</summary>
     public bool IsNobody => Code == 0;
 
+    /// <summary>The number of the owning player, 0 to 3; meaningless for <see cref="Nobody"/>.</summary>
+    public int PlayerNumber => Code & 3;
+
     /// <summary>The owner a player's territory has; a player's number is 0 to 3.</summary>
     public static Owner Player(int player) => new() { Code = (player & 3) + 4 };
 }

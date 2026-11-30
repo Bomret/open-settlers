@@ -73,6 +73,21 @@ public readonly record struct BuildingType
     /// <summary>The baker, a large building: its job takes in flour and puts bread (<c>docs/rules/food-buildings.md</c>).</summary>
     public static BuildingType Baker => new() { Name = "baker" };
 
+    /// <summary>
+    /// The guard hut, the smallest military building (<c>docs/rules/military-buildings.md</c>). **Inferred** name: the manual calls it the
+    /// guard hut.
+    /// </summary>
+    public static BuildingType GuardHut => new() { Name = "guard-hut" };
+
+    /// <summary>The watchtower, a large military building (<c>docs/rules/military-buildings.md</c>). **Inferred** name: the manual calls it the watch tower.</summary>
+    public static BuildingType Watchtower => new() { Name = "watchtower" };
+
+    /// <summary>
+    /// The large castle, the largest military building: a building of its own, no storage, and none of the first castle
+    /// (<see cref="Castle"/>) (<c>docs/rules/military-buildings.md</c>). **Inferred** name: the manual calls it a castle.
+    /// </summary>
+    public static BuildingType LargeCastle => new() { Name = "large-castle" };
+
     /// <summary>The storehouse: a storage like the castle (<c>docs/rules/removal.md</c>).</summary>
     public static BuildingType Storehouse => new() { Name = "storehouse" };
 

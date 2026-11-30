@@ -112,7 +112,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.IsFalse(made.RoadCapacities.SequenceEqual(empty.RoadCapacities), "road capacities");
         Assert.IsFalse(made.WalkRows.SequenceEqual(empty.WalkRows), "walk rows");
         Assert.AreNotEqual(0, made.TransportPriority(Good.Log), "transport priorities");
-        Assert.AreEqual(11, made.Catalog.Buildings.Length, "building types");
+        Assert.AreEqual(14, made.Catalog.Buildings.Length, "building types");
         Assert.IsTrue(made.Catalog.Buildings.All(type => type.OriginalCode is null), "no original building codes");
         Assert.AreEqual(BuildingSize.Large, made.SizeOf(BuildingType.Sawmill), "building sizes");
         Assert.AreNotEqual(0, made.NeedsOf(BuildingType.Sawmill).Planks, "building needs");
@@ -152,7 +152,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.AreEqual("knight-level-3", tables.Catalog.Require(new Knight(3)).Name);
     }
 
-    // The order the History Edition's codes give the same types (fisher-hut 1, woodcutter-hut 2, ... sawmill 0x11, castle 0x18).
+    // The order the History Edition's codes give the same types (fisher-hut 1, woodcutter-hut 2, ... sawmill 0x11, the military types 0xb, 0x15, and 0x16, castle 0x18).
     [TestMethod]
     public void TheBasicSetsTieRanksOrderItsBuildingTypesAsTheHistoryEditionOrdersThem()
     {
@@ -165,17 +165,92 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "woodcutter-hut",
                 "stonecutter-hut",
                 "forester-hut",
+                "guard-hut",
                 "farm",
                 "butcher",
                 "pig-farm",
                 "mill",
                 "baker",
                 "sawmill",
+                "watchtower",
+                "large-castle",
                 "castle",
             },
             tables.Catalog.Buildings.OrderBy(entry => entry.TieRank).Select(entry => entry.Name).ToArray()
         );
     }
+
+    // The basic set's own values: the knight room is the project's own making, and the large castle is a building of its own that is no storage.
+    [TestMethod]
+    public void TheBasicSetsMilitaryTypesHaveASizeNeedsAndKnightRoomOfTheirOwnAndOnlyTheFirstCastleIsAStorage()
+    {
+        var catalog = Checked().Catalog;
+
+        (BuildingType Type, BuildingSize Size, int Room)[] expected =
+        [
+            (BuildingType.GuardHut, BuildingSize.Small, 2),
+            (BuildingType.Watchtower, BuildingSize.Large, 5),
+            (BuildingType.LargeCastle, BuildingSize.Large, 10),
+        ];
+        foreach (var (type, size, room) in expected)
+        {
+            var entry = catalog.Require(type);
+            Assert.AreEqual(size, entry.Size, type.Name);
+            Assert.AreEqual(room, entry.KnightRoom, type.Name);
+            Assert.IsNull(entry.Worker, type.Name);
+            Assert.IsFalse(entry.IsStorage, type.Name);
+            Assert.IsNull(entry.OriginalCode, type.Name);
+        }
+
+        Assert.IsTrue(catalog.Require(BuildingType.Castle).IsStorage);
+        Assert.AreEqual(0, catalog.Require(BuildingType.Castle).KnightRoom);
+        Assert.AreEqual(0, catalog.Require(BuildingType.Baker).KnightRoom);
+    }
+
+    [TestMethod]
+    public void AKnightRoomOutsideOneToFifteenIsRefusedNamingTheFile()
+    {
+        using var folder = new RuleFolder();
+        folder.Replace(Buildings, "\"knightRoom\": 2,", "\"knightRoom\": 0,");
+
+        var message = Assert
+            .ThrowsExactly<InvalidDataException>(() => new OpenSettlersRuleTables(folder.Root).Read())
+            .Message;
+
+        StringAssert.StartsWith(message, $"{Buildings}: ");
+        StringAssert.Contains(message, "knightRoom");
+    }
+
+    [TestMethod]
+    public void AKnightsWantedOnABuildingWithoutKnightRoomIsRefusedNamingTheFile()
+    {
+        using var folder = new RuleFolder();
+        folder.Replace(Buildings, "\"knightRoom\": 2,", "\"knightsWanted\": 1,");
+
+        var message = Assert
+            .ThrowsExactly<InvalidDataException>(() => new OpenSettlersRuleTables(folder.Root).Read())
+            .Message;
+
+        StringAssert.StartsWith(message, $"{Buildings}: ");
+        StringAssert.Contains(message, "knightsWanted");
+    }
+
+    // Only a building that knights occupy claims territory, so a claim on a type other than the castle without a knightRoom would
+    // claim from its placement as the castle does.
+    [TestMethod]
+    public void AClaimOnABuildingWithoutKnightRoomIsRefusedNamingTheFile() =>
+        Refuses(Buildings, "\"knightRoom\": 2,", "", "buildings.guard-hut.claim", "claim needs knightRoom");
+
+    // A military building without a claim would be occupied and never claim a node.
+    [TestMethod]
+    public void AKnightRoomOnABuildingWithoutClaimIsRefusedNamingTheFile() =>
+        Refuses(
+            Buildings,
+            "\"claim\": { \"fullUpTo\": 1, \"weights\": [20, 12, 6, 3, 1] },",
+            "",
+            "buildings.guard-hut.knightRoom",
+            "knightRoom needs claim"
+        );
 
     [TestMethod]
     public void AJobNameThatIsNoJobOfTheEngineIsRefusedWithTheNamesItKnows()
@@ -213,10 +288,13 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "farm",
                 "fisher-hut",
                 "forester-hut",
+                "guard-hut",
+                "large-castle",
                 "mill",
                 "pig-farm",
                 "sawmill",
                 "stonecutter-hut",
+                "watchtower",
                 "woodcutter-hut",
             },
             tables.Catalog.Buildings.Select(entry => entry.Name).ToArray()

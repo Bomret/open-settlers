@@ -32,6 +32,14 @@ public sealed class SiteStagesTests
     }
 
     [TestMethod]
+    public void TheScaffoldOfAMilitaryTypeIsLargeWhereItsSizeIsLarge()
+    {
+        Assert.AreEqual(false, SiteStages.ScaffoldIsLarge(BuildingType.GuardHut));
+        Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(BuildingType.Watchtower));
+        Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(BuildingType.LargeCastle));
+    }
+
+    [TestMethod]
     public void AProgressOf0DrawsOnlyTheGroundOfALargeSite()
     {
         CollectionAssert.AreEqual(

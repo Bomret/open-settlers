@@ -1336,6 +1336,27 @@
       -35
     ]
   },
+  "building/guard-hut": {
+    "image": "building/guard-hut.png",
+    "anchor": [
+      -14,
+      -29
+    ]
+  },
+  "building/watchtower": {
+    "image": "building/watchtower.png",
+    "anchor": [
+      -22,
+      -43
+    ]
+  },
+  "building/large-castle": {
+    "image": "building/large-castle.png",
+    "anchor": [
+      -26,
+      -43
+    ]
+  },
   "building/site-small": {
     "image": "building/site-small.png",
     "anchor": [
@@ -2213,6 +2234,48 @@
   },
   "settler/butcher/waits": {
     "image": "settler/butcher-waits.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/knight/walks": {
+    "image": "settler/knight-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/knight/carries": {
+    "image": "settler/knight-carries.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/knight/cuts": {
+    "image": "settler/knight-cuts.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/knight/door": {
+    "image": "settler/knight-door.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/knight/hands-over": {
+    "image": "settler/knight-hands-over.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/knight/waits": {
+    "image": "settler/knight-waits.png",
     "anchor": [
       -7,
       -21

@@ -104,13 +104,19 @@ public static class RemovalGame
         );
     }
 
-    /// <summary>A line "fill&lt;slot&gt;+=NN" adds to byte 8 of the building in that slot: a good the original has handed out or delivered.</summary>
+    /// <summary>
+    /// A line "fill&lt;slot&gt;+=NN" adds to byte 8 of the building in that slot, and "fill&lt;slot&gt;h+=NN" to byte 9: a good the original
+    /// has handed out or delivered. A line "fill&lt;slot&gt;-=NN" (or "h-=NN") takes from the byte a good the original has released.
+    /// </summary>
     public static void ApplyFills(Game game, Dictionary<string, string> line)
     {
         foreach (var (key, value) in line.Where(pair => pair.Key.StartsWith("fill", StringComparison.Ordinal)))
         {
-            var building = game.Buildings[int.Parse(key[4..^1], CultureInfo.InvariantCulture) - 1];
-            building.SetFill(FillCounter.Low, building.FillLow + Convert.ToInt32(value, 16));
+            var sign = key.EndsWith('-') ? -1 : 1;
+            var high = key.EndsWith("h+", StringComparison.Ordinal) || key.EndsWith("h-", StringComparison.Ordinal);
+            var building = game.Buildings[int.Parse(key[4..(high ? ^2 : ^1)], CultureInfo.InvariantCulture) - 1];
+            var counter = high ? FillCounter.High : FillCounter.Low;
+            building.SetFill(counter, building.FillOf(counter) + sign * Convert.ToInt32(value, 16));
         }
     }
 

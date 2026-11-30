@@ -12,8 +12,9 @@ namespace OpenSettlers.Simulation;
 // 0x4662e2 with the walk Road_GatherSettlers 0x463a40 (Gather) and the join of the flag to each end flag, Road_LinkHalf 0x466719.
 // The split is the inverse of the join of a flag taken down (JoinRoads). **Not ported:** what the player's own block holds (the
 // per-player request words, the counts of the buildings), the storage item's request fields (0x4312ed's last loop), the
-// territory a military building or the castle held, the boatmen of the water roads, and the click on the castle (the check gives
-// it class 0, so the click is refused).
+// territory the castle held, the boatmen of the water roads, and the click on the castle (the check gives it class 0, so the click
+// is refused). A military building (types 0xb, 0x15, 0x16) takes its knights home and runs the territory update (0x4617fd), and the
+// update's pass 0x45ed5f takes down what stands on a node that loses its owner (TakeDownLostNode); docs/rules/removal.md.
 
 /// <summary>
 /// The removal: the click class of a node (the remove tool's command for it is the game's), the take-down of a flag, a building, or a road, the dismissal and the rejoining of the
@@ -31,6 +32,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="beginWalkHome">The settler in the slot is on the walk home.</param>
 /// <param name="hasCastle">Whether the castle is placed: the click on a node is refused before.</param>
 /// <param name="forgetPlacement">The building's thing no longer carries the cause of the command that placed it.</param>
+/// <param name="territory">The territory a military building taken down gives up (null where the game keeps none).</param>
 public sealed class Removal(
     SettlerMovement movement,
     SettlerTable settlers,
@@ -42,7 +44,8 @@ public sealed class Removal(
     ITransportPriorities goods,
     Action<int> beginWalkHome,
     Func<bool> hasCastle,
-    Action<ThingId> forgetPlacement
+    Action<ThingId> forgetPlacement,
+    Territory? territory = null
 )
 {
     // The command being applied that takes things down, joins roads, or splits one, for the cause of the events its changes record
@@ -237,6 +240,13 @@ public sealed class Removal(
             return false;
         }
 
+        return TakeRoadDownAt(index);
+    }
+
+    // 0x462e1d: the road through the node is taken down, from the node's first two road bits; false where the node holds no two
+    // directions among 0 to 5 or no road passes it.
+    bool TakeRoadDownAt(int index)
+    {
         var nodeRoads = Map.At(index).Roads;
         if (RoadThrough(index) is not { } road || nodeRoads.Count < 2)
         {
@@ -251,11 +261,12 @@ public sealed class Removal(
         var (first, second) = bits;
 
         // A road has no ID: its cause names the flag it leaves from.
-        _raze = Cause.Razed(history.FlagId(road.FromSlot));
+        var outer = _raze;
+        _raze ??= Cause.Razed(history.FlagId(road.FromSlot));
         TakeRoadDown(index, first);
         TakeRoadDown(index, second);
         roads.Remove(road);
-        _raze = null;
+        _raze = outer;
         carriers.ForgetCause(road);
 
         return true;
@@ -843,11 +854,20 @@ public sealed class Removal(
         }
     }
 
-    // 0x4617fd for a building that is no military building and not the castle: the building is marked taken down (it burns for
-    // 0x7ff clock units, Burn), its node and its flag lose the marks of the building, its worker walks home, the goods that wait
-    // for it lose their destination (ReleaseGoodsFor), and its flag goes where no road leaves it.
+    // 0x4617fd for a building that is not the castle: the building is marked taken down (it burns for 0x7ff clock units, Burn), its
+    // node and its flag lose the marks of the building, its worker walks home, the goods that wait for it lose their destination
+    // (ReleaseGoodsFor), and its flag goes where no road leaves it. A military building first gives its territory up where a knight
+    // stands inside (the update runs with the building marked, so it claims nothing), and it sends its knights home where its
+    // status bit 6 is set (they stay inside where it is not: a layout's garrison, 0x41f2d2 sets only the occupied bit). A building
+    // that is marked already is left as it is (0x4617fd tests the mark first). Where the building's own node and flag lose their owner in that
+    // update, the flag is taken down inside it and the steps after the update run on the freed flag as the original's do (guard-hut-chain).
     void TakeBuildingDown(Building building)
     {
+        if (building.IsDemolishing)
+        {
+            return;
+        }
+
         var flag = flags[building.Flag];
         var flagNode = Map.Index(flag.X, flag.Y);
         building.IsDemolishing = true;
@@ -855,6 +875,16 @@ public sealed class Removal(
         hutNode.Roads = hutNode.Roads.Without(1);
         Map.At(flagNode).Roads = Map.At(flagNode).Roads.Without(4);
         building.OtherStatus &= ~0x18;
+        var knights = building.Knights.ToList();
+        if (knights.Count > 0)
+        {
+            // **Not ported:** the player's count of resource 1 falls by the high nibble of byte 9 (0x4617fd), which a finished military
+            // building holds at 0.
+            territory?.Update(building.X, building.Y);
+        }
+
+        building.Knights.Clear();
+        building.KnightsComing = 0;
         building.FillLow = 0;
         building.FillHigh = 0;
         if (building.Site is { } site)
@@ -883,13 +913,93 @@ public sealed class Removal(
         TouchBuilding(building, EventType.TookBuildingDown);
         if (wasWorking)
         {
-            SendWorkerHome(worker);
+            if (movement.Tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 })
+            {
+                // The list of knights, from the head the building held (the last to enter) along each knight's link. A knight at
+                // the door is no member of it yet: the door's turn sends it home.
+                foreach (var knight in Enumerable.Reverse(knights))
+                {
+                    SendKnightHome(knight);
+                }
+            }
+            else
+            {
+                SendWorkerHome(worker);
+            }
         }
 
         ReleaseGoodsFor(building.Flag);
         if (Map.At(flagNode).Roads.IsEmpty && Map.At(flagNode).Object.Kind == MapObjectKind.Flag)
         {
             TakeFlagDown(flagNode);
+        }
+    }
+
+    // A knight inside a military building that is taken down (the loop of 0x4617fd over the building's list): it keeps its job and its
+    // timer; where its node's settler word is its own slot it takes state 0x19 with mode 0, else state 0x1c.
+    void SendKnightHome(int slot)
+    {
+        var settler = settlers[slot];
+        var residue = movement.ResidueOf(settler.Activity);
+        if (movement.Occupant(Map.Index(settler.X, settler.Y)) == slot)
+        {
+            movement.Become(settler, new SearchesHome(), residue with { Mode = 0 });
+            beginWalkHome(slot);
+        }
+        else
+        {
+            movement.Become(settler, new ClaimsHomeNode(), residue);
+        }
+
+        Touch(slot, EventType.SendWorkerHome);
+    }
+
+    /// <summary>
+    /// <c>0x45ed5f</c>, the pass of the territory update that takes down what a player had on a node that lost its owner
+    /// (<c>docs/rules/removal.md</c>): the building on the node, the road through it where it holds no flag, then for each of its six
+    /// neighbours in the order east, south-east, south, west, north-west, north the building on it and, where the node holds a flag,
+    /// the road that leaves the neighbour towards the node, and last the flag on the node. Each is taken down as the click would take
+    /// it down, with no check of the click (the node has no owner now).
+    /// </summary>
+    /// <param name="x">The column of the node.</param>
+    /// <param name="y">The row of the node.</param>
+    public void TakeDownLostNode(int x, int y)
+    {
+        var index = Map.Index(x, y);
+        TakeBuildingAt(index);
+        var flagNode = Map.At(index).FlagMark;
+        if (!flagNode && !Map.At(index).Roads.IsEmpty)
+        {
+            TakeRoadDownAt(index);
+        }
+
+        // Each neighbour's road bit that points back at the node: the opposite of the direction that leads to it.
+        for (var direction = 0; direction < 6; direction++)
+        {
+            var neighbour = NodeAfter(index, direction);
+            TakeBuildingAt(neighbour);
+            if (flagNode && Map.At(neighbour).Roads.Has((direction + 3) % 6))
+            {
+                TakeRoadDownAt(neighbour);
+            }
+        }
+
+        if (Map.At(index).Object.Kind == MapObjectKind.Flag)
+        {
+            TakeFlagDown(index);
+        }
+    }
+
+    // 0x4617fd on a node whose object is a building (the object codes 2 to 4); the castle's branch is not reached (its node holds its
+    // own claim outright).
+    void TakeBuildingAt(int index)
+    {
+        if (
+            movement.Tables.ClassOf(Map.At(index).Object) is { IsBuilding: true, IsCastle: false }
+            && movement.BuildingAt(index) is { } building
+        )
+        {
+            TakeBuildingDown(building);
         }
     }
 

@@ -63,6 +63,15 @@ sealed record StandInBuilding
 
     /// <summary>The rank that breaks a tie between two building types, the lower first, 1 to 255.</summary>
     public required int TieRank { get; init; }
+
+    /// <summary>How many knights the building holds, 1 to 15; 0 for a type that is no military building.</summary>
+    public int KnightRoom { get; init; }
+
+    /// <summary>How many knights the building asks for where no enemy lies near, 1 to the room; 0 for a type that is no military building.</summary>
+    public int KnightsWanted { get; init; }
+
+    /// <summary>What the building claims of the territory once a knight occupies it; null for a type that claims none.</summary>
+    public TerritoryClaim? Claim { get; init; }
 }
 
 /// <summary>
@@ -114,6 +123,9 @@ sealed record StandInRules
     /// <summary>The castle's rank that breaks a tie between two building types, 1 to 255.</summary>
     public required int CastleTieRank { get; init; }
 
+    /// <summary>What the castle claims of the territory from its placement.</summary>
+    public required TerritoryClaim CastleClaim { get; init; }
+
     /// <summary>The tool a builder is made with.</summary>
     public required Good BuilderTool { get; init; }
 
@@ -156,12 +168,16 @@ sealed record StandInRules
             LateBlowStep = 0,
             SecondFigure = false,
             IsStorage = true,
+            Claim = CastleClaim,
         };
         var buildings = Buildings
             .Select(entry => new BuildingEntry
             {
                 Name = entry.Key.Name,
                 TieRank = entry.Value.TieRank,
+                KnightRoom = entry.Value.KnightRoom,
+                KnightsWanted = entry.Value.KnightsWanted,
+                Claim = entry.Value.Claim,
                 Size = entry.Value.Size,
                 Needs = entry.Value.Needs,
                 StandingDoor = entry.Value.StandingDoor,

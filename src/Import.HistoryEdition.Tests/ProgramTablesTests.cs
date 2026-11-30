@@ -49,6 +49,8 @@ public sealed class ProgramTablesTests
         WriteFigureRoutines(exe);
         WriteConstructionTables(exe);
         WriteWorkerTables(exe);
+        WriteKnightRoomTables(exe);
+        WriteClaimTables(exe);
         fill(exe);
 
         return exe;
@@ -109,6 +111,47 @@ public sealed class ProgramTablesTests
     // the job 7 and the tool word 0x30, the building of the type t for its MadeJob and the tool word 2 * (t + 3) (none for the
     // forester). The builder's order of materials and steps of blows are made up: the order word of the type t has the bit t % 5 set,
     // and its steps are 0x100 * (2t + 1) and one more.
+    // The handlers of the military types load their room tables (lea esi, table); each table is made up: the counts 1 to 4 are 1 to 4 and
+    // the count 4 holds 5 for the first type, 6 for the second, and 7 for the third.
+    static void WriteKnightRoomTables(byte[] exe)
+    {
+        for (var at = 0; at < ProgramTablesImporter.KnightRoomTables.Length; at++)
+        {
+            var (_, load, table) = ProgramTablesImporter.KnightRoomTables[at];
+            byte[] lea = [0x8d, 0x35, .. BitConverter.GetBytes(table)];
+            lea.CopyTo(exe, FileOffset(load));
+            new byte[] { 1, 1, 2, 3, (byte)(5 + at), 1, 1, 1, 1, 2 }.CopyTo(exe, FileOffset(table));
+        }
+    }
+
+    // The influence scan loads the weight rows and the radius mask (lea esi, table). The rows are made up: 0xff for the two inner values and
+    // the value itself times the row's number plus 1 for the others (a row holds 0, then 1 to 7 times that, then 0xff twice). The mask is
+    // 9 less the distance from the middle, which the importer checks: its shape is the one the engine's distance makes.
+    static void WriteClaimTables(byte[] exe)
+    {
+        foreach (var (_, load, row) in ProgramTablesImporter.ClaimRows)
+        {
+            byte[] lea = [0x8d, 0x35, .. BitConverter.GetBytes(row)];
+            lea.CopyTo(exe, FileOffset(load));
+            new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 0xff, 0xff }.CopyTo(exe, FileOffset(row));
+        }
+
+        var mask = new byte[17 * 17];
+        for (var r = 0; r < 17; r++)
+        {
+            for (var c = 0; c < 17; c++)
+            {
+                var (dx, dy) = (c - 8, r - 8);
+                var distance = dx * dy >= 0 ? Math.Max(Math.Abs(dx), Math.Abs(dy)) : Math.Abs(dx) + Math.Abs(dy);
+                mask[r * 17 + c] = (byte)Math.Max(0, 9 - distance);
+            }
+        }
+
+        byte[] load2 = [0x8d, 0x35, .. BitConverter.GetBytes(ProgramTablesImporter.ClaimMaskAddress)];
+        load2.CopyTo(exe, FileOffset(ProgramTablesImporter.ClaimMaskLoadAddress));
+        mask.CopyTo(exe, FileOffset(ProgramTablesImporter.ClaimMaskAddress));
+    }
+
     static void WriteWorkerTables(byte[] exe)
     {
         void Write(int address, params byte[] code) => code.CopyTo(exe, FileOffset(address));
@@ -237,6 +280,16 @@ public sealed class ProgramTablesTests
         Add(ProgramTablesImporter.PigFarmerWalkAddress, 0x1b00);
         Add(ProgramTablesImporter.PigFarmerCarryingAddress, 0x1b80);
         Add(ProgramTablesImporter.PigFarmerWorkAddress, 0x1c00);
+        for (var level = 0; level <= Knight.LastLevel; level++)
+        {
+            var knightStub =
+                ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * (Knight.Number + level);
+            var handler = ProgramTablesImporter.KnightHandlerAddress + ProgramTablesImporter.KnightHandlerSize * level;
+            Write(knightStub, [0xe9, .. BitConverter.GetBytes(handler - (knightStub + 5))]);
+            Add(handler + ProgramTablesImporter.KnightWalkOffset, 0x7800 + 0x100 * level);
+            Add(handler + ProgramTablesImporter.KnightHighOffset, 0x7d90 + 0x100 * level);
+        }
+
         Write(ProgramTablesImporter.PigGrowthAddress, [.. Enumerable.Range(0, 16).Select(i => (byte)(i * 3))]);
     }
 
@@ -405,7 +458,7 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
         var doors = ProgramTablesImporter.DoorSpeedBytes(TestProgram.OpenInstall().ReadAll(Install.Program));
 
-        Assert.AreEqual(12, tables.Catalog.Buildings.Length);
+        Assert.AreEqual(15, tables.Catalog.Buildings.Length);
         foreach (var entry in tables.Catalog.Buildings)
         {
             var type = new BuildingType { Name = entry.Name };
@@ -865,7 +918,99 @@ public sealed class ProgramTablesTests
     }
 
     [TestMethod]
-    public void TheCatalogHoldsTheTwelveBuildingTypesWithTheirCodesNamesAndEvidence()
+    public void TheMilitaryTypesTakeTheirKnightRoomFromTheTableTheirHandlerLoads()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        Assert.AreEqual(5, tables.Catalog.Require(BuildingType.GuardHut).KnightRoom);
+        Assert.AreEqual(6, tables.Catalog.Require(BuildingType.Watchtower).KnightRoom);
+        Assert.AreEqual(7, tables.Catalog.Require(BuildingType.LargeCastle).KnightRoom);
+        Assert.AreEqual(
+            0,
+            tables.Catalog.Require(BuildingType.Baker).KnightRoom,
+            "a type that is no military building has no room"
+        );
+        Assert.AreEqual(0x16, tables.Catalog.Require(BuildingType.LargeCastle).OriginalCode);
+        Assert.IsFalse(tables.Catalog.Require(BuildingType.LargeCastle).IsStorage, "the large castle is no storage");
+        Assert.IsTrue(tables.Catalog.Require(BuildingType.Castle).IsStorage);
+    }
+
+    [TestMethod]
+    public void TheClaimOfEachTypeIsItsWeightRowReadByDistanceAndAMaskOfAnotherShapeIsRefused()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        CollectionAssert.AreEqual(
+            new[] { -1, -1, 7, 6, 5, 4, 3, 2, 1 },
+            tables.Catalog.Require(BuildingType.GuardHut).Claim!.Weights.ToArray()
+        );
+        CollectionAssert.AreEqual(
+            tables.Catalog.Require(BuildingType.Castle).Claim!.Weights.ToArray(),
+            tables.Catalog.Require(BuildingType.LargeCastle).Claim!.Weights.ToArray()
+        );
+
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.ClaimMaskAddress) + 8 * 17 + 8] = 3);
+
+        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+
+        StringAssert.Contains(refusal.Message, "radius mask");
+    }
+
+    [TestMethod]
+    public void AProgramWhoseHandlerLoadsNoRoomTableWhereExpectedIsRefused()
+    {
+        var exe = Executable(_ => { });
+        exe[FileOffset(ProgramTablesImporter.KnightRoomTables[1].LoadAddress)] = 0x90;
+
+        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+
+        StringAssert.Contains(refusal.Message, "0x42f02d");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheMilitaryTypesOfTheInstallHaveTheSizesNeedsDoorsAndRoomsOfTheProgram()
+    {
+        var tables = TestProgram.Tables();
+
+        (
+            BuildingType Type,
+            BuildingSize Size,
+            int Planks,
+            int Stones,
+            int Door,
+            int Room,
+            int Early,
+            int Late
+        )[] expected =
+        [
+            (BuildingType.GuardHut, BuildingSize.Small, 1, 1, 18, 3, 0x1000, 0x1000),
+            (BuildingType.Watchtower, BuildingSize.Large, 2, 3, 15, 6, 0x800, 0x556),
+            (BuildingType.LargeCastle, BuildingSize.Large, 5, 5, 20, 12, 0x400, 0x2ab),
+        ];
+        foreach (var (type, size, planks, stones, door, room, early, late) in expected)
+        {
+            var entry = tables.Catalog.Require(type);
+            Assert.AreEqual(size, entry.Size, type.Name);
+            Assert.AreEqual(new BuildingNeeds { Planks = planks, Stones = stones }, entry.Needs, type.Name);
+            Assert.AreEqual(door, entry.StandingDoor, type.Name);
+            Assert.AreEqual(1, entry.ConstructingDoor, type.Name);
+            Assert.AreEqual(room, entry.KnightRoom, type.Name);
+            Assert.AreEqual((ushort)early, entry.EarlyBlowStep, type.Name);
+            Assert.AreEqual((ushort)late, entry.LateBlowStep, type.Name);
+            Assert.IsNull(entry.Worker, type.Name);
+        }
+
+        Assert.IsTrue(tables.Catalog.Require(BuildingType.LargeCastle).SecondFigure);
+        Assert.IsFalse(tables.Catalog.Require(BuildingType.Watchtower).SecondFigure);
+        CollectionAssert.AreEqual(
+            new[] { false, true },
+            tables.Catalog.Require(BuildingType.GuardHut).Stones.Take(2).ToArray()
+        );
+    }
+
+    [TestMethod]
+    public void TheCatalogHoldsTheFifteenBuildingTypesWithTheirCodesNamesAndEvidence()
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
@@ -878,16 +1023,19 @@ public sealed class ProgramTablesTests
                 "farm",
                 "fisher-hut",
                 "forester-hut",
+                "guard-hut",
+                "large-castle",
                 "mill",
                 "pig-farm",
                 "sawmill",
                 "stonecutter-hut",
                 "storehouse",
+                "watchtower",
                 "woodcutter-hut",
             },
             tables.Catalog.Buildings.Select(entry => entry.Name).ToArray()
         );
-        Assert.AreEqual(12, tables.Catalog.Buildings.Count(entry => entry.OriginalCode is not null));
+        Assert.AreEqual(15, tables.Catalog.Buildings.Count(entry => entry.OriginalCode is not null));
         Assert.IsTrue(tables.Catalog.Buildings.All(entry => !string.IsNullOrEmpty(entry.NameEvidence)));
         Assert.AreEqual(2, tables.Catalog.Require(BuildingType.Woodcutter).OriginalCode);
         Assert.AreEqual(0x18, tables.Catalog.Require(BuildingType.Castle).OriginalCode);

@@ -4,7 +4,7 @@ using System.Linq;
 namespace OpenSettlers.Import.HistoryEdition;
 
 /// <summary>
-/// The original's building types as the History Edition importer knows them (ADR 0020, INV-0008): the 12 types with their codes, the
+/// The original's building types as the History Edition importer knows them (ADR 0020, INV-0008): the 15 types with their codes, the
 /// stable names Open Settlers gives them with the evidence for each name (INV-0006), and the name-to-code map. The program's tables give
 /// each type its size, needs, doors, worker, materials, and blows (<see cref="ProgramTablesImporter"/>); the two rules the program
 /// holds as comparisons of the type's code, not as a table, are stated here, so that no code reaches the domain.
@@ -12,7 +12,7 @@ namespace OpenSettlers.Import.HistoryEdition;
 static class BuildingTables
 {
     /// <summary>The number of building types of the original that the catalog holds.</summary>
-    public const int Count = 12;
+    public const int Count = 15;
 
     /// <summary>
     /// The number of types the size, needs, order, and blow tables cover: the types 0 to 0x17 (the tables at <c>0x42d307</c>,
@@ -28,7 +28,7 @@ static class BuildingTables
 
     /// <summary>
     /// The types whose builder takes the second figure: the mask tests the type's bit (<c>0x43ceb4</c> in <c>Builder_Start</c>,
-    /// <c>docs/rules/construction.md</c>). It also names the types 0x13 and 0x16, which the catalog does not hold.
+    /// <c>docs/rules/construction.md</c>). It also names the type 0x13, which the catalog does not hold.
     /// </summary>
     const int SecondFigureMask = 0x4a0400;
 
@@ -105,6 +105,21 @@ static class BuildingTables
             0x10,
             "baker",
             "handler 0x42e37e asks for job 16 (no tool), whose start asks for flour (class 5, 0x43d44c) and whose work puts bread (good 6, 0x43384f); large, needs 2 planks and 1 stone (0x42d307, 0x449f18); docs/rules/food-buildings.md"
+        ),
+        new(
+            0xb,
+            "guard-hut",
+            "the manual's guard hut (PDF pages 40, 41, 53: 3 knights, none in the mountains); small, needs 1 plank and 1 stone (0x42d307, 0x449f18); the handler 0x42ef4c asks for no worker and holds a room of 3; docs/rules/military-buildings.md"
+        ),
+        new(
+            0x15,
+            "watchtower",
+            "the manual's watch tower (PDF pages 40, 41: 6 knights); large, needs 2 planks and 3 stones (0x42d307, 0x449f18); the handler 0x42efd0 asks for no worker and holds a room of 6; docs/rules/military-buildings.md"
+        ),
+        new(
+            0x16,
+            "large-castle",
+            "the manual's castle (PDF pages 40, 41: 12 knights), which is not the first castle, the type 0x18; large, needs 5 planks and 5 stones (0x42d307, 0x449f18); the handler 0x42f054 asks for no worker and holds a room of 12; docs/rules/military-buildings.md"
         ),
         new(
             StorehouseCode,

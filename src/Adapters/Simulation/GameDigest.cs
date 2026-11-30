@@ -6,7 +6,7 @@ namespace OpenSettlers.Simulation;
 /// <summary>
 /// The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it): the
 /// tick, the commands applied, the castle and its stock, the flags, the total of resource 1, the buildings and settlers as
-/// the original's items hold them, the goods, the random generator, every map layer, and the settler supply where the game runs
+/// the original's items hold them, the goods, the random generator, every map layer (the owners with them), the owned-node counts where they differ from the map, and the settler supply where the game runs
 /// it. Each part is written in the
 /// original's encoding (ADR 0013), so the digest does not change with the typed representation.
 /// </summary>
@@ -51,6 +51,8 @@ public sealed class GameDigest : IGameDigest
             hash = Mix(hash, (long)layers.Digest(layer));
         }
 
+        MixOwnedNodes(game, ref hash);
+
         // A game without the supply mixes nothing for it, so its digest stays as it was.
         if (game.SupplyState is { } supply)
         {
@@ -88,6 +90,29 @@ public sealed class GameDigest : IGameDigest
         foreach (var (entry, count) in entries.Where(e => e.entry.OriginalCode is null && e.count > 0))
         {
             hash = Mix(Mix(hash, (long)Fnv1a.Of(entry.Name)), count);
+        }
+    }
+
+    // The owned-node counts of the players (+0x112), where one differs from the nodes the map holds for the player: the owners are
+    // in the layers above, so a count that agrees adds nothing.
+    internal static void MixOwnedNodes(Game game, ref ulong hash)
+    {
+        var map = game.Map;
+        var held = new int[Territory.Players];
+        for (var index = 0; index < map.Count; index++)
+        {
+            if (!map.At(index).Owner.IsNobody)
+            {
+                held[map.At(index).Owner.PlayerNumber]++;
+            }
+        }
+
+        for (var player = 0; player < Territory.Players; player++)
+        {
+            if (game.OwnedNodes(player) != held[player])
+            {
+                hash = Mix(Mix(hash, player), game.OwnedNodes(player));
+            }
         }
     }
 

@@ -33,13 +33,13 @@ has the focus.
 
 ## Game view
 
-The seed bar shows the tick count and the castle's log, plank, stone, and food counts, then each good that the content set's start stock does not list and the castle holds, by its stable name. A new seed or size starts a new game on the new map.
+The seed bar shows the tick count and the castle's log, plank, stone, and food counts, then each good that the content set's start stock does not list and the castle holds, by its stable name. A second line shows the knights that wait in the castle, then the swords and the shields in its stock. A new seed or size starts a new game on the new map.
 
 A click is a press and release of the left mouse button, or a tap on a touchpad, that does not move the view. A
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, and Remove buttons are on/off buttons. At most one is on: pressing one turns the others
+The game view's buttons stand in one column right of the map, top to bottom in the order named here. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, and Remove buttons are on/off buttons. At most one is on: pressing one turns the others
 off. The Build help and Work areas buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
@@ -78,16 +78,17 @@ the new road at the flag.
 Escape, a right click, a click on the Road button, another button, or a new map drops a road that is not finished.
 Nothing of it is left on the map. Escape also turns the Road button off.
 
-### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, and Baker
+### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, and Large castle
 
 These buttons are the stand-in for the original's build panel. A click puts a building site of the button's type on the
 node and its flag on the node south-east of it. Where a flag with no building stands there already, the site takes that flag.
 Where a road runs through the node south-east of the site, the flag splits that road like the Flag button does. The node must
-be a site for the type's size. The woodcutter, the forester, the stonecutter, the fisher, and the mill are small buildings.
-They need a site for a small or a large building. The sawmill, the farm, the pig farm, the butcher, and the baker are large
+be a site for the type's size. The woodcutter, the forester, the stonecutter, the fisher, the mill, and the guard hut are small buildings.
+They need a site for a small or a large building. The sawmill, the farm, the pig farm, the butcher, the baker, the watchtower, and the large castle are large
 buildings. They need a site for a large building. Such a site has, for example, no tree or stone on it,
 and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road. A
-building site has no worker. The site shows as the original draws a site that has not started.
+building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
+that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
 ### Remove
 

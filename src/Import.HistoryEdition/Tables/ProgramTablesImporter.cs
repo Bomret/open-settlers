@@ -144,6 +144,16 @@ static class ProgramTablesImporter
     /// <summary>The handler of the digger's figure (<c>0x43fa87</c>, the target of the stub of job 2).</summary>
     public const int DiggerHandlerAddress = 0x43fa87;
 
+    /// <summary>The figure handler of the knight of level 0 (<c>0x4404ab</c>); the handler of each later level lies <see cref="KnightHandlerSize"/> bytes on.</summary>
+    public const int KnightHandlerAddress = 0x4404ab;
+
+    /// <summary>The size of one knight level's figure handler.</summary>
+    public const int KnightHandlerSize = 0x33;
+
+    /// <summary>The offsets in a knight handler of the instructions that add to the figure word: for a figure byte from 0xc0 and for one below 0x80.</summary>
+    public const int KnightHighOffset = 0x1d;
+    public const int KnightWalkOffset = 0x28;
+
     /// <summary>The <c>add word [edi+8], imm16</c> of the digger's handler for a figure byte from 0x80.</summary>
     public const int DiggerHighAddress = 0x43fade;
 
@@ -338,6 +348,43 @@ static class ProgramTablesImporter
         (BuildingType.Baker, 0x42e38b),
     ];
 
+    /// <summary>
+    /// The three military types with the instruction of their handler that loads the table of the building's room (<c>lea esi, table</c>,
+    /// 0x42efa9, 0x42f02d, and 0x42f0b1) and the table itself (<c>0x42efc6</c>, <c>0x42f04a</c>, and <c>0x42f0cb</c>): ten bytes, a count
+    /// 0 to 4 for each of two states of a status bit (<c>docs/rules/military-buildings.md</c>).
+    /// </summary>
+    internal static readonly (BuildingType Type, int LoadAddress, int Table)[] KnightRoomTables =
+    [
+        (BuildingType.GuardHut, 0x42efa9, 0x42efc6),
+        (BuildingType.Watchtower, 0x42f02d, 0x42f04a),
+        (BuildingType.LargeCastle, 0x42f0b1, 0x42f0cb),
+    ];
+
+    /// <summary>The index of the byte of a room table that is the building's room: the count 4 with the status bit clear.</summary>
+    internal const int KnightRoomIndex = 4;
+
+    /// <summary>The index of the byte of a room table the building asks for where no enemy lies near: the count 1 (setting 1, <c>0x42f0d5</c>).</summary>
+    internal const int KnightsWantedIndex = 1;
+
+    /// <summary>
+    /// The territory update's weight rows (<c>docs/rules/territory.md</c>): for each claiming type the instruction of the influence scan
+    /// that loads its row (<c>lea esi, row</c>, 0x45e625 for the castle and the large castle, 0x45e648 for the watchtower, and 0x45e66b
+    /// for the guard hut) and the row itself, ten bytes indexed by the radius mask's value (9 less the distance from the building; the
+    /// byte 0xff holds the node outright). The castle and the large castle share the row.
+    /// </summary>
+    internal static readonly (BuildingType Type, int LoadAddress, int Row)[] ClaimRows =
+    [
+        (BuildingType.Castle, 0x45e625, 0x45e881),
+        (BuildingType.LargeCastle, 0x45e625, 0x45e881),
+        (BuildingType.Watchtower, 0x45e648, 0x45e88b),
+        (BuildingType.GuardHut, 0x45e66b, 0x45e895),
+    ];
+
+    /// <summary>The instruction that loads the radius mask (<c>lea esi, mask</c>) and the mask: 17 rows of 17 bytes around the building's node.</summary>
+    internal const int ClaimMaskLoadAddress = 0x45e6cd;
+
+    internal const int ClaimMaskAddress = 0x45e89f;
+
     /// <summary>The address of the builder's order of materials: a 16-bit word for each building type 0 to 0x17, a set bit meaning a stone (<c>0x43f0ba</c>).</summary>
     public const int MaterialOrderAddress = 0x43f0ba;
 
@@ -492,6 +539,26 @@ static class ProgramTablesImporter
             request => WorkerRequest(exe, request.Address)
         );
 
+        var rooms = KnightRoomTables.ToDictionary(
+            room => BuildingTables.CodeOf(room.Type),
+            room =>
+            {
+                Expect(
+                    exe,
+                    room.LoadAddress,
+                    [0x8d, 0x35, .. BitConverter.GetBytes(room.Table)],
+                    "loads the room table"
+                );
+
+                return (
+                    Room: (int)Slice(exe, room.Table + KnightRoomIndex, 1)[0],
+                    Wanted: (int)Slice(exe, room.Table + KnightsWantedIndex, 1)[0]
+                );
+            }
+        );
+
+        var claims = ClaimTables(exe);
+
         return
         [
             .. BuildingTables.All.Select(type =>
@@ -519,6 +586,9 @@ static class ProgramTablesImporter
                     LateBlowStep = tabled ? (ushort)blows[2 * type.Code + 1] : (ushort)0,
                     SecondFigure = BuildingTables.TakesSecondFigure(type.Code),
                     IsStorage = BuildingTables.IsStorage(type.Code),
+                    KnightRoom = rooms.GetValueOrDefault(type.Code).Room,
+                    KnightsWanted = rooms.GetValueOrDefault(type.Code).Wanted,
+                    Claim = claims.GetValueOrDefault(type.Code),
                 };
             }),
         ];
@@ -722,6 +792,56 @@ static class ProgramTablesImporter
         Expect(exe, address, AddFigureWord, "adds to the figure word");
 
         return BitConverter.ToUInt16(Slice(exe, address + AddFigureWord.Length, 2));
+    }
+
+    // The claim of each claiming type, read from its weight row. The radius mask must be the one the engine's distance makes (9 less the
+    // distance out to 8, 0 beyond): else the program is not the one the rules were read from.
+    static Dictionary<int, TerritoryClaim> ClaimTables(byte[] exe)
+    {
+        Expect(
+            exe,
+            ClaimMaskLoadAddress,
+            [0x8d, 0x35, .. BitConverter.GetBytes(ClaimMaskAddress)],
+            "loads the radius mask"
+        );
+        var side = 2 * TerritoryClaim.MostRadius + 1;
+        var mask = Slice(exe, ClaimMaskAddress, side * side);
+        for (var row = 0; row < side; row++)
+        {
+            for (var column = 0; column < side; column++)
+            {
+                var distance = TerritoryClaim.Distance(
+                    column - TerritoryClaim.MostRadius,
+                    row - TerritoryClaim.MostRadius
+                );
+                var expected = Math.Max(0, TerritoryClaim.MostRadius + 1 - distance);
+                if (mask[row * side + column] != expected)
+                {
+                    throw new InvalidDataException(
+                        $"Siedler1.exe holds no radius mask as expected: the byte at column {column}, row {row} of the mask at 0x{ClaimMaskAddress:x} is not {expected}."
+                    );
+                }
+            }
+        }
+
+        var claims = new Dictionary<int, TerritoryClaim>();
+        foreach (var (type, load, row) in ClaimRows)
+        {
+            Expect(exe, load, [0x8d, 0x35, .. BitConverter.GetBytes(row)], "loads the weight row");
+            var bytes = Slice(exe, row, TerritoryClaim.MostRadius + 2);
+            claims[BuildingTables.CodeOf(type)] = new TerritoryClaim
+            {
+                Weights =
+                [
+                    .. Enumerable
+                        .Range(0, TerritoryClaim.MostRadius + 1)
+                        .Select(distance => bytes[TerritoryClaim.MostRadius + 1 - distance])
+                        .Select(weight => weight >= 0x80 ? TerritoryClaim.Full : (int)weight),
+                ],
+            };
+        }
+
+        return claims;
     }
 
     internal static void Expect(byte[] exe, int address, byte[] code, string what)

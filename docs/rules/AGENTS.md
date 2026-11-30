@@ -127,6 +127,7 @@ When the dump is missing, build it before you investigate.
   program allocates a slot.
 - [Build sites](build-sites.md): how the program judges a node for a flag, a building, or the first castle.
 - [Castle](castle.md): how the program places the first castle and what the castle holds.
+- [Territory](territory.md): how the update gives the nodes around a building their owners. It covers the claims, their weights, the tie rule, and the count of owned nodes.
 - [Flags](flags.md): where a flag may stand, what the placement writes, and how a flag is drawn.
 - [Roads](roads.md): how the player draws a road between two flags, what it writes, and how it is drawn.
 - [Carriers](carriers.md): how a road gets its carrier, its walk from the castle, and where it waits.
@@ -153,4 +154,5 @@ When the dump is missing, build it before you investigate.
   into meat.
 - [The split of grain](grain-split.md): how grain is shared when the mill and the pig farm both ask for it.
 - [Removal](removal.md): what taking down a flag, a road, or a building does.
+- [Military buildings](military-buildings.md): the guard hut, the watchtower, and the large castle: their size, materials, doors, drawing, room for knights, and the call that ends their construction.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.

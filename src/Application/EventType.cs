@@ -104,6 +104,15 @@ public static class EventType
     /// <summary>A knight's turn in the castle: its timer and the draws for a promotion.</summary>
     public const string KnightIdled = "knight-idled";
 
+    /// <summary>A military building's request for a knight (<c>0x42f0d5</c> calling <c>0x42be63</c> with the job -1); the other thing is the knight.</summary>
+    public const string KnightRequested = "knight-requested";
+
+    /// <summary>A knight's step through the door of a military building and into its list (<c>0x43d6e9</c>); the other thing is the building.</summary>
+    public const string KnightEntered = "knight-entered";
+
+    /// <summary>The first knight's entry sets the building occupied and runs the territory update (<c>0x43d6e9</c>).</summary>
+    public const string Occupied = "occupied";
+
     /// <summary>The settler supply makes a settler without a job, or a knight, in the castle.</summary>
     public const string SettlerMade = "settler-made";
 
@@ -261,6 +270,9 @@ public static class EventType
         RetryBitsCleared,
         Visited,
         KnightIdled,
+        KnightRequested,
+        KnightEntered,
+        Occupied,
         CastleSettlerBuilds,
         Left,
         Walked,
