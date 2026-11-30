@@ -228,6 +228,15 @@ public static class MadeProgram
     /// and the walk's direction rows hold the heading class's own first direction first. The object class of the building's
     /// code (2) is 0 unless <paramref name="buildingClass"/> names one, and that of the large building's (3) unless <paramref name="largeBuildingClass"/> does: the removal click (0x44b6e6) takes a building for class 4.
     /// </summary>
+    // Made-up distribution defaults: the words of the three settings a test reads, each with the rank in its high byte and 0 in the low.
+    public static IReadOnlyDictionary<DistributionSetting, ushort> RankDefaults(byte plank, byte mill, byte pig) =>
+        new Dictionary<DistributionSetting, ushort>
+        {
+            [DistributionSetting.ConstructionPlanks] = (ushort)(plank << 8),
+            [DistributionSetting.MillGrain] = (ushort)(mill << 8),
+            [DistributionSetting.PigFarmGrain] = (ushort)(pig << 8),
+        };
+
     public static RuleTables MadeTables(
         byte buildingClass = 0,
         byte[]? transportPriorities = null,
@@ -237,6 +246,7 @@ public static class MadeProgram
         DistributionStep[][]? distribution = null,
         byte plankRankBase = 0,
         byte millRankBase = 0,
+        IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null,
         WorkerRequest?[]? workers = null,
         WorkerRequest? builderRequest = null,
         ushort[]? materialOrder = null,
@@ -294,8 +304,7 @@ public static class MadeProgram
             ),
             noBuildingDoor: 8,
             distribution: distribution,
-            plankRankBase: plankRankBase,
-            millRankBase: millRankBase,
+            distributionDefaults: distributionDefaults ?? RankDefaults(plankRankBase, millRankBase, 0),
             // A request a test gives replaces the made-up one of the same job.
             jobData:
             [

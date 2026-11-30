@@ -195,7 +195,8 @@ public sealed class LayoutSettlersTests
             MadeTables(
                 workers: MadeProgram.MadeWorkers(pigFarm: true),
                 goodClasses: ConstructionTables.Classes(),
-                jobData: ConstructionTables.PigData()
+                jobData: ConstructionTables.PigData(),
+                distributionDefaults: MadeProgram.RankDefaults(0, 0, ConstructionTables.PigRankBase)
             ),
             layout.BuildMap()
         );

@@ -86,8 +86,7 @@ public sealed class RuleTables
         short[]? idleFigures = null,
         sbyte[]? idleOffsets = null,
         DistributionStep[][]? distribution = null,
-        byte plankRankBase = 0,
-        byte millRankBase = 0,
+        IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null,
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
         byte noBuildingDoor = 0
@@ -132,8 +131,7 @@ public sealed class RuleTables
                 order.Select(step => step with { Goods = step.Goods.ToImmutableArray() }).ToImmutableArray()
             ),
         ];
-        PlankRankBase = plankRankBase;
-        MillRankBase = millRankBase;
+        DistributionDefaults = (distributionDefaults ?? new Dictionary<DistributionSetting, ushort>()).ToImmutableDictionary();
         // A job's data is exactly what is given: a job's data that is missing is an error when read (see Get).
         _jobData = [];
         foreach (var (job, data) in jobData ?? [])
@@ -301,17 +299,11 @@ public sealed class RuleTables
         };
 
     /// <summary>
-    /// The rank a building site's request for planks starts from: the high byte of the player word at <c>+0x148</c>, which the
-    /// player setup of a new game writes (<c>0x445752</c>, <c>docs/rules/construction-materials.md</c>).
+    /// The words each player's distribution settings start from, by setting (<see cref="DistributionSettings"/>): the original's player
+    /// setup writes them (<c>0x445716</c>, <c>0x445752</c>, <c>0x44579c</c>, <c>0x4457e6</c>, <c>docs/rules/distribution.md</c>), and the basic
+    /// set states its own (stand-ins). A setting the table does not name starts at 0.
     /// </summary>
-    public byte PlankRankBase { get; }
-
-    /// <summary>
-    /// The rank the mill's request for grain starts from: the high byte of the player word at <c>+0x15a</c>, which the player setup of a
-    /// new game writes (<c>0x44579c</c>, <c>docs/rules/milling.md</c>). The mill's handler (<c>0x42e2a0</c>) shifts it right by the goods
-    /// the mill holds.
-    /// </summary>
-    public byte MillRankBase { get; }
+    public IReadOnlyDictionary<DistributionSetting, ushort> DistributionDefaults { get; }
 
     /// <summary>
     /// What a finished building of <paramref name="type"/> asks for as its worker (the handlers of the jump table <c>0x42cd1d</c>): the
@@ -419,17 +411,11 @@ public readonly record struct FoodHutFigureAdds
 }
 
 /// <summary>
-/// The program's numbers of the pig farm (<c>docs/rules/pig-farming.md</c>): the rank its request for grain starts from and the odds with which the pigs
+/// The program's numbers of the pig farm (<c>docs/rules/pig-farming.md</c>): the odds with which the pigs
 /// it holds grow.
 /// </summary>
 public sealed record PigFarmRates
 {
-    /// <summary>
-    /// The rank the pig farm's request for grain starts from: the high byte of the player word at <c>+0x158</c>, which the player setup
-    /// of a new game writes (<c>0x44579c</c>). The handler (<c>0x42e0fa</c>) shifts it right by the goods the pig farm holds.
-    /// </summary>
-    public required byte RankBase { get; init; }
-
     /// <summary>
     /// The table at <c>0x433684</c> of eight words: for a pig farm that holds <c>n</c> pigs (0 to 7), at the index <c>n</c>, the draw
     /// below which another pig grows in each pause of the work (the draw is the generator's 16-bit word).

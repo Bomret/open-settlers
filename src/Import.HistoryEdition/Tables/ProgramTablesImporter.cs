@@ -272,12 +272,6 @@ static class ProgramTablesImporter
     public const int PigFarmerWalkAddress = 0x43ff85;
 
     /// <summary>
-    /// The instruction pair of the player setup's store of <c>0x44579c</c> at <c>+0x158</c> (<c>mov ax, imm16</c>, then the store): the high byte
-    /// of the word is the rank the pig farm's request for grain starts from (<c>docs/rules/pig-farming.md</c>).
-    /// </summary>
-    public const int PigRankAddress = 0x4457c6;
-
-    /// <summary>
     /// The table of eight 16-bit words that the pig farmer's work (state <c>0x25</c>) reads at the index of the pigs the pig farm holds
     /// (<c>0x433684</c>, the end of the routine): the draw below which another pig grows.
     /// </summary>
@@ -350,20 +344,6 @@ static class ProgramTablesImporter
     /// <c>0x42a3a7</c>, read by the phase routine at <c>0x42965c</c>).
     /// </summary>
     public static readonly int[] DistributionAddresses = [0x42a313, 0x42a35d, 0x42a3a7];
-
-    /// <summary>
-    /// The address of the routine that writes the player's default words at a new game (<c>0x445752</c>, called by <c>0x42055e</c>): it
-    /// loads the word <c>0xffdc</c> and stores it at <c>+0x148</c> of the player block, whose high byte is the rank a site's request for
-    /// planks starts from (<c>docs/rules/construction-materials.md</c>).
-    /// </summary>
-    public const int PlankRankAddress = 0x445752;
-
-    /// <summary>
-    /// The instruction pair of the player setup's last store of <c>0x44579c</c> (called by <c>0x42055e</c>): it loads the word <c>0x7fee</c> and stores it
-    /// at <c>+0x15a</c> of the player block, whose high byte is the rank the mill's request for grain starts from
-    /// (<c>docs/rules/milling.md</c>).
-    /// </summary>
-    public const int MillRankAddress = 0x4457d4;
 
     /// <summary>
     /// The instructions of the building under construction's request for a builder (<c>0x42d5fc</c>, in <c>0x42d55f</c>): <c>mov eax, job</c> and
@@ -495,8 +475,7 @@ static class ProgramTablesImporter
             Words(Slice(exe, IdleFigureAddress, 2 * RuleTables.IdleFigureCount)),
             [.. Slice(exe, IdleOffsetAddress, RuleTables.IdleOffsetCount).Select(offset => (sbyte)offset)],
             [.. DistributionAddresses.Select(address => DistributionOrder(exe, address))],
-            PlankRankBase(exe),
-            MillRankBase(exe),
+            DistributionDefaults(exe),
             JobData(exe, modules),
             Catalog(exe),
             // The door of a place with no building is the first byte of the door table, which no type's entry holds.
@@ -799,49 +778,49 @@ static class ProgramTablesImporter
     static Good StepGood(int code, int address) =>
         GoodTables.GoodOf(code, $"a step of the storage's hand-out at 0x{address:x}");
 
-    // The rank the planks start from: the high byte of the word the player setup loads and stores at +0x148 of the player block
-    // (0x445752: mov ax, imm16; mov ebx, [edi+0x30]; mov [ebx+0x148], ax).
-    static byte PlankRankBase(byte[] exe)
+    /// <summary>
+    /// The routines of the player setup that write the distribution settings' words (<c>0x42055e</c> calls them): the address, the number of
+    /// words each stores, and whether the store names its offset in four bytes (the words at <c>+0x140</c> and up) or in one (the tool
+    /// weights, below the player pointer) (<c>docs/rules/distribution.md</c>).
+    /// </summary>
+    internal static readonly (int Address, int Words, bool WideOffset)[] DistributionRoutines =
+    [
+        (0x445716, 4, true),
+        (0x445752, 5, true),
+        (0x44579c, 5, true),
+        (0x4457e6, 9, false),
+    ];
+
+    // The words of the player setup (0x445716, 0x445752, 0x44579c, 0x4457e6): each is mov ax, imm16; mov ebx, [edi+0x30]; mov [ebx+disp], ax,
+    // 14 bytes with a four-byte displacement and 11 with a one-byte one. The setting the displacement names starts at the immediate.
+    internal static IReadOnlyDictionary<DistributionSetting, ushort> DistributionDefaults(byte[] exe)
     {
-        Expect(exe, PlankRankAddress, [0x66, 0xb8], "loads the word of the player's default");
-        Expect(
-            exe,
-            PlankRankAddress + 4,
-            [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x48, 0x01, 0x00, 0x00],
-            "stores the word at +0x148 of the player block"
-        );
+        var defaults = new Dictionary<DistributionSetting, ushort>();
+        foreach (var (address, words, wide) in DistributionRoutines)
+        {
+            for (var word = 0; word < words; word++)
+            {
+                var at = address + (wide ? 14 : 11) * word;
+                Expect(exe, at, [0x66, 0xb8], "loads the word of the player's default");
+                Expect(
+                    exe,
+                    at + 4,
+                    wide ? [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83] : [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x43],
+                    "stores the word in the player block"
+                );
+                var offset = wide
+                    ? BitConverter.ToInt32(Slice(exe, at + 10, 4))
+                    : (sbyte)Slice(exe, at + 10, 1)[0];
+                var setting =
+                    DistributionSetting.AtOffset(offset)
+                    ?? throw new InvalidDataException(
+                        $"the player setup at 0x{at:x} stores at {offset}, which is no distribution setting"
+                    );
+                defaults[setting] = BitConverter.ToUInt16(Slice(exe, at + 2, 2));
+            }
+        }
 
-        return Slice(exe, PlankRankAddress + 2, 2)[1];
-    }
-
-    // The rank the mill's request for grain starts from: the high byte of the word the player setup loads and stores at +0x15a of the
-    // player block (0x44579c: mov ax, imm16; mov ebx, [edi+0x30]; mov [ebx+0x15a], ax).
-    static byte MillRankBase(byte[] exe)
-    {
-        Expect(exe, MillRankAddress, [0x66, 0xb8], "loads the word of the player's default");
-        Expect(
-            exe,
-            MillRankAddress + 4,
-            [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x5a, 0x01, 0x00, 0x00],
-            "stores the word at +0x15a of the player block"
-        );
-
-        return Slice(exe, MillRankAddress + 2, 2)[1];
-    }
-
-    // The rank the pig farm's request for grain starts from: the high byte of the word the player setup loads and stores at +0x158 of the
-    // player block (0x44579c: mov ax, imm16; mov ebx, [edi+0x30]; mov [ebx+0x158], ax).
-    internal static byte PigRankBase(byte[] exe)
-    {
-        Expect(exe, PigRankAddress, [0x66, 0xb8], "loads the word of the player's default");
-        Expect(
-            exe,
-            PigRankAddress + 4,
-            [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x58, 0x01, 0x00, 0x00],
-            "stores the word at +0x158 of the player block"
-        );
-
-        return Slice(exe, PigRankAddress + 2, 2)[1];
+        return defaults;
     }
 
     // The words of the pig growth table (0x433684), where the pig farmer's work ends at the address.

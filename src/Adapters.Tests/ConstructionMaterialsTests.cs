@@ -25,6 +25,7 @@ public sealed class ConstructionMaterialsTests
     [DataRow("two-sites")]
     [DataRow("two-sites-carried")]
     [DataRow("stock-empty")]
+    [DataRow("two-sites-planks-setting")]
     public void TheRequestsTheGoodsOnSiteAndOnTheWayAndTheStockMatchTheEmulator(string name)
     {
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == name);
@@ -87,9 +88,30 @@ public sealed class ConstructionMaterialsTests
         }
     }
 
+    // w@O,V writes the player word at +O to V, the panel click's store: the command that sets the setting at that offset to the slider step of V.
     // b@x,y,T places the site of the type T, l@x,y,H levels the node and its six neighbours to the height H (the digger's work).
     static void Click(Game game, char kind, int[] node)
     {
+        if (kind == 'w')
+        {
+            Assert.AreEqual(0, node[1] % DistributionSetting.WordsPerStep, "the click writes a word of a slider step");
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.SetSetting,
+                    X = 0,
+                    Y = 0,
+                    Setting = DistributionSetting.AtOffset(node[0]),
+                    Value = node[1] / DistributionSetting.WordsPerStep,
+                }
+            );
+            game.ApplyCommands();
+
+            return;
+        }
+
         if (kind == 'b')
         {
             game.Enqueue(

@@ -108,11 +108,8 @@ sealed record StandInRules
     /// <summary>The three distribution orders.</summary>
     public required ImmutableArray<ImmutableArray<DistributionStep>> Distribution { get; init; }
 
-    /// <summary>The rank a site's plank request starts from.</summary>
-    public required byte PlankRank { get; init; }
-
-    /// <summary>The rank the mill's grain request starts from.</summary>
-    public required byte MillRank { get; init; }
+    /// <summary>The words the players' distribution settings start from (stand-ins), one for each setting.</summary>
+    public required IReadOnlyDictionary<DistributionSetting, ushort> Settings { get; init; }
 
     /// <summary>The rules of each building type the set names.</summary>
     public required IReadOnlyDictionary<BuildingType, StandInBuilding> Buildings { get; init; }
@@ -131,9 +128,6 @@ sealed record StandInRules
 
     /// <summary>The tool a digger is made with.</summary>
     public required Good DiggerTool { get; init; }
-
-    /// <summary>The rank the pig farm's grain request starts from.</summary>
-    public required byte PigRank { get; init; }
 
     /// <summary>The jobs the set has, each named by its stable name in the jobs file; none has an original code.</summary>
     public required ImmutableArray<Job> Jobs { get; init; }
@@ -239,8 +233,7 @@ sealed record StandInRules
                     Jobs.Select(job => new JobEntry { Name = job.Name })
                 ),
                 distribution: [.. Distribution.Select(order => order.ToArray())],
-                plankRankBase: PlankRank,
-                millRankBase: MillRank,
+                distributionDefaults: Settings,
                 jobData:
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),
@@ -249,7 +242,6 @@ sealed record StandInRules
                         new PigFarmer(),
                         new PigFarmRates
                         {
-                            RankBase = PigRank,
                             // The odds are a share of the generator's 16-bit draw.
                             Growth =
                             [

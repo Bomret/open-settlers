@@ -49,11 +49,13 @@ public sealed class SitePassTests
                 bench.Map,
                 bench.Flags,
                 tables,
+                new DistributionSettings(tables.DistributionDefaults),
                 modules
                     ?? JobModules.Build(
                         new JobParts
                         {
                             Movement = null!,
+                            Settings = null!,
                             Buildings = null!,
                             Flags = null!,
                             History = null!,
@@ -277,6 +279,7 @@ public sealed class SitePassTests
                 new JobParts
                 {
                     Movement = null!,
+                    Settings = null!,
                     Buildings = null!,
                     Flags = null!,
                     History = null!,
@@ -323,6 +326,7 @@ public sealed class SitePassTests
         var parts = new JobParts
         {
             Movement = null!,
+            Settings = null!,
             Buildings = null!,
             Flags = null!,
             History = null!,

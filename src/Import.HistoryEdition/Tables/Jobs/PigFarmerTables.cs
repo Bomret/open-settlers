@@ -39,7 +39,6 @@ sealed class PigFarmerTables : JobTables<PigFarmer>
                 Job,
                 new PigFarmRates
                 {
-                    RankBase = ProgramTablesImporter.PigRankBase(exe),
                     Growth = ProgramTablesImporter.PigGrowth(exe),
                 }
             )

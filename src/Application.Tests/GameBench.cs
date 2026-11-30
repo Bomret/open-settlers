@@ -78,6 +78,7 @@ static class GameBench
     {
         var clock = new GameClock();
         var castle = new CastleStock(tables.Catalog);
+        var settings = new DistributionSettings(tables.DistributionDefaults);
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -150,6 +151,7 @@ static class GameBench
             new JobParts
             {
                 Movement = movement,
+                Settings = settings,
                 Buildings = buildings,
                 Flags = flags,
                 History = history,
@@ -198,7 +200,7 @@ static class GameBench
             hut,
             removal,
             roster,
-            new SitePass(map, flags, tables, modules, roster.AskForWorker),
+            new SitePass(map, flags, tables, settings, modules, roster.AskForWorker),
             modules,
             handsOutGoods
                 ? new StorageDistribution(tables, castle, flags, network, buildings, goods, draws, history)
@@ -220,6 +222,7 @@ static class GameBench
                 Tables = tables,
                 Map = map,
                 CastleStock = castle,
+                Settings = settings,
                 Flags = flags,
                 Network = network,
                 Buildings = buildings,
@@ -264,6 +267,7 @@ static class GameBench
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
+                    new SetSettingHandler(settings, castle, history, causes),
                 ],
                 Supply = supply,
                 Digest = new NoDigest(),

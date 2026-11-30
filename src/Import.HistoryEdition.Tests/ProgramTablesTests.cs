@@ -76,18 +76,30 @@ public sealed class ProgramTablesTests
             );
         }
 
-        Write(
-            ProgramTablesImporter.PlankRankAddress,
-            [0x66, 0xb8, 0x34, 0x92, 0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x48, 0x01, 0x00, 0x00]
-        );
-        Write(
-            ProgramTablesImporter.MillRankAddress,
-            [0x66, 0xb8, 0x56, 0x6d, 0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x5a, 0x01, 0x00, 0x00]
-        );
-        Write(
-            ProgramTablesImporter.PigRankAddress,
-            [0x66, 0xb8, 0x57, 0x6e, 0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x58, 0x01, 0x00, 0x00]
-        );
+        // The player setup's 23 words: each a mov ax, imm16 and a store at the offset of one setting; the plank, mill, and pig farm words
+        // keep their own values.
+        var index = 0;
+        foreach (var (address, words, wide) in ProgramTablesImporter.DistributionRoutines)
+        {
+            for (var word = 0; word < words; word++)
+            {
+                var offset = wide
+                    ? BitConverter.GetBytes(AllSettingOffsets[index])
+                    : [(byte)AllSettingOffsets[index]];
+                var value = AllSettingOffsets[index] switch
+                {
+                    0x148 => (ushort)0x9234,
+                    0x15a => (ushort)0x6d56,
+                    0x158 => (ushort)0x6e57,
+                    _ => (ushort)(0x1100 + index),
+                };
+                Write(
+                    address + (wide ? 14 : 11) * word,
+                    [0x66, 0xb8, (byte)value, (byte)(value >> 8), 0x8b, 0x5f, 0x30, 0x66, 0x89, wide ? (byte)0x83 : (byte)0x43, .. offset]
+                );
+                index++;
+            }
+        }
     }
 
     // The job a made-up handler asks for: a job the jobs' tables modules name, as the importer requires, a different one for each type.
@@ -865,37 +877,47 @@ public sealed class ProgramTablesTests
         StringAssert.Contains(refusal.Message, "hand-out");
     }
 
+    // The setting offsets in the order the player setup's routines store them (0x445716 to 0x4457e6): the words at +0x140 to +0x15a, then the
+    // nine tool weights at -0x80 to -0x70.
+    static readonly int[] AllSettingOffsets =
+    [
+        .. Enumerable.Range(0, 4).Select(i => 0x140 + 2 * i),
+        .. Enumerable.Range(0, 5).Select(i => 0x148 + 2 * i),
+        .. Enumerable.Range(0, 5).Select(i => 0x152 + 2 * i),
+        .. Enumerable.Range(0, 9).Select(i => -0x80 + 2 * i),
+    ];
+
+    const int PlankRankAddress = 0x445752;
+    const int MillRankAddress = 0x4457d4;
+    const int PigRankAddress = 0x4457c6;
+
     [TestMethod]
-    public void ThePlankRankStartIsTheHighByteOfTheWordThePlayerSetupStores()
+    public void TheDistributionDefaultsAreTheWordsThePlayerSetupStoresAtEachSettingsOffset()
     {
-        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+        var defaults = ProgramTablesImporter.Import(Executable(_ => { })).DistributionDefaults;
 
-        Assert.AreEqual(0x92, tables.PlankRankBase);
-    }
-
-    [TestMethod]
-    public void TheMillRankStartIsTheHighByteOfTheWordThePlayerSetupStoresAtTheMillsOffset()
-    {
-        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
-
-        Assert.AreEqual(0x6d, tables.MillRankBase);
+        Assert.AreEqual(23, defaults.Count, "one word for each setting");
+        Assert.AreEqual((ushort)0x9234, defaults[DistributionSetting.ConstructionPlanks]);
+        Assert.AreEqual((ushort)0x6d56, defaults[DistributionSetting.MillGrain]);
+        Assert.AreEqual((ushort)0x6e57, defaults[DistributionSetting.PigFarmGrain]);
+        Assert.AreEqual((ushort)0x1100, defaults[DistributionSetting.GraniteMineFood], "the first word of the first routine");
+        Assert.AreEqual((ushort)(0x1100 + 22), defaults[DistributionSetting.PliersWeight], "the last word of the last routine");
     }
 
     [TestMethod]
     public void APlayerSetupThatDoesNotStoreItsWordAtTheMillsOffsetIsRefused()
     {
-        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.MillRankAddress) + 10] = 0x58);
+        var exe = Executable(bytes => bytes[FileOffset(MillRankAddress) + 10] = 0x5c);
 
         Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
     }
 
     [TestMethod]
-    public void ThePigRankStartAndTheGrowthTableAreReadFromThePlayerSetupAndTheTableAtTheEndOfTheWork()
+    public void ThePigGrowthTableIsReadFromTheTableAtTheEndOfTheWork()
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
         var rates = tables.Get<PigFarmRates>(new PigFarmer());
-        Assert.AreEqual(0x6e, rates.RankBase, "the high byte of the word stored at the pig farm's offset");
         CollectionAssert.AreEqual(
             new ushort[] { 0x0300, 0x0906, 0x0f0c, 0x1512, 0x1b18, 0x211e, 0x2724, 0x2d2a },
             rates.Growth.ToArray(),
@@ -906,7 +928,7 @@ public sealed class ProgramTablesTests
     [TestMethod]
     public void APlayerSetupThatDoesNotStoreItsWordAtThePigFarmsOffsetIsRefused()
     {
-        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.PigRankAddress) + 10] = 0x5a);
+        var exe = Executable(bytes => bytes[FileOffset(PigRankAddress) + 10] = 0x5c);
 
         Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
     }
@@ -1381,7 +1403,7 @@ public sealed class ProgramTablesTests
             },
             tables.Get<FoodHutFigureAdds>(new Miller())
         );
-        Assert.AreEqual(0x7f, tables.MillRankBase);
+        Assert.AreEqual((ushort)0x7fee, tables.DistributionDefaults[DistributionSetting.MillGrain]);
     }
 
     [TestMethod]
@@ -1421,7 +1443,7 @@ public sealed class ProgramTablesTests
             tables.Get<FoodHutFigureAdds>(new PigFarmer())
         );
         var rates = tables.Get<PigFarmRates>(new PigFarmer());
-        Assert.AreEqual(0xff, rates.RankBase);
+        Assert.AreEqual((ushort)0xffdc, tables.DistributionDefaults[DistributionSetting.PigFarmGrain]);
         CollectionAssert.AreEqual(
             new ushort[] { 0, 6000, 8000, 10000, 11000, 12000, 13000, 14000 },
             rates.Growth.ToArray()
@@ -1560,7 +1582,7 @@ public sealed class ProgramTablesTests
     [TestMethod]
     public void APlayerSetupThatDoesNotStoreItsWordAtTheRankOffsetIsRefused()
     {
-        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.PlankRankAddress) + 10] = 0x4a);
+        var exe = Executable(bytes => bytes[FileOffset(PlankRankAddress) + 10] = 0x5c);
 
         Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
     }
@@ -1581,7 +1603,7 @@ public sealed class ProgramTablesTests
         CollectionAssert.AreEqual(new[] { "First 1: 8", "Second 4: 10" }, Steps(first.Take(2)));
         CollectionAssert.AreEqual(new[] { "Second 4: 10" }, Steps(second.Take(1)));
         CollectionAssert.AreEqual(new[] { "First 0: 1,3,6" }, Steps(third.Take(1)));
-        Assert.AreEqual(0xff, tables.PlankRankBase);
+        Assert.AreEqual((ushort)0xffdc, tables.DistributionDefaults[DistributionSetting.ConstructionPlanks]);
         // The whole class table (the class and request word of each of the 32 goods, the log's included) and all 36 steps of the three
         // orders, as text (the draws 0, 1, and 2 in turn): the digest is of that text built from the same peeks, decoded as the reader does.
         var table = ProgramTablesImporter.GoodClassTable(TestProgram.OpenInstall().ReadAll(Install.Program));
@@ -2047,7 +2069,7 @@ public sealed class ProgramTablesTests
     [TestMethod]
     public void APlayerSetupThatDoesNotLoadItsWordIsRefusedAtTheFirstInstruction()
     {
-        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.PlankRankAddress)] = 0x90);
+        var exe = Executable(bytes => bytes[FileOffset(PlankRankAddress)] = 0x90);
 
         var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
         Assert.AreEqual(

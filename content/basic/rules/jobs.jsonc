@@ -39,8 +39,6 @@
       "tool": "shovel", // A large site asks for a digger to level its ground, and a jobless settler takes a shovel.
     },
     "pig-farmer": {
-      // The rank the pig farm's grain request starts from, 1 to 255; it falls as the farm fills.
-      "rankBase": 180, // Below the mill's grain request, so the mill is served first.
       // The chance in percent, 0 to 100, that another pig grows in a pause of the work, for a farm that holds 0 to 7
       // pigs: exactly eight values.
       "growth": [

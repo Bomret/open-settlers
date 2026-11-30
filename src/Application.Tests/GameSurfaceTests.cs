@@ -78,6 +78,7 @@ public sealed class GameSurfaceTests
             "RandomState",
             "Revision",
             "RoadPlanner",
+            "Settings",
             "Settlers",
             "SupplyState",
             "Tables",

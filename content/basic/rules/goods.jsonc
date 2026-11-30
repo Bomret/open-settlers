@@ -1,5 +1,5 @@
 // The stand-in rules of the basic content set that concern goods: how a good is counted, ranked, and requested, the order
-// a storage hands goods out, the castle's start stock, and the ranks of the requests. Every value is the project's own
+// a storage hands goods out, the castle's start stock, and the distribution settings. Every value is the project's own
 // invention, never taken from the original game (INV-0001, ADR 0018); the comment on each line states why.
 {
   // The 26 goods, each by name, each with all five keys:
@@ -105,10 +105,33 @@
     "shield": [3, 3, 3, 4, 4], // At least 3 for the first settlers.
   },
 
-  // The rank a request starts from, 1 to 255. A request's rank falls as goods arrive, so a hungry building outranks a
-  // nearly full one; a storage serves only requests above rank 15.
-  "ranks": {
-    "plank": 240, // A building site's plank request: high, so sites fill before anything else.
-    "mill": 200, // The mill's grain request: below the sites, above the pig farm's.
+  // The distribution settings each player starts with, one word each, 0 to 65535 (stand-ins, the project's own values). The
+  // high byte is the rank a request starts from (1 to 255); it falls as goods arrive, so a hungry building outranks a nearly
+  // full one, and a storage serves only requests above rank 15. A player's slider steps (0 to 50) set a word to the step
+  // times 1310.
+  "settings": {
+    "granite-mine-food": 32750, // The mines ask for food at half rank, the gold mine at the full rank.
+    "coal-mine-food": 45850, // Coal and iron come before granite.
+    "iron-mine-food": 45850, // The same as coal.
+    "gold-mine-food": 65500, // The most valuable mine is fed first.
+    "construction-planks": 61440, // A building site's plank request: high, so sites fill before anything else.
+    "boat-builder-planks": 13100, // The boat builder's planks come after the sites'.
+    "toolmaker-planks": 19650, // The toolmaker's planks come after the boat builder's.
+    "toolmaker-iron": 45850, // The toolmaker's iron: below the weaponsmith's.
+    "weaponsmith-iron": 65500, // The weaponsmith's iron: first.
+    "iron-smelter-coal": 32750, // The smelters share coal evenly.
+    "gold-smelter-coal": 32750, // The same as the iron smelter's.
+    "weaponsmith-coal": 52400, // The weaponsmith's coal: above the smelters'.
+    "pig-farm-grain": 46080, // Below the mill's grain request, so the mill is served first.
+    "mill-grain": 51200, // The mill's grain request: below the sites, above the pig farm's.
+    "shovel-weight": 13100, // The tool weights: the toolmaker makes tools in proportion.
+    "hammer-weight": 32750, // Many hammers.
+    "fishing-rod-weight": 13100, // A few rods.
+    "butcher-knife-weight": 6550, // Few knives.
+    "scythe-weight": 13100, // A few scythes.
+    "hatchet-weight": 26200, // Hatchets for the woodcutters.
+    "saw-weight": 26200, // Saws for the sawmills.
+    "pickaxe-weight": 32750, // Many pickaxes.
+    "pliers-weight": 6550, // Few pliers.
   },
 }

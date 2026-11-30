@@ -11,6 +11,12 @@ public static class EventType
     /// <summary>The castle's placement: the castle, its flag, and its first settlers.</summary>
     public const string PlaceCastle = "place-castle";
 
+    /// <summary>
+    /// A distribution setting's change (<see cref="CommandKind.SetSetting"/>), recorded on the castle; the other thing is the setting's
+    /// stable name and its new word, <c>coal-mine-food=13100</c>.
+    /// </summary>
+    public const string SettingSet = "setting-set";
+
     /// <summary>A flag's placement.</summary>
     public const string PlaceFlag = "place-flag";
 
@@ -256,6 +262,7 @@ public static class EventType
     [
         PlaceCastle,
         PlaceFlag,
+        SettingSet,
         BuildRoad,
         PlaceBuilding,
         LayoutInHut,
