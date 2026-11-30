@@ -47,7 +47,7 @@ The settler takes the job in bits 2 to 6 of his first byte. The stock loses a to
 
 The request fails with no settler of the job and no settler without a job, or with no tool. Then the building's handler sets bit 2.
 
-Each handler asks for one job and tool. `ProgramTablesImporter` reads them from the handlers' instructions (`RuleTables.WorkerOf`, and `RuleTables.Get<WorkerRequest>(new Builder())` for the builder's):
+Each handler asks for one job and a first tool, and the handlers of the types 0x13 and 0x14 a second tool too ([Mining buildings](mining-buildings.md#the-workers-and-their-tools)). `ProgramTablesImporter` reads them from the handlers' instructions (`RuleTables.WorkerOf`, and `RuleTables.Get<WorkerRequest>(new Builder())` for the builder's):
 
 | Asker | Handler (the request) | Job | Tool good (word / 2) |
 | --- | --- | --- | --- |

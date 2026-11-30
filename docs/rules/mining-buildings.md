@@ -19,7 +19,9 @@ The placement, the materials, and the builder are in [Build sites](build-sites.m
 - A weaponsmith with no settler of his job waiting in the castle is made of a settler without a job and takes the hammer and the pliers (20 and 20
   after 21 and 21). With the pliers (or the hammer) missing the request fails at each turn (status bit 2 set, then cleared by the retry scan),
   nothing is taken, and once the tool is in the stock the request makes him. The toolmaker's request is met by the castle's own toolmaker, the
-  smelters' by a settler without a job, and the mine's by one of the castle's two miners.
+  smelters' by a settler without a job, and the mine's by one of the castle's two miners. A second toolmaker (the node 18,7, flag 19,8) finds
+  the castle's toolmaker gone, so it is made of a settler without a job as the weaponsmith is: it takes the hammer and the saw (21 and 21 to 20
+  and 20), and with the saw (or the hammer) missing nothing is taken until the tool is in the stock.
 - Each worker walks to the door and takes the state of his job at the pass of the start routine. The start sets byte 11 to 0, and the smelter
   worker's byte 13 to 0 for the iron smelter and `0xff` for the gold smelter. The miner's start also writes the digging byte of the mine's
   type, the table at `0x43dc83` (4, 3, 2, and 1 for the types 5 to 8); the deposit type numbering and the order of the mines are not yet shown,
@@ -38,10 +40,10 @@ entry *type* plus `0x20`.
 
 | Type | Name | Size | Planks, stones | Door, standing and constructing | Order word, steps | Finished handler | Site handler | Finished object, scaffold object |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 5 | granite mine | mine | 4, 1 | 22 and 1 | `4`, `0x800` and `0x556` | `0x42dab6` | `0x42d55f` | 163, 155 |
-| 6 | coal mine | mine | 5, 0 | 22 and 1 | `0`, `0x800` and `0x556` | `0x42db94` | `0x42d55f` | 164, 155 |
-| 7 | iron mine | mine | 5, 0 | 22 and 1 | `0`, `0x800` and `0x556` | `0x42dc72` | `0x42d55f` | 165, 155 |
-| 8 | gold mine | mine | 5, 0 | 22 and 1 | `0`, `0x800` and `0x556` | `0x42dd50` | `0x42d55f` | 166, 155 |
+| 5 | granite mine | mine | 4, 1 | 22 and 1 | `4`, `0x800` and `0x556` | `0x42dab6` | `0x42d55f` | 163, 185 |
+| 6 | coal mine | mine | 5, 0 | 22 and 1 | `0`, `0x800` and `0x556` | `0x42db94` | `0x42d55f` | 164, 185 |
+| 7 | iron mine | mine | 5, 0 | 22 and 1 | `0`, `0x800` and `0x556` | `0x42dc72` | `0x42d55f` | 165, 185 |
+| 8 | gold mine | mine | 5, 0 | 22 and 1 | `0`, `0x800` and `0x556` | `0x42dd50` | `0x42d55f` | 166, 185 |
 | 0x12 | iron smelter | large | 3, 2 | 15 and 1 | `0x14`, `0x800` and `0x556` | `0x42de2e` | `0x42d328` | 161, 182 |
 | 0x13 | toolmaker | large | 3, 3 | 15 and 1 | `0x2c`, `0x800` and `0x400` | `0x42e522` | `0x42d328` | 153, 176 |
 | 0x14 | weaponsmith | large | 2, 1 | 10 and 1 | `2`, `0x1000` and `0x800` | `0x42e68c` | `0x42d328` | 157, 184 |
@@ -52,7 +54,7 @@ entry *type* plus `0x20`.
   `Builder_MaterialOrder` (`0x43f0ba`), and the steps the two words of `Builder_BlowSteps` (`0x43f0fa`), all as for the other types
   ([Military buildings](military-buildings.md#the-three-types)).
 - The finished objects are the bytes of the table at `0x44fd16` and the scaffold objects those of the table at `0x44fcfe`, both indexed by
-  the type. The four mines share the scaffold object 155. The draw stubs of the sites (`0x44f96a` to `0x44f997` for the mines) set the type
+  the type. The four mines share the scaffold object 185. The draw stubs of the sites (`0x44f96a` to `0x44f997` for the mines) set the type
   and jump to the common site routine `0x44fa79`, so a mine site is drawn as every site is: the base object, then the scaffold grown with
   the progress, then the finished object ([Construction](construction.md#drawing-a-site)). The burning draws the flame list of the type's
   number (`0x44e114`).
