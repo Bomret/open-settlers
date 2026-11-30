@@ -164,9 +164,29 @@ public sealed class ProgramTablesTests
             Write(
                 address,
                 [
-                    0xb8, (byte)job, 0, 0, 0, 0x89, 0x07,
-                    0xb8, (byte)tool, 0, 0, 0, 0x89, 0x47, 0x18,
-                    0xb8, (byte)second, 0, 0, 0, 0x89, 0x47, 0x1c,
+                    0xb8,
+                    (byte)job,
+                    0,
+                    0,
+                    0,
+                    0x89,
+                    0x07,
+                    0xb8,
+                    (byte)tool,
+                    0,
+                    0,
+                    0,
+                    0x89,
+                    0x47,
+                    0x18,
+                    0xb8,
+                    (byte)second,
+                    0,
+                    0,
+                    0,
+                    0x89,
+                    0x47,
+                    0x1c,
                 ]
             );
 
@@ -302,16 +322,17 @@ public sealed class ProgramTablesTests
         Add(ProgramTablesImporter.PigFarmerCarryingAddress, 0x1b80);
         Add(ProgramTablesImporter.PigFarmerWorkAddress, 0x1c00);
         var minerStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Miner.Number;
-        Write(
-            minerStub,
-            [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.MinerHandlerAddress - (minerStub + 5))]
-        );
+        Write(minerStub, [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.MinerHandlerAddress - (minerStub + 5))]);
         Add(ProgramTablesImporter.MinerWalkAddress, 0x2000);
         Add(ProgramTablesImporter.MinerWorkAddress, 0x2080);
-        var smelterWorkerStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * SmelterWorker.Number;
+        var smelterWorkerStub =
+            ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * SmelterWorker.Number;
         Write(
             smelterWorkerStub,
-            [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.SmelterWorkerHandlerAddress - (smelterWorkerStub + 5))]
+            [
+                0xe9,
+                .. BitConverter.GetBytes(ProgramTablesImporter.SmelterWorkerHandlerAddress - (smelterWorkerStub + 5)),
+            ]
         );
         Add(ProgramTablesImporter.SmelterWorkerWalkAddress, 0x2100);
         Add(ProgramTablesImporter.SmelterWorkerWorkAddress, 0x2180);
@@ -322,7 +343,8 @@ public sealed class ProgramTablesTests
         );
         Add(ProgramTablesImporter.ToolmakerWalkAddress, 0x2200);
         Add(ProgramTablesImporter.ToolmakerWorkAddress, 0x2280);
-        var weaponsmithStub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Weaponsmith.Number;
+        var weaponsmithStub =
+            ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Weaponsmith.Number;
         Write(
             weaponsmithStub,
             [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.WeaponsmithHandlerAddress - (weaponsmithStub + 5))]
@@ -1063,6 +1085,71 @@ public sealed class ProgramTablesTests
             new[] { false, true },
             tables.Catalog.Require(BuildingType.GuardHut).Stones.Take(2).ToArray()
         );
+    }
+
+    [TestMethod]
+    public void TheToolmakersAndTheWeaponsmithsRequestsCarryASecondToolAndTheOthersNone()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        Assert.AreEqual(TestCatalog.GoodOf(5), tables.WorkerOf(BuildingType.Toolmaker)!.SecondTool);
+        Assert.AreEqual(TestCatalog.GoodOf(6), tables.WorkerOf(BuildingType.Weaponsmith)!.SecondTool);
+        Assert.AreEqual(Good.None, tables.WorkerOf(BuildingType.Sawmill)!.SecondTool);
+        Assert.AreEqual(Job.Of(18), tables.WorkerOf(BuildingType.Toolmaker)!.Job);
+    }
+
+    [TestMethod]
+    public void AHandlerThatLoadsNoSecondToolIsRefused()
+    {
+        var address = ProgramTablesImporter.WorkerRequestAddresses[0].Address;
+        var exe = Executable(bytes => bytes[FileOffset(address) + 15] = 0x90);
+
+        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+
+        StringAssert.Contains(refusal.Message, "two tools");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheMiningTypesOfTheInstallHaveTheSizesNeedsDoorsWorkersAndToolsOfTheProgram()
+    {
+        var tables = TestProgram.Tables();
+
+        (
+            BuildingType Type,
+            BuildingSize Size,
+            int Planks,
+            int Stones,
+            int Door,
+            int Job,
+            int Tool,
+            int Second
+        )[] expected =
+        [
+            (BuildingType.GraniteMine, BuildingSize.Mine, 4, 1, 22, 9, 23, 0),
+            (BuildingType.CoalMine, BuildingSize.Mine, 5, 0, 22, 9, 23, 0),
+            (BuildingType.IronMine, BuildingSize.Mine, 5, 0, 22, 9, 23, 0),
+            (BuildingType.GoldMine, BuildingSize.Mine, 5, 0, 22, 9, 23, 0),
+            (BuildingType.IronSmelter, BuildingSize.Large, 3, 2, 15, 10, 0, 0),
+            (BuildingType.GoldSmelter, BuildingSize.Large, 4, 1, 15, 10, 0, 0),
+            (BuildingType.Toolmaker, BuildingSize.Large, 3, 3, 15, 18, 17, 22),
+            (BuildingType.Weaponsmith, BuildingSize.Large, 2, 1, 10, 19, 17, 24),
+        ];
+        foreach (var (type, size, planks, stones, door, job, tool, second) in expected)
+        {
+            var entry = tables.Catalog.Require(type);
+            Assert.AreEqual(size, entry.Size, type.Name);
+            Assert.AreEqual(new BuildingNeeds { Planks = planks, Stones = stones }, entry.Needs, type.Name);
+            Assert.AreEqual(door, entry.StandingDoor, type.Name);
+            Assert.AreEqual(1, entry.ConstructingDoor, type.Name);
+            Assert.AreEqual(Job.Of(job), entry.Worker!.Job, type.Name);
+            Assert.AreEqual(TestCatalog.GoodOf(tool), entry.Worker.Tool, type.Name);
+            Assert.AreEqual(TestCatalog.GoodOf(second), entry.Worker.SecondTool, type.Name);
+            Assert.AreEqual(size == BuildingSize.Mine, tables.IsMine(type), type.Name);
+        }
+
+        Assert.IsFalse(tables.IsMine(BuildingType.Castle));
+        Assert.IsTrue(tables.Catalog.Require(BuildingType.Toolmaker).SecondFigure);
     }
 
     [TestMethod]

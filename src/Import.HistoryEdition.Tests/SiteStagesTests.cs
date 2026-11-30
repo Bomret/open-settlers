@@ -40,6 +40,36 @@ public sealed class SiteStagesTests
     }
 
     [TestMethod]
+    public void TheScaffoldOfAMiningTypeIsSmallForAMineAndLargeForTheOthers()
+    {
+        foreach (
+            var mine in new[]
+            {
+                BuildingType.GraniteMine,
+                BuildingType.CoalMine,
+                BuildingType.IronMine,
+                BuildingType.GoldMine,
+            }
+        )
+        {
+            Assert.AreEqual(false, SiteStages.ScaffoldIsLarge(mine), mine.Name);
+        }
+
+        foreach (
+            var large in new[]
+            {
+                BuildingType.IronSmelter,
+                BuildingType.GoldSmelter,
+                BuildingType.Toolmaker,
+                BuildingType.Weaponsmith,
+            }
+        )
+        {
+            Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(large), large.Name);
+        }
+    }
+
+    [TestMethod]
     public void AProgressOf0DrawsOnlyTheGroundOfALargeSite()
     {
         CollectionAssert.AreEqual(

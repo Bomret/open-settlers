@@ -39,7 +39,7 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, and Remove buttons are on/off buttons. At most one is on: pressing one turns the others
+The game view's buttons stand in one column right of the map, top to bottom in the order named here. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, and Remove buttons are on/off buttons. At most one is on: pressing one turns the others
 off. The Build help and Work areas buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
@@ -78,7 +78,7 @@ the new road at the flag.
 Escape, a right click, a click on the Road button, another button, or a new map drops a road that is not finished.
 Nothing of it is left on the map. Escape also turns the Road button off.
 
-### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, and Large castle
+### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, and the mining buttons
 
 These buttons are the stand-in for the original's build panel. A click puts a building site of the button's type on the
 node and its flag on the node south-east of it. Where a flag with no building stands there already, the site takes that flag.
@@ -89,6 +89,8 @@ buildings. They need a site for a large building. Such a site has, for example, 
 and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road. A
 building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
+
+The Granite mine, Coal mine, Iron mine, and Gold mine buttons put a mine on a mountain site (the build help marks it as a mine) and refuse any other node. A mine site needs no digger. The Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building and refuse a mountain site. A finished one of the eight asks the castle for its worker, who walks in and waits: his work comes with the later M8 slices ([Mining buildings](rules/mining-buildings.md)).
 
 ### Remove
 

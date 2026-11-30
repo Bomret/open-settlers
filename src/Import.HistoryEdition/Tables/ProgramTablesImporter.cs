@@ -625,7 +625,8 @@ static class ProgramTablesImporter
                     OriginalCode = type.Code,
                     // Two commands of one tick that differ only in the type come in the order of the original's codes.
                     TieRank = type.Code,
-                    Size = tabled && sizes[type.Code] is 0 or 1 or 2 ? (BuildingSize)sizes[type.Code] : BuildingSize.None,
+                    Size =
+                        tabled && sizes[type.Code] is 0 or 1 or 2 ? (BuildingSize)sizes[type.Code] : BuildingSize.None,
                     Needs = tabled
                         ? new BuildingNeeds { Planks = needs[2 * type.Code], Stones = needs[2 * type.Code + 1] }
                         : new BuildingNeeds { Planks = 0, Stones = 0 },
