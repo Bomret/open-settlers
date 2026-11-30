@@ -19,10 +19,10 @@ public sealed class ObjectSpritesTests
     [DataRow(0xb, 171, 186)]
     [DataRow(0x15, 158, 179)]
     [DataRow(0x16, 152, 175)]
-    [DataRow(5, 163, 155)]
-    [DataRow(6, 164, 155)]
-    [DataRow(7, 165, 155)]
-    [DataRow(8, 166, 155)]
+    [DataRow(5, 163, 185)]
+    [DataRow(6, 164, 185)]
+    [DataRow(7, 165, 185)]
+    [DataRow(8, 166, 185)]
     [DataRow(0x12, 161, 182)]
     [DataRow(0x17, 159, 180)]
     [DataRow(0x13, 153, 176)]
@@ -37,6 +37,36 @@ public sealed class ObjectSpritesTests
 
         Assert.AreEqual(1250 + finished, ObjectSprites.FinishedEntry(type));
         Assert.AreEqual(1250 + scaffold, ObjectSprites.StageEntry(type));
+    }
+
+    // The scaffold object of every type is the byte of the table at 0x44fcfe the emulator's peek prints, one byte for each type from 0.
+    const string ScaffoldPeek = "00BABABABAB9B9B9B9BAC1BAB1B8B1BBB7B5B6B0B8B3AFB4";
+
+    [TestMethod]
+    public void EveryTypeTheSpritesAreReadForTakesTheScaffoldObjectOfItsByteInTheTableAt0x44fcfe()
+    {
+        for (var code = 1; code <= 0x17; code++)
+        {
+            var type = TestCatalog.BuildingOf(code);
+            if (ObjectSprites.StageEntry(type) is not { } entry)
+            {
+                continue;
+            }
+
+            var scaffold = System.Convert.ToInt32(ScaffoldPeek.Substring(code * 2, 2), 16);
+            Assert.AreEqual(1250 + scaffold, entry, type.Name);
+        }
+    }
+
+    [TestMethod]
+    public void TheSiteOfAMineAtAProgressOf0x4000DrawsTheScaffoldObject185AsItsStageLayer()
+    {
+        foreach (var code in new[] { 5, 6, 7, 8 })
+        {
+            var type = TestCatalog.BuildingOf(code);
+
+            Assert.AreEqual(1250 + 185, ObjectSprites.SiteLayerEntry(SiteLayer.Stage, type), type.Name);
+        }
     }
 
     [TestMethod]
@@ -76,7 +106,7 @@ public sealed class ObjectSpritesTests
                 159,
                 153,
                 157,
-                155,
+                185,
                 182,
                 180,
                 176,

@@ -124,22 +124,22 @@ static class BuildingTables
         new(
             5,
             "granite-mine",
-            "handler 0x42dab6 asks for job 9 with the tool of the stock word 0x2e (good 23), as the handlers of the types 6 to 8 do; a mine (size 0 of 0x42d307), needs 4 planks and 1 stone (0x449f18), drawn with the finished object 163 (0x44fd16) and the scaffold object 155 (0x44fcfe); the order granite, coal, iron, gold follows the survey's leads and the manual's list (PDF page 50), confirmed by the miner's digging; docs/rules/mining-buildings.md"
+            "handler 0x42dab6 asks for job 9 with the tool of the stock word 0x2e (good 23), as the handlers of the types 6 to 8 do; a mine (size 0 of 0x42d307), needs 4 planks and 1 stone (0x449f18), drawn with the finished object 163 (0x44fd16) and the scaffold object 185 (0x44fcfe); the order granite, coal, iron, gold follows the survey's leads and the manual's list (PDF page 50), confirmed by the miner's digging; docs/rules/mining-buildings.md"
         ),
         new(
             6,
             "coal-mine",
-            "handler 0x42db94 asks for job 9 with the tool of the stock word 0x2e (good 23); a mine, needs 5 planks (0x42d307, 0x449f18), finished object 164, scaffold object 155; the second mine type, inferred as the granite mine; docs/rules/mining-buildings.md"
+            "handler 0x42db94 asks for job 9 with the tool of the stock word 0x2e (good 23); a mine, needs 5 planks (0x42d307, 0x449f18), finished object 164, scaffold object 185; the second mine type, inferred as the granite mine; docs/rules/mining-buildings.md"
         ),
         new(
             7,
             "iron-mine",
-            "handler 0x42dc72 asks for job 9 with the tool of the stock word 0x2e (good 23); a mine, needs 5 planks (0x42d307, 0x449f18), finished object 165, scaffold object 155; the third mine type, inferred as the granite mine; docs/rules/mining-buildings.md"
+            "handler 0x42dc72 asks for job 9 with the tool of the stock word 0x2e (good 23); a mine, needs 5 planks (0x42d307, 0x449f18), finished object 165, scaffold object 185; the third mine type, inferred as the granite mine; docs/rules/mining-buildings.md"
         ),
         new(
             8,
             "gold-mine",
-            "handler 0x42dd50 asks for job 9 with the tool of the stock word 0x2e (good 23); a mine, needs 5 planks (0x42d307, 0x449f18), finished object 166, scaffold object 155; the fourth mine type, inferred as the granite mine; docs/rules/mining-buildings.md"
+            "handler 0x42dd50 asks for job 9 with the tool of the stock word 0x2e (good 23); a mine, needs 5 planks (0x42d307, 0x449f18), finished object 166, scaffold object 185; the fourth mine type, inferred as the granite mine; docs/rules/mining-buildings.md"
         ),
         new(
             0x12,

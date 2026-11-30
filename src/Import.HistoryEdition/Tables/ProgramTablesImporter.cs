@@ -367,17 +367,20 @@ static class ProgramTablesImporter
 
     /// <summary>
     /// The instructions of the building under construction's request for a builder (<c>0x42d5fc</c>, in <c>0x42d55f</c>): <c>mov eax, job</c> and
-    /// <c>mov [edi], eax</c>, <c>mov eax, tool</c> and <c>mov [edi+0x18], eax</c> before the call of <c>0x42be63</c>. The tool is the offset of the
-    /// stock word in the storage item (from +4), which is twice the good's number.
+    /// <c>mov [edi], eax</c>, <c>mov eax, tool</c> and <c>mov [edi+0x18], eax</c>, <c>mov eax, tool2</c> and <c>mov [edi+0x1c], eax</c> before the call
+    /// of <c>0x42be63</c>. A tool is the offset of the stock word in the storage item (from +4), which is twice the good's number; the second is 0
+    /// for a builder.
     /// </summary>
     public const int BuilderRequestAddress = 0x42d5fc;
 
     /// <summary>
-    /// The same instructions in the handlers of the ten types: the woodcutter's (<c>0x42d945</c>), the stonecutter's (<c>0x42d987</c>), the
-    /// forester's (<c>0x42d9c9</c>), the sawmill's (<c>0x42da0b</c>), the fisher's (<c>0x42e0b8</c>), the farm's (<c>0x42e25e</c>), the
-    /// butcher's (<c>0x42e1b3</c>), the pig farm's (<c>0x42e0fa</c>), the mill's (<c>0x42e2a0</c>), and the baker's (<c>0x42e37e</c>),
-    /// each 13 bytes in, except the mill's, whose handler first reads the building's bytes (<c>0x42e2a0</c> to <c>0x42e2c5</c>) and
-    /// asks at <c>0x42e2d2</c>.
+    /// The same instructions in the handlers of the 18 types that ask for a worker: the woodcutter's (<c>0x42d945</c>), the stonecutter's
+    /// (<c>0x42d987</c>), the forester's (<c>0x42d9c9</c>), the sawmill's (<c>0x42da0b</c>), the fisher's (<c>0x42e0b8</c>), the farm's
+    /// (<c>0x42e25e</c>), the butcher's (<c>0x42e1b3</c>), the pig farm's (<c>0x42e0fa</c>), the mill's (<c>0x42e2a0</c>), the baker's
+    /// (<c>0x42e37e</c>), the four mines', the two smelters', the toolmaker's, and the weaponsmith's, the entries below. The first ten ask 13 bytes
+    /// into the handler, except the mill's, whose handler first reads the building's bytes (<c>0x42e2a0</c> to <c>0x42e2c5</c>) and asks at
+    /// <c>0x42e2d2</c>; the other eight ask further in (<c>docs/rules/mining-buildings.md</c>). A tool word is 0 for no tool: the second is 0 in
+    /// every handler but the toolmaker's and the weaponsmith's.
     /// </summary>
     public static readonly (BuildingType Type, int Address)[] WorkerRequestAddresses =
     [
@@ -534,7 +537,7 @@ static class ProgramTablesImporter
         }),
     ];
 
-    // The catalog of the original's 26 goods, 12 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
+    // The catalog of the original's 26 goods, 23 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
     // from the class table, its counter from the kind table, its rank from the routine of the transport priorities, and the two rules the
     // program holds as comparisons of the good's code (the handover's counter, resource 1). A building type has its code, name, and
     // evidence (BuildingTables) and the facts of its tables (Buildings).
@@ -576,7 +579,7 @@ static class ProgramTablesImporter
         }
     }
 
-    // The 12 building types with the facts of the program's tables: the size (0x42d307), the needs (0x449f18), the two door speeds
+    // The 23 building types with the facts of the program's tables: the size (0x42d307), the needs (0x449f18), the two door speeds
     // (0x43c92b), the worker (the handlers, 0x42cd1d), the order of materials (0x43f0ba), and the two blow steps (0x43f0fa). The castle is
     // in none of the size, needs, order, and blow tables (they hold the types 0 to 0x17): it has no size, no needs, no worker, no
     // materials, and no blows.

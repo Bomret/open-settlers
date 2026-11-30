@@ -91,10 +91,10 @@ static class ObjectSprites
         [BuildingType.GuardHut] = (186, 171),
         [BuildingType.Watchtower] = (179, 158),
         [BuildingType.LargeCastle] = (175, 152),
-        [BuildingType.GraniteMine] = (155, 163),
-        [BuildingType.CoalMine] = (155, 164),
-        [BuildingType.IronMine] = (155, 165),
-        [BuildingType.GoldMine] = (155, 166),
+        [BuildingType.GraniteMine] = (185, 163),
+        [BuildingType.CoalMine] = (185, 164),
+        [BuildingType.IronMine] = (185, 165),
+        [BuildingType.GoldMine] = (185, 166),
         [BuildingType.IronSmelter] = (182, 161),
         [BuildingType.GoldSmelter] = (180, 159),
         [BuildingType.Toolmaker] = (176, 153),
@@ -103,7 +103,7 @@ static class ObjectSprites
 
     /// <summary>
     /// The sprite entries of the building types' sites and finished buildings, besides the castle's: the scaffolds, the finished buildings of
-    /// the huts, the sawmill, the food types, and the military types, and the two site bases.
+    /// the huts, the sawmill, the food types, the military types, the four mines, the two smelters, the toolmaker, and the weaponsmith, and the two site bases.
     /// </summary>
     public static IEnumerable<int> BuildingEntries { get; } =
     [
