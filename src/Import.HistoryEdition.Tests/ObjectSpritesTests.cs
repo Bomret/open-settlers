@@ -45,16 +45,12 @@ public sealed class ObjectSpritesTests
     [TestMethod]
     public void EveryTypeTheSpritesAreReadForTakesTheScaffoldObjectOfItsByteInTheTableAt0x44fcfe()
     {
-        for (var code = 1; code <= 0x17; code++)
+        foreach (var code in new[] { 1, 5, 6, 7, 8, 0xb, 0xc, 0xd, 0xe, 0xf, 0x10, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17 })
         {
             var type = TestCatalog.BuildingOf(code);
-            if (ObjectSprites.StageEntry(type) is not { } entry)
-            {
-                continue;
-            }
-
             var scaffold = System.Convert.ToInt32(ScaffoldPeek.Substring(code * 2, 2), 16);
-            Assert.AreEqual(1250 + scaffold, entry, type.Name);
+
+            Assert.AreEqual(1250 + scaffold, ObjectSprites.StageEntry(type), type.Name);
         }
     }
 
