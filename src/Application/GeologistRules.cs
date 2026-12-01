@@ -94,7 +94,7 @@ public sealed class GeologistRules(JobParts parts) : JobRules<Geologist>(parts)
         {
             var entry = Searching.Entry(_draws.Draw());
             var (x, y) = JobSearch.NodeAt(Map, entry, settler.X, settler.Y);
-            if (Map.At(x, y).Object.IsSign && --signs == 0)
+            if (Map.At(x, y).Object.Kind == MapObjectKind.Sign && --signs == 0)
             {
                 break;
             }
@@ -199,11 +199,11 @@ public sealed class GeologistRules(JobParts parts) : JobRules<Geologist>(parts)
     // report where none of the type lies near, and 0x40 more units of waiting.
     void Test(int slot, Settler settler)
     {
-        var shown = TestTurn(settler);
+        var shown = TestTurn(slot, settler);
         _hut.RecordWork(slot, EventType.TestGround, shown is { } sign ? $"sign-{sign.SignedDepositType}" : null);
     }
 
-    MapObject? TestTurn(Settler settler)
+    MapObject? TestTurn(int slot, Settler settler)
     {
         if (!_movement.TimerRan(settler))
         {
@@ -230,7 +230,7 @@ public sealed class GeologistRules(JobParts parts) : JobRules<Geologist>(parts)
 
         settler.Activity = test with { Shown = true };
         settler.Frame = ShownFrame;
-        Report(settler, sign);
+        Report(slot, settler, sign);
         var old = settler.Timer;
         settler.Timer = (ushort)(old + ShownWait);
         if (settler.Timer >= old)
@@ -243,7 +243,7 @@ public sealed class GeologistRules(JobParts parts) : JobRules<Geologist>(parts)
 
     // The report of a find (0x431c31 posts it): where no sign of the same type, whatever its amount, lies within the first 60 spiral entries
     // around his node (0x4329c7: the code's bit 0 and the node's bit 7 are not compared). The history gets the find; nothing reads it.
-    void Report(Settler settler, MapObject sign)
+    void Report(int slot, Settler settler, MapObject sign)
     {
         for (var entry = 1; entry <= ReportRange; entry++)
         {
@@ -254,7 +254,6 @@ public sealed class GeologistRules(JobParts parts) : JobRules<Geologist>(parts)
             }
         }
 
-        var slot = Parts.Movement.Occupant(Map.Index(settler.X, settler.Y));
         _history.RecordSettler(
             slot,
             EventType.FoundDeposit,

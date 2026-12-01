@@ -22,7 +22,7 @@ public sealed class GeologistSignTests
     public void TheSignsAreTheDecayingCodesAndShowTheirType()
     {
         Assert.AreEqual(3, MapObject.SignOf(3, 30).SignedDepositType);
-        Assert.IsTrue(MapObject.SignOf(0, 0).IsSign);
+        Assert.AreEqual(MapObjectKind.Sign, MapObject.SignOf(0, 0).Kind);
         Assert.IsFalse(MapObject.SignOf(0, 0).IsDepositSign);
         Assert.AreEqual(MapObjectKind.Sign, MapObject.SignOf(2, 2).Kind);
     }

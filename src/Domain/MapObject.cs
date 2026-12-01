@@ -146,9 +146,6 @@ public readonly record struct MapObject
     /// <summary>Whether this object is a deposit sign of the type of <paramref name="sign"/>, whatever the amount (the codes agree but for the lowest bit), as the report's check compares them (<c>0x4329c7</c>).</summary>
     public bool ShowsSameDepositAs(MapObject sign) => IsDepositSign && SignedDepositType == sign.SignedDepositType;
 
-    /// <summary>True for a geologist sign, the codes 0x70 to 0x78, which the object pass clears.</summary>
-    public bool IsSign => Code is >= FirstDecayingCode and <= NothingFoundCode;
-
     /// <summary>The first sapling.</summary>
     public static MapObject Sapling => new() { Code = SaplingCode };
 
