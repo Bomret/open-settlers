@@ -74,6 +74,18 @@ public sealed class NameTableTests
     }
 
     [TestMethod]
+    public void TheGeologistsStatesAndSignsGetTheirNames()
+    {
+        Assert.AreEqual("looks-for-deposit", NameTable.StateName(0x2a));
+        Assert.AreEqual("tests-ground", NameTable.StateName(0x2b));
+        var names = Table((0x70, 0), (0x71, 0), (0x76, 0), (0x78, 0));
+        Assert.AreEqual("sign-type-1-large", names.ObjectName(0x70));
+        Assert.AreEqual("sign-type-1-small", names.ObjectName(0x71));
+        Assert.AreEqual("sign-type-4-large", names.ObjectName(0x76));
+        Assert.AreEqual("sign-nothing-found", names.ObjectName(0x78));
+    }
+
+    [TestMethod]
     public void TheNameTableHoldsNoBuildingType()
     {
         // A building type takes its name from its catalog entry (ADR 0020), whose name cites its evidence (BuildingTablesTests).
