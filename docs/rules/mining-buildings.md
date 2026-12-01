@@ -3,7 +3,7 @@
 This note records the eight building types of the mining and metal chain: the four mines, the two smelters, the toolmaker, and the
 weaponsmith. It covers their size, materials, doors, drawing, and workers, the mine site, the second tool of a worker's request, and the
 five jobs the engine ports with them (the miner, the smelter worker, the toolmaker, the weaponsmith, and the geologist). The work of each
-job is not in this note: later M8 slices record it. Addresses and routine names are in the [Program index](program-index.md#simulation).
+job is not in this note: the miner's is in [Mining](mining.md), and later M8 slices record the others. Addresses and routine names are in the [Program index](program-index.md#simulation).
 The placement, the materials, and the builder are in [Build sites](build-sites.md), [Materials](construction-materials.md), and
 [Construction](construction.md).
 
@@ -24,8 +24,8 @@ The placement, the materials, and the builder are in [Build sites](build-sites.m
   and 20), and with the saw (or the hammer) missing nothing is taken until the tool is in the stock.
 - Each worker walks to the door and takes the state of his job at the pass of the start routine. The start sets byte 11 to 0, and the smelter
   worker's byte 13 to 0 for the iron smelter and `0xff` for the gold smelter. The miner's start also writes the digging byte of the mine's
-  type, the table at `0x43dc83` (4, 3, 2, and 1 for the types 5 to 8); the deposit type numbering and the order of the mines are not yet shown,
-  so the names of the four mines stay **inferred** until the slice of his digging.
+  type, the table at `0x43dc83` (4, 3, 2, and 1 for the types 5 to 8). The table at `0x434941` shows which deposit each byte digs, so the order of
+  the four mines is confirmed ([Mining](mining.md#the-deposit-each-mine-digs)); the names stay **inferred** as names.
 
 The table values of the next sections (sizes, doors, objects) were read from the program's tables, which the importer reads at run time;
 the tests that read the install pin them (`ProgramTablesTests`, category `Install`).
@@ -68,8 +68,8 @@ entry *type* plus `0x20`.
 granite mine, the gold foundry, and the iron foundry (PDF page 50), the tool maker (PDF page 65), and the weapons work of the blacksmith
 (PDF pages 52 and 58). The types and their order follow the survey's leads: the four mine handlers differ only in the player word they read
 (`+0x140`, `+0x142`, `+0x144`, `+0x146`), so the order of the four mines among the deposits is not shown by this slice. The miner's digging
-slice confirms which deposit each takes. The engine calls the type 5 the granite mine, the type 6 the coal mine, the type 7 the iron
-mine, and the type 8 the gold mine until then.
+slice confirmed which deposit each takes: the digging bytes 4, 3, 2, and 1 bring out stone, coal, iron ore, and gold ore. The engine calls
+the type 5 the granite mine, the type 6 the coal mine, the type 7 the iron mine, and the type 8 the gold mine.
 
 ## The mine site
 

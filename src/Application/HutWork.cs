@@ -135,7 +135,13 @@ public sealed class HutWork(
             var speed = (byte)(movement.Tables.DoorSpeed(door) ^ 0x1f);
             settler.Timer = (ushort)((ushort)(movement.Tables.StepTime(shape) * speed) >> 5);
             settler.Stamp = movement.Clock;
-            settler.Activity = new WaitsOutStep { Then = new PutsDownGood { Good = carried } };
+            // Byte 14 (the miner's digging byte) stays in the item through the step and the put.
+            var kept = new Residue { Heading = movement.ResidueOf(settler.Activity).Heading };
+            settler.Activity = new WaitsOutStep
+            {
+                Then = new PutsDownGood { Good = carried, Residue = kept },
+                Residue = kept,
+            };
         }
         else
         {

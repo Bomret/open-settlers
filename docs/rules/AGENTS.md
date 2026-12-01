@@ -156,5 +156,6 @@ When the dump is missing, build it before you investigate.
 - [Removal](removal.md): what taking down a flag, a road, or a building does.
 - [Distribution settings](distribution.md): the 14 request words and nine tool weights of a player, their defaults, the handlers that read them, and what the original's panels write.
 - [Mining buildings](mining-buildings.md): the four mines, the two smelters, the toolmaker, and the weaponsmith: their size, materials, doors, drawing, workers and tools, the mine site, and the first settlers of the new jobs.
+- [Mining](mining.md): the miner's food check, digging, depletion, output, and the empty report, and what a dig does to the map's counts.
 - [Military buildings](military-buildings.md): the guard hut, the watchtower, and the large castle: their size, materials, doors, drawing, room for knights, and the call that ends their construction.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.

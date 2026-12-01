@@ -18,6 +18,6 @@ Goal and done condition: [roadmap, M8](../roadmap.md#m8-mining-and-metal). Marks
 
 ## Open questions
 
-- The geologist's sending, search, and signs, the miner's digging, and the converters' work are open (slices #486, #483, #482, #484, #485). The mines (types 5 to 8), the smelters (0x12, 0x17), the toolmaker (0x13), and the weaponsmith (0x14) are known: [Mining buildings](../rules/mining-buildings.md).
+- The geologist's sending, search, and signs, and the converters' work are open (slices #486, #482, #484, #485). The miner's food, digging, depletion, output, and empty report are known: [Mining](../rules/mining.md). The mines (types 5 to 8), the smelters (0x12, 0x17), the toolmaker (0x13), and the weaponsmith (0x14) are known: [Mining buildings](../rules/mining-buildings.md).
 - What does the rule data at `+0xb0` hold? `0x41e8e0` fills it with 199 entries, and `0x43f537` reads
   it. It may hold per-building rules.

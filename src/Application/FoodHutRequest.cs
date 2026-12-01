@@ -56,4 +56,20 @@ static class FoodHutRequest
             flag.AskFor(asks.Word, asks);
         }
     }
+
+    /// <summary>Sets the rank of the flag's request word of <paramref name="asks"/>, the class bits and the other word as they are.</summary>
+    public static void SetRank(FlagTable flags, Building hut, GoodClass asks, byte rank) =>
+        flags[hut.Flag].RankRequest(asks.Word, rank);
+
+    /// <summary>The write of the start routine where the mode byte is not 0, for a request of <paramref name="asks"/> itself (the mine's class 0).</summary>
+    public static void Ask(FlagTable flags, Building hut, GoodClass asks)
+    {
+        var flag = flags[hut.Flag];
+        foreach (var word in new[] { RequestWord.First, RequestWord.Second })
+        {
+            flag.ClearAsk(word);
+        }
+
+        flag.AskFor(asks.Word, asks);
+    }
 }

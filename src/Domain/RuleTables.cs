@@ -315,6 +315,12 @@ public sealed class RuleTables
     public WorkerRequest? WorkerOf(BuildingType type) => type.IsNone ? null : Catalog.Require(type).Worker;
 
     /// <summary>
+    /// What the mine of <paramref name="type"/> digs (<see cref="BuildingEntry.Digs"/>): the deposit type and the good; null for a type that
+    /// is no mine and for no building. A type the catalog lacks is an error.
+    /// </summary>
+    public MineDigging? DiggingOf(BuildingType type) => type.IsNone ? null : Catalog.Require(type).Digs;
+
+    /// <summary>
     /// Whether the material the builder takes in turn <paramref name="index"/> of a building of <paramref name="type"/> is a stone, not a
     /// plank (the order of its entry, <c>0x43f0ba</c>, <c>docs/rules/construction.md</c>). A turn past the order takes a plank; a type
     /// the catalog lacks is an error.

@@ -267,10 +267,10 @@ public sealed record Grinds : Activity
 }
 
 /// <summary>
-/// The state a worker of a mine, a smelter, the toolmaker, or the weaponsmith takes at his job's start routine, with his node let go: 0x1d
-/// (the miner, <c>0x43dc62</c>), 0x1e (the smelter worker, <c>0x43d13c</c>), 0x28 (the toolmaker, <c>0x43d5ec</c>), or 0x27 (the weaponsmith,
-/// <c>0x43d6d8</c>, <c>docs/rules/mining-buildings.md</c>). The state is the job's work, which the later M8 slices port; until then the
-/// worker waits in his building, not drawn, and his turn changes nothing.
+/// The state a worker of a smelter, the toolmaker, or the weaponsmith takes at his job's start routine, with his node let go: 0x1e
+/// (the smelter worker, <c>0x43d13c</c>), 0x28 (the toolmaker, <c>0x43d5ec</c>), or 0x27 (the weaponsmith, <c>0x43d6d8</c>,
+/// <c>docs/rules/mining-buildings.md</c>). The state is the job's work, which the later M8 slices port; until then the worker waits in
+/// his building, not drawn, and his turn changes nothing.
 /// </summary>
 public sealed record WaitsForWork : Activity
 {
@@ -279,6 +279,30 @@ public sealed record WaitsForWork : Activity
 
     /// <inheritdoc />
     public override int Code => State;
+}
+
+/// <summary>
+/// State 0x1d: the miner works in the mine he stands in (<c>0x43430d</c>, <c>docs/rules/mining.md</c>). Byte 11 holds the stretch of the
+/// cycle: 0 waits, 1 checks the food, 2 and 3 stand at the pit head, 4 rests and then makes the first try, 6 and 7 make the second and the
+/// third, 8 comes up, 9 and 10 hold the load. After a try that took the deposit down, byte 13 holds the good, and the cycle ends in his
+/// step out to the flag with it. He is drawn while he holds his node.
+/// </summary>
+public sealed record Mines : Activity
+{
+    /// <summary>The stretch of the cycle (byte 11, 0 to 10).</summary>
+    public required int Phase { get; init; }
+
+    /// <summary>The good his last try brought out (byte 13); none where no try hit in this cycle.</summary>
+    public Good Dug { get; init; }
+
+    /// <summary>Whether he holds his node (the settler word of the node is his slot): then the view draws him.</summary>
+    public bool Held { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x1d;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => Held;
 }
 
 /// <summary>

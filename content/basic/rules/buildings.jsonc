@@ -14,6 +14,8 @@
 //   secondFigure  "second-figure" where the site's builder takes a second figure, "one-figure" where he does not.
 //   worker        the job the finished building asks for and the tool a jobless settler takes for it ("none" for no tool);
 //                 a building without this key asks for no worker. A worker that needs two tools names the second as "secondTool".
+//   digs          what a mine digs: the "deposit" type of the map it takes down ("gold", "iron-ore", "coal", or "stone") and the good it
+//                 "yields"; a building without this key is no mine.
 //   knightsWanted the knights a military building asks for where no enemy lies near, 1 to its room; default 1; a building without knightRoom takes none.
 //   knightRoom    the number of knights a military building holds, 1 to 15; a building without this key is no military building.
 //   claim         the territory a building claims: the nodes up to "fullUpTo" steps away held outright, then one weight of
@@ -171,6 +173,7 @@
       "blows": { "firstHalf": 16, "secondHalf": 16 }, // Eight blows a material, four materials, split evenly.
       "secondFigure": "one-figure", // A mine is built by one builder's figure.
       "worker": { "job": "miner", "tool": "pickaxe" }, // A miner digs with a pickaxe.
+      "digs": { "deposit": "stone", "yields": "stone" }, // The miner takes stone out of the mountain.
       "tieRank": 4, // After the stonecutter's hut, as in the History Edition's order.
     },
     "coal-mine": {
@@ -181,6 +184,7 @@
       "blows": { "firstHalf": 16, "secondHalf": 16 }, // Eight blows a material, four materials, split evenly.
       "secondFigure": "one-figure", // A mine is built by one builder's figure.
       "worker": { "job": "miner", "tool": "pickaxe" }, // A miner digs with a pickaxe.
+      "digs": { "deposit": "coal", "yields": "coal" }, // The miner takes coal out of the mountain.
       "tieRank": 5, // After the granite mine, as in the History Edition's order.
     },
     "iron-mine": {
@@ -191,6 +195,7 @@
       "blows": { "firstHalf": 16, "secondHalf": 16 }, // Eight blows a material, four materials, split evenly.
       "secondFigure": "one-figure", // A mine is built by one builder's figure.
       "worker": { "job": "miner", "tool": "pickaxe" }, // A miner digs with a pickaxe.
+      "digs": { "deposit": "iron-ore", "yields": "iron-ore" }, // The miner takes iron-ore out of the mountain.
       "tieRank": 6, // After the coal mine, as in the History Edition's order.
     },
     "gold-mine": {
@@ -201,6 +206,7 @@
       "blows": { "firstHalf": 16, "secondHalf": 16 }, // Eight blows a material, four materials, split evenly.
       "secondFigure": "one-figure", // A mine is built by one builder's figure.
       "worker": { "job": "miner", "tool": "pickaxe" }, // A miner digs with a pickaxe.
+      "digs": { "deposit": "gold", "yields": "gold" }, // The miner takes gold out of the mountain.
       "tieRank": 7, // After the iron mine, as in the History Edition's order.
     },
     "iron-smelter": {

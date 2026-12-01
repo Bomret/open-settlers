@@ -15,12 +15,12 @@
   //   request   "storage" for a good that goes to storage at once, or { "class": 0 to 7, "word": "first" | "second" }
   //             for a good a flag asks for: the class names what is asked, the word is the request word that holds it.
   "goods": {
-    "fish": { "counts": "low", "handover": "low", "resource1": "none", "priority": 21, "request": "storage" }, // Food: stored for later; no building asks for it.
+    "fish": { "counts": "low", "handover": "low", "resource1": "none", "priority": 21, "request": { "class": 0, "word": "first" } }, // Food: the mines ask for it.
     "pig": { "counts": "low", "handover": "low", "resource1": "none", "priority": 18, "request": { "class": 6, "word": "first" } }, // The butcher asks for pigs.
-    "meat": { "counts": "low", "handover": "low", "resource1": "none", "priority": 22, "request": "storage" }, // Food: stored for later; no building asks for it.
+    "meat": { "counts": "low", "handover": "low", "resource1": "none", "priority": 22, "request": { "class": 0, "word": "first" } }, // Food: the mines ask for it.
     "grain": { "counts": "low", "handover": "low", "resource1": "none", "priority": 19, "request": { "class": 4, "word": "first" } }, // The mill and the pig farm ask.
     "flour": { "counts": "low", "handover": "low", "resource1": "none", "priority": 20, "request": { "class": 5, "word": "first" } }, // The baker asks for flour.
-    "bread": { "counts": "low", "handover": "low", "resource1": "none", "priority": 23, "request": "storage" }, // Food: stored for later; no building asks for it.
+    "bread": { "counts": "low", "handover": "low", "resource1": "none", "priority": 23, "request": { "class": 0, "word": "first" } }, // Food: the mines ask for it.
     "log": { "counts": "high", "handover": "high", "resource1": "none", "priority": 24, "request": { "class": 1, "word": "first" } }, // The sawmill asks for logs.
     "plank": { "counts": "low", "handover": "low", "resource1": "none", "priority": 26, "request": { "class": 2, "word": "first" } }, // Building sites ask: the most wanted good.
     "boat": { "counts": "high", "handover": "high", "resource1": "none", "priority": 3, "request": "storage" }, // Nothing builds or uses boats yet.
@@ -53,7 +53,8 @@
       { "request": { "class": 1, "word": "first" }, "goods": ["log"] }, // Then logs for the sawmill.
       { "request": { "class": 4, "word": "first" }, "goods": ["grain"] }, // Then grain for the mill and the pig farm.
       { "request": { "class": 5, "word": "first" }, "goods": ["flour"] }, // Then flour for the baker.
-      { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Last pigs for the butcher.
+      { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Then pigs for the butcher.
+      { "request": { "class": 0, "word": "first" }, "goods": ["fish", "meat", "bread"] }, // Last food for the mines.
     ],
     [
       { "request": { "class": 3, "word": "second" }, "goods": ["stone"] }, // Stones first, so stone sites are not starved.
@@ -61,7 +62,8 @@
       { "request": { "class": 4, "word": "first" }, "goods": ["grain"] }, // Then grain.
       { "request": { "class": 1, "word": "first" }, "goods": ["log"] }, // Then logs.
       { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Then pigs.
-      { "request": { "class": 5, "word": "first" }, "goods": ["flour"] }, // Last flour.
+      { "request": { "class": 5, "word": "first" }, "goods": ["flour"] }, // Then flour.
+      { "request": { "class": 0, "word": "first" }, "goods": ["fish", "meat", "bread"] }, // Last food for the mines.
     ],
     [
       { "request": { "class": 1, "word": "first" }, "goods": ["log"] }, // Logs first, so planks keep coming.
@@ -69,6 +71,7 @@
       { "request": { "class": 4, "word": "first" }, "goods": ["grain"] }, // Then grain.
       { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Then pigs.
       { "request": { "class": 2, "word": "first" }, "goods": ["plank"] }, // Then planks.
+      { "request": { "class": 0, "word": "first" }, "goods": ["fish", "meat", "bread"] }, // Then food for the mines.
       { "request": { "class": 3, "word": "second" }, "goods": ["stone"] }, // Last stones.
     ],
   ],

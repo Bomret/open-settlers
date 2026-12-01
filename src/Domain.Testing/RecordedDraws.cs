@@ -319,6 +319,7 @@ public static class RecordedDraws
                 Quarter = (bytes[14] | (next << 8)),
             },
             0x18 => new Saws { Sawing = mode != 0 },
+            0x1d => new Mines { Phase = mode, Held = true },
             0x23 => new Grinds { Phase = mode },
             0x24 => new Bakes { Phase = mode },
             0x26 => new Butchers { Working = mode != 0 },

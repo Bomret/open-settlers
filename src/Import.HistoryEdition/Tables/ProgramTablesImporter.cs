@@ -424,6 +424,17 @@ static class ProgramTablesImporter
     /// <summary>The address of the builder's order of materials: a 16-bit word for each building type 0 to 0x17, a set bit meaning a stone (<c>0x43f0ba</c>).</summary>
     public const int MaterialOrderAddress = 0x43f0ba;
 
+    /// <summary>The table of the digging byte of the mines: one byte for each of the types 5 to 8, the type of the deposit the miner digs (<c>0x43dc83</c>).</summary>
+    public const int MineDepositAddress = 0x43dc83;
+
+    /// <summary>The table of what a dig brings out: the good's number for each deposit type 0 to 4 (<c>0x434941</c>).</summary>
+    public const int DepositYieldAddress = 0x434941;
+
+    /// <summary>The first mine type (the granite mine) and the number of mine types.</summary>
+    const int FirstMineCode = 5;
+
+    const int MineTypes = 4;
+
     /// <summary>The address of the builder's steps: two 16-bit words for each building type, one before the progress word reaches <c>0x8000</c> and one after (<c>0x43f0fa</c>).</summary>
     public const int BlowStepAddress = 0x43f0fa;
 
@@ -593,6 +604,8 @@ static class ProgramTablesImporter
         );
 
         var claims = ClaimTables(exe);
+        var diggingBytes = Slice(exe, MineDepositAddress, MineTypes);
+        var yieldBytes = Slice(exe, DepositYieldAddress, MineTypes + 1);
 
         return
         [
@@ -615,6 +628,17 @@ static class ProgramTablesImporter
                     StandingDoor = doors[type.Code],
                     ConstructingDoor = doors[type.Code | BuildingTables.ConstructingBit],
                     Worker = workers.GetValueOrDefault(type.Code),
+                    Digs =
+                        type.Code is >= FirstMineCode and < FirstMineCode + MineTypes
+                            ? new MineDigging
+                            {
+                                Deposit = diggingBytes[type.Code - FirstMineCode],
+                                Yields = GoodTables.GoodOf(
+                                    yieldBytes[diggingBytes[type.Code - FirstMineCode]],
+                                    $"the dig of the mine of the type {type.Code}"
+                                ),
+                            }
+                            : null,
                     Stones = tabled
                         ? [.. Enumerable.Range(0, 16).Select(turn => (((ushort)orders[type.Code] >> turn) & 1) != 0)]
                         : [],
