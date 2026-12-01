@@ -143,6 +143,9 @@ public static class EventType
     /// <summary>A smelter worker's turn in the smelter: a coal and an ore taken out of the building's fill, a stretch of the work, or the wait for both.</summary>
     public const string Smelts = "smelts";
 
+    /// <summary>A weaponsmith's turn in his building: a coal and an iron taken out of the building's fill, a stroke of the work, or the wait for both.</summary>
+    public const string MakesWeapons = "makes-weapons";
+
     /// <summary>A baker's turn in the bakery: a flour taken out of the building's fill, a stretch of the baking, or the wait for flour.</summary>
     public const string Bakes = "bakes";
 
@@ -340,6 +343,7 @@ public static class EventType
         Saws,
         Grinds,
         Smelts,
+        MakesWeapons,
         Bakes,
         Butchers,
         TendsPigs,

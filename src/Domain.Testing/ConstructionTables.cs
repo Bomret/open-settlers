@@ -29,6 +29,9 @@ public static class ConstructionTables
     public static readonly GoodClass IronOreClass = new() { Class = 0, Word = RequestWord.Second };
     public static readonly GoodClass GoldOreClass = new() { Class = 5, Word = RequestWord.Second };
 
+    // The made-up iron class: class 3 of the second word, which the weaponsmith's flag asks it in.
+    public static readonly GoodClass IronClass = new() { Class = 3, Word = RequestWord.Second };
+
     public static GoodClass?[] Classes()
     {
         var table = new GoodClass?[TestCatalog.Slots];
@@ -41,6 +44,7 @@ public static class ConstructionTables
         table[TestCatalog.CodeOf(Good.Coal)] = CoalClass;
         table[TestCatalog.CodeOf(Good.IronOre)] = IronOreClass;
         table[TestCatalog.CodeOf(Good.GoldOre)] = GoldOreClass;
+        table[TestCatalog.CodeOf(Good.Iron)] = IronClass;
 
         return table;
     }
@@ -80,6 +84,14 @@ public static class ConstructionTables
                         .ToArray()
                 ),
         ];
+
+    // The made-up order of a castle that hands out the weaponsmith's goods: the order of MetalOrders with the iron step last.
+    public static DistributionStep[][] WeaponOrders() =>
+        [.. MetalOrders().Select(order => order.Append(new() { Class = IronClass, Goods = [Good.Iron] }).ToArray())];
+
+    // The made-up ranks the weaponsmith's requests for coal and for iron start from, which differ from the program's own (0xcc and 0xff).
+    public const byte WeaponCoalRankBase = 0x5f;
+    public const byte WeaponIronRankBase = 0x2f;
 
     // The made-up ranks the smelters' requests for coal start from, which differ from the program's own (0x7f and 0xff) and from each other.
     public const byte IronCoalRankBase = 0x7f;
@@ -277,6 +289,8 @@ public static class ConstructionTables
             {
                 [DistributionSetting.IronSmelterCoal] = IronCoalRankBase << 8,
                 [DistributionSetting.GoldSmelterCoal] = GoldCoalRankBase << 8,
+                [DistributionSetting.WeaponsmithCoal] = WeaponCoalRankBase << 8,
+                [DistributionSetting.WeaponsmithIron] = WeaponIronRankBase << 8,
             },
             diggerRequest: new WorkerRequest { Job = new Digger(), Tool = DiggerTool },
             jobData: jobData,

@@ -288,10 +288,26 @@ public sealed record Smelts : Activity
 }
 
 /// <summary>
-/// The state a worker of a mine, the toolmaker, or the weaponsmith takes at his job's start routine, with his node let go: 0x1d
-/// (the miner, <c>0x43dc62</c>), 0x28 (the toolmaker, <c>0x43d5ec</c>), or 0x27 (the weaponsmith,
-/// <c>0x43d6d8</c>, <c>docs/rules/mining-buildings.md</c>). The state is the job's work, which the later M8 slices port; until then the
-/// worker waits in his building, not drawn, and his turn changes nothing.
+/// State 0x27: the weaponsmith works in the weaponsmith's building he stands in (<c>0x4330be</c>, <c>docs/rules/weaponsmithing.md</c>). Byte 11 counts
+/// his strokes: 0 while he waits, 1 to 6 while he works with the node held. At the first of a pair of weapons he waits for a coal and an iron on
+/// site and takes one of each; at the second he takes nothing. After the seventh stroke he lets the node go and carries the weapon out to the flag.
+/// </summary>
+public sealed record MakesWeapons : Activity
+{
+    /// <summary>The stroke of the work (byte 11): 0 waits, 1 to 6 work with the node held.</summary>
+    public required int Stroke { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x27;
+
+    /// <summary>Drawn while he works with the node held; waiting he is not drawn.</summary>
+    public override bool IsDrawn => Stroke != 0;
+}
+
+/// <summary>
+/// The state a worker of a mine or the toolmaker takes at his job's start routine, with his node let go: 0x1d
+/// (the miner, <c>0x43dc62</c>) or 0x28 (the toolmaker, <c>0x43d5ec</c>, <c>docs/rules/mining-buildings.md</c>). The state is the job's work, which the
+/// later M8 slices port; until then the worker waits in his building, not drawn, and his turn changes nothing.
 /// </summary>
 public sealed record WaitsForWork : Activity
 {
