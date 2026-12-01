@@ -1,0 +1,30 @@
+# An iron smelter and a gold smelter each smelt the coal and the ore the castle sends them: the workers are made of settlers without a job,
+# two coals, an iron ore, and a gold ore lie on the castle's flag (layouts/smelters.jsonc), carriers take them over the roads to the
+# smelters' flags, each smelter works, and the iron and the gold go back to the castle. The script fast-forwards to the moment a smelter worker
+# is at work, lists the things and takes a shot of each smelter then, and runs on to the castle's new iron and first gold.
+# Run it on the layout with the basic content set, with no install; the castle's stock there holds none of the five goods:
+#   sh tools/play-run.sh smelters-basic --layout layouts/smelters.jsonc --content-set basic --fps 10
+
+wait 0.3
+expect stock:iron = 0
+expect stock:gold = 0
+expect stock:coal = 0
+expect stock:iron-ore = 0
+expect stock:gold-ore = 0
+expect-at 13 10 iron-smelter
+expect-at 13 14 gold-smelter
+fast-forward until ticks >= 600 max 5000
+wait 0.3
+list smelters-working
+expect-at 13 10 smelts
+shot iron-smelter-working 13 10 3 3
+shot gold-smelter-working 13 14 3 3
+fast-forward until stock:gold >= 1 max 40000
+fast-forward until stock:iron >= 1 max 40000
+wait 0.3
+dump smelted
+expect stock:gold = 1
+expect stock:iron = 1
+expect stock:coal = 0
+expect stock:iron-ore = 0
+expect stock:gold-ore = 0
