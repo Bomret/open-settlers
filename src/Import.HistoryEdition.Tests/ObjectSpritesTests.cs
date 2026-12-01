@@ -9,6 +9,17 @@ public sealed class ObjectSpritesTests
     // The finished building's object (the table at 0x44fd16, and the first sprite of the draw stub the jump table at 0x44e3aa reaches) and
     // the scaffold's object (the table at 0x44fcfe) of the six food types and the three military types, as the emulator's peek of both tables prints them (ADR 0008):
     // peek 44fcfe 00BABABABAB9B9B9B9BAC1BAB1B8B1BBB7B5B6B0B8B3AFB4, peek 44fd16 00A7A8AEA9A3A4A5A6AAC0AB9A9C9BBCA2A0A1999D9E989F (the mines, smelters, toolmaker, and weaponsmith read from the same bytes).
+    // The geologist's signs (docs/rules/geologist.md, docs/rules/map-object-codes.md): the codes 0x70 to 0x78 are past the animated codes, so the draw
+    // takes the entry of the code itself, one sprite for each: yellow, red, black, and white boards of a large and a small deposit, and the blank sign.
+    [TestMethod]
+    [DataRow(0x70)]
+    [DataRow(0x71)]
+    [DataRow(0x75)]
+    [DataRow(0x77)]
+    [DataRow(0x78)]
+    public void AGeologistSignTakesTheEntryOfItsOwnCode(int code) =>
+        Assert.AreEqual(1250 + code - 8, ObjectSprites.Entry(new MapObject { Code = (byte)code }));
+
     [TestMethod]
     [DataRow(1, 167, 186)]
     [DataRow(0xc, 154, 177)]

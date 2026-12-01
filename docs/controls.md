@@ -39,7 +39,7 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to Weaponsmith), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, and Remove buttons are on/off buttons. At most one is on: pressing one turns the others
+The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to Weaponsmith), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, Remove, and Geologist buttons are on/off buttons. At most one is on: pressing one turns the others
 off. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
@@ -97,6 +97,15 @@ The Granite mine, Coal mine, Iron mine, and Gold mine buttons put a mine on a mo
 A click takes down what stands on the node: a flag, a building, or the road through the node. The castle and its
 flag cannot be taken down. A building or a building site that is taken down burns: it stays drawn with flames over it until
 the burn frees its node.
+
+### Geologist
+
+The Geologist button stands below Remove. A click on a flag of yours sends a geologist to it, from the castle's waiting geologist or from a settler
+without a job, as the original's request makes one ([The geologist](rules/geologist.md)). He tests mountain nodes around the flag, puts a sign on each
+(a board of one of four colors for the deposit's type, tall for a large amount and short for a small one, or a blank sign where he finds nothing),
+and walks home after two signs he meets or eight nodes that give no test. The signs fade by themselves, and a flag or a building takes the node over a
+sign. A click on a node with no flag of yours, on a flag no road joins to the castle, or while no geologist or jobless settler waits sends nobody and
+changes nothing. The event history of the settler and of the flag records what he found.
 
 ### Build help
 

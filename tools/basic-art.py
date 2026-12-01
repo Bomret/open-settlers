@@ -269,6 +269,27 @@ def litter(variant):
     return c, (-6, -7)
 
 
+# The color of a geologist sign's board by deposit type 1 to 4: yellow, red, black, white, as the original's signs show them
+# (docs/rules/map-object-codes.md).
+SIGN_COLORS = [(225, 195, 60), (205, 90, 60), (40, 40, 45), (235, 235, 240)]
+
+
+def sign(code):
+    """The geologist's sign of the object code 0x70 to 0x78: a post with a board of the deposit type's color, a tall board for a large deposit
+    (the even codes) and a short one for a small deposit, and a grey cross on a post for the code 0x78, nothing found."""
+    c = Canvas(12, 16)
+    c.rect(5, 6, 2, 9, WOOD)
+    if code == 0x78:
+        c.line(2, 2, 9, 9, (150, 150, 150), 2)
+        c.line(9, 2, 2, 9, (150, 150, 150), 2)
+    else:
+        type_ = (code - 0x70) // 2
+        large = code % 2 == 0
+        c.rect(1, 1 if large else 4, 10, 8 if large else 5, SIGN_COLORS[type_])
+    c.outline(INK)
+    return c, (-6, -15)
+
+
 def flag():
     """The flag, 16 by 19 with its foot at the term's position: ObjectDraws.FlagGeometry is this box."""
     c = Canvas(16, 19)
@@ -791,7 +812,7 @@ def main():
     add("object/flag", "object/flag.png", flag())
     # Map objects by code (docs/rules/map-objects.md): trees 8 to 23, palms 24 to 27 and plants 28 to 31 (drawn as
     # bushes), boulders 32 to 71 and 80 to 82, stone heaps 72 to 79, the stump 83 (0x53), plants 84 to 92, falling trees
-    # 93 to 102 (0x5d to 0x66), saplings 103 and 104 (0x67, 0x68), fields 105 to 111 and 121 to 126 (0x69 to 0x6f, 0x79 to 0x7e), and litter in the rest. Codes of one kind that look alike
+    # 93 to 102 (0x5d to 0x66), saplings 103 and 104 (0x67, 0x68), fields 105 to 111 and 121 to 126 (0x69 to 0x6f, 0x79 to 0x7e), the geologist's signs 112 to 120 (0x70 to 0x78), and litter in the rest. Codes of one kind that look alike
     # share a file and so an image.
     for code in range(8, 128):
         key = f"object/{code}"
@@ -810,6 +831,8 @@ def main():
         elif code < 103:
             step, second = (code - 93) % 5 + 1, code >= 98
             add(key, f"object/fall-{int(second)}-{step}.png", falling(step, second))
+        elif 0x70 <= code <= 0x78:
+            add(key, f"object/sign-{code - 0x70}.png", sign(code))
         elif code in (103, 104):
             add(key, f"object/sapling-{code - 103}.png", sapling(code - 103))
         elif code < 111:

@@ -499,7 +499,8 @@ public sealed class OpenSettlersSource : IGraphicsSource
             or Fishes
             or Bakes
             or Butchers
-            or TendsPigs => 2,
+            or TendsPigs
+            or TestsGround => 2,
             Door => 3,
             HandsOver => 4,
             WaitsOffRoad => 5,
