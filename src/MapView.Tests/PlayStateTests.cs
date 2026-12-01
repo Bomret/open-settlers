@@ -231,9 +231,17 @@ public sealed class PlayStateTests
         var state = GameState with { Game = game };
         var stones = game.CastleStock.Count(Good.Stone);
 
-        Assert.IsNull(state.Check(Expect("castle-goods:stone", "=", stones.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        Assert.IsNull(
+            state.Check(
+                Expect("castle-goods:stone", "=", stones.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            )
+        );
         game.CastleStock.Add(Good.Stone);
-        Assert.IsNotNull(state.Check(Expect("castle-goods:stone", "=", stones.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        Assert.IsNotNull(
+            state.Check(
+                Expect("castle-goods:stone", "=", stones.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            )
+        );
         Assert.IsTrue(PlayFields.IsGame("castle-goods:coal"));
     }
 

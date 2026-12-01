@@ -277,7 +277,9 @@ public sealed class MiningBuildingTests
             Assert.IsTrue(building.WorkerInside, $"{type.Name}: his worker is inside");
             var flag = game.Flags[building.Flag];
             var job = ConstructionTables.Workers()[TestCatalog.CodeOf(type)]!.Job;
-            var worker = ConstructionWorld.OfJob(game, job).Single(settler => settler.Activity is WaitsForWork or Mines);
+            var worker = ConstructionWorld
+                .OfJob(game, job)
+                .Single(settler => settler.Activity is WaitsForWork or Mines);
 
             Remove(game, type);
 

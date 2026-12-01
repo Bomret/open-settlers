@@ -361,7 +361,9 @@ public static class PlayFields
 
     /// <summary>The good a <see cref="CastleGoods"/> field names; null for any other field.</summary>
     public static Good? CastleGoodOf(string field) =>
-        field.StartsWith(CastleGoods, StringComparison.Ordinal) ? new Good { Name = field[CastleGoods.Length..] } : null;
+        field.StartsWith(CastleGoods, StringComparison.Ordinal)
+            ? new Good { Name = field[CastleGoods.Length..] }
+            : null;
 
     /// <summary>Whether an <c>expect</c> step can name the field.</summary>
     public static bool IsKnown(string field) => All.Contains(field) || IsGame(field);

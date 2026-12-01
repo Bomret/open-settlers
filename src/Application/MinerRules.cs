@@ -100,7 +100,8 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     // The object test of a try: none, or code 5 and above. A flag, a building, and the castle (codes 1 to 4) are no ground to dig.
     static bool CanDig(Map map, int x, int y)
     {
-        return map.At(x, y).Object.Kind is not (MapObjectKind.Flag or MapObjectKind.Hut or MapObjectKind.LargeHut or MapObjectKind.Castle);
+        return map.At(x, y).Object.Kind
+            is not (MapObjectKind.Flag or MapObjectKind.Hut or MapObjectKind.LargeHut or MapObjectKind.Castle);
     }
 
     /// <summary>Registers the behaviour of the miner's cycle.</summary>

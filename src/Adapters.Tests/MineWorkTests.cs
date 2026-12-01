@@ -45,11 +45,24 @@ public sealed class MineWorkTests
         var stockClicks = parts[10]
             .Split(';')
             .Where(spec => spec.Contains("=k@"))
-            .Select(spec => (Pass: int.Parse(spec[..spec.IndexOf('=')], CultureInfo.InvariantCulture), Click: spec[(spec.IndexOf('=') + 3)..]))
+            .Select(spec =>
+                (
+                    Pass: int.Parse(spec[..spec.IndexOf('=')], CultureInfo.InvariantCulture),
+                    Click: spec[(spec.IndexOf('=') + 3)..]
+                )
+            )
             .ToList();
         // d@PASS,X,Y,BYTE writes a deposit byte (the type in the top three bits, the amount in the low five); PASS,X,Y,CODE an object code.
         var sets = (parts.Length > 12 ? parts[12].Split(';') : [])
-            .Select(text => (Deposit: text.StartsWith("d@", StringComparison.Ordinal), Numbers: text.Replace("d@", "").Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToArray()))
+            .Select(text =>
+                (
+                    Deposit: text.StartsWith("d@", StringComparison.Ordinal),
+                    Numbers: text.Replace("d@", "")
+                        .Split(',')
+                        .Select(number => int.Parse(number, CultureInfo.InvariantCulture))
+                        .ToArray()
+                )
+            )
             .ToList();
         var food = new[] { Good.Fish, Good.Meat, Good.Bread };
 
@@ -62,7 +75,10 @@ public sealed class MineWorkTests
 
             foreach (var (_, click) in stockClicks.Where(candidate => candidate.Pass == pass))
             {
-                var numbers = click.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToArray();
+                var numbers = click
+                    .Split(',')
+                    .Select(number => int.Parse(number, CultureInfo.InvariantCulture))
+                    .ToArray();
                 var good = TestCatalog.GoodOf(numbers[0]);
                 while (game.CastleStock.Take(good)) { }
 
@@ -101,7 +117,8 @@ public sealed class MineWorkTests
                 if (line.Any(field => field.Key.StartsWith("fill", StringComparison.Ordinal) && field.Value == "01"))
                 {
                     // The hand-out also takes the rank of the request it serves back to 0 (0x42a0ad), as the engine's own does.
-                    game.Flags[game.Buildings.Single(building => game.Tables.IsMine(building.Type)).Flag].RankRequest(RequestWord.First, 0);
+                    game.Flags[game.Buildings.Single(building => game.Tables.IsMine(building.Type)).Flag]
+                        .RankRequest(RequestWord.First, 0);
                 }
 
                 Check(game, map, line, width, $"{name}: after pass {pass}");
@@ -117,12 +134,19 @@ public sealed class MineWorkTests
             {
                 case ('s', true):
                     var slot = int.Parse(key[1..], CultureInfo.InvariantCulture);
-                    Assert.AreEqual(value, WorkerBytes.BuilderHex(game.Settlers[slot], width), $"{when}: the settler {slot}");
+                    Assert.AreEqual(
+                        value,
+                        WorkerBytes.BuilderHex(game.Settlers[slot], width),
+                        $"{when}: the settler {slot}"
+                    );
                     break;
                 case ('b', true):
                     Assert.AreEqual(
                         value,
-                        RemovalGame.BuildingBytes(game.Buildings[int.Parse(key[1..], CultureInfo.InvariantCulture) - 1], width)[..value.Length],
+                        RemovalGame.BuildingBytes(
+                            game.Buildings[int.Parse(key[1..], CultureInfo.InvariantCulture) - 1],
+                            width
+                        )[..value.Length],
                         $"{when}: the mine {key[1..]}"
                     );
                     break;
@@ -143,8 +167,15 @@ public sealed class MineWorkTests
                     foreach (var deposit in value.Split(';'))
                     {
                         var at = deposit.Split(':');
-                        var xy = at[0].Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToArray();
-                        Assert.AreEqual(at[1], map.At(xy[0], xy[1]).LakeDetail.ToString("X2", CultureInfo.InvariantCulture), $"{when}: the deposit at {at[0]}");
+                        var xy = at[0]
+                            .Split(',')
+                            .Select(number => int.Parse(number, CultureInfo.InvariantCulture))
+                            .ToArray();
+                        Assert.AreEqual(
+                            at[1],
+                            map.At(xy[0], xy[1]).LakeDetail.ToString("X2", CultureInfo.InvariantCulture),
+                            $"{when}: the deposit at {at[0]}"
+                        );
                     }
 
                     break;
@@ -152,7 +183,8 @@ public sealed class MineWorkTests
                     var mine = game.Buildings.Single(building => building.Type == BuildingType.GraniteMine);
                     Assert.AreEqual(
                         int.Parse(value, CultureInfo.InvariantCulture),
-                        game.History.EventsOf(game.History.BuildingId(game.Buildings.ToList().IndexOf(mine))).Count(candidate => candidate.Type == EventType.MineEmpty),
+                        game.History.EventsOf(game.History.BuildingId(game.Buildings.ToList().IndexOf(mine)))
+                            .Count(candidate => candidate.Type == EventType.MineEmpty),
                         $"{when}: the mine's reports"
                     );
                     break;

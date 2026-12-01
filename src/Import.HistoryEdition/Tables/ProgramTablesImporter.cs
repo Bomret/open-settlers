@@ -640,17 +640,16 @@ static class ProgramTablesImporter
                     StandingDoor = doors[type.Code],
                     ConstructingDoor = doors[type.Code | BuildingTables.ConstructingBit],
                     Worker = workers.GetValueOrDefault(type.Code),
-                    Digs =
-                        type.Code is >= FirstMineCode and < FirstMineCode + MineTypes
-                            ? new MineDigging
-                            {
-                                Deposit = diggingBytes[type.Code - FirstMineCode],
-                                Yields = GoodTables.GoodOf(
-                                    yieldBytes[diggingBytes[type.Code - FirstMineCode]],
-                                    $"the dig of the mine of the type {type.Code}"
-                                ),
-                            }
-                            : null,
+                    Digs = type.Code is >= FirstMineCode and < FirstMineCode + MineTypes
+                        ? new MineDigging
+                        {
+                            Deposit = diggingBytes[type.Code - FirstMineCode],
+                            Yields = GoodTables.GoodOf(
+                                yieldBytes[diggingBytes[type.Code - FirstMineCode]],
+                                $"the dig of the mine of the type {type.Code}"
+                            ),
+                        }
+                        : null,
                     Stones = tabled
                         ? [.. Enumerable.Range(0, 16).Select(turn => (((ushort)orders[type.Code] >> turn) & 1) != 0)]
                         : [],
