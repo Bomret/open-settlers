@@ -41,7 +41,9 @@
     <None Include="baker-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="baker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="smelter-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="toolmaker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="smelter-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="toolmaker-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="geologist-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="weaponsmith-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="weaponsmith-removals.txt" CopyToOutputDirectory="PreserveNewest" />

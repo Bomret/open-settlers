@@ -88,7 +88,9 @@
 //                            flag, or PASS,PLACE,GOOD,SLOT for the flag of that slot. The SET field writes an object code into
 //                            a node's object byte before a pass (bit 7 of the byte kept): each SET is PASS,X,Y,CODE with the
 //                            code in decimal, as a stone heap's stage is set for the stonecutter's scenarios
-//                            (docs/rules/stonecutting.md). A SET of the form ld@PASS,X0,Y0,X1,Y1,VALUE writes a lake detail
+//                            (docs/rules/stonecutting.md). A SET of the form pw@PASS,OFFSET,VALUE (not the click w@O,V of the construct verb) writes the player word at +OFFSET (decimal,
+//                            negative for the tool weights at -0x80 to -0x70) to VALUE before a pass, as a click of the distribution panels does
+//                            (docs/rules/distribution.md). A SET of the form ld@PASS,X0,Y0,X1,Y1,VALUE writes a lake detail
 //                            (byte 0 of record B) into every node of the rectangle before a pass (docs/rules/fishing.md). A building of type 17 (the sawmill) or 12 (the farm) is a large building: its node takes
 //                            the object code 3 and its item the pointer to its flag at +0xe that a built site leaves (0x43ef82),
 //                            which its handler 0x42da0b reads (docs/rules/sawmilling.md). A building of type 15 (the mill) is a
@@ -96,7 +98,8 @@
 //                            large building with it too, which its handler 0x42e37e reads (docs/rules/baking.md); a building of type 13 (the butcher) is a large building with
 //                            the pointer too, which its handler 0x42e1b3 reads (docs/rules/butchering.md); a building of type 14 (the pig farm) is a large one with it, read by
 //                            its handler 0x42e0fa (docs/rules/pig-farming.md); a building of type 0x12 (the iron smelter) or 0x17 (the gold smelter) is a large one with it, read by
-//                            its handler 0x42de2e or 0x42df73 (docs/rules/smelting.md), and a building of type 0x14 (the weaponsmith) is a large one with it, read by its handler 0x42e68c (docs/rules/weaponsmithing.md). The lines also list the castle's item
+//                            its handler 0x42de2e or 0x42df73 (docs/rules/smelting.md), a building of type 0x13 (the toolmaker) is a large one with it,
+//                            read by its handler 0x42e522 (docs/rules/toolmaking.md), and a building of type 0x14 (the weaponsmith) is a large one with it, read by its handler 0x42e68c (docs/rules/weaponsmithing.md). The lines also list the castle's item
 //                            (c=) where it changed, and the start lines the castle's item and the transport priorities
 //                            (prio=, 32 bytes for the goods 0 to 31) that the flag exchange reads (0x43b054). Before the
 //                            castle the verb runs 0x445570 on the player block, as the player setup of a new game (0x42055e)
@@ -1156,6 +1159,8 @@ public class EmulateMapStart extends GhidraScript {
             call(0x445716);
             call(0x445752);
             call(0x44579c);
+            // The nine tool weights at -0x80 to -0x70 (docs/rules/distribution.md), which the toolmaker's work reads.
+            call(0x4457e6);
             // The player setup (0x42055e) stores 0x10, 0x21, 0x32, 0x43 in the four bytes before the player block: the occupation
             // settings (high nibble) a military building reads by its enemy distance (0x42f0d5, docs/rules/military-buildings.md).
             emu.writeMemory(toAddr(player - 4), new byte[] {0x10, 0x21, 0x32, 0x43});
@@ -1231,6 +1236,9 @@ public class EmulateMapStart extends GhidraScript {
     private static final int IRON_SMELTER = 0x12;
     private static final int GOLD_SMELTER = 0x17;
 
+    // The toolmaker's building type, a large building whose handler (0x42e522) reads the flag pointer too.
+    private static final int TOOLMAKER = 0x13;
+
     // The weaponsmith's building type, a large building whose handler (0x42e68c) reads the flag pointer too.
     private static final int WEAPONSMITH = 0x14;
 
@@ -1254,10 +1262,10 @@ public class EmulateMapStart extends GhidraScript {
     // the butcher's shop, and the pig farm, its top bit kept) and, for the sawmill, the mill, the baker, the butcher's shop, the pig farm, the iron and gold smelters, the military buildings, and the four mines (types 5 to 8), the flag pointer a building holds at +0xe once its site is built
     // (0x43ef82), through which the handlers (0x42da0b, 0x42e2a0, 0x42e37e, 0x42e1b3, 0x42e0fa, 0x42de2e, 0x42df73, 0x42dab6 to 0x42dd50) keep their request's rank.
     private void markBuilding(int type, long item, long flag, long codeAddress) throws Exception {
-        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == WEAPONSMITH || isMilitary(type) || isMine(type)) {
+        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == TOOLMAKER || type == WEAPONSMITH || isMilitary(type) || isMine(type)) {
             putInt(item + 0xe, flag);
         }
-        emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == WEAPONSMITH || type == WATCHTOWER || type == LARGE_CASTLE ? 3 : 2))});
+        emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == TOOLMAKER || type == WEAPONSMITH || type == WATCHTOWER || type == LARGE_CASTLE ? 3 : 2))});
     }
 
     /** Draws one road as road does, silently: a start flag and its directions; returns whether it was built. */
@@ -1431,6 +1439,15 @@ public class EmulateMapStart extends GhidraScript {
             for (String text : sets) {
                 // An object code written by hand into a node's object byte before a pass (bit 7 of the byte kept): PASS,X,Y,CODE
                 // with the code in decimal (a stone heap's code is 72 to 79).
+                if (text.startsWith("pw@")) {
+                    // A player word written by hand before a pass: pw@PASS,OFFSET,VALUE (the click form w@O,V of the construct verb has another layout), the offset and the value in decimal, as a click
+                    // of the distribution panels writes it (the toolmaker's scenarios set the tool weights this way).
+                    String[] word = text.substring(3).split(",");
+                    if (pass == Integer.parseInt(word[0])) {
+                        putWord(player + Integer.parseInt(word[1]), Integer.parseInt(word[2]));
+                    }
+                    continue;
+                }
                 if (text.startsWith("ld@")) {
                     // Lake details written by hand into a rectangle of nodes before a pass: ld@PASS,X0,Y0,X1,Y1,VALUE (corners
                     // included, the value in decimal), as the fisher's scenario of a lake with no fish has them. The byte is the

@@ -182,7 +182,7 @@ public sealed class MiningBuildingTests
 
             var worker = ConstructionWorld
                 .OfJob(game, job)
-                .Where(settler => settler.Activity is WaitsForWork or Mines or Smelts or MakesWeapons)
+                .Where(settler => settler.Activity is Mines or Smelts or MakesTools or MakesWeapons)
                 .ToArray();
             Assert.HasCount(1, worker, $"{type.Name}: his worker walked in");
             Assert.AreEqual(state, worker[0].Activity.Code, type.Name);
@@ -279,7 +279,7 @@ public sealed class MiningBuildingTests
             var job = ConstructionTables.Workers()[TestCatalog.CodeOf(type)]!.Job;
             var worker = ConstructionWorld
                 .OfJob(game, job)
-                .Single(settler => settler.Activity is WaitsForWork or Mines or Smelts or MakesWeapons);
+                .Single(settler => settler.Activity is Mines or Smelts or MakesTools or MakesWeapons);
 
             Remove(game, type);
 

@@ -498,6 +498,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             or Grinds
             or Mines
             or Smelts
+            or MakesTools
             or MakesWeapons
             or Fishes
             or Bakes

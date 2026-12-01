@@ -123,6 +123,13 @@ public sealed class SettlerFiguresTests
         bases[2 * 0x27] = 2700;
         bases[2 * 0x27 + 1] = -1;
 
+        // The toolmaker's rows (0x4401e1), made up apart from the miner's and the weaponsmith's: 0x34 for the walk and 0x36 for a figure byte
+        // from 0x80.
+        bases[2 * 0x34] = 5400;
+        bases[2 * 0x34 + 1] = -1;
+        bases[2 * 0x36] = 5600;
+        bases[2 * 0x36 + 1] = -1;
+
         // The weaponsmith's rows (0x44034c), made up apart from the miner's: 0x30 for the walk and 0x32 for a figure byte from 0x80.
         bases[2 * 0x30] = 4800;
         bases[2 * 0x30 + 1] = -1;
@@ -156,6 +163,7 @@ public sealed class SettlerFiguresTests
             butcher: ButcherAdds,
             pigFarmer: PigFarmerAdds,
             smelterWorker: SmelterWorkerAdds,
+            toolmaker: ToolmakerAdds,
             weaponsmith: WeaponsmithAdds,
             miner: MinerAdds
         );
@@ -172,6 +180,10 @@ public sealed class SettlerFiguresTests
 
     // The adds of the smelter worker's handler (0x43fe85), made up: 0x2500 for a figure byte below 0x80 and 0x2680 from 0x80 on.
     static readonly WorkerFigureAdds SmelterWorkerAdds = new() { Walk = 0x2500, Work = 0x2680 };
+
+    // The adds of the toolmaker's handler (0x4401e1), made up apart from the miner's and the weaponsmith's: 0x3400 for a figure byte below
+    // 0x80 and 0x3580 from 0x80 on.
+    static readonly WorkerFigureAdds ToolmakerAdds = new() { Walk = 0x3400, Work = 0x3580 };
 
     // The adds of the weaponsmith's handler (0x44034c), made up apart from the miner's: 0x3000 for a figure byte below 0x80 and 0x3180 from 0x80 on.
     static readonly WorkerFigureAdds WeaponsmithAdds = new() { Walk = 0x3000, Work = 0x3180 };
@@ -553,6 +565,23 @@ public sealed class SettlerFiguresTests
         // (checked on the terms in src/MapView.Tests).
         Assert.AreEqual(4353, walk[0]);
         Assert.AreEqual(4551, works[0]);
+    }
+
+    [TestMethod]
+    public void AToolmakerWalkingAndWorkingIsDrawnInTheRowsOfHisHandler()
+    {
+        var tables = Tables();
+        Settler Worker(int frame, Activity activity) =>
+            new(new Toolmaker(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
+
+        var walk = Entries(tables, [Worker(7, ActivityOf(2))]);
+        var works = Entries(tables, [Worker(8, new MakesTools { Stroke = 1 })]);
+
+        // Figure byte 3 in the row 0x34 (base 5400) for the walk: 5400 + 3 + 1850; figure byte 0x81 in the work state: the word
+        // 0x3580 + 0x81 = 0x3601, the row 0x36 (base 5600) and the offset 1. Waiting for the goods he is not drawn (checked on the terms in
+        // src/MapView.Tests).
+        Assert.AreEqual(7253, walk[0]);
+        Assert.AreEqual(7451, works[0]);
     }
 
     [TestMethod]

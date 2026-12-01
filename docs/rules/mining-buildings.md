@@ -137,10 +137,10 @@ smelter asks for its worker through the second way, which makes one of a settler
 - `BuildingSize.Mine` is the size of a mine; `BuildingSize.None` is the castle's and the empty node's. `BuildingPlacement` places a mine
   on the site 2 with the progress 1 and the object code 2, and a large type on the site 4.
 - `WorkerRequest.SecondTool` is the second tool; `CastleRoster.RequestWorker` makes the worker only where the stock holds each tool.
-- `Miner`, `SmelterWorker`, `Toolmaker`, `Weaponsmith`, and `Geologist` are jobs of the catalog; `MinerRules` and `ToolmakerRules` run the
-  start routine and put the worker in `WaitsForWork` (state `0x1d` or `0x28`), where he waits until the later slices give
-  the state its work; `SmelterWorkerRules` gives state `0x1e` its work ([Smelting](smelting.md)) and `WeaponsmithRules` state `0x27`
-  ([Weaponsmithing](weaponsmithing.md)). **Not ported** (the miner and the toolmaker): the flag's request bytes the start writes, the player statistic, and the figure frames of carried goods.
+- `Miner`, `SmelterWorker`, `Toolmaker`, `Weaponsmith`, and `Geologist` are jobs of the catalog; each job's rules run the start routine and
+  give the worker his state's work: `MinerRules` state `0x1d` ([Mining](mining.md)), `SmelterWorkerRules` state `0x1e`
+  ([Smelting](smelting.md)), `WeaponsmithRules` state `0x27` ([Weaponsmithing](weaponsmithing.md)), and `ToolmakerRules` state `0x28`
+  ([Toolmaking](toolmaking.md)). **Not ported** (the miner, the toolmaker, and the weaponsmith): the flag's request bytes the start writes, the player statistic, and the figure frames of carried goods.
 - `content/basic/rules/buildings.jsonc` states stand-in values for the basic set, and `content/basic/rules/jobs.jsonc` names its jobs. They
   are of the project's own making and differ from the program's. Its mine sites are drawn with the small scaffold, a **stand-in** for the
   original's scaffold object.

@@ -27,6 +27,7 @@ static class SettlerTables
         FoodHutFigureAdds butcher = default,
         FoodHutFigureAdds pigFarmer = default,
         WorkerFigureAdds smelterWorker = default,
+        WorkerFigureAdds toolmaker = default,
         WorkerFigureAdds weaponsmith = default,
         MinerFigureAdds miner = default
     ) =>
@@ -61,7 +62,7 @@ static class SettlerTables
                     (new Knight(4), typeOneHut),
                     (new Miner(), miner),
                     (new SmelterWorker(), smelterWorker),
-                    (new Toolmaker(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
+                    (new Toolmaker(), toolmaker),
                     (new Weaponsmith(), weaponsmith),
                     (new Geologist(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
                 ]

@@ -1,0 +1,91 @@
+// A finished toolmaker at 15,10 and a finished sawmill at 6,10, each on a road from the castle's flag at 11,11 to its own flag (16,11 and
+// 7,11), and each road's carrier one of the castle's two. The castle holds a toolmaker, a settler without a job, one plank, and one iron,
+// and no tool. The toolmaker's building asks for the castle's toolmaker, and the sawmill's for a sawmiller: the castle has none and no
+// saw to make the settler without a job one, so the sawmill waits until the toolmaker has made a saw. Play it with
+// play/toolmaker.play or play/toolmaker-basic.play.
+{
+  "size": 1,
+  "seed": "1234567812345678",
+  "height": [
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111"
+  ],
+  "terrain": [
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg"
+  ],
+  "castle": {"x": 10, "y": 10, "settlers": {"carrier": 2, "toolmaker": 1, "jobless": 1}, "stock": {"plank": 1, "iron": 1}},
+  "flags": [{"x": 16, "y": 11}, {"x": 7, "y": 11}],
+  "roads": [
+    {"x": 11, "y": 11, "directions": [0, 0, 0, 0, 0]},
+    {"x": 11, "y": 11, "directions": [3, 3, 3, 3]}
+  ],
+  "buildings": [
+    {"type": "toolmaker", "x": 15, "y": 10},
+    {"type": "sawmill", "x": 6, "y": 10}
+  ],
+  "settlers": [
+    {"job": "carrier", "state": "waiting-on-road", "x": 11, "y": 11, "direction": 0},
+    {"job": "carrier", "state": "waiting-on-road", "x": 11, "y": 11, "direction": 3}
+  ]
+}
