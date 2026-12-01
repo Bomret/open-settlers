@@ -5,10 +5,10 @@ namespace OpenSettlers.Simulation;
 /// <summary>
 /// The request of an indoor building that takes in two goods, which the iron smelter, the gold smelter, the toolmaker, and the weaponsmith
 /// make the same way (<c>docs/rules/smelting.md</c>): the building's handler keeps the rank of each of the flag's two request words, and the
-/// start routine of the job at the door writes both words' classes. The first good is counted in the low fill byte (byte 8) and asked in
-/// its class's word, the second in the high fill byte (byte 9) and asked in its own; each byte's two nibbles are the goods on site and on
-/// the way. What differs between the jobs stays with each job's rules: the goods and the rank each starts from (a player word of the
-/// distribution settings, or the immediate 0xff).
+/// start routine of the job at the door writes both words' classes. Each good is asked in its class's word and counted in the fill byte
+/// its catalog entry names (<see cref="RuleTables.FillCounterOf"/>: the low byte, byte 8, or the high byte, byte 9, as delivery counts it);
+/// each byte's two nibbles are the goods on site and on the way. What differs between the jobs stays with each job's rules: the goods and the
+/// rank each starts from (a player word of the distribution settings, or the immediate 0xff).
 /// </summary>
 static class TwoInputRequest
 {
@@ -28,8 +28,8 @@ static class TwoInputRequest
 
     /// <summary>
     /// The handler's write of the two ranks (<c>0x42dee1</c> to <c>0x42df6f</c> for the iron smelter): the rank of the flag's request for
-    /// <paramref name="first"/> counts the goods of the low fill byte and starts from <paramref name="firstBase"/>, the rank of the request for
-    /// <paramref name="second"/> those of the high fill byte and starts from <paramref name="secondBase"/>. The class bits stay as they are.
+    /// <paramref name="first"/> counts the goods of the fill byte its good's catalog entry names and starts from <paramref name="firstBase"/>, the rank of the request for
+    /// <paramref name="second"/> those of its own good's byte and starts from <paramref name="secondBase"/>. The class bits stay as they are.
     /// </summary>
     public static void KeepRanks(
         SettlerMovement movement,
@@ -41,8 +41,20 @@ static class TwoInputRequest
         byte secondBase
     )
     {
-        FoodHutRequest.SetRank(movement, flags, hut, first, RankOf(hut.FillLow, firstBase));
-        FoodHutRequest.SetRank(movement, flags, hut, second, RankOf(hut.FillHigh, secondBase));
+        FoodHutRequest.SetRank(
+            movement,
+            flags,
+            hut,
+            first,
+            RankOf(hut.FillOf(movement.Tables.FillCounterOf(first)), firstBase)
+        );
+        FoodHutRequest.SetRank(
+            movement,
+            flags,
+            hut,
+            second,
+            RankOf(hut.FillOf(movement.Tables.FillCounterOf(second)), secondBase)
+        );
     }
 
     /// <summary>

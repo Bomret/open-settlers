@@ -89,6 +89,12 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
         _movement.Become(settler, new Smelts { Phase = 0 }, residue with { Mode = 0, Target = target });
     }
 
+    // Whether the building has a good on site in the fill byte its counter names (the high nibble).
+    static bool OnSiteOf(Building building, FillCounter counter) => (building.FillOf(counter) & OnSite) != 0;
+
+    // Whether the worker smelts gold: the byte 13 of his types is 0xff (0 for iron).
+    bool IsGold(Settler settler) => (_movement.ResidueOf(settler.Activity).Target & GoldMark) != 0;
+
     static bool IsSmelter(Building building) =>
         building.Type == BuildingType.IronSmelter || building.Type == BuildingType.GoldSmelter;
 
@@ -97,7 +103,8 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
     static DistributionSetting CoalOf(BuildingType type) =>
         type == BuildingType.IronSmelter ? DistributionSetting.IronSmelterCoal : DistributionSetting.GoldSmelterCoal;
 
-    // State 0x1e (0x434133). Waiting (byte 11 is 0), without a coal on site or without an ore on site (the high nibbles of the fill bytes)
+    // State 0x1e (0x434133). Waiting (byte 11 is 0), without a coal on site or without an ore on site (the high nibbles of the fill bytes
+    // their goods count in, as the request counts them)
     // he changes nothing. With both he takes one of each out of the fill, marks the building as working (bit 4 of its status), sets byte 11
     // to 0xff, the frame to that of his type, the count to 0x14, the timer to 0x17f, the stamp to the clock, and claims the node. Working,
     // the time since the stamp comes off the timer, and where it has run out the next stretch follows: a count of 0 ends the work, else the
@@ -110,16 +117,22 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
         var done = false;
         if (smelts.Phase == 0)
         {
+            var tables = _movement.Tables;
             if (
                 _movement.BuildingAt(node) is { } smelter
-                && (smelter.FillLow & OnSite) != 0
-                && (smelter.FillHigh & OnSite) != 0
+                && OnSiteOf(smelter, tables.FillCounterOf(Good.Coal))
+                && OnSiteOf(smelter, tables.FillCounterOf(OreOf(smelter.Type)))
             )
             {
                 smelter.AtWork = true;
-                smelter.SetFill(FillCounter.Low, smelter.FillLow - OneOnSite);
-                smelter.SetFill(FillCounter.High, smelter.FillHigh - OneOnSite);
-                var gold = (_movement.ResidueOf(settler.Activity).Target & GoldMark) != 0;
+                foreach (
+                    var counter in new[] { tables.FillCounterOf(Good.Coal), tables.FillCounterOf(OreOf(smelter.Type)) }
+                )
+                {
+                    smelter.SetFill(counter, smelter.FillOf(counter) - OneOnSite);
+                }
+
+                var gold = IsGold(settler);
                 _movement.Become(settler, new Smelts { Phase = 1, Remaining = StretchCount });
                 settler.Frame = gold ? GoldFrame : IronFrame;
                 settler.Timer = FirstStretch;
@@ -148,7 +161,7 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
         {
             if (remaining == 0)
             {
-                var gold = (_movement.ResidueOf(settler.Activity).Target & GoldMark) != 0;
+                var gold = IsGold(settler);
                 if (_movement.BuildingAt(node) is { } smelter)
                 {
                     smelter.AtWork = false;

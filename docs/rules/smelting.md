@@ -85,7 +85,7 @@ counts the stretches left.
 - `SmelterWorkerRules` is the rules module of the smelter worker: `Turn` keeps the two ranks, `Start` is the start routine, and the activity
   `Smelts` is state `0x1e` (its phase 0 waits, 1 works with the node held, 2 is the last stretch with the node free; `Remaining` is the count).
 - `TwoInputRequest` is the request of a building that takes in two goods, which the toolmaker and the weaponsmith use too: `KeepRanks` writes
-  the two ranks (the first good counted in the low fill byte and the second in the high one, each from its own base rank), `Ask` writes both
+  the two ranks (each good counted in the fill byte its catalog entry names, the coal in the low and the ore in the high byte in both content sets, each from its own base rank), `Ask` writes both
   class bytes with rank 0, and `RankOf` shifts a base rank by the goods one fill byte holds.
 - The coal's rank base is `DistributionSetting.IronSmelterCoal` or `GoldSmelterCoal`; a command that changes the setting changes the next
   requests ([Distribution settings](distribution.md)).

@@ -20,10 +20,18 @@ public sealed class SmelterTests
     // The made-up rank the ore's request starts from: 0xff, a constant of the handlers.
     const byte OreRankBase = 0xff;
 
-    internal static (Game Game, Building Smelter) World(BuildingType? kind = null, bool handsOutGoods = false)
+    internal static (Game Game, Building Smelter) World(
+        BuildingType? kind = null,
+        bool handsOutGoods = false,
+        byte[]? goodKinds = null
+    )
     {
         var type = kind ?? BuildingType.IronSmelter;
-        var tables = ConstructionTables.Tables(distribution: ConstructionTables.MetalOrders(), largeBuildingClass: 5);
+        var tables = ConstructionTables.Tables(
+            distribution: ConstructionTables.MetalOrders(),
+            largeBuildingClass: 5,
+            goodKinds: goodKinds
+        );
         var game = ConstructionWorld.Create(tables, handsOutGoods);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
@@ -41,6 +49,8 @@ public sealed class SmelterTests
 
         return ConstructionWorld.OfJob(game, new SmelterWorker()).Single();
     }
+
+    static Good MetalOf(BuildingType type) => type == BuildingType.IronSmelter ? Good.Iron : Good.Gold;
 
     static Request CoalRequest(Game game) => game.Flags[SmelterFlag].RequestOf(ConstructionTables.CoalClass.Word);
 
@@ -154,11 +164,15 @@ public sealed class SmelterTests
     }
 
     [TestMethod]
-    public void WithOnlyCoalTheSmelterHoldsItAndDoesNotWork()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WithOnlyCoalTheSmelterHoldsItAndDoesNotWork(bool gold)
     {
-        var (game, smelter) = World();
+        var type = gold ? BuildingType.GoldSmelter : BuildingType.IronSmelter;
+        var metal = MetalOf(type);
+        var (game, smelter) = World(type);
         var worker = WorkerInside(game);
-        var iron = game.CastleStock.Count(Good.Iron);
+        var made = game.CastleStock.Count(metal);
         Lay(game, Good.Coal);
 
         ConstructionWorld.Run(game, 6000);
@@ -167,16 +181,21 @@ public sealed class SmelterTests
         Assert.AreEqual(0, smelter.FillHigh, "no ore");
         Assert.AreEqual(0, ((Smelts)worker.Activity).Phase, "he waits");
         Assert.IsFalse(smelter.AtWork);
-        Assert.AreEqual(iron, game.CastleStock.Count(Good.Iron), "no iron");
+        Assert.AreEqual(made, game.CastleStock.Count(metal), "no metal");
     }
 
     [TestMethod]
-    public void WithOnlyOreTheSmelterHoldsItAndDoesNotWork()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WithOnlyOreTheSmelterHoldsItAndDoesNotWork(bool gold)
     {
-        var (game, smelter) = World();
+        var type = gold ? BuildingType.GoldSmelter : BuildingType.IronSmelter;
+        var metal = MetalOf(type);
+        var ore = type == BuildingType.IronSmelter ? Good.IronOre : Good.GoldOre;
+        var (game, smelter) = World(type);
         var worker = WorkerInside(game);
-        var iron = game.CastleStock.Count(Good.Iron);
-        Lay(game, Good.IronOre);
+        var made = game.CastleStock.Count(metal);
+        Lay(game, ore);
 
         ConstructionWorld.Run(game, 6000);
 
@@ -184,7 +203,33 @@ public sealed class SmelterTests
         Assert.AreEqual(0x10, smelter.FillHigh, "the ore is on site");
         Assert.AreEqual(0, ((Smelts)worker.Activity).Phase, "he waits");
         Assert.IsFalse(smelter.AtWork);
-        Assert.AreEqual(iron, game.CastleStock.Count(Good.Iron), "no iron");
+        Assert.AreEqual(made, game.CastleStock.Count(metal), "no metal");
+    }
+
+    [TestMethod]
+    public void EachInputIsCountedInTheFillByteItsCatalogEntryNamesWhateverItsPosition()
+    {
+        // Coal counts in the high byte and iron ore in the low byte: the reverse of the original's table.
+        var kinds = new byte[TestCatalog.Slots];
+        kinds[TestCatalog.CodeOf(Good.Coal)] = 1;
+        kinds[TestCatalog.CodeOf(Good.IronOre)] = 0;
+        var (game, smelter) = World(goodKinds: kinds);
+        WorkerInside(game);
+        smelter.SetFill(FillCounter.High, 2);
+        smelter.SetFill(FillCounter.Low, 1);
+
+        ConstructionWorld.Run(game, 60);
+
+        Assert.AreEqual(
+            ConstructionTables.IronCoalRankBase >> 2,
+            CoalRequest(game).Rank,
+            "the coal rank falls by the two coals of the high byte"
+        );
+        Assert.AreEqual(
+            OreRankBase >> 1,
+            OreRequest(game, ConstructionTables.IronOreClass).Rank,
+            "the ore rank falls by the one ore of the low byte"
+        );
     }
 
     [TestMethod]
