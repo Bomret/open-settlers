@@ -115,7 +115,7 @@
     "hatchet": [1, 2, 2, 3, 4], // At least 1 for the first settlers; woodcutters take the rest.
     "saw": [2, 3, 3, 4, 4], // At least 2 for the first settlers; sawmillers take the rest.
     "pickaxe": [3, 3, 4, 4, 5], // At least 3 for the first settlers; stonecutters take the rest.
-    "pliers": [0, 0, 0, 0, 0], // Nothing uses pliers yet.
+    "pliers": [0, 0, 0, 0, 0], // The weaponsmith's worker takes pliers.
     "sword": [3, 3, 3, 4, 4], // At least 3 for the first settlers.
     "shield": [3, 3, 3, 4, 4], // At least 3 for the first settlers.
   },

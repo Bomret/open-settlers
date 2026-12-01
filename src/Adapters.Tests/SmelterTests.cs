@@ -233,6 +233,28 @@ public sealed class SmelterTests
     }
 
     [TestMethod]
+    public void TheWorkStartFindsAndTakesEachInputInTheFillByteItsCatalogEntryNamesWhateverItsPosition()
+    {
+        // Coal counts in the high byte and iron ore in the low byte: the reverse of the original's table.
+        var kinds = new byte[TestCatalog.Slots];
+        kinds[TestCatalog.CodeOf(Good.Coal)] = 1;
+        kinds[TestCatalog.CodeOf(Good.IronOre)] = 0;
+        var (game, smelter) = World(goodKinds: kinds);
+        var worker = WorkerInside(game);
+        smelter.SetFill(FillCounter.High, 0x20);
+        smelter.SetFill(FillCounter.Low, 0x10);
+
+        ConstructionWorld.Run(game, 60);
+
+        Assert.AreEqual(1, ((Smelts)worker.Activity).Phase, "he starts the work with both inputs on site");
+        Assert.AreEqual(
+            (0x10, 0),
+            (smelter.FillHigh, smelter.FillLow),
+            "one coal came off the high byte and one ore off the low byte"
+        );
+    }
+
+    [TestMethod]
     public void TheWorkerWorksWithTheNodeHeldAndIsDrawnUntilTheCountRunsOutThenLetsGoAndStepsOutWithTheIron()
     {
         var (game, smelter) = World();

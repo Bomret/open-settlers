@@ -1,0 +1,27 @@
+# The presses of the Settings list belong to one game (src/MapView/SettingPresses.cs), on the basic content set with no install: a press queues a
+# command at the game's tick and moves from the step the last press queued, and a press after a `seed` step moves from the new game's own step,
+# not from the step the old game's press left. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-setting-presses --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+# The plank setting starts at the word 61440 (step 30) on each game, and step 29 is the word 58950. The first game's press runs the game on for
+# a few ticks only, so the press its new game queues at a lower tick would find the old press still waiting, were the presses not forgotten.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+button Settings
+wait 0.3
+press-setting construction-planks -
+wait 1
+expect setting:construction-planks = 58950
+seed 4455544685788642
+wait 0.3
+expect seed = 4455544685788642
+expect setting:construction-planks = 61440
+click-tile 15 5
+wait 0.3
+button Settings
+wait 0.3
+press-setting construction-planks -
+wait 4
+expect setting:construction-planks = 58950

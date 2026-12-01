@@ -476,6 +476,25 @@ public sealed class ProgramTablesTests
         );
     }
 
+    // The signs of the geologist, the codes 0x70 to 0x78, are class 0 in the program's class table, so a flag or a building site takes their
+    // node over (docs/rules/geologist.md, Return). GeologistTests runs on made-up tables that give class 0 to every code but the flag and the
+    // buildings, and relies on this fact.
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheSignsAreClass0InTheClassTableOfTheInstall()
+    {
+        var tables = TestProgram.Tables();
+
+        for (var code = MapObject.FirstDecayingCode; code < MapObject.EndDecayingCode; code++)
+        {
+            Assert.AreEqual(
+                0,
+                tables.ClassOf(new MapObject { Code = (byte)code }).Value,
+                $"the class of the code 0x{code:x}"
+            );
+        }
+    }
+
     [TestMethod]
     public void TheTablesOfTheWalkAreFoundByTheirAddress()
     {

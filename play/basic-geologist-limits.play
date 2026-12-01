@@ -1,5 +1,5 @@
 # The geologist's limits on the basic content set, from a fresh game, with no install: the Geologist button sends nobody for a road node or a flag no
-# road reaches, a flag taken down while he works sends him home, a flag and a mine site take over the nodes of signs, and signs fade. It needs no
+# road reaches, a flag taken down while he works sends him home, a flag takes over the node of a sign, a mine site's door flag stands on a former sign node, and signs fade. It needs no
 # install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-geologist-limits --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and the mountain lies to the south (the setup of basic-geologist.play). The
@@ -32,7 +32,8 @@ wait 0.3
 fast-forward until ticks >= 1500 max 5000
 
 # A click on a road node (25,7), which holds no flag, and on the flag 23,7, which no road reaches, sends nobody. The ticks that follow apply both
-# commands.
+# commands. The step shows only that nothing was sent: the tile aim can resolve a click to another node (a click on 26,7 once named the flag 27,9),
+# so it does not show which node the click named. The unit tests of the Geologist handler pin the refusal of the road node itself.
 button Geologist
 click-tile 25 7
 click-tile 23 7
@@ -80,7 +81,7 @@ fast-forward until ticks >= 16000 max 20000
 wait 0.3
 list second
 
-# A flag takes the node over a sign (29,10), and a mine site whose door stands on it is placed.
+# A flag takes the node over a sign (29,10), and a mine site whose door flag stands on it is placed.
 expect-at 29 10 sign-type-1-large
 button Flag
 click-tile 29 10

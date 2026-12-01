@@ -328,7 +328,8 @@ public sealed class GeologistTests
     }
 
     // A sign is class 0 in the program's class table, so a site takes the node over it as it takes an empty node (docs/rules/geologist.md,
-    // Return). The made-up tables give every code but the flag and the buildings class 0 as well.
+    // Return). The made-up tables give every code but the flag and the buildings class 0 as well, so this test pins the
+    // rule on them; ProgramTablesTests.TheSignsAreClass0InTheClassTableOfTheInstall pins that the program's table gives the codes 0x70 to 0x78 class 0.
     [TestMethod]
     public void ABuildingSiteTakesTheNodeOverASign()
     {

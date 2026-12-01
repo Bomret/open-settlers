@@ -7,7 +7,8 @@
 # flag stands at 14,4. The road runs from the castle's flag along 15,6 and 14,5 to the mine's flag. The rules are the basic set's stand-ins
 # (ADR 0018).
 # The shots work-stand, work-out, and work-load (the ticks 620, 700, and 850) show the miner at the pit head, out of the pit head
-# (not drawn), and with his load, in this run's first cycle.
+# (not drawn), and with his load, in this run's first cycle. An `expect` on the miner's frame before each shot checks the stretch of the
+# cycle the shot shows (docs/rules/mining.md): the frame 125 (0x7d) is the stretch 2, 126 (0x7e) the stretches 3 and 4, and 128 (-0x80) the stretch 9.
 expect seed = 4455544685788642
 expect size = 1
 wait 0.3
@@ -36,13 +37,16 @@ name miner 13 3 miner
 shot mine 13 4 5 2
 fast-forward until ticks >= 620 max 5000
 wait 0.2
+expect miner.frame = 125
 shot work-stand 13 3 2 4
 list work-stand
 fast-forward until ticks >= 700 max 5000
 wait 0.2
+expect miner.frame = 126
 shot work-out 13 3 2 4
 fast-forward until ticks >= 850 max 5000
 wait 0.2
+expect miner.frame = 128
 shot work-load 13 3 2 4
 fast-forward miner carrying max 6000
 shot carry 13 4 3 4

@@ -1,0 +1,19 @@
+# A coal mine site on the History Edition content set (needs the install, SIEDLER_DIR): the site stands on the mountain node 13,3 and the
+# game view draws it with the original's scaffold object 185 (0x44fcfe, docs/rules/mining-buildings.md), which the shot shows as a small grey slab west of the castle. Run it with seed
+# 4455544685788642 and size 1:
+#   sh tools/play-run.sh mining-site-history --game-view --seed 4455544685788642 --size 1 --fps 10
+# On that map the castle's click places it at 15,5 (flag 16,6) and the node 13,3 is a mine site (the setup of mining-history.play).
+expect seed = 4455544685788642
+expect size = 1
+wait 0.3
+click-tile 15 5
+wait 0.3
+button Coal mine
+click-tile 13 3
+button Coal mine
+wait 0.3
+expect-at 13 3 coal-mine
+fast-forward until ticks >= 60 max 1000
+wait 0.3
+list site
+shot site 13 3 2 6

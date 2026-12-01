@@ -32,7 +32,8 @@ wait 0.3
 fast-forward until ticks >= 1500 max 5000
 
 # A click on a road node (25,7), which holds no flag, and on the flag 23,7, which no road reaches, sends nobody. The ticks that follow apply both
-# commands.
+# commands. The step shows only that nothing was sent: the tile aim can resolve a click to another node (a click on 26,7 once named the flag 27,9),
+# so it does not show which node the click named. The unit tests of the Geologist handler pin the refusal of the road node itself.
 button Geologist
 click-tile 25 7
 click-tile 23 7

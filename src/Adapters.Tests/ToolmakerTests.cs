@@ -217,8 +217,11 @@ public sealed class ToolmakerTests
         }
     }
 
-    // With every weight 0 the pick is the draw alone, draw * 9 >> 16 (0x432f15 onward, docs/rules/toolmaking.md). The draws are made up;
-    // each expected index is that formula's: 7281 * 9 = 65529 is just under 65536, 7282 * 9 = 65538 just over, 32768 * 9 is 4.5 times 65536.
+    // With every weight 0 the pick is the draw alone, draw * 9 >> 16 (0x432f15 onward, docs/rules/toolmaking.md). This test pins the formula as the
+    // rule note records it, over made-up draws that sit at its boundaries, so each expected index is the formula's and no emulator run's. The
+    // emulator runs confirm the formula: ToolmakerWalkTests plays the scenarios toolmaker-default, toolmaker-saw-alone, and toolmaker-all-zero of
+    // toolmaker-walks.txt through the engine, and each tool the original picked there is the tool the engine picks, the all-zero scenario's
+    // from the draw alone. 7281 * 9 = 65529 is just under 65536, 7282 * 9 = 65538 just over, 32768 * 9 is 4.5 times 65536.
     [TestMethod]
     [DataRow(0, 0)]
     [DataRow(7281, 0)]
@@ -234,7 +237,9 @@ public sealed class ToolmakerTests
 
     // The weights 32 at the index 2 and 48 at the index 5 sum to 80, which is 5 after the shift by 4; the point is 5 * draw >> 16, and the
     // running sums are 2 (index 2) and 5 (index 5) after the shift. A point below 2 stops at the index 2, a point of 2 to 4 at the index 5.
-    // 26214 * 5 = 131070 is a point of 1, 26215 * 5 = 131075 a point of 2.
+    // 26214 * 5 = 131070 is a point of 1, 26215 * 5 = 131075 a point of 2. As with the test above, the expected indexes are the formula's as the
+    // rule note records it, and the scenarios toolmaker-default and toolmaker-saw-alone of toolmaker-walks.txt confirm the weighted pick against
+    // the original's picks.
     [TestMethod]
     [DataRow(0, 2)]
     [DataRow(26214, 2)]

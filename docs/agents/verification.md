@@ -347,16 +347,19 @@ script alone. Add a layout only where none of them holds the situation.
   watchtower, and the large castle placed as sites and built from the castle's stock, each with a pinned digest. The sites use seed
   `1234567812345678`, the builds seed `1234567812345634`. The run line is in each script's header.
 - `play/geologist.play` on the game view with the install, seed `1234567812345634`: a road to a flag on the mountain, the Geologist button, and the signs of the type 1 the geologist puts around the flag, with a pinned digest.
-  `play/basic-geologist.play` is the same on `--content-set basic` with no install. The run line is in each script's header.
+  `play/basic-geologist.play` is the same on `--content-set basic` with no install. `play/geologist-limits.play` and
+  `play/basic-geologist-limits.play` (the install, and `--content-set basic` with no install) show the limits of the geologist's work: a click on a road
+  node sends nobody, and a flag and a mine site take over the nodes of signs. The run line is in each script's header.
 - `layouts/military.jsonc` with `play/military-layout.play` (the install) and `play/basic-military-layout.play`
   (`--content-set basic`, no install): the three military types standing finished from a layout, a finished large castle
   taken down with the Remove button, and a large castle site and a watchtower site built to their ends from a castle stock of 20 planks and 20 stones.
-- `play/basic-construction.play`, `play/basic-production.play`, `play/basic-military-sites.play`, `play/basic-mining-sites.play`, `play/basic-geologist.play`, `play/basic-military-build.play`, and `play/basic-large-castle-build.play` on the game view with `--content-set basic` and no install.
+- `play/basic-construction.play`, `play/basic-production.play`, `play/basic-military-sites.play`, `play/basic-mining-sites.play`, `play/basic-geologist.play`, `play/basic-geologist-limits.play`, `play/basic-setting-presses.play`, `play/basic-military-build.play`, and `play/basic-large-castle-build.play` on the game view with `--content-set basic` and no install.
   The construction loop uses seed `1234567812345634`. The castle's materials build the sawmill and the woodcutter's hut. The woodcutter's logs reach
   the sawmill, and its planks build a stonecutter's hut. The production chains use seed `4455544685788642` and one game each for bread, meat, and fish. In the bread game, farm, mill, and baker give
   bread from the farm's grain. The chain needs more settlers without a job than the castle's five. The settler supply adds them. Butcher and pig
   farm give meat, and a fisher gives fish, each in a fresh game started by `seed`. The run lines are in each script's header. The other
   game-view scripts run with the install: their `expect` values are the History Edition's.
+- `play/mining-site-history.play` on the game view with the install, seed `4455544685788642`: a coal mine site on the mountain, drawn with the original's scaffold object 185.
 - `play/mining-chain-basic.play` on the game view with `--content-set basic`, seed `4455544685788647`, size 1, and no install, and `play/mining-chain.play` with the install on the same seed: the milestone's chain from a fresh game. Geologists sign the mountain north of the castle, an iron mine (and on the basic set a coal mine, whose territory two guard huts widen) is built on the signed ground and fed, an iron smelter smelts, the toolmaker makes the tools the player's weights choose, a weaponsmith's forge gets its worker, and on the basic set the forge's sword and shield make a new knight (the History Edition's start stock holds 197 swords, so its script asserts the forge's work). Each script pins its digest, and the run line is in each script's header. Run each twice with `--fresh` to see the digest hold.
 - `play/burning.play` on `layouts/woodcutter.jsonc` and `play/basic-burning.play` on the same layout with `--content-set basic`: the
   woodcutter's hut is razed with the Remove button, shots show it with its flames twice, then nothing once the burn frees its node.
