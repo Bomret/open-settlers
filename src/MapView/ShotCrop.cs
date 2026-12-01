@@ -24,9 +24,10 @@ public readonly record struct CropBox
 /// The part of a frame a play run's <c>shot &lt;name&gt; &lt;column&gt; &lt;row&gt;</c> step keeps: the screen bounds
 /// of every tile within the radius of the aimed tile, with room above for the tallest object sprite. A tile's bounds
 /// are its drawn point, lifted by its height, and half the spacing between nodes around it: 16 pixels west and east,
-/// 10 north and south, at the zoom. The aimed tile is placed as a click on it is (<see cref="MapPicking.Aim(Map,
-/// double, double, double, double, double, double, int, int, out double, out double)"/>), and every ring tile in the
-/// same copy, so a box at a seam of the map never spans the canvas.
+/// 10 north and south, at the zoom. The aimed tile is placed as a click on it is, but without any flag's box, so a
+/// tile under another tile's flag is still cropped (<see cref="MapPicking.Aim(Map, double, double, double, double,
+/// double, double, int, int, out double, out double, MapPicking.PickBox?)"/>), and every ring tile in the same copy,
+/// so a box at a seam of the map never spans the canvas.
 /// </summary>
 public static class ShotCrop
 {
@@ -36,10 +37,10 @@ public static class ShotCrop
     /// <summary>
     /// Null with the box in <paramref name="box"/> when the tile can be aimed at; else the problem
     /// <see cref="MapPicking.Aim(Map, double, double, double, double, double, double, int, int, out double, out
-    /// double)"/> gives, with an empty box. The view is the canvas of <paramref name="viewWidth"/> by
-    /// <paramref name="viewHeight"/> screen pixels at (<paramref name="originX"/>, <paramref name="originY"/>) of the
-    /// frame, with the seed bar the <paramref name="originY"/> pixels above it. A tile is within
-    /// <paramref name="radius"/> when that many steps or fewer to a neighbouring node reach it.
+    /// double, MapPicking.PickBox?)"/> gives, with an empty box. The view is the canvas of
+    /// <paramref name="viewWidth"/> by <paramref name="viewHeight"/> screen pixels at (<paramref name="originX"/>,
+    /// <paramref name="originY"/>) of the frame, with the seed bar the <paramref name="originY"/> pixels above it.
+    /// A tile is within <paramref name="radius"/> when that many steps or fewer to a neighbouring node reach it.
     /// <paramref name="headroom"/> map pixels above the box, at the zoom, leave room for an object sprite. The box is
     /// floored at the top and left, ceiled at the bottom and right, clipped to the canvas, and in frame coordinates.
     /// </summary>
