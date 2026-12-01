@@ -113,8 +113,9 @@ public static class MapPicking
     /// node outside the map, a node with no copy on the view (<paramref name="barHeight"/> screen pixels above the view
     /// are under the seed bar, which the problem names), a node drawn on the same point as another, which the pick
     /// takes instead, or, only with <paramref name="flag"/>, a node under the box of a flag on another node, which the
-    /// pick takes instead of that node. The pick checks the point with that box as the view's click does; a flag on the
-    /// node itself is aimed at and picked. The point is rounded to single precision, as a click sends it.
+    /// pick with the box takes and the pick without it does not. With <paramref name="flag"/>, the pick checks
+    /// the point with that box, as the view's click does; a flag on the node itself is aimed at and picked.
+    /// The point is rounded to single precision, as a click sends it.
     /// </summary>
     public static string? Aim(
         Map map,
