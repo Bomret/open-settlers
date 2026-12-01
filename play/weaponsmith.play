@@ -1,0 +1,35 @@
+# A weaponsmith makes a sword and a shield from the coal and the iron the castle sends him, and the castle makes a guard hut's knight of them
+# (layouts/weaponsmith.jsonc): the castle holds two settlers without a job, a hammer, pliers, and no weapon; the weaponsmith's worker is one of the
+# settlers; the guard hut asks for a knight and waits, since no knight and no weapons are in the castle. The script fast-forwards to the moment the
+# weaponsmith works, lists the things and takes a shot then, and runs on to the sword and the shield in the castle and the knight in the guard hut.
+# Run it on the layout with the install (play/weaponsmith-basic.play runs the basic set):
+#   sh tools/play-run.sh weaponsmith --layout layouts/weaponsmith.jsonc --fps 10
+
+wait 0.3
+name hut 13 14 guard-hut
+expect stock:coal = 0
+expect stock:iron = 0
+expect stock:sword = 0
+expect stock:shield = 0
+expect knights = 0
+expect hut.knights = 0
+expect-at 13 10 weaponsmith
+fast-forward until ticks >= 1500 max 5000
+wait 0.3
+list weaponsmith-working
+expect-at 13 10 makes-weapons
+shot weaponsmith-working 13 10 3 3
+fast-forward until stock:sword >= 1 max 60000
+wait 0.3
+dump sword-made
+expect stock:sword = 1
+expect stock:shield = 0
+expect hut.knights = 0
+fast-forward until ticks >= 3000 max 60000
+wait 0.3
+dump knight-made
+expect hut.knights = 1
+expect stock:sword = 0
+expect stock:shield = 0
+expect stock:coal = 0
+expect stock:iron = 0

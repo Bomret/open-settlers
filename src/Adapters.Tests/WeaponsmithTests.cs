@@ -108,7 +108,8 @@ public sealed class WeaponsmithTests
                 alternation.Add(smith.SecondOfPair);
             }
 
-            madeSword |= game.CastleStock.Count(Good.Sword) == swords + 1 && game.CastleStock.Count(Good.Shield) == shields;
+            madeSword |=
+                game.CastleStock.Count(Good.Sword) == swords + 1 && game.CastleStock.Count(Good.Shield) == shields;
             madeShield |= game.CastleStock.Count(Good.Shield) == shields + 1;
         }
 

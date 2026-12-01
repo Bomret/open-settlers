@@ -3,7 +3,7 @@
 This note records the eight building types of the mining and metal chain: the four mines, the two smelters, the toolmaker, and the
 weaponsmith. It covers their size, materials, doors, drawing, and workers, the mine site, the second tool of a worker's request, and the
 five jobs the engine ports with them (the miner, the smelter worker, the toolmaker, the weaponsmith, and the geologist). The work of the
-smelter worker is in [Smelting](smelting.md); the work of the other jobs is not in this note: later M8 slices record it. Addresses and routine names are in the [Program index](program-index.md#simulation).
+smelter worker is in [Smelting](smelting.md) and the weaponsmith's in [Weaponsmithing](weaponsmithing.md); the work of the other jobs is not in this note: later M8 slices record it. Addresses and routine names are in the [Program index](program-index.md#simulation).
 The placement, the materials, and the builder are in [Build sites](build-sites.md), [Materials](construction-materials.md), and
 [Construction](construction.md).
 
@@ -137,9 +137,10 @@ smelter asks for its worker through the second way, which makes one of a settler
 - `BuildingSize.Mine` is the size of a mine; `BuildingSize.None` is the castle's and the empty node's. `BuildingPlacement` places a mine
   on the site 2 with the progress 1 and the object code 2, and a large type on the site 4.
 - `WorkerRequest.SecondTool` is the second tool; `CastleRoster.RequestWorker` makes the worker only where the stock holds each tool.
-- `Miner`, `SmelterWorker`, `Toolmaker`, `Weaponsmith`, and `Geologist` are jobs of the catalog; `MinerRules`, `ToolmakerRules`, and `WeaponsmithRules` run the
-  start routine and put the worker in `WaitsForWork` (state `0x1d`, `0x28`, or `0x27`), where he waits until the later slices give
-  the state its work; `SmelterWorkerRules` gives state `0x1e` its work ([Smelting](smelting.md)). **Not ported** (the miner, the toolmaker, and the weaponsmith): the flag's request bytes the start writes, the player statistic, and the figure frames of carried goods.
+- `Miner`, `SmelterWorker`, `Toolmaker`, `Weaponsmith`, and `Geologist` are jobs of the catalog; `MinerRules` and `ToolmakerRules` run the
+  start routine and put the worker in `WaitsForWork` (state `0x1d` or `0x28`), where he waits until the later slices give
+  the state its work; `SmelterWorkerRules` gives state `0x1e` its work ([Smelting](smelting.md)) and `WeaponsmithRules` state `0x27`
+  ([Weaponsmithing](weaponsmithing.md)). **Not ported** (the miner and the toolmaker): the flag's request bytes the start writes, the player statistic, and the figure frames of carried goods.
 - `content/basic/rules/buildings.jsonc` states stand-in values for the basic set, and `content/basic/rules/jobs.jsonc` names its jobs. They
   are of the project's own making and differ from the program's. Its mine sites are drawn with the small scaffold, a **stand-in** for the
   original's scaffold object.
