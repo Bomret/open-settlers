@@ -1,15 +1,24 @@
 # The whole mining and metal chain on the History Edition content set (needs the install, SIEDLER_DIR), from a fresh game: the Geologist button sends a
-# geologist to the mountain north of the castle, who signs iron; an iron mine stands at 8,3 on the signed ground and is fed from the castle's food; an
-# iron smelter smelts the ore, so that the castle's iron rises over its start stock; the toolmaker makes pliers; and the weaponsmith's forge gets its
-# worker and makes swords and shields (play/mining-chain-basic.play runs the chain on the basic set, where the castle starts with no coal, no
-# pliers, and no weapons, and the new knight is asserted). Run it with seed 4455544685788647 and size 1:
+# geologist to the mountain north of the castle, who signs iron; an iron mine stands at 8,3 on the signed ground, is fed from the castle's food, and
+# lays its iron ore on its flag; an iron smelter smelts more ore than the castle started with; the toolmaker lays pliers on its flag; the weaponsmith's
+# forge gets its worker and lays a sword on its flag; that sword reaches the castle, and the castle makes a knight
+# (play/mining-chain-basic.play runs the chain on the basic set, where the castle starts with no coal, no pliers, and no weapons). Run it with seed
+# 4455544685788647 and size 1:
 #   sh tools/play-run.sh mining-chain --game-view --seed 4455544685788647 --size 1 --fps 10
 # On that map the castle's click places it at 7,8 (flag 8,9). Its start stock holds the original's food, 100 coal, 150 iron, 30 iron ore, 197 swords and
-# 197 shields, and many tools: the weaponsmith's pliers and the knights the castle makes are partly the stock's, so this script asserts the work of
-# each building (the events of its worker) and the castle's iron, and not a knight of the forge's own. One guard hut at 7,5 widens the territory over the
-# mountain's edge. The geologist goes to the flag 9,4. The iron mine stands at 8,3 (flag 9,4), the iron smelter at 10,8, the toolmaker at 6,10, and the
-# weaponsmith at 12,11. The rules are the original's. The digest covers the whole run: the guard hut's knight, the signs, the mine's food, the smelter's
-# iron, the toolmaker's pliers, and the forge's work.
+# 197 shields, and many tools. So each step asserts what the start stock cannot give:
+# - A road ends at each building's flag and its carrier carries a good for the building into it, so a good on the flag of the mine (9,4), the
+#   toolmaker (7,11), or the weaponsmith (13,12) is the building's own output; the `list` steps name it (iron-ore, pliers, sword).
+# - Only the smelter makes iron, and one ore makes one iron: castle iron of 181 or more, over its 150, is 31 ores smelted, one more than the
+#   castle's 30, so the mine's ore is smelted.
+# - The castle makes each knight of one sword and one shield, so its swords and shields stay equal until a weapon of the forge arrives: one more
+#   sword than shields is the forge's sword in the castle, and the forge's shield, its next weapon, makes them equal again. The castle makes
+#   knights from its start stock all along, so the knight made while the forge's sword is in the stock cannot be told apart from those; the
+#   script asserts that the knight rule takes one sword and one shield from that stock.
+# One guard hut at 7,5 widens the territory over the mountain's edge. The geologist goes to the flag 9,4. The iron mine stands at 8,3 (flag 9,4), the
+# iron smelter at 10,8 (flag 11,9), the toolmaker at 6,10 (flag 7,11), and the weaponsmith at 12,11 (flag 13,12). The rules are the original's. The
+# digest covers the whole run: the guard hut's knight, the signs, the mine's food and ore, the smelter's iron, the toolmaker's pliers, the forge's
+# sword, and the castle's knights.
 expect seed = 4455544685788647
 expect size = 1
 wait 0.3
@@ -117,28 +126,40 @@ expect setting:hammer-weight = 0
 expect stock:iron = 150
 expect stock:iron-ore = 30
 
-# The iron mine is fed from the castle's food and digs, and the smelter smelts: the castle's iron rises over its start stock.
-fast-forward until stock:iron >= 151 max 200000
+# The iron mine is fed from the castle's food and digs: its first iron ore lies on the mine's flag.
+expect flag-goods:9,4 = 0
+fast-forward until flag-goods:9,4 >= 1 max 200000
 wait 0.3
-expect stock:iron >= 151
-name ironminer 8 3 miner
-expect-event ironminer mines
-name smelter 10 8 smelter-worker
-expect-event smelter smelts
+expect flag-goods:9,4 >= 1
+list ore-dug
+shot ore-dug 9 4 3 3
+dump ore-dug
+
+# The smelter smelts more ore than the castle's 30: the castle's iron reaches 181.
+fast-forward until stock:iron >= 181 max 400000
+wait 0.3
+expect stock:iron >= 181
 dump iron-smelted
 list smelted
 shot mines 5 2 6 2
 
-# The requests for iron rise again. The toolmaker makes pliers, and the weaponsmith's forge gets its worker.
+# The requests for iron rise again. The toolmaker lays the pliers on its flag, and the weaponsmith's forge gets its worker.
 set-setting toolmaker-iron 35
 set-setting weaponsmith-iron 50
+expect flag-goods:7,11 = 0
 fast-forward until count makes-tools >= 1 max 100000
 wait 0.3
 expect-at 6 10 makes-tools
-list tool
-shot tool 6 10 3 3
 name toolmaker 6 10 settler
 expect-event toolmaker makes-tools
+fast-forward until flag-goods:7,11 >= 1 max 100000
+wait 0.3
+expect flag-goods:7,11 >= 1
+list tool
+shot tool 7 11 3 3
+dump tool-made
+
+# The forge lays its first sword on its flag.
 fast-forward until count makes-weapons >= 1 max 100000
 wait 0.3
 expect-at 12 11 makes-weapons
@@ -153,5 +174,31 @@ shot forge-output 13 12 3 3
 dump forge-flag
 name smith 12 11 settler
 expect-event smith makes-weapons
+
+# The castle's swords and shields are equal. A knight takes one of each, then the forge's sword arrives: one sword more than shields.
+expect swords = 128
+expect shields = 128
+expect knights = 71
+fast-forward until knights >= 72 max 100000
+wait 0.3
+expect swords = 127
+expect shields = 127
+fast-forward until swords >= 128 max 100000
+wait 0.3
+expect swords = 128
+expect shields = 127
+dump sword-home
+
+# The castle makes its next knight of one sword and one shield, and the forge's shield arrives after it: the two are equal again.
+fast-forward until knights >= 73 max 100000
+wait 0.3
+expect knights = 73
+expect swords = 127
+expect shields = 126
+dump knight-made
+fast-forward until shields >= 127 max 100000
+wait 0.3
+expect swords = 127
+expect shields = 127
 dump chain-done
-expect digest = cd7700c41014f24b
+expect digest = e68644b30b4c7c00
