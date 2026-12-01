@@ -497,6 +497,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             or Saws
             or Grinds
             or Smelts
+            or MakesTools
             or Fishes
             or Bakes
             or Butchers

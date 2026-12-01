@@ -433,6 +433,20 @@ public sealed class SettlerFiguresTests
     }
 
     [TestMethod]
+    public void AToolmakerIsDrawnWhileHeWorksWithTheNodeHeldAndNotWhereHeWaits()
+    {
+        var figures = Figures();
+        var map = Map();
+        Settler Worker(int frame, Activity activity) =>
+            new(new Toolmaker(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
+
+        Assert.HasCount(3, figures.Draws(map, [Worker(7, ActivityOf(2))], 0));
+        Assert.HasCount(3, figures.Draws(map, [Worker(8, new MakesTools { Stroke = 1 })], 0));
+        Assert.HasCount(3, figures.Draws(map, [Worker(8, new MakesTools { Stroke = 3 })], 0));
+        Assert.IsEmpty(figures.Draws(map, [Worker(8, new MakesTools { Stroke = 0 })], 0));
+    }
+
+    [TestMethod]
     public void ABakerWalkingBakingAndCarryingBreadOutIsDrawnInTheRowsOfHisHandlerAndNotWhereHeWaitsOrPauses()
     {
         var figures = Figures();

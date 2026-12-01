@@ -123,6 +123,12 @@ public sealed class SettlerFiguresTests
         bases[2 * 0x27] = 2700;
         bases[2 * 0x27 + 1] = -1;
 
+        // The toolmaker's rows (0x4401e1): 0x28 for the walk and 0x2a for a figure byte from 0x80 (made up).
+        bases[2 * 0x28] = 2800;
+        bases[2 * 0x28 + 1] = -1;
+        bases[2 * 0x2a] = 3000;
+        bases[2 * 0x2a + 1] = -1;
+
         return TablesOf(
             bases,
             offsets,
@@ -138,7 +144,8 @@ public sealed class SettlerFiguresTests
             baker: BakerAdds,
             butcher: ButcherAdds,
             pigFarmer: PigFarmerAdds,
-            smelterWorker: SmelterWorkerAdds
+            smelterWorker: SmelterWorkerAdds,
+            toolmaker: ToolmakerAdds
         );
     }
 
@@ -153,6 +160,7 @@ public sealed class SettlerFiguresTests
 
     // The adds of the smelter worker's handler (0x43fe85), made up: 0x2500 for a figure byte below 0x80 and 0x2680 from 0x80 on.
     static readonly WorkerFigureAdds SmelterWorkerAdds = new() { Walk = 0x2500, Work = 0x2680 };
+    static readonly WorkerFigureAdds ToolmakerAdds = new() { Walk = 0x2800, Work = 0x2980 };
 
     // The adds of the miller's handler (0x4400d3), made up: 0x1d00 for a figure byte below 0x80, 0x1e00 for the step that takes the flour
     // out, and 0x1f80 from 0x80 on.
@@ -519,6 +527,22 @@ public sealed class SettlerFiguresTests
         // (checked on the terms in src/MapView.Tests).
         Assert.AreEqual(4353, walk[0]);
         Assert.AreEqual(4551, works[0]);
+    }
+
+    [TestMethod]
+    public void AToolmakerWalkingAndWorkingIsDrawnInTheRowsOfHisHandler()
+    {
+        var tables = Tables();
+        Settler Worker(int frame, Activity activity) =>
+            new(new Toolmaker(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
+
+        var walk = Entries(tables, [Worker(7, ActivityOf(2))]);
+        var works = Entries(tables, [Worker(8, new MakesTools { Stroke = 1 })]);
+
+        // Figure byte 3 in the row 0x28 (base 2800) for the walk; figure byte 0x81 in the work state: the word 0x2980 + 0x81 = 0x2a01, the row
+        // 0x2a (base 3000) and the offset 1. Waiting for the goods he is not drawn (checked on the terms in src/MapView.Tests).
+        Assert.AreEqual(4653, walk[0]);
+        Assert.AreEqual(4851, works[0]);
     }
 
     [TestMethod]

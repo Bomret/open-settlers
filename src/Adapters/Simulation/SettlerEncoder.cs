@@ -197,6 +197,15 @@ public static class SettlerEncoder
                 Heading = r.Heading,
                 Next = r.Next,
             },
+            // The toolmaker's work: byte 11 counts the strokes of the work (0 while he waits for a plank and an iron).
+            MakesTools a => new()
+            {
+                State = a.Code,
+                Mode = a.Stroke,
+                Target = r.Target,
+                Heading = r.Heading,
+                Next = r.Next,
+            },
             // The baker's work: byte 11 counts the stretches of the work (0 while he waits for flour).
             Bakes a => new()
             {

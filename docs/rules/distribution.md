@@ -60,11 +60,10 @@ below, from the player pointer; the tool weights lie below the pointer.
   [Smelting](smelting.md#the-handler)) and the weaponsmith's (`0x42e73f`), as the [grain note](grain-split.md#no-separate-split-of-grain) states.
 - The smelters and the toolmaker also set the rank of the second request word (`+0x45`): the smelters' fixed `0xff` shifted like the other
   words (the ore), the toolmaker's and the weaponsmith's from the iron words.
-- The tool weights have no read through a fixed displacement. The toolmaker's work, which later notes record, reads them by an index.
-- The tool of each weight is **inferred** from the order of the nine tools: the weight `-0x80 + 2k` weighs the tool of the good `16 + k`
-  (the shovel to the pliers, [Goods](goods.md)). The panel draws the weights in a different order (below), and the defaults agree with the
+- The tool weights have no read through a fixed displacement. The toolmaker's work reads them by an index ([Toolmaking](toolmaking.md#the-pick-of-the-tool)).
+- The weight `-0x80 + 2k` weighs the tool of the good `16 + k` (the shovel to the pliers, [Goods](goods.md)): the toolmaker's pick walks
+  the words from `-0x80` and counts the goods up from 16 ([Toolmaking](toolmaking.md#the-pick-of-the-tool)). The tools' names are **inferred**. The panel draws the weights in a different order (below), and the defaults agree with the
   manual's statement that a default game makes many hammers and pickaxes and few of the others (`docs/manual-rules.md`, PDF pages 89 to 90).
-  The toolmaker's work confirms or corrects the order.
 
 ## What the panels write
 

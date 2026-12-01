@@ -14,10 +14,10 @@ Goal and done condition: [roadmap, M8](../roadmap.md#m8-mining-and-metal). Marks
 
 - The distribution settings (the words at player `+0x140` to `+0x15a`, the nine tool weights at `-0x80` to `-0x70`, and the four setup
   routines `0x445716` to `0x4457e6`) are known: [Distribution settings](../rules/distribution.md). The toolmaker's choice of tool by
-  the weights, and the order of the weights' tools, are open (slice #484).
+  the weights, and the order of the weights' tools, are known: [Toolmaking](../rules/toolmaking.md).
 
 ## Open questions
 
-- The geologist's sending, search, and signs, the miner's digging, and the toolmaker's and weaponsmith's work are open (slices #486, #483, #482, #484). The smelters' requests, ranks, work, and output are known: [Smelting](../rules/smelting.md). The mines (types 5 to 8), the smelters (0x12, 0x17), the toolmaker (0x13), and the weaponsmith (0x14) are known: [Mining buildings](../rules/mining-buildings.md).
+- The geologist's sending, search, and signs, the miner's digging, and the weaponsmith's work are open (slices #486, #483, #482). The toolmaker's requests, ranks, work, and pick are known: [Toolmaking](../rules/toolmaking.md). The smelters' requests, ranks, work, and output are known: [Smelting](../rules/smelting.md). The mines (types 5 to 8), the smelters (0x12, 0x17), the toolmaker (0x13), and the weaponsmith (0x14) are known: [Mining buildings](../rules/mining-buildings.md).
 - What does the rule data at `+0xb0` hold? `0x41e8e0` fills it with 199 entries, and `0x43f537` reads
   it. It may hold per-building rules.
