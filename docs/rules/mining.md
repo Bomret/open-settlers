@@ -94,7 +94,7 @@ mine, and `pl=09/20` for the player's bytes (bit 3 of byte 2 and bit 5 of `+0x16
 `Map_Resource1Total` (`+0x4c` of the game state, type 1 deposits: gold) does not change with a dig: no routine of the miner writes it, and the
 scenario `mine-gold` shows six digs of gold with the count unchanged. The count falls only where a flag or a building takes a deposit's node
 (the link takes the byte) and where a lost gold good counts against it ([Goods](goods.md)). So "the map's gold count follows mining as the
-original's does" is that mining leaves it as it is.
+original's does" is that mining leaves it as it is; the engine's count stays through a dig (`MinerTests`) and through the `mine-gold` replay (`MineWorkTests`).
 
 ## Removal
 
@@ -104,7 +104,8 @@ given back), the goods on their way to the mine's flag are taken back (`ReleaseG
 ## In the engine
 
 - `MinerRules` (`src/Application/MinerRules.cs`) holds the start, the handler (`Turn`), the cycle (the activity `Mines`), the search
-  (`JobSearch`: entries 0 to 31, a node with a deposit and an object of 0 or at least 5, INV-0017) and the empty report. The deposit type and the
+  (`JobSearch`: entries 0 to 31, a node with a unit of a deposit and an object of 0 or at least 5, INV-0017; a try adds the mine's deposit type
+  to that test) and the empty report. The deposit type and the
   good are the catalog's (`MineDigging`).
 - A node with a flag's or a building's link holds no deposit in the engine's map (the link takes the byte), and the original reads the link's
   byte as a deposit; the object test refuses such a node in both, so no try differs.

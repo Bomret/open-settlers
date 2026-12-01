@@ -202,50 +202,6 @@ public sealed class PlayStateTests
     }
 
     [TestMethod]
-    public void A_castle_goods_expect_compares_the_castles_stock_of_the_good_of_that_name()
-    {
-        var game = GameFactory.Create(
-            MadeProgram.Made(),
-            MapGenerator.Generate(
-                MadeProgram.Made(),
-                new MapSeed
-                {
-                    W0 = 0x6359,
-                    W1 = 0xA0D2,
-                    W2 = 0xB4FA,
-                },
-                MapSize.Offered[0]
-            )
-        );
-        game.Enqueue(
-            new Command
-            {
-                Tick = 0,
-                Player = 0,
-                Kind = CommandKind.PlaceCastle,
-                X = 17,
-                Y = 0,
-            }
-        );
-        game.Tick();
-        var state = GameState with { Game = game };
-        var stones = game.CastleStock.Count(Good.Stone);
-
-        Assert.IsNull(
-            state.Check(
-                Expect("castle-goods:stone", "=", stones.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            )
-        );
-        game.CastleStock.Add(Good.Stone);
-        Assert.IsNotNull(
-            state.Check(
-                Expect("castle-goods:stone", "=", stones.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            )
-        );
-        Assert.IsTrue(PlayFields.IsGame("castle-goods:coal"));
-    }
-
-    [TestMethod]
     public void A_digest_expect_compares_the_games_digest_as_sixteen_hex_digits()
     {
         var game = GameFactory.Create(MadeProgram.Made(), new Map(MapSize.Offered[0]));

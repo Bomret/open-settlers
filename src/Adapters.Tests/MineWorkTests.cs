@@ -65,12 +65,14 @@ public sealed class MineWorkTests
             )
             .ToList();
         var food = new[] { Good.Fish, Good.Meat, Good.Bread };
+        var resource1 = 0;
 
         for (var pass = 0; pass < passes; pass++)
         {
             if (pass == at)
             {
                 game.ApplyCommands();
+                resource1 = map.Resource1Total;
             }
 
             foreach (var (_, click) in stockClicks.Where(candidate => candidate.Pass == pass))
@@ -122,6 +124,12 @@ public sealed class MineWorkTests
                 }
 
                 Check(game, map, line, width, $"{name}: after pass {pass}");
+            }
+
+            // The map's gold count does not follow a dig (docs/rules/mining.md, "The count of gold"): no routine of the miner writes it.
+            if (pass >= at)
+            {
+                Assert.AreEqual(resource1, map.Resource1Total, $"{name}: the gold count after pass {pass}");
             }
         }
     }

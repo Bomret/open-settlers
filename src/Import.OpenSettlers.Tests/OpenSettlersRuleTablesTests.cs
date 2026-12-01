@@ -215,6 +215,53 @@ public sealed partial class OpenSettlersRuleTablesTests
     }
 
     [TestMethod]
+    public void TheBasicSetsMinesDigTheDepositAndTheGoodTheirDigsKeyNames()
+    {
+        var tables = Checked();
+
+        // The deposit types of the map's generation: gold 1, iron ore 2, coal 3, stone 4.
+        Assert.AreEqual(
+            new MineDigging { Deposit = 4, Yields = Good.Stone },
+            tables.DiggingOf(BuildingType.GraniteMine)
+        );
+        Assert.AreEqual(new MineDigging { Deposit = 3, Yields = Good.Coal }, tables.DiggingOf(BuildingType.CoalMine));
+        Assert.AreEqual(
+            new MineDigging { Deposit = 2, Yields = Good.IronOre },
+            tables.DiggingOf(BuildingType.IronMine)
+        );
+        Assert.AreEqual(
+            new MineDigging { Deposit = 1, Yields = Good.GoldOre },
+            tables.DiggingOf(BuildingType.GoldMine)
+        );
+        Assert.IsNull(tables.DiggingOf(BuildingType.Castle), "a building that is no mine digs nothing");
+    }
+
+    [TestMethod]
+    public void ADigsKeyIsReadFromTheFileAndNotFromTheTypesName()
+    {
+        using var folder = new RuleFolder();
+        folder.Replace(
+            Buildings,
+            "\"digs\": { \"deposit\": \"stone\", \"yields\": \"stone\" }",
+            "\"digs\": { \"deposit\": \"gold\", \"yields\": \"iron-ore\" }"
+        );
+
+        var digging = new OpenSettlersRuleTables(folder.Root).Read().DiggingOf(BuildingType.GraniteMine);
+
+        Assert.AreEqual(new MineDigging { Deposit = 1, Yields = Good.IronOre }, digging);
+    }
+
+    [TestMethod]
+    public void ADigsDepositThatIsNoDepositTypeIsRefusedNamingTheKey() =>
+        Refuses(
+            Buildings,
+            "\"digs\": { \"deposit\": \"stone\"",
+            "\"digs\": { \"deposit\": \"lava\"",
+            "buildings.granite-mine.digs.deposit",
+            "lava"
+        );
+
+    [TestMethod]
     public void AKnightRoomOutsideOneToFifteenIsRefusedNamingTheFile()
     {
         using var folder = new RuleFolder();

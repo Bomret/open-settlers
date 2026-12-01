@@ -609,6 +609,25 @@ public sealed class ProgramTablesTests
     }
 
     [TestMethod]
+    public void TheMinesOfTheCatalogDigTheDepositAndTheGoodTheProgramsTablesNameForTheirType()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        // The deposit bytes of the types 5 to 8 are 4, 3, 2, 1 (0x43dc83); the good of a deposit byte is the byte of the table 0x434941
+        // from the index 1 on: 14, 11, 13, 10.
+        foreach (var (code, deposit, good) in new[] { (5, 4, 10), (6, 3, 13), (7, 2, 11), (8, 1, 14) })
+        {
+            var digging = tables.DiggingOf(TestCatalog.BuildingOf(code));
+
+            Assert.AreEqual(deposit, digging?.Deposit, $"the deposit of the type {code}");
+            Assert.AreEqual(GoodTables.GoodOf(good, "the test"), digging?.Yields, $"the good of the type {code}");
+        }
+
+        Assert.IsNull(tables.DiggingOf(BuildingType.Castle), "a type that is no mine digs nothing");
+        Assert.IsNull(tables.DiggingOf(TestCatalog.BuildingOf(9)), "the type after the mines digs nothing");
+    }
+
+    [TestMethod]
     [TestCategory(Needs.Install)]
     public void TheBuildingSizeAndNeedsTablesOfTheInstallMatchTheEmulator()
     {
