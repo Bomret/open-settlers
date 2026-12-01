@@ -17,8 +17,9 @@ the panels' click does. Two fixtures hold the result, and the engine matches bot
 
 ## The words
 
-**Status:** confirmed for the offsets, the defaults, and the handlers that read them. The names and the order of the four mines are
-**inferred** ([Mining buildings](mining-buildings.md#the-evidence-for-the-names)), and so are the tools of the weights (below).
+**Status:** confirmed for the offsets, the defaults, and the handlers that read them. The names of the four mines are
+**inferred** ([Mining buildings](mining-buildings.md#the-evidence-for-the-names)). Their order and the tools of the weights are confirmed
+([Mining](mining.md#the-deposit-each-mine-digs), [Toolmaking](toolmaking.md#the-pick-of-the-tool)).
 
 The player setup `0x42055e` calls four routines that store the defaults: `Player_SetDefaults1` (`0x445716`, four words), `Player_SetDefaults2`
 (`0x445752`, five), `Player_SetDefaults3` (`0x44579c`, five), and `Player_SetDefaults4` (`0x4457e6`, nine). Each word is 16 bits. A
@@ -62,7 +63,7 @@ below, from the player pointer; the tool weights lie below the pointer.
   words (the ore), the toolmaker's and the weaponsmith's from the iron words.
 - The tool weights have no read through a fixed displacement. The toolmaker's work reads them by an index ([Toolmaking](toolmaking.md#the-pick-of-the-tool)).
 - The weight `-0x80 + 2k` weighs the tool of the good `16 + k` (the shovel to the pliers, [Goods](goods.md)): the toolmaker's pick walks
-  the words from `-0x80` and counts the goods up from 16 ([Toolmaking](toolmaking.md#the-pick-of-the-tool)). The tools' names are **inferred**. The panel draws the weights in a different order (below), and the defaults agree with the
+  the words from `-0x80` and counts the goods up from 16 ([Toolmaking](toolmaking.md#the-pick-of-the-tool)). The toolmaker's pick confirms this order. The panel draws the weights in a different order (below), and the defaults agree with the
   manual's statement that a default game makes many hammers and pickaxes and few of the others (`docs/manual-rules.md`, PDF pages 89 to 90).
 
 ## What the panels write

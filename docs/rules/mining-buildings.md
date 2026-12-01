@@ -65,12 +65,14 @@ entry *type* plus `0x20`.
 
 ### The evidence for the names
 
-**Status:** **inferred.** The manual of the install, `THE SETTLERS - Manual-EN.pdf`, lists the gold mine, the coal mine, the iron mine, the
-granite mine, the gold foundry, and the iron foundry (PDF page 50), the tool maker (PDF page 65), and the weapons work of the blacksmith
-(PDF pages 52 and 58). The types and their order follow the survey's leads: the four mine handlers differ only in the player word they read
-(`+0x140`, `+0x142`, `+0x144`, `+0x146`), so the order of the four mines among the deposits is not shown by this slice. The miner's digging
-slice confirmed which deposit each takes: the digging bytes 4, 3, 2, and 1 bring out stone, coal, iron ore, and gold ore. The engine calls
-the type 5 the granite mine, the type 6 the coal mine, the type 7 the iron mine, and the type 8 the gold mine.
+**Status:** the names are **inferred**. The order of the four mines among the deposits is confirmed.
+
+The manual of the install, `THE SETTLERS - Manual-EN.pdf`, lists the gold mine, the coal mine, the iron mine, the granite mine, the gold
+foundry, and the iron foundry (PDF page 50), the tool maker (PDF page 65), and the weapons work of the blacksmith (PDF pages 52 and 58).
+The four mine handlers differ only in the player word they read (`+0x140`, `+0x142`, `+0x144`, `+0x146`), so they do not show the
+order. The miner's digging bytes 4, 3, 2, and 1 bring out stone, coal, iron ore, and gold ore, and that gives the order
+([Mining](mining.md#the-deposit-each-mine-digs)). The engine calls the type 5 the granite mine, the type 6 the coal mine, the type 7 the
+iron mine, and the type 8 the gold mine.
 
 ## The mine site
 
@@ -125,8 +127,9 @@ figure handlers add, for a byte below `0x80`, `0x1800` (miner), `0x1900` (smelte
 
 **Status:** confirmed.
 
-The castle starts with a toolmaker (job 18), two geologists (job 20), and two miners (job 9) among its first settlers
-([Castle](castle.md)); they are the jobs' workers from the start. A waiting settler's turn in the castle (`Settler_WaitInStorage`,
+The castle starts with a toolmaker (job 18), two geologists (job 20), and two miners (job 9) among its first settlers.
+[Castle](castle.md) lists their job bytes 0x48, 0x50, and 0x24. A job byte is the job times 4, because the job lies in bits 2 to 6
+of byte 0 ([Settlers](settlers.md)). The first settlers are the jobs' workers from the start. A waiting settler's turn in the castle (`Settler_WaitInStorage`,
 `0x438eeb`) branches by job. Job 10 takes the entry that returns at once (`0x43910a`), where every other job but the knights stores its
 slot in the castle's list of waiting settlers (`0x4390f3`). So a smelter worker in the castle is in no list, and no request takes him: a
 smelter asks for its worker through the second way, which makes one of a settler without a job.

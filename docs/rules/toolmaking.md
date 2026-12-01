@@ -58,7 +58,7 @@ State `0x28` (`0x432e04`) works in strokes. The settler's byte 11 is 0 while he 
   clock units, about 576 passes.
 - **The end.** At byte 11 equal to 4 the node is let go and the tool is picked (below). Byte 11 becomes the tool's good, the word at 12 becomes 0, byte
   15 becomes `0xd`, and the player's count of that good made rises (saturating at 255). The settler then steps out as the smelter worker does
-  ([Sawmilling](sawmilling.md#the-step-out), state `0xb`): onto the flag with the tool, which he lays on it (state `0xd`), and back in. At his next
+  ([Sawmilling](sawmilling.md#the-step-out-and-the-plank), state `0xb`): onto the flag with the tool, which he lays on it (state `0xd`), and back in. At his next
   start his byte 11 is 0, so the flag's requests stay as they are.
 
 ## The pick of the tool

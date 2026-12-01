@@ -343,9 +343,9 @@ It fades after a time.
 _Avoid_: resource marker, flag (for the sign)
 
 **Distribution setting**
-One of a player's values that steer where goods go and what is made: the rank base of a building's request for a good, such
-as the food a coal mine asks for, and the weight of each tool the toolmaker picks. Each player starts with the original's
-values, and a command changes one.
+A value of a player that steers where goods go and what is made. It is either the rank base of a building's request for a
+good or the weight of a tool the toolmaker picks. A coal mine's request for food has such a rank base. Each player starts
+with the original's values, and a command changes one.
 _Avoid_: priority, preference, slider
 
 **Carrier**

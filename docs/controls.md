@@ -90,7 +90,14 @@ and nothing on or around the node south-east of it but such a flag. Connect the 
 building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
-The Granite mine, Coal mine, Iron mine, and Gold mine buttons put a mine on a mountain site (the build help marks it as a mine) and refuse any other node. A mine site needs no digger. The Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building and refuse a mountain site. A finished one of the eight asks the castle for its worker ([Mining buildings](rules/mining-buildings.md)). A mine's miner eats the food the mine is sent and digs its deposit ([Mining](rules/mining.md)). The smelter workers make iron or gold from coal and ore ([Smelting](rules/smelting.md)). The toolmaker makes a tool from a plank and iron ([Toolmaking](rules/toolmaking.md)). The weaponsmith makes swords and shields from coal and iron ([Weaponsmithing](rules/weaponsmithing.md)).
+The mine buttons put a mine on a mountain site. The build help marks such a site as a mine. A mine button refuses any other node.
+A mine site needs no digger.
+
+The smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building. They refuse a mountain site.
+A finished mine, smelter, toolmaker, or weaponsmith asks the castle for its worker ([Mining buildings](rules/mining-buildings.md)).
+A miner eats the food the mine is sent and digs its deposit ([Mining](rules/mining.md)). The smelter workers make iron or gold from coal and ore
+([Smelting](rules/smelting.md)). The toolmaker makes a tool from a plank and iron ([Toolmaking](rules/toolmaking.md)). The weaponsmith makes swords and shields from coal and iron
+([Weaponsmithing](rules/weaponsmithing.md)).
 
 ### Remove
 
@@ -100,12 +107,19 @@ the burn frees its node.
 
 ### Geologist
 
-The Geologist button stands below Remove. A click on a flag of yours sends a geologist to it, from the castle's waiting geologist (no hammer needed) or
-from a settler without a job and a hammer, as the original's request makes one ([The geologist](rules/geologist.md)). He tests mountain nodes around the flag, puts a sign on each
-(a board of one of four colors for the deposit's type, tall for a large amount and short for a small one, or a blank sign where he finds nothing),
-and walks home after two signs he meets or eight nodes that give no test. The signs fade by themselves, and a flag or a building takes the node over a
-sign. A click on a node with no flag of yours, on a flag no road joins to the castle, or while no geologist waits and no jobless settler and hammer are there to make one sends nobody and
-changes nothing. The event history of the settler and of the flag records what he found.
+The Geologist button stands below Remove. A click on a flag of yours sends a geologist to it ([The geologist](rules/geologist.md)).
+The castle's waiting geologist goes first. Otherwise a settler without a job and a hammer becomes one.
+
+The geologist tests the mountain nodes around the flag and puts a sign on each. The sign's color shows the deposit's type.
+A tall sign shows a large amount and a short sign a small one. A blank sign shows that he found nothing.
+He walks home after two signs he meets or after eight nodes that give no test. The signs fade by themselves.
+A flag or a building takes the node over a sign. The event history of the settler and of the flag records what he found.
+
+A click sends nobody and changes nothing in these cases:
+
+- The node holds no flag of yours.
+- No road joins the flag to the castle.
+- No geologist waits, and no settler without a job and a hammer is there.
 
 ### Build help
 
@@ -164,12 +178,14 @@ Use Settings to change the player's distribution settings ([Distribution](rules/
 a list over the top left of the map. It starts hidden and hides again when a new seed or size starts a new game. The original
 shows the settings as sliders on four panels; the list is a stand-in.
 
-Each of the 23 settings has a row with its stable name, its word, and its slider step (`coal-mine-food: 45850 (step 35)`), then a
-"-" and a "+" button. A press queues the command that sets the setting one step lower or higher, from the step the word
-divides to (or the step of the last press still waiting), held to 0 to 50. The command applies at the next tick, and the row shows the new word after it. A press at either
-end of the range changes nothing. Presses count in the order made: a press moves from the step the last press queued while its command
-waits, so two presses of one tick move two steps, and a later press of the setting queues for the tick after an earlier one. Pressing Settings leaves the other buttons as they are, and Settings changes nothing in the
-game itself. The map view has no Settings button.
+Each setting has a row with its stable name, its word, and its slider step, as in `coal-mine-food: 45850 (step 35)`.
+A "-" button and a "+" button follow the row. A press queues the command that sets the setting one step lower or higher.
+The step starts from the step the word divides to. While a press of the setting still waits, it starts from the step that press queued.
+The step stays between 0 and 50. A press at either end changes nothing.
+
+The command applies at the next tick, and the row shows the new word after it.
+Two presses of one setting in one tick both count, and the second applies one tick later than the first.
+Pressing Settings leaves the other buttons as they are. Settings changes nothing in the game itself. The map view has no Settings button.
 
 ### Speed
 

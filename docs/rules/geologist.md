@@ -53,8 +53,8 @@ turns him back. A byte of 0 puts the sign `0x78` (nothing found) and turns him b
 (bits 5 to 7) plus one where the amount (bits 0 to 4) is below 12: the codes `0x70` to `0x77`, the even code the larger amount. He shows frame
 `0x8e`, reports the find, waits `0x40` units more (he turns back at once where that does not wrap the timer), and walks back (byte 13 `0x80`).
 
-Which good each deposit type 1 to 4 stands for is **open**: this note and the fixture name the types by number. The miner's output table at
-`0x434941` points to a mapping, and the miner's note settles it.
+Each deposit type 1 to 4 stands for a good: gold ore, iron ore, coal, and stone. The miner's output table at `0x434941` gives it
+([Mining](mining.md#the-deposit-each-mine-digs)). This note names the types by number.
 
 The report (`Msg_Post`, `0x431c31`) is posted with the message kind `0xc` plus the type less one only where no object within the spiral entries
 1 to 60 around the node has the code of the sign but for its lowest bit. The engine records the find in the settler's history and posts no message.

@@ -77,7 +77,7 @@ counts the stretches left.
   added to the timer. The next stretch follows at once where that leaves the timer behind (the sum carries). So he works 0x14 stretches with the
   node held and one more with the node free.
 - **The end.** Bit 4 of the building's status is cleared, byte 11 becomes 12 (iron) or 15 (gold), the word at 12 becomes 0, byte 15 becomes `0xd`,
-  and he goes on at `0x43e1d0` ([Sawmilling](sawmilling.md#the-step-out)): the player's count of goods made rises, and in state `0xb` he steps
+  and he goes on at `0x43e1d0` ([Sawmilling](sawmilling.md#the-step-out-and-the-plank)): the player's count of goods made rises, and in state `0xb` he steps
   onto the flag, lays the metal on it (state `0xd`), and goes back in. At his next start his byte 11 is 0, so the flag's requests stay as they are.
 
 ## In the engine

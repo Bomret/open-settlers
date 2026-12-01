@@ -59,8 +59,8 @@ the next stretch in the same turn where the add did not carry.
 | 10 | Lets the node go. With no good in byte 13 the stretch is 0 and the timer 0. With one he goes out with it: the good goes into byte 11, bytes 12 and 13 clear, byte 15 is 13, and the state is `0xb` (`Settler_StepOutWithGood`, `0x43e1d0`), which puts the good on the flag ([Sawmilling](sawmilling.md)). |
 
 The stretch 5 is never taken: the handler of the stretch 4 moves it on by one and the common part of the tries by one more. A try draws once,
-keeps bits 2 to 6 of the draw, and takes the entry of that number in the spiral table (`Spiral`) around the mine, the entries 0 to 31 (the lead
-of a survey that said 1 to 32 was wrong: no entry is added to the draw). The entry 0 is the mine's own node, which holds an object of the codes 1
+keeps bits 2 to 6 of the draw, and takes the entry of that number in the spiral table (`Spiral`) around the mine, the entries 0 to 31. No entry is added to
+the draw. The entry 0 is the mine's own node, which holds an object of the codes 1
 to 4, so no try hits it. A try hits where all of these hold:
 
 1. The node's deposit byte is not 0 and its type (the top three bits) is the digging byte of the miner.

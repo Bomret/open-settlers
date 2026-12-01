@@ -155,6 +155,7 @@ When the dump is missing, build it before you investigate.
 - [The split of grain](grain-split.md): how grain is shared when the mill and the pig farm both ask for it.
 - [Removal](removal.md): what taking down a flag, a road, or a building does.
 - [Distribution settings](distribution.md): the 14 request words and nine tool weights of a player, their defaults, the handlers that read them, and what the original's panels write.
+- [The geologist](geologist.md): how a geologist is sent, how he searches, tests a node, and signs it, and how he returns.
 - [Mining buildings](mining-buildings.md): the four mines, the two smelters, the toolmaker, and the weaponsmith: their size, materials, doors, drawing, workers and tools, the mine site, and the first settlers of the new jobs.
 - [Mining](mining.md): the miner's food check, digging, depletion, output, and the empty report, and what a dig does to the map's counts.
 - [Toolmaking](toolmaking.md): the toolmaker's requests for planks and iron, their ranks, the toolmaker's work, and the pick of the tool by the nine tool weights.
