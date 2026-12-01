@@ -85,11 +85,10 @@ static class RemovalReplay
             && Convert.ToInt32(expected[26..28] + expected[24..26], 16)
                 == Convert.ToInt32(actual[26..28] + actual[24..26], 16) + 1;
 
-        // A geologist at his flag (state 0x2a, 0x2b, or walking out and back, 0x10, with the mode 6 or the vector's low byte) keeps the flag he was
-        // sent to in the byte 12, in the original's numbering: one more than the engine's.
+        // A geologist searching at his flag (state 0x2a) keeps the flag he was sent to in the byte 12, in the original's numbering: one more
+        // than the engine's. The mask covers state 0x2a only.
         var geologist =
-            state is 0x2a
-            && Convert.ToInt32(expected[24..26], 16) == Convert.ToInt32(actual[24..26], 16) + 1;
+            state is 0x2a && Convert.ToInt32(expected[24..26], 16) == Convert.ToInt32(actual[24..26], 16) + 1;
         if (geologist)
         {
             return string.Concat(actual[..24], expected[24..26], actual[26..]);

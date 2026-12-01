@@ -100,11 +100,11 @@ the burn frees its node.
 
 ### Geologist
 
-The Geologist button stands below Remove. A click on a flag of yours sends a geologist to it, from the castle's waiting geologist or from a settler
-without a job, as the original's request makes one ([The geologist](rules/geologist.md)). He tests mountain nodes around the flag, puts a sign on each
+The Geologist button stands below Remove. A click on a flag of yours sends a geologist to it, from the castle's waiting geologist (no hammer needed) or
+from a settler without a job and a hammer, as the original's request makes one ([The geologist](rules/geologist.md)). He tests mountain nodes around the flag, puts a sign on each
 (a board of one of four colors for the deposit's type, tall for a large amount and short for a small one, or a blank sign where he finds nothing),
 and walks home after two signs he meets or eight nodes that give no test. The signs fade by themselves, and a flag or a building takes the node over a
-sign. A click on a node with no flag of yours, on a flag no road joins to the castle, or while no geologist or jobless settler waits sends nobody and
+sign. A click on a node with no flag of yours, on a flag no road joins to the castle, or while no geologist waits and no jobless settler and hammer are there to make one sends nobody and
 changes nothing. The event history of the settler and of the flag records what he found.
 
 ### Build help

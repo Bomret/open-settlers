@@ -21,9 +21,12 @@ the flag 14,6 sends a geologist (sound 2); a click on the mountain node 13,5 wit
 reaches is refused (4); a click on the castle's own flag sends one (2). A third request on the flag 18,6 is refused at the passes 41 and 42
 and sent at the pass 300 (the cause of the refusal, the manual's gap of two seconds or the jobless settlers not yet waiting, is **open**).
 
-**Emulated, byte for byte** (`geologist-walks.txt`, the same game): a click on a flag the roads reach sends a geologist at the pass of the click
-with the stock of hammers at 0 and leaves the stock as it was, and a second click at the same pass is refused (4) whatever the stock, so the
-request fills only from the settlers that wait in the castle, and a refusal leaves only the route counter of the castle's flag item changed. A
+**Emulated, byte for byte** (`geologist-walks.txt`, the same game): a click on a flag the roads reach sends a geologist at the pass of the click.
+The castle's list names one geologist per turn (`CastleRoster.CastleJobs`, slot 17), and the first click takes him with no tool, so the stock of
+hammers stays as it was (scenarios `refusals-and-flags`, `refusal-when-none-is-left`). A second click at the same pass finds the list empty and makes
+a geologist of a jobless settler (slot 3) and a hammer: with a hammer in stock it sends him (`refusals-and-flags`, the clicks `g@16,6` and `g@18,6` at
+the pass 500), and with the stock at 0 it is refused (4) (`refusal-when-none-is-left`, after `k@17,0` took the hammers down to 0). A refusal leaves
+only the route counter of the castle's flag item changed. A
 click on a node with no flag (13,5), a road node, or an empty node is refused. A click on a **building's** node is the exception: the castle's node
 15,5 sends a geologist, since the request reads the node's link word as a flag slot and the castle's building slot is the castle flag's slot. The
 engine refuses every node that holds no flag of the player's and does not port that reading of a building's link (it needs a building's link word
@@ -49,6 +52,9 @@ At the end of the walk out, where an object now stands on the node, he turns bac
 turns him back. A byte of 0 puts the sign `0x78` (nothing found) and turns him back. Any other byte puts the sign `0x6e` plus twice the type
 (bits 5 to 7) plus one where the amount (bits 0 to 4) is below 12: the codes `0x70` to `0x77`, the even code the larger amount. He shows frame
 `0x8e`, reports the find, waits `0x40` units more (he turns back at once where that does not wrap the timer), and walks back (byte 13 `0x80`).
+
+Which good each deposit type 1 to 4 stands for is **open**: this note and the fixture name the types by number. The miner's output table at
+`0x434941` points to a mapping, and the miner's note settles it.
 
 The report (`Msg_Post`, `0x431c31`) is posted with the message kind `0xc` plus the type less one only where no object within the spiral entries
 1 to 60 around the node has the code of the sign but for its lowest bit. The engine records the find in the settler's history and posts no message.
