@@ -8,17 +8,17 @@ using OpenSettlers.MapView;
 namespace OpenSettlers.Viewer;
 
 /// <summary>
-/// Feeds each frame's time to a <see cref="PlayRun"/> of the map view or the game view and quits the tree when it ends: exit code 0
-/// for a run that finished its last step, 1 after printing each problem otherwise. Under Movie Maker every frame's
-/// delta is the fixed time step, so the run is on simulated time. Every input step reaches the view as a Godot input
-/// event through the view's own handlers (<c>OnCanvasInput</c>, <c>_UnhandledKeyInput</c>, the polled
+/// Feeds each frame's time to a <see cref="PlayRun"/> of the map view or the game view and quits the tree when it
+/// ends: exit code 0 for a run that finished its last step, 1 after printing each problem otherwise. Under Movie Maker
+/// every frame's delta is the fixed time step, so the run is on simulated time. Every input step reaches the view as a
+/// Godot input event through the view's own handlers (<c>OnCanvasInput</c>, <c>_UnhandledKeyInput</c>, the polled
 /// <see cref="Input"/> state), at canvas coordinates; nothing calls the camera or the zoom. The node has the lowest
 /// process priority, so a frame's steps run before the view's own step reads them. The window starts at
-/// <see cref="WindowSize"/> (project.godot sets it under Movie Maker, and <see cref="Launch.LaunchArgs"/> refuses a play run whose
-/// window starts at another size), and the driver pins the content size to it, so frames and <see cref="Zoom.Fit"/> do not
-/// depend on the display. A minimized run
-/// (<c>--minimized</c>, the hidden run of the wrapper's repro mode) minimizes the window before its first frame and keeps
-/// the content size; when the window could draw on every frame, it prints <see cref="NeverHiddenLine"/> at the end.
+/// <see cref="WindowSize"/> (project.godot sets it under Movie Maker, and <see cref="Launch.LaunchArgs"/>
+/// refuses a play run whose window starts at another size), and the driver pins the content size to it, so frames
+/// and <see cref="Zoom.Fit"/> do not depend on the display. A minimized run (<c>--minimized</c>, the hidden run of
+/// the wrapper's repro mode) minimizes the window before its first frame and keeps the content size; when the window
+/// could draw on every frame, it prints <see cref="NeverHiddenLine"/> at the end.
 /// <para>
 /// Platform-layer finding (Godot 4.7.2, checked on macOS only): Movie Maker fixes its frame size when the movie begins,
 /// from the project settings <c>display/window/size/viewport_width</c> and <c>viewport_height</c>, which
@@ -32,8 +32,8 @@ namespace OpenSettlers.Viewer;
 /// macOS only): when the display server reports that the window cannot draw (hidden, minimized, or covered), the main
 /// loop skips the frame's draw (<c>main/main.cpp:5081</c>), while Movie Maker still writes a frame on every iteration
 /// (<c>main/main.cpp:5151</c>) from the last drawn viewport texture, and a shot reads that same stale texture. So each
-/// frame the driver schedules a zero-second, process-always <see cref="SceneTreeTimer"/>; the tree runs timers after the
-/// frame's last deferred-call flush and before Movie Maker takes the frame, and its callback forces the draw
+/// frame the driver schedules a zero-second, process-always <see cref="SceneTreeTimer"/>; the tree runs timers after
+/// the frame's last deferred-call flush and before Movie Maker takes the frame, and its callback forces the draw
 /// (<see cref="RenderingServer.ForceDraw"/> with a frame step of 0) when <see cref="DisplayServer.WindowCanDraw"/> is
 /// false. A frame the window can draw is drawn by Godot alone, as without the driver. The frame step of 0 holds a
 /// shader's <c>TIME</c> still on a forced draw; no shader of the viewer reads it.
@@ -68,8 +68,8 @@ public partial class PlayDriver : Node
     ulong? _drawScheduled;
 
     /// <summary>
-    /// The driver of a run of <c>script</c> on the view; shots go to <c>outputFolder</c>. <c>minimized</c> minimizes the
-    /// window.
+    /// The driver of a run of <c>script</c> on the view; shots go to <c>outputFolder</c>. <c>minimized</c> minimizes
+    /// the window.
     /// </summary>
     public PlayDriver(MapViewControl view, PlayScript script, string outputFolder, bool minimized)
     {

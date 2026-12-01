@@ -82,9 +82,6 @@ public sealed class MapPickingFlagTests
     // The view of triage #490: the camera on node (27,8), scale 1, an 800 by 600 view under a 40 pixel bar.
     static (double X, double Y) AimCamera => Camera.NodePosition(27, 8);
 
-    static string? AimWithFlags(Map map, int column, int row, out (double X, double Y) at) =>
-        AimWithFlags(map, AimCamera, column, row, out at);
-
     static string? AimWithFlags(Map map, (double X, double Y) camera, int column, int row, out (double X, double Y) at)
     {
         var problem = MapPicking.Aim(
@@ -107,36 +104,11 @@ public sealed class MapPickingFlagTests
     }
 
     [TestMethod]
-    public void ATileAimedAtWithTheFlagBoxIsTheTileTheClickPicks()
-    {
-        // The flag at (27,9), raised 8 units, reaches over the drawn point of (26,7).
-        var map = FlagsAt((27, 9, 8));
-
-        var problem = AimWithFlags(map, 26, 7, out var at);
-
-        if (problem is null)
-        {
-            var picked = MapPicking.Pick(
-                map,
-                AimCamera.X,
-                AimCamera.Y,
-                1,
-                ViewWidth,
-                ViewHeight,
-                at.X,
-                at.Y,
-                ObjectDraws.FlagGeometry
-            );
-            Assert.AreEqual((26, 7), picked);
-        }
-    }
-
-    [TestMethod]
     public void ATileUnderTheBoxOfAFlagOnAnotherTileIsAProblemNamingTheFlag()
     {
         var map = FlagsAt((27, 9, 8));
 
-        var problem = AimWithFlags(map, 26, 7, out var at);
+        var problem = AimWithFlags(map, AimCamera, 26, 7, out var at);
 
         Assert.AreEqual("tile 26,7 is under the flag at 27,9", problem);
         Assert.AreEqual((0.0, 0.0), at);
@@ -175,7 +147,7 @@ public sealed class MapPickingFlagTests
     {
         var map = FlagsAt((27, 9, 8));
 
-        var problem = AimWithFlags(map, 27, 9, out var at);
+        var problem = AimWithFlags(map, AimCamera, 27, 9, out var at);
 
         Assert.IsNull(problem);
         var picked = MapPicking.Pick(
