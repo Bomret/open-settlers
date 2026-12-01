@@ -78,6 +78,7 @@ public partial class MapViewControl(
     Button _roadButton = null!;
     (Button Button, BuildingType Type)[] _buildButtons = [];
     Button _removeButton = null!;
+    Button _geologistButton = null!;
     Button _buildHelpButton = null!;
     Button _workAreasButton = null!;
     Button _settingsButton = null!;
@@ -175,6 +176,7 @@ public partial class MapViewControl(
             .. new[] { _flagButton, _roadButton }
                 .Concat(_buildButtons.Select(entry => entry.Button))
                 .Append(_removeButton)
+                .Append(_geologistButton)
                 .Append(_buildHelpButton)
                 .Append(_workAreasButton)
                 .Append(_settingsButton)
@@ -419,6 +421,7 @@ public partial class MapViewControl(
                 _flagButton.ButtonPressed = false;
                 ReleaseBuildButtons();
                 _removeButton.ButtonPressed = false;
+                _geologistButton.ButtonPressed = false;
             }
             else
             {
@@ -432,6 +435,7 @@ public partial class MapViewControl(
                 _roadButton.ButtonPressed = false;
                 ReleaseBuildButtons();
                 _removeButton.ButtonPressed = false;
+                _geologistButton.ButtonPressed = false;
             }
         };
         buttons.AddChild(_roadButton);
@@ -458,6 +462,7 @@ public partial class MapViewControl(
                         _flagButton.ButtonPressed = false;
                         _roadButton.ButtonPressed = false;
                         _removeButton.ButtonPressed = false;
+                        _geologistButton.ButtonPressed = false;
                         foreach (var other in _buildButtons.Where(other => other.Button != button))
                         {
                             other.Button.ButtonPressed = false;
@@ -492,9 +497,30 @@ public partial class MapViewControl(
                 _flagButton.ButtonPressed = false;
                 _roadButton.ButtonPressed = false;
                 ReleaseBuildButtons();
+                _geologistButton.ButtonPressed = false;
             }
         };
         buttons.AddChild(_removeButton);
+        // Stand-in for the original's geologist click (0x447d21): while it is pressed a click on a flag of the player's sends a geologist to it
+        // (docs/rules/geologist.md).
+        _geologistButton = new Button
+        {
+            Text = "Geologist",
+            ToggleMode = true,
+            Visible = _gameView,
+            FocusMode = FocusModeEnum.None,
+        };
+        _geologistButton.Toggled += pressed =>
+        {
+            if (pressed)
+            {
+                _flagButton.ButtonPressed = false;
+                _roadButton.ButtonPressed = false;
+                ReleaseBuildButtons();
+                _removeButton.ButtonPressed = false;
+            }
+        };
+        buttons.AddChild(_geologistButton);
         // Stand-in for the original's build-site overlay toggle (0x440d23): while it is pressed every node shows the build
         // marker of its judgment (docs/rules/build-sites.md, "The build-site overlay"). It starts off, stands apart from
         // the buttons above, and turns off when a game starts (StartGame).
@@ -684,6 +710,7 @@ public partial class MapViewControl(
             _roadButton.ButtonPressed = false;
             ReleaseBuildButtons();
             _removeButton.ButtonPressed = false;
+            _geologistButton.ButtonPressed = false;
             // The original clears the overlay's bit when it sets up a view at the start of a game (View_Setup, 0x41f86b).
             _buildHelpButton.ButtonPressed = false;
             _workAreasButton.ButtonPressed = false;
@@ -880,6 +907,7 @@ public partial class MapViewControl(
         {
             Road = _roadButton.ButtonPressed,
             Remove = _removeButton.ButtonPressed,
+            Geologist = _geologistButton.ButtonPressed,
             Flag = _flagButton.ButtonPressed,
             Buildings = _buildButtons.Where(entry => entry.Button.ButtonPressed).Select(entry => entry.Type).ToList(),
         };

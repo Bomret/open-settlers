@@ -120,6 +120,13 @@ public sealed class WalkBehavior(
                     {
                         carriers.EnterRoad(slot, settler);
                     }
+                    else if (errand is ToFlag)
+                    {
+                        // A geologist at the flag he was sent to (mode 6, 0x43b3f2): he takes the node he stands on and searches from it
+                        // (state 0x2a, timer 0), with no building to enter.
+                        movement.Become(settler, new LooksForDeposit());
+                        settler.Timer = 0;
+                    }
                     else
                     {
                         Enter(slot, settler);

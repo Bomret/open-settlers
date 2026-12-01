@@ -17,6 +17,9 @@ public readonly record struct ClickMode
     /// <summary>The remove button is pressed.</summary>
     public bool Remove { get; init; }
 
+    /// <summary>The geologist button is pressed.</summary>
+    public bool Geologist { get; init; }
+
     /// <summary>The flag button is pressed.</summary>
     public bool Flag { get; init; }
 
@@ -37,7 +40,7 @@ public static class ClickDecision
     /// The command a click on node <paramref name="x"/>, <paramref name="y"/> issues, or null. With no game or no map,
     /// nothing. In road mode with a road drawing, the drawing takes the node and a build command comes only where the
     /// road reaches a flag. In remove mode, the removal <paramref name="removal"/> gives for the node, or nothing; it
-    /// never falls through to placing. Else the first pressed building type is placed, else a flag with the flag
+    /// never falls through to placing. In geologist mode, the command that sends a geologist to the flag on the node. Else the first pressed building type is placed, else a flag with the flag
     /// button, otherwise the castle. Road mode with no drawing falls through to those choices. Every command carries
     /// the game's current tick and player 0.
     /// </summary>
@@ -73,6 +76,19 @@ public static class ClickDecision
                     Y = y,
                 }
                 : null;
+        }
+
+        if (mode.Geologist)
+        {
+            // The handler judges the node: a flag of the player's, a road to the castle, and a settler to send.
+            return new Command
+            {
+                Tick = game.TickCount,
+                Player = 0,
+                Kind = CommandKind.SendGeologist,
+                X = x,
+                Y = y,
+            };
         }
 
         if (mode.Buildings is { Count: > 0 } buildings)

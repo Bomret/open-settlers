@@ -32,6 +32,7 @@ public static class SettlerEncoder
 {
     const int StorageMode = 0xfe;
     const int BuildingMode = 0xff;
+    const int GeologistMode = 6;
     const int WayBackMark = 0x80;
     const int BlowingMode = 0xff;
     const int SearchingMode = 1;
@@ -304,6 +305,16 @@ public static class SettlerEncoder
                 Heading = a.Planted ? 0xff : 0,
                 Next = a.Memory,
             },
+            // The geologist's test: the way back in bytes 11 and 12 and 14, byte 13 not 0 once he has shown the sign, and the walk's memory in
+            // byte 15.
+            TestsGround a => new()
+            {
+                State = a.Code,
+                Mode = a.Back.East & 0xff,
+                Target = ((a.Shown ? 0xff : 0) << 8) | (a.Back.South & 0xff),
+                Heading = a.Back.South & 0xff,
+                Next = a.Memory,
+            },
             // The farmer's wait: the way back in bytes 11 and 12, byte 13 1 while he harvests and 0 while he sows, and the walk's memory in byte 15.
             TendsField a => new()
             {
@@ -352,6 +363,7 @@ public static class SettlerEncoder
         errand switch
         {
             ToBuilding => BuildingMode,
+            ToFlag => GeologistMode,
             ToRoad road => road.Direction.Value,
             _ => StorageMode,
         };
@@ -369,6 +381,7 @@ public static class SettlerEncoder
             ToWater water => (water.Back.East & 0xff, water.Back.South),
             ToSpot spot => (spot.Back.East & 0xff, spot.Back.South),
             ToField field => (field.Back.East & 0xff, field.Back.South),
+            ToDeposit deposit => (deposit.Back.East & 0xff, deposit.Back.South),
             BackToHut back => (WayBackMark, back.Carrying ? 1 : 0),
             _ => (WayBackMark, -1),
         };

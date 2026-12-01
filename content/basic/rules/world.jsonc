@@ -8,8 +8,8 @@
   "objectClasses": {
     // Trees and everything a forester, a farmer, or a falling tree leaves on a node are small: they hide beside a
     // building site and give way to it. Codes 8 to 27 are the trees and palms, 83 the stump, 90 to 104 the cacti, the
-    // dead tree, the falling trees, and the saplings, and 105 to 126 the fields and their signs.
-    "plant": [[8, 27], 83, [90, 126]],
+    // dead tree, the falling trees, and the saplings, 105 to 111 and 121 to 126 the fields. The geologist signs (112 to 120) are class "none", as the program's class table has them, so a flag or a building takes the node over them.
+    "plant": [[8, 27], 83, [90, 111], [121, 126]],
     // The stone heaps (72 to 79) and the rocks (80 to 82) are large objects: no building stands beside them.
     "stone": [[72, 82]],
     // Object 1 is the flag; the rules and the map view both name it as such.

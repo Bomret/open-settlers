@@ -156,6 +156,9 @@
 //                            lines also list the nodes whose owner changed (o=x,y:old>new, the owner as 0 for nobody and 4 to 7 for the players 0 to 3)
 //                            and the nodes player 0 owns (own=, hexadecimal) where the count moved. h:x,y,T stands a finished building of the
 //                            type T north-west of the flag x,y, as HUTS does, but at the pass of the click.
+//                            g:x,y the geologist's click (0x447d21 to the request 0x42bdab, docs/rules/geologist.md; the sound it asks for is
+//                            2 for a sent geologist and 4 for a refusal); the SETS also take tr@PASS,X0,Y0,X1,Y1,VALUE, the terrain byte of
+//                            every node of the rectangle (decimal), and the ld@ form writes a deposit byte as well as a lake detail
 //   construct:...           remove: (the same arguments and lines) with the phase routine 0x42965c run at the last phase of each
 //                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs: the castle's goods go out to the
 //                            flags whose requests rank highest, and the pass draws once from the random generator
@@ -1789,6 +1792,38 @@ public class EmulateMapStart extends GhidraScript {
         int clock = 0;
         for (int pass = 0; pass < passes; pass++) {
             for (String text : sets) {
+                if (text.startsWith("tr@")) {
+                    // Terrain written by hand into a rectangle of nodes before a pass: tr@PASS,X0,Y0,X1,Y1,VALUE (corners included,
+                    // the value in decimal), the byte of both triangles of a node's tile (byte 2 of record A): a mountain for the
+                    // geologist (docs/rules/geologist.md).
+                    String[] ground = text.substring(3).split(",");
+                    if (pass != Integer.parseInt(ground[0])) {
+                        continue;
+                    }
+                    for (int gy = Integer.parseInt(ground[2]); gy <= Integer.parseInt(ground[4]); gy++) {
+                        for (int gx = Integer.parseInt(ground[1]); gx <= Integer.parseInt(ground[3]); gx++) {
+                            long terrain = layerA + ((((long) gy << bits) + gx) * 4) + 2;
+                            emu.writeMemory(toAddr(terrain), new byte[] {(byte) Integer.parseInt(ground[5])});
+                        }
+                    }
+                    continue;
+                }
+                if (text.startsWith("ld@")) {
+                    // The deposit byte (the link byte of a flag or building node, the lake detail of a lake node) written by hand into a
+                    // rectangle of nodes before a pass: ld@PASS,X0,Y0,X1,Y1,VALUE (corners included, the value in decimal: the
+                    // deposit type in bits 5 to 7, the amount in bits 0 to 4). The rectangle must hold no flag, road, or building.
+                    String[] deposit = text.substring(3).split(",");
+                    if (pass != Integer.parseInt(deposit[0])) {
+                        continue;
+                    }
+                    for (int dy = Integer.parseInt(deposit[2]); dy <= Integer.parseInt(deposit[4]); dy++) {
+                        for (int dx = Integer.parseInt(deposit[1]); dx <= Integer.parseInt(deposit[3]); dx++) {
+                            long detail = layerA + layerB + ((((long) dy << bits) + dx) * 4);
+                            emu.writeMemory(toAddr(detail), new byte[] {(byte) Integer.parseInt(deposit[5])});
+                        }
+                    }
+                    continue;
+                }
                 // An object code written by hand into a node's object byte before a pass, as goods does: PASS,X,Y,CODE.
                 String[] set = text.split(",");
                 if (pass != Integer.parseInt(set[0])) {
@@ -1928,8 +1963,10 @@ public class EmulateMapStart extends GhidraScript {
                         }
                         putInt(REGISTERS + 0x14, objectCode);
                     }
+                    // g@x,y the geologist's click: the code from 0x447d21, which reads the flag item of the node under the cursor
+                    // and calls the request 0x42bdab (docs/rules/geologist.md).
                     int sound = runClick(kind.equals("f") ? 0x4615cfL : kind.equals("p") ? 0x442244L
-                            : kind.equals("b") ? 0x449a63L : 0x462d88L);
+                            : kind.equals("b") ? 0x449a63L : kind.equals("g") ? 0x447d21L : 0x462d88L);
                     Snapshot now = snapshot(width, height);
                     println("EMU " + label + " click=" + kind + "@" + x + "," + y + " class="
                             + (emu.readMemory(toAddr(player + 0x100), 1)[0] & 0xff) + " sound=" + sound

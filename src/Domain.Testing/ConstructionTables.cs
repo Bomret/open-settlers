@@ -279,6 +279,7 @@ public static class ConstructionTables
                 [DistributionSetting.GoldSmelterCoal] = GoldCoalRankBase << 8,
             },
             diggerRequest: new WorkerRequest { Job = new Digger(), Tool = DiggerTool },
+            geologistRequest: new WorkerRequest { Job = new Geologist(), Tool = BuilderTool },
             jobData: jobData,
             // Made-up carriers a road holds by length class: with none, a busy road would ask for carriers while the castle has any.
             roadCapacities: [1, 2, 2, 3, 3, 4, 4, 4]

@@ -303,6 +303,40 @@ public sealed record WaitsForWork : Activity
 }
 
 /// <summary>
+/// State 0x2a: the geologist stands on the flag he searches from and, at each turn, draws up to eight nodes of the first 64 spiral entries
+/// around his node for a mountain node to test (<c>0x432a3d</c>, <c>docs/rules/geologist.md</c>). Where one has no object and a mountain
+/// triangle, he walks there; two draws of a node that holds a sign, or eight that hold nothing to test, send him home. He is not drawn:
+/// the turn is over in one pass.
+/// </summary>
+public sealed record LooksForDeposit : Activity
+{
+    /// <inheritdoc />
+    public override int Code => 0x2a;
+}
+
+/// <summary>
+/// State 0x2b: the geologist stands on the node he tests and waits (frame 0x8d, then 0x8e), reads the node's deposit, puts its sign
+/// down, and waits again before he turns back (<c>0x4328a9</c>, <c>docs/rules/geologist.md</c>).
+/// </summary>
+public sealed record TestsGround : Activity
+{
+    /// <summary>The steps of the way back to the flag, east and south (bytes 11, 12, and 14).</summary>
+    public required Vector Back { get; init; }
+
+    /// <summary>Whether he has read the node and shown its sign, and waits to turn back (byte 13 not 0).</summary>
+    public required bool Shown { get; init; }
+
+    /// <summary>The memory the free walk to the node left (byte 15).</summary>
+    public required int Memory { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x2b;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
+}
+
+/// <summary>
 /// State 0x24: the baker works in the bakery he stands in (<c>0x433694</c>, <c>docs/rules/baking.md</c>). Without flour on site he waits for
 /// some; with flour, he takes it out of the building's fill and bakes in two stretches (byte 11 counts them from 1): a baking of 0x2ff clock
 /// units with the node held, then a pause of 0x5dc units with the node free. After the pause he carries the bread out to the flag.

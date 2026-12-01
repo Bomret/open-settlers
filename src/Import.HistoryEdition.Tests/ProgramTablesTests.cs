@@ -214,6 +214,7 @@ public sealed class ProgramTablesTests
 
         Request(ProgramTablesImporter.BuilderRequestAddress, 7, 0x30);
         Request(ProgramTablesImporter.DiggerRequestAddress, 5, 0x24);
+        Request(ProgramTablesImporter.GeologistRequestAddress, Geologist.Number, 0x30);
         foreach (var (type, address) in ProgramTablesImporter.WorkerRequestAddresses)
         {
             // The first tool is made up from the type's code, none for the forester's and the smelters' handlers; the toolmaker's and the
@@ -1361,6 +1362,37 @@ public sealed class ProgramTablesTests
         );
         Assert.AreEqual(0x300, tables.Get<FigureAdds>(new Digger()).Walk);
         Assert.AreEqual(0x380, tables.Get<FigureAdds>(new Digger()).Cutting);
+    }
+
+    [TestMethod]
+    public void TheGeologistsRequestIsReadFromTheCodeOfHisClick()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        // The made-up code loads the job 20 and the tool word 0x30, as the click's code does: the request is what the code says.
+        Assert.AreEqual(
+            new WorkerRequest { Job = Job.Of(Geologist.Number), Tool = TestCatalog.GoodOf(24) },
+            tables.Get<WorkerRequest>(new Geologist())
+        );
+
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.GeologistRequestAddress)] = 0x31);
+
+        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+        StringAssert.Contains(refusal.Message, "0x42bdd6");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheGeologistsRequestOfTheInstallMatchesTheEmulator()
+    {
+        // peek:42bdd6:23 (mov eax, 0x14; mov [edi], eax; mov eax, 0x22; mov [edi+0x18], eax; mov eax, 0; mov [edi+0x1c], eax): the job 20
+        // and the tool word 0x22, the good 17, which the builder's request names too.
+        var tables = TestProgram.Tables();
+
+        Assert.AreEqual(
+            new WorkerRequest { Job = new Geologist(), Tool = TestCatalog.GoodOf(17) },
+            tables.Get<WorkerRequest>(new Geologist())
+        );
     }
 
     [TestMethod]

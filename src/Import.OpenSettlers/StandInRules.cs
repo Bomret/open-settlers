@@ -129,6 +129,9 @@ sealed record StandInRules
     /// <summary>The tool a digger is made with.</summary>
     public required Good DiggerTool { get; init; }
 
+    /// <summary>The tool a geologist is made with.</summary>
+    public required Good GeologistTool { get; init; }
+
     /// <summary>The jobs the set has, each named by its stable name in the jobs file; none has an original code.</summary>
     public required ImmutableArray<Job> Jobs { get; init; }
 
@@ -238,6 +241,7 @@ sealed record StandInRules
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),
                     (new Digger(), new WorkerRequest { Job = new Digger(), Tool = DiggerTool }),
+                    (new Geologist(), new WorkerRequest { Job = new Geologist(), Tool = GeologistTool }),
                     (
                         new PigFarmer(),
                         new PigFarmRates

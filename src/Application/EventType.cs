@@ -59,6 +59,18 @@ public static class EventType
     /// <summary>The forester's planting; the other thing is the sapling, named by its node.</summary>
     public const string PlantSapling = "plant-sapling";
 
+    /// <summary>The geologist's search for a mountain node to test around his flag.</summary>
+    public const string SearchGround = "search-ground";
+
+    /// <summary>The geologist's test of a node: the sign goes down, or the node held an object and he turns back; the other thing is the node's sign.</summary>
+    public const string TestGround = "test-ground";
+
+    /// <summary>The geologist found a deposit of a type no sign of the type lies near; the other thing is the type and the node.</summary>
+    public const string FoundDeposit = "found-deposit";
+
+    /// <summary>The player sent a geologist to the flag; the other thing is the settler.</summary>
+    public const string GeologistSent = "geologist-sent";
+
     /// <summary>The farmer's search for a node to sow or a ripe field.</summary>
     public const string SearchField = "search-field";
 
@@ -332,6 +344,10 @@ public static class EventType
         Handout,
         SearchSpot,
         PlantSapling,
+        SearchGround,
+        TestGround,
+        FoundDeposit,
+        GeologistSent,
         SearchField,
         TendField,
         Builds,

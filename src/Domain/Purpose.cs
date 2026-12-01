@@ -41,6 +41,16 @@ public sealed record ToWater : Purpose
     public required Vector Back { get; init; }
 }
 
+/// <summary>
+/// The walk of a geologist out to the node he found to test (<c>docs/rules/geologist.md</c>); the vector is the way back to the flag
+/// he searches from.
+/// </summary>
+public sealed record ToDeposit : Purpose
+{
+    /// <summary>The steps of the way back, east and south.</summary>
+    public required Vector Back { get; init; }
+}
+
 /// <summary>The way back to the hut's flag after the work, or at once where the work was gone.</summary>
 public sealed record BackToHut : Purpose
 {

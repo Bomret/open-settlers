@@ -268,6 +268,7 @@ static class GameBench
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
                     new SetSettingHandler(settings, castle, history, causes),
+                    new SendGeologistHandler(tables, map, castle, roster, history, causes),
                 ],
                 Supply = supply,
                 Digest = new NoDigest(),
