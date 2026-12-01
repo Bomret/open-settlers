@@ -152,6 +152,15 @@ public static class EventType
     /// <summary>A miller's turn in the mill: a grain taken out of the building's fill, a stretch of the grinding, or the wait for grain.</summary>
     public const string Grinds = "grinds";
 
+    /// <summary>A miner's turn in the mine: the food check, the pit head, a try at a deposit, the coming up, or the wait.</summary>
+    public const string Mines = "mines";
+
+    /// <summary>
+    /// The report a mine makes where it has gone 15 cycles without bringing a good (<c>0x431c31</c> through <c>0x43463a</c>), once for each
+    /// time the original posts it; recorded on the mine.
+    /// </summary>
+    public const string MineEmpty = "mine-empty";
+
     /// <summary>A smelter worker's turn in the smelter: a coal and an ore taken out of the building's fill, a stretch of the work, or the wait for both.</summary>
     public const string Smelts = "smelts";
 
@@ -358,6 +367,8 @@ public static class EventType
         Levelled,
         Saws,
         Grinds,
+        Mines,
+        MineEmpty,
         Smelts,
         MakesWeapons,
         Bakes,

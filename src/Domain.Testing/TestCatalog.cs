@@ -148,6 +148,15 @@ public static class TestCatalog
     /// <summary>The building type of the made-up catalogs with this code.</summary>
     public static BuildingType BuildingOf(int code) => BuildingCodes.Single(entry => entry.Code == code).Type;
 
+    // What each mine digs, as the original's tables have it (the digging bytes 4 to 1 for the types 5 to 8, 0x43dc83, and the goods 10, 13, 11,
+    // and 14 they bring out, 0x434941).
+    static MineDigging? DigOf(BuildingType type) =>
+        type == BuildingType.GraniteMine ? new MineDigging { Deposit = 4, Yields = GoodOf(10) }
+        : type == BuildingType.CoalMine ? new MineDigging { Deposit = 3, Yields = GoodOf(13) }
+        : type == BuildingType.IronMine ? new MineDigging { Deposit = 2, Yields = GoodOf(11) }
+        : type == BuildingType.GoldMine ? new MineDigging { Deposit = 1, Yields = GoodOf(14) }
+        : null;
+
     /// <summary>
     /// The 23 building types with made-up facts, each given as an array by code (<see cref="BuildingSlots"/> long) where a test needs
     /// its own: <paramref name="sizes"/> (small for every type where null; 0 is a mine, a value other than 0, 1, or 2 none), <paramref name="needs"/>
@@ -197,6 +206,7 @@ public static class TestCatalog
                 KnightRoom = RoomOf(entry.Type),
                 KnightsWanted = WantedOf(entry.Type),
                 Claim = ClaimOf(entry.Type),
+                Digs = DigOf(entry.Type),
             };
         });
 

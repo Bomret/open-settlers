@@ -123,11 +123,22 @@ public sealed class SettlerFiguresTests
         bases[2 * 0x27] = 2700;
         bases[2 * 0x27 + 1] = -1;
 
-        // The weaponsmith's rows (0x44034c): 0x29 for the walk and 0x2b for a figure byte from 0x80 (made up).
-        bases[2 * 0x29] = 2900;
-        bases[2 * 0x29 + 1] = -1;
-        bases[2 * 0x2b] = 4300;
-        bases[2 * 0x2b + 1] = -1;
+        // The weaponsmith's rows (0x44034c), made up apart from the miner's: 0x30 for the walk and 0x32 for a figure byte from 0x80.
+        bases[2 * 0x30] = 4800;
+        bases[2 * 0x30 + 1] = -1;
+        bases[2 * 0x32] = 5000;
+        bases[2 * 0x32 + 1] = -1;
+
+        // The miner's rows (0x43fdf5), made up: 0x28 for the walk, 0x29, 0x2a, 0x2b, and 0x2c for the step with a stone, an iron ore, a coal,
+        // and a gold ore, and 0x2e for a figure byte from 0x80.
+        for (var row = 0x28; row <= 0x2c; row++)
+        {
+            bases[2 * row] = (short)(100 * row);
+            bases[2 * row + 1] = -1;
+        }
+
+        bases[2 * 0x2e] = 3400;
+        bases[2 * 0x2e + 1] = -1;
 
         return TablesOf(
             bases,
@@ -145,7 +156,8 @@ public sealed class SettlerFiguresTests
             butcher: ButcherAdds,
             pigFarmer: PigFarmerAdds,
             smelterWorker: SmelterWorkerAdds,
-            weaponsmith: WeaponsmithAdds
+            weaponsmith: WeaponsmithAdds,
+            miner: MinerAdds
         );
     }
 
@@ -161,8 +173,20 @@ public sealed class SettlerFiguresTests
     // The adds of the smelter worker's handler (0x43fe85), made up: 0x2500 for a figure byte below 0x80 and 0x2680 from 0x80 on.
     static readonly WorkerFigureAdds SmelterWorkerAdds = new() { Walk = 0x2500, Work = 0x2680 };
 
-    // The adds of the weaponsmith's handler (0x44034c), made up: 0x2900 for a figure byte below 0x80 and 0x2a80 from 0x80 on.
-    static readonly WorkerFigureAdds WeaponsmithAdds = new() { Walk = 0x2900, Work = 0x2a80 };
+    // The adds of the weaponsmith's handler (0x44034c), made up apart from the miner's: 0x3000 for a figure byte below 0x80 and 0x3180 from 0x80 on.
+    static readonly WorkerFigureAdds WeaponsmithAdds = new() { Walk = 0x3000, Work = 0x3180 };
+
+    // The adds of the miner's handler (0x43fdf5), made up and all different: the walk 0x2800, the work 0x2d80 (from the figure byte 0x80),
+    // and 0x2900, 0x2a00, 0x2b00, and 0x2c00 for the step with a stone, an iron ore, a coal, and a gold ore.
+    static readonly MinerFigureAdds MinerAdds = new()
+    {
+        Walk = 0x2800,
+        Work = 0x2d80,
+        Stone = 0x2900,
+        IronOre = 0x2a00,
+        Coal = 0x2b00,
+        GoldOre = 0x2c00,
+    };
 
     // The adds of the miller's handler (0x4400d3), made up: 0x1d00 for a figure byte below 0x80, 0x1e00 for the step that takes the flour
     // out, and 0x1f80 from 0x80 on.
@@ -541,13 +565,51 @@ public sealed class SettlerFiguresTests
         var walk = Entries(tables, [Worker(7, ActivityOf(2))]);
         var works = Entries(tables, [Worker(8, new MakesWeapons { Stroke = 3 })]);
 
-        // Figure byte 3 in the row 0x29 (base 2900) for the walk: 2900 + 3 + 1850, the offset the first table adds in the smelter worker's
+        // Figure byte 3 in the row 0x30 (base 4800) for the walk: 4800 + 3 + 1850, the offset the first table adds in the smelter worker's
         // entries too. The made-up sequences give the frame 8 the figure byte 0x81: the word
-        // 0x2a80 + 0x81 = 0x2b01, the row 0x2b (base 4300) and the offset 1.
+        // 0x3180 + 0x81 = 0x3201, the row 0x32 (base 5000) and the offset 1.
         Assert.IsNotEmpty(walk, "the walk is drawn");
         Assert.IsNotEmpty(works, "the work is drawn");
-        Assert.AreEqual(4753, walk[0]);
-        Assert.AreEqual(6151, works[0]);
+        Assert.AreEqual(6653, walk[0]);
+        Assert.AreEqual(6851, works[0]);
+    }
+
+    [TestMethod]
+    public void AMinerWalkingDiggingAndCarryingEachGoodOutIsDrawnInTheRowOfThatAdd()
+    {
+        var tables = Tables();
+        Settler Miner(int frame, Activity activity) =>
+            new(new Miner(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
+        int Carrying(Good good) =>
+            Entries(tables, [Miner(7, new WaitsOutStep { Then = new PutsDownGood { Good = good } })])[0];
+
+        var walk = Entries(tables, [Miner(7, ActivityOf(2))])[0];
+        var works = Entries(tables, [Miner(8, new Mines { Phase = 2, Held = true })])[0];
+        var holds = Entries(
+            tables,
+            [
+                Miner(
+                    7,
+                    new Mines
+                    {
+                        Phase = 9,
+                        Held = true,
+                        Dug = Good.Coal,
+                    }
+                ),
+            ]
+        )[0];
+
+        // Figure byte 3 in the row of each add (the base 100 times the row number, the offset 3 and the 1850 the entries add): the walk 0x28, a stone
+        // 0x29, an iron ore 0x2a, a coal 0x2b, a gold ore 0x2c. Figure byte 0x81 in the work state: the word 0x2d80 + 0x81 = 0x2e01, the row
+        // 0x2e (base 3400) and the offset 1. A miner who holds a coal at the pit head is drawn with it too.
+        Assert.AreEqual(5853, walk);
+        Assert.AreEqual(5251, works);
+        Assert.AreEqual(5953, Carrying(Good.Stone));
+        Assert.AreEqual(6053, Carrying(Good.IronOre));
+        Assert.AreEqual(6153, Carrying(Good.Coal));
+        Assert.AreEqual(6253, Carrying(Good.GoldOre));
+        Assert.AreEqual(6153, holds);
     }
 
     [TestMethod]

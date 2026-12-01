@@ -189,12 +189,7 @@ public sealed class NameTable(RuleTables tables)
                 $"sign-type-{type}-large",
                 SignEvidence
             );
-            AddOne(
-                CodeKind.Object,
-                MapObject.SignOf(type, 0).Code,
-                $"sign-type-{type}-small",
-                SignEvidence
-            );
+            AddOne(CodeKind.Object, MapObject.SignOf(type, 0).Code, $"sign-type-{type}-small", SignEvidence);
         }
 
         AddOne(CodeKind.Object, MapObject.NothingFoundCode, "sign-nothing-found", SignEvidence);

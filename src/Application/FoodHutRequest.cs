@@ -3,8 +3,9 @@ using OpenSettlers.Domain;
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// The request of an indoor food building for the good it takes in, which the mill, the baker, the pig farmer, and the butcher make the same
-/// way (<c>docs/rules/milling.md</c>, <c>baking.md</c>, <c>pig-farming.md</c>, <c>butchering.md</c>): the building's handler keeps the rank of
+/// The request of an indoor building for the good or the class of goods it takes in, which the mill, the baker, the pig farmer, the butcher,
+/// and the mines (class 0, food) make the same way (<c>docs/rules/milling.md</c>, <c>baking.md</c>, <c>pig-farming.md</c>, <c>butchering.md</c>,
+/// <c>mining.md</c>): the building's handler keeps the rank of
 /// the flag's request, and the start routine of the job at the door writes the request. What differs between the jobs stays with each job's
 /// rules: the rank base (the mill's reads a player word, the pig farm's another, the baker's and the butcher's are the immediate 0xff), the
 /// status bit the work sets (<see cref="Building.AtWork"/>: the miller and the baker only), and the pig farm's turns while the worker is on the way.
@@ -34,8 +35,7 @@ static class FoodHutRequest
     {
         if (movement.Tables.ClassOfGood(asked) is { } asks)
         {
-            var flag = flags[hut.Flag];
-            flag.RankRequest(asks.Word, rank);
+            SetRank(flags, hut, asks, rank);
         }
     }
 
@@ -45,15 +45,33 @@ static class FoodHutRequest
     /// </summary>
     public static void Ask(SettlerMovement movement, FlagTable flags, Building hut, Good asked)
     {
+        if (movement.Tables.ClassOfGood(asked) is { } asks)
+        {
+            Ask(flags, hut, asks);
+        }
+        else
+        {
+            ClearAsks(flags, hut);
+        }
+    }
+
+    /// <summary>Sets the rank of the flag's request word of <paramref name="asks"/>, the class bits and the other word as they are.</summary>
+    public static void SetRank(FlagTable flags, Building hut, GoodClass asks, byte rank) =>
+        flags[hut.Flag].RankRequest(asks.Word, rank);
+
+    /// <summary>The write of the start routine where the mode byte is not 0, for a request of <paramref name="asks"/> itself (the mine's class 0).</summary>
+    public static void Ask(FlagTable flags, Building hut, GoodClass asks)
+    {
+        ClearAsks(flags, hut);
+        flags[hut.Flag].AskFor(asks.Word, asks);
+    }
+
+    static void ClearAsks(FlagTable flags, Building hut)
+    {
         var flag = flags[hut.Flag];
         foreach (var word in new[] { RequestWord.First, RequestWord.Second })
         {
             flag.ClearAsk(word);
-        }
-
-        if (movement.Tables.ClassOfGood(asked) is { } asks)
-        {
-            flag.AskFor(asks.Word, asks);
         }
     }
 }

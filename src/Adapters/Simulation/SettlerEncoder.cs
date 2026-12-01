@@ -188,6 +188,15 @@ public static class SettlerEncoder
                 Heading = r.Heading,
                 Next = r.Next,
             },
+            // The miner's work: byte 11 holds the stretch of the cycle, byte 13 the good his last try brought out.
+            Mines a => new()
+            {
+                State = a.Code,
+                Mode = a.Phase,
+                Target = (r.Target & 0xff) | ((GoodWords.Of(catalog, a.Dug) & 0xff) << 8),
+                Heading = r.Heading,
+                Next = r.Next,
+            },
             // The smelter worker's work: byte 11 is 0xff while he works and 0 while he waits for coal and ore; the low byte of the word at 12
             // counts the stretches left, and the byte 13 (the smelter's type) stays.
             Smelts a => new()
