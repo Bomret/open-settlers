@@ -88,7 +88,7 @@ public sealed class CastleRoster(
         registry.Register<BuildsCastle>((slot, settler, _) => StandByCastle(slot, settler));
         registry.Register<BuiltCastle>((_, _, _) => { });
         registry.Register<RawState>((_, _, _) => { });
-        // The worker of a mine, a smelter, the toolmaker, or the weaponsmith waits inside: his work is ported by the later M8 slices.
+        // The worker of a mine or the toolmaker waits inside: his work is ported by the later M8 slices.
         registry.Register<WaitsForWork>((_, _, _) => { });
         registry.Register<Leaving>((slot, settler, _) => Leave(slot, settler));
     }

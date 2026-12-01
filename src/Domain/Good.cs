@@ -78,14 +78,14 @@ public readonly record struct Good
     public static Good Bread => new() { Name = "bread" };
 
     /// <summary>
-    /// The sword: a new knight takes one from the castle's stock (<c>0x428a75</c>, <c>docs/rules/new-settlers.md</c>). **Inferred**
-    /// name; which of the two weapons the original keeps is the sword and which the shield is open (<c>docs/rules/food-buildings.md</c>).
+    /// The sword: a new knight takes one from the castle's stock (<c>0x428a75</c>, <c>docs/rules/new-settlers.md</c>), and the weaponsmith makes it
+    /// first of a pair (good 25, <c>0x4330be</c>, <c>docs/rules/weaponsmithing.md</c>). **Inferred** name; the sprite of good 25 is a blade.
     /// </summary>
     public static Good Sword => new() { Name = "sword" };
 
     /// <summary>
-    /// The shield: a new knight takes one from the castle's stock (<c>0x428a75</c>). **Inferred** name; which of the two weapons the
-    /// original keeps is the sword and which the shield is open.
+    /// The shield: a new knight takes one from the castle's stock (<c>0x428a75</c>), and the weaponsmith makes it second of a pair (good 26,
+    /// <c>0x4330be</c>, <c>docs/rules/weaponsmithing.md</c>). **Inferred** name, by elimination.
     /// </summary>
     public static Good Shield => new() { Name = "shield" };
 

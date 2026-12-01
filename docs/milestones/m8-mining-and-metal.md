@@ -18,6 +18,6 @@ Goal and done condition: [roadmap, M8](../roadmap.md#m8-mining-and-metal). Marks
 
 ## Open questions
 
-- The miner's digging, and the toolmaker's and weaponsmith's work are open (slices #483, #482, #484). The geologist's sending, search, test, signs, and return are known: [Geologist](../rules/geologist.md). The smelters' requests, ranks, work, and output are known: [Smelting](../rules/smelting.md). The mines (types 5 to 8), the smelters (0x12, 0x17), the toolmaker (0x13), and the weaponsmith (0x14) are known: [Mining buildings](../rules/mining-buildings.md).
+- The miner's digging and the toolmaker's work are open (slices #483, #484). The geologist's sending, search, test, signs, and return are known: [Geologist](../rules/geologist.md). The smelters' requests, ranks, work, and output are known: [Smelting](../rules/smelting.md). The weaponsmith's requests, ranks, work, and the alternation of the sword and the shield are known: [Weaponsmithing](../rules/weaponsmithing.md). The mines (types 5 to 8), the smelters (0x12, 0x17), the toolmaker (0x13), and the weaponsmith (0x14) are known: [Mining buildings](../rules/mining-buildings.md).
 - What does the rule data at `+0xb0` hold? `0x41e8e0` fills it with 199 entries, and `0x43f537` reads
   it. It may hold per-building rules.

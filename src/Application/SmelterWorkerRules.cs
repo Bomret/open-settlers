@@ -36,10 +36,6 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
     const int GoldMark = 0xff00;
     const int CountMask = 0xff;
 
-    // The fill bytes count the goods on site in their high nibble.
-    const int OnSite = 0xf0;
-    const int OneOnSite = 0x10;
-
     /// <summary>Registers the behaviour of the smelter worker's work.</summary>
     public override void Register(ActivityRegistry registry) =>
         registry.Register<Smelts>((slot, settler, _) => Work(slot, settler));
@@ -89,9 +85,6 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
         _movement.Become(settler, new Smelts { Phase = 0 }, residue with { Mode = 0, Target = target });
     }
 
-    // Whether the building has a good on site in the fill byte its counter names (the high nibble).
-    static bool OnSiteOf(Building building, FillCounter counter) => (building.FillOf(counter) & OnSite) != 0;
-
     // Whether the worker smelts gold: the byte 13 of his types is 0xff (0 for iron).
     bool IsGold(Settler settler) => (_movement.ResidueOf(settler.Activity).Target & GoldMark) != 0;
 
@@ -120,8 +113,8 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
             var tables = _movement.Tables;
             if (
                 _movement.BuildingAt(node) is { } smelter
-                && OnSiteOf(smelter, tables.FillCounterOf(Good.Coal))
-                && OnSiteOf(smelter, tables.FillCounterOf(OreOf(smelter.Type)))
+                && TwoInputRequest.HasOnSite(smelter, tables.FillCounterOf(Good.Coal))
+                && TwoInputRequest.HasOnSite(smelter, tables.FillCounterOf(OreOf(smelter.Type)))
             )
             {
                 smelter.AtWork = true;
@@ -129,7 +122,7 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
                     var counter in new[] { tables.FillCounterOf(Good.Coal), tables.FillCounterOf(OreOf(smelter.Type)) }
                 )
                 {
-                    smelter.SetFill(counter, smelter.FillOf(counter) - OneOnSite);
+                    TwoInputRequest.TakeOnSite(smelter, counter);
                 }
 
                 var gold = IsGold(settler);

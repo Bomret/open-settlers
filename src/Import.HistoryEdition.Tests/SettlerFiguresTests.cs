@@ -123,6 +123,12 @@ public sealed class SettlerFiguresTests
         bases[2 * 0x27] = 2700;
         bases[2 * 0x27 + 1] = -1;
 
+        // The weaponsmith's rows (0x44034c): 0x29 for the walk and 0x2b for a figure byte from 0x80 (made up).
+        bases[2 * 0x29] = 2900;
+        bases[2 * 0x29 + 1] = -1;
+        bases[2 * 0x2b] = 4300;
+        bases[2 * 0x2b + 1] = -1;
+
         return TablesOf(
             bases,
             offsets,
@@ -138,7 +144,8 @@ public sealed class SettlerFiguresTests
             baker: BakerAdds,
             butcher: ButcherAdds,
             pigFarmer: PigFarmerAdds,
-            smelterWorker: SmelterWorkerAdds
+            smelterWorker: SmelterWorkerAdds,
+            weaponsmith: WeaponsmithAdds
         );
     }
 
@@ -153,6 +160,9 @@ public sealed class SettlerFiguresTests
 
     // The adds of the smelter worker's handler (0x43fe85), made up: 0x2500 for a figure byte below 0x80 and 0x2680 from 0x80 on.
     static readonly WorkerFigureAdds SmelterWorkerAdds = new() { Walk = 0x2500, Work = 0x2680 };
+
+    // The adds of the weaponsmith's handler (0x44034c), made up: 0x2900 for a figure byte below 0x80 and 0x2a80 from 0x80 on.
+    static readonly WorkerFigureAdds WeaponsmithAdds = new() { Walk = 0x2900, Work = 0x2a80 };
 
     // The adds of the miller's handler (0x4400d3), made up: 0x1d00 for a figure byte below 0x80, 0x1e00 for the step that takes the flour
     // out, and 0x1f80 from 0x80 on.
@@ -519,6 +529,25 @@ public sealed class SettlerFiguresTests
         // (checked on the terms in src/MapView.Tests).
         Assert.AreEqual(4353, walk[0]);
         Assert.AreEqual(4551, works[0]);
+    }
+
+    [TestMethod]
+    public void AWeaponsmithWalkingAndWorkingIsDrawnInTheRowsOfHisHandler()
+    {
+        var tables = Tables();
+        Settler Worker(int frame, Activity activity) =>
+            new(new Weaponsmith(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
+
+        var walk = Entries(tables, [Worker(7, ActivityOf(2))]);
+        var works = Entries(tables, [Worker(8, new MakesWeapons { Stroke = 3 })]);
+
+        // Figure byte 3 in the row 0x29 (base 2900) for the walk: 2900 + 3 + 1850, the offset the first table adds in the smelter worker's
+        // entries too. The made-up sequences give the frame 8 the figure byte 0x81: the word
+        // 0x2a80 + 0x81 = 0x2b01, the row 0x2b (base 4300) and the offset 1.
+        Assert.IsNotEmpty(walk, "the walk is drawn");
+        Assert.IsNotEmpty(works, "the work is drawn");
+        Assert.AreEqual(4753, walk[0]);
+        Assert.AreEqual(6151, works[0]);
     }
 
     [TestMethod]

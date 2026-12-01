@@ -1,0 +1,96 @@
+// A finished weaponsmith at 13,10 and a finished guard hut at 13,14, each with its flag (14,11 and 14,15) joined by a road with its carrier to the
+// castle's flag at 11,11, and on the castle's flag a coal and an iron. The castle holds two settlers without a job, a hammer, and pliers, and no
+// weapon: the weaponsmith's worker is one of the settlers with the two tools, and the guard hut, which no knight occupies, asks for a knight. The
+// weaponsmith takes the coal and the iron, makes a sword and then a shield, both go to the castle, and the other settler without a job becomes the
+// guard hut's knight. Play it with play/weaponsmith.play, or with play/weaponsmith-basic.play on the basic content set.
+{
+  "size": 1,
+  "seed": "1234567812345678",
+  "height": [
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111"
+  ],
+  "terrain": [
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg"
+  ],
+  "objects": [],
+  "castle": {"x": 10, "y": 10, "settlers": {"carrier": 2, "jobless": 2}, "stock": {"hammer": 1, "pliers": 1}},
+  "flags": [{"x": 14, "y": 11}, {"x": 14, "y": 15}],
+  "roads": [
+    {"x": 11, "y": 11, "directions": [0, 0, 0]},
+    {"x": 11, "y": 11, "directions": [2, 2, 2, 2, 0, 0, 0]}
+  ],
+  "buildings": [
+    {"type": "weaponsmith", "x": 13, "y": 10},
+    {"type": "guard-hut", "x": 13, "y": 14}
+  ],
+  "settlers": [
+    {"job": "carrier", "state": "waiting-on-road", "x": 11, "y": 11, "direction": 0},
+    {"job": "carrier", "state": "waiting-on-road", "x": 11, "y": 11, "direction": 2}
+  ],
+  "goods": [
+    {"x": 11, "y": 11, "place": 0, "good": "coal"},
+    {"x": 11, "y": 11, "place": 1, "good": "iron"}
+  ]
+}
