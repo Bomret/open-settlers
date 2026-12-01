@@ -133,13 +133,13 @@ public sealed class ToolmakerWalkTests
                 : [],
         ];
 
-        // Each SET w@PASS,OFFSET,VALUE writes a player word before the pass; the offsets -0x80 to -0x70 are the tool weights.
+        // Each SET pw@PASS,OFFSET,VALUE writes a player word before the pass; the offsets -0x80 to -0x70 are the tool weights.
         weights =
         [
             .. parts.Length > 13
                 ? parts[13]
                     .Split(';')
-                    .Select(text => text[2..].Split(',').Select(int.Parse).ToArray())
+                    .Select(text => text[3..].Split(',').Select(int.Parse).ToArray())
                     .Select(set => (set[0], set[1], set[2]))
                 : [],
         ];

@@ -216,4 +216,37 @@ public sealed class ToolmakerTests
             Assert.AreEqual(5, ToolmakerRules.Pick(alone, (ushort)draw), $"the draw {draw}");
         }
     }
+
+    // With every weight 0 the pick is the draw alone, draw * 9 >> 16 (0x432f15 onward, docs/rules/toolmaking.md). The draws are made up;
+    // each expected index is that formula's: 7281 * 9 = 65529 is just under 65536, 7282 * 9 = 65538 just over, 32768 * 9 is 4.5 times 65536.
+    [TestMethod]
+    [DataRow(0, 0)]
+    [DataRow(7281, 0)]
+    [DataRow(7282, 1)]
+    [DataRow(14563, 1)]
+    [DataRow(14564, 2)]
+    [DataRow(32768, 4)]
+    [DataRow(58254, 7)]
+    [DataRow(58255, 8)]
+    [DataRow(65535, 8)]
+    public void WithEveryWeight0ThePickIsTheDrawTimesNineOver65536(int draw, int expected) =>
+        Assert.AreEqual(expected, ToolmakerRules.Pick(new ushort[9], (ushort)draw), $"the draw {draw}");
+
+    // The weights 32 at the index 2 and 48 at the index 5 sum to 80, which is 5 after the shift by 4; the point is 5 * draw >> 16, and the
+    // running sums are 2 (index 2) and 5 (index 5) after the shift. A point below 2 stops at the index 2, a point of 2 to 4 at the index 5.
+    // 26214 * 5 = 131070 is a point of 1, 26215 * 5 = 131075 a point of 2.
+    [TestMethod]
+    [DataRow(0, 2)]
+    [DataRow(26214, 2)]
+    [DataRow(26215, 5)]
+    [DataRow(65535, 5)]
+    public void WithWeightsTheDrawTakesAPointOnTheLineOfTheWeightsAndNeverStopsAtAWeightOf0(int draw, int expected)
+    {
+        ushort[] words = [0, 0, 32, 0, 0, 48, 0, 0, 0];
+
+        var picked = ToolmakerRules.Pick(words, (ushort)draw);
+
+        Assert.AreEqual(expected, picked, $"the draw {draw}");
+        Assert.AreNotEqual(0, words[picked], "a tool of weight 0 is never picked");
+    }
 }

@@ -8,7 +8,7 @@
 // where they changed, and the generator's words (rng=) as they stand. The puts of the command lay four planks and four irons on the places of
 // the castle's flag (slot 1) by hand before the pass 600.
 // The scenario toolmaker-default runs with the player's default tool weights: the four tools the toolmaker makes in 4200 passes are a pickaxe,
-// a saw, and two hatchets. toolmaker-saw-alone sets, with the SET field of the verb (w@PASS,OFFSET,VALUE, the player words at -0x80 to -0x70)
+// a saw, and two hatchets. toolmaker-saw-alone sets, with the SET field of the verb (pw@PASS,OFFSET,VALUE, the player words at -0x80 to -0x70)
 // every weight but the saw's (-0x74, 32750) to 0 before the pass 0: the four tools are saws. toolmaker-all-zero sets every weight to 0: the
 // tools come from the draw alone, one in nine each. Not production code: no routine of the program is transcribed here, only values the
 // program produced.
@@ -221,7 +221,7 @@ pass=3770 w=4826B30038080000D8752800B3000000 rng=1369,F174,1D10
 pass=3794 g=41/3500000000000000 rng=19CD,7FF8,0742
 pass=3846 g=41/0000000000000000 rng=9E87,7C61,439D
 pass=4044 tools=0,2,0,0,0,2,1,1,0 rng=B3AE,1C51,CB6C
-# toolmaker-saw-alone goods:1:1234,5678,9ABC:0:15,5:15,9;18,6:16,6,00;16,6,2223:15,9,19:4200:0::-1:600,0,8,1;600,1,8,1;600,2,8,1;600,3,8,1;600,4,12,1;600,5,12,1;600,6,12,1;600,7,12,1:w@0,-128,0;w@0,-126,0;w@0,-124,0;w@0,-122,0;w@0,-120,0;w@0,-118,0;w@0,-116,32750;w@0,-114,0;w@0,-112,0
+# toolmaker-saw-alone goods:1:1234,5678,9ABC:0:15,5:15,9;18,6:16,6,00;16,6,2223:15,9,19:4200:0::-1:600,0,8,1;600,1,8,1;600,2,8,1;600,3,8,1;600,4,12,1;600,5,12,1;600,6,12,1;600,7,12,1:pw@0,-128,0;pw@0,-126,0;pw@0,-124,0;pw@0,-122,0;pw@0,-120,0;pw@0,-118,0;pw@0,-116,32750;pw@0,-114,0;pw@0,-112,0
 pass=0 tools=0,2,0,0,0,0,0,0,0 plank=0 iron=0 rng=AEC7,C7E8,B97D
 pass=32 w=480000003C05000000000FFF02000000 b=380800004C80020000000000000000000000 g=41/0000000000000000 req=00000000 rng=57DA,9D96,A117
 pass=41 w=485200003C05000000000FFF02000000 rng=5467,D19D,9F56
@@ -430,7 +430,7 @@ pass=3770 w=4826B30038080000D8752800B3000000 rng=1369,F174,1D10
 pass=3794 g=41/3600000000000000 rng=19CD,7FF8,0742
 pass=3846 g=41/0000000000000000 rng=9E87,7C61,439D
 pass=4044 tools=0,2,0,0,0,0,4,0,0 rng=B3AE,1C51,CB6C
-# toolmaker-all-zero goods:1:1234,5678,9ABC:0:15,5:15,9;18,6:16,6,00;16,6,2223:15,9,19:4200:0::-1:600,0,8,1;600,1,8,1;600,2,8,1;600,3,8,1;600,4,12,1;600,5,12,1;600,6,12,1;600,7,12,1:w@0,-128,0;w@0,-126,0;w@0,-124,0;w@0,-122,0;w@0,-120,0;w@0,-118,0;w@0,-116,0;w@0,-114,0;w@0,-112,0
+# toolmaker-all-zero goods:1:1234,5678,9ABC:0:15,5:15,9;18,6:16,6,00;16,6,2223:15,9,19:4200:0::-1:600,0,8,1;600,1,8,1;600,2,8,1;600,3,8,1;600,4,12,1;600,5,12,1;600,6,12,1;600,7,12,1:pw@0,-128,0;pw@0,-126,0;pw@0,-124,0;pw@0,-122,0;pw@0,-120,0;pw@0,-118,0;pw@0,-116,0;pw@0,-114,0;pw@0,-112,0
 pass=0 tools=0,2,0,0,0,0,0,0,0 plank=0 iron=0 rng=AEC7,C7E8,B97D
 pass=32 w=480000003C05000000000FFF02000000 b=380800004C80020000000000000000000000 g=41/0000000000000000 req=00000000 rng=57DA,9D96,A117
 pass=41 w=485200003C05000000000FFF02000000 rng=5467,D19D,9F56

@@ -88,7 +88,7 @@
 //                            flag, or PASS,PLACE,GOOD,SLOT for the flag of that slot. The SET field writes an object code into
 //                            a node's object byte before a pass (bit 7 of the byte kept): each SET is PASS,X,Y,CODE with the
 //                            code in decimal, as a stone heap's stage is set for the stonecutter's scenarios
-//                            (docs/rules/stonecutting.md). A SET of the form w@PASS,OFFSET,VALUE writes the player word at +OFFSET (decimal,
+//                            (docs/rules/stonecutting.md). A SET of the form pw@PASS,OFFSET,VALUE (not the click w@O,V of the construct verb) writes the player word at +OFFSET (decimal,
 //                            negative for the tool weights at -0x80 to -0x70) to VALUE before a pass, as a click of the distribution panels does
 //                            (docs/rules/distribution.md). A SET of the form ld@PASS,X0,Y0,X1,Y1,VALUE writes a lake detail
 //                            (byte 0 of record B) into every node of the rectangle before a pass (docs/rules/fishing.md). A building of type 17 (the sawmill) or 12 (the farm) is a large building: its node takes
@@ -1439,10 +1439,10 @@ public class EmulateMapStart extends GhidraScript {
             for (String text : sets) {
                 // An object code written by hand into a node's object byte before a pass (bit 7 of the byte kept): PASS,X,Y,CODE
                 // with the code in decimal (a stone heap's code is 72 to 79).
-                if (text.startsWith("w@")) {
-                    // A player word written by hand before a pass: w@PASS,OFFSET,VALUE, the offset and the value in decimal, as a click
+                if (text.startsWith("pw@")) {
+                    // A player word written by hand before a pass: pw@PASS,OFFSET,VALUE (the click form w@O,V of the construct verb has another layout), the offset and the value in decimal, as a click
                     // of the distribution panels writes it (the toolmaker's scenarios set the tool weights this way).
-                    String[] word = text.substring(2).split(",");
+                    String[] word = text.substring(3).split(",");
                     if (pass == Integer.parseInt(word[0])) {
                         putWord(player + Integer.parseInt(word[1]), Integer.parseInt(word[2]));
                     }
