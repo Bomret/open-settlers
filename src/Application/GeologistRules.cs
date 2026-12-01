@@ -231,9 +231,7 @@ public sealed class GeologistRules(JobParts parts) : JobRules<Geologist>(parts)
         settler.Activity = test with { Shown = true };
         settler.Frame = ShownFrame;
         Report(slot, settler, sign);
-        var old = settler.Timer;
-        settler.Timer = (ushort)(old + ShownWait);
-        if (settler.Timer >= old)
+        if (!SettlerMovement.AddToTimer(settler, ShownWait))
         {
             GoBack(settler, test.Back);
         }

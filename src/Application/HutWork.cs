@@ -324,9 +324,7 @@ public sealed class HutWork(
             var here = Map.Index(settler.X, settler.Y);
             var shape = 4 + 9 * direction + movement.Height(next) - movement.Height(here);
             movement.Move(slot, settler, x, y, next);
-            var old = settler.Timer;
-            settler.Timer = (ushort)(old + movement.Tables.StepTime(shape));
-            if (settler.Timer < old)
+            if (SettlerMovement.AddToTimer(settler, movement.Tables.StepTime(shape)))
             {
                 settler.Frame = (byte)shape;
 
