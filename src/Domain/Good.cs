@@ -116,6 +116,35 @@ public readonly record struct Good
     /// </summary>
     public static Good Gold => new() { Name = "gold" };
 
+    // The nine tools the toolmaker makes, the goods 16 to 24 of the original (<c>docs/rules/toolmaking.md</c>): the names are the catalogs' own.
+
+    /// <summary>The shovel (good 16), the first of the toolmaker's tools.</summary>
+    public static Good Shovel => new() { Name = "shovel" };
+
+    /// <summary>The hammer (good 17).</summary>
+    public static Good Hammer => new() { Name = "hammer" };
+
+    /// <summary>The fishing rod (good 18).</summary>
+    public static Good FishingRod => new() { Name = "fishing-rod" };
+
+    /// <summary>The butcher's knife (good 19).</summary>
+    public static Good ButcherKnife => new() { Name = "butcher-knife" };
+
+    /// <summary>The scythe (good 20).</summary>
+    public static Good Scythe => new() { Name = "scythe" };
+
+    /// <summary>The hatchet (good 21).</summary>
+    public static Good Hatchet => new() { Name = "hatchet" };
+
+    /// <summary>The saw (good 22).</summary>
+    public static Good Saw => new() { Name = "saw" };
+
+    /// <summary>The pickaxe (good 23).</summary>
+    public static Good Pickaxe => new() { Name = "pickaxe" };
+
+    /// <summary>The pliers (good 24), the last of the toolmaker's tools.</summary>
+    public static Good Pliers => new() { Name = "pliers" };
+
     /// <summary>The six food goods in the order the food readout shows them: fish, pig, meat, grain, flour, bread.</summary>
     public static IReadOnlyList<Good> Foods { get; } = [Fish, Pig, Meat, Grain, Flour, Bread];
 

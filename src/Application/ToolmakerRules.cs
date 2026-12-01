@@ -34,10 +34,6 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
     const int FirstStroke = 1;
     const int ToolReady = 4;
 
-    // The fill bytes count the goods on site in their high nibble.
-    const int OnSite = 0xf0;
-    const int OneOnSite = 0x10;
-
     // The weights the pick sums are held in steps of 16 (the sum is shifted right by 4).
     const int WeightShift = 4;
 
@@ -48,15 +44,15 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
     /// </summary>
     public static IReadOnlyList<(DistributionSetting Weight, Good Tool)> Tools { get; } =
     [
-        (DistributionSetting.ShovelWeight, new Good { Name = "shovel" }),
-        (DistributionSetting.HammerWeight, new Good { Name = "hammer" }),
-        (DistributionSetting.FishingRodWeight, new Good { Name = "fishing-rod" }),
-        (DistributionSetting.ButcherKnifeWeight, new Good { Name = "butcher-knife" }),
-        (DistributionSetting.ScytheWeight, new Good { Name = "scythe" }),
-        (DistributionSetting.HatchetWeight, new Good { Name = "hatchet" }),
-        (DistributionSetting.SawWeight, new Good { Name = "saw" }),
-        (DistributionSetting.PickaxeWeight, new Good { Name = "pickaxe" }),
-        (DistributionSetting.PliersWeight, new Good { Name = "pliers" }),
+        (DistributionSetting.ShovelWeight, Good.Shovel),
+        (DistributionSetting.HammerWeight, Good.Hammer),
+        (DistributionSetting.FishingRodWeight, Good.FishingRod),
+        (DistributionSetting.ButcherKnifeWeight, Good.ButcherKnife),
+        (DistributionSetting.ScytheWeight, Good.Scythe),
+        (DistributionSetting.HatchetWeight, Good.Hatchet),
+        (DistributionSetting.SawWeight, Good.Saw),
+        (DistributionSetting.PickaxeWeight, Good.Pickaxe),
+        (DistributionSetting.PliersWeight, Good.Pliers),
     ];
 
     /// <summary>Registers the behaviour of the toolmaker's work.</summary>
@@ -144,9 +140,6 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
         return weights.Length - 1;
     }
 
-    // Whether the building has a good on site in the fill byte its counter names (the high nibble).
-    static bool OnSiteOf(Building building, FillCounter counter) => (building.FillOf(counter) & OnSite) != 0;
-
     // State 0x28 (0x432e04). Waiting (byte 11 is 0), without a plank on site or without an iron on site (the high nibbles of the fill bytes
     // their goods count in, as the request counts them) he changes nothing. With both he takes one of each out of the fill, sets byte 11 to 1,
     // the frame to 0x90, the timer to 0x5ff, the stamp to the clock, and claims the node. Working, the time since the stamp comes off the timer,
@@ -162,10 +155,14 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
             var tables = _movement.Tables;
             var planks = tables.FillCounterOf(Good.Plank);
             var iron = tables.FillCounterOf(Good.Iron);
-            if (_movement.BuildingAt(node) is { } toolmaker && OnSiteOf(toolmaker, planks) && OnSiteOf(toolmaker, iron))
+            if (
+                _movement.BuildingAt(node) is { } toolmaker
+                && TwoInputRequest.HasOnSite(toolmaker, planks)
+                && TwoInputRequest.HasOnSite(toolmaker, iron)
+            )
             {
-                toolmaker.SetFill(planks, toolmaker.FillOf(planks) - OneOnSite);
-                toolmaker.SetFill(iron, toolmaker.FillOf(iron) - OneOnSite);
+                TwoInputRequest.TakeOnSite(toolmaker, planks);
+                TwoInputRequest.TakeOnSite(toolmaker, iron);
                 _movement.Become(settler, new MakesTools { Stroke = FirstStroke });
                 settler.Frame = WorkFrame;
                 settler.Timer = FirstStretch;
