@@ -21,6 +21,14 @@ the flag 14,6 sends a geologist (sound 2); a click on the mountain node 13,5 wit
 reaches is refused (4); a click on the castle's own flag sends one (2). A third request on the flag 18,6 is refused at the passes 41 and 42
 and sent at the pass 300 (the cause of the refusal, the manual's gap of two seconds or the jobless settlers not yet waiting, is **open**).
 
+**Emulated, byte for byte** (`geologist-walks.txt`, the same game): a click on a flag the roads reach sends a geologist at the pass of the click
+with the stock of hammers at 0 and leaves the stock as it was, and a second click at the same pass is refused (4) whatever the stock, so the
+request fills only from the settlers that wait in the castle, and a refusal leaves only the route counter of the castle's flag item changed. A
+click on a node with no flag (13,5), a road node, or an empty node is refused. A click on a **building's** node is the exception: the castle's node
+15,5 sends a geologist, since the request reads the node's link word as a flag slot and the castle's building slot is the castle flag's slot. The
+engine refuses every node that holds no flag of the player's and does not port that reading of a building's link (it needs a building's link word
+and a flag slot to be the same number by chance).
+
 ## Search
 
 **Status:** confirmed for state `0x2a`; the arrival at the flag is emulated.
@@ -54,5 +62,7 @@ low bits; else he takes state `0x19`, mode 0 (a walk home). So a flag taken down
 ## In the engine
 
 `CommandKind.SendGeologist`, `SendGeologistHandler`, `CastleRoster.RequestGeologist`, `GeologistRules`, `MapObject.SignOf`, `ToFlag`, `ToDeposit`,
-`LooksForDeposit`, `TestsGround`. **Not ported:** the message panel and its sound. **Not done in this note's slice:** the geologist's byte
-fixtures, the button of the game view, and the sprites of the signs.
+`LooksForDeposit`, `TestsGround`. **Not ported:** the message panel and its sound, and the reading of a building's link word as a flag slot. **Emulated:** the walks, tests, signs, the
+signs fading and giving way to a flag, the walk home, and a flag taken down while he walks out or works (`geologist-walks.txt`,
+`GeologistWalkTests`): the removal click on his flag sends him home at once (state 2, mode `0xfe`) while he walks out to it, and leaves him as he
+is while he works, so he walks home from the node, where he reaches the flag's node, as [Return](#return) states.
