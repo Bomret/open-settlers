@@ -220,4 +220,42 @@ public sealed class SettingControlsTests
         Assert.IsFalse(PlayFields.IsGame("setting:no-such"));
         StringAssert.Contains(state.Dump(), "setting:construction-planks=13100\n");
     }
+
+    [TestMethod]
+    public void AStockFieldIsAGameFieldThatExpectReadsAsTheCastlesCountOfTheNamedGood()
+    {
+        var game = NewGame(13100);
+        game.CastleStock.Add(Good.Iron);
+        var state = new PlayState
+        {
+            CameraX = 0,
+            CameraY = 0,
+            Zoom = 1,
+            Seed = "s",
+            Size = 0,
+            Ticks = 0,
+            Logs = 0,
+            Planks = 0,
+            Stones = 0,
+            Food = new int[6],
+            Knights = 0,
+            Swords = 0,
+            Shields = 0,
+            Game = game,
+        };
+        var count = game.CastleStock.Count(Good.Iron);
+        ExpectStep Expect(string field, string value) =>
+            new()
+            {
+                Line = 1,
+                Field = field,
+                Op = "=",
+                Value = value,
+            };
+
+        Assert.IsTrue(PlayFields.IsGame("stock:iron"));
+        Assert.IsFalse(PlayFields.IsGame("stock:"));
+        Assert.IsNull(state.Check(Expect("stock:iron", count.ToString())));
+        Assert.IsNotNull(state.Check(Expect("stock:iron", (count + 1).ToString())));
+    }
 }

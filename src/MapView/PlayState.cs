@@ -196,6 +196,7 @@ public sealed record PlayState
             PlayFields.Shields => Shields ?? throw new InvalidOperationException("the map view has no shields"),
             _ when Array.IndexOf(PlayFields.Food, field) is >= 0 and var food => Food?[food]
                 ?? throw new InvalidOperationException($"the map view has no {field}"),
+            _ when PlayFields.StockOf(field) is { } named => StockCount(named),
             _ when PlayFields.SettingOf(field) is { } setting => (
                 Game ?? throw new InvalidOperationException("no game runs")
             ).Settings.Word(setting),
@@ -209,6 +210,19 @@ public sealed record PlayState
                 ?? throw new InvalidOperationException("the map view has no flag goods"),
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "no numeric play field"),
         };
+
+    // The castle's count of the good a stock field names; a name that is no good of the content set is a problem of the script.
+    double StockCount(string name)
+    {
+        var game = Game ?? throw new InvalidOperationException("no game runs");
+        var good = new Good { Name = name };
+        if (!game.Tables.Catalog.Goods.Any(entry => entry.Name == name))
+        {
+            throw new InvalidOperationException($"'{name}' is no good of the content set");
+        }
+
+        return game.CastleStock.Count(good);
+    }
 
     string Text(string field) =>
         field switch
@@ -350,6 +364,16 @@ public static class PlayFields
     public static DistributionSetting? SettingOf(string field) =>
         field.StartsWith(Setting, StringComparison.Ordinal) ? DistributionSetting.Named(field[Setting.Length..]) : null;
 
+    /// <summary>
+    /// The start of the field of the castle's count of a good, in the game view only: <c>stock:&lt;name&gt;</c> is the count of the good the
+    /// stable name names (<c>stock:iron</c>, <c>stock:coal</c>), whatever the good is.
+    /// </summary>
+    public const string Stock = "stock:";
+
+    /// <summary>The good name a <see cref="Stock"/> field holds; null for any other field and for an empty name.</summary>
+    public static string? StockOf(string field) =>
+        field.StartsWith(Stock, StringComparison.Ordinal) && field.Length > Stock.Length ? field[Stock.Length..] : null;
+
     /// <summary>Whether an <c>expect</c> step can name the field.</summary>
     public static bool IsKnown(string field) => All.Contains(field) || IsGame(field);
 
@@ -359,7 +383,8 @@ public static class PlayFields
         || field == Digest
         || FlagNode(field) is not null
         || FlagRankNode(field) is not null
-        || SettingOf(field) is not null;
+        || SettingOf(field) is not null
+        || StockOf(field) is not null;
 
     /// <summary>Whether the field is a number; the seed and the digest are text and take only <c>=</c>.</summary>
     public static bool IsNumeric(string field) => field != Seed && field != Digest;
