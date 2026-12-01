@@ -145,7 +145,13 @@ expect-at 12 11 makes-weapons
 list forge
 shot forge 12 11 3 3
 dump forge-works
+fast-forward until flag-goods:13,12 >= 1 max 100000
+wait 0.3
+expect flag-goods:13,12 >= 1
+list forge-output
+shot forge-output 13 12 3 3
+dump forge-flag
 name smith 12 11 settler
 expect-event smith makes-weapons
 dump chain-done
-expect digest = 3530f4fe18ca4537
+expect digest = cd7700c41014f24b
