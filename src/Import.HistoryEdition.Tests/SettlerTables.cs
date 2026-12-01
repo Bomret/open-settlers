@@ -26,7 +26,8 @@ static class SettlerTables
         FoodHutFigureAdds baker = default,
         FoodHutFigureAdds butcher = default,
         FoodHutFigureAdds pigFarmer = default,
-        WorkerFigureAdds smelterWorker = default
+        WorkerFigureAdds smelterWorker = default,
+        WorkerFigureAdds weaponsmith = default
     ) =>
         new(
             new RuleTables(
@@ -60,7 +61,7 @@ static class SettlerTables
                     (new Miner(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
                     (new SmelterWorker(), smelterWorker),
                     (new Toolmaker(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
-                    (new Weaponsmith(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
+                    (new Weaponsmith(), weaponsmith),
                     (new Geologist(), new WorkerFigureAdds { Walk = 0, Work = 0 }),
                 ]
             ),

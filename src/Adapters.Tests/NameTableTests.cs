@@ -37,6 +37,13 @@ public sealed class NameTableTests
     }
 
     [TestMethod]
+    public void TheWeaponsmithsStateGetsTheNameOfHisActivityAndOfHisEvents()
+    {
+        Assert.AreEqual("makes-weapons", NameTable.StateName(0x27));
+        Assert.AreEqual(EventType.MakesWeapons, NameTable.StateName(0x27));
+    }
+
+    [TestMethod]
     public void TheBakersJobAndStateGetTheirNames()
     {
         Assert.AreEqual("bakes", NameTable.StateName(0x24));
