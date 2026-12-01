@@ -45,7 +45,7 @@ public sealed class ButcherRules(JobParts parts) : JobRules<Butcher>(parts)
     /// </summary>
     public override void Turn(Building shop)
     {
-        if (shop.Type != BuildingType.Butcher || shop.Constructing || !(shop.WorkerInside || shop.RequestFailed))
+        if (shop.Type != BuildingType.Butcher || !FoodHutRequest.KeepsRank(shop))
         {
             return;
         }
