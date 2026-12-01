@@ -140,6 +140,9 @@ public static class EventType
     /// <summary>A miller's turn in the mill: a grain taken out of the building's fill, a stretch of the grinding, or the wait for grain.</summary>
     public const string Grinds = "grinds";
 
+    /// <summary>A smelter worker's turn in the smelter: a coal and an ore taken out of the building's fill, a stretch of the work, or the wait for both.</summary>
+    public const string Smelts = "smelts";
+
     /// <summary>A baker's turn in the bakery: a flour taken out of the building's fill, a stretch of the baking, or the wait for flour.</summary>
     public const string Bakes = "bakes";
 
@@ -336,6 +339,7 @@ public static class EventType
         Levelled,
         Saws,
         Grinds,
+        Smelts,
         Bakes,
         Butchers,
         TendsPigs,

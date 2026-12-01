@@ -95,7 +95,8 @@
 //                            small building with the same pointer, which its handler 0x42e2a0 reads (docs/rules/milling.md); a building of type 16 (the baker) is a
 //                            large building with it too, which its handler 0x42e37e reads (docs/rules/baking.md); a building of type 13 (the butcher) is a large building with
 //                            the pointer too, which its handler 0x42e1b3 reads (docs/rules/butchering.md); a building of type 14 (the pig farm) is a large one with it, read by
-//                            its handler 0x42e0fa (docs/rules/pig-farming.md). The lines also list the castle's item
+//                            its handler 0x42e0fa (docs/rules/pig-farming.md); a building of type 0x12 (the iron smelter) or 0x17 (the gold smelter) is a large one with it, read by
+//                            its handler 0x42de2e or 0x42df73 (docs/rules/smelting.md). The lines also list the castle's item
 //                            (c=) where it changed, and the start lines the castle's item and the transport priorities
 //                            (prio=, 32 bytes for the goods 0 to 31) that the flag exchange reads (0x43b054). Before the
 //                            castle the verb runs 0x445570 on the player block, as the player setup of a new game (0x42055e)
@@ -1208,6 +1209,10 @@ public class EmulateMapStart extends GhidraScript {
     // The pig farm's building type, a large building (size table 0x42d307) whose handler (0x42e0fa) reads the flag pointer too.
     private static final int PIG_FARM = 14;
 
+    // The iron smelter's and the gold smelter's building types, large buildings whose handlers (0x42de2e, 0x42df73) read the flag pointer too.
+    private static final int IRON_SMELTER = 0x12;
+    private static final int GOLD_SMELTER = 0x17;
+
     // The military types: the guard hut (small), the watchtower and the large castle (large); their handlers (0x42ef4c, 0x42efd0, 0x42f054)
     // read the flag pointer at +0xe of the item only with status bit 6, which a knight's entry sets, so it is set as for the food types.
     private static final int GUARD_HUT = 0xb;
@@ -1222,10 +1227,10 @@ public class EmulateMapStart extends GhidraScript {
     // the butcher's shop, and the pig farm, its top bit kept) and, for the sawmill, the mill, the baker, the butcher's shop, and the pig farm, the flag pointer a building holds at +0xe once its site is built
     // (0x43ef82), through which the handlers (0x42da0b, 0x42e2a0, 0x42e37e, 0x42e1b3, 0x42e0fa) keep their request's rank.
     private void markBuilding(int type, long item, long flag, long codeAddress) throws Exception {
-        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || isMilitary(type)) {
+        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || isMilitary(type)) {
             putInt(item + 0xe, flag);
         }
-        emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM || type == WATCHTOWER || type == LARGE_CASTLE ? 3 : 2))});
+        emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == WATCHTOWER || type == LARGE_CASTLE ? 3 : 2))});
     }
 
     /** Draws one road as road does, silently: a start flag and its directions; returns whether it was built. */

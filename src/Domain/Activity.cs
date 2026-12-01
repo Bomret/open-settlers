@@ -267,8 +267,29 @@ public sealed record Grinds : Activity
 }
 
 /// <summary>
-/// The state a worker of a mine, a smelter, the toolmaker, or the weaponsmith takes at his job's start routine, with his node let go: 0x1d
-/// (the miner, <c>0x43dc62</c>), 0x1e (the smelter worker, <c>0x43d13c</c>), 0x28 (the toolmaker, <c>0x43d5ec</c>), or 0x27 (the weaponsmith,
+/// State 0x1e: the smelter worker works in the smelter he stands in (<c>0x434133</c>, <c>docs/rules/smelting.md</c>). Without a coal and an ore on
+/// site he waits; with both, he takes one of each out of the building's fill and works in stretches of 0x180 clock units, counted down from
+/// 0x14 in the low byte of the word at 12. When the count reaches 0 he lets his node go, and after one more stretch he carries the metal out to
+/// the flag.
+/// </summary>
+public sealed record Smelts : Activity
+{
+    /// <summary>The stretch of the work: 0 waits for coal and ore (byte 11 is 0), 1 works with the node held, 2 is the last stretch with the node free.</summary>
+    public required int Phase { get; init; }
+
+    /// <summary>The stretches left (the byte at 12); it has no meaning while he waits.</summary>
+    public int Remaining { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x1e;
+
+    /// <summary>Drawn while he works with the node held; waiting or in the last stretch he is not drawn.</summary>
+    public override bool IsDrawn => Phase == 1;
+}
+
+/// <summary>
+/// The state a worker of a mine, the toolmaker, or the weaponsmith takes at his job's start routine, with his node let go: 0x1d
+/// (the miner, <c>0x43dc62</c>), 0x28 (the toolmaker, <c>0x43d5ec</c>), or 0x27 (the weaponsmith,
 /// <c>0x43d6d8</c>, <c>docs/rules/mining-buildings.md</c>). The state is the job's work, which the later M8 slices port; until then the
 /// worker waits in his building, not drawn, and his turn changes nothing.
 /// </summary>

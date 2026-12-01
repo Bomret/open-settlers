@@ -56,8 +56,8 @@ below, from the player pointer; the tool weights lie below the pointer.
   manual's distribution menus offer planks to a boat builder (`docs/manual-rules.md`, pages 81 to 82 of `THE SETTLERS - Manual-EN.pdf`),
   so the name of the word is **inferred**.
 - A search of the whole program for an access to `+0x140` to `+0x15a` by a fixed displacement finds the stores of the four setup routines,
-  the 14 reads above, and the reads of the panels' drawing (below). The earlier note on [grain](grain-split.md#no-separate-split-of-grain)
-  found no read of `+0x152` to `+0x156`; those are the smelters' and the weaponsmith's.
+  the 14 reads above, and the reads of the panels' drawing (below). The reads of `+0x152` to `+0x156` are the smelters' (`0x42dee1`, `0x42e026`,
+  [Smelting](smelting.md#the-handler)) and the weaponsmith's (`0x42e73f`), as the [grain note](grain-split.md#no-separate-split-of-grain) states.
 - The smelters and the toolmaker also set the rank of the second request word (`+0x45`): the smelters' fixed `0xff` shifted like the other
   words (the ore), the toolmaker's and the weaponsmith's from the iron words.
 - The tool weights have no read through a fixed displacement. The toolmaker's work, which later notes record, reads them by an index.

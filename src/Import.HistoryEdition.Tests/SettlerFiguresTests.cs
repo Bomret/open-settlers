@@ -117,6 +117,12 @@ public sealed class SettlerFiguresTests
         bases[2 * 0x24] = 2400;
         bases[2 * 0x24 + 1] = -1;
 
+        // The smelter worker's rows (0x43fe85): 0x25 for the walk and 0x27 for a figure byte from 0x80 (made up).
+        bases[2 * 0x25] = 2500;
+        bases[2 * 0x25 + 1] = -1;
+        bases[2 * 0x27] = 2700;
+        bases[2 * 0x27 + 1] = -1;
+
         return TablesOf(
             bases,
             offsets,
@@ -131,7 +137,8 @@ public sealed class SettlerFiguresTests
             miller: MillerAdds,
             baker: BakerAdds,
             butcher: ButcherAdds,
-            pigFarmer: PigFarmerAdds
+            pigFarmer: PigFarmerAdds,
+            smelterWorker: SmelterWorkerAdds
         );
     }
 
@@ -143,6 +150,9 @@ public sealed class SettlerFiguresTests
         Carrying = 0x1a00,
         Saw = 0x1b80,
     };
+
+    // The adds of the smelter worker's handler (0x43fe85), made up: 0x2500 for a figure byte below 0x80 and 0x2680 from 0x80 on.
+    static readonly WorkerFigureAdds SmelterWorkerAdds = new() { Walk = 0x2500, Work = 0x2680 };
 
     // The adds of the miller's handler (0x4400d3), made up: 0x1d00 for a figure byte below 0x80, 0x1e00 for the step that takes the flour
     // out, and 0x1f80 from 0x80 on.
@@ -492,6 +502,23 @@ public sealed class SettlerFiguresTests
         CollectionAssert.AreEqual(new[] { 3653, 4303 }, carries);
         CollectionAssert.AreEqual(new[] { 3851, 4501 }, grinds);
         Assert.AreEqual(3851, Entries(tables, [Miller(8, new Grinds { Phase = 3 })])[0]);
+    }
+
+    [TestMethod]
+    public void ASmelterWorkerWalkingAndWorkingIsDrawnInTheRowsOfHisHandler()
+    {
+        var tables = Tables();
+        Settler Worker(int frame, Activity activity) =>
+            new(new SmelterWorker(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
+
+        var walk = Entries(tables, [Worker(7, ActivityOf(2))]);
+        var works = Entries(tables, [Worker(8, new Smelts { Phase = 1, Remaining = 3 })]);
+
+        // Figure byte 3 in the row 0x25 (base 2500) for the walk; figure byte 0x81 in the work state: the word 0x2680 + 0x81 = 0x2701, the
+        // row 0x27 (base 2700) and the offset 1. Waiting for coal and ore, or in the last stretch with the node free, he is not drawn
+        // (checked on the terms in src/MapView.Tests).
+        Assert.AreEqual(4353, walk[0]);
+        Assert.AreEqual(4551, works[0]);
     }
 
     [TestMethod]
