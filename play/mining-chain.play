@@ -1,0 +1,151 @@
+# The whole mining and metal chain on the History Edition content set (needs the install, SIEDLER_DIR), from a fresh game: the Geologist button sends a
+# geologist to the mountain north of the castle, who signs iron; an iron mine stands at 8,3 on the signed ground and is fed from the castle's food; an
+# iron smelter smelts the ore, so that the castle's iron rises over its start stock; the toolmaker makes pliers; and the weaponsmith's forge gets its
+# worker and makes swords and shields (play/mining-chain-basic.play runs the chain on the basic set, where the castle starts with no coal, no
+# pliers, and no weapons, and the new knight is asserted). Run it with seed 4455544685788647 and size 1:
+#   sh tools/play-run.sh mining-chain --game-view --seed 4455544685788647 --size 1 --fps 10
+# On that map the castle's click places it at 7,8 (flag 8,9). Its start stock holds the original's food, 100 coal, 150 iron, 30 iron ore, 197 swords and
+# 197 shields, and many tools: the weaponsmith's pliers and the knights the castle makes are partly the stock's, so this script asserts the work of
+# each building (the events of its worker) and the castle's iron, and not a knight of the forge's own. One guard hut at 7,5 widens the territory over the
+# mountain's edge. The geologist goes to the flag 9,4. The iron mine stands at 8,3 (flag 9,4), the iron smelter at 10,8, the toolmaker at 6,10, and the
+# weaponsmith at 12,11. The rules are the original's. The digest covers the whole run: the guard hut's knight, the signs, the mine's food, the smelter's
+# iron, the toolmaker's pliers, and the forge's work.
+expect seed = 4455544685788647
+expect size = 1
+wait 0.3
+click-tile 7 8
+wait 0.3
+button Flag
+click-tile 8 6
+click-tile 6 6
+click-tile 9 4
+button Flag
+wait 0.3
+button Road
+click-tile 8 9
+click-tile 8 8
+click-tile 8 7
+click-tile 8 6
+click-tile 8 6
+click-tile 7 6
+click-tile 6 6
+button Road
+button Road
+click-tile 8 6
+click-tile 8 5
+click-tile 8 4
+click-tile 9 4
+button Road
+wait 0.3
+button Guard hut
+click-tile 7 5
+button Guard hut
+wait 0.3
+expect-at 7 5 guard-hut
+fast-forward until ticks >= 6000 max 9000
+wait 0.3
+
+# A geologist goes to each of the two flags on the mountain and signs the ground around it.
+button Geologist
+click-tile 9 4
+button Geologist
+fast-forward until count looks-for-deposit >= 1 max 3000
+fast-forward until ticks >= 9500 max 9000
+wait 0.3
+list signs
+shot signs 5 2 6 2
+expect-at 11 2 sign-type-2-small
+dump signs
+
+# The mines stand on the signed ground, the smelter, the toolmaker, and the weaponsmith on large sites near the castle.
+button Iron mine
+click-tile 8 3
+button Iron mine
+button Iron smelter
+click-tile 10 8
+button Iron smelter
+button Toolmaker
+click-tile 6 10
+button Toolmaker
+button Weaponsmith
+click-tile 12 11
+button Weaponsmith
+wait 0.3
+expect-at 8 3 iron-mine
+expect-at 10 8 iron-smelter
+expect-at 6 10 toolmaker
+expect-at 12 11 weaponsmith
+button Road
+click-tile 8 9
+click-tile 9 9
+click-tile 10 9
+click-tile 11 9
+button Road
+button Road
+click-tile 8 9
+click-tile 8 10
+click-tile 8 11
+click-tile 7 11
+button Road
+button Road
+click-tile 11 9
+click-tile 12 9
+click-tile 13 10
+click-tile 13 11
+click-tile 13 12
+button Road
+wait 0.3
+shot sites 9 9 8 2
+list sites
+
+# The toolmaker's weights leave one tool, the pliers, and the requests of the toolmaker and the weaponsmith for iron sink to their lowest rank, so
+# that the iron the smelter makes stays in the castle.
+set-setting shovel-weight 0
+set-setting hammer-weight 0
+set-setting fishing-rod-weight 0
+set-setting butcher-knife-weight 0
+set-setting scythe-weight 0
+set-setting hatchet-weight 0
+set-setting saw-weight 0
+set-setting pickaxe-weight 0
+set-setting pliers-weight 25
+set-setting toolmaker-iron 0
+set-setting weaponsmith-iron 0
+wait 0.3
+expect setting:pliers-weight = 32750
+expect setting:hammer-weight = 0
+expect stock:iron = 150
+expect stock:iron-ore = 30
+
+# The iron mine is fed from the castle's food and digs, and the smelter smelts: the castle's iron rises over its start stock.
+fast-forward until stock:iron >= 151 max 200000
+wait 0.3
+expect stock:iron >= 151
+name ironminer 8 3 miner
+expect-event ironminer mines
+name smelter 10 8 smelter-worker
+expect-event smelter smelts
+dump iron-smelted
+list smelted
+shot mines 5 2 6 2
+
+# The requests for iron rise again. The toolmaker makes pliers, and the weaponsmith's forge gets its worker.
+set-setting toolmaker-iron 35
+set-setting weaponsmith-iron 50
+fast-forward until count makes-tools >= 1 max 100000
+wait 0.3
+expect-at 6 10 makes-tools
+list tool
+shot tool 6 10 3 3
+name toolmaker 6 10 settler
+expect-event toolmaker makes-tools
+fast-forward until count makes-weapons >= 1 max 100000
+wait 0.3
+expect-at 12 11 makes-weapons
+list forge
+shot forge 12 11 3 3
+dump forge-works
+name smith 12 11 settler
+expect-event smith makes-weapons
+dump chain-done
+expect digest = 3530f4fe18ca4537
