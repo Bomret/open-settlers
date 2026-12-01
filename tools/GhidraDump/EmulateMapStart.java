@@ -1803,6 +1803,22 @@ public class EmulateMapStart extends GhidraScript {
                     }
                     continue;
                 }
+                if (text.startsWith("ld@")) {
+                    // The deposit byte (the link byte of a flag or building node, the lake detail of a lake node) written by hand into a
+                    // rectangle of nodes before a pass: ld@PASS,X0,Y0,X1,Y1,VALUE (corners included, the value in decimal: the
+                    // deposit type in bits 5 to 7, the amount in bits 0 to 4). The rectangle must hold no flag, road, or building.
+                    String[] deposit = text.substring(3).split(",");
+                    if (pass != Integer.parseInt(deposit[0])) {
+                        continue;
+                    }
+                    for (int dy = Integer.parseInt(deposit[2]); dy <= Integer.parseInt(deposit[4]); dy++) {
+                        for (int dx = Integer.parseInt(deposit[1]); dx <= Integer.parseInt(deposit[3]); dx++) {
+                            long detail = layerA + layerB + ((((long) dy << bits) + dx) * 4);
+                            emu.writeMemory(toAddr(detail), new byte[] {(byte) Integer.parseInt(deposit[5])});
+                        }
+                    }
+                    continue;
+                }
                 // An object code written by hand into a node's object byte before a pass, as goods does: PASS,X,Y,CODE.
                 String[] set = text.split(",");
                 if (pass != Integer.parseInt(set[0])) {
