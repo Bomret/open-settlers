@@ -33,14 +33,20 @@ public sealed class MinerTests
         (BuildingType.GoldMine, DistributionSetting.GoldMineFood, 0xc0),
     ];
 
-    sealed record Rig(
-        BehaviourBench Bench,
-        ActivityRegistry Registry,
-        MinerRules Rules,
-        Building Mine,
-        Settler Miner,
-        int Slot
-    );
+    sealed class Rig
+    {
+        public required BehaviourBench Bench { get; init; }
+
+        public required ActivityRegistry Registry { get; init; }
+
+        public required MinerRules Rules { get; init; }
+
+        public required Building Mine { get; init; }
+
+        public required Settler Miner { get; init; }
+
+        public required int Slot { get; init; }
+    }
 
     static Rig Build(BuildingType type, params ushort[] draws)
     {
@@ -87,7 +93,15 @@ public sealed class MinerTests
         var rules = JobModules.Build(parts).OfType<MinerRules>().Single();
         var miner = new Settler(new Miner(), 0, HutX, HutY, 0, new Mines { Phase = 0 });
 
-        return new Rig(bench, registry, rules, mine, miner, bench.Place(miner));
+        return new Rig
+        {
+            Bench = bench,
+            Registry = registry,
+            Rules = rules,
+            Mine = mine,
+            Miner = miner,
+            Slot = bench.Place(miner),
+        };
     }
 
     static void Run(Rig rig, int turns)
