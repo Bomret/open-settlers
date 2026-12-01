@@ -147,7 +147,7 @@ All the walk's arithmetic is in 16 bits, and a timer that runs out wraps into a 
 - **State 4, through the door** (`0x43c96b`): waits out the step and runs the job's routine (`0x43ca54`): the woodcutter's
   work starts here ([Woodcutting](woodcutting.md#the-start-at-the-hut)). The test files of the walk end with the first turn in state 4.
 - **State 1, waiting in the castle** (`0x438eeb`): the settler enters its slot in the storage's list of waiting settlers
-  every turn (job 10 takes another branch: not ported; the knights, jobs 22 to 26, draw too:
+  every turn (job 10, the smelter worker, takes the branch that returns at once and enters no list: [Mining buildings](mining-buildings.md#the-castles-settlers); the knights, jobs 22 to 26, draw too:
   [Woodcutting](woodcutting.md#the-random-generator)).
 - **State 9, the builder** (`0x43ec82`) and **state `0x4a`** (`0x43e008`): the settler with the job 3 works in a building site and
   goes home when it stands ([The builder](construction.md#the-builders-turn)).

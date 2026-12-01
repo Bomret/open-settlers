@@ -78,16 +78,72 @@ public readonly record struct Good
     public static Good Bread => new() { Name = "bread" };
 
     /// <summary>
-    /// The sword: a new knight takes one from the castle's stock (<c>0x428a75</c>, <c>docs/rules/new-settlers.md</c>). **Inferred**
-    /// name; which of the two weapons the original keeps is the sword and which the shield is open (<c>docs/rules/food-buildings.md</c>).
+    /// The sword: a new knight takes one from the castle's stock (<c>0x428a75</c>, <c>docs/rules/new-settlers.md</c>), and the weaponsmith makes it
+    /// first of a pair (good 25, <c>0x4330be</c>, <c>docs/rules/weaponsmithing.md</c>). **Inferred** name; the sprite of good 25 is a blade.
     /// </summary>
     public static Good Sword => new() { Name = "sword" };
 
     /// <summary>
-    /// The shield: a new knight takes one from the castle's stock (<c>0x428a75</c>). **Inferred** name; which of the two weapons the
-    /// original keeps is the sword and which the shield is open.
+    /// The shield: a new knight takes one from the castle's stock (<c>0x428a75</c>), and the weaponsmith makes it second of a pair (good 26,
+    /// <c>0x4330be</c>, <c>docs/rules/weaponsmithing.md</c>). **Inferred** name, by elimination.
     /// </summary>
     public static Good Shield => new() { Name = "shield" };
+
+    /// <summary>
+    /// The iron ore: the iron smelter asks for it in the second word of its flag's requests (class 1, <c>0x43d10f</c> to <c>0x43d131</c>) and takes
+    /// it into its work (<c>0x434133</c>, <c>docs/rules/smelting.md</c>). **Inferred** name.
+    /// </summary>
+    public static Good IronOre => new() { Name = "iron-ore" };
+
+    /// <summary>
+    /// The iron: the iron smelter's work puts it on the flag (the byte 11 of the step out is 12, <c>0x4342df</c>). **Inferred** name.
+    /// </summary>
+    public static Good Iron => new() { Name = "iron" };
+
+    /// <summary>
+    /// The coal: both smelters ask for it in the first word of their flag's requests (class 2, <c>0x43d10f</c>) and take it into their work
+    /// (<c>0x434133</c>). **Inferred** name.
+    /// </summary>
+    public static Good Coal => new() { Name = "coal" };
+
+    /// <summary>
+    /// The gold ore: the gold smelter asks for it in the second word of its flag's requests (class 0, <c>0x43d12c</c>). **Inferred** name.
+    /// </summary>
+    public static Good GoldOre => new() { Name = "gold-ore" };
+
+    /// <summary>
+    /// The gold: the gold smelter's work puts it on the flag (the byte 11 of the step out is 15, <c>0x4342ec</c>). **Inferred** name.
+    /// </summary>
+    public static Good Gold => new() { Name = "gold" };
+
+    // The nine tools the toolmaker makes, the goods 16 to 24 of the original (<c>docs/rules/toolmaking.md</c>): the names are the catalogs' own.
+
+    /// <summary>The shovel (good 16), the first of the toolmaker's tools.</summary>
+    public static Good Shovel => new() { Name = "shovel" };
+
+    /// <summary>The hammer (good 17).</summary>
+    public static Good Hammer => new() { Name = "hammer" };
+
+    /// <summary>The fishing rod (good 18).</summary>
+    public static Good FishingRod => new() { Name = "fishing-rod" };
+
+    /// <summary>The butcher's knife (good 19).</summary>
+    public static Good ButcherKnife => new() { Name = "butcher-knife" };
+
+    /// <summary>The scythe (good 20).</summary>
+    public static Good Scythe => new() { Name = "scythe" };
+
+    /// <summary>The hatchet (good 21).</summary>
+    public static Good Hatchet => new() { Name = "hatchet" };
+
+    /// <summary>The saw (good 22).</summary>
+    public static Good Saw => new() { Name = "saw" };
+
+    /// <summary>The pickaxe (good 23).</summary>
+    public static Good Pickaxe => new() { Name = "pickaxe" };
+
+    /// <summary>The pliers (good 24), the last of the toolmaker's tools.</summary>
+    public static Good Pliers => new() { Name = "pliers" };
 
     /// <summary>The six food goods in the order the food readout shows them: fish, pig, meat, grain, flour, bread.</summary>
     public static IReadOnlyList<Good> Foods { get; } = [Fish, Pig, Meat, Grain, Flour, Bread];

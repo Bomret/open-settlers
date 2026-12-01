@@ -75,6 +75,17 @@ public sealed class CommandQueue
             order = _catalog.Require(typeA).TieRank.CompareTo(_catalog.Require(typeB).TieRank);
         }
 
+        // Setting commands come by the setting's name, then the value, so two of one tick apply in one order.
+        if (order == 0)
+        {
+            order = string.CompareOrdinal(a.Setting?.Name, b.Setting?.Name);
+        }
+
+        if (order == 0)
+        {
+            order = Nullable.Compare(a.Value, b.Value);
+        }
+
         // The directions of a road, compared one by one, the shorter first where one is the start of the other.
         var (da, db) = (a.Directions ?? [], b.Directions ?? []);
         for (var i = 0; order == 0 && i < Math.Min(da.Count, db.Count); i++)

@@ -14,6 +14,7 @@ public sealed class JobModulesTests
             new JobParts
             {
                 Movement = null!,
+                Settings = null!,
                 Buildings = null!,
                 Flags = null!,
                 History = null!,
@@ -36,11 +37,16 @@ public sealed class JobModulesTests
                 typeof(Farmer),
                 typeof(Fisher),
                 typeof(Forester),
+                typeof(Geologist),
                 typeof(Knight),
                 typeof(Miller),
+                typeof(Miner),
                 typeof(PigFarmer),
                 typeof(Sawmiller),
+                typeof(SmelterWorker),
                 typeof(Stonecutter),
+                typeof(Toolmaker),
+                typeof(Weaponsmith),
                 typeof(Woodcutter),
             },
             Modules().Select(module => module.JobType).ToArray()

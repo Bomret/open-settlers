@@ -41,7 +41,36 @@ public sealed class ConstructionBuilderTests
     public void TheBuilderBuildsAMilitarySiteAsTheOriginalDoes(string name) =>
         Replay("construction-military.txt", name);
 
-    static void Replay(string fixture, string name)
+    // The mines, the smelters, the toolmaker, and the weaponsmith (docs/rules/mining-buildings.md): a mine site needs no digger, the large
+    // ones wait for it, and each takes its planks and stones in the order of its type's order word.
+    [TestMethod]
+    [DataRow("builder-granite-mine")]
+    [DataRow("builder-coal-mine")]
+    [DataRow("builder-iron-mine")]
+    [DataRow("builder-gold-mine")]
+    [DataRow("builder-iron-smelter")]
+    [DataRow("builder-gold-smelter")]
+    [DataRow("builder-toolmaker")]
+    [DataRow("builder-weaponsmith")]
+    public void TheBuilderBuildsAMiningSiteAsTheOriginalDoes(string name) => Replay("construction-mining.txt", name);
+
+    // The finished mining buildings' requests for a worker, the two tools of the weaponsmith's included (the fixture's header says what each
+    // scenario holds).
+    [TestMethod]
+    [DataRow("worker-weaponsmith-with-tools")]
+    [DataRow("worker-weaponsmith-no-pliers")]
+    [DataRow("worker-weaponsmith-no-hammer")]
+    [DataRow("worker-toolmaker")]
+    [DataRow("worker-toolmaker-second-with-tools")]
+    [DataRow("worker-toolmaker-second-no-saw")]
+    [DataRow("worker-toolmaker-second-no-hammer")]
+    [DataRow("worker-iron-smelter")]
+    [DataRow("worker-gold-smelter")]
+    [DataRow("worker-granite-mine")]
+    public void AMiningBuildingAsksForItsWorkerAndHeWalksInAsTheOriginalDoes(string name) =>
+        Replay("worker-tools.txt", name);
+
+    internal static void Replay(string fixture, string name)
     {
         var scenario = EmulatorFixture.Load(fixture).Single(candidate => candidate.Name == name);
         // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS]
@@ -91,6 +120,12 @@ public sealed class ConstructionBuilderTests
                     .Split(',')
                     .Select(number => int.Parse(number, CultureInfo.InvariantCulture))
                     .ToArray();
+                if (click[0] == 'c')
+                {
+                    // c@x,y: a classification the original made; it changes nothing the engine keeps.
+                    continue;
+                }
+
                 if (click[0] == 'k')
                 {
                     // k@G,N: the castle's stock of the good G written by hand to N.
@@ -190,6 +225,22 @@ public sealed class ConstructionBuilderTests
                             flag.RequestOf(RequestWord.Second).Rank,
                         ]),
                         $"{when}: the request words of flag {key[1..]}"
+                    );
+                    break;
+                case ('t', false) when key == "tools":
+                    // The stock words of the first and the second tool of the weaponsmith (the hammer, good 17, and the pliers, good 24).
+                    Assert.AreEqual(
+                        value,
+                        $"{game.CastleStock.Count(TestCatalog.GoodOf(17))},{game.CastleStock.Count(TestCatalog.GoodOf(24))}",
+                        $"{when}: the tools in the stock"
+                    );
+                    break;
+                case ('t', false) when key == "toolmaker":
+                    // The stock words of the first and the second tool of the toolmaker (the hammer, good 17, and the saw, good 22).
+                    Assert.AreEqual(
+                        value,
+                        $"{game.CastleStock.Count(TestCatalog.GoodOf(17))},{game.CastleStock.Count(TestCatalog.GoodOf(22))}",
+                        $"{when}: the toolmaker's tools in the stock"
                     );
                     break;
                 case ('r', false) when key == "rng":

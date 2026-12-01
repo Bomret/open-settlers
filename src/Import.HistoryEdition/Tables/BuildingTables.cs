@@ -4,7 +4,7 @@ using System.Linq;
 namespace OpenSettlers.Import.HistoryEdition;
 
 /// <summary>
-/// The original's building types as the History Edition importer knows them (ADR 0020, INV-0008): the 15 types with their codes, the
+/// The original's building types as the History Edition importer knows them (ADR 0020, INV-0008): the 23 types with their codes, the
 /// stable names Open Settlers gives them with the evidence for each name (INV-0006), and the name-to-code map. The program's tables give
 /// each type its size, needs, doors, worker, materials, and blows (<see cref="ProgramTablesImporter"/>); the two rules the program
 /// holds as comparisons of the type's code, not as a table, are stated here, so that no code reaches the domain.
@@ -12,7 +12,7 @@ namespace OpenSettlers.Import.HistoryEdition;
 static class BuildingTables
 {
     /// <summary>The number of building types of the original that the catalog holds.</summary>
-    public const int Count = 15;
+    public const int Count = 23;
 
     /// <summary>
     /// The number of types the size, needs, order, and blow tables cover: the types 0 to 0x17 (the tables at <c>0x42d307</c>,
@@ -28,7 +28,7 @@ static class BuildingTables
 
     /// <summary>
     /// The types whose builder takes the second figure: the mask tests the type's bit (<c>0x43ceb4</c> in <c>Builder_Start</c>,
-    /// <c>docs/rules/construction.md</c>). It also names the type 0x13, which the catalog does not hold.
+    /// <c>docs/rules/construction.md</c>). The bit of the toolmaker, the type 0x13, is among them.
     /// </summary>
     const int SecondFigureMask = 0x4a0400;
 
@@ -120,6 +120,46 @@ static class BuildingTables
             0x16,
             "large-castle",
             "the manual's castle (PDF pages 40, 41: 12 knights), which is not the first castle, the type 0x18; large, needs 5 planks and 5 stones (0x42d307, 0x449f18); the handler 0x42f054 asks for no worker and holds a room of 12; docs/rules/military-buildings.md"
+        ),
+        new(
+            5,
+            "granite-mine",
+            "handler 0x42dab6 asks for job 9 with the tool of the stock word 0x2e (good 23), as the handlers of the types 6 to 8 do; a mine (size 0 of 0x42d307), needs 4 planks and 1 stone (0x449f18), drawn with the finished object 163 (0x44fd16) and the scaffold object 185 (0x44fcfe); the order granite, coal, iron, gold follows the survey's leads and the manual's list (PDF page 50), the order is confirmed by the miner's digging bytes (0x43dc83, 0x434941) and the names stay inferred; docs/rules/mining-buildings.md"
+        ),
+        new(
+            6,
+            "coal-mine",
+            "handler 0x42db94 asks for job 9 with the tool of the stock word 0x2e (good 23); a mine, needs 5 planks (0x42d307, 0x449f18), finished object 164, scaffold object 185; the second mine type, its name inferred in the order of the granite mine's (handler 0x42db94); docs/rules/mining-buildings.md"
+        ),
+        new(
+            7,
+            "iron-mine",
+            "handler 0x42dc72 asks for job 9 with the tool of the stock word 0x2e (good 23); a mine, needs 5 planks (0x42d307, 0x449f18), finished object 165, scaffold object 185; the third mine type, its name inferred in the order of the granite mine's (handler 0x42dc72); docs/rules/mining-buildings.md"
+        ),
+        new(
+            8,
+            "gold-mine",
+            "handler 0x42dd50 asks for job 9 with the tool of the stock word 0x2e (good 23); a mine, needs 5 planks (0x42d307, 0x449f18), finished object 166, scaffold object 185; the fourth mine type, its name inferred in the order of the granite mine's (handler 0x42dd50); docs/rules/mining-buildings.md"
+        ),
+        new(
+            0x12,
+            "iron-smelter",
+            "handler 0x42de2e asks for job 10 with no tool, and the start of job 10 (0x43d035) writes the request classes of the building's flag; large, needs 3 planks and 2 stones (0x42d307, 0x449f18), finished object 161, scaffold object 182; the manual's iron foundry (PDF page 50); docs/rules/mining-buildings.md"
+        ),
+        new(
+            0x17,
+            "gold-smelter",
+            "handler 0x42df73 asks for job 10 with no tool, as the handler of the type 0x12 does; large, needs 4 planks and 1 stone (0x42d307, 0x449f18), finished object 159, scaffold object 180; the manual's gold foundry (PDF page 50); docs/rules/mining-buildings.md"
+        ),
+        new(
+            0x13,
+            "toolmaker",
+            "handler 0x42e522 asks for job 0x12 with the tools of the stock words 0x22 and 0x2c (goods 17 and 22, the hammer and the saw of the manual's iron worker, PDF page 58); large, needs 3 planks and 3 stones (0x42d307, 0x449f18), finished object 153, scaffold object 176, and its builder takes the second figure (the mask at 0x43ceb4); the manual's tool maker (PDF page 65); docs/rules/mining-buildings.md"
+        ),
+        new(
+            0x14,
+            "weaponsmith",
+            "handler 0x42e68c asks for job 0x13 with the tools of the stock words 0x22 and 0x30 (goods 17 and 24, the hammer and the pliers of the manual's blacksmith, PDF page 58); large, needs 2 planks and 1 stone (0x42d307, 0x449f18), finished object 157, scaffold object 184; the manual's blacksmith who makes the weapons (PDF page 52); docs/rules/mining-buildings.md"
         ),
         new(
             StorehouseCode,

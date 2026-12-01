@@ -201,8 +201,8 @@ public sealed class RuleTablesTests
     {
         var tables = MadeProgram.Made();
 
-        Assert.AreEqual(BuildingSize.Mine, tables.SizeOf(BuildingType.Castle));
-        Assert.AreEqual(BuildingSize.Mine, tables.SizeOf(BuildingType.None));
+        Assert.AreEqual(BuildingSize.None, tables.SizeOf(BuildingType.Castle));
+        Assert.AreEqual(BuildingSize.None, tables.SizeOf(BuildingType.None));
         Assert.AreEqual(new BuildingNeeds { Planks = 0, Stones = 0 }, tables.NeedsOf(BuildingType.Castle));
     }
 

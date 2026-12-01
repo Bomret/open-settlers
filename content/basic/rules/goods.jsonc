@@ -1,5 +1,5 @@
 // The stand-in rules of the basic content set that concern goods: how a good is counted, ranked, and requested, the order
-// a storage hands goods out, the castle's start stock, and the ranks of the requests. Every value is the project's own
+// a storage hands goods out, the castle's start stock, and the distribution settings. Every value is the project's own
 // invention, never taken from the original game (INV-0001, ADR 0018); the comment on each line states why.
 {
   // The 26 goods, each by name, each with all five keys:
@@ -15,21 +15,21 @@
   //   request   "storage" for a good that goes to storage at once, or { "class": 0 to 7, "word": "first" | "second" }
   //             for a good a flag asks for: the class names what is asked, the word is the request word that holds it.
   "goods": {
-    "fish": { "counts": "low", "handover": "low", "resource1": "none", "priority": 21, "request": "storage" }, // Food: stored for later; no building asks for it.
+    "fish": { "counts": "low", "handover": "low", "resource1": "none", "priority": 21, "request": { "class": 0, "word": "first" } }, // Food: the mines ask for it.
     "pig": { "counts": "low", "handover": "low", "resource1": "none", "priority": 18, "request": { "class": 6, "word": "first" } }, // The butcher asks for pigs.
-    "meat": { "counts": "low", "handover": "low", "resource1": "none", "priority": 22, "request": "storage" }, // Food: stored for later; no building asks for it.
+    "meat": { "counts": "low", "handover": "low", "resource1": "none", "priority": 22, "request": { "class": 0, "word": "first" } }, // Food: the mines ask for it.
     "grain": { "counts": "low", "handover": "low", "resource1": "none", "priority": 19, "request": { "class": 4, "word": "first" } }, // The mill and the pig farm ask.
     "flour": { "counts": "low", "handover": "low", "resource1": "none", "priority": 20, "request": { "class": 5, "word": "first" } }, // The baker asks for flour.
-    "bread": { "counts": "low", "handover": "low", "resource1": "none", "priority": 23, "request": "storage" }, // Food: stored for later; no building asks for it.
+    "bread": { "counts": "low", "handover": "low", "resource1": "none", "priority": 23, "request": { "class": 0, "word": "first" } }, // Food: the mines ask for it.
     "log": { "counts": "high", "handover": "high", "resource1": "none", "priority": 24, "request": { "class": 1, "word": "first" } }, // The sawmill asks for logs.
     "plank": { "counts": "low", "handover": "low", "resource1": "none", "priority": 26, "request": { "class": 2, "word": "first" } }, // Building sites ask: the most wanted good.
     "boat": { "counts": "high", "handover": "high", "resource1": "none", "priority": 3, "request": "storage" }, // Nothing builds or uses boats yet.
     "stone": { "counts": "high", "handover": "high", "resource1": "none", "priority": 25, "request": { "class": 3, "word": "second" } }, // Sites ask in the second word, apart from planks.
-    "iron-ore": { "counts": "high", "handover": "high", "resource1": "none", "priority": 7, "request": "storage" }, // No mine yet: stored.
-    "iron": { "counts": "high", "handover": "high", "resource1": "none", "priority": 8, "request": "storage" }, // No smelter yet: stored.
-    "coal": { "counts": "low", "handover": "low", "resource1": "none", "priority": 6, "request": "storage" }, // No mine yet: stored.
-    "gold-ore": { "counts": "high", "handover": "high", "resource1": "counts", "priority": 4, "request": "storage" }, // No mine yet: stored.
-    "gold": { "counts": "high", "handover": "high", "resource1": "counts", "priority": 5, "request": "storage" }, // No smelter yet: stored.
+    "iron-ore": { "counts": "high", "handover": "high", "resource1": "none", "priority": 7, "request": { "class": 0, "word": "second" } }, // The iron smelter asks for ore in the second word.
+    "iron": { "counts": "high", "handover": "high", "resource1": "none", "priority": 8, "request": { "class": 2, "word": "second" } }, // The toolmaker and the weaponsmith ask for iron in the second word.
+    "coal": { "counts": "low", "handover": "low", "resource1": "none", "priority": 6, "request": { "class": 7, "word": "first" } }, // The smelters and the weaponsmith ask for coal in the first word.
+    "gold-ore": { "counts": "high", "handover": "high", "resource1": "counts", "priority": 4, "request": { "class": 1, "word": "second" } }, // The gold smelter asks for ore in the second word.
+    "gold": { "counts": "high", "handover": "high", "resource1": "counts", "priority": 5, "request": "storage" }, // No building asks for gold: stored.
     "shovel": { "counts": "high", "handover": "high", "resource1": "none", "priority": 17, "request": "storage" }, // Tools stay in the castle for jobless settlers.
     "hammer": { "counts": "high", "handover": "high", "resource1": "none", "priority": 16, "request": "storage" }, // Tools stay in the castle for jobless settlers.
     "fishing-rod": { "counts": "high", "handover": "high", "resource1": "none", "priority": 12, "request": "storage" }, // Tools stay in the castle for jobless settlers.
@@ -53,7 +53,12 @@
       { "request": { "class": 1, "word": "first" }, "goods": ["log"] }, // Then logs for the sawmill.
       { "request": { "class": 4, "word": "first" }, "goods": ["grain"] }, // Then grain for the mill and the pig farm.
       { "request": { "class": 5, "word": "first" }, "goods": ["flour"] }, // Then flour for the baker.
-      { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Last pigs for the butcher.
+      { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Then pigs for the butcher.
+      { "request": { "class": 7, "word": "first" }, "goods": ["coal"] }, // Then coal for the smelters.
+      { "request": { "class": 0, "word": "second" }, "goods": ["iron-ore"] }, // Then iron ore for the iron smelter.
+      { "request": { "class": 1, "word": "second" }, "goods": ["gold-ore"] }, // Then gold ore for the gold smelter.
+      { "request": { "class": 2, "word": "second" }, "goods": ["iron"] }, // Then iron for the smiths.
+      { "request": { "class": 0, "word": "first" }, "goods": ["fish", "meat", "bread"] }, // Last food for the mines.
     ],
     [
       { "request": { "class": 3, "word": "second" }, "goods": ["stone"] }, // Stones first, so stone sites are not starved.
@@ -61,7 +66,12 @@
       { "request": { "class": 4, "word": "first" }, "goods": ["grain"] }, // Then grain.
       { "request": { "class": 1, "word": "first" }, "goods": ["log"] }, // Then logs.
       { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Then pigs.
-      { "request": { "class": 5, "word": "first" }, "goods": ["flour"] }, // Last flour.
+      { "request": { "class": 5, "word": "first" }, "goods": ["flour"] }, // Then flour.
+      { "request": { "class": 2, "word": "second" }, "goods": ["iron"] }, // Then iron for the smiths.
+      { "request": { "class": 1, "word": "second" }, "goods": ["gold-ore"] }, // Then gold ore.
+      { "request": { "class": 0, "word": "second" }, "goods": ["iron-ore"] }, // Then iron ore.
+      { "request": { "class": 7, "word": "first" }, "goods": ["coal"] }, // Then coal.
+      { "request": { "class": 0, "word": "first" }, "goods": ["fish", "meat", "bread"] }, // Last food for the mines.
     ],
     [
       { "request": { "class": 1, "word": "first" }, "goods": ["log"] }, // Logs first, so planks keep coming.
@@ -69,6 +79,11 @@
       { "request": { "class": 4, "word": "first" }, "goods": ["grain"] }, // Then grain.
       { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Then pigs.
       { "request": { "class": 2, "word": "first" }, "goods": ["plank"] }, // Then planks.
+      { "request": { "class": 7, "word": "first" }, "goods": ["coal"] }, // Then coal.
+      { "request": { "class": 2, "word": "second" }, "goods": ["iron"] }, // Then iron.
+      { "request": { "class": 0, "word": "second" }, "goods": ["iron-ore"] }, // Then iron ore.
+      { "request": { "class": 1, "word": "second" }, "goods": ["gold-ore"] }, // Then gold ore.
+      { "request": { "class": 0, "word": "first" }, "goods": ["fish", "meat", "bread"] }, // Then food for the mines.
       { "request": { "class": 3, "word": "second" }, "goods": ["stone"] }, // Last stones.
     ],
   ],
@@ -87,11 +102,11 @@
     "plank": [12, 16, 20, 24, 28], // At least 7 for the castle's site, the rest for the first sites.
     "boat": [0, 0, 0, 0, 0], // Nothing uses boats yet.
     "stone": [6, 8, 10, 14, 18], // At least 2 for the castle's site, the rest for the first sites.
-    "iron-ore": [0, 0, 0, 0, 0], // No mine yet.
-    "iron": [0, 0, 0, 0, 0], // No smelter yet.
-    "coal": [0, 0, 0, 0, 0], // No mine yet.
-    "gold-ore": [0, 0, 0, 0, 0], // No mine yet.
-    "gold": [0, 0, 0, 0, 0], // No smelter yet.
+    "iron-ore": [0, 0, 0, 0, 0], // Only the iron mine digs it.
+    "iron": [0, 0, 0, 0, 0], // Only the iron smelter makes it.
+    "coal": [0, 0, 0, 0, 0], // Only the coal mine digs it.
+    "gold-ore": [0, 0, 0, 0, 0], // Only the gold mine digs it.
+    "gold": [0, 0, 0, 0, 0], // Only the gold smelter makes it.
     "shovel": [2, 2, 3, 3, 4], // At least 1 for the first settlers; diggers take the rest.
     "hammer": [5, 5, 6, 6, 7], // At least 4 for the first settlers; builders take the rest.
     "fishing-rod": [1, 2, 2, 3, 3], // At least 1 for the first settlers; fishers take the rest.
@@ -100,15 +115,38 @@
     "hatchet": [1, 2, 2, 3, 4], // At least 1 for the first settlers; woodcutters take the rest.
     "saw": [2, 3, 3, 4, 4], // At least 2 for the first settlers; sawmillers take the rest.
     "pickaxe": [3, 3, 4, 4, 5], // At least 3 for the first settlers; stonecutters take the rest.
-    "pliers": [0, 0, 0, 0, 0], // Nothing uses pliers yet.
+    "pliers": [0, 0, 0, 0, 0], // The weaponsmith's worker takes pliers.
     "sword": [3, 3, 3, 4, 4], // At least 3 for the first settlers.
     "shield": [3, 3, 3, 4, 4], // At least 3 for the first settlers.
   },
 
-  // The rank a request starts from, 1 to 255. A request's rank falls as goods arrive, so a hungry building outranks a
-  // nearly full one; a storage serves only requests above rank 15.
-  "ranks": {
-    "plank": 240, // A building site's plank request: high, so sites fill before anything else.
-    "mill": 200, // The mill's grain request: below the sites, above the pig farm's.
+  // The distribution settings each player starts with, one word each, 0 to 65535 (stand-ins, the project's own values). The
+  // high byte is the rank a request starts from (1 to 255); it falls as goods arrive, so a hungry building outranks a nearly
+  // full one, and a storage serves only requests above rank 15. A player's slider steps (0 to 50) set a word to the step
+  // times 1310.
+  "settings": {
+    "granite-mine-food": 32750, // The mines ask for food at half rank, the gold mine at the full rank.
+    "coal-mine-food": 45850, // Coal and iron come before granite.
+    "iron-mine-food": 45850, // The same as coal.
+    "gold-mine-food": 65500, // The most valuable mine is fed first.
+    "construction-planks": 61440, // A building site's plank request: high, so sites fill before anything else.
+    "boat-builder-planks": 13100, // The boat builder's planks come after the sites'.
+    "toolmaker-planks": 19650, // The toolmaker's planks come after the boat builder's.
+    "toolmaker-iron": 45850, // The toolmaker's iron: below the weaponsmith's.
+    "weaponsmith-iron": 65500, // The weaponsmith's iron: first.
+    "iron-smelter-coal": 32750, // The smelters share coal evenly.
+    "gold-smelter-coal": 32750, // The same as the iron smelter's.
+    "weaponsmith-coal": 52400, // The weaponsmith's coal: above the smelters'.
+    "pig-farm-grain": 46080, // Below the mill's grain request, so the mill is served first.
+    "mill-grain": 51200, // The mill's grain request: below the sites, above the pig farm's.
+    "shovel-weight": 13100, // The tool weights: the toolmaker makes tools in proportion.
+    "hammer-weight": 32750, // Many hammers.
+    "fishing-rod-weight": 13100, // A few rods.
+    "butcher-knife-weight": 6550, // Few knives.
+    "scythe-weight": 13100, // A few scythes.
+    "hatchet-weight": 26200, // Hatchets for the woodcutters.
+    "saw-weight": 26200, // Saws for the sawmills.
+    "pickaxe-weight": 32750, // Many pickaxes.
+    "pliers-weight": 6550, // Few pliers.
   },
 }

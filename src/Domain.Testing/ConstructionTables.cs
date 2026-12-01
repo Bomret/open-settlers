@@ -23,6 +23,16 @@ public static class ConstructionTables
     // The made-up pig class: class 5 of the first word, which the butcher's flag asks it in.
     public static readonly GoodClass PigClass = new() { Class = 5, Word = RequestWord.First };
 
+    // The made-up coal class: class 4 of the first word, which the smelters' flags ask it in; the ores ask in the second word, the iron ore
+    // class 0 and the gold ore class 5.
+    public static readonly GoodClass CoalClass = new() { Class = 4, Word = RequestWord.First };
+    public static readonly GoodClass IronOreClass = new() { Class = 0, Word = RequestWord.Second };
+    public static readonly GoodClass GoldOreClass = new() { Class = 5, Word = RequestWord.Second };
+
+    // The made-up iron class: class 3 of the second word, which the weaponsmith's and the toolmaker's flags ask it in (the toolmaker's
+    // plank asks in the first word).
+    public static readonly GoodClass IronClass = new() { Class = 3, Word = RequestWord.Second };
+
     public static GoodClass?[] Classes()
     {
         var table = new GoodClass?[TestCatalog.Slots];
@@ -32,6 +42,10 @@ public static class ConstructionTables
         table[TestCatalog.CodeOf(Good.Grain)] = GrainClass;
         table[TestCatalog.CodeOf(Good.Flour)] = FlourClass;
         table[TestCatalog.CodeOf(Good.Pig)] = PigClass;
+        table[TestCatalog.CodeOf(Good.Coal)] = CoalClass;
+        table[TestCatalog.CodeOf(Good.IronOre)] = IronOreClass;
+        table[TestCatalog.CodeOf(Good.GoldOre)] = GoldOreClass;
+        table[TestCatalog.CodeOf(Good.Iron)] = IronClass;
 
         return table;
     }
@@ -59,8 +73,63 @@ public static class ConstructionTables
     public static DistributionStep[][] PigOrders() =>
         [.. Orders().Select(order => order.Append(new() { Class = PigClass, Goods = [Good.Pig] }).ToArray())];
 
+    // The made-up order of a castle that hands out the smelters' goods: the order of PlanksFirst with the coal, iron ore, and gold ore steps last.
+    public static DistributionStep[][] MetalOrders() =>
+        [
+            .. Orders()
+                .Select(order =>
+                    order
+                        .Append(new() { Class = CoalClass, Goods = [Good.Coal] })
+                        .Append(new() { Class = IronOreClass, Goods = [Good.IronOre] })
+                        .Append(new() { Class = GoldOreClass, Goods = [Good.GoldOre] })
+                        .ToArray()
+                ),
+        ];
+
+    // The made-up order of a castle that hands out iron too, as the weaponsmith and the toolmaker ask for it: the order of MetalOrders with the iron step last.
+    public static DistributionStep[][] WeaponOrders() =>
+        [.. MetalOrders().Select(order => order.Append(new() { Class = IronClass, Goods = [Good.Iron] }).ToArray())];
+
+    // The made-up ranks the weaponsmith's requests for coal and for iron start from, which differ from the program's own (0xcc and 0xff).
+    public const byte WeaponCoalRankBase = 0x5f;
+    public const byte WeaponIronRankBase = 0x2f;
+
+    // The made-up ranks the smelters' requests for coal start from, which differ from the program's own (0x7f and 0xff) and from each other.
+    public const byte IronCoalRankBase = 0x7f;
+    public const byte GoldCoalRankBase = 0x3f;
+
+    // The made-up ranks the toolmaker's requests for planks and iron start from, which differ from the program's own (0x4c and 0xb3) and from each other.
+    public const byte ToolmakerPlanksRankBase = 0x5f;
+    public const byte ToolmakerIronRankBase = 0x2f;
+
     // The made-up rank the mill's request for grain starts from, which differs from the program's own (0x7f).
     public const byte MillRankBase = 0x3f;
+
+    // The made-up facts of the mining types (docs/rules/mining-buildings.md): the four mines are mines, the two smelters, the toolmaker, and the
+    // weaponsmith are large. A mine needs two planks, a large one two planks and a stone.
+    public static readonly BuildingType[] Mines =
+    [
+        BuildingType.GraniteMine,
+        BuildingType.CoalMine,
+        BuildingType.IronMine,
+        BuildingType.GoldMine,
+    ];
+
+    public static readonly BuildingType[] MiningTypes =
+    [
+        .. Mines,
+        BuildingType.IronSmelter,
+        BuildingType.GoldSmelter,
+        BuildingType.Toolmaker,
+        BuildingType.Weaponsmith,
+    ];
+
+    // The made-up tools of the mining workers: the miner's pickaxe, the toolmaker's two tools, and the weaponsmith's two.
+    public static readonly Good MinerTool = TestCatalog.GoodOf(21);
+    public static readonly Good ToolmakerTool = TestCatalog.GoodOf(22);
+    public static readonly Good ToolmakerSecondTool = TestCatalog.GoodOf(23);
+    public static readonly Good WeaponsmithTool = TestCatalog.GoodOf(24);
+    public static readonly Good WeaponsmithSecondTool = TestCatalog.GoodOf(25);
 
     // The sizes of the types: the sawmill (0x11) and the butcher's shop (0xd) are large, the others small.
     public static byte[] Sizes()
@@ -69,6 +138,10 @@ public static class ConstructionTables
         sizes[TestCatalog.CodeOf(BuildingType.Sawmill)] = 2;
         sizes[TestCatalog.CodeOf(BuildingType.Butcher)] = 2;
         sizes[TestCatalog.CodeOf(BuildingType.PigFarm)] = 2;
+        foreach (var type in MiningTypes)
+        {
+            sizes[TestCatalog.CodeOf(type)] = (byte)(Mines.Contains(type) ? 0 : 2);
+        }
 
         return sizes;
     }
@@ -80,7 +153,7 @@ public static class ConstructionTables
     // The made-up growth table of the pigs a pig farm holds: no pig grows where none is held, and each pause of the work makes one more
     // where the draw is below 0x8000, which the first word of a draw is half of the time.
     public static PigFarmRates PigRates(ushort draw = 0x8000) =>
-        new() { RankBase = PigRankBase, Growth = [0, draw, draw, draw, draw, draw, draw, draw] };
+        new() { Growth = [0, draw, draw, draw, draw, draw, draw, draw] };
 
     // The made-up job data of a game with a pig farm: the table above for the pig farmer's job.
     public static (Job Job, object Data)[] PigData(ushort draw = 0x8000) => [(new PigFarmer(), PigRates(draw))];
@@ -93,6 +166,11 @@ public static class ConstructionTables
     {
         var needs = new byte[2 * TestCatalog.BuildingSlots];
         needs[2 * TestCatalog.CodeOf(BuildingType.Forester)] = ForesterPlanks;
+        foreach (var type in MiningTypes)
+        {
+            needs[2 * TestCatalog.CodeOf(type)] = (byte)2;
+            needs[2 * TestCatalog.CodeOf(type) + 1] = (byte)(Mines.Contains(type) ? 0 : 1);
+        }
 
         return needs;
     }
@@ -121,6 +199,31 @@ public static class ConstructionTables
         Ask(BuildingType.Baker, new WorkerRequest { Job = new Baker(), Tool = Good.None });
         Ask(BuildingType.Butcher, new WorkerRequest { Job = new Butcher(), Tool = Good.None });
         Ask(BuildingType.PigFarm, new WorkerRequest { Job = new PigFarmer(), Tool = Good.None });
+        foreach (var mine in Mines)
+        {
+            Ask(mine, new WorkerRequest { Job = new Miner(), Tool = MinerTool });
+        }
+
+        Ask(BuildingType.IronSmelter, new WorkerRequest { Job = new SmelterWorker(), Tool = Good.None });
+        Ask(BuildingType.GoldSmelter, new WorkerRequest { Job = new SmelterWorker(), Tool = Good.None });
+        Ask(
+            BuildingType.Toolmaker,
+            new WorkerRequest
+            {
+                Job = new Toolmaker(),
+                Tool = ToolmakerTool,
+                SecondTool = ToolmakerSecondTool,
+            }
+        );
+        Ask(
+            BuildingType.Weaponsmith,
+            new WorkerRequest
+            {
+                Job = new Weaponsmith(),
+                Tool = WeaponsmithTool,
+                SecondTool = WeaponsmithSecondTool,
+            }
+        );
 
         return workers;
     }
@@ -147,6 +250,11 @@ public static class ConstructionTables
 
         steps[2 * TestCatalog.CodeOf(BuildingType.Sawmill)] = 0x800;
         steps[2 * TestCatalog.CodeOf(BuildingType.Sawmill) + 1] = 0x556;
+        foreach (var type in MiningTypes)
+        {
+            steps[2 * TestCatalog.CodeOf(type)] = (ushort)(Mines.Contains(type) ? 0x1000 : 0x800);
+            steps[2 * TestCatalog.CodeOf(type) + 1] = (ushort)(Mines.Contains(type) ? 0x1000 : 0x556);
+        }
 
         return steps;
     }
@@ -161,7 +269,8 @@ public static class ConstructionTables
         ushort[]? blowSteps = null,
         DistributionStep[][]? distribution = null,
         byte[]? goodKinds = null,
-        IEnumerable<(Job Job, object Data)>? jobData = null
+        IEnumerable<(Job Job, object Data)>? jobData = null,
+        byte largeBuildingClass = 0
     ) =>
         MadeProgram.MadeTables(
             stepTime: stepTime,
@@ -170,6 +279,7 @@ public static class ConstructionTables
             materialOrder: materialOrder ?? MaterialOrder(),
             blowSteps: blowSteps ?? BlowSteps(),
             buildingClass: 4,
+            largeBuildingClass: largeBuildingClass,
             // A made-up transport priority for each good (the good's own number): a carrier takes a waiting good only where its
             // priority is above 0.
             transportPriorities: [.. Enumerable.Range(1, TestCatalog.Names.Length).Select(good => (byte)good)],
@@ -178,9 +288,19 @@ public static class ConstructionTables
             goodKinds: goodKinds,
             goodClasses: Classes(),
             distribution: distribution ?? Orders(),
-            plankRankBase: plankRankBase,
-            millRankBase: MillRankBase,
+            distributionDefaults: new Dictionary<DistributionSetting, ushort>(
+                MadeProgram.RankDefaults(plankRankBase, MillRankBase, PigRankBase)
+            )
+            {
+                [DistributionSetting.IronSmelterCoal] = IronCoalRankBase << 8,
+                [DistributionSetting.GoldSmelterCoal] = GoldCoalRankBase << 8,
+                [DistributionSetting.ToolmakerPlanks] = ToolmakerPlanksRankBase << 8,
+                [DistributionSetting.ToolmakerIron] = ToolmakerIronRankBase << 8,
+                [DistributionSetting.WeaponsmithCoal] = WeaponCoalRankBase << 8,
+                [DistributionSetting.WeaponsmithIron] = WeaponIronRankBase << 8,
+            },
             diggerRequest: new WorkerRequest { Job = new Digger(), Tool = DiggerTool },
+            geologistRequest: new WorkerRequest { Job = new Geologist(), Tool = BuilderTool },
             jobData: jobData,
             // Made-up carriers a road holds by length class: with none, a busy road would ask for carriers while the castle has any.
             roadCapacities: [1, 2, 2, 3, 3, 4, 4, 4]

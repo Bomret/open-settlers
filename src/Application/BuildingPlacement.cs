@@ -20,7 +20,7 @@ public sealed class BuildingPlacement(
     Removal removal
 )
 {
-    /// <summary>The building types a placement builds, in the order of the game view's build panel: the types of the construction milestone, the six food buildings, and the three military buildings.</summary>
+    /// <summary>The building types a placement builds, in the order of the game view's build panel: the types of the construction milestone, the six food buildings, the three military buildings, the four mines, the two smelters, the toolmaker, and the weaponsmith.</summary>
     public static IReadOnlyList<BuildingType> Types { get; } =
     [
         BuildingType.Woodcutter,
@@ -36,6 +36,14 @@ public sealed class BuildingPlacement(
         BuildingType.GuardHut,
         BuildingType.Watchtower,
         BuildingType.LargeCastle,
+        BuildingType.GraniteMine,
+        BuildingType.CoalMine,
+        BuildingType.IronMine,
+        BuildingType.GoldMine,
+        BuildingType.IronSmelter,
+        BuildingType.GoldSmelter,
+        BuildingType.Toolmaker,
+        BuildingType.Weaponsmith,
     ];
 
     /// <summary>
@@ -68,11 +76,17 @@ public sealed class BuildingPlacement(
         var site = castle.Castle is null
             ? default
             : BuildSite.Evaluate(tables, map, x, y, 0, hasCastle: true, buildings);
-        // A small type needs the site of a small or a large building (3 or 4), a large type the site of a large one (4) (the
-        // size table 0x42d307, as 0x42cf9d reads it). **Inferred:** the building takes either the flag standing south-east of
+        // A mine needs the mountain site (2), a small type the site of a small or a large building (3 or 4), a large type the site of a
+        // large one (4) (the size table 0x42d307, as 0x42cf9d reads it at 0x42d207 to 0x42d24d). **Inferred:** the building takes either the flag standing south-east of
         // it (node state 5), a road's bits on that node (6), or nothing on or around it (7); the flag button takes the same
         // states for its flag (4, 6, 7 of the flag's own node).
-        var fits = size == BuildingSize.Large ? site.Site == 4 : size == BuildingSize.Small && site.Site >= 3;
+        var fits = size switch
+        {
+            BuildingSize.Mine => site.Site == 2,
+            BuildingSize.Small => site.Site >= 3,
+            BuildingSize.Large => site.Site == 4,
+            _ => false,
+        };
         var withFlag = site.Node == 5 && flag >= 0 && buildings.OfFlag(flag) is null;
         if (!fits || !(withFlag || site.Node is 6 or 7 && !flags.IsFull))
         {
@@ -130,8 +144,9 @@ public sealed class BuildingPlacement(
         buildings.Add(
             new Building(type, x, y, flag, constructing: !finished)
             {
-                // The progress word starts at 1 for a small building and 0 for a large one, which waits to be levelled.
-                Progress = finished ? (ushort)0 : (ushort)(size == BuildingSize.Small ? 1 : 0),
+                // The progress word starts at 1 for the object code 2, a mine or a small building, and 0 for a large one, which waits to
+                // be levelled (0x449c26).
+                Progress = finished ? (ushort)0 : (ushort)(size == BuildingSize.Large ? 0 : 1),
                 Site = finished
                     ? null
                     : new BuildingSite

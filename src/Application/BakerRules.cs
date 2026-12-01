@@ -52,7 +52,7 @@ public sealed class BakerRules(JobParts parts) : JobRules<Baker>(parts)
     /// </summary>
     public override void Turn(Building bakery)
     {
-        if (bakery.Type != BuildingType.Baker || bakery.Constructing || !(bakery.WorkerInside || bakery.RequestFailed))
+        if (bakery.Type != BuildingType.Baker || !FoodHutRequest.KeepsRank(bakery))
         {
             return;
         }
@@ -136,9 +136,7 @@ public sealed class BakerRules(JobParts parts) : JobRules<Baker>(parts)
             }
 
             _movement.Release(node);
-            var carried = settler.Timer + PauseTime > ushort.MaxValue;
-            settler.Timer = (ushort)(settler.Timer + PauseTime);
-            if (carried)
+            if (SettlerMovement.AddToTimer(settler, PauseTime))
             {
                 return false;
             }

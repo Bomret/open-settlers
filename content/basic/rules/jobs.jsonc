@@ -1,4 +1,4 @@
-// The stand-in rules of the basic content set that the simulation reads from a job: the data of the builder, the digger,
+// The stand-in rules of the basic content set that the simulation reads from a job: the data of the builder, the digger, the geologist,
 // and the pig farmer. Every value is the project's own invention, never taken from the original game (INV-0001,
 // ADR 0018); the comment on each line states why.
 {
@@ -14,6 +14,7 @@
     "farmer", // Sows and harvests the farm's fields.
     "fisher", // Casts at a lake and brings fish to the flag.
     "forester", // Plants saplings around the forester's hut.
+    "geologist", // Searches the mountains for deposits.
     "jobless", // A settler without a job, who takes a tool to become a worker.
     "knight-level-0", // The knight of the first level, who waits in the castle.
     "knight-level-1", // The knight of the second level.
@@ -21,9 +22,13 @@
     "knight-level-3", // The knight of the fourth level.
     "knight-level-4", // The knight of the last level.
     "miller", // Works in the mill and turns grain into flour.
+    "miner", // Digs the ore, coal, granite, or gold of a mine.
     "pig-farmer", // Tends the pigs of the pig farm.
     "sawmiller", // Works in the sawmill and turns logs into planks.
+    "smelter-worker", // Works in a smelter and turns ore into metal.
     "stonecutter", // Cuts stones from the stone heaps.
+    "toolmaker", // Works in the toolmaker's workshop and makes tools.
+    "weaponsmith", // Works in the weaponsmith's forge and makes swords and shields.
     "woodcutter", // Cuts trees and brings logs to the flag.
   ],
   "jobs": {
@@ -33,9 +38,10 @@
     "digger": {
       "tool": "shovel", // A large site asks for a digger to level its ground, and a jobless settler takes a shovel.
     },
+    "geologist": {
+      "tool": "hammer", // A flag's geologist request takes a waiting geologist, or a jobless settler and a hammer.
+    },
     "pig-farmer": {
-      // The rank the pig farm's grain request starts from, 1 to 255; it falls as the farm fills.
-      "rankBase": 180, // Below the mill's grain request, so the mill is served first.
       // The chance in percent, 0 to 100, that another pig grows in a pause of the work, for a farm that holds 0 to 7
       // pigs: exactly eight values.
       "growth": [

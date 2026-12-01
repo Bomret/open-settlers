@@ -154,5 +154,12 @@ When the dump is missing, build it before you investigate.
   into meat.
 - [The split of grain](grain-split.md): how grain is shared when the mill and the pig farm both ask for it.
 - [Removal](removal.md): what taking down a flag, a road, or a building does.
+- [Distribution settings](distribution.md): the 14 request words and nine tool weights of a player, their defaults, the handlers that read them, and what the original's panels write.
+- [The geologist](geologist.md): how a geologist is sent, how he searches, tests a node, and signs it, and how he returns.
+- [Mining buildings](mining-buildings.md): the four mines, the two smelters, the toolmaker, and the weaponsmith: their size, materials, doors, drawing, workers and tools, the mine site, and the first settlers of the new jobs.
+- [Mining](mining.md): the miner's food check, digging, depletion, output, and the empty report, and what a dig does to the map's counts.
+- [Toolmaking](toolmaking.md): the toolmaker's requests for planks and iron, their ranks, the toolmaker's work, and the pick of the tool by the nine tool weights.
+- [Smelting](smelting.md): the two smelters' requests for coal and ore, their ranks, the smelter worker's work, and the step out with the metal.
+- [Weaponsmithing](weaponsmithing.md): the weaponsmith's requests for coal and iron, their ranks, the worker's work, the alternation of the sword and the shield, and the step out with the weapon.
 - [Military buildings](military-buildings.md): the guard hut, the watchtower, and the large castle: their size, materials, doors, drawing, room for knights, and the call that ends their construction.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.

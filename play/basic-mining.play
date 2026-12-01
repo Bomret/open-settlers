@@ -1,0 +1,60 @@
+# A fed coal mine on the basic content set, with no install: the mine's miner walks in, the castle's food reaches the mine, he eats, digs the
+# coal under the mine, and carries it to the castle (docs/rules/mining.md). It needs no install and no SIEDLER_DIR. Run it with seed
+# 4455544685788642 and size 1:
+#   sh tools/play-run.sh basic-mining --game-view --content-set basic --seed 4455544685788642 --size 1 --fps 10
+# On that map the castle's click places it at 15,5 (flag 16,6); its start stock holds 2 fish, 2 meat, and 2 bread and no coal. The mountain to
+# the north-west holds coal (deposit type 3) from 10,0 to 16,8: the node 13,3 is a mine site with 28 coal nodes among the 31 around it, whose
+# flag stands at 14,4. The road runs from the castle's flag along 15,6 and 14,5 to the mine's flag. The rules are the basic set's stand-ins
+# (ADR 0018).
+# The shots work-stand, work-out, and work-load (the ticks 620, 700, and 850) show the miner at the pit head, out of the pit head
+# (not drawn), and with his load, in this run's first cycle. An `expect` on the miner's frame before each shot checks the stretch of the
+# cycle the shot shows (docs/rules/mining.md): the frame 125 (0x7d) is the stretch 2, 126 (0x7e) the stretches 3 and 4, and 128 (-0x80) the stretch 9.
+expect seed = 4455544685788642
+expect size = 1
+wait 0.3
+click-tile 15 5
+wait 0.3
+expect stock:coal = 0
+expect fish = 2
+expect meat = 2
+expect bread = 2
+button Coal mine
+click-tile 13 3
+button Coal mine
+wait 0.3
+expect-at 13 3 coal-mine
+expect-at 14 4 flag
+button Road
+click-tile 16 6
+click-tile 15 6
+click-tile 14 5
+click-tile 14 4
+button Road
+wait 0.3
+expect-count road >= 1
+fast-forward miner state 0x1d max 60000
+name miner 13 3 miner
+shot mine 13 4 5 2
+fast-forward until ticks >= 620 max 5000
+wait 0.2
+expect miner.frame = 125
+shot work-stand 13 3 2 4
+list work-stand
+fast-forward until ticks >= 700 max 5000
+wait 0.2
+expect miner.frame = 126
+shot work-out 13 3 2 4
+fast-forward until ticks >= 850 max 5000
+wait 0.2
+expect miner.frame = 128
+shot work-load 13 3 2 4
+fast-forward miner carrying max 6000
+shot carry 13 4 3 4
+fast-forward until stock:coal >= 1 max 80000
+expect stock:coal >= 1
+expect fish < 2
+name mine 13 3 building
+expect-event miner mines
+expect-event mine place-building
+shot coal 14 5 5 2
+dump mining

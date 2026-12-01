@@ -58,6 +58,9 @@ sealed record StandInBuilding
     /// <summary>The worker the finished building asks for, or null for none.</summary>
     public required WorkerRequest? Worker { get; init; }
 
+    /// <summary>What the mine digs, or null for a type that is no mine.</summary>
+    public MineDigging? Digs { get; init; }
+
     /// <summary>Whether the builder of the site takes a second figure.</summary>
     public required bool SecondFigure { get; init; }
 
@@ -108,11 +111,8 @@ sealed record StandInRules
     /// <summary>The three distribution orders.</summary>
     public required ImmutableArray<ImmutableArray<DistributionStep>> Distribution { get; init; }
 
-    /// <summary>The rank a site's plank request starts from.</summary>
-    public required byte PlankRank { get; init; }
-
-    /// <summary>The rank the mill's grain request starts from.</summary>
-    public required byte MillRank { get; init; }
+    /// <summary>The words the players' distribution settings start from (stand-ins), one for each setting.</summary>
+    public required IReadOnlyDictionary<DistributionSetting, ushort> Settings { get; init; }
 
     /// <summary>The rules of each building type the set names.</summary>
     public required IReadOnlyDictionary<BuildingType, StandInBuilding> Buildings { get; init; }
@@ -132,8 +132,8 @@ sealed record StandInRules
     /// <summary>The tool a digger is made with.</summary>
     public required Good DiggerTool { get; init; }
 
-    /// <summary>The rank the pig farm's grain request starts from.</summary>
-    public required byte PigRank { get; init; }
+    /// <summary>The tool a geologist is made with.</summary>
+    public required Good GeologistTool { get; init; }
 
     /// <summary>The jobs the set has, each named by its stable name in the jobs file; none has an original code.</summary>
     public required ImmutableArray<Job> Jobs { get; init; }
@@ -160,7 +160,7 @@ sealed record StandInRules
         {
             Name = BuildingType.Castle.Name,
             TieRank = CastleTieRank,
-            Size = BuildingSize.Mine,
+            Size = BuildingSize.None,
             Needs = new BuildingNeeds { Planks = 0, Stones = 0 },
             StandingDoor = CastleDoor.Standing,
             ConstructingDoor = CastleDoor.Constructing,
@@ -183,6 +183,7 @@ sealed record StandInRules
                 StandingDoor = entry.Value.StandingDoor,
                 ConstructingDoor = entry.Value.ConstructingDoor,
                 Worker = entry.Value.Worker,
+                Digs = entry.Value.Digs,
                 Stones = entry.Value.Stones,
                 // A blow adds the share of the half it is one of, rounded up so that the blows of a half reach it.
                 EarlyBlowStep = (ushort)((Whole + entry.Value.FirstHalfBlows - 1) / entry.Value.FirstHalfBlows),
@@ -239,17 +240,16 @@ sealed record StandInRules
                     Jobs.Select(job => new JobEntry { Name = job.Name })
                 ),
                 distribution: [.. Distribution.Select(order => order.ToArray())],
-                plankRankBase: PlankRank,
-                millRankBase: MillRank,
+                distributionDefaults: Settings,
                 jobData:
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),
                     (new Digger(), new WorkerRequest { Job = new Digger(), Tool = DiggerTool }),
+                    (new Geologist(), new WorkerRequest { Job = new Geologist(), Tool = GeologistTool }),
                     (
                         new PigFarmer(),
                         new PigFarmRates
                         {
-                            RankBase = PigRank,
                             // The odds are a share of the generator's 16-bit draw.
                             Growth =
                             [

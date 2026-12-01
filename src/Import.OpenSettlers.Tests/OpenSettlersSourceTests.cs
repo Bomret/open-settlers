@@ -127,6 +127,14 @@ public sealed class OpenSettlersSourceTests
         "building/guard-hut",
         "building/watchtower",
         "building/large-castle",
+        "building/granite-mine",
+        "building/coal-mine",
+        "building/iron-mine",
+        "building/gold-mine",
+        "building/iron-smelter",
+        "building/gold-smelter",
+        "building/toolmaker",
+        "building/weaponsmith",
         "building/site-small",
         "building/site-large",
         "building/stage-small",
@@ -172,6 +180,11 @@ public sealed class OpenSettlersSourceTests
                     "butcher",
                     "pig-farmer",
                     "knight",
+                    "miner",
+                    "smelter-worker",
+                    "toolmaker",
+                    "weaponsmith",
+                    "geologist",
                 }
                 from kind in new[] { "walks", "carries", "cuts", "door", "hands-over", "waits" }
                 select $"settler/{job}/{kind}"
@@ -193,6 +206,14 @@ public sealed class OpenSettlersSourceTests
         BuildingType.GuardHut,
         BuildingType.Watchtower,
         BuildingType.LargeCastle,
+        BuildingType.GraniteMine,
+        BuildingType.CoalMine,
+        BuildingType.IronMine,
+        BuildingType.GoldMine,
+        BuildingType.IronSmelter,
+        BuildingType.GoldSmelter,
+        BuildingType.Toolmaker,
+        BuildingType.Weaponsmith,
     ];
 
     static readonly string[] FlamesKeys = ["flames/small", "flames/large", "flames/early-site"];
@@ -1327,6 +1348,8 @@ public sealed class OpenSettlersSourceTests
                 Phase = 1,
             },
             new Saws { Sawing = true },
+            new Smelts { Phase = 1, Remaining = 2 },
+            new MakesTools { Stroke = 2 },
             new TendsPigs { Phase = 1 },
             new WaitsOutStep { Then = new PutsDownGood { Good = Good.Plank } },
             Walking(),
@@ -1443,6 +1466,57 @@ public sealed class OpenSettlersSourceTests
             .Image!;
 
         Assert.AreEqual((3, 2), (grinding.Rgba[0], carrying.Rgba[0]));
+    }
+
+    [TestMethod]
+    public void ASmelterWorkerWorkingDrawsTheCutsFrame()
+    {
+        using var folder = new ContentFolder();
+        folder.Png("walks.png", "2x2:1");
+        folder.Png("carries.png", "2x2:2");
+        folder.Png("cuts.png", "2x2:3");
+        folder.Entries["settler/smelter-worker/walks"] = ContentFolder.Entry("walks.png", "0, 0");
+        folder.Entries["settler/smelter-worker/carries"] = ContentFolder.Entry("carries.png", "0, 0");
+        folder.Entries["settler/smelter-worker/cuts"] = ContentFolder.Entry("cuts.png", "0, 0");
+        var source = folder.Load();
+
+        var working = source.Draw(Settler(new SmelterWorker(), new Smelts { Phase = 1, Remaining = 4 }))!.Image!;
+
+        Assert.AreEqual(3, working.Rgba[0]);
+    }
+
+    [TestMethod]
+    public void AToolmakerWorkingDrawsTheCutsFrame()
+    {
+        using var folder = new ContentFolder();
+        folder.Png("walks.png", "2x2:1");
+        folder.Png("carries.png", "2x2:2");
+        folder.Png("cuts.png", "2x2:3");
+        folder.Entries["settler/toolmaker/walks"] = ContentFolder.Entry("walks.png", "0, 0");
+        folder.Entries["settler/toolmaker/carries"] = ContentFolder.Entry("carries.png", "0, 0");
+        folder.Entries["settler/toolmaker/cuts"] = ContentFolder.Entry("cuts.png", "0, 0");
+        var source = folder.Load();
+
+        var working = source.Draw(Settler(new Toolmaker(), new MakesTools { Stroke = 2 }))!.Image!;
+
+        Assert.AreEqual(3, working.Rgba[0]);
+    }
+
+    [TestMethod]
+    public void AWeaponsmithMakingWeaponsDrawsTheCutsFrame()
+    {
+        using var folder = new ContentFolder();
+        folder.Png("walks.png", "2x2:1");
+        folder.Png("carries.png", "2x2:2");
+        folder.Png("cuts.png", "2x2:3");
+        folder.Entries["settler/weaponsmith/walks"] = ContentFolder.Entry("walks.png", "0, 0");
+        folder.Entries["settler/weaponsmith/carries"] = ContentFolder.Entry("carries.png", "0, 0");
+        folder.Entries["settler/weaponsmith/cuts"] = ContentFolder.Entry("cuts.png", "0, 0");
+        var source = folder.Load();
+
+        var working = source.Draw(Settler(new Weaponsmith(), new MakesWeapons { Stroke = 1 }))!.Image!;
+
+        Assert.AreEqual(3, working.Rgba[0]);
     }
 
     [TestMethod]

@@ -49,7 +49,7 @@ public sealed class SawmillerRules(JobParts parts) : JobRules<Sawmiller>(parts)
     /// </summary>
     public override void Turn(Building mill)
     {
-        if (mill.Type != BuildingType.Sawmill || mill.Constructing || !(mill.WorkerInside || mill.RequestFailed))
+        if (mill.Type != BuildingType.Sawmill || !FoodHutRequest.KeepsRank(mill))
         {
             return;
         }

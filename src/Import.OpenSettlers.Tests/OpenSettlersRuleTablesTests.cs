@@ -112,14 +112,13 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.IsFalse(made.RoadCapacities.SequenceEqual(empty.RoadCapacities), "road capacities");
         Assert.IsFalse(made.WalkRows.SequenceEqual(empty.WalkRows), "walk rows");
         Assert.AreNotEqual(0, made.TransportPriority(Good.Log), "transport priorities");
-        Assert.AreEqual(14, made.Catalog.Buildings.Length, "building types");
+        Assert.AreEqual(22, made.Catalog.Buildings.Length, "building types");
         Assert.IsTrue(made.Catalog.Buildings.All(type => type.OriginalCode is null), "no original building codes");
         Assert.AreEqual(BuildingSize.Large, made.SizeOf(BuildingType.Sawmill), "building sizes");
         Assert.AreNotEqual(0, made.NeedsOf(BuildingType.Sawmill).Planks, "building needs");
         Assert.IsNotNull(made.ClassOfGood(Good.Plank), "good classes");
         Assert.IsGreaterThan(0, made.DistributionOrder(0).Length, "distribution orders");
-        Assert.AreNotEqual(0, made.PlankRankBase, "plank rank base");
-        Assert.AreNotEqual(0, made.MillRankBase, "mill rank base");
+        Assert.AreEqual(23, made.DistributionDefaults.Count, "a stand-in word for each distribution setting");
         Assert.IsNotNull(made.WorkerOf(BuildingType.Woodcutter), "worker requests");
         Assert.IsTrue(made.StoneAt(BuildingType.Mill, 2), "material order");
         Assert.AreNotEqual(0, made.BlowStep(BuildingType.Woodcutter, late: false), "blow steps");
@@ -152,7 +151,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.AreEqual("knight-level-3", tables.Catalog.Require(new Knight(3)).Name);
     }
 
-    // The order the History Edition's codes give the same types (fisher-hut 1, woodcutter-hut 2, ... sawmill 0x11, the military types 0xb, 0x15, and 0x16, castle 0x18).
+    // The order the History Edition's codes give the same types (fisher-hut 1, woodcutter-hut 2, ... sawmill 0x11, the mines 5 to 8, the military types 0xb, 0x15, and 0x16, the smelters 0x12 and 0x17, the toolmaker 0x13, the weaponsmith 0x14, castle 0x18).
     [TestMethod]
     public void TheBasicSetsTieRanksOrderItsBuildingTypesAsTheHistoryEditionOrdersThem()
     {
@@ -164,6 +163,10 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "fisher-hut",
                 "woodcutter-hut",
                 "stonecutter-hut",
+                "granite-mine",
+                "coal-mine",
+                "iron-mine",
+                "gold-mine",
                 "forester-hut",
                 "guard-hut",
                 "farm",
@@ -172,8 +175,12 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "mill",
                 "baker",
                 "sawmill",
+                "iron-smelter",
+                "toolmaker",
+                "weaponsmith",
                 "watchtower",
                 "large-castle",
+                "gold-smelter",
                 "castle",
             },
             tables.Catalog.Buildings.OrderBy(entry => entry.TieRank).Select(entry => entry.Name).ToArray()
@@ -206,6 +213,77 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.AreEqual(0, catalog.Require(BuildingType.Castle).KnightRoom);
         Assert.AreEqual(0, catalog.Require(BuildingType.Baker).KnightRoom);
     }
+
+    [TestMethod]
+    public void TheBasicSetsMinesDigTheDepositAndTheGoodTheirDigsKeyNames()
+    {
+        var tables = Checked();
+
+        // The deposit types of the map's generation: gold 1, iron ore 2, coal 3, stone 4.
+        Assert.AreEqual(
+            new MineDigging { Deposit = 4, Yields = Good.Stone },
+            tables.DiggingOf(BuildingType.GraniteMine)
+        );
+        Assert.AreEqual(new MineDigging { Deposit = 3, Yields = Good.Coal }, tables.DiggingOf(BuildingType.CoalMine));
+        Assert.AreEqual(
+            new MineDigging { Deposit = 2, Yields = Good.IronOre },
+            tables.DiggingOf(BuildingType.IronMine)
+        );
+        Assert.AreEqual(
+            new MineDigging { Deposit = 1, Yields = Good.GoldOre },
+            tables.DiggingOf(BuildingType.GoldMine)
+        );
+        Assert.IsNull(tables.DiggingOf(BuildingType.Castle), "a building that is no mine digs nothing");
+    }
+
+    // TwoInputRequest keeps the two inputs of a smelter, the toolmaker, and the weaponsmith apart only where they count in different fill bytes.
+    [TestMethod]
+    public void TheBasicSetsTwoInputBuildingsCountTheirInputsInDifferentFillBytes()
+    {
+        var tables = Checked();
+
+        foreach (
+            var (building, first, second) in new[]
+            {
+                ("iron smelter", Good.Coal, Good.IronOre),
+                ("gold smelter", Good.Coal, Good.GoldOre),
+                ("toolmaker", Good.Plank, Good.Iron),
+                ("weaponsmith", Good.Coal, Good.Iron),
+            }
+        )
+        {
+            Assert.AreNotEqual(
+                tables.FillCounterOf(first),
+                tables.FillCounterOf(second),
+                $"the {building}'s {first.Name} and {second.Name}"
+            );
+        }
+    }
+
+    [TestMethod]
+    public void ADigsKeyIsReadFromTheFileAndNotFromTheTypesName()
+    {
+        using var folder = new RuleFolder();
+        folder.Replace(
+            Buildings,
+            "\"digs\": { \"deposit\": \"stone\", \"yields\": \"stone\" }",
+            "\"digs\": { \"deposit\": \"gold\", \"yields\": \"iron-ore\" }"
+        );
+
+        var digging = new OpenSettlersRuleTables(folder.Root).Read().DiggingOf(BuildingType.GraniteMine);
+
+        Assert.AreEqual(new MineDigging { Deposit = 1, Yields = Good.IronOre }, digging);
+    }
+
+    [TestMethod]
+    public void ADigsDepositThatIsNoDepositTypeIsRefusedNamingTheKey() =>
+        Refuses(
+            Buildings,
+            "\"digs\": { \"deposit\": \"stone\"",
+            "\"digs\": { \"deposit\": \"lava\"",
+            "buildings.granite-mine.digs.deposit",
+            "lava"
+        );
 
     [TestMethod]
     public void AKnightRoomOutsideOneToFifteenIsRefusedNamingTheFile()
@@ -285,16 +363,24 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "baker",
                 "butcher",
                 "castle",
+                "coal-mine",
                 "farm",
                 "fisher-hut",
                 "forester-hut",
+                "gold-mine",
+                "gold-smelter",
+                "granite-mine",
                 "guard-hut",
+                "iron-mine",
+                "iron-smelter",
                 "large-castle",
                 "mill",
                 "pig-farm",
                 "sawmill",
                 "stonecutter-hut",
+                "toolmaker",
                 "watchtower",
+                "weaponsmith",
                 "woodcutter-hut",
             },
             tables.Catalog.Buildings.Select(entry => entry.Name).ToArray()
@@ -348,13 +434,14 @@ public sealed partial class OpenSettlersRuleTablesTests
             tables.DistributionOrder(2)[0].Goods.Single(),
             "any other draw takes the first list"
         );
-        Assert.AreEqual(240, tables.PlankRankBase);
+        Assert.AreEqual((ushort)61440, tables.DistributionDefaults[DistributionSetting.ConstructionPlanks], "rank 240");
+        Assert.AreEqual((ushort)51200, tables.DistributionDefaults[DistributionSetting.MillGrain], "rank 200");
+        Assert.AreEqual((ushort)46080, tables.DistributionDefaults[DistributionSetting.PigFarmGrain], "rank 180");
         Assert.AreEqual(BuildingSize.Large, tables.SizeOf(BuildingType.Sawmill));
         Assert.AreEqual(2, tables.NeedsOf(BuildingType.Sawmill).Stones);
         Assert.AreEqual("hatchet", tables.WorkerOf(BuildingType.Woodcutter)!.Tool.Name, "the hatchet");
         Assert.AreEqual(4096, tables.BlowStep(BuildingType.Woodcutter, late: false), "32768 over eight blows");
         Assert.AreEqual(12, tables.StartStock[0][Good.Plank], "the plank of the first start stock level");
-        Assert.AreEqual(180, tables.Get<PigFarmRates>(new PigFarmer()).RankBase);
         Assert.AreEqual(58982, tables.Get<PigFarmRates>(new PigFarmer()).Growth[0], "90 percent of the 16-bit draw");
     }
 

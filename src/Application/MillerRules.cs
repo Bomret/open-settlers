@@ -18,6 +18,7 @@ public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
     readonly FlagTable _flags = parts.Flags;
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
+    readonly DistributionSettings _settings = parts.Settings;
 
     // The time a grinding takes, which the timer is set to (0x433998 and 0x4338f9), and the frame of the work (0x4338ea).
     const ushort GrindTime = 0x17f;
@@ -45,12 +46,12 @@ public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
     /// The handler of the mill's type (<c>0x42e2a0</c>) after its request for a worker, in the turn of each building that is no site: with
     /// the worker inside, or where the request it just made found no worker (the failed request leaves the word at <c>[edi]</c> with bit 6
     /// set, which the handler tests next), the rank of the flag's request for grain is the player's start rank
-    /// (<see cref="RuleTables.MillRankBase"/>) shifted right by the goods the building holds, on site and on the way, and 0 where it holds
+    /// (<see cref="DistributionSetting.MillGrain"/>) shifted right by the goods the building holds, on site and on the way, and 0 where it holds
     /// eight or more. A building of another type is left alone.
     /// </summary>
     public override void Turn(Building mill)
     {
-        if (mill.Type != BuildingType.Mill || mill.Constructing || !(mill.WorkerInside || mill.RequestFailed))
+        if (mill.Type != BuildingType.Mill || !FoodHutRequest.KeepsRank(mill))
         {
             return;
         }
@@ -60,7 +61,7 @@ public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
             _flags,
             mill,
             Good.Grain,
-            FoodHutRequest.RankOf(mill, _movement.Tables.MillRankBase)
+            FoodHutRequest.RankOf(mill, _settings.Rank(DistributionSetting.MillGrain))
         );
     }
 
@@ -146,9 +147,7 @@ public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
             }
 
             _movement.Release(node);
-            var carried = settler.Timer + PauseTime > ushort.MaxValue;
-            settler.Timer = (ushort)(settler.Timer + PauseTime);
-            if (carried)
+            if (SettlerMovement.AddToTimer(settler, PauseTime))
             {
                 return false;
             }

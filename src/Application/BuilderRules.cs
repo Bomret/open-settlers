@@ -195,10 +195,7 @@ public sealed class BuilderRules(JobParts parts) : JobRules<Builder>(parts)
     {
         var builds = (Builds)settler.Activity;
         settler.Frame = BlowFrame + (_draws.Draw() & 3) + (builds.SecondFigure ? 4 : 0);
-        var old = settler.Timer;
-        settler.Timer = (ushort)(old + _movement.Tables.StepTime(settler.Frame));
-
-        return settler.Timer >= old;
+        return !SettlerMovement.AddToTimer(settler, _movement.Tables.StepTime(settler.Frame));
     }
 
     // The end of the building (0x43ef20): the site's progress word, the worker bit, the worker's slot, and the construction bit go, the

@@ -19,12 +19,17 @@ public sealed class JobTests
         (6, typeof(Sawmiller)),
         (7, typeof(Stonecutter)),
         (8, typeof(Forester)),
+        (9, typeof(Miner)),
+        (10, typeof(SmelterWorker)),
         (11, typeof(Fisher)),
         (12, typeof(PigFarmer)),
         (13, typeof(Butcher)),
         (14, typeof(Farmer)),
         (15, typeof(Miller)),
         (16, typeof(Baker)),
+        (18, typeof(Toolmaker)),
+        (19, typeof(Weaponsmith)),
+        (20, typeof(Geologist)),
         (21, typeof(Jobless)),
     ];
 
@@ -76,7 +81,7 @@ public sealed class JobTests
         Assert.AreEqual(Job.Of(11), new Fisher());
         Assert.AreEqual(Job.Of(21), new Jobless());
         Assert.AreEqual(Job.Of(24), new Knight(2));
-        Assert.AreEqual(Job.Of(9).GetHashCode(), new UnportedJob(9).GetHashCode());
+        Assert.AreEqual(Job.Of(17).GetHashCode(), new UnportedJob(17).GetHashCode());
         Assert.AreEqual(new Knight(3), new Knight(2).Promoted);
         Assert.ThrowsExactly<ArgumentException>(() => _ = new Knight(4).Promoted);
         Assert.IsFalse(new Knight(4).CanBePromoted);
@@ -87,7 +92,7 @@ public sealed class JobTests
     {
         Assert.AreEqual("woodcutter", new Woodcutter().ToString());
         Assert.AreEqual("knight-level-2", new Knight(2).ToString());
-        Assert.AreEqual("9", new UnportedJob(9).ToString());
+        Assert.AreEqual("17", new UnportedJob(17).ToString());
     }
 
     [TestMethod]
@@ -118,9 +123,9 @@ public sealed class JobTests
     [TestMethod]
     public void AnUnportedJobHasNoNameAndNoEvidence()
     {
-        Assert.AreEqual("", new UnportedJob(9).Name);
-        Assert.AreEqual("", new UnportedJob(9).NameEvidence);
-        Assert.DoesNotContain(new UnportedJob(9), Job.Ported);
+        Assert.AreEqual("", new UnportedJob(17).Name);
+        Assert.AreEqual("", new UnportedJob(17).NameEvidence);
+        Assert.DoesNotContain(new UnportedJob(17), Job.Ported);
     }
 
     [TestMethod]
@@ -152,7 +157,7 @@ public sealed class JobTests
     [TestMethod]
     public void AnUnportedJobRefusesANumberAnotherJobOwns()
     {
-        foreach (var code in new[] { 0, 5, 11, 21, 22, 26 })
+        foreach (var code in new[] { 0, 5, 9, 10, 11, 18, 19, 20, 21, 22, 26 })
         {
             Assert.ThrowsExactly<ArgumentException>(() => new UnportedJob(code), $"job {code}");
         }
@@ -238,9 +243,7 @@ public sealed class JobTests
     [TestMethod]
     public void AnUnportedJobOfAnExceptedNumberDoesNotArriveGenericallyWhereverItIsBuilt()
     {
-        Assert.IsFalse(new UnportedJob(20).ArrivesHomeGenerically);
         Assert.IsFalse(new UnportedJob(27).ArrivesHomeGenerically);
-        Assert.AreEqual(Job.Of(20), new UnportedJob(20));
-        Assert.IsTrue(new UnportedJob(18).ArrivesHomeGenerically);
+        Assert.IsTrue(new UnportedJob(17).ArrivesHomeGenerically);
     }
 }

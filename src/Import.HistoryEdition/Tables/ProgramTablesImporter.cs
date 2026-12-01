@@ -190,6 +190,69 @@ static class ProgramTablesImporter
     /// <summary>The <c>add word [edi+8], imm16</c> of the miller's handler for any other figure byte below 0x80 (the walk).</summary>
     public const int MillerWalkAddress = 0x440107;
 
+    /// <summary>The handler of the figure of job 9 (miner, <c>0x43fdf5</c>, the target of the stub of job 9).</summary>
+    public const int MinerHandlerAddress = 0x43fdf5;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for a figure byte from 0x80 (the work's frames).</summary>
+    public const int MinerWorkAddress = 0x43fdfc;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
+    public const int MinerWalkAddress = 0x43fe7a;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for a stone in his hands (the byte 13 of state 0x1d, or byte 11 of the step out, 10).</summary>
+    public const int MinerStoneAddress = 0x43fe23;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for iron ore (good 11).</summary>
+    public const int MinerIronOreAddress = 0x43fe34;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for coal (good 13).</summary>
+    public const int MinerCoalAddress = 0x43fe45;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for any other good: gold ore.</summary>
+    public const int MinerGoldOreAddress = 0x43fe50;
+
+    /// <summary>The handler of the figure of job 10 (smelterworker, <c>0x43fe85</c>, the target of the stub of job 10).</summary>
+    public const int SmelterWorkerHandlerAddress = 0x43fe85;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the smelterworker's handler for a figure byte from 0x80 (the work's frames).</summary>
+    public const int SmelterWorkerWorkAddress = 0x43fe91;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the smelterworker's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
+    public const int SmelterWorkerWalkAddress = 0x43fecd;
+
+    /// <summary>The handler of the figure of job 18 (toolmaker, <c>0x4401e1</c>, the target of the stub of job 18).</summary>
+    public const int ToolmakerHandlerAddress = 0x4401e1;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the toolmaker's handler for a figure byte from 0x80 (the work's frames).</summary>
+    public const int ToolmakerWorkAddress = 0x440280;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the toolmaker's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
+    public const int ToolmakerWalkAddress = 0x440341;
+
+    /// <summary>The handler of the figure of job 19 (weaponsmith, <c>0x44034c</c>, the target of the stub of job 19).</summary>
+    public const int WeaponsmithHandlerAddress = 0x44034c;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the weaponsmith's handler for a figure byte from 0x80 (the work's frames).</summary>
+    public const int WeaponsmithWorkAddress = 0x4403a8;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the weaponsmith's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
+    public const int WeaponsmithWalkAddress = 0x4403ea;
+
+    /// <summary>The handler of the figure of job 20 (geologist, <c>0x4403f5</c>, the target of the stub of job 20).</summary>
+    public const int GeologistHandlerAddress = 0x4403f5;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the geologist's handler for a figure byte from 0x80 (the work's frames).</summary>
+    public const int GeologistWorkAddress = 0x440495;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the geologist's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
+    public const int GeologistWalkAddress = 0x4404a0;
+
+    /// <summary>
+    /// The request the geologist's click makes (<c>0x42bdd6</c>): the job 20 and the hammer's tool word, loaded as a handler loads its
+    /// request, before it enters the worker request at <c>0x42be14</c> (<c>docs/rules/geologist.md</c>).
+    /// </summary>
+    public const int GeologistRequestAddress = 0x42bdd6;
+
     /// <summary>The handler of the baker's figure (<c>0x440112</c>, the target of the stub of job 16).</summary>
     public const int BakerHandlerAddress = 0x440112;
 
@@ -225,12 +288,6 @@ static class ProgramTablesImporter
 
     /// <summary>The <c>add word [edi+8], imm16</c> of the pig farmer's handler for any other figure byte below 0x80 (the walk).</summary>
     public const int PigFarmerWalkAddress = 0x43ff85;
-
-    /// <summary>
-    /// The instruction pair of the player setup's store of <c>0x44579c</c> at <c>+0x158</c> (<c>mov ax, imm16</c>, then the store): the high byte
-    /// of the word is the rank the pig farm's request for grain starts from (<c>docs/rules/pig-farming.md</c>).
-    /// </summary>
-    public const int PigRankAddress = 0x4457c6;
 
     /// <summary>
     /// The table of eight 16-bit words that the pig farmer's work (state <c>0x25</c>) reads at the index of the pigs the pig farm holds
@@ -307,32 +364,21 @@ static class ProgramTablesImporter
     public static readonly int[] DistributionAddresses = [0x42a313, 0x42a35d, 0x42a3a7];
 
     /// <summary>
-    /// The address of the routine that writes the player's default words at a new game (<c>0x445752</c>, called by <c>0x42055e</c>): it
-    /// loads the word <c>0xffdc</c> and stores it at <c>+0x148</c> of the player block, whose high byte is the rank a site's request for
-    /// planks starts from (<c>docs/rules/construction-materials.md</c>).
-    /// </summary>
-    public const int PlankRankAddress = 0x445752;
-
-    /// <summary>
-    /// The instruction pair of the player setup's last store of <c>0x44579c</c> (called by <c>0x42055e</c>): it loads the word <c>0x7fee</c> and stores it
-    /// at <c>+0x15a</c> of the player block, whose high byte is the rank the mill's request for grain starts from
-    /// (<c>docs/rules/milling.md</c>).
-    /// </summary>
-    public const int MillRankAddress = 0x4457d4;
-
-    /// <summary>
     /// The instructions of the building under construction's request for a builder (<c>0x42d5fc</c>, in <c>0x42d55f</c>): <c>mov eax, job</c> and
-    /// <c>mov [edi], eax</c>, <c>mov eax, tool</c> and <c>mov [edi+0x18], eax</c> before the call of <c>0x42be63</c>. The tool is the offset of the
-    /// stock word in the storage item (from +4), which is twice the good's number.
+    /// <c>mov [edi], eax</c>, <c>mov eax, tool</c> and <c>mov [edi+0x18], eax</c>, <c>mov eax, tool2</c> and <c>mov [edi+0x1c], eax</c> before the call
+    /// of <c>0x42be63</c>. A tool is the offset of the stock word in the storage item (from +4), which is twice the good's number; the second is 0
+    /// for a builder.
     /// </summary>
     public const int BuilderRequestAddress = 0x42d5fc;
 
     /// <summary>
-    /// The same instructions in the handlers of the ten types: the woodcutter's (<c>0x42d945</c>), the stonecutter's (<c>0x42d987</c>), the
-    /// forester's (<c>0x42d9c9</c>), the sawmill's (<c>0x42da0b</c>), the fisher's (<c>0x42e0b8</c>), the farm's (<c>0x42e25e</c>), the
-    /// butcher's (<c>0x42e1b3</c>), the pig farm's (<c>0x42e0fa</c>), the mill's (<c>0x42e2a0</c>), and the baker's (<c>0x42e37e</c>),
-    /// each 13 bytes in, except the mill's, whose handler first reads the building's bytes (<c>0x42e2a0</c> to <c>0x42e2c5</c>) and
-    /// asks at <c>0x42e2d2</c>.
+    /// The same instructions in the handlers of the 18 types that ask for a worker: the woodcutter's (<c>0x42d945</c>), the stonecutter's
+    /// (<c>0x42d987</c>), the forester's (<c>0x42d9c9</c>), the sawmill's (<c>0x42da0b</c>), the fisher's (<c>0x42e0b8</c>), the farm's
+    /// (<c>0x42e25e</c>), the butcher's (<c>0x42e1b3</c>), the pig farm's (<c>0x42e0fa</c>), the mill's (<c>0x42e2a0</c>), the baker's
+    /// (<c>0x42e37e</c>), the four mines', the two smelters', the toolmaker's, and the weaponsmith's, the entries below. The first ten ask 13 bytes
+    /// into the handler, except the mill's, whose handler first reads the building's bytes (<c>0x42e2a0</c> to <c>0x42e2c5</c>) and asks at
+    /// <c>0x42e2d2</c>; the other eight ask further in (<c>docs/rules/mining-buildings.md</c>). A tool word is 0 for no tool: the second is 0 in
+    /// every handler but the toolmaker's and the weaponsmith's.
     /// </summary>
     public static readonly (BuildingType Type, int Address)[] WorkerRequestAddresses =
     [
@@ -346,6 +392,14 @@ static class ProgramTablesImporter
         (BuildingType.PigFarm, 0x42e107),
         (BuildingType.Mill, 0x42e2d2),
         (BuildingType.Baker, 0x42e38b),
+        (BuildingType.GraniteMine, 0x42dae8),
+        (BuildingType.CoalMine, 0x42dbc6),
+        (BuildingType.IronMine, 0x42dca4),
+        (BuildingType.GoldMine, 0x42dd82),
+        (BuildingType.IronSmelter, 0x42de60),
+        (BuildingType.GoldSmelter, 0x42dfa5),
+        (BuildingType.Toolmaker, 0x42e554),
+        (BuildingType.Weaponsmith, 0x42e6be),
     ];
 
     /// <summary>
@@ -387,6 +441,17 @@ static class ProgramTablesImporter
 
     /// <summary>The address of the builder's order of materials: a 16-bit word for each building type 0 to 0x17, a set bit meaning a stone (<c>0x43f0ba</c>).</summary>
     public const int MaterialOrderAddress = 0x43f0ba;
+
+    /// <summary>The table of the digging byte of the mines: one byte for each of the types 5 to 8, the type of the deposit the miner digs (<c>0x43dc83</c>).</summary>
+    public const int MineDepositAddress = 0x43dc83;
+
+    /// <summary>The table of what a dig brings out: the good's number for each deposit type 0 to 4 (<c>0x434941</c>).</summary>
+    public const int DepositYieldAddress = 0x434941;
+
+    /// <summary>The first mine type (the granite mine) and the number of mine types.</summary>
+    const int FirstMineCode = 5;
+
+    const int MineTypes = 4;
 
     /// <summary>The address of the builder's steps: two 16-bit words for each building type, one before the progress word reaches <c>0x8000</c> and one after (<c>0x43f0fa</c>).</summary>
     public const int BlowStepAddress = 0x43f0fa;
@@ -439,8 +504,7 @@ static class ProgramTablesImporter
             Words(Slice(exe, IdleFigureAddress, 2 * RuleTables.IdleFigureCount)),
             [.. Slice(exe, IdleOffsetAddress, RuleTables.IdleOffsetCount).Select(offset => (sbyte)offset)],
             [.. DistributionAddresses.Select(address => DistributionOrder(exe, address))],
-            PlankRankBase(exe),
-            MillRankBase(exe),
+            DistributionDefaults(exe),
             JobData(exe, modules),
             Catalog(exe),
             // The door of a place with no building is the first byte of the door table, which no type's entry holds.
@@ -481,7 +545,7 @@ static class ProgramTablesImporter
         }),
     ];
 
-    // The catalog of the original's 26 goods, 12 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
+    // The catalog of the original's 26 goods, 23 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
     // from the class table, its counter from the kind table, its rank from the routine of the transport priorities, and the two rules the
     // program holds as comparisons of the good's code (the handover's counter, resource 1). A building type has its code, name, and
     // evidence (BuildingTables) and the facts of its tables (Buildings).
@@ -523,9 +587,9 @@ static class ProgramTablesImporter
         }
     }
 
-    // The 12 building types with the facts of the program's tables: the size (0x42d307), the needs (0x449f18), the two door speeds
+    // The 23 building types with the facts of the program's tables: the size (0x42d307), the needs (0x449f18), the two door speeds
     // (0x43c92b), the worker (the handlers, 0x42cd1d), the order of materials (0x43f0ba), and the two blow steps (0x43f0fa). The castle is
-    // in none of the size, needs, order, and blow tables (they hold the types 0 to 0x17): it is a mine with no needs, no worker, no
+    // in none of the size, needs, order, and blow tables (they hold the types 0 to 0x17): it has no size, no needs, no worker, no
     // materials, and no blows.
     static List<BuildingEntry> Buildings(byte[] exe)
     {
@@ -558,6 +622,8 @@ static class ProgramTablesImporter
         );
 
         var claims = ClaimTables(exe);
+        var diggingBytes = Slice(exe, MineDepositAddress, MineTypes);
+        var yieldBytes = Slice(exe, DepositYieldAddress, MineTypes + 1);
 
         return
         [
@@ -572,13 +638,24 @@ static class ProgramTablesImporter
                     OriginalCode = type.Code,
                     // Two commands of one tick that differ only in the type come in the order of the original's codes.
                     TieRank = type.Code,
-                    Size = tabled && sizes[type.Code] is 1 or 2 ? (BuildingSize)sizes[type.Code] : BuildingSize.Mine,
+                    Size =
+                        tabled && sizes[type.Code] is 0 or 1 or 2 ? (BuildingSize)sizes[type.Code] : BuildingSize.None,
                     Needs = tabled
                         ? new BuildingNeeds { Planks = needs[2 * type.Code], Stones = needs[2 * type.Code + 1] }
                         : new BuildingNeeds { Planks = 0, Stones = 0 },
                     StandingDoor = doors[type.Code],
                     ConstructingDoor = doors[type.Code | BuildingTables.ConstructingBit],
                     Worker = workers.GetValueOrDefault(type.Code),
+                    Digs = type.Code is >= FirstMineCode and < FirstMineCode + MineTypes
+                        ? new MineDigging
+                        {
+                            Deposit = diggingBytes[type.Code - FirstMineCode],
+                            Yields = GoodTables.GoodOf(
+                                yieldBytes[diggingBytes[type.Code - FirstMineCode]],
+                                $"the dig of the mine of the type {type.Code}"
+                            ),
+                        }
+                        : null,
                     Stones = tabled
                         ? [.. Enumerable.Range(0, 16).Select(turn => (((ushort)orders[type.Code] >> turn) & 1) != 0)]
                         : [],
@@ -645,20 +722,23 @@ static class ProgramTablesImporter
         Expect(exe, stub, [0xe9, .. BitConverter.GetBytes(handler - (stub + 5))], what);
     }
 
-    // A request for a worker: mov eax, job; mov [edi], eax; mov eax, tool; mov [edi+0x18], eax. The tool word halved is the good. A job
-    // with no entry among the catalog's jobs (JobEntries), and a tool with no entry among the goods, refuse the program.
+    // A request for a worker: mov eax, job; mov [edi], eax; mov eax, tool; mov [edi+0x18], eax; mov eax, tool2; mov [edi+0x1c], eax. The
+    // tool words halved are the goods; the second is 0 in every handler but the toolmaker's and the weaponsmith's. A job with no entry among
+    // the catalog's jobs (JobEntries), and a tool with no entry among the goods, refuse the program.
     internal static WorkerRequest WorkerRequest(byte[] exe, int address)
     {
-        var code = Slice(exe, address, 15);
+        var code = Slice(exe, address, 23);
         if (
             code[0] != 0xb8
             || !code[5..7].SequenceEqual<byte>([0x89, 0x07])
             || code[7] != 0xb8
             || !code[12..15].SequenceEqual<byte>([0x89, 0x47, 0x18])
+            || code[15] != 0xb8
+            || !code[20..23].SequenceEqual<byte>([0x89, 0x47, 0x1c])
         )
         {
             throw new InvalidDataException(
-                $"Siedler1.exe holds no request for a worker at 0x{address:x}: the code does not load a job and a tool as the handlers do."
+                $"Siedler1.exe holds no request for a worker at 0x{address:x}: the code does not load a job and two tools as the handlers do."
             );
         }
 
@@ -670,7 +750,12 @@ static class ProgramTablesImporter
             );
         }
 
-        return new WorkerRequest { Job = Job.Of(number), Tool = ToolGood(BitConverter.ToInt32(code, 8), address) };
+        return new WorkerRequest
+        {
+            Job = Job.Of(number),
+            Tool = ToolGood(BitConverter.ToInt32(code, 8), address),
+            SecondTool = ToolGood(BitConverter.ToInt32(code, 16), address),
+        };
     }
 
     // The good a tool word names: twice the good's number, 0 for no tool. A tool with no entry in the goods refuses the program.
@@ -734,49 +819,47 @@ static class ProgramTablesImporter
     static Good StepGood(int code, int address) =>
         GoodTables.GoodOf(code, $"a step of the storage's hand-out at 0x{address:x}");
 
-    // The rank the planks start from: the high byte of the word the player setup loads and stores at +0x148 of the player block
-    // (0x445752: mov ax, imm16; mov ebx, [edi+0x30]; mov [ebx+0x148], ax).
-    static byte PlankRankBase(byte[] exe)
+    /// <summary>
+    /// The routines of the player setup that write the distribution settings' words (<c>0x42055e</c> calls them): the address, the number of
+    /// words each stores, and whether the store names its offset in four bytes (the words at <c>+0x140</c> and up) or in one (the tool
+    /// weights, below the player pointer) (<c>docs/rules/distribution.md</c>).
+    /// </summary>
+    internal static readonly (int Address, int Words, bool WideOffset)[] DistributionRoutines =
+    [
+        (0x445716, 4, true),
+        (0x445752, 5, true),
+        (0x44579c, 5, true),
+        (0x4457e6, 9, false),
+    ];
+
+    // The words of the player setup (0x445716, 0x445752, 0x44579c, 0x4457e6): each is mov ax, imm16; mov ebx, [edi+0x30]; mov [ebx+disp], ax,
+    // 14 bytes with a four-byte displacement and 11 with a one-byte one. The setting the displacement names starts at the immediate.
+    internal static IReadOnlyDictionary<DistributionSetting, ushort> DistributionDefaults(byte[] exe)
     {
-        Expect(exe, PlankRankAddress, [0x66, 0xb8], "loads the word of the player's default");
-        Expect(
-            exe,
-            PlankRankAddress + 4,
-            [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x48, 0x01, 0x00, 0x00],
-            "stores the word at +0x148 of the player block"
-        );
+        var defaults = new Dictionary<DistributionSetting, ushort>();
+        foreach (var (address, words, wide) in DistributionRoutines)
+        {
+            for (var word = 0; word < words; word++)
+            {
+                var at = address + (wide ? 14 : 11) * word;
+                Expect(exe, at, [0x66, 0xb8], "loads the word of the player's default");
+                Expect(
+                    exe,
+                    at + 4,
+                    wide ? [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83] : [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x43],
+                    "stores the word in the player block"
+                );
+                var offset = wide ? BitConverter.ToInt32(Slice(exe, at + 10, 4)) : (sbyte)Slice(exe, at + 10, 1)[0];
+                var setting =
+                    DistributionSetting.AtOffset(offset)
+                    ?? throw new InvalidDataException(
+                        $"the player setup at 0x{at:x} stores at {offset}, which is no distribution setting"
+                    );
+                defaults[setting] = BitConverter.ToUInt16(Slice(exe, at + 2, 2));
+            }
+        }
 
-        return Slice(exe, PlankRankAddress + 2, 2)[1];
-    }
-
-    // The rank the mill's request for grain starts from: the high byte of the word the player setup loads and stores at +0x15a of the
-    // player block (0x44579c: mov ax, imm16; mov ebx, [edi+0x30]; mov [ebx+0x15a], ax).
-    static byte MillRankBase(byte[] exe)
-    {
-        Expect(exe, MillRankAddress, [0x66, 0xb8], "loads the word of the player's default");
-        Expect(
-            exe,
-            MillRankAddress + 4,
-            [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x5a, 0x01, 0x00, 0x00],
-            "stores the word at +0x15a of the player block"
-        );
-
-        return Slice(exe, MillRankAddress + 2, 2)[1];
-    }
-
-    // The rank the pig farm's request for grain starts from: the high byte of the word the player setup loads and stores at +0x158 of the
-    // player block (0x44579c: mov ax, imm16; mov ebx, [edi+0x30]; mov [ebx+0x158], ax).
-    internal static byte PigRankBase(byte[] exe)
-    {
-        Expect(exe, PigRankAddress, [0x66, 0xb8], "loads the word of the player's default");
-        Expect(
-            exe,
-            PigRankAddress + 4,
-            [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x58, 0x01, 0x00, 0x00],
-            "stores the word at +0x158 of the player block"
-        );
-
-        return Slice(exe, PigRankAddress + 2, 2)[1];
+        return defaults;
     }
 
     // The words of the pig growth table (0x433684), where the pig farmer's work ends at the address.

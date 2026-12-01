@@ -39,7 +39,7 @@ The settler takes state `0x25` with byte 11 at 0. Where byte 11 was 0 he takes s
 
 The handler keeps the rank at `0x43` with the worker inside (status bit 6), and after a request for a worker that found none: the high byte of the player word at `+0x158`, shifted right by the
 goods that the building's fill byte 8 counts, the low nibble (on the way) and the high nibble (on site) together, and 0 where they are 8 or more. `Player_SetDefaults3` (`0x44579c`) stores `0xffdc`
-there, so the rank is `0xff`, `0x7f`, and so on, down to 1 at seven grains and 0 at eight. The engine reads the byte through `PigFarmRates.RankBase`. Each grain that a request serves halves the served
+there, so the rank is `0xff`, `0x7f`, and so on, down to 1 at seven grains and 0 at eight. The engine reads the byte from the player's pig-farm-grain setting (`DistributionSettings.Rank`, [Distribution settings](distribution.md)). Each grain that a request serves halves the served
 rank where its bit 0 is set, and the handler writes the rank again from the fill: the rank `0xff` shifted by any count below 8 keeps bit 0, so the pig farm takes eight grains, one more than the mill's seven. **Inferred** departure: the engine reads the building's request-failed bit, which stays set until the retry scan clears it, so it keeps the rank on every turn while the bit holds, where the program writes it only on the turn whose request failed. It is unobservable: the written value equals the stored one while the fill is unchanged, and no grain class is asked before the worker's first start.
 
 The mill's handler loads the pointer to the player block before it reads the word. The pig farm's handler has no such step: it reads the pointer that the code before it left in a scratch word of the
@@ -82,7 +82,7 @@ counts it at the pass 12709.
 ## The step out and the pig
 
 The step out (state `0xb`, `0x43e228`) and the put (state `0xd`, `0x43c6aa`) are the sawmiller's ([the step out](sawmilling.md#the-step-out-and-the-plank)); the pig goes on the flag's first empty place and
-then to a flag that asks for it or to the castle. No flag asks for pigs yet: the butcher is a later slice's. The count of goods made (`0x43e1d0`) is **not ported**.
+then to a flag that asks for it, a butcher's shop's ([Butchering](butchering.md)), or to the castle. The count of goods made (`0x43e1d0`) is **not ported**.
 
 ## The castle's hand-out
 

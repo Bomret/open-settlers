@@ -188,6 +188,49 @@ public sealed class GrainSplitTests
             to: 855
         );
 
+    // The clicks w@344,32750 and w@346,65500 of grain-split-settings.txt swap the two settings (the pig farm's 0x7fee, the mill's 0xffdc), so the
+    // mill's request outranks the pig farm's and the first grains go to the mill. The commands set the pig farm's grain setting to the slider
+    // step 25 and the mill's to 50.
+    [TestMethod]
+    public void TheSettingsOfTheTwoRequestsDecideWhoTheCastleServesAsTheOriginalDoes() =>
+        Replay(
+            "grain-split-settings.txt",
+            (game, pass) =>
+            {
+                if (pass == 700)
+                {
+                    foreach (
+                        var (setting, step) in new[]
+                        {
+                            (DistributionSetting.PigFarmGrain, 25),
+                            (DistributionSetting.MillGrain, 50),
+                        }
+                    )
+                    {
+                        game.Enqueue(
+                            new Command
+                            {
+                                Tick = game.TickCount,
+                                Player = 0,
+                                Kind = CommandKind.SetSetting,
+                                X = 0,
+                                Y = 0,
+                                Setting = setting,
+                                Value = step,
+                            }
+                        );
+                    }
+
+                    game.ApplyCommands();
+                    while (game.CastleStock.Count(Good.Grain) < 5)
+                    {
+                        game.CastleStock.Add(Good.Grain);
+                    }
+                }
+            },
+            to: 855
+        );
+
     // The grain of a farm, put on the farm's flag three flags from the pig farm's and one from the mill's: the pig farm's request ranks 0xff
     // against the mill's 0x7f, and the farther flag takes it.
     [TestMethod]

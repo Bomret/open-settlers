@@ -44,7 +44,7 @@ The importer reads these tables:
 | Walk rows of the free walk | `WalkDirection`, `WalkRows` | Direction per row and candidate | Settler movement |
 | Good kinds, road capacities | `FillCounterOf`, `RoadCapacity` | `FillCounter`, `byte` | Goods transport |
 | Transport priorities, from the immediates of the player setup | `TransportPriority` | Rank per good | Goods transport |
-| Plank rank base, from the immediate of the player setup | `PlankRankBase` | `byte` | Construction materials |
+| The distribution settings' default words, from the immediates of the four player setup routines | `DistributionDefaults` | `IReadOnlyDictionary<DistributionSetting, ushort>` | Distribution settings |
 | Good classes and the three storage hand-out orders | `ClassOfGood`, `DistributionOrder` | `GoodClass`, `DistributionStep` | Flag pass, storage distribution |
 | Worker requests of the four huts | `WorkerOf` | `WorkerRequest` | Hut work |
 | Material order and blow steps of the builder | `StoneAt`, `BlowStep` | `bool`, `ushort` per building type | Builder rules |

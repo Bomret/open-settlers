@@ -21,6 +21,7 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
     readonly FlagTable _flags = parts.Flags;
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
+    readonly DistributionSettings _settings = parts.Settings;
     readonly IRandomDraws _draws = parts.Draws;
 
     // The time a work stretch takes, which the timer is set to (0x433435 and the others), and the frame of the work (0x43342d).
@@ -56,7 +57,7 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
     /// <summary>
     /// The handler of the pig farm's type (<c>0x42e0fa</c>) after its request for a worker, in the turn of each building that is no site:
     /// with the worker inside, or where the request it just made found no worker, the rank of the flag's request for grain is the player's
-    /// start rank (<see cref="PigFarmRates.RankBase"/>) shifted right by the goods the building holds, on site and on the way, and 0 where it
+    /// start rank (<see cref="DistributionSetting.PigFarmGrain"/>) shifted right by the goods the building holds, on site and on the way, and 0 where it
     /// holds eight or more. A building of another type is left alone.
     /// <para>
     /// **Stand-in:** the handler has no preamble that sets the pointer to the player block (the mill's has one): it reads the pointer the code
@@ -77,7 +78,7 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
         byte rank;
         if (farm.WorkerInside || farm.RequestFailed)
         {
-            rank = FoodHutRequest.RankOf(farm, _movement.Tables.Get<PigFarmRates>(new PigFarmer()).RankBase);
+            rank = FoodHutRequest.RankOf(farm, _settings.Rank(DistributionSetting.PigFarmGrain));
         }
         else if (farm.WorkerOnTheWay)
         {
@@ -172,9 +173,7 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
             _movement.Become(settler, new TendsPigs { Phase = phase });
             _movement.Release(node);
             Grow(node);
-            var carried = settler.Timer + PauseTime > ushort.MaxValue;
-            settler.Timer = (ushort)(settler.Timer + PauseTime);
-            if (carried)
+            if (SettlerMovement.AddToTimer(settler, PauseTime))
             {
                 return false;
             }

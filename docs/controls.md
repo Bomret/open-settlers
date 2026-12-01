@@ -39,8 +39,8 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, and Remove buttons are on/off buttons. At most one is on: pressing one turns the others
-off. The Build help and Work areas buttons are on/off buttons apart from them (below). The Speed button stands last (below).
+The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to Weaponsmith), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, Remove, and Geologist buttons are on/off buttons. At most one is on: pressing one turns the others
+off. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
 
@@ -78,7 +78,7 @@ the new road at the flag.
 Escape, a right click, a click on the Road button, another button, or a new map drops a road that is not finished.
 Nothing of it is left on the map. Escape also turns the Road button off.
 
-### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, and Large castle
+### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, and the mining buttons
 
 These buttons are the stand-in for the original's build panel. A click puts a building site of the button's type on the
 node and its flag on the node south-east of it. Where a flag with no building stands there already, the site takes that flag.
@@ -90,11 +90,36 @@ and nothing on or around the node south-east of it but such a flag. Connect the 
 building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
+The mine buttons put a mine on a mountain site. The build help marks such a site as a mine. A mine button refuses any other node.
+A mine site needs no digger.
+
+The smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building. They refuse a mountain site.
+A finished mine, smelter, toolmaker, or weaponsmith asks the castle for its worker ([Mining buildings](rules/mining-buildings.md)).
+A miner eats the food the mine is sent and digs its deposit ([Mining](rules/mining.md)). The smelter workers make iron or gold from coal and ore
+([Smelting](rules/smelting.md)). The toolmaker makes a tool from a plank and iron ([Toolmaking](rules/toolmaking.md)). The weaponsmith makes swords and shields from coal and iron
+([Weaponsmithing](rules/weaponsmithing.md)).
+
 ### Remove
 
 A click takes down what stands on the node: a flag, a building, or the road through the node. The castle and its
 flag cannot be taken down. A building or a building site that is taken down burns: it stays drawn with flames over it until
 the burn frees its node.
+
+### Geologist
+
+The Geologist button stands below Remove. A click on a flag of yours sends a geologist to it ([The geologist](rules/geologist.md)).
+The castle's waiting geologist goes first. Otherwise a settler without a job and a hammer becomes one.
+
+The geologist tests the mountain nodes around the flag and puts a sign on each. The sign's color shows the deposit's type.
+A tall sign shows a large amount and a short sign a small one. A blank sign shows that he found nothing.
+He walks home after two signs he meets or after eight nodes that give no test. The signs fade by themselves.
+A flag or a building takes the node over a sign. The event history of the settler and of the flag records what he found.
+
+A click sends nobody and changes nothing in these cases:
+
+- The node holds no flag of yours.
+- No road joins the flag to the castle.
+- No geologist waits, and no settler without a job and a hammer is there.
 
 ### Build help
 
@@ -146,6 +171,21 @@ its road exist. So a target that the building's own site would cover still count
 or off. They draw over Build help's markers. Before the castle stands, no gatherer fits, so no marker shows. Another build
 button, or none, shows no reach marker. The markers change with the pressed button and follow every change of the game in
 the frame that shows it.
+
+### Settings
+
+Use Settings to change the player's distribution settings ([Distribution](rules/distribution.md)). The button shows and hides
+a list over the top left of the map. It starts hidden and hides again when a new seed or size starts a new game. The original
+shows the settings as sliders on four panels; the list is a stand-in.
+
+Each setting has a row with its stable name, its word, and its slider step, as in `coal-mine-food: 45850 (step 35)`.
+A "-" button and a "+" button follow the row. A press queues the command that sets the setting one step lower or higher.
+The step starts from the step the word divides to. While a press of the setting still waits, it starts from the step that press queued.
+The step stays between 0 and 50. A press at either end changes nothing.
+
+The command applies at the next tick, and the row shows the new word after it.
+Two presses of one setting in one tick both count, and the second applies one tick later than the first.
+Pressing Settings leaves the other buttons as they are. Settings changes nothing in the game itself. The map view has no Settings button.
 
 ### Speed
 

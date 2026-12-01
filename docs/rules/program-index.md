@@ -80,9 +80,9 @@ the quit request returns.
 | `0x41edea` | `StartScreen_LogoStepLast` | Redraws entry 40 alone by a call of `0x41ea59`. | confirmed | game | Last step of `StartScreen_PlayLogo`. |
 | `0x41edf0` | `StartScreen_DrawList` | Draws the list at `0x674824` (entry, x, y words, ended by a negative entry) to the surface record `0x6744b6` through `Gfx_DrawSprite`. | confirmed | game | Called by `Game_InitSettings`; entries 42 to 57. |
 | `0x445643` | `Player_SetGoodsOrder` | Writes a default order of the 26 goods into player `+0x60` to `+0x79`; the phase routine `0x42965c` reads it in the branch for a storage whose item has bit 1 of its second byte set (not ported), which picks the stocked good with the highest value; the request search and the castle's hand-out steps do not read it (inferred role: [Grain split](grain-split.md#the-second-order-of-the-goods)). | confirmed | game | Called by `0x42055e`. |
-| `0x445716` | `Player_SetDefaults1` | Writes default words into player `+0x140` to `+0x146`; their role is open. | confirmed | game | Called by `0x42055e`. |
-| `0x445752` | `Player_SetDefaults2` | Writes default words into player `+0x148` to `+0x150`; the high byte of the word at `+0x148` (`0xffdc`) is the rank a building site's request for planks starts from ([Materials](construction-materials.md#the-building-passs-turn-of-a-site)); the others' roles are open. | confirmed | game | Called by `0x42055e`; `ProgramTablesImporter` reads the word (`RuleTables.PlankRankBase`). |
-| `0x44579c` | `Player_SetDefaults3` | Writes default words into player `+0x152` to `+0x15a`; the high byte of the word at `+0x15a` (`0x7fee`) is the rank the mill's request for grain starts from ([Milling](milling.md#the-rank-of-the-request-for-grain)); the high byte of the word at `+0x158` (`0xffdc`) is the rank the pig farm's request for grain starts from ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)); these two are the only reads of the words, and the grain's split between the two requests is their ranks in the request search ([Grain split](grain-split.md)); the words at `+0x152` to `+0x156` have no read through a fixed displacement, their roles are open. | confirmed | game | Called by `0x42055e`; `ProgramTablesImporter` reads the word at `+0x15a` (`RuleTables.MillRankBase`). |
+| `0x445716` | `Player_SetDefaults1` | Writes default words into player `+0x140` to `+0x146`: the food each of the four mines asks for, as the rank base of its request ([Distribution settings](distribution.md#the-words)). | confirmed | game | Called by `0x42055e`; `ProgramTablesImporter.DistributionDefaults` reads the words. |
+| `0x445752` | `Player_SetDefaults2` | Writes default words into player `+0x148` to `+0x150`: the planks to a building site, to the boat builder, and to the toolmaker, and the iron to the toolmaker and to the weaponsmith ([Distribution settings](distribution.md#the-words)); the high byte of the word at `+0x148` (`0xffdc`) is the rank a building site's request for planks starts from ([Materials](construction-materials.md#the-building-passs-turn-of-a-site)). | confirmed | game | Called by `0x42055e`; `ProgramTablesImporter.DistributionDefaults` reads the words. |
+| `0x44579c` | `Player_SetDefaults3` | Writes default words into player `+0x152` to `+0x15a`: the coal to the iron smelter, the gold smelter, and the weaponsmith, and the grain to the pig farm (`+0x158`, [Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)) and the mill (`+0x15a`, [Milling](milling.md#the-rank-of-the-request-for-grain)); the grain's split between the two requests is their ranks in the request search ([Grain split](grain-split.md)). | confirmed | game | Called by `0x42055e`; `ProgramTablesImporter.DistributionDefaults` reads the words. |
 | `0x466cc7` | `StartScreen_BuildPage` | Builds the start and load screen pages. | inferred | game | Only caller is `0x4679e2`; calls `0x406730`, `0x467b9f`. |
 | `0x46736c` | — | Lays out part of the lists and text of the start screen. | unknown | game | Only caller is `StartScreen_ShowSeed`; calls `0x451111`. |
 | `0x4679a3` | — | Part of the start screen layout. | unknown | game | Only caller is `StartScreen_ShowSeed`. |
@@ -465,6 +465,7 @@ entries per phase (see "Item tables").
 | `0x4333c1` | `PigFarmer_Work` | State `0x25`, the work of job 12: waiting (byte 11 0) it takes a grain out of the building's fill (high nibble of byte 8) and starts a work stretch (frame `0x8b`, timer `0x17f`); in the stretches 1 to 6 the work stretches (odd) hold the node and the pauses (even) release it, draw once against the table at `0x433684` for the building's byte 9 to let a pig grow, and add `0x800` to the timer; at 7 the farm gives a pig (always at 8 held, never below 4, else by a draw of 20 against the count held): byte 9 falls by one, byte 11 is 2 (pig, `0x433577`) and the settler goes on at `0x43e1d0`; else a draw decides between waiting and the next round ([state 0x25](pig-farming.md#state-0x25)). | confirmed | game | Entry `0x25` of `0x42fca1`; the engine's `PigFarmerRules.Work`. |
 | `0x433684` | — | Data: eight 16-bit words, the draw below which a pig grows for each count of pigs held (0 to 7), at the end of `PigFarmer_Work`. | confirmed | game | Read by `PigFarmerTables` (`PigFarmRates.Growth`). |
 | `0x43ff56` | `PigFarmer_FigureWord` | The pig farmer's figure handler (stub 12 of `0x43f744`): adds `0x3200` to the figure byte below `0x80`, `0x3400` in state 5 with byte 15 `0xd` (the step out with the pig), and `0x3280` from `0x80`, with no sound request ([drawing](pig-farming.md#drawing)). | confirmed | game | Stub 12 of `0x43f744`; `PigFarmerTables` reads the adds (`RuleTables.Get<FoodHutFigureAdds>(new PigFarmer())`). |
+| `0x4330be` | `Weaponsmith_Work` | State `0x27`, the work of job 19: with byte 11 0, the building's status bit 3 clear, and no coal or no iron on site (the high nibbles of the building's bytes 8 and 9) it changes nothing; with both it takes one of each; with bit 3 set it takes nothing. It then sets bit 4 of the status, byte 11 to 1, the frame `0x8f`, the timer `0x23f`, and claims the node. Once the timer has run out byte 11 counts the strokes, adding `0x240` to the timer for each, and at 7 it clears bit 4, frees the node, flips bit 3, sets byte 11 to the good (25 where bit 3 was clear, 26 where it was set), and steps out through `0x43e1d0` ([Weaponsmithing](weaponsmithing.md#the-work-state-0x27)). | confirmed | game | The routine of state `0x27`; the engine's `WeaponsmithRules`. [Weaponsmithing](weaponsmithing.md). |
 | `0x4332a8` | `Butcher_Work` | State `0x26`, the work of job 13: with byte 11 0 and no pig on site (the high nibble of the building's byte 8) it changes nothing; with one it takes it out of the fill, sets byte 11 to `0xff`, the frame `0x8c`, the timer `0x5ff`, and claims the node. Once the timer has run out it frees the node, sets byte 11 to 3 (meat, `0x4333a5`), and steps out through `0x43e1d0` ([state 0x26](butchering.md#state-0x26)). | confirmed | game | Entry `0x26` of `0x42fca1`; the engine's `ButcherRules`. [Food buildings](food-buildings.md#the-goods). |
 | `0x43386b` | `MillWorker_Work` | State `0x23`, the work of job 15: with byte 11 0 and no grain on site (the high nibble of the building's byte 8) it changes nothing; with one it takes it out of the fill, sets bit 4 of the building's status, claims the node, and grinds (byte 11 1, frame `0x89`, timer `0x17f`). In the other stretches, when the timer has run out, byte 11 counts up: 2 and 4 let the node go and add `0x5dc` to the timer, 3 grinds again as 1 does, and at 5 bit 4 of the status is cleared, byte 11 is 5 (flour, `0x433a1e`), and the settler goes on at `0x43e1d0` ([state 0x23](milling.md#state-0x23)). | confirmed | game | Entry `0x23` of `0x42fca1`; the engine's `MillerRules.Work`. |
 | `0x433694` | `BakerWorker_Work` | State `0x24`, the work of job 16: with byte 11 0 and no flour on site (the high nibble of the building's byte 8) it changes nothing; with one it takes it out of the fill, claims the node, and bakes (byte 11 1, frame `0x8a`, timer `0x2ff`). When the timer has run out, byte 11 becomes 2: the pause sets bit 4 of the building's status, lets the node go, and adds `0x5dc` to the timer; at 3 bit 4 is cleared, byte 11 is 6 (bread, `0x43384f`), and the settler goes on at `0x43e1d0` ([state 0x24](baking.md#state-0x24)). | confirmed | game | Entry `0x24` of `0x42fca1`; the engine's `BakerRules.Work`. |
@@ -517,6 +518,36 @@ entries per phase (see "Item tables").
 | `0x42ef4c` | `Building_HandleGuardHut` | The handler of the building type 0xb, the guard hut. It picks a byte of the ten-byte table at `0x42efc6` by the building's setting, plus 5 where a table-half bit is set. It stores 2 in a scratch word and goes on to the military tail at `0x42f0d5`. It asks for no worker. Not ported beyond the type's facts. | confirmed | game | Entry 0xb of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights); the engine's `BuildingEntry.KnightRoom` reads the largest byte of the first five. |
 | `0x42efd0` | `Building_HandleWatchtower` | The handler of the building type 0x15, the watchtower. It works as the guard hut's handler does, with the table at `0x42f04a` and the scratch word 4. | confirmed | game | Entry 0x15 of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights). |
 | `0x42f054` | `Building_HandleLargeCastle` | The handler of the building type 0x16, the large castle. It works as the guard hut's handler does, with the table at `0x42f0cb` and the scratch word 8. | confirmed | game | Entry 0x16 of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights). |
+| `0x42dab6` | `Building_HandleGraniteMine` | The handler of the building type 0x5, the granite mine: asks for a settler of job 9, the pickaxe (stock word `0x2e`), no second tool when bits 2, 6, and 7 of its status are clear; with the worker inside it also keeps the rank of its flag's requests from the player word at `+0x140` shifted right by the goods it holds ([Distribution settings](distribution.md#the-words); the engine's `MinerRules`). | confirmed | game | Entry 0x5 of `0x42cd1d`. [Mining buildings](mining-buildings.md#the-workers-and-their-tools). |
+| `0x42db94` | `Building_HandleCoalMine` | The handler of the building type 0x6, the coal mine: asks for a settler as `0x42dab6` does when bits 2, 6, and 7 of its status are clear; with the worker inside it also keeps the rank of its flag's requests from the player word at `+0x142` shifted right by the goods it holds ([Distribution settings](distribution.md#the-words); the engine's `MinerRules`). | confirmed | game | Entry 0x6 of `0x42cd1d`. [Mining buildings](mining-buildings.md#the-workers-and-their-tools). |
+| `0x42dc72` | `Building_HandleIronMine` | The handler of the building type 0x7, the iron mine: asks for a settler as `0x42dab6` does when bits 2, 6, and 7 of its status are clear; with the worker inside it also keeps the rank of its flag's requests from the player word at `+0x144` shifted right by the goods it holds ([Distribution settings](distribution.md#the-words); the engine's `MinerRules`). | confirmed | game | Entry 0x7 of `0x42cd1d`. [Mining buildings](mining-buildings.md#the-workers-and-their-tools). |
+| `0x42dd50` | `Building_HandleGoldMine` | The handler of the building type 0x8, the gold mine: asks for a settler as `0x42dab6` does when bits 2, 6, and 7 of its status are clear; with the worker inside it also keeps the rank of its flag's requests from the player word at `+0x146` shifted right by the goods it holds ([Distribution settings](distribution.md#the-words); the engine's `MinerRules`). | confirmed | game | Entry 0x8 of `0x42cd1d`. [Mining buildings](mining-buildings.md#the-workers-and-their-tools). |
+| `0x42de2e` | `Building_HandleIronSmelter` | The handler of the building type 0x12, the iron smelter: asks for a settler of job 10 with no tool when bits 2, 6, and 7 of its status are clear; with the worker inside (or after a request that found none) it also keeps the ranks of its flag's two requests: the coal's (first word, `+0x43`) from the player word at `+0x152`, read at `0x42dee1`, shifted right by the goods in fill byte 8, and the iron ore's (second word, `+0x45`) from `0xff` shifted right by the goods in fill byte 9 ([Smelting](smelting.md#the-handler), [Distribution settings](distribution.md#the-words)). | confirmed | game | Entry 0x12 of `0x42cd1d`. [Mining buildings](mining-buildings.md#the-workers-and-their-tools). |
+| `0x42df73` | `Building_HandleGoldSmelter` | The handler of the building type 0x17, the gold smelter: asks for a settler of job 10 with no tool when bits 2, 6, and 7 of its status are clear; with the worker inside (or after a request that found none) it also keeps the ranks of its flag's two requests: the coal's (first word) from the player word at `+0x154`, read at `0x42e026`, shifted right by the goods in fill byte 8, and the gold ore's (second word) from `0xff` shifted right by the goods in fill byte 9 ([Smelting](smelting.md#the-handler), [Distribution settings](distribution.md#the-words)). | confirmed | game | Entry 0x17 of `0x42cd1d`. [Mining buildings](mining-buildings.md#the-workers-and-their-tools). |
+| `0x42e522` | `Building_HandleToolmaker` | The handler of the building type 0x13, the toolmaker: asks for a settler of job 18 with the hammer (`0x22`) and the saw (`0x2c`) when bits 2, 6, and 7 of its status are clear; with the worker inside (or after a request that found none) it also keeps the rank of its flag's requests from the player word at `+0x14c` (planks, first word, fill byte 8, read at `0x42e5ec`) and `+0x14e` (iron, second word, fill byte 9, read at `0x42e65d`) shifted right by the goods it holds, the plank rank 0 for a player whose block byte `+0x163` has bit 1 set ([Toolmaking](toolmaking.md#the-two-requests); the bit is not ported). | confirmed | game | Entry 0x13 of `0x42cd1d`; the engine's `ToolmakerRules.Turn`. [Mining buildings](mining-buildings.md#the-workers-and-their-tools). |
+| `0x432e04` | `Toolmaker_Work` | State `0x28`, the work of job 18: with byte 11 0 and no plank or no iron on site (the high nibbles of the building's bytes 8 and 9) it changes nothing; with both it takes one of each, sets byte 11 to 1, the frame `0x90`, the timer `0x5ff`, and claims the node. When the timer has run out, byte 11 rises and, below 4, `0x600` is added to the timer; at 4 the node is let go, one draw of `Rng_StepSettler` picks the tool by the nine weights at `-0x80` to `-0x70` of the player block, byte 11 becomes the tool's good, byte 15 `0xd`, the player's count of the good rises, and the settler steps out with it (state `0xb`) ([Toolmaking](toolmaking.md#the-work-state-0x28)). | confirmed | game | Entry `0x28` of `0x42fca1`; the engine's `ToolmakerRules.Work`. |
+| `0x43d511` | `Toolmaker_Start` | The start routine of job 18, entry 0x12 of `0x43ca54`: with byte 11 `0xfe` it goes into the storage; else the node is let go, where byte 11 is not 0 the flag's class bytes become 2 (planks, first word) and 4 (iron, second word) with rank 0, and the settler takes state `0x28` with byte 11 0 (`0x43d5ec`). | confirmed | game | Entry 0x12 of `0x43ca54`; the engine's `ToolmakerRules.Start`. [Toolmaking](toolmaking.md#the-workers-start). |
+| `0x42e68c` | `Building_HandleWeaponsmith` | The handler of the building type 0x14, the weaponsmith: asks for a settler of job 19 with the hammer (`0x22`) and the pliers (`0x30`) when bits 2, 6, and 7 of its status are clear; with the worker inside it also keeps the rank of its flag's requests from the player word at `+0x156` (coal, first word) and `+0x150` (iron, second word) shifted right by the goods it holds ([Distribution settings](distribution.md#the-words), [Weaponsmithing](weaponsmithing.md#the-two-requests)). | confirmed | game | Entry 0x14 of `0x42cd1d`. [Mining buildings](mining-buildings.md#the-workers-and-their-tools). |
+| `0x43dae0` | `Miner_Start` | The start routine of job 9, the miner's, entry 9 of `0x43ca54`: with byte 11 `0xfe` it goes into the storage as every job's does; else it lets its node go, takes the digging byte of the mine's type, at the first entry writes the flag's request bytes, and takes state `0x1d`. | confirmed | game | Entry 9 of `0x43ca54`. [Mining buildings](mining-buildings.md#the-jobs-start), [Mining](mining.md#the-deposit-each-mine-digs). |
+| `0x43d035` | `SmelterWorker_Start` | The start routine of job 10, entry 0xa of `0x43ca54`: with byte 11 `0xfe` it goes into the storage; else the node is let go, byte 13 becomes 0 for the type `0x12` and `0xff` for the other, where byte 11 is not 0 the flag's class bytes become 4 (coal) and 2 (iron ore) or 1 (gold ore) with ranks 0, and the settler takes state `0x1e` with byte 11 0 ([Smelting](smelting.md#the-workers-start)). | confirmed | game | Entry 0xa of `0x43ca54`. The engine's `SmelterWorkerRules.Start`. |
+| `0x434133` | `SmelterWorker_Work` | State `0x1e`, the work of job 10: with byte 11 0 and no coal or no ore on site (the high nibbles of the building's bytes 8 and 9) it changes nothing; with both it takes one of each, sets bit 4 of the building's status, byte 11 `0xff`, the frame `0x82` (`0x81` for the gold smelter), the count in byte 12 to `0x14`, the timer `0x17f`, and claims the node. When the timer has run out, each stretch lowers the count (the node is let go at 0) and adds `0x180` to the timer; at a count of 0 bit 4 is cleared, byte 11 is 12 (iron) or 15 (gold), and the settler goes on at `0x43e1d0` ([state 0x1e](smelting.md#the-work-state-0x1e)). | confirmed | game | Entry `0x1e` of `0x42fca1`; the engine's `SmelterWorkerRules.Work`. |
+| `0x43d5fd` | `Weaponsmith_Start` | The start routine of job 19, entry 0x13 of `0x43ca54`: with byte 11 `0xfe` it goes into the storage; else the node is let go, where byte 11 is not 0 the flag's class bytes become 4 (coal, first word) and 4 (iron, second word) with ranks 0 (`0x43d6ba` to `0x43d6d5`), and the settler takes state `0x27` with byte 11 0 ([Weaponsmithing](weaponsmithing.md#the-workers-start)). | confirmed | game | Entry 0x13 of `0x43ca54`. [Weaponsmithing](weaponsmithing.md#the-workers-start). |
+| `0x43cc3f` | `Geologist_Start` | The start routine of job 20, entry 0x14 of `0x43ca54`: with byte 11 `0xfe` it goes into the storage; else it takes state `0x2a`. | confirmed | game | Entry 0x14 of `0x43ca54`. [Mining buildings](mining-buildings.md#the-jobs-start). |
+| `0x447d21` | `Geologist_Click` | The player's click in the geologist mode: reads the flag item of the node under the cursor and calls `0x42bdab`; asks for sound 2 on success and 4 on a refusal. | confirmed | game | Reached by a jump of the click table at `0x446c04`. [Geologist](geologist.md#sending). |
+| `0x42bdab` | `Geologist_Request` | Loads job 20, the hammer's tool word `0x22`, and no second tool, then enters the worker request at `0x42be14`. | confirmed | game | [Geologist](geologist.md#sending). |
+| `0x42be14` | `Building_RequestWorkerAtFlag` | The second entry of the worker request: the flag item is in the registers already, so the lookup of a building's flag is skipped. | confirmed | game | [Geologist](geologist.md#sending). |
+| `0x432a3d` | `Geologist_SearchGround` | State `0x2a`: up to eight draws of spiral entries 1 to 64 for a node with no object and a mountain triangle; two signs or eight misses send him home. | confirmed | game | Entry `0x2a` of `0x42fca1`. [Geologist](geologist.md#search). |
+| `0x4328a9` | `Geologist_TestGround` | State `0x2b`: reads the node's deposit byte, puts the sign `0x6e` plus twice the type (plus one below an amount of 12) or `0x78`, and reports a find through `0x431c31`. | confirmed | game | Entry `0x2b` of `0x42fca1`. [Geologist](geologist.md#the-test). |
+| `0x43848f` | `Geologist_FreeWalkArrived` | The arrival of the geologist's free walk: the test at the node out, the search again or the walk home at the flag back. | confirmed | game | Reached through `0x437ddd`. [Geologist](geologist.md#return). |
+| `0x43fdf5` | `Miner_FigureWord` | The miner's figure handler (stub 9 of `0x43f744`): adds `0x1800` to the figure byte below `0x80` and `0x2a80` from `0x80`. | confirmed | game | Stub 9 of `0x43f744`; `ProgramTablesImporter` reads the adds. [Mining buildings](mining-buildings.md#the-jobs-start). |
+| `0x43fe85` | `SmelterWorker_FigureWord` | The smelter worker's figure handler (stub 10 of `0x43f744`): adds `0x1900` to the figure byte below `0x80` and `0x2980` from `0x80`. | confirmed | game | Stub 10 of `0x43f744`; `ProgramTablesImporter` reads the adds. [Mining buildings](mining-buildings.md#the-jobs-start). |
+| `0x4401e1` | `Toolmaker_FigureWord` | The toolmaker's figure handler (stub 18 of `0x43f744`): adds `0x5800` to the figure byte below `0x80` and `0x5880` from `0x80`. | confirmed | game | Stub 18 of `0x43f744`; `ProgramTablesImporter` reads the adds. [Mining buildings](mining-buildings.md#the-jobs-start). |
+| `0x44034c` | `Weaponsmith_FigureWord` | The weaponsmith's figure handler (stub 19 of `0x43f744`): adds `0x5200` to the figure byte below `0x80` and `0x5280` from `0x80`. | confirmed | game | Stub 19 of `0x43f744`; `ProgramTablesImporter` reads the adds. [Mining buildings](mining-buildings.md#the-jobs-start). |
+| `0x4403f5` | `Geologist_FigureWord` | The geologist's figure handler (stub 20 of `0x43f744`): adds `0x3900` to the figure byte below `0x80` and `0x4c80` from `0x80`. | confirmed | game | Stub 20 of `0x43f744`; `ProgramTablesImporter` reads the adds. [Mining buildings](mining-buildings.md#the-jobs-start). |
+| `0x43dc83` | `Miner_DiggingTable` | Data: four bytes, the digging byte `Miner_Start` (`0x43dae0`) writes for the mine's type 5 to 8: 4, 3, 2, and 1, the type of the deposit the miner digs. With `Miner_YieldTable` it shows that the types 5 to 8 are the granite, coal, iron, and gold mines. | confirmed | game | Read by `Miner_Start`. [Mining](mining.md#the-deposit-each-mine-digs). |
+| `0x434941` | `Miner_YieldTable` | Data: five bytes, the good a dig brings out for each deposit type 0 to 4: none, then the goods 14, 11, 13, and 10 (gold ore, iron ore, coal, stone). | confirmed | game | Read by `Miner_Work` (`0x43487f`). [Mining](mining.md#the-deposit-each-mine-digs). |
+| `0x43430d` | `Miner_Work` | State `0x1d`, the work of job 9: byte 11 holds the stretch of a cycle (wait with a draw, food check one cycle in eight, the pit head, a rest, three tries at the first 32 spiral entries, coming up, the load, the step out through `0x43e1d0`); the mine's word at 12 is the history of its cycles and `0x8000` posts the empty message. | confirmed | game | Entry `0x1d` of `0x42fca1`. [Mining](mining.md#the-cycle). |
+| `0x43910a` | `Settler_WaitInStorageJob10` | The branch of `0x438eeb` for job 10, the smelter worker: returns at once, so the worker enters no list of the castle's waiting settlers (the other jobs go on at `0x4390f3`). | confirmed | game | Entry of job 10 of the jump inside `0x438eeb`. [Mining buildings](mining-buildings.md#the-castles-settlers). |
 | `0x42efc6` | `Building_MilitaryRoomTables` | Data: ten bytes for each of the types 0xb, 0x15, and 0x16. Each half of five bytes holds the settings 0 to 4, one half for each state of a table-half bit of the building. The largest byte of the first five is 3, 6, and 12, the manual's knights of a hut, a watch tower, and a castle. | inferred | game | Read by the three handlers; `ProgramTablesImporter` reads the fifth byte of each (`BuildingEntry.KnightRoom`). [Military buildings](military-buildings.md#the-room-for-knights). |
 | `0x42f04a` | `Building_MilitaryRoomTables` | Data: ten bytes for each of the types 0xb, 0x15, and 0x16. Each half of five bytes holds the settings 0 to 4, one half for each state of a table-half bit of the building. The largest byte of the first five is 3, 6, and 12, the manual's knights of a hut, a watch tower, and a castle. | inferred | game | Read by the three handlers; `ProgramTablesImporter` reads the fifth byte of each (`BuildingEntry.KnightRoom`). [Military buildings](military-buildings.md#the-room-for-knights). |
 | `0x42f0cb` | `Building_MilitaryRoomTables` | Data: ten bytes for each of the types 0xb, 0x15, and 0x16. Each half of five bytes holds the settings 0 to 4, one half for each state of a table-half bit of the building. The largest byte of the first five is 3, 6, and 12, the manual's knights of a hut, a watch tower, and a castle. | inferred | game | Read by the three handlers; `ProgramTablesImporter` reads the fifth byte of each (`BuildingEntry.KnightRoom`). [Military buildings](military-buildings.md#the-room-for-knights). |
@@ -532,7 +563,10 @@ entries per phase (see "Item tables").
 | `0x4385ab` | `Settler_ArriveHome` | The generic arrival at the end of a free walk: on a flag of its player with a road the settler starts the walk to a storage (state 2, mode `0xfe`); elsewhere searches again (state 0x19). Entry inferred. | confirmed | game | Jumps from `Settler_ArrivalByJob` and the jobs' branches; follows a `ret`. [Settlers](settlers.md#walking-home). |
 | `0x43cc5f` | `Settler_EnterStorageJob21` | The mode `0xfe` entry of job 21 into a storage; also counts the settler in word `0x40` of the storage item. Not ported. Entry inferred. | inferred | game | Job 21 entry of `0x43ca54` (jump at `0x43cafc`); follows a `ret`. |
 | `0x43ceea` | `Settler_EnterStorageJob4` | The mode `0xfe` entry of job 4 into a storage. Not ported. Entry inferred. | inferred | game | Job 4 entry of `0x43ca54` (jump at `0x43ca74`); follows a `ret`. |
-| `0x4457e6` | — | Stores default fractions in the player block (around `+0x140` to `+0x150` and `-0x80`); last of four siblings `0x445716`, `0x445752`, `0x44579c`; perhaps the food and goods distribution. | unknown | game | Only caller is `0x42055e`, in `0x420545`; [M5](../milestones/m5-food.md). |
+| `0x4457e6` | `Player_SetDefaults4` | Writes the nine tool weights into player `-0x80` to `-0x70`, one word each with a one-byte displacement ([Distribution settings](distribution.md#the-words)). | confirmed | game | Only caller is `0x42055e`; `ProgramTablesImporter.DistributionDefaults` reads the words. |
+| `0x454c8d` | `Panel_DrawMineFood` | Draws the distribution panel of the food to the four mines: the title, then one bar for each of the player words `+0x140` to `+0x146` through `0x455861`. The panels of `+0x148` to `+0x150` (body at `0x454dcc`), of `+0x152` to `+0x15a` (`0x454ee9`), and of the nine tool weights (`0x4551d5`) have the same form. The panels draw and write nothing; the click handlers (`0x448abe` to `0x448b65` for the tools, `0x448daa` to `0x448f55` for the words) store the clicked bar's position times `0x51e` ([Distribution settings](distribution.md#what-the-panels-write)). | confirmed | game | Table `0x454d51` of its zones; the draws of the engine's Settings list stand in. |
+| `0x455861` | `Panel_DrawSettingBar` | Draws one bar of a distribution panel: the player word divided by `0x51e` is the number of cells, 0 to 50. | confirmed | game | Called from the four panels' bodies. |
+| `0x42e429` | `Building_HandleBoatBuilder` | The handler of the building type 3 (entry 3 of `0x42cd1d`): asks for a settler of job 17 with the hammer (`0x22`) when bits 2, 6, and 7 of its status are clear; with the worker inside it sets the rank of its flag's first request word from the high byte of the player word at `+0x14a`, shifted right by the goods the fill byte 8 counts. The name is inferred ([Distribution settings](distribution.md#the-words)). Not ported. | inferred | game | Entry 3 of `0x42cd1d`. |
 | `0x462d6d` | `Good_Kinds` | Data: 32 bytes, for each good the byte of the destination building's fill a lost good counts against (0 byte 8, 1 byte 9). | confirmed | game | Read at `0x462cc2` (`Good_ReleaseRequest`); ported as the entry's counter (`GoodEntry.Counter`, built in `ProgramTablesImporter.Catalog`). |
 | `0x464117` | `Good_DestinationClasses` | Data: two bytes for each good, a class and the offset of a request word; class `0xff` sends the good to storage at once. | confirmed | game | Read at `0x46440e` and `0x4644ab` in `Table70_Pass`. [Goods](goods.md). |
 | `0x475244` | `Ai_EvaluateAction` | The evaluator that the actions of `Ai_RunActions` share. | inferred | game | Called by eight of the nine actions of `0x4754b0`. |
@@ -959,7 +993,7 @@ and `-0x36`, which those reads reach for the goods 27 and 31, are counters that 
 counts of settlers). The 27 words from `-0x3a` to `-6` are the counts that `Player_UpdateSettlerCap` sums (inferred: the
 player's settlers by kind; a new settler counts in `-0x10`, a knight in `-0xe`). Byte 3 bit 2 lets
 `Settler_CreateInStorage` make settlers. The settler timer and the knights owed are at `+0x10c` to `+0x126`, the owned
-nodes at `+0x112`, the knights made at `+0x11a` ([New settlers](new-settlers.md)).
+nodes at `+0x112`, the knights made at `+0x11a` ([New settlers](new-settlers.md)). The 14 request words at `+0x140` to `+0x15a` and the nine tool weights at `-0x80` to `-0x70` are the player's distribution settings ([Distribution settings](distribution.md)).
 
 ### View records
 
@@ -1243,6 +1277,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x42b1ce` | — | unknown | Simulation |
 | `0x42b455` | `Road_RequestCarrier` | confirmed | Simulation |
 | `0x42b4bc` | `Road_RequestBoatman` | inferred | Simulation |
+| `0x42bdab` | `Geologist_Request` | confirmed | Simulation |
+| `0x42be14` | `Building_RequestWorkerAtFlag` | confirmed | Simulation |
 | `0x42be63` | `Building_RequestWorker` | confirmed | Simulation |
 | `0x42ca7a` | `Route_NextGeneration` | confirmed | Simulation |
 | `0x42cb2d` | `Table18_Pass` | confirmed | Simulation |
@@ -1255,12 +1291,21 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x42d987` | `Building_HandleType4` | confirmed | Simulation |
 | `0x42d9c9` | `Building_HandleType9` | confirmed | Simulation |
 | `0x42da0b` | `Building_HandleType17` | confirmed | Simulation |
+| `0x42dab6` | `Building_HandleGraniteMine` | confirmed | Simulation |
+| `0x42db94` | `Building_HandleCoalMine` | confirmed | Simulation |
+| `0x42dc72` | `Building_HandleIronMine` | confirmed | Simulation |
+| `0x42dd50` | `Building_HandleGoldMine` | confirmed | Simulation |
+| `0x42de2e` | `Building_HandleIronSmelter` | confirmed | Simulation |
+| `0x42df73` | `Building_HandleGoldSmelter` | confirmed | Simulation |
 | `0x42e0b8` | `Building_HandleType1` | confirmed | Simulation |
 | `0x42e0fa` | `Building_HandlePigFarm` | confirmed | Simulation |
 | `0x42e1b3` | `Building_HandleButcher` | confirmed | Simulation |
 | `0x42e25e` | `Building_HandleFarm` | confirmed | Simulation |
 | `0x42e2a0` | `Building_HandleMill` | confirmed | Simulation |
 | `0x42e37e` | `Building_HandleBaker` | confirmed | Simulation |
+| `0x42e429` | `Building_HandleBoatBuilder` | inferred | Simulation |
+| `0x42e522` | `Building_HandleToolmaker` | confirmed | Simulation |
+| `0x42e68c` | `Building_HandleWeaponsmith` | confirmed | Simulation |
 | `0x42e7e0` | `Building_HandleCastle` | inferred | Simulation |
 | `0x42ef4c` | `Building_HandleGuardHut` | confirmed | Simulation |
 | `0x42efc6` | `Building_MilitaryRoomTables` | inferred | Simulation |
@@ -1283,6 +1328,10 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x430fd3` | `Player_SwapOutSecondView` | confirmed | Input |
 | `0x4312ed` | `Flag_ReleaseGoods` | confirmed | Castle and build sites |
 | `0x431c31` | `Msg_Post` | confirmed | Main loop |
+| `0x4328a9` | `Geologist_TestGround` | confirmed | Simulation |
+| `0x432a3d` | `Geologist_SearchGround` | confirmed | Simulation |
+| `0x432e04` | `Toolmaker_Work` | confirmed | Simulation |
+| `0x4330be` | `Weaponsmith_Work` | confirmed | Simulation |
 | `0x4332a8` | `Butcher_Work` | confirmed | Simulation |
 | `0x4333c1` | `PigFarmer_Work` | confirmed | Simulation |
 | `0x433684` | — | confirmed | Simulation |
@@ -1292,6 +1341,9 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x433b35` | `Farmer_SearchNode` | confirmed | Simulation |
 | `0x433e05` | `Fisher_Cast` | confirmed | Simulation |
 | `0x433f71` | `Fisher_SearchWater` | confirmed | Simulation |
+| `0x434133` | `SmelterWorker_Work` | confirmed | Simulation |
+| `0x43430d` | `Miner_Work` | confirmed | Simulation |
+| `0x434941` | `Miner_YieldTable` | confirmed | Simulation |
 | `0x434946` | `Settler_ClaimNode` | confirmed | Simulation |
 | `0x4350f8` | — | unknown | Simulation |
 | `0x4353ef` | `Settler_SearchFlag` | confirmed | Simulation |
@@ -1308,6 +1360,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x438194` | `Forester_FreeWalkArrived` | confirmed | Simulation |
 | `0x438232` | `Fisher_FreeWalkArrived` | confirmed | Simulation |
 | `0x438391` | `Farmer_FreeWalkArrived` | confirmed | Simulation |
+| `0x43848f` | `Geologist_FreeWalkArrived` | confirmed | Simulation |
 | `0x4385ab` | `Settler_ArriveHome` | confirmed | Simulation |
 | `0x4388ff` | `Settler_WalkRows` | confirmed | Simulation |
 | `0x4389bf` | `Forester_Plant` | confirmed | Simulation |
@@ -1315,6 +1368,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x438b8c` | `Woodcutter_SearchTree` | confirmed | Simulation |
 | `0x438c9f` | `Forester_SearchSpot` | confirmed | Simulation |
 | `0x438eeb` | `Settler_WaitInStorage` | confirmed | Simulation |
+| `0x43910a` | `Settler_WaitInStorageJob10` | confirmed | Simulation |
 | `0x43949a` | `Knight_InsideTurn` | confirmed | Simulation |
 | `0x4394cd` | `Knight_InsideTurn` | confirmed | Simulation |
 | `0x439500` | `Knight_InsideTurn` | confirmed | Simulation |
@@ -1330,6 +1384,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43c92b` | `Building_DoorSpeeds` | confirmed | Simulation |
 | `0x43c96b` | `Settler_PassDoor` | confirmed | Simulation |
 | `0x43ca54` | `Settler_JobStartTable` | confirmed | Simulation |
+| `0x43cc3f` | `Geologist_Start` | confirmed | Simulation |
 | `0x43cc5f` | `Settler_EnterStorageJob21` | inferred | Simulation |
 | `0x43cd06` | `Settler_EnterStorage` | confirmed | Simulation |
 | `0x43cd9d` | `Digger_Start` | confirmed | Simulation |
@@ -1339,13 +1394,18 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43cf41` | `Sawmiller_Start` | confirmed | Simulation |
 | `0x43cfdd` | `Stonecutter_Start` | confirmed | Simulation |
 | `0x43d009` | `Forester_Start` | confirmed | Simulation |
+| `0x43d035` | `SmelterWorker_Start` | confirmed | Simulation |
 | `0x43d14d` | `Fisher_Start` | confirmed | Simulation |
 | `0x43d179` | `PigFarmer_Start` | confirmed | Simulation |
 | `0x43d275` | `Butcher_Start` | confirmed | Simulation |
 | `0x43d311` | `Farmer_Start` | confirmed | Simulation |
 | `0x43d33d` | `MillWorker_Start` | confirmed | Simulation |
 | `0x43d3d9` | `BakerWorker_Start` | confirmed | Simulation |
+| `0x43d511` | `Toolmaker_Start` | confirmed | Simulation |
+| `0x43d5fd` | `Weaponsmith_Start` | confirmed | Simulation |
 | `0x43d6e9` | `Knight_Start` | confirmed | Simulation |
+| `0x43dae0` | `Miner_Start` | confirmed | Simulation |
+| `0x43dc83` | `Miner_DiggingTable` | confirmed | Simulation |
 | `0x43dceb` | `Settler_WaitStep` | confirmed | Simulation |
 | `0x43dd4a` | `Settler_LeaveBuilding` | confirmed | Simulation |
 | `0x43e008` | `Builder_LeaveSite` | confirmed | Simulation |
@@ -1372,12 +1432,17 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43fc21` | `Sawmiller_FigureWord` | confirmed | Simulation |
 | `0x43fcd8` | `Stonecutter_FigureWord` | confirmed | Simulation |
 | `0x43fd88` | `Forester_FigureWord` | confirmed | Simulation |
+| `0x43fdf5` | `Miner_FigureWord` | confirmed | Simulation |
+| `0x43fe85` | `SmelterWorker_FigureWord` | confirmed | Simulation |
 | `0x43fed8` | `Settler_FigureJob11` | confirmed | Views, panels, and drawing |
 | `0x43ff56` | `PigFarmer_FigureWord` | confirmed | Simulation |
 | `0x43ff90` | `Butcher_FigureWord` | confirmed | Simulation |
 | `0x44002b` | `Farmer_FigureWord` | confirmed | Simulation |
 | `0x4400d3` | `MillWorker_FigureWord` | confirmed | Simulation |
 | `0x440112` | `BakerWorker_FigureWord` | confirmed | Simulation |
+| `0x4401e1` | `Toolmaker_FigureWord` | confirmed | Simulation |
+| `0x44034c` | `Weaponsmith_FigureWord` | confirmed | Simulation |
+| `0x4403f5` | `Geologist_FigureWord` | confirmed | Simulation |
 | `0x440aae` | `Ui_HandleViews` | inferred | Views, panels, and drawing |
 | `0x440b01` | — | confirmed | Views, panels, and drawing |
 | `0x440c24` | `View_HandleClick` | inferred | Roads |
@@ -1411,9 +1476,10 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x445716` | `Player_SetDefaults1` | confirmed | Program start and game flow |
 | `0x445752` | `Player_SetDefaults2` | confirmed | Program start and game flow |
 | `0x44579c` | `Player_SetDefaults3` | confirmed | Program start and game flow |
-| `0x4457e6` | — | unknown | Simulation |
+| `0x4457e6` | `Player_SetDefaults4` | confirmed | Simulation |
 | `0x44591d` | `Panel_HandleClick` | inferred | Views, panels, and drawing |
 | `0x446f54` | — | unknown | Main loop |
+| `0x447d21` | `Geologist_Click` | confirmed | Simulation |
 | `0x448418` | `Game_ConfirmEnd` | inferred | Program start and game flow |
 | `0x448436` | `Game_EndToStartScreen` | confirmed | Program start and game flow |
 | `0x449a63` | `Building_Place` | confirmed | Castle and build sites |
@@ -1472,6 +1538,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4511d5` | `Text_DrawGlyphs` | inferred | Graphics images |
 | `0x451355` | `Panel_Update` | inferred | Views, panels, and drawing |
 | `0x4513a8` | `Panel_UpdateView` | inferred | Views, panels, and drawing |
+| `0x454c8d` | `Panel_DrawMineFood` | confirmed | Simulation |
+| `0x455861` | `Panel_DrawSettingBar` | confirmed | Simulation |
 | `0x45772e` | `Game_Pause` | confirmed | Timing |
 | `0x457751` | `Game_Resume` | confirmed | Timing |
 | `0x45ac83` | `Minimap_DrawPanel` | inferred | Views, panels, and drawing |
@@ -1627,7 +1695,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 434 routines of the 513 functions in the dump's game code band and lists 61 more without a name: 384 confirmed, 68 inferred, 43 unknown.
+Coverage: the index names 469 routines of the 513 functions in the dump's game code band and lists 60 more without a name: 418 confirmed, 69 inferred, 42 unknown.
 <!-- coverage:end -->
 
 Open anchors:
@@ -1635,7 +1703,7 @@ Open anchors:
 - What the four item tables hold, and the routines that process them: `0x46414d`, `0x42cb2d`,
   `0x42f3d9`, `0x428728`, and the dispatch `0x42fc81`.
 - `Ai_UpdatePlayer` and `0x46986d`, which the routines of phases 33 to 48 call.
-- The terrain codes 0 to 15 and the resource types 1 to 4.
+- The terrain codes 0 to 15.
 - The start-up routines without a role: `0x41e62e`, `0x420545`, `0x41e726`, `0x41f76b`, `0x420452`,
   `0x420fff`, `0x41f513`, `0x41f58b`, `0x41f6a5`, and the resource loaders called by
   `Game_InitSettings`.

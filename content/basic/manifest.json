@@ -1148,66 +1148,66 @@
     ]
   },
   "object/112": {
-    "image": "object/litter-0.png",
+    "image": "object/sign-0.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/113": {
-    "image": "object/litter-1.png",
+    "image": "object/sign-1.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/114": {
-    "image": "object/litter-2.png",
+    "image": "object/sign-2.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/115": {
-    "image": "object/litter-3.png",
+    "image": "object/sign-3.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/116": {
-    "image": "object/litter-0.png",
+    "image": "object/sign-4.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/117": {
-    "image": "object/litter-1.png",
+    "image": "object/sign-5.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/118": {
-    "image": "object/litter-2.png",
+    "image": "object/sign-6.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/119": {
-    "image": "object/litter-3.png",
+    "image": "object/sign-7.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/120": {
-    "image": "object/litter-0.png",
+    "image": "object/sign-8.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/121": {
@@ -1355,6 +1355,62 @@
     "anchor": [
       -26,
       -43
+    ]
+  },
+  "building/granite-mine": {
+    "image": "building/granite-mine.png",
+    "anchor": [
+      -14,
+      -29
+    ]
+  },
+  "building/coal-mine": {
+    "image": "building/coal-mine.png",
+    "anchor": [
+      -14,
+      -29
+    ]
+  },
+  "building/iron-mine": {
+    "image": "building/iron-mine.png",
+    "anchor": [
+      -14,
+      -29
+    ]
+  },
+  "building/gold-mine": {
+    "image": "building/gold-mine.png",
+    "anchor": [
+      -14,
+      -29
+    ]
+  },
+  "building/iron-smelter": {
+    "image": "building/iron-smelter.png",
+    "anchor": [
+      -22,
+      -39
+    ]
+  },
+  "building/gold-smelter": {
+    "image": "building/gold-smelter.png",
+    "anchor": [
+      -22,
+      -39
+    ]
+  },
+  "building/toolmaker": {
+    "image": "building/toolmaker.png",
+    "anchor": [
+      -22,
+      -35
+    ]
+  },
+  "building/weaponsmith": {
+    "image": "building/weaponsmith.png",
+    "anchor": [
+      -22,
+      -35
     ]
   },
   "building/site-small": {
@@ -2276,6 +2332,216 @@
   },
   "settler/knight/waits": {
     "image": "settler/knight-waits.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/miner/walks": {
+    "image": "settler/miner-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/miner/carries": {
+    "image": "settler/miner-carries.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/miner/cuts": {
+    "image": "settler/miner-cuts.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/miner/door": {
+    "image": "settler/miner-door.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/miner/hands-over": {
+    "image": "settler/miner-hands-over.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/miner/waits": {
+    "image": "settler/miner-waits.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/smelter-worker/walks": {
+    "image": "settler/smelter-worker-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/smelter-worker/carries": {
+    "image": "settler/smelter-worker-carries.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/smelter-worker/cuts": {
+    "image": "settler/smelter-worker-cuts.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/smelter-worker/door": {
+    "image": "settler/smelter-worker-door.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/smelter-worker/hands-over": {
+    "image": "settler/smelter-worker-hands-over.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/smelter-worker/waits": {
+    "image": "settler/smelter-worker-waits.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/toolmaker/walks": {
+    "image": "settler/toolmaker-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/toolmaker/carries": {
+    "image": "settler/toolmaker-carries.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/toolmaker/cuts": {
+    "image": "settler/toolmaker-cuts.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/toolmaker/door": {
+    "image": "settler/toolmaker-door.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/toolmaker/hands-over": {
+    "image": "settler/toolmaker-hands-over.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/toolmaker/waits": {
+    "image": "settler/toolmaker-waits.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/weaponsmith/walks": {
+    "image": "settler/weaponsmith-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/weaponsmith/carries": {
+    "image": "settler/weaponsmith-carries.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/weaponsmith/cuts": {
+    "image": "settler/weaponsmith-cuts.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/weaponsmith/door": {
+    "image": "settler/weaponsmith-door.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/weaponsmith/hands-over": {
+    "image": "settler/weaponsmith-hands-over.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/weaponsmith/waits": {
+    "image": "settler/weaponsmith-waits.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/geologist/walks": {
+    "image": "settler/geologist-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/geologist/carries": {
+    "image": "settler/geologist-carries.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/geologist/cuts": {
+    "image": "settler/geologist-cuts.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/geologist/door": {
+    "image": "settler/geologist-door.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/geologist/hands-over": {
+    "image": "settler/geologist-hands-over.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/geologist/waits": {
+    "image": "settler/geologist-waits.png",
     "anchor": [
       -7,
       -21

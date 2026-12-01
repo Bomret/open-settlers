@@ -97,7 +97,7 @@ knights owed grow to 2 and stay there, and every new settler is a settler withou
 
 So 20000 of each 65536 settlers are owed as knights, about 31 %. An owed knight waits, up to two of them, until a storage
 of the player holds the two goods. Goods 25 and 26 are the sword and the shield, the stable names `sword` and `shield`
-(**inferred**, [Food buildings](food-buildings.md#the-goods); which one is which is open). `Castle_CreateSettlers` turns three of the
+(**inferred**, [Food buildings](food-buildings.md#the-goods); the weaponsmith makes the sword first and then the shield: [Weaponsmithing](weaponsmithing.md)). `Castle_CreateSettlers` turns three of the
 first settlers into knights in the same way ([Castle](castle.md#what-the-placement-writes)).
 
 ## The cap

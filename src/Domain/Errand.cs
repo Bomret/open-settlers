@@ -19,6 +19,19 @@ public sealed record ToBuilding : Errand
     public override int Flag => At;
 }
 
+/// <summary>
+/// The walk of a geologist to the flag he is sent to (<c>docs/rules/geologist.md</c>): there he takes state 0x2a and searches from the
+/// flag. No building takes him: the flag needs none.
+/// </summary>
+public sealed record ToFlag : Errand
+{
+    /// <summary>The slot of the flag.</summary>
+    public required int At { get; init; }
+
+    /// <inheritdoc />
+    public override int Flag => At;
+}
+
 /// <summary>The walk of a carrier to a road: the road that leaves a flag in a direction.</summary>
 public sealed record ToRoad : Errand
 {

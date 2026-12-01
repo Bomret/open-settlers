@@ -6,7 +6,7 @@ namespace OpenSettlers.Domain;
 /// </summary>
 public enum BuildingSize
 {
-    /// <summary>A mine: it needs the mountain site (2).</summary>
+    /// <summary>A mine: it needs the mountain site (2); its node takes the object code 2 (<c>0x42d207</c>, <c>docs/rules/mining-buildings.md</c>).</summary>
     Mine,
 
     /// <summary>A small building: it needs the site of a small or a large building (3 or 4); its node takes the object code 2.</summary>
@@ -14,4 +14,10 @@ public enum BuildingSize
 
     /// <summary>A large building: it needs the site of a large building (4); its node takes the object code 3.</summary>
     Large,
+
+    /// <summary>
+    /// No size: the castle, whose type the size table does not cover (it holds the types 0 to 0x17), and a node that holds no building.
+    /// It is none of the three sizes the table names, so a rule that asks for a mine never matches it.
+    /// </summary>
+    None = 3,
 }

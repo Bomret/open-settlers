@@ -267,6 +267,120 @@ public sealed record Grinds : Activity
 }
 
 /// <summary>
+/// State 0x1e: the smelter worker works in the smelter he stands in (<c>0x434133</c>, <c>docs/rules/smelting.md</c>). Without a coal and an ore on
+/// site he waits; with both, he takes one of each out of the building's fill and works in stretches of 0x180 clock units, counted down from
+/// 0x14 in the low byte of the word at 12. When the count reaches 0 he lets his node go, and after one more stretch he carries the metal out to
+/// the flag.
+/// </summary>
+public sealed record Smelts : Activity
+{
+    /// <summary>The stretch of the work: 0 waits for coal and ore (byte 11 is 0), 1 works with the node held, 2 is the last stretch with the node free.</summary>
+    public required int Phase { get; init; }
+
+    /// <summary>The stretches left (the byte at 12); it has no meaning while he waits.</summary>
+    public int Remaining { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x1e;
+
+    /// <summary>Drawn while he works with the node held; waiting or in the last stretch he is not drawn.</summary>
+    public override bool IsDrawn => Phase == 1;
+}
+
+/// <summary>
+/// State 0x28: the toolmaker works in the toolmaker's building he stands in (<c>0x432e04</c>, <c>docs/rules/toolmaking.md</c>). Without a plank
+/// and an iron on site he waits; with both, he takes one of each out of the building's fill and works in three stretches (byte 11 counts them
+/// from 1) of 0x600 clock units, the first one 0x5ff. After the last one he lets his node go, picks the tool by the player's tool weights, and
+/// carries it out to the flag.
+/// </summary>
+public sealed record MakesTools : Activity
+{
+    /// <summary>The stretch of the work (byte 11): 0 waits for a plank and an iron, 1 to 3 work with the node held.</summary>
+    public required int Stroke { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x28;
+
+    /// <summary>Drawn while he works with the node held; waiting for the goods he is not drawn.</summary>
+    public override bool IsDrawn => Stroke != 0;
+}
+
+/// <summary>
+/// State 0x27: the weaponsmith works in the weaponsmith's building he stands in (<c>0x4330be</c>, <c>docs/rules/weaponsmithing.md</c>). Byte 11 counts
+/// his strokes: 0 while he waits, 1 to 6 while he works with the node held. At the first of a pair of weapons he waits for a coal and an iron on
+/// site and takes one of each; at the second he takes nothing. After the seventh stroke he lets the node go and carries the weapon out to the flag.
+/// </summary>
+public sealed record MakesWeapons : Activity
+{
+    /// <summary>The stroke of the work (byte 11): 0 waits, 1 to 6 work with the node held.</summary>
+    public required int Stroke { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x27;
+
+    /// <summary>Drawn while he works with the node held; waiting he is not drawn.</summary>
+    public override bool IsDrawn => Stroke != 0;
+}
+
+/// <summary>
+/// State 0x2a: the geologist stands on the flag he searches from and, at each turn, draws up to eight nodes of the first 64 spiral entries
+/// around his node for a mountain node to test (<c>0x432a3d</c>, <c>docs/rules/geologist.md</c>). Where one has no object and a mountain
+/// triangle, he walks there; two draws of a node that holds a sign, or eight that hold nothing to test, send him home. He is not drawn:
+/// the turn is over in one pass.
+/// </summary>
+public sealed record LooksForDeposit : Activity
+{
+    /// <inheritdoc />
+    public override int Code => 0x2a;
+}
+
+/// <summary>
+/// State 0x2b: the geologist stands on the node he tests and waits (frame 0x8d, then 0x8e), reads the node's deposit, puts its sign
+/// down, and waits again before he turns back (<c>0x4328a9</c>, <c>docs/rules/geologist.md</c>).
+/// </summary>
+public sealed record TestsGround : Activity
+{
+    /// <summary>The steps of the way back to the flag, east and south (bytes 11, 12, and 14).</summary>
+    public required Vector Back { get; init; }
+
+    /// <summary>Whether he has read the node and shown its sign, and waits to turn back (byte 13 not 0).</summary>
+    public required bool Shown { get; init; }
+
+    /// <summary>The memory the free walk to the node left (byte 15).</summary>
+    public required int Memory { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x2b;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
+}
+
+/// <summary>
+/// State 0x1d: the miner works in the mine he stands in (<c>0x43430d</c>, <c>docs/rules/mining.md</c>). Byte 11 holds the stretch of the
+/// cycle: 0 waits, 1 checks the food, 2 and 3 stand at the pit head, 4 rests and then makes the first try, 6 and 7 make the second and the
+/// third, 8 comes up, 9 and 10 hold the load. After a try that took the deposit down, byte 13 holds the good, and the cycle ends in his
+/// step out to the flag with it. He is drawn while he holds his node.
+/// </summary>
+public sealed record Mines : Activity
+{
+    /// <summary>The stretch of the cycle (byte 11, 0 to 10).</summary>
+    public required int Phase { get; init; }
+
+    /// <summary>The good his last try brought out (byte 13); none where no try hit in this cycle.</summary>
+    public Good Dug { get; init; }
+
+    /// <summary>Whether he holds his node (the settler word of the node is his slot): then the view draws him.</summary>
+    public bool Held { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x1d;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => Held;
+}
+
+/// <summary>
 /// State 0x24: the baker works in the bakery he stands in (<c>0x433694</c>, <c>docs/rules/baking.md</c>). Without flour on site he waits for
 /// some; with flour, he takes it out of the building's fill and bakes in two stretches (byte 11 counts them from 1): a baking of 0x2ff clock
 /// units with the node held, then a pause of 0x5dc units with the node free. After the pause he carries the bread out to the flag.

@@ -226,8 +226,17 @@ public static class MadeProgram
     /// <summary>
     /// Made-up tables as the hut and carrier tests have them: every step takes 100 clock units, the flag's object class is 3,
     /// and the walk's direction rows hold the heading class's own first direction first. The object class of the building's
-    /// code (2) is 0 unless <paramref name="buildingClass"/> names one: the removal click (0x44b6e6) takes a building for class 4.
+    /// code (2) is 0 unless <paramref name="buildingClass"/> names one, and that of the large building's (3) unless <paramref name="largeBuildingClass"/> does: the removal click (0x44b6e6) takes a building for class 4.
     /// </summary>
+    // Made-up distribution defaults: the words of the three settings a test reads, each with the rank in its high byte and 0 in the low.
+    public static IReadOnlyDictionary<DistributionSetting, ushort> RankDefaults(byte plank, byte mill, byte pig) =>
+        new Dictionary<DistributionSetting, ushort>
+        {
+            [DistributionSetting.ConstructionPlanks] = (ushort)(plank << 8),
+            [DistributionSetting.MillGrain] = (ushort)(mill << 8),
+            [DistributionSetting.PigFarmGrain] = (ushort)(pig << 8),
+        };
+
     public static RuleTables MadeTables(
         byte buildingClass = 0,
         byte[]? transportPriorities = null,
@@ -237,22 +246,26 @@ public static class MadeProgram
         DistributionStep[][]? distribution = null,
         byte plankRankBase = 0,
         byte millRankBase = 0,
+        IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null,
         WorkerRequest?[]? workers = null,
         WorkerRequest? builderRequest = null,
         ushort[]? materialOrder = null,
         ushort[]? blowSteps = null,
         ushort stepTime = 100,
         WorkerRequest? diggerRequest = null,
+        WorkerRequest? geologistRequest = null,
         ushort[]? scanWindows = null,
         byte[]? goodKinds = null,
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
-        byte[]? roadCapacities = null
+        byte[]? roadCapacities = null,
+        byte largeBuildingClass = 0
     )
     {
         var classes = new ObjectClass[RuleTables.ClassCount];
         classes[MapObject.Flag.Code] = 3;
         classes[2] = buildingClass;
+        classes[3] = largeBuildingClass;
         var rows = new byte[RuleTables.WalkRowCount * RuleTables.WalkRowSize];
         for (var row = 0; row < RuleTables.WalkRowCount; row++)
         {
@@ -292,13 +305,13 @@ public static class MadeProgram
             ),
             noBuildingDoor: 8,
             distribution: distribution,
-            plankRankBase: plankRankBase,
-            millRankBase: millRankBase,
+            distributionDefaults: distributionDefaults ?? RankDefaults(plankRankBase, millRankBase, 0),
             // A request a test gives replaces the made-up one of the same job.
             jobData:
             [
                 (new Builder(), builderRequest ?? new WorkerRequest { Job = new Builder(), Tool = Good.None }),
                 (new Digger(), diggerRequest ?? new WorkerRequest { Job = new Digger(), Tool = Good.None }),
+                (new Geologist(), geologistRequest ?? new WorkerRequest { Job = new Geologist(), Tool = Good.None }),
                 .. jobData ?? [],
             ]
         );

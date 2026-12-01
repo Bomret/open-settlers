@@ -111,6 +111,15 @@ static class StandInRulesReader
         ["large"] = BuildingSize.Large,
     };
 
+    // The deposit types the map's generation lays (1 to 4, docs/rules/mining.md), by the name a mine's "digs" gives.
+    static readonly IReadOnlyDictionary<string, int> DepositTerms = new Dictionary<string, int>
+    {
+        ["gold"] = 1,
+        ["iron-ore"] = 2,
+        ["coal"] = 3,
+        ["stone"] = 4,
+    };
+
     static readonly IReadOnlyDictionary<string, bool> SecondFigureTerms = new Dictionary<string, bool>
     {
         ["second-figure"] = true,
@@ -133,13 +142,13 @@ static class StandInRulesReader
         var world = Open(folder, OpenSettlersRuleTables.WorldFile)
             .Fields(["objectClasses", "stepTimes", "scanWindows", "frameRows", "roadCapacities", "walkRows"]);
         var goods = Open(folder, OpenSettlersRuleTables.GoodsFile)
-            .Fields(["goods", "distribution", "startStock", "ranks"]);
+            .Fields(["goods", "distribution", "startStock", "settings"]);
         var buildings = Open(folder, OpenSettlersRuleTables.BuildingsFile).Fields(["buildings"]);
         var jobs = Open(folder, OpenSettlersRuleTables.JobsFile).Fields(["names", "jobs"]);
-        var ranks = goods["ranks"].Fields(["plank", "mill"]);
+        var settings = goods["settings"].Fields([.. DistributionSetting.All.Select(entry => entry.Setting.Name)]);
         var (buildingRules, castleDoor, castleTieRank, castleClaim) = Buildings(buildings["buildings"]);
-        var jobData = jobs["jobs"].Fields(["builder", "digger", "pig-farmer"]);
-        var pig = jobData["pig-farmer"].Fields(["rankBase", "growth"]);
+        var jobData = jobs["jobs"].Fields(["builder", "digger", "geologist", "pig-farmer"]);
+        var pig = jobData["pig-farmer"].Fields(["growth"]);
 
         return new StandInRules
         {
@@ -161,16 +170,18 @@ static class StandInRulesReader
             [
                 .. goods["distribution"].Items(3).Select(order => order.Items().Select(ReadStep).ToImmutableArray()),
             ],
-            PlankRank = (byte)ranks["plank"].Int(1, 255),
-            MillRank = (byte)ranks["mill"].Int(1, 255),
+            Settings = settings.ToDictionary(
+                pair => DistributionSetting.Named(pair.Key)!.Value,
+                pair => (ushort)pair.Value.Int(0, ushort.MaxValue)
+            ),
             Buildings = buildingRules,
             CastleDoor = castleDoor,
             CastleTieRank = castleTieRank,
             CastleClaim = castleClaim,
             BuilderTool = Tool(jobData["builder"].Fields(["tool"])["tool"]),
             DiggerTool = Tool(jobData["digger"].Fields(["tool"])["tool"]),
+            GeologistTool = Tool(jobData["geologist"].Fields(["tool"])["tool"]),
             Jobs = JobsNamed(jobs["names"]),
-            PigRank = (byte)pig["rankBase"].Int(1, 255),
             PigGrowthPercent = [.. pig["growth"].Items(8).Select(item => item.Int(0, 100))],
         };
     }
@@ -378,7 +389,7 @@ static class StandInRulesReader
             var fields = entries[name]
                 .Fields(
                     ["size", "needs", "door", "materials", "blows", "secondFigure", "tieRank"],
-                    ["worker", "knightRoom", "knightsWanted", "claim"]
+                    ["worker", "digs", "knightRoom", "knightsWanted", "claim"]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
@@ -421,6 +432,7 @@ static class StandInRulesReader
                 FirstHalfBlows = blows["firstHalf"].Int(1, 0x8000),
                 SecondHalfBlows = blows["secondHalf"].Int(1, 0x8000),
                 Worker = fields.TryGetValue("worker", out var worker) ? Worker(worker) : null,
+                Digs = fields.TryGetValue("digs", out var digs) ? Digging(digs) : null,
                 SecondFigure = fields["secondFigure"].Term(SecondFigureTerms, "second figure"),
                 TieRank = fields["tieRank"].Int(1, 255),
                 KnightRoom = knightRoom,
@@ -457,11 +469,28 @@ static class StandInRulesReader
         return ((byte)fields["standing"].Int(0, 31), (byte)fields["constructing"].Int(0, 31));
     }
 
+    // What a mine digs: the deposit type of the map and the good a dig brings out.
+    static MineDigging Digging(RuleNode node)
+    {
+        var fields = node.Fields(["deposit", "yields"]);
+
+        return new MineDigging
+        {
+            Deposit = fields["deposit"].Term(DepositTerms, "deposit"),
+            Yields = fields["yields"].Term(GoodTerms, "good"),
+        };
+    }
+
     static WorkerRequest Worker(RuleNode node)
     {
-        var fields = node.Fields(["job", "tool"]);
+        var fields = node.Fields(["job", "tool"], ["secondTool"]);
 
-        return new WorkerRequest { Job = fields["job"].Term(JobTerms, "job"), Tool = Tool(fields["tool"]) };
+        return new WorkerRequest
+        {
+            Job = fields["job"].Term(JobTerms, "job"),
+            Tool = Tool(fields["tool"]),
+            SecondTool = fields.TryGetValue("secondTool", out var second) ? Tool(second) : Good.None,
+        };
     }
 
     // A tool is a good, or "none" for a job that needs none.

@@ -61,7 +61,35 @@ public static class CommandKind
     /// </summary>
     public const int RemoveRoad = 7;
 
+    /// <summary>
+    /// Set the distribution setting <see cref="Command.Setting"/> names to the slider step <see cref="Command.Value"/>
+    /// (<c>docs/rules/distribution.md</c>), as a click on the original's distribution panels does. It aims at no node: its
+    /// <see cref="Command.X"/> and <see cref="Command.Y"/> are 0 and the map's size does not bound them. Refused, with no change, where
+    /// no setting is named, the name is no setting's, or the value is no step of 0 to <see cref="DistributionSetting.MaxStep"/>.
+    /// </summary>
+    public const int SetSetting = 8;
+
+    /// <summary>
+    /// Send a geologist to the flag on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>) (<c>0x447d21</c> into the request at
+    /// <c>0x42bdab</c>, <c>docs/rules/geologist.md</c>). Refused, with no change, where the node holds no flag of the player's, no road
+    /// reaches the flag, and no waiting geologist and no jobless settler with the tool can fill the request.
+    /// </summary>
+    public const int SendGeologist = 9;
+
+    /// <summary>Whether the command of this kind aims at a node of the map (<see cref="Command.X"/>, <see cref="Command.Y"/>).</summary>
+    public static bool TargetsNode(int kind) => kind != SetSetting;
+
     /// <summary>Every kind of command, in the order of their codes: each has a handler of its own (<see cref="ICommandHandler"/>).</summary>
     public static IReadOnlyList<int> All { get; } =
-    [PlaceCastle, PlaceFlag, BuildRoad, PlaceBuilding, RemoveFlag, RemoveBuilding, RemoveRoad];
+    [
+        PlaceCastle,
+        PlaceFlag,
+        BuildRoad,
+        PlaceBuilding,
+        RemoveFlag,
+        RemoveBuilding,
+        RemoveRoad,
+        SetSetting,
+        SendGeologist,
+    ];
 }

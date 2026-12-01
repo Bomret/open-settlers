@@ -55,11 +55,4 @@ when it fills the player blocks of a new game:
   [Pig farming](../rules/pig-farming.md#the-rank-of-the-request-for-grain).
 - Is good 25 the sword and good 26 the shield, or the reverse? [Food buildings](../rules/food-buildings.md#the-goods) names them in that
   order from the sprite of good 25; no routine read puts or asks either, and a layout cannot lay good 26 on a flag.
-- What are the player words at `+0x152`, `+0x154`, and `+0x156` (`0x44579c`) for? No read through a fixed displacement is found
-  ([Grain split](../rules/grain-split.md#no-separate-split-of-grain)).
-- What are the player words `0x445716` (`Player_SetDefaults1`) stores at `+0x140` to `+0x146`, and the nine words `0x4457e6` stores
-  from player `-0x80` to `-0x70`, for? Both are called by `0x42055e` only. The split of grain does not read them, and no other reader is
-  found; the roles are open ([Program index](../rules/program-index.md#simulation)).
-- What are the player words `0x445752` (`Player_SetDefaults2`) stores at `+0x14a` to `+0x150` for? Only the word at `+0x148` has a
-  known reader (the planks' rank, [Materials](../rules/construction-materials.md)); the four words after it have no read through a fixed
-  displacement that a search finds.
+- The player words at `+0x140` to `+0x156` and `-0x80` to `-0x70` are settled: [Distribution settings](../rules/distribution.md).

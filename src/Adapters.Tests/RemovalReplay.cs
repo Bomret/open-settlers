@@ -85,6 +85,15 @@ static class RemovalReplay
             && Convert.ToInt32(expected[26..28] + expected[24..26], 16)
                 == Convert.ToInt32(actual[26..28] + actual[24..26], 16) + 1;
 
+        // A geologist searching at his flag (state 0x2a) keeps the flag he was sent to in the byte 12, in the original's numbering: one more
+        // than the engine's. The mask covers state 0x2a only.
+        var geologist =
+            state is 0x2a && Convert.ToInt32(expected[24..26], 16) == Convert.ToInt32(actual[24..26], 16) + 1;
+        if (geologist)
+        {
+            return string.Concat(actual[..24], expected[24..26], actual[26..]);
+        }
+
         return flagWord || residue || kept ? string.Concat(actual[..24], expected[24..32]) : actual;
     }
 
@@ -234,7 +243,21 @@ static class RemovalReplay
         // The SETS write an object code (decimal) into a node's object byte before the pass, as the verb does: PASS,X,Y,CODE.
         var sets =
             parts.Length > 12 && parts[12].Length > 0
-                ? parts[12].Split(';').Select(text => text.Split(',').Select(int.Parse).ToArray()).ToList()
+                ? parts[12]
+                    .Split(';')
+                    .Where(text => text[2] != '@')
+                    .Select(text => text.Split(',').Select(int.Parse).ToArray())
+                    .ToList()
+                : [];
+        // The forms tr@PASS,X0,Y0,X1,Y1,VALUE (the terrain byte of a rectangle, the upper triangle in the high nibble) and ld@ (the deposit
+        // byte: the type in bits 5 to 7, the amount in bits 0 to 4) write a rectangle of nodes before the pass (the geologist's mountains).
+        var fields =
+            parts.Length > 12 && parts[12].Length > 0
+                ? parts[12]
+                    .Split(';')
+                    .Where(text => text[2] == '@')
+                    .Select(text => (Form: text[..2], Numbers: text[3..].Split(',').Select(int.Parse).ToArray()))
+                    .ToList()
                 : [];
         var clickLines = scenario.Lines.Where(line => line.ContainsKey("click")).ToList();
         var passLines = scenario
@@ -367,6 +390,26 @@ static class RemovalReplay
                 game.ApplyCommands();
             }
 
+            foreach (var (form, n) in fields.Where(candidate => candidate.Numbers[0] == pass))
+            {
+                for (var y = n[2]; y <= n[4]; y++)
+                {
+                    for (var x = n[1]; x <= n[3]; x++)
+                    {
+                        ref var node = ref map.At(x, y);
+                        if (form == "tr")
+                        {
+                            node.Upper = new Terrain { Code = n[5] >> 4 };
+                            node.Lower = new Terrain { Code = n[5] & 15 };
+                        }
+                        else
+                        {
+                            node.LakeDetail = n[5];
+                        }
+                    }
+                }
+            }
+
             foreach (var set in sets.Where(candidate => candidate[0] == pass))
             {
                 map.At(set[1], set[2]).Object = new MapObject { Code = (byte)set[3] };
@@ -379,6 +422,15 @@ static class RemovalReplay
                 {
                     var line = clickLines[clickIndex++];
                     var node = click.Node;
+                    if (click.Kind == 'k')
+                    {
+                        // A stock written by hand (k@GOOD,N): the castle's stock of the good is taken down to N.
+                        var good = TestCatalog.GoodOf(node[0]);
+                        while (game.CastleStock.Count(good) > node[1] && game.CastleStock.Take(good)) { }
+
+                        continue;
+                    }
+
                     var expectedClass = int.Parse(line["class"], CultureInfo.InvariantCulture);
                     if (click.Kind == 'h')
                     {
@@ -389,7 +441,7 @@ static class RemovalReplay
                         );
                     }
 
-                    if (click.Kind is not ('d' or 'h'))
+                    if (click.Kind is not ('d' or 'h' or 'g'))
                     {
                         Assert.AreEqual(
                             CommandOfClass(expectedClass),

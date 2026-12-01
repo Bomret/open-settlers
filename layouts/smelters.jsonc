@@ -1,0 +1,97 @@
+// A finished iron smelter at 13,10 and a finished gold smelter at 13,14, each with its flag (14,11 and 14,15) joined by a road with its carrier
+// to the castle's flag at 11,11, and on the castle's flag two coals, an iron ore, and a gold ore. The smelter workers are settlers
+// without a job that the castle makes the workers. Each smelter takes the coal and the ore it asks for, smelts them, and the iron and the
+// gold go back to the castle. Play it with play/smelters.play, under either content set.
+{
+  "size": 1,
+  "seed": "1234567812345678",
+  "height": [
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111"
+  ],
+  "terrain": [
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg"
+  ],
+  "objects": [],
+  "castle": {"x": 10, "y": 10},
+  "flags": [{"x": 14, "y": 11}, {"x": 14, "y": 15}],
+  "roads": [
+    {"x": 11, "y": 11, "directions": [0, 0, 0]},
+    {"x": 11, "y": 11, "directions": [2, 2, 2, 2, 0, 0, 0]}
+  ],
+  "buildings": [
+    {"type": "iron-smelter", "x": 13, "y": 10},
+    {"type": "gold-smelter", "x": 13, "y": 14}
+  ],
+  "settlers": [
+    {"job": "carrier", "state": "waiting-on-road", "x": 11, "y": 11, "direction": 0},
+    {"job": "carrier", "state": "waiting-on-road", "x": 11, "y": 11, "direction": 2}
+  ],
+  "goods": [
+    {"x": 11, "y": 11, "place": 0, "good": "coal"},
+    {"x": 11, "y": 11, "place": 1, "good": "coal"},
+    {"x": 11, "y": 11, "place": 2, "good": "iron-ore"},
+    {"x": 11, "y": 11, "place": 3, "good": "gold-ore"}
+  ]
+}

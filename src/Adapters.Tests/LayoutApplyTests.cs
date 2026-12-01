@@ -273,7 +273,7 @@ public sealed class LayoutApplyTests
 
         Assert.AreEqual(
             $"test.jsonc: buildings[0]: the building type \"{name}\" is no stable name of a building type of this content set, use "
-                + "baker, butcher, farm, fisher-hut, forester-hut, guard-hut, large-castle, mill, pig-farm, sawmill, stonecutter-hut, watchtower, woodcutter-hut",
+                + "baker, butcher, coal-mine, farm, fisher-hut, forester-hut, gold-mine, gold-smelter, granite-mine, guard-hut, iron-mine, iron-smelter, large-castle, mill, pig-farm, sawmill, stonecutter-hut, toolmaker, watchtower, weaponsmith, woodcutter-hut",
             problem
         );
         Assert.AreEqual(0, game.Buildings.Count(building => !building.IsFree && building.Type != BuildingType.Castle));

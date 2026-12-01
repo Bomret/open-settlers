@@ -88,18 +88,23 @@
 //                            flag, or PASS,PLACE,GOOD,SLOT for the flag of that slot. The SET field writes an object code into
 //                            a node's object byte before a pass (bit 7 of the byte kept): each SET is PASS,X,Y,CODE with the
 //                            code in decimal, as a stone heap's stage is set for the stonecutter's scenarios
-//                            (docs/rules/stonecutting.md). A SET of the form ld@PASS,X0,Y0,X1,Y1,VALUE writes a lake detail
+//                            (docs/rules/stonecutting.md). A SET of the form pw@PASS,OFFSET,VALUE (not the click w@O,V of the construct verb) writes the player word at +OFFSET (decimal,
+//                            negative for the tool weights at -0x80 to -0x70) to VALUE before a pass, as a click of the distribution panels does
+//                            (docs/rules/distribution.md). A SET of the form ld@PASS,X0,Y0,X1,Y1,VALUE writes a lake detail
 //                            (byte 0 of record B) into every node of the rectangle before a pass (docs/rules/fishing.md). A building of type 17 (the sawmill) or 12 (the farm) is a large building: its node takes
 //                            the object code 3 and its item the pointer to its flag at +0xe that a built site leaves (0x43ef82),
 //                            which its handler 0x42da0b reads (docs/rules/sawmilling.md). A building of type 15 (the mill) is a
 //                            small building with the same pointer, which its handler 0x42e2a0 reads (docs/rules/milling.md); a building of type 16 (the baker) is a
 //                            large building with it too, which its handler 0x42e37e reads (docs/rules/baking.md); a building of type 13 (the butcher) is a large building with
 //                            the pointer too, which its handler 0x42e1b3 reads (docs/rules/butchering.md); a building of type 14 (the pig farm) is a large one with it, read by
-//                            its handler 0x42e0fa (docs/rules/pig-farming.md). The lines also list the castle's item
+//                            its handler 0x42e0fa (docs/rules/pig-farming.md); a building of type 0x12 (the iron smelter) or 0x17 (the gold smelter) is a large one with it, read by
+//                            its handler 0x42de2e or 0x42df73 (docs/rules/smelting.md), a building of type 0x13 (the toolmaker) is a large one with it,
+//                            read by its handler 0x42e522 (docs/rules/toolmaking.md), and a building of type 0x14 (the weaponsmith) is a large one with it, read by its handler 0x42e68c (docs/rules/weaponsmithing.md). The lines also list the castle's item
 //                            (c=) where it changed, and the start lines the castle's item and the transport priorities
 //                            (prio=, 32 bytes for the goods 0 to 31) that the flag exchange reads (0x43b054). Before the
 //                            castle the verb runs 0x445570 on the player block, as the player setup of a new game (0x42055e)
-//                            does, so the priorities hold the original's default ranks; it then runs 0x445752, which writes the
+//                            does, so the priorities hold the original's default ranks; it then runs 0x445716, which writes the
+//                            mines' food words at +0x140 to +0x146 (docs/rules/mining.md), 0x445752, which writes the
 //                            player words at +0x148 to +0x150 (the high byte of the word at +0x148 is the rank a building site's
 //                            request for planks starts from, docs/rules/construction-materials.md), and 0x44579c, which writes the
 //                            words at +0x152 to +0x15a (the high byte of the word at +0x15a is the rank the mill's request for
@@ -140,7 +145,8 @@
 //                            +0x101 of the player), s:0,0 the classification of every tile of the territory, v:0,0 the same with the height the
 //                            evaluator leaves (the word at +0x102), and l:x,y,H the heights of
 //                            the node and its six neighbours set to H (the ground a digger leaves a large site), and k:G,N the castle
-//                            storage's stock word of the good G set to N (a stock written by hand). The sound
+//                            storage's stock word of the good G set to N (a stock written by hand), and w:O,V the player word at +O set to V
+//                            (a distribution setting written as the panels' click does, with O in decimal, 328 for +0x148). The sound
 //                            requests of the routines are skipped, and the line says which one was asked (8 flag, 0x4c building,
 //                            2 road, 4 refusal). PUTS (PASS,FLAG,PLACE,GOOD,DEST;...) lay a good on a place of the flag of that slot
 //                            before that pass, as goods does, with the destination word DEST. SETS (PASS,X,Y,CODE;...) write an object
@@ -154,9 +160,16 @@
 //                            lines also list the nodes whose owner changed (o=x,y:old>new, the owner as 0 for nobody and 4 to 7 for the players 0 to 3)
 //                            and the nodes player 0 owns (own=, hexadecimal) where the count moved. h:x,y,T stands a finished building of the
 //                            type T north-west of the flag x,y, as HUTS does, but at the pass of the click.
+//                            g:x,y the geologist's click (0x447d21 to the request 0x42bdab, docs/rules/geologist.md; the sound it asks for is
+//                            2 for a sent geologist and 4 for a refusal); the SETS also take tr@PASS,X0,Y0,X1,Y1,VALUE, the terrain byte of
+//                            every node of the rectangle (decimal), and the ld@ form writes a deposit byte as well as a lake detail
 //   construct:...           remove: (the same arguments and lines) with the phase routine 0x42965c run at the last phase of each
 //                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs: the castle's goods go out to the
 //                            flags whose requests rank highest, and the pass draws once from the random generator
+//   mine:...                 construct: (the same arguments and lines) with the player's message slots and flag bytes listed where they changed
+//                            (msg=slot:code@node;..., the node as the dword the message holds; pl=byte+2/byte+0x163, in hex), for the miner's
+//                            work (docs/rules/mining.md). A SET of the form d@PASS,X,Y,VALUE writes the byte 0 of the node's record B, a deposit
+//                            (the type in the top three bits, the amount in the low five), before the pass; its change shows as /4= in m=.
 //   supply:N:S0,S1,S2:L:cx,cy:RATE:PASSES[:G,N;G,N...]
 //                            the settler supply (docs/rules/new-settlers.md) in a game that starts as the original's start leaves its
 //                            tables (as remove), with a castle at cx,cy and no flag or road: before the castle the verb writes player 0's
@@ -273,6 +286,14 @@ public class EmulateMapStart extends GhidraScript {
                         phaseRoutine = true;
                         remove(rest);
                     }
+                    case "mine" -> {
+                        reserveFlagZero = true;
+                        defaultPriorities = true;
+                        reserveBuildingZero = true;
+                        phaseRoutine = true;
+                        reportMessages = true;
+                        remove(rest);
+                    }
                     case "supply" -> {
                         reserveFlagZero = true;
                         defaultPriorities = true;
@@ -304,6 +325,7 @@ public class EmulateMapStart extends GhidraScript {
         defaultPriorities = false;
         reserveBuildingZero = false;
         phaseRoutine = false;
+        reportMessages = false;
         settlerSupply = false;
         supplyRate = 0;
         objectPass = false;
@@ -1134,8 +1156,11 @@ public class EmulateMapStart extends GhidraScript {
         putInt(REGISTERS + 0x30, player);
         if (defaultPriorities) {
             call(0x445570);
+            call(0x445716);
             call(0x445752);
             call(0x44579c);
+            // The nine tool weights at -0x80 to -0x70 (docs/rules/distribution.md), which the toolmaker's work reads.
+            call(0x4457e6);
             // The player setup (0x42055e) stores 0x10, 0x21, 0x32, 0x43 in the four bytes before the player block: the occupation
             // settings (high nibble) a military building reads by its enemy distance (0x42f0d5, docs/rules/military-buildings.md).
             emu.writeMemory(toAddr(player - 4), new byte[] {0x10, 0x21, 0x32, 0x43});
@@ -1207,24 +1232,40 @@ public class EmulateMapStart extends GhidraScript {
     // The pig farm's building type, a large building (size table 0x42d307) whose handler (0x42e0fa) reads the flag pointer too.
     private static final int PIG_FARM = 14;
 
+    // The iron smelter's and the gold smelter's building types, large buildings whose handlers (0x42de2e, 0x42df73) read the flag pointer too.
+    private static final int IRON_SMELTER = 0x12;
+    private static final int GOLD_SMELTER = 0x17;
+
+    // The toolmaker's building type, a large building whose handler (0x42e522) reads the flag pointer too.
+    private static final int TOOLMAKER = 0x13;
+
+    // The weaponsmith's building type, a large building whose handler (0x42e68c) reads the flag pointer too.
+    private static final int WEAPONSMITH = 0x14;
+
     // The military types: the guard hut (small), the watchtower and the large castle (large); their handlers (0x42ef4c, 0x42efd0, 0x42f054)
     // read the flag pointer at +0xe of the item only with status bit 6, which a knight's entry sets, so it is set as for the food types.
     private static final int GUARD_HUT = 0xb;
     private static final int WATCHTOWER = 0x15;
     private static final int LARGE_CASTLE = 0x16;
 
+    // The four mines (types 5 to 8), small buildings of the size 0 whose handlers (0x42dab6 to 0x42dd50) read the flag pointer at +0xe of the
+    // item with the worker inside, as the food types' do.
+    private static boolean isMine(int type) {
+        return type >= 5 && type <= 8;
+    }
+
     private static boolean isMilitary(int type) {
         return type == GUARD_HUT || type == WATCHTOWER || type == LARGE_CASTLE;
     }
 
     // What a placed building holds beyond the small building's: the object code at the node (2 for a small building, 3 for a large one such as the sawmill, the farm, the baker,
-    // the butcher's shop, and the pig farm, its top bit kept) and, for the sawmill, the mill, the baker, the butcher's shop, and the pig farm, the flag pointer a building holds at +0xe once its site is built
-    // (0x43ef82), through which the handlers (0x42da0b, 0x42e2a0, 0x42e37e, 0x42e1b3, 0x42e0fa) keep their request's rank.
+    // the butcher's shop, and the pig farm, its top bit kept) and, for the sawmill, the mill, the baker, the butcher's shop, the pig farm, the iron and gold smelters, the military buildings, and the four mines (types 5 to 8), the flag pointer a building holds at +0xe once its site is built
+    // (0x43ef82), through which the handlers (0x42da0b, 0x42e2a0, 0x42e37e, 0x42e1b3, 0x42e0fa, 0x42de2e, 0x42df73, 0x42dab6 to 0x42dd50) keep their request's rank.
     private void markBuilding(int type, long item, long flag, long codeAddress) throws Exception {
-        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || isMilitary(type)) {
+        if (type == SAWMILL || type == MILL || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == TOOLMAKER || type == WEAPONSMITH || isMilitary(type) || isMine(type)) {
             putInt(item + 0xe, flag);
         }
-        emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM || type == WATCHTOWER || type == LARGE_CASTLE ? 3 : 2))});
+        emu.writeMemory(toAddr(codeAddress), new byte[] {(byte) ((emu.readMemory(toAddr(codeAddress), 1)[0] & 0x80) | (type == SAWMILL || type == FARM || type == BAKER || type == BUTCHER || type == PIG_FARM || type == IRON_SMELTER || type == GOLD_SMELTER || type == TOOLMAKER || type == WEAPONSMITH || type == WATCHTOWER || type == LARGE_CASTLE ? 3 : 2))});
     }
 
     /** Draws one road as road does, silently: a start flag and its directions; returns whether it was built. */
@@ -1398,6 +1439,15 @@ public class EmulateMapStart extends GhidraScript {
             for (String text : sets) {
                 // An object code written by hand into a node's object byte before a pass (bit 7 of the byte kept): PASS,X,Y,CODE
                 // with the code in decimal (a stone heap's code is 72 to 79).
+                if (text.startsWith("pw@")) {
+                    // A player word written by hand before a pass: pw@PASS,OFFSET,VALUE (the click form w@O,V of the construct verb has another layout), the offset and the value in decimal, as a click
+                    // of the distribution panels writes it (the toolmaker's scenarios set the tool weights this way).
+                    String[] word = text.substring(3).split(",");
+                    if (pass == Integer.parseInt(word[0])) {
+                        putWord(player + Integer.parseInt(word[1]), Integer.parseInt(word[2]));
+                    }
+                    continue;
+                }
                 if (text.startsWith("ld@")) {
                     // Lake details written by hand into a rectangle of nodes before a pass: ld@PASS,X0,Y0,X1,Y1,VALUE (corners
                     // included, the value in decimal), as the fisher's scenario of a lake with no fish has them. The byte is the
@@ -1596,6 +1646,8 @@ public class EmulateMapStart extends GhidraScript {
         String counts;
         String rng;
         String own;
+        String messages;
+        String playerBytes;
     }
 
     private Snapshot snapshot(int width, int height) throws Exception {
@@ -1609,6 +1661,18 @@ public class EmulateMapStart extends GhidraScript {
                 + "," + Long.toHexString(getInt(STATE + RESOURCE_TOTAL));
         s.rng = hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2));
         s.own = Long.toHexString(getInt(getInt(STATE + 0x64) + 0x112));
+        // The player's message slots (code byte at +0x1df4 + slot, node dword at +0x1e34 + 4 * slot): each used slot as slot:code@node.
+        long block = getInt(STATE + 0x64);
+        StringBuilder used = new StringBuilder();
+        for (int slot = 0; slot < 64; slot++) {
+            int code = emu.readMemory(toAddr(block + 0x1df4 + slot), 1)[0] & 0xff;
+            if (code != 0) {
+                used.append(used.length() == 0 ? "" : ";").append(slot).append(":").append(Integer.toHexString(code)).append("@")
+                        .append(Long.toHexString(getInt(block + 0x1e34 + 4L * slot)));
+            }
+        }
+        s.messages = used.toString();
+        s.playerBytes = hex(block + 2, 1) + "/" + hex(block + 0x163, 1);
         return s;
     }
 
@@ -1627,7 +1691,7 @@ public class EmulateMapStart extends GhidraScript {
     }
 
     /** The difference of two snapshots as the removal lines print it; only the flag, object, and link bytes of the map. */
-    private static String difference(Snapshot before, Snapshot after, int width, int height) {
+    private String difference(Snapshot before, Snapshot after, int width, int height) {
         StringBuilder line = new StringBuilder();
         StringBuilder map = new StringBuilder();
         for (int ty = 0; ty < height; ty++) {
@@ -1703,6 +1767,13 @@ public class EmulateMapStart extends GhidraScript {
         // own= the nodes player 0 owns (word +0x112 of the player block), in hexadecimal, where the count moved.
         if (!before.own.equals(after.own)) {
             line.append(" own=").append(after.own);
+        }
+        // msg= the used message slots and pl= the player's bytes +0x2 and +0x163, where they changed (the verb mine).
+        if (reportMessages && !before.messages.equals(after.messages)) {
+            line.append(" msg=").append(after.messages.isEmpty() ? "-" : after.messages);
+        }
+        if (reportMessages && !before.playerBytes.equals(after.playerBytes)) {
+            line.append(" pl=").append(after.playerBytes);
         }
         return line.toString();
     }
@@ -1783,7 +1854,48 @@ public class EmulateMapStart extends GhidraScript {
         int clock = 0;
         for (int pass = 0; pass < passes; pass++) {
             for (String text : sets) {
-                // An object code written by hand into a node's object byte before a pass, as goods does: PASS,X,Y,CODE.
+                if (text.startsWith("tr@")) {
+                    // Terrain written by hand into a rectangle of nodes before a pass: tr@PASS,X0,Y0,X1,Y1,VALUE (corners included,
+                    // the value in decimal), the byte of both triangles of a node's tile (byte 2 of record A): a mountain for the
+                    // geologist (docs/rules/geologist.md).
+                    String[] ground = text.substring(3).split(",");
+                    if (pass != Integer.parseInt(ground[0])) {
+                        continue;
+                    }
+                    for (int gy = Integer.parseInt(ground[2]); gy <= Integer.parseInt(ground[4]); gy++) {
+                        for (int gx = Integer.parseInt(ground[1]); gx <= Integer.parseInt(ground[3]); gx++) {
+                            long terrain = layerA + ((((long) gy << bits) + gx) * 4) + 2;
+                            emu.writeMemory(toAddr(terrain), new byte[] {(byte) Integer.parseInt(ground[5])});
+                        }
+                    }
+                    continue;
+                }
+                if (text.startsWith("ld@")) {
+                    // The deposit byte (the link byte of a flag or building node, the lake detail of a lake node) written by hand into a
+                    // rectangle of nodes before a pass: ld@PASS,X0,Y0,X1,Y1,VALUE (corners included, the value in decimal: the
+                    // deposit type in bits 5 to 7, the amount in bits 0 to 4). The rectangle must hold no flag, road, or building.
+                    String[] deposit = text.substring(3).split(",");
+                    if (pass != Integer.parseInt(deposit[0])) {
+                        continue;
+                    }
+                    for (int dy = Integer.parseInt(deposit[2]); dy <= Integer.parseInt(deposit[4]); dy++) {
+                        for (int dx = Integer.parseInt(deposit[1]); dx <= Integer.parseInt(deposit[3]); dx++) {
+                            long detail = layerA + layerB + ((((long) dy << bits) + dx) * 4);
+                            emu.writeMemory(toAddr(detail), new byte[] {(byte) Integer.parseInt(deposit[5])});
+                        }
+                    }
+                    continue;
+                }
+                // An object code written by hand into a node's object byte before a pass, as goods does: PASS,X,Y,CODE. The form
+                // d@PASS,X,Y,VALUE writes the byte 0 of the node's record B (a deposit: the type in the top three bits, the amount in the low five).
+                if (text.startsWith("d@")) {
+                    String[] deposit = text.substring(2).split(",");
+                    if (pass == Integer.parseInt(deposit[0])) {
+                        long depositAt = layerA + layerB + (((long) Integer.parseInt(deposit[2]) << bits) + Integer.parseInt(deposit[1])) * 4;
+                        emu.writeMemory(toAddr(depositAt), new byte[] {(byte) Integer.parseInt(deposit[3])});
+                    }
+                    continue;
+                }
                 String[] set = text.split(",");
                 if (pass != Integer.parseInt(set[0])) {
                     continue;
@@ -1841,6 +1953,15 @@ public class EmulateMapStart extends GhidraScript {
                             }
                         }
                         println("EMU " + label + " classes=" + classes);
+                        continue;
+                    }
+                    if (kind.equals("w")) {
+                        // w@O,V writes the player word at +O to V, as a click of the distribution panels does (the click handlers
+                        // 0x448d80 and 0x448f2e store the slider position times 0x51e): the settings the handlers read, docs/rules/distribution.md.
+                        putWord(player + x, y);
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=w@" + x + "," + y + difference(seen, now, width, height));
+                        seen = now;
                         continue;
                     }
                     if (kind.equals("k")) {
@@ -1913,8 +2034,10 @@ public class EmulateMapStart extends GhidraScript {
                         }
                         putInt(REGISTERS + 0x14, objectCode);
                     }
+                    // g@x,y the geologist's click: the code from 0x447d21, which reads the flag item of the node under the cursor
+                    // and calls the request 0x42bdab (docs/rules/geologist.md).
                     int sound = runClick(kind.equals("f") ? 0x4615cfL : kind.equals("p") ? 0x442244L
-                            : kind.equals("b") ? 0x449a63L : 0x462d88L);
+                            : kind.equals("b") ? 0x449a63L : kind.equals("g") ? 0x447d21L : 0x462d88L);
                     Snapshot now = snapshot(width, height);
                     println("EMU " + label + " click=" + kind + "@" + x + "," + y + " class="
                             + (emu.readMemory(toAddr(player + 0x100), 1)[0] & 0xff) + " sound=" + sound
@@ -2264,8 +2387,9 @@ public class EmulateMapStart extends GhidraScript {
 
     /**
      * Whether startWorld runs the default transport priority routine 0x445570 on the player block, as the player setup of a new
-     * game (0x42055e) does: it writes the rank of each good 1 to 26 at the player's block -0x55 + good. It also runs 0x445752 and
-     * 0x44579c, the next default routines of that setup (the words at +0x148 to +0x150 and at +0x152 to +0x15a).
+     * game (0x42055e) does: it writes the rank of each good 1 to 26 at the player's block -0x55 + good. It also runs 0x445716, 0x445752,
+     * and 0x44579c, the next default routines of that setup (the mines' food words at +0x140 to +0x146, the words at +0x148 to +0x150, and
+     * the words at +0x152 to +0x15a).
      */
     protected boolean defaultPriorities;
 
@@ -2275,6 +2399,12 @@ public class EmulateMapStart extends GhidraScript {
      * (docs/rules/construction-materials.md). The clock step it tests (+0x1fe) is set at the start.
      */
     protected boolean phaseRoutine;
+
+    /**
+     * Whether the removal lines of remove and construct list the player's messages (the 64 message slots at +0x1df4 of the player block, which
+     * Msg_Post 0x431c31 fills) and the player's flag bytes (+0x2 and +0x163) where they changed, as msg= and pl=: the verb mine.
+     */
+    protected boolean reportMessages;
 
     /**
      * Whether startWorld takes building slot 0 for the dummy the original's game start takes (the allocator 0x45da8f at the

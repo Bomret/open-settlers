@@ -146,8 +146,8 @@ goods 1 to 26 are the 26 steps of `Player_SetTransportPriorities` (`0x445570`).
 | 22 | saw | none (storage) | the tool of the type 0x11 handler (`0x42da0b`, stock word `0x2c`), the second tool of the type 0x13 |
 | 23 | pickaxe | none (storage) | the tool of the type 4 handler (`0x42d987`, stock word `0x2e`) |
 | 24 | pliers | none (storage) | the second tool of the type 0x14 (stock word `0x30`) |
-| 25 | sword | none (storage) | `0x464117`, row 25; no routine read puts or asks it; drawn as a blade with a yellow hilt (entry 345). **Inferred**: the manual's weapon smith makes swords and shields |
-| 26 | shield | none (storage) | `0x464117`, row 26; no routine read puts or asks it; no sprite observed (a layout cannot lay good 26 on a flag). **Inferred** by elimination: the second weapon of the manual's weapon smith. The order of 25 and 26 is **open** |
+| 25 | sword | none (storage) | `0x464117`, row 25; the weaponsmith's first weapon of a pair (`0x4330be`, [Weaponsmithing](weaponsmithing.md)); drawn as a blade with a yellow hilt (entry 345), which makes it the sword. The name is **inferred** from the manual's weapon smith |
+| 26 | shield | none (storage) | `0x464117`, row 26; the weaponsmith's second weapon of a pair (`0x4330be`, [Weaponsmithing](weaponsmithing.md)); no sprite observed (a layout cannot lay good 26 on a flag). **Inferred** by elimination: the other weapon of the manual's weapon smith. The order is settled: the sword (25) first, then the shield (26) |
 
 The nine tools are the nine of the manual's list: hammer, saw, hatchet, shovel, scythe, pickaxe, fishing pole, pliers, and butcher's
 knife. The two workers with two tools are the manual's iron worker and blacksmith. The iron worker (type 0x13) has a hammer and a saw. The
@@ -161,7 +161,7 @@ handlers read its high nibble as the goods held and its low nibble as the goods 
 ### Request class of each food good
 
 Goods 1, 3, and 6 are class 0 of the first request word; the pig is class 3, grain class 4, and flour class 5, all of the first word.
-The mines, which later slices read, take class 0; the food buildings ask by the class bits their jobs' start routines write.
+The mines take class 0 ([Mining](mining.md)); the food buildings ask by the class bits their jobs' start routines write.
 
 ## Drawing
 

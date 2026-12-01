@@ -52,6 +52,8 @@ public sealed class NameTable(RuleTables tables)
 
     const string TreeEvidence =
         "the program compares a node's code with 8 and 0x18 (0x438c11, 0x437f8f); docs/rules/woodcutting.md (codes 8 to 0x17); class 1";
+    const string SignEvidence =
+        "the geologist's test 0x4328a9 puts the sign 0x432931 to 0x432973 on the node, and the object pass clears it; docs/rules/geologist.md";
     const string StoneEvidence =
         "docs/rules/map-object-codes.md (codes 0x48 to 0x4f are stone heaps); named only where class 2 of RuleTables.Classes agrees (docs/rules/build-sites.md)";
 
@@ -178,6 +180,19 @@ public sealed class NameTable(RuleTables tables)
             "ripe-field",
             "the object pass takes 0x6e to 0x79 and each ripe code one up to 0x7e (0x429151, 0x429165), which the farmer harvests (0x4383d3); class 2; docs/rules/farming.md"
         );
+        // The geologist's signs (0x432931 to 0x432973): 0x6e plus twice the deposit type, plus one below an amount of 12.
+        for (var type = 1; type <= 4; type++)
+        {
+            AddOne(
+                CodeKind.Object,
+                MapObject.SignOf(type, MapObject.SmallDepositBelow).Code,
+                $"sign-type-{type}-large",
+                SignEvidence
+            );
+            AddOne(CodeKind.Object, MapObject.SignOf(type, 0).Code, $"sign-type-{type}-small", SignEvidence);
+        }
+
+        AddOne(CodeKind.Object, MapObject.NothingFoundCode, "sign-nothing-found", SignEvidence);
         AddOne(CodeKind.State, 1, "waits-in-castle", StateEvidence);
         AddOne(CodeKind.State, 2, "walks", StateEvidence);
         AddOne(CodeKind.State, 3, "walks-along-road", StateEvidence);

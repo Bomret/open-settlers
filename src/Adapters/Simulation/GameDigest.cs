@@ -6,7 +6,7 @@ namespace OpenSettlers.Simulation;
 /// <summary>
 /// The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it): the
 /// tick, the commands applied, the castle and its stock, the flags, the total of resource 1, the buildings and settlers as
-/// the original's items hold them, the goods, the random generator, every map layer (the owners with them), the owned-node counts where they differ from the map, and the settler supply where the game runs
+/// the original's items hold them, the goods, the random generator, every map layer (the owners with them), the owned-node counts where they differ from the map, the distribution settings that differ from the defaults, and the settler supply where the game runs
 /// it. Each part is written in the
 /// original's encoding (ADR 0013), so the digest does not change with the typed representation.
 /// </summary>
@@ -52,6 +52,12 @@ public sealed class GameDigest : IGameDigest
         }
 
         MixOwnedNodes(game, ref hash);
+
+        // The settings that differ from the content set's defaults: a game that changed none mixes nothing, so its digest stays as it was.
+        foreach (var (setting, word) in game.Settings.Changed())
+        {
+            hash = Mix(Mix(hash, (long)Fnv1a.Of(setting.Name)), word);
+        }
 
         // A game without the supply mixes nothing for it, so its digest stays as it was.
         if (game.SupplyState is { } supply)
@@ -161,6 +167,11 @@ public sealed class GameDigest : IGameDigest
             if (command.Building is { } type)
             {
                 applied = Mix(applied, BuildingWords.Of(game.Tables.Catalog, type));
+            }
+
+            if (command.Setting is { } setting)
+            {
+                applied = Mix(Mix(applied, (long)Fnv1a.Of(setting.Name)), command.Value ?? -1);
             }
         }
 

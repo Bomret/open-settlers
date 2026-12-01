@@ -40,6 +40,13 @@
     <None Include="baker-materials.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="baker-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="baker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="smelter-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="toolmaker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="smelter-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="toolmaker-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="geologist-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="weaponsmith-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="weaponsmith-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="knight-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="military-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="building-sites.txt" CopyToOutputDirectory="PreserveNewest" />
@@ -58,8 +65,13 @@
     <None Include="food-sites.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="military-sites.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="construction-military.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="construction-mining.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="mine-work.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="mine-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="worker-tools.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="forester-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="grain-split-farm.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="grain-split-settings.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="grain-split.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="home-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="mill-materials.txt" CopyToOutputDirectory="PreserveNewest" />

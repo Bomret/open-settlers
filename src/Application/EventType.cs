@@ -11,6 +11,12 @@ public static class EventType
     /// <summary>The castle's placement: the castle, its flag, and its first settlers.</summary>
     public const string PlaceCastle = "place-castle";
 
+    /// <summary>
+    /// A distribution setting's change (<see cref="CommandKind.SetSetting"/>), recorded on the castle; the other thing is the setting's
+    /// stable name and its new word, <c>coal-mine-food=13100</c>.
+    /// </summary>
+    public const string SettingSet = "setting-set";
+
     /// <summary>A flag's placement.</summary>
     public const string PlaceFlag = "place-flag";
 
@@ -52,6 +58,18 @@ public static class EventType
 
     /// <summary>The forester's planting; the other thing is the sapling, named by its node.</summary>
     public const string PlantSapling = "plant-sapling";
+
+    /// <summary>The geologist's search for a mountain node to test around his flag.</summary>
+    public const string SearchGround = "search-ground";
+
+    /// <summary>The geologist's test of a node: the sign goes down, or the node held an object and he turns back; the other thing is the node's sign.</summary>
+    public const string TestGround = "test-ground";
+
+    /// <summary>The geologist found a deposit of a type no sign of the type lies near; the other thing is the type and the node.</summary>
+    public const string FoundDeposit = "found-deposit";
+
+    /// <summary>The player sent a geologist to the flag; the other thing is the settler.</summary>
+    public const string GeologistSent = "geologist-sent";
 
     /// <summary>The farmer's search for a node to sow or a ripe field.</summary>
     public const string SearchField = "search-field";
@@ -133,6 +151,24 @@ public static class EventType
 
     /// <summary>A miller's turn in the mill: a grain taken out of the building's fill, a stretch of the grinding, or the wait for grain.</summary>
     public const string Grinds = "grinds";
+
+    /// <summary>A miner's turn in the mine: the food check, the pit head, a try at a deposit, the coming up, or the wait.</summary>
+    public const string Mines = "mines";
+
+    /// <summary>
+    /// The report a mine makes where it has gone 15 cycles without bringing a good (<c>0x431c31</c> through <c>0x43463a</c>), once for each
+    /// time the original posts it; recorded on the mine.
+    /// </summary>
+    public const string MineEmpty = "mine-empty";
+
+    /// <summary>A smelter worker's turn in the smelter: a coal and an ore taken out of the building's fill, a stretch of the work, or the wait for both.</summary>
+    public const string Smelts = "smelts";
+
+    /// <summary>A toolmaker's turn in the toolmaker's building: a plank and an iron taken out of the building's fill, a stroke of the work, or the wait for both.</summary>
+    public const string MakesTools = "makes-tools";
+
+    /// <summary>A weaponsmith's turn in his building: a coal and an iron taken out of the building's fill, a stroke of the work, or the wait for both.</summary>
+    public const string MakesWeapons = "makes-weapons";
 
     /// <summary>A baker's turn in the bakery: a flour taken out of the building's fill, a stretch of the baking, or the wait for flour.</summary>
     public const string Bakes = "bakes";
@@ -256,6 +292,7 @@ public static class EventType
     [
         PlaceCastle,
         PlaceFlag,
+        SettingSet,
         BuildRoad,
         PlaceBuilding,
         LayoutInHut,
@@ -322,6 +359,10 @@ public static class EventType
         Handout,
         SearchSpot,
         PlantSapling,
+        SearchGround,
+        TestGround,
+        FoundDeposit,
+        GeologistSent,
         SearchField,
         TendField,
         Builds,
@@ -329,6 +370,11 @@ public static class EventType
         Levelled,
         Saws,
         Grinds,
+        Mines,
+        MineEmpty,
+        Smelts,
+        MakesTools,
+        MakesWeapons,
         Bakes,
         Butchers,
         TendsPigs,

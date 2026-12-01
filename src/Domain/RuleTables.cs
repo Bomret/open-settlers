@@ -86,8 +86,7 @@ public sealed class RuleTables
         short[]? idleFigures = null,
         sbyte[]? idleOffsets = null,
         DistributionStep[][]? distribution = null,
-        byte plankRankBase = 0,
-        byte millRankBase = 0,
+        IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null,
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
         byte noBuildingDoor = 0
@@ -132,8 +131,9 @@ public sealed class RuleTables
                 order.Select(step => step with { Goods = step.Goods.ToImmutableArray() }).ToImmutableArray()
             ),
         ];
-        PlankRankBase = plankRankBase;
-        MillRankBase = millRankBase;
+        DistributionDefaults = (
+            distributionDefaults ?? new Dictionary<DistributionSetting, ushort>()
+        ).ToImmutableDictionary();
         // A job's data is exactly what is given: a job's data that is missing is an error when read (see Get).
         _jobData = [];
         foreach (var (job, data) in jobData ?? [])
@@ -252,9 +252,10 @@ public sealed class RuleTables
 
     /// <summary>
     /// How much room the building type <paramref name="type"/> takes (<c>0x42d307</c>, <c>docs/rules/build-sites.md</c>): the size of its
-    /// entry, a mine for the castle and for no building. A type the catalog lacks is an error.
+    /// entry, <see cref="BuildingSize.None"/> for no building. The castle's entry holds <see cref="BuildingSize.None"/> too. A type the
+    /// catalog lacks is an error.
     /// </summary>
-    public BuildingSize SizeOf(BuildingType type) => type.IsNone ? BuildingSize.Mine : Catalog.Require(type).Size;
+    public BuildingSize SizeOf(BuildingType type) => type.IsNone ? BuildingSize.None : Catalog.Require(type).Size;
 
     /// <summary>
     /// The planks and stones the building type <paramref name="type"/> needs (<c>0x449f18</c>): the needs of its entry, none for no
@@ -294,17 +295,11 @@ public sealed class RuleTables
         };
 
     /// <summary>
-    /// The rank a building site's request for planks starts from: the high byte of the player word at <c>+0x148</c>, which the
-    /// player setup of a new game writes (<c>0x445752</c>, <c>docs/rules/construction-materials.md</c>).
+    /// The words each player's distribution settings start from, by setting (<see cref="DistributionSettings"/>): the original's player
+    /// setup writes them (<c>0x445716</c>, <c>0x445752</c>, <c>0x44579c</c>, <c>0x4457e6</c>, <c>docs/rules/distribution.md</c>), and the basic
+    /// set states its own (stand-ins). A setting the table does not name starts at 0.
     /// </summary>
-    public byte PlankRankBase { get; }
-
-    /// <summary>
-    /// The rank the mill's request for grain starts from: the high byte of the player word at <c>+0x15a</c>, which the player setup of a
-    /// new game writes (<c>0x44579c</c>, <c>docs/rules/milling.md</c>). The mill's handler (<c>0x42e2a0</c>) shifts it right by the goods
-    /// the mill holds.
-    /// </summary>
-    public byte MillRankBase { get; }
+    public IReadOnlyDictionary<DistributionSetting, ushort> DistributionDefaults { get; }
 
     /// <summary>
     /// What a finished building of <paramref name="type"/> asks for as its worker (the handlers of the jump table <c>0x42cd1d</c>): the
@@ -312,6 +307,12 @@ public sealed class RuleTables
     /// the catalog lacks is an error.
     /// </summary>
     public WorkerRequest? WorkerOf(BuildingType type) => type.IsNone ? null : Catalog.Require(type).Worker;
+
+    /// <summary>
+    /// What the mine of <paramref name="type"/> digs (<see cref="BuildingEntry.Digs"/>): the deposit type and the good; null for a type that
+    /// is no mine and for no building. A type the catalog lacks is an error.
+    /// </summary>
+    public MineDigging? DiggingOf(BuildingType type) => type.IsNone ? null : Catalog.Require(type).Digs;
 
     /// <summary>
     /// Whether the material the builder takes in turn <paramref name="index"/> of a building of <paramref name="type"/> is a stone, not a
@@ -412,17 +413,11 @@ public readonly record struct FoodHutFigureAdds
 }
 
 /// <summary>
-/// The program's numbers of the pig farm (<c>docs/rules/pig-farming.md</c>): the rank its request for grain starts from and the odds with which the pigs
+/// The program's numbers of the pig farm (<c>docs/rules/pig-farming.md</c>): the odds with which the pigs
 /// it holds grow.
 /// </summary>
 public sealed record PigFarmRates
 {
-    /// <summary>
-    /// The rank the pig farm's request for grain starts from: the high byte of the player word at <c>+0x158</c>, which the player setup
-    /// of a new game writes (<c>0x44579c</c>). The handler (<c>0x42e0fa</c>) shifts it right by the goods the pig farm holds.
-    /// </summary>
-    public required byte RankBase { get; init; }
-
     /// <summary>
     /// The table at <c>0x433684</c> of eight words: for a pig farm that holds <c>n</c> pigs (0 to 7), at the index <c>n</c>, the draw
     /// below which another pig grows in each pause of the work (the draw is the generator's 16-bit word).
@@ -448,6 +443,49 @@ public readonly record struct FisherFigureAdds
 
     /// <summary>The add for a figure byte from 0x80 where the settler's heading, byte 14, is 1.</summary>
     public required ushort HighFacing { get; init; }
+}
+
+/// <summary>
+/// What the figure handler of a worker of the mines, the smelters, the toolmaker, the weaponsmith, or the geologist adds to the figure byte
+/// (<c>docs/rules/mining-buildings.md</c>): <see cref="Walk"/> for a byte below 0x80 with nothing carried, <see cref="Work"/> for one from
+/// 0x80. The handler has no add of its own for a carried good, so the step out with the metal, the tool, or the weapon draws with
+/// <see cref="Walk"/>. The work of each job is in <c>docs/rules/smelting.md</c>, <c>docs/rules/toolmaking.md</c>,
+/// <c>docs/rules/weaponsmithing.md</c>, and <c>docs/rules/geologist.md</c>.
+/// </summary>
+public readonly record struct WorkerFigureAdds
+{
+    /// <summary>The add for a figure byte below 0x80: the walk.</summary>
+    public required ushort Walk { get; init; }
+
+    /// <summary>The add for a figure byte from 0x80: the work's frames.</summary>
+    public required ushort Work { get; init; }
+}
+
+/// <summary>
+/// What the miner's figure handler (<c>0x43fdf5</c>) adds to the figure byte (<c>docs/rules/mining.md</c>): <see cref="Walk"/> for a byte
+/// below 0x80 with nothing carried, <see cref="Work"/> for one from 0x80, and for a byte below 0x80 with the good of a dig in his hands
+/// (state 0x1d with byte 13 set, or the step out with it) the add of the good: <see cref="Stone"/> (good 10), <see cref="IronOre"/> (11),
+/// <see cref="Coal"/> (13), and <see cref="GoldOre"/> for any other.
+/// </summary>
+public readonly record struct MinerFigureAdds
+{
+    /// <summary>The add for a figure byte below 0x80: the walk.</summary>
+    public required ushort Walk { get; init; }
+
+    /// <summary>The add for a figure byte from 0x80: the work's frames.</summary>
+    public required ushort Work { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with a stone in his hands.</summary>
+    public required ushort Stone { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with iron ore in his hands.</summary>
+    public required ushort IronOre { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with coal in his hands.</summary>
+    public required ushort Coal { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with any other good of a dig in his hands: gold ore.</summary>
+    public required ushort GoldOre { get; init; }
 }
 
 /// <summary>

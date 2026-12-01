@@ -52,6 +52,7 @@ public sealed class JobSearchTests
     [DataRow("forester-hut", 1, 128, 0x1fc)]
     [DataRow("fisher-hut", 1, 64, 0xfc)]
     [DataRow("farm", 7, 38, 0x7c)]
+    [DataRow("coal-mine", 0, 31, 0x7c)]
     public void A_gatherer_s_search_covers_the_entries_its_draw_mask_reaches(string name, int first, int last, int mask)
     {
         var search = SearchOf(new BuildingType { Name = name });
@@ -129,6 +130,25 @@ public sealed class JobSearchTests
 
         Assert.IsTrue(search.Accepts(map, X, Y));
         Assert.IsFalse(search.Accepts(map, X + 1, Y));
+    }
+
+    [TestMethod]
+    public void The_miner_s_test_accepts_a_node_with_a_unit_of_a_deposit_and_an_object_that_is_no_building()
+    {
+        var map = Meadow();
+        map.At(X, Y).DepositType = 2;
+        map.At(X, Y).DepositAmount = 3;
+        map.At(X + 1, Y).DepositType = 2;
+        map.At(X + 2, Y).DepositType = 2;
+        map.At(X + 2, Y).DepositAmount = 3;
+        map.At(X + 2, Y).Object = MapObject.Flag;
+        map.At(X + 3, Y).DepositAmount = 3;
+        var search = SearchOf(BuildingType.CoalMine);
+
+        Assert.IsTrue(search.Accepts(map, X, Y), "a deposit");
+        Assert.IsFalse(search.Accepts(map, X + 1, Y), "a type with no unit");
+        Assert.IsFalse(search.Accepts(map, X + 2, Y), "a deposit under a flag");
+        Assert.IsFalse(search.Accepts(map, X + 3, Y), "no type");
     }
 
     [TestMethod]

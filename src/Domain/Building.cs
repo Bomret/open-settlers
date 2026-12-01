@@ -68,7 +68,20 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     const int AtWorkBit = 0x10;
 
     /// <summary>
-    /// The status bits of byte 5 that no property names (bits 0, 1, and 3 have no recovered meaning; bit 4 is <see cref="AtWork"/>), kept so
+    /// The weaponsmith's alternation (bit 3 of byte 5, <c>0x4330be</c>, <c>docs/rules/weaponsmithing.md</c>): false while the next weapon is the
+    /// first of a pair (the sword: he takes a coal and an iron), true while it is the second (the shield: he takes nothing). Each weapon made
+    /// flips it. Removing the building clears it.
+    /// </summary>
+    public bool SecondOfPair
+    {
+        get => (OtherStatus & SecondOfPairBit) != 0;
+        set => OtherStatus = value ? OtherStatus | SecondOfPairBit : OtherStatus & ~SecondOfPairBit;
+    }
+
+    const int SecondOfPairBit = 0x8;
+
+    /// <summary>
+    /// The status bits of byte 5 that no property names (bits 0 and 1 have no recovered meaning; bit 3 is <see cref="SecondOfPair"/> and bit 4 is <see cref="AtWork"/>), kept so
     /// the exporters stay lossless.
     /// </summary>
     public int OtherStatus { get; set; }
