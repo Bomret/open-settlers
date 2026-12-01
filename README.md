@@ -53,6 +53,7 @@ sh tools/play-run.sh basic-production --game-view --content-set basic --seed 445
 sh tools/play-run.sh basic-military-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-mining-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-geologist --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-geologist-limits --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-military-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-large-castle-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 ```
