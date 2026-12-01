@@ -102,10 +102,10 @@
     "plank": [12, 16, 20, 24, 28], // At least 7 for the castle's site, the rest for the first sites.
     "boat": [0, 0, 0, 0, 0], // Nothing uses boats yet.
     "stone": [6, 8, 10, 14, 18], // At least 2 for the castle's site, the rest for the first sites.
-    "iron-ore": [0, 0, 0, 0, 0], // No mine yet.
+    "iron-ore": [0, 0, 0, 0, 0], // Only the iron mine digs it.
     "iron": [0, 0, 0, 0, 0], // Only the iron smelter makes it.
-    "coal": [0, 0, 0, 0, 0], // No mine yet.
-    "gold-ore": [0, 0, 0, 0, 0], // No mine yet.
+    "coal": [0, 0, 0, 0, 0], // Only the coal mine digs it.
+    "gold-ore": [0, 0, 0, 0, 0], // Only the gold mine digs it.
     "gold": [0, 0, 0, 0, 0], // Only the gold smelter makes it.
     "shovel": [2, 2, 3, 3, 4], // At least 1 for the first settlers; diggers take the rest.
     "hammer": [5, 5, 6, 6, 7], // At least 4 for the first settlers; builders take the rest.

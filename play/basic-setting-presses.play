@@ -2,7 +2,7 @@
 # command at the game's tick and moves from the step the last press queued, and a press after a `seed` step moves from the new game's own step,
 # not from the step the old game's press left. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-setting-presses --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
-# The plank setting starts at the word 61440 (step 30) on each game, and step 29 is the word 58950. The first game's press runs the game on for
+# The plank setting starts at the word 61440 (step 46) on each game, and step 45 is the word 58950. The first game's press runs the game on for
 # a few ticks only, so the press its new game queues at a lower tick would find the old press still waiting, were the presses not forgotten.
 expect seed = 1234567812345634
 expect size = 1

@@ -349,7 +349,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/geologist.play` on the game view with the install, seed `1234567812345634`: a road to a flag on the mountain, the Geologist button, and the signs of the type 1 the geologist puts around the flag, with a pinned digest.
   `play/basic-geologist.play` is the same on `--content-set basic` with no install. `play/geologist-limits.play` and
   `play/basic-geologist-limits.play` (the install, and `--content-set basic` with no install) show the limits of the geologist's work: a click on a road
-  node sends nobody, and a flag and a mine site take over the nodes of signs. The run line is in each script's header.
+  node sends nobody, and a flag takes the node over a sign. `play/basic-geologist-limits.play` also places a mine site whose door flag stands on a former
+  sign node. The run line is in each script's header.
 - `layouts/military.jsonc` with `play/military-layout.play` (the install) and `play/basic-military-layout.play`
   (`--content-set basic`, no install): the three military types standing finished from a layout, a finished large castle
   taken down with the Remove button, and a large castle site and a watchtower site built to their ends from a castle stock of 20 planks and 20 stones.

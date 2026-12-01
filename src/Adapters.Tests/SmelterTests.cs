@@ -233,9 +233,11 @@ public sealed class SmelterTests
     }
 
     [TestMethod]
-    public void TheWorkStartFindsAndTakesEachInputInTheFillByteItsCatalogEntryNamesWhateverItsPosition()
+    public void TheWorkStartsWithBothInputsOnSiteAndTakesOneUnitFromEachFillByteWhenTheKindsAreSwapped()
     {
-        // Coal counts in the high byte and iron ore in the low byte: the reverse of the original's table.
+        // Coal counts in the high byte and iron ore in the low byte: the reverse of the original's table. A Work that took by position
+        // instead of by catalog entry would end in the same state, since one unit comes off each byte either way, so this test does not
+        // show the position: the rank test above does. It shows that the work starts and takes one unit from each byte.
         var kinds = new byte[TestCatalog.Slots];
         kinds[TestCatalog.CodeOf(Good.Coal)] = 1;
         kinds[TestCatalog.CodeOf(Good.IronOre)] = 0;
