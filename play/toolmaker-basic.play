@@ -1,0 +1,41 @@
+# The toolmaker makes the tool the player's weights choose, and the tool lets a waiting building get its worker (layouts/toolmaker.jsonc).
+# The castle holds a toolmaker, a settler without a job, one plank, one iron, and no tool. The play sets the weight of every tool but the saw
+# to 0 and the saw's to 25, so the one tool the toolmaker can make is a saw. The sawmill at 6,10 waits for a
+# worker: the castle has no sawmiller and no saw. The toolmaker at 15,10 takes the plank and the iron the castle sends him, works,
+# and sends the saw to the castle, where the sawmill's request makes the settler without a job a sawmiller with it.
+# The script fast-forwards to the moment the toolmaker is at work, shows him, and runs on to the sawmiller.
+# Run it on the layout with the basic content set, with no install:
+#   sh tools/play-run.sh toolmaker-basic --layout layouts/toolmaker.jsonc --content-set basic --fps 10
+
+wait 0.3
+expect stock:saw = 0
+expect stock:plank = 1
+expect stock:iron = 1
+expect-count sawmiller = 0
+expect-at 15 10 toolmaker
+expect-at 6 10 sawmill
+set-setting shovel-weight 0
+set-setting hammer-weight 0
+set-setting fishing-rod-weight 0
+set-setting butcher-knife-weight 0
+set-setting scythe-weight 0
+set-setting hatchet-weight 0
+set-setting pickaxe-weight 0
+set-setting pliers-weight 0
+set-setting saw-weight 25
+wait 0.3
+expect setting:saw-weight = 32750
+expect setting:hatchet-weight = 0
+fast-forward until ticks >= 700 max 5000
+wait 0.3
+expect-at 15 10 makes-tools
+list toolmaker-working
+shot toolmaker-working 15 10 3 3
+fast-forward until count sawmiller = 1 max 60000
+wait 0.3
+dump toolmaker-done
+list toolmaker-done
+expect-count sawmiller = 1
+expect stock:saw = 0
+expect stock:plank = 0
+expect stock:iron = 0
