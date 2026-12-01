@@ -75,7 +75,10 @@ static class TwoInputRequest
     public static void Ask(SettlerMovement movement, FlagTable flags, Building hut, Good first, Good second)
     {
         var flag = flags[hut.Flag];
-        foreach (var good in new[] { first, second })
+        AskFor(first);
+        AskFor(second);
+
+        void AskFor(Good good)
         {
             if (movement.Tables.ClassOfGood(good) is { } asks)
             {

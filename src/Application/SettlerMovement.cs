@@ -117,6 +117,18 @@ public sealed class SettlerMovement(
     }
 
     /// <summary>
+    /// Adds <paramref name="time"/> to the settler's 16-bit timer; true where the sum carried out of the word, which leaves a timer still to
+    /// run, so a loop of stretches stops there.
+    /// </summary>
+    public static bool AddToTimer(Settler settler, int time)
+    {
+        var carried = settler.Timer + time > ushort.MaxValue;
+        settler.Timer = (ushort)(settler.Timer + time);
+
+        return carried;
+    }
+
+    /// <summary>
     /// The settler takes up another activity. The bytes of the original's item that the new activity does not use stay as they
     /// were, in its residue.
     /// </summary>

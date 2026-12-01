@@ -173,9 +173,7 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
             _movement.Become(settler, new TendsPigs { Phase = phase });
             _movement.Release(node);
             Grow(node);
-            var carried = settler.Timer + PauseTime > ushort.MaxValue;
-            settler.Timer = (ushort)(settler.Timer + PauseTime);
-            if (carried)
+            if (SettlerMovement.AddToTimer(settler, PauseTime))
             {
                 return false;
             }

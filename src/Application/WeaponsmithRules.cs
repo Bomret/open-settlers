@@ -41,11 +41,7 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
     /// </summary>
     public override void Turn(Building smith)
     {
-        if (
-            smith.Type != BuildingType.Weaponsmith
-            || smith.Constructing
-            || !(smith.WorkerInside || smith.RequestFailed)
-        )
+        if (smith.Type != BuildingType.Weaponsmith || !FoodHutRequest.KeepsRank(smith))
         {
             return;
         }
@@ -150,9 +146,7 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
             }
 
             _movement.Become(settler, new MakesWeapons { Stroke = stroke });
-            var carried = settler.Timer + Stroke > ushort.MaxValue;
-            settler.Timer = (ushort)(settler.Timer + Stroke);
-            if (carried)
+            if (SettlerMovement.AddToTimer(settler, Stroke))
             {
                 return false;
             }

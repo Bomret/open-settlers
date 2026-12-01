@@ -51,7 +51,7 @@ public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
     /// </summary>
     public override void Turn(Building mill)
     {
-        if (mill.Type != BuildingType.Mill || mill.Constructing || !(mill.WorkerInside || mill.RequestFailed))
+        if (mill.Type != BuildingType.Mill || !FoodHutRequest.KeepsRank(mill))
         {
             return;
         }
@@ -147,9 +147,7 @@ public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
             }
 
             _movement.Release(node);
-            var carried = settler.Timer + PauseTime > ushort.MaxValue;
-            settler.Timer = (ushort)(settler.Timer + PauseTime);
-            if (carried)
+            if (SettlerMovement.AddToTimer(settler, PauseTime))
             {
                 return false;
             }

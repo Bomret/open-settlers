@@ -68,11 +68,7 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
     /// </summary>
     public override void Turn(Building toolmaker)
     {
-        if (
-            toolmaker.Type != BuildingType.Toolmaker
-            || toolmaker.Constructing
-            || !(toolmaker.WorkerInside || toolmaker.RequestFailed)
-        )
+        if (toolmaker.Type != BuildingType.Toolmaker || !FoodHutRequest.KeepsRank(toolmaker))
         {
             return;
         }
@@ -197,9 +193,7 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
             }
 
             _movement.Become(settler, new MakesTools { Stroke = stroke });
-            var carried = settler.Timer + Stretch > ushort.MaxValue;
-            settler.Timer = (ushort)(settler.Timer + Stretch);
-            if (carried)
+            if (SettlerMovement.AddToTimer(settler, Stretch))
             {
                 return false;
             }

@@ -50,7 +50,7 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
     /// </summary>
     public override void Turn(Building smelter)
     {
-        if (!IsSmelter(smelter) || smelter.Constructing || !(smelter.WorkerInside || smelter.RequestFailed))
+        if (!IsSmelter(smelter) || !FoodHutRequest.KeepsRank(smelter))
         {
             return;
         }
@@ -85,8 +85,9 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
         _movement.Become(settler, new Smelts { Phase = 0 }, residue with { Mode = 0, Target = target });
     }
 
-    // Whether the worker smelts gold: the byte 13 of his types is 0xff (0 for iron).
-    bool IsGold(Settler settler) => (_movement.ResidueOf(settler.Activity).Target & GoldMark) != 0;
+    // Whether the worker smelts gold: he works in a gold smelter. The original reads the byte 13 the start routine wrote from the type (0 iron,
+    // 0xff gold); the engine keeps that byte in the residue for the exporter alone and reads the building's type.
+    static bool IsGold(Building? smelter) => smelter?.Type == BuildingType.GoldSmelter;
 
     static bool IsSmelter(Building building) =>
         building.Type == BuildingType.IronSmelter || building.Type == BuildingType.GoldSmelter;
@@ -111,23 +112,19 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
         if (smelts.Phase == 0)
         {
             var tables = _movement.Tables;
+            var coal = tables.FillCounterOf(Good.Coal);
             if (
                 _movement.BuildingAt(node) is { } smelter
-                && TwoInputRequest.HasOnSite(smelter, tables.FillCounterOf(Good.Coal))
-                && TwoInputRequest.HasOnSite(smelter, tables.FillCounterOf(OreOf(smelter.Type)))
+                && tables.FillCounterOf(OreOf(smelter.Type)) is var ore
+                && TwoInputRequest.HasOnSite(smelter, coal)
+                && TwoInputRequest.HasOnSite(smelter, ore)
             )
             {
                 smelter.AtWork = true;
-                foreach (
-                    var counter in new[] { tables.FillCounterOf(Good.Coal), tables.FillCounterOf(OreOf(smelter.Type)) }
-                )
-                {
-                    TwoInputRequest.TakeOnSite(smelter, counter);
-                }
-
-                var gold = IsGold(settler);
+                TwoInputRequest.TakeOnSite(smelter, coal);
+                TwoInputRequest.TakeOnSite(smelter, ore);
                 _movement.Become(settler, new Smelts { Phase = 1, Remaining = StretchCount });
-                settler.Frame = gold ? GoldFrame : IronFrame;
+                settler.Frame = IsGold(smelter) ? GoldFrame : IronFrame;
                 settler.Timer = FirstStretch;
                 settler.Stamp = _movement.Clock;
                 _movement.Occupy(node, slot);
@@ -154,13 +151,13 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
         {
             if (remaining == 0)
             {
-                var gold = IsGold(settler);
-                if (_movement.BuildingAt(node) is { } smelter)
+                var smelter = _movement.BuildingAt(node);
+                if (smelter is not null)
                 {
                     smelter.AtWork = false;
                 }
 
-                _movement.Become(settler, new StepsOutWithGood { Good = gold ? Good.Gold : Good.Iron });
+                _movement.Become(settler, new StepsOutWithGood { Good = IsGold(smelter) ? Good.Gold : Good.Iron });
 
                 return true;
             }
@@ -173,9 +170,7 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
             }
 
             _movement.Become(settler, new Smelts { Phase = phase, Remaining = remaining });
-            var carried = settler.Timer + Stretch > ushort.MaxValue;
-            settler.Timer = (ushort)(settler.Timer + Stretch);
-            if (carried)
+            if (SettlerMovement.AddToTimer(settler, Stretch))
             {
                 return false;
             }

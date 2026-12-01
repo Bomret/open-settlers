@@ -20,6 +20,12 @@ static class FoodHutRequest
     const int StoreFull = 8;
 
     /// <summary>
+    /// Whether the handler keeps the rank of the building's request this turn: the building is no site, and its worker is inside or the
+    /// request it just made found no worker. The two-input buildings (<see cref="TwoInputRequest"/>) keep their ranks on the same turns.
+    /// </summary>
+    public static bool KeepsRank(Building hut) => !hut.Constructing && (hut.WorkerInside || hut.RequestFailed);
+
+    /// <summary>
     /// The rank of the flag's request: <paramref name="rankBase"/> shifted right by the goods the building holds, on site and on the way (the
     /// two nibbles of the low fill byte), and 0 where it holds eight or more.
     /// </summary>
@@ -69,9 +75,7 @@ static class FoodHutRequest
     static void ClearAsks(FlagTable flags, Building hut)
     {
         var flag = flags[hut.Flag];
-        foreach (var word in new[] { RequestWord.First, RequestWord.Second })
-        {
-            flag.ClearAsk(word);
-        }
+        flag.ClearAsk(RequestWord.First);
+        flag.ClearAsk(RequestWord.Second);
     }
 }

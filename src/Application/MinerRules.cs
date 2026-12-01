@@ -120,11 +120,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     /// </summary>
     public override void Turn(Building mine)
     {
-        if (
-            mine.Constructing
-            || !(mine.WorkerInside || mine.RequestFailed)
-            || !FoodSettings.TryGetValue(mine.Type, out var setting)
-        )
+        if (!FoodHutRequest.KeepsRank(mine) || !FoodSettings.TryGetValue(mine.Type, out var setting))
         {
             return;
         }
@@ -264,13 +260,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     void Becomes(Settler settler, Mines mines) => _movement.Become(settler, mines);
 
     // Adds to the timer; false where the add carried, which leaves a timer still to run.
-    static bool AddTime(Settler settler, int time)
-    {
-        var carried = settler.Timer + time > ushort.MaxValue;
-        settler.Timer = (ushort)(settler.Timer + time);
-
-        return !carried;
-    }
+    static bool AddTime(Settler settler, int time) => !SettlerMovement.AddToTimer(settler, time);
 
     // A try (0x43487f): the stretch moves up by one, a draw picks one of the first 32 entries of the spiral around him, and where the node
     // holds a unit of the mine's deposit and its object lets him dig, the unit comes off the deposit (a deposit left with no unit holds no
