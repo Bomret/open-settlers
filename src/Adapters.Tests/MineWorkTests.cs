@@ -119,8 +119,10 @@ public sealed class MineWorkTests
                 if (line.Any(field => field.Key.StartsWith("fill", StringComparison.Ordinal) && field.Value == "01"))
                 {
                     // The hand-out also takes the rank of the request it serves back to 0 (0x42a0ad), as the engine's own does.
-                    game.Flags[game.Buildings.Single(building => game.Tables.IsMine(building.Type)).Flag]
-                        .RankRequest(RequestWord.First, 0);
+                    var mine = game.Buildings.Single(building =>
+                        game.Tables.SizeOf(building.Type) == BuildingSize.Mine
+                    );
+                    game.Flags[mine.Flag].RankRequest(RequestWord.First, 0);
                 }
 
                 Check(game, map, line, width, $"{name}: after pass {pass}");

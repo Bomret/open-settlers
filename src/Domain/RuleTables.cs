@@ -258,12 +258,6 @@ public sealed class RuleTables
     public BuildingSize SizeOf(BuildingType type) => type.IsNone ? BuildingSize.None : Catalog.Require(type).Size;
 
     /// <summary>
-    /// Whether the building type <paramref name="type"/> is a mine (the size 0 of the table at <c>0x42d307</c>): never the castle, whose
-    /// entry has no size, and never no building. A type the catalog lacks is an error.
-    /// </summary>
-    public bool IsMine(BuildingType type) => SizeOf(type) == BuildingSize.Mine;
-
-    /// <summary>
     /// The planks and stones the building type <paramref name="type"/> needs (<c>0x449f18</c>): the needs of its entry, none for no
     /// building. A type the catalog lacks is an error.
     /// </summary>

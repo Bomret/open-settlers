@@ -84,7 +84,8 @@ progress 1, like a small hut's, and is built at once, and the site 2 of the eval
 mine's: the build help draws it as a mine (marker 48).
 
 The size 0 is a mine only for a type of the table. The first castle (type `0x18`) is in no size table, and a node with no building has no
-type: the engine gives both the size `BuildingSize.None`, and a rule that asks for a mine (`RuleTables.IsMine`) matches neither.
+type: the engine gives both the size `BuildingSize.None` (`RuleTables.SizeOf`), so the placement's test for a mine (`BuildingPlacement`,
+`BuildingSize.Mine` on the site 2) matches neither.
 
 ## The workers and their tools
 

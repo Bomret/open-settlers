@@ -203,8 +203,6 @@ public sealed class RuleTablesTests
 
         Assert.AreEqual(BuildingSize.None, tables.SizeOf(BuildingType.Castle));
         Assert.AreEqual(BuildingSize.None, tables.SizeOf(BuildingType.None));
-        Assert.IsFalse(tables.IsMine(BuildingType.Castle), "the castle is no mine");
-        Assert.IsFalse(tables.IsMine(BuildingType.None), "a node with no building is no mine");
         Assert.AreEqual(new BuildingNeeds { Planks = 0, Stones = 0 }, tables.NeedsOf(BuildingType.Castle));
     }
 

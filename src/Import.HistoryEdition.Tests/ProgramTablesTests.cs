@@ -1230,10 +1230,9 @@ public sealed class ProgramTablesTests
             Assert.AreEqual(Job.Of(job), entry.Worker!.Job, type.Name);
             Assert.AreEqual(TestCatalog.GoodOf(tool), entry.Worker.Tool, type.Name);
             Assert.AreEqual(TestCatalog.GoodOf(second), entry.Worker.SecondTool, type.Name);
-            Assert.AreEqual(size == BuildingSize.Mine, tables.IsMine(type), type.Name);
         }
 
-        Assert.IsFalse(tables.IsMine(BuildingType.Castle));
+        Assert.AreEqual(BuildingSize.None, tables.SizeOf(BuildingType.Castle), "the castle is no mine");
         Assert.IsTrue(tables.Catalog.Require(BuildingType.Toolmaker).SecondFigure);
     }
 
