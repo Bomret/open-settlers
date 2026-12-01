@@ -11,7 +11,7 @@ expect size = 1
 wait 0.3
 click-tile 15 5
 wait 0.3
-expect castle-goods:coal = 0
+expect stock:coal = 0
 expect fish = 2
 expect meat = 2
 expect bread = 2
@@ -34,8 +34,8 @@ name miner 13 3 miner
 shot mine 13 4 5 2
 fast-forward miner carrying max 6000
 shot carry 13 4 3 4
-fast-forward until castle-goods:coal >= 1 max 80000
-expect castle-goods:coal >= 1
+fast-forward until stock:coal >= 1 max 80000
+expect stock:coal >= 1
 name mine 13 3 building
 expect-event miner mines
 expect-event mine place-building
