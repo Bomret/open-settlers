@@ -23,6 +23,12 @@ public static class ConstructionTables
     // The made-up pig class: class 5 of the first word, which the butcher's flag asks it in.
     public static readonly GoodClass PigClass = new() { Class = 5, Word = RequestWord.First };
 
+    // The made-up coal class: class 4 of the first word, which the smelters' flags ask it in; the ores ask in the second word, the iron ore
+    // class 0 and the gold ore class 5.
+    public static readonly GoodClass CoalClass = new() { Class = 4, Word = RequestWord.First };
+    public static readonly GoodClass IronOreClass = new() { Class = 0, Word = RequestWord.Second };
+    public static readonly GoodClass GoldOreClass = new() { Class = 5, Word = RequestWord.Second };
+
     public static GoodClass?[] Classes()
     {
         var table = new GoodClass?[TestCatalog.Slots];
@@ -32,6 +38,9 @@ public static class ConstructionTables
         table[TestCatalog.CodeOf(Good.Grain)] = GrainClass;
         table[TestCatalog.CodeOf(Good.Flour)] = FlourClass;
         table[TestCatalog.CodeOf(Good.Pig)] = PigClass;
+        table[TestCatalog.CodeOf(Good.Coal)] = CoalClass;
+        table[TestCatalog.CodeOf(Good.IronOre)] = IronOreClass;
+        table[TestCatalog.CodeOf(Good.GoldOre)] = GoldOreClass;
 
         return table;
     }
@@ -58,6 +67,23 @@ public static class ConstructionTables
     // The made-up order of a castle that hands out pigs too: the order of PlanksFirst with the pig step last.
     public static DistributionStep[][] PigOrders() =>
         [.. Orders().Select(order => order.Append(new() { Class = PigClass, Goods = [Good.Pig] }).ToArray())];
+
+    // The made-up order of a castle that hands out the smelters' goods: the order of PlanksFirst with the coal, iron ore, and gold ore steps last.
+    public static DistributionStep[][] MetalOrders() =>
+        [
+            .. Orders()
+                .Select(order =>
+                    order
+                        .Append(new() { Class = CoalClass, Goods = [Good.Coal] })
+                        .Append(new() { Class = IronOreClass, Goods = [Good.IronOre] })
+                        .Append(new() { Class = GoldOreClass, Goods = [Good.GoldOre] })
+                        .ToArray()
+                ),
+        ];
+
+    // The made-up ranks the smelters' requests for coal start from, which differ from the program's own (0x7f and 0xff) and from each other.
+    public const byte IronCoalRankBase = 0x7f;
+    public const byte GoldCoalRankBase = 0x3f;
 
     // The made-up rank the mill's request for grain starts from, which differs from the program's own (0x7f).
     public const byte MillRankBase = 0x3f;
@@ -245,7 +271,13 @@ public static class ConstructionTables
             goodKinds: goodKinds,
             goodClasses: Classes(),
             distribution: distribution ?? Orders(),
-            distributionDefaults: MadeProgram.RankDefaults(plankRankBase, MillRankBase, PigRankBase),
+            distributionDefaults: new Dictionary<DistributionSetting, ushort>(
+                MadeProgram.RankDefaults(plankRankBase, MillRankBase, PigRankBase)
+            )
+            {
+                [DistributionSetting.IronSmelterCoal] = IronCoalRankBase << 8,
+                [DistributionSetting.GoldSmelterCoal] = GoldCoalRankBase << 8,
+            },
             diggerRequest: new WorkerRequest { Job = new Digger(), Tool = DiggerTool },
             jobData: jobData,
             // Made-up carriers a road holds by length class: with none, a busy road would ask for carriers while the castle has any.

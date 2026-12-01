@@ -196,6 +196,16 @@ public static class SettlerEncoder
                 Heading = r.Heading,
                 Next = r.Next,
             },
+            // The smelter worker's work: byte 11 is 0xff while he works and 0 while he waits for coal and ore; the low byte of the word at 12
+            // counts the stretches left, and the byte 13 (the smelter's type) stays.
+            Smelts a => new()
+            {
+                State = a.Code,
+                Mode = a.Phase == 0 ? 0 : BlowingMode,
+                Target = a.Phase == 0 ? r.Target : (r.Target & 0xff00) | a.Remaining,
+                Heading = r.Heading,
+                Next = r.Next,
+            },
             // The baker's work: byte 11 counts the stretches of the work (0 while he waits for flour).
             Bakes a => new()
             {

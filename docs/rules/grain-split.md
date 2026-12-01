@@ -22,16 +22,16 @@ The emulated pass numbers are in those files.
 **Status:** confirmed.
 
 No fraction and no counter shares grain between the two buildings. `Player_SetDefaults3` (`0x44579c`) stores two words at the player's
-`+0x158` (`0xffdc`) and `+0x15a` (`0x7fee`). They are the start ranks of the two requests, and the program reads nothing else from them:
+`+0x158` (`0xffdc`) and `+0x15a` (`0x7fee`). They are the start ranks of the two grain requests, and the program reads no other word of the grain from them:
 
 - The pig farm's handler (`0x42e0fa`) reads `+0x158` at `0x42e184`. The mill's handler (`0x42e2a0`) reads `+0x15a` at `0x42e34f`. A search of
-  the whole program for an access to the displacements `0x152`, `0x154`, `0x156`, `0x158`, and `0x15a` finds no other read of these words in
-  the game's code. The other hits are the stores of `0x44579c` itself and a byte store at `0x428a24` into another structure. The rest are
-  pushes of the number or accesses to other structures at `0x47e7d2` and above, none in a routine that handles the player block. The hits
-  above `0x47e000` were not read one by one. That no routine in the unanalysed code reads the words is therefore **inferred** from the
-  search alone.
-- The words at `+0x152`, `+0x154`, and `+0x156`, stored by the same routine, are the iron smelter's, the gold smelter's, and the weaponsmith's
-  coal ranks ([Distribution settings](distribution.md#the-words)); the search above ran over routines the index named then.
+  the whole program for an access to the displacements `0x158` and `0x15a` finds no other read of these words in the game's code. The other
+  hits are the stores of `0x44579c` itself and a byte store at `0x428a24` into another structure. The rest are pushes of the number or
+  accesses to other structures at `0x47e7d2` and above, none in a routine that handles the player block. The hits above `0x47e000` were not
+  read one by one. That no routine in the unanalysed code reads the words is therefore **inferred** from the search alone.
+- The words at `+0x152`, `+0x154`, and `+0x156`, stored by the same routine, are read: the iron smelter's handler (`0x42de2e`) reads `+0x152` at
+  `0x42dee1`, the gold smelter's (`0x42df73`) reads `+0x154` at `0x42e026`, and the weaponsmith's (`0x42e68c`) reads `+0x156` at `0x42e73f`. They are
+  the coal ranks of those three buildings ([Smelting](smelting.md#the-handler), [Distribution settings](distribution.md#the-words)).
 
 The rank of a request is its start rank shifted right by the goods the building counts, which are both nibbles of its fill byte. The mill
 starts at `0x7f` and the pig farm at `0xff`, and each grain halves what the request asks with. Both requests are class 4 of the first request

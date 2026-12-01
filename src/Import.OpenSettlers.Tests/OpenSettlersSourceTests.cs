@@ -1348,6 +1348,7 @@ public sealed class OpenSettlersSourceTests
                 Phase = 1,
             },
             new Saws { Sawing = true },
+            new Smelts { Phase = 1, Remaining = 2 },
             new TendsPigs { Phase = 1 },
             new WaitsOutStep { Then = new PutsDownGood { Good = Good.Plank } },
             Walking(),
@@ -1464,6 +1465,23 @@ public sealed class OpenSettlersSourceTests
             .Image!;
 
         Assert.AreEqual((3, 2), (grinding.Rgba[0], carrying.Rgba[0]));
+    }
+
+    [TestMethod]
+    public void ASmelterWorkerWorkingDrawsTheCutsFrame()
+    {
+        using var folder = new ContentFolder();
+        folder.Png("walks.png", "2x2:1");
+        folder.Png("carries.png", "2x2:2");
+        folder.Png("cuts.png", "2x2:3");
+        folder.Entries["settler/smelter-worker/walks"] = ContentFolder.Entry("walks.png", "0, 0");
+        folder.Entries["settler/smelter-worker/carries"] = ContentFolder.Entry("carries.png", "0, 0");
+        folder.Entries["settler/smelter-worker/cuts"] = ContentFolder.Entry("cuts.png", "0, 0");
+        var source = folder.Load();
+
+        var working = source.Draw(Settler(new SmelterWorker(), new Smelts { Phase = 1, Remaining = 4 }))!.Image!;
+
+        Assert.AreEqual(3, working.Rgba[0]);
     }
 
     [TestMethod]

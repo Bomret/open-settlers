@@ -9,7 +9,7 @@ namespace OpenSettlers.Import.HistoryEdition;
 [StateName(
     0x1e,
     "smelts",
-    "the start routine 0x43d035 of job 10 takes it (0x43d13c); the state is the smelter worker's work; inferred name, docs/rules/mining-buildings.md"
+    "the start routine 0x43d035 of job 10 takes it (0x43d13c) and its work routine is 0x434133; inferred name, docs/rules/smelting.md"
 )]
 sealed class SmelterWorkerTables : JobTables<SmelterWorker>
 {

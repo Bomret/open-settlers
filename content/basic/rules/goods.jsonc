@@ -25,11 +25,11 @@
     "plank": { "counts": "low", "handover": "low", "resource1": "none", "priority": 26, "request": { "class": 2, "word": "first" } }, // Building sites ask: the most wanted good.
     "boat": { "counts": "high", "handover": "high", "resource1": "none", "priority": 3, "request": "storage" }, // Nothing builds or uses boats yet.
     "stone": { "counts": "high", "handover": "high", "resource1": "none", "priority": 25, "request": { "class": 3, "word": "second" } }, // Sites ask in the second word, apart from planks.
-    "iron-ore": { "counts": "high", "handover": "high", "resource1": "none", "priority": 7, "request": "storage" }, // No mine yet: stored.
-    "iron": { "counts": "high", "handover": "high", "resource1": "none", "priority": 8, "request": "storage" }, // No smelter yet: stored.
-    "coal": { "counts": "low", "handover": "low", "resource1": "none", "priority": 6, "request": "storage" }, // No mine yet: stored.
-    "gold-ore": { "counts": "high", "handover": "high", "resource1": "counts", "priority": 4, "request": "storage" }, // No mine yet: stored.
-    "gold": { "counts": "high", "handover": "high", "resource1": "counts", "priority": 5, "request": "storage" }, // No smelter yet: stored.
+    "iron-ore": { "counts": "high", "handover": "high", "resource1": "none", "priority": 7, "request": { "class": 0, "word": "second" } }, // The iron smelter asks for ore in the second word.
+    "iron": { "counts": "high", "handover": "high", "resource1": "none", "priority": 8, "request": { "class": 2, "word": "second" } }, // The toolmaker and the weaponsmith ask for iron in the second word.
+    "coal": { "counts": "low", "handover": "low", "resource1": "none", "priority": 6, "request": { "class": 7, "word": "first" } }, // The smelters and the weaponsmith ask for coal in the first word.
+    "gold-ore": { "counts": "high", "handover": "high", "resource1": "counts", "priority": 4, "request": { "class": 1, "word": "second" } }, // The gold smelter asks for ore in the second word.
+    "gold": { "counts": "high", "handover": "high", "resource1": "counts", "priority": 5, "request": "storage" }, // No building asks for gold: stored.
     "shovel": { "counts": "high", "handover": "high", "resource1": "none", "priority": 17, "request": "storage" }, // Tools stay in the castle for jobless settlers.
     "hammer": { "counts": "high", "handover": "high", "resource1": "none", "priority": 16, "request": "storage" }, // Tools stay in the castle for jobless settlers.
     "fishing-rod": { "counts": "high", "handover": "high", "resource1": "none", "priority": 12, "request": "storage" }, // Tools stay in the castle for jobless settlers.
@@ -54,6 +54,10 @@
       { "request": { "class": 4, "word": "first" }, "goods": ["grain"] }, // Then grain for the mill and the pig farm.
       { "request": { "class": 5, "word": "first" }, "goods": ["flour"] }, // Then flour for the baker.
       { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Then pigs for the butcher.
+      { "request": { "class": 7, "word": "first" }, "goods": ["coal"] }, // Then coal for the smelters.
+      { "request": { "class": 0, "word": "second" }, "goods": ["iron-ore"] }, // Then iron ore for the iron smelter.
+      { "request": { "class": 1, "word": "second" }, "goods": ["gold-ore"] }, // Then gold ore for the gold smelter.
+      { "request": { "class": 2, "word": "second" }, "goods": ["iron"] }, // Then iron for the smiths.
       { "request": { "class": 0, "word": "first" }, "goods": ["fish", "meat", "bread"] }, // Last food for the mines.
     ],
     [
@@ -63,6 +67,10 @@
       { "request": { "class": 1, "word": "first" }, "goods": ["log"] }, // Then logs.
       { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Then pigs.
       { "request": { "class": 5, "word": "first" }, "goods": ["flour"] }, // Then flour.
+      { "request": { "class": 2, "word": "second" }, "goods": ["iron"] }, // Then iron for the smiths.
+      { "request": { "class": 1, "word": "second" }, "goods": ["gold-ore"] }, // Then gold ore.
+      { "request": { "class": 0, "word": "second" }, "goods": ["iron-ore"] }, // Then iron ore.
+      { "request": { "class": 7, "word": "first" }, "goods": ["coal"] }, // Then coal.
       { "request": { "class": 0, "word": "first" }, "goods": ["fish", "meat", "bread"] }, // Last food for the mines.
     ],
     [
@@ -71,6 +79,10 @@
       { "request": { "class": 4, "word": "first" }, "goods": ["grain"] }, // Then grain.
       { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Then pigs.
       { "request": { "class": 2, "word": "first" }, "goods": ["plank"] }, // Then planks.
+      { "request": { "class": 7, "word": "first" }, "goods": ["coal"] }, // Then coal.
+      { "request": { "class": 2, "word": "second" }, "goods": ["iron"] }, // Then iron.
+      { "request": { "class": 0, "word": "second" }, "goods": ["iron-ore"] }, // Then iron ore.
+      { "request": { "class": 1, "word": "second" }, "goods": ["gold-ore"] }, // Then gold ore.
       { "request": { "class": 0, "word": "first" }, "goods": ["fish", "meat", "bread"] }, // Then food for the mines.
       { "request": { "class": 3, "word": "second" }, "goods": ["stone"] }, // Last stones.
     ],
@@ -91,10 +103,10 @@
     "boat": [0, 0, 0, 0, 0], // Nothing uses boats yet.
     "stone": [6, 8, 10, 14, 18], // At least 2 for the castle's site, the rest for the first sites.
     "iron-ore": [0, 0, 0, 0, 0], // No mine yet.
-    "iron": [0, 0, 0, 0, 0], // No smelter yet.
+    "iron": [0, 0, 0, 0, 0], // Only the iron smelter makes it.
     "coal": [0, 0, 0, 0, 0], // No mine yet.
     "gold-ore": [0, 0, 0, 0, 0], // No mine yet.
-    "gold": [0, 0, 0, 0, 0], // No smelter yet.
+    "gold": [0, 0, 0, 0, 0], // Only the gold smelter makes it.
     "shovel": [2, 2, 3, 3, 4], // At least 1 for the first settlers; diggers take the rest.
     "hammer": [5, 5, 6, 6, 7], // At least 4 for the first settlers; builders take the rest.
     "fishing-rod": [1, 2, 2, 3, 3], // At least 1 for the first settlers; fishers take the rest.

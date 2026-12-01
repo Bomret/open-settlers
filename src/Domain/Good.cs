@@ -89,6 +89,33 @@ public readonly record struct Good
     /// </summary>
     public static Good Shield => new() { Name = "shield" };
 
+    /// <summary>
+    /// The iron ore: the iron smelter asks for it in the second word of its flag's requests (class 1, <c>0x43d10f</c> to <c>0x43d131</c>) and takes
+    /// it into its work (<c>0x434133</c>, <c>docs/rules/smelting.md</c>). **Inferred** name.
+    /// </summary>
+    public static Good IronOre => new() { Name = "iron-ore" };
+
+    /// <summary>
+    /// The iron: the iron smelter's work puts it on the flag (the byte 11 of the step out is 12, <c>0x4342df</c>). **Inferred** name.
+    /// </summary>
+    public static Good Iron => new() { Name = "iron" };
+
+    /// <summary>
+    /// The coal: both smelters ask for it in the first word of their flag's requests (class 2, <c>0x43d10f</c>) and take it into their work
+    /// (<c>0x434133</c>). **Inferred** name.
+    /// </summary>
+    public static Good Coal => new() { Name = "coal" };
+
+    /// <summary>
+    /// The gold ore: the gold smelter asks for it in the second word of its flag's requests (class 0, <c>0x43d12c</c>). **Inferred** name.
+    /// </summary>
+    public static Good GoldOre => new() { Name = "gold-ore" };
+
+    /// <summary>
+    /// The gold: the gold smelter's work puts it on the flag (the byte 11 of the step out is 15, <c>0x4342ec</c>). **Inferred** name.
+    /// </summary>
+    public static Good Gold => new() { Name = "gold" };
+
     /// <summary>The six food goods in the order the food readout shows them: fish, pig, meat, grain, flour, bread.</summary>
     public static IReadOnlyList<Good> Foods { get; } = [Fish, Pig, Meat, Grain, Flour, Bread];
 

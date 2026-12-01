@@ -182,7 +182,7 @@ public sealed class MiningBuildingTests
 
             var worker = ConstructionWorld
                 .OfJob(game, job)
-                .Where(settler => settler.Activity is WaitsForWork or Mines)
+                .Where(settler => settler.Activity is WaitsForWork or Mines or Smelts)
                 .ToArray();
             Assert.HasCount(1, worker, $"{type.Name}: his worker walked in");
             Assert.AreEqual(state, worker[0].Activity.Code, type.Name);
@@ -252,7 +252,7 @@ public sealed class MiningBuildingTests
         Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.IronSmelter, LargeX, LargeY));
         ConstructionWorld.Run(game, 2500);
         var worker = ConstructionWorld.OfJob(game, new SmelterWorker()).Single();
-        Assert.IsInstanceOfType<WaitsForWork>(worker.Activity);
+        Assert.IsInstanceOfType<Smelts>(worker.Activity);
 
         Remove(game, BuildingType.IronSmelter);
         ConstructionWorld.Run(game, 4000);
@@ -279,7 +279,7 @@ public sealed class MiningBuildingTests
             var job = ConstructionTables.Workers()[TestCatalog.CodeOf(type)]!.Job;
             var worker = ConstructionWorld
                 .OfJob(game, job)
-                .Single(settler => settler.Activity is WaitsForWork or Mines);
+                .Single(settler => settler.Activity is WaitsForWork or Mines or Smelts);
 
             Remove(game, type);
 
