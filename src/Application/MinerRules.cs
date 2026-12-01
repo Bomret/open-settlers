@@ -39,13 +39,15 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
         [BuildingType.GoldMine] = DistributionSetting.GoldMineFood,
     };
 
-    // The cycle's stretches (byte 11): the wait, the food check, the two stretches at the pit head, the rest before the first try, the
-    // tries (the stretch 5 is never taken: the rest's step and the first try's add one each), the coming up, and the two with the load.
+    // The cycle's stretches (byte 11): the wait, the food check, the two stretches at the pit head (the second ends the stand), the rest before
+    // the first try, the tries (the stretch 5 is never taken: the rest's step and the first try's add one each), the coming up, and the two with the load.
     const int Waiting = 0;
     const int FoodCheck = 1;
     const int Standing = 2;
+    const int AtPitHead = 3;
     const int Resting = 4;
     const int FirstTry = 5;
+    const int SecondTry = 6;
     const int Tries = 7;
     const int ComingUp = 8;
     const int Loading = 9;
@@ -84,15 +86,17 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
 
     /// <summary>
     /// The miner's search (INV-0017): the first 32 entries of the spiral around the mine, a draw's bits 2 to 6 (0x4348a3, 0x434895), the
-    /// entry 0 the mine's own node, which the object test never lets through. A node is one the miner may dig where a deposit lies on it and
-    /// its object is none or at least code 5 (0x4348e5 to 0x4348f2). Which deposit he takes is his mine's, which the module tests with the node.
+    /// entry 0 the mine's own node, which the object test never lets through. A node is one the miner may dig where a unit of a deposit lies on
+    /// it and its object is none or at least code 5 (0x4348e5 to 0x4348f2). Which deposit he takes is his mine's: <c>Try</c> adds that type to
+    /// this test.
     /// </summary>
     public override JobSearch? Search { get; } =
         new()
         {
             First = 0,
             Count = 32,
-            Accepts = (map, x, y) => map.At(x, y).DepositType != 0 && CanDig(map, x, y),
+            Accepts = (map, x, y) =>
+                map.At(x, y).DepositType != 0 && map.At(x, y).DepositAmount > 0 && CanDig(map, x, y),
         };
 
     JobSearch Digging => Search!;
@@ -203,7 +207,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
                 StandAtPitHead(slot, settler, node, mines);
 
                 return false;
-            case 3:
+            case AtPitHead:
                 if (mine is not null)
                 {
                     mine.AtWork = false;
@@ -222,7 +226,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
 
                 return Try(settler, mines with { Phase = FirstTry, Held = false }, mine);
             case FirstTry:
-            case 6:
+            case SecondTry:
             case Tries:
                 return Try(settler, mines with { Held = false }, mine);
             case ComingUp:
@@ -245,7 +249,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     // The stretch 2 (0x434513): he takes the node, stands at the pit head, and the stretch 3 follows after 0x17f units.
     void StandAtPitHead(int slot, Settler settler, int node, Mines mines)
     {
-        Hold(slot, settler, node, mines with { Phase = 3, Held = true }, StandingFrame);
+        Hold(slot, settler, node, mines with { Phase = AtPitHead, Held = true }, StandingFrame);
         settler.Timer = StandingTime;
     }
 
@@ -280,7 +284,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
         if (mine is not null && _movement.Tables.DiggingOf(mine.Type) is { } digging)
         {
             ref var ground = ref _movement.Map.At(x, y);
-            if (ground.DepositType == digging.Deposit && ground.DepositAmount > 0 && CanDig(_movement.Map, x, y))
+            if (ground.DepositType == digging.Deposit && Digging.Accepts(_movement.Map, x, y))
             {
                 ground.DepositAmount--;
                 if (ground.DepositAmount == 0)
