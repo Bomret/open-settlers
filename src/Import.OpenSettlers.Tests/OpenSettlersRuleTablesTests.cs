@@ -236,6 +236,30 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.IsNull(tables.DiggingOf(BuildingType.Castle), "a building that is no mine digs nothing");
     }
 
+    // TwoInputRequest keeps the two inputs of a smelter, the toolmaker, and the weaponsmith apart only where they count in different fill bytes.
+    [TestMethod]
+    public void TheBasicSetsTwoInputBuildingsCountTheirInputsInDifferentFillBytes()
+    {
+        var tables = Checked();
+
+        foreach (
+            var (building, first, second) in new[]
+            {
+                ("iron smelter", Good.Coal, Good.IronOre),
+                ("gold smelter", Good.Coal, Good.GoldOre),
+                ("toolmaker", Good.Plank, Good.Iron),
+                ("weaponsmith", Good.Coal, Good.Iron),
+            }
+        )
+        {
+            Assert.AreNotEqual(
+                tables.FillCounterOf(first),
+                tables.FillCounterOf(second),
+                $"the {building}'s {first.Name} and {second.Name}"
+            );
+        }
+    }
+
     [TestMethod]
     public void ADigsKeyIsReadFromTheFileAndNotFromTheTypesName()
     {
