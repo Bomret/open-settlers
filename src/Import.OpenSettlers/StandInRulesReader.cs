@@ -138,7 +138,7 @@ static class StandInRulesReader
         var jobs = Open(folder, OpenSettlersRuleTables.JobsFile).Fields(["names", "jobs"]);
         var settings = goods["settings"].Fields([.. DistributionSetting.All.Select(entry => entry.Setting.Name)]);
         var (buildingRules, castleDoor, castleTieRank, castleClaim) = Buildings(buildings["buildings"]);
-        var jobData = jobs["jobs"].Fields(["builder", "digger", "pig-farmer"]);
+        var jobData = jobs["jobs"].Fields(["builder", "digger", "geologist", "pig-farmer"]);
         var pig = jobData["pig-farmer"].Fields(["growth"]);
 
         return new StandInRules
@@ -171,6 +171,7 @@ static class StandInRulesReader
             CastleClaim = castleClaim,
             BuilderTool = Tool(jobData["builder"].Fields(["tool"])["tool"]),
             DiggerTool = Tool(jobData["digger"].Fields(["tool"])["tool"]),
+            GeologistTool = Tool(jobData["geologist"].Fields(["tool"])["tool"]),
             Jobs = JobsNamed(jobs["names"]),
             PigGrowthPercent = [.. pig["growth"].Items(8).Select(item => item.Int(0, 100))],
         };

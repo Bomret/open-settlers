@@ -47,6 +47,9 @@ public sealed record Cause
     /// <summary>The rule area of the fisher's work (<c>fishing</c>).</summary>
     public static Cause Fishing { get; } = new() { Kind = "fishing" };
 
+    /// <summary>The geologist's search and tests (<c>docs/rules/geologist.md</c>).</summary>
+    public static Cause Geology { get; } = new() { Kind = "geology" };
+
     /// <summary>The rule area of the walk home to a storage (<c>walk-home</c>).</summary>
     public static Cause WalkHome { get; } = new() { Kind = "walk-home" };
 
@@ -75,6 +78,7 @@ public sealed record Cause
         "forestry",
         "farming",
         "fishing",
+        "geology",
     ];
 
     /// <summary>The cause of a place command for <paramref name="thing"/>.</summary>

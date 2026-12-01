@@ -289,29 +289,18 @@ public sealed class CastleRoster(
     /// </summary>
     public bool RequestWorker(Building building, WorkerRequest request)
     {
-        var job = request.Job;
         if (roads.Route(flags.Count, building.Flag, 0) < 0)
         {
             return false;
         }
 
-        var jobless = Entry(new Jobless());
-        var made = Entry(job) == 0;
-        if (made && (jobless == 0 || !HasTool(request.Tool) || !HasTool(request.SecondTool)))
+        var slot = TakeWorker(request);
+        if (slot == 0)
         {
             return false;
         }
 
-        var slot = made ? jobless : Entry(job);
         var settler = settlers[slot];
-        Entry(made ? new Jobless() : job) = 0;
-        if (made)
-        {
-            settler.TakeUp(job);
-            stock.Take(request.Tool);
-            stock.Take(request.SecondTool);
-        }
-
         movement.Become(settler, new Leaving { Errand = new ToBuilding { At = building.Flag } });
         building.WorkerOnTheWay = true;
         LeavingCount++;
@@ -332,6 +321,59 @@ public sealed class CastleRoster(
         );
 
         return true;
+    }
+
+    /// <summary>
+    /// The geologist request of a click on a flag (<c>0x42bdab</c> into the worker request at <c>0x42be14</c>, <c>docs/rules/geologist.md</c>): the
+    /// search runs over the roads from the flag, which the castle's flag reaches, and takes the settler of the request's job from the castle's
+    /// list or makes one of a jobless settler and the tool, as <see cref="RequestWorker"/> does. The settler leaves the castle with the errand
+    /// of the flag, which the original marks with the mode 6 (<c>0x42c8c4</c>). Returns the slot of the settler, or -1 where the request finds
+    /// none: no road reaches the flag, or no settler of the job waits and no jobless settler and tool can make one. A refused request changes
+    /// nothing. **Not ported:** the storage's counter of settlers (word at <c>0x40</c>), and the player's counts per job.
+    /// </summary>
+    public int RequestGeologist(int flag, WorkerRequest request)
+    {
+        // The castle's own flag is the storage the search starts at.
+        if (flag != 0 && roads.Route(flags.Count, flag, 0) < 0)
+        {
+            return -1;
+        }
+
+        var slot = TakeWorker(request);
+        if (slot == 0)
+        {
+            return -1;
+        }
+
+        movement.Become(settlers[slot], new Leaving { Errand = new ToFlag { At = flag } });
+        LeavingCount++;
+        history.EndCarry(slot);
+
+        return slot;
+    }
+
+    // The settler a worker request takes (0x42be63): the one the castle's list names for the job, else a settler without a job that takes the
+    // job and the tools of the request from the stock where it holds each. 0 for none, which changes nothing.
+    int TakeWorker(WorkerRequest request)
+    {
+        var job = request.Job;
+        var jobless = Entry(new Jobless());
+        var made = Entry(job) == 0;
+        if (made && (jobless == 0 || !HasTool(request.Tool) || !HasTool(request.SecondTool)))
+        {
+            return 0;
+        }
+
+        var slot = made ? jobless : Entry(job);
+        Entry(made ? new Jobless() : job) = 0;
+        if (made)
+        {
+            settlers[slot].TakeUp(job);
+            stock.Take(request.Tool);
+            stock.Take(request.SecondTool);
+        }
+
+        return slot;
     }
 
     // State 1, a settler waiting in the castle (0x438eeb): it enters its slot in the castle's list of waiting settlers

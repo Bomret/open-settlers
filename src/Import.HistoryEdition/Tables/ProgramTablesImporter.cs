@@ -235,6 +235,12 @@ static class ProgramTablesImporter
     /// <summary>The <c>add word [edi+8], imm16</c> of the geologist's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
     public const int GeologistWalkAddress = 0x4404a0;
 
+    /// <summary>
+    /// The request the geologist's click makes (<c>0x42bdd6</c>): the job 20 and the hammer's tool word, loaded as a handler loads its
+    /// request, before it enters the worker request at <c>0x42be14</c> (<c>docs/rules/geologist.md</c>).
+    /// </summary>
+    public const int GeologistRequestAddress = 0x42bdd6;
+
     /// <summary>The handler of the baker's figure (<c>0x440112</c>, the target of the stub of job 16).</summary>
     public const int BakerHandlerAddress = 0x440112;
 

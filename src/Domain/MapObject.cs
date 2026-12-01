@@ -39,6 +39,9 @@ public enum MapObjectKind
     /// </summary>
     Field,
 
+    /// <summary>Codes 0x70 to 0x78: a geologist sign, one for each deposit type and amount and the one that nothing was found (<c>docs/rules/geologist.md</c>).</summary>
+    Sign,
+
     /// <summary>A code the engine has no name for: a stone, a plant, or a code not recovered yet.</summary>
     Other,
 }
@@ -103,6 +106,48 @@ public readonly record struct MapObject
 
     /// <summary>The object code after the last one the object pass clears while its decay counter is 0.</summary>
     public const int EndDecayingCode = 0x79;
+
+    /// <summary>The object code of the sign of a deposit of the type 0, before the types' own: a sign is this plus twice the type (<c>0x43295d</c>).</summary>
+    public const int SignBase = 0x6e;
+
+    /// <summary>The deposit amount below which the sign takes the code one up (<c>0x432947</c>): a smaller deposit has the odd code.</summary>
+    public const int SmallDepositBelow = 12;
+
+    /// <summary>The object code of the sign that nothing was found on the node (<c>0x432928</c>).</summary>
+    public const int NothingFoundCode = 0x78;
+
+    /// <summary>
+    /// The geologist's sign of a node's deposit (<c>0x432931</c> to <c>0x432973</c>): <see cref="SignBase"/> plus twice the type in bits 5
+    /// to 7 of the deposit byte, plus one where the amount in bits 0 to 4 is below <see cref="SmallDepositBelow"/>. A node with no deposit
+    /// byte has the sign that nothing was found.
+    /// </summary>
+    public static MapObject SignOf(int depositType, int depositAmount) =>
+        depositType == 0 && depositAmount == 0
+            ? new() { Code = NothingFoundCode }
+            : new() { Code = (byte)(SignBase + 2 * depositType + (depositAmount < SmallDepositBelow ? 1 : 0)) };
+
+    /// <summary>
+    /// The first of the deposit signs' codes (0x70 to 0x77), the sign of a deposit of type 1 with a large amount: <c>SignBase</c> plus 2.
+    /// </summary>
+    public const int FirstDepositSignCode = SignBase + 2;
+
+    /// <summary>
+    /// The deposit type a geologist sign shows (0 for none), from the code's pair: the codes 0x70 and 0x71 type 1, up to 0x76 and 0x77
+    /// type 4 (<c>0x4329d8</c> to <c>0x4329e8</c>). The nothing-found sign shows none.
+    /// </summary>
+    public int SignedDepositType => IsDepositSign ? (Code - FirstDepositSignCode) / 2 + 1 : 0;
+
+    /// <summary>True for the signs of a deposit, the codes 0x70 to 0x77; the nothing-found sign 0x78 is not one.</summary>
+    public bool IsDepositSign => Code is >= FirstDepositSignCode and < NothingFoundCode;
+
+    /// <summary>True for the sign that nothing was found, the code 0x78.</summary>
+    public bool IsNothingFound => Code == NothingFoundCode;
+
+    /// <summary>Whether this object is a deposit sign of the type of <paramref name="sign"/>, whatever the amount (the codes agree but for the lowest bit), as the report's check compares them (<c>0x4329c7</c>).</summary>
+    public bool ShowsSameDepositAs(MapObject sign) => IsDepositSign && SignedDepositType == sign.SignedDepositType;
+
+    /// <summary>True for a geologist sign, the codes 0x70 to 0x78, which the object pass clears.</summary>
+    public bool IsSign => Code is >= FirstDecayingCode and <= NothingFoundCode;
 
     /// <summary>The first sapling.</summary>
     public static MapObject Sapling => new() { Code = SaplingCode };
@@ -211,6 +256,7 @@ public readonly record struct MapObject
             SaplingCode or SecondSaplingCode => MapObjectKind.Sapling,
             >= SownFieldCode and <= HarvestedFieldCode => MapObjectKind.Field,
             >= RipeFieldCode and < EndRipeFieldCode => MapObjectKind.Field,
+            >= FirstDecayingCode and < EndDecayingCode => MapObjectKind.Sign,
             _ => MapObjectKind.Other,
         };
 }

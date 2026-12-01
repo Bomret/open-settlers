@@ -530,6 +530,12 @@ entries per phase (see "Item tables").
 | `0x43d511` | `Toolmaker_Start` | The start routine of job 18, entry 0x12 of `0x43ca54`: takes state `0x28` after the first entry's request bytes. | confirmed | game | Entry 0x12 of `0x43ca54`. [Mining buildings](mining-buildings.md#the-jobs-start). |
 | `0x43d5fd` | `Weaponsmith_Start` | The start routine of job 19, entry 0x13 of `0x43ca54`: takes state `0x27` after the first entry's request bytes. | confirmed | game | Entry 0x13 of `0x43ca54`. [Mining buildings](mining-buildings.md#the-jobs-start). |
 | `0x43cc3f` | `Geologist_Start` | The start routine of job 20, entry 0x14 of `0x43ca54`: with byte 11 `0xfe` it goes into the storage; else it takes state `0x2a`. | confirmed | game | Entry 0x14 of `0x43ca54`. [Mining buildings](mining-buildings.md#the-jobs-start). |
+| `0x447d21` | `Geologist_Click` | The player's click in the geologist mode: reads the flag item of the node under the cursor and calls `0x42bdab`; asks for sound 2 on success and 4 on a refusal. | confirmed | game | Reached by a jump of the click table at `0x446c04`. [Geologist](geologist.md#sending). |
+| `0x42bdab` | `Geologist_Request` | Loads job 20, the hammer's tool word `0x22`, and no second tool, then enters the worker request at `0x42be14`. | confirmed | game | [Geologist](geologist.md#sending). |
+| `0x42be14` | `Building_RequestWorkerAtFlag` | The second entry of the worker request: the flag item is in the registers already, so the lookup of a building's flag is skipped. | confirmed | game | [Geologist](geologist.md#sending). |
+| `0x432a3d` | `Geologist_SearchGround` | State `0x2a`: up to eight draws of spiral entries 1 to 64 for a node with no object and a mountain triangle; two signs or eight misses send him home. | confirmed | game | Entry `0x2a` of `0x42fca1`. [Geologist](geologist.md#search). |
+| `0x4328a9` | `Geologist_TestGround` | State `0x2b`: reads the node's deposit byte, puts the sign `0x6e` plus twice the type (plus one below an amount of 12) or `0x78`, and reports a find through `0x431c31`. | confirmed | game | Entry `0x2b` of `0x42fca1`. [Geologist](geologist.md#the-test). |
+| `0x43848f` | `Geologist_FreeWalkArrived` | The arrival of the geologist's free walk: the test at the node out, the search again or the walk home at the flag back. | confirmed | game | Reached through `0x437ddd`. [Geologist](geologist.md#return). |
 | `0x43fdf5` | `Miner_FigureWord` | The miner's figure handler (stub 9 of `0x43f744`): adds `0x1800` to the figure byte below `0x80` and `0x2a80` from `0x80`. | confirmed | game | Stub 9 of `0x43f744`; `ProgramTablesImporter` reads the adds. [Mining buildings](mining-buildings.md#the-jobs-start). |
 | `0x43fe85` | `SmelterWorker_FigureWord` | The smelter worker's figure handler (stub 10 of `0x43f744`): adds `0x1900` to the figure byte below `0x80` and `0x2980` from `0x80`. | confirmed | game | Stub 10 of `0x43f744`; `ProgramTablesImporter` reads the adds. [Mining buildings](mining-buildings.md#the-jobs-start). |
 | `0x4401e1` | `Toolmaker_FigureWord` | The toolmaker's figure handler (stub 18 of `0x43f744`): adds `0x5800` to the figure byte below `0x80` and `0x5880` from `0x80`. | confirmed | game | Stub 18 of `0x43f744`; `ProgramTablesImporter` reads the adds. [Mining buildings](mining-buildings.md#the-jobs-start). |
@@ -1266,6 +1272,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x42b1ce` | — | unknown | Simulation |
 | `0x42b455` | `Road_RequestCarrier` | confirmed | Simulation |
 | `0x42b4bc` | `Road_RequestBoatman` | inferred | Simulation |
+| `0x42bdab` | `Geologist_Request` | confirmed | Simulation |
+| `0x42be14` | `Building_RequestWorkerAtFlag` | confirmed | Simulation |
 | `0x42be63` | `Building_RequestWorker` | confirmed | Simulation |
 | `0x42ca7a` | `Route_NextGeneration` | confirmed | Simulation |
 | `0x42cb2d` | `Table18_Pass` | confirmed | Simulation |
@@ -1315,6 +1323,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x430fd3` | `Player_SwapOutSecondView` | confirmed | Input |
 | `0x4312ed` | `Flag_ReleaseGoods` | confirmed | Castle and build sites |
 | `0x431c31` | `Msg_Post` | confirmed | Main loop |
+| `0x4328a9` | `Geologist_TestGround` | confirmed | Simulation |
+| `0x432a3d` | `Geologist_SearchGround` | confirmed | Simulation |
 | `0x4332a8` | `Butcher_Work` | confirmed | Simulation |
 | `0x4333c1` | `PigFarmer_Work` | confirmed | Simulation |
 | `0x433684` | — | confirmed | Simulation |
@@ -1340,6 +1350,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x438194` | `Forester_FreeWalkArrived` | confirmed | Simulation |
 | `0x438232` | `Fisher_FreeWalkArrived` | confirmed | Simulation |
 | `0x438391` | `Farmer_FreeWalkArrived` | confirmed | Simulation |
+| `0x43848f` | `Geologist_FreeWalkArrived` | confirmed | Simulation |
 | `0x4385ab` | `Settler_ArriveHome` | confirmed | Simulation |
 | `0x4388ff` | `Settler_WalkRows` | confirmed | Simulation |
 | `0x4389bf` | `Forester_Plant` | confirmed | Simulation |
@@ -1458,6 +1469,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4457e6` | `Player_SetDefaults4` | confirmed | Simulation |
 | `0x44591d` | `Panel_HandleClick` | inferred | Views, panels, and drawing |
 | `0x446f54` | — | unknown | Main loop |
+| `0x447d21` | `Geologist_Click` | confirmed | Simulation |
 | `0x448418` | `Game_ConfirmEnd` | inferred | Program start and game flow |
 | `0x448436` | `Game_EndToStartScreen` | confirmed | Program start and game flow |
 | `0x449a63` | `Building_Place` | confirmed | Castle and build sites |
@@ -1673,7 +1685,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 458 routines of the 513 functions in the dump's game code band and lists 60 more without a name: 407 confirmed, 69 inferred, 42 unknown.
+Coverage: the index names 464 routines of the 513 functions in the dump's game code band and lists 60 more without a name: 413 confirmed, 69 inferred, 42 unknown.
 <!-- coverage:end -->
 
 Open anchors:

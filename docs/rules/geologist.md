@@ -1,0 +1,58 @@
+# The geologist
+
+The rules of the geologist (job 20): how a player sends him, how he searches, tests, and signs the mountain, and how he goes home.
+Addresses refer to the reference build (`docs/rules/AGENTS.md`).
+
+## Sending
+
+**Status:** confirmed, emulated (`EmulateMapStart.java`, verb `remove`, click `g@x,y`, from `0x447d21`).
+
+The player's click in the geologist mode runs from `0x447d21`: it reads the flag item of the node under the cursor (the node's link word
+times 0x46 into the flag table) and calls the request `0x42bdab`. That loads job 20, the tool word `0x22` (the hammer, good 17, as the
+builder's) and no second tool (`0x42bdd6`), and enters the worker request `Building_RequestWorker` at its second entry `0x42be14`, which
+skips the lookup of a building's flag. The sound request after it is 2 for a sent geologist and 4 for a refusal.
+
+The request takes the castle's waiting geologist, or makes one of a settler without a job and a hammer ([The worker
+request](construction.md#the-worker-request)). Where the job is 20 the settler leaves the castle in state 15 with the mode 6 (the others
+have `0xff`) and the target the flag's slot (`0x42c8c4`).
+
+**Emulated** (seed 1234,5678,9ABC, castle 15,5, flags 14,6, 18,6, 15,9 and the castle's flag 16,6, roads from 16,6 west and east): a click on
+the flag 14,6 sends a geologist (sound 2); a click on the mountain node 13,5 with no flag is refused (4); a click on the flag 15,9 that no road
+reaches is refused (4); a click on the castle's own flag sends one (2). A third request on the flag 18,6 is refused at the passes 41 and 42
+and sent at the pass 300 (the cause of the refusal, the manual's gap of two seconds or the jobless settlers not yet waiting, is **open**).
+
+## Search
+
+**Status:** confirmed for state `0x2a`; the arrival at the flag is emulated.
+
+At the flag (arrival with mode 6, `0x4398ea` to `0x43b3f2`) the geologist takes state `0x2a`, timer 0, on the flag's node. State `0x2a`
+(`0x432a3d`) reads no timer. Each turn it draws up to eight times (`0x44257a`) a node of the spiral entries 1 to 64 around his node (the
+draw's bits 2 to 7 plus the first entry). A drawn node that holds an object of the codes `0x70` to `0x78` (a sign) counts one of two; the
+second ends the search. A node with no object whose tile, or the tile north-west of it, has a triangle of the terrain codes 11 to 14
+(mountain) ends it with a hit; any other node uses up the draw. A hit sets the free walk's vector to the spiral's offset, the way back to
+its negation (bytes 13 and 14), and state `0x10`. Two signs or eight draws without a hit send him home: state 2, mode `0xfe`, target 0.
+
+## The test
+
+**Status:** confirmed for states `0x2b` (`0x4328a9`) and the arrival (`0x43848f`).
+
+At the end of the walk out, where an object now stands on the node, he turns back at once; else he waits `0x30f` units (frame `0x8d`, state
+`0x2b`). When the timer runs out he reads the deposit byte of the node (the byte the road link and the lake detail share). A node with an object
+turns him back. A byte of 0 puts the sign `0x78` (nothing found) and turns him back. Any other byte puts the sign `0x6e` plus twice the type
+(bits 5 to 7) plus one where the amount (bits 0 to 4) is below 12: the codes `0x70` to `0x77`, the even code the larger amount. He shows frame
+`0x8e`, reports the find, waits `0x40` units more (he turns back at once where that does not wrap the timer), and walks back (byte 13 `0x80`).
+
+The report (`Msg_Post`, `0x431c31`) is posted with the message kind `0xc` plus the type less one only where no object within the spiral entries
+1 to 60 around the node has the code of the sign but for its lowest bit. The engine records the find in the settler's history and posts no message.
+
+## Return
+
+At the flag on the way back (`0x43848f`) he searches again where the node holds the object 1 and the owner bits of the node equal his player's
+low bits; else he takes state `0x19`, mode 0 (a walk home). So a flag taken down sends him home when he comes back to it. The signs are cleared by the object pass
+(`MapObject.FirstDecayingCode`); the program's class table gives them class 0, so a flag or a building takes the node over them.
+
+## In the engine
+
+`CommandKind.SendGeologist`, `SendGeologistHandler`, `CastleRoster.RequestGeologist`, `GeologistRules`, `MapObject.SignOf`, `ToFlag`, `ToDeposit`,
+`LooksForDeposit`, `TestsGround`. **Not ported:** the message panel and its sound. **Not done in this note's slice:** the geologist's byte
+fixtures, the button of the game view, and the sprites of the signs.
