@@ -1,5 +1,6 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Domain;
 using OpenSettlers.MapView;
 using OpenSettlers.Simulation;
 
@@ -72,6 +73,34 @@ public sealed class ShotCropTests
         var r = ((row % rows) + rows) % rows;
 
         return Map.At(c, r).Height * TerrainTriangles.HeightStep;
+    }
+
+    [TestMethod]
+    public void ATileUnderAFlagsBoxIsCropped()
+    {
+        // The flag at (27,9), raised 8 units, reaches over the drawn point of (26,7). The crop aims with no flag box.
+        var map = new Map(MapSize.Offered[0]);
+        map.At(27, 9).Object = MapObject.Flag;
+        map.At(27, 9).Height = 8;
+        var camera = Camera.NodePosition(27, 8);
+
+        var problem = ShotCrop.Box(
+            map,
+            camera.X,
+            camera.Y,
+            1,
+            ViewWidth,
+            ViewHeight,
+            OriginX,
+            OriginY,
+            26,
+            7,
+            1,
+            0,
+            out _
+        );
+
+        Assert.IsNull(problem);
     }
 
     [TestMethod]

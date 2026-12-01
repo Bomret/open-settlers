@@ -111,40 +111,11 @@ public static class MapPicking
     /// its middle; of copies equally near, the first in that order. Null with the point in <paramref name="screenX"/>
     /// and <paramref name="screenY"/> when the click there picks the node; else the problem, with the point at 0: a
     /// node outside the map, a node with no copy on the view (<paramref name="barHeight"/> screen pixels above the view
-    /// are under the seed bar, which the problem names), or a node drawn on the same point as another, which the
-    /// pick takes instead. The point is rounded to single precision, as a click sends it.
-    /// </summary>
-    public static string? Aim(
-        Map map,
-        double cameraX,
-        double cameraY,
-        double scale,
-        double viewWidth,
-        double viewHeight,
-        double barHeight,
-        int column,
-        int row,
-        out double screenX,
-        out double screenY
-    ) =>
-        Aim(
-            map,
-            cameraX,
-            cameraY,
-            scale,
-            viewWidth,
-            viewHeight,
-            barHeight,
-            column,
-            row,
-            out screenX,
-            out screenY,
-            out _
-        );
-
-    /// <summary>
-    /// <see cref="Aim(Map, double, double, double, double, double, double, int, int, out double, out double)"/>, which
-    /// also gives the offset of the copy the node is aimed in, (0, 0) on a problem.
+    /// are under the seed bar, which the problem names), a node drawn on the same point as another, which the pick
+    /// takes instead, or, only with <paramref name="flag"/>, a node under the box of a flag on another node, which the
+    /// pick with the box takes instead of the node the pick without it takes. With <paramref name="flag"/>, the pick
+    /// checks the point with that box, as the view's click does; a flag on the node itself is aimed at and picked. The
+    /// point is rounded to single precision, as a click sends it.
     /// </summary>
     public static string? Aim(
         Map map,
@@ -158,7 +129,42 @@ public static class MapPicking
         int row,
         out double screenX,
         out double screenY,
-        out (int X, int Y) copy
+        PickBox? flag = null
+    ) =>
+        Aim(
+            map,
+            cameraX,
+            cameraY,
+            scale,
+            viewWidth,
+            viewHeight,
+            barHeight,
+            column,
+            row,
+            out screenX,
+            out screenY,
+            out _,
+            flag
+        );
+
+    /// <summary>
+    /// <see cref="Aim(Map, double, double, double, double, double, double, int, int, out double, out double, PickBox?)"/>,
+    /// which also gives the offset of the copy the node is aimed in, (0, 0) on a problem.
+    /// </summary>
+    public static string? Aim(
+        Map map,
+        double cameraX,
+        double cameraY,
+        double scale,
+        double viewWidth,
+        double viewHeight,
+        double barHeight,
+        int column,
+        int row,
+        out double screenX,
+        out double screenY,
+        out (int X, int Y) copy,
+        PickBox? flag = null
     )
     {
         (screenX, screenY) = (0, 0);
@@ -209,10 +215,16 @@ public static class MapPicking
 
         // A click sends the point in single precision, so the pick is checked at that rounded point.
         (double X, double Y) at = ((float)nearest.X, (float)nearest.Y);
-        var picked = Pick(map, cameraX, cameraY, scale, viewWidth, viewHeight, at.X, at.Y);
+        var picked = Pick(map, cameraX, cameraY, scale, viewWidth, viewHeight, at.X, at.Y, flag);
         if (picked != (column, row))
         {
-            return $"tile {column},{row} is drawn on the same point as tile {picked.X},{picked.Y}";
+            // A pick the box moved off the pick without it landed in a flag's box.
+            var underFlag =
+                flag is not null && picked != Pick(map, cameraX, cameraY, scale, viewWidth, viewHeight, at.X, at.Y);
+
+            return underFlag
+                ? $"tile {column},{row} is under the flag at {picked.X},{picked.Y}"
+                : $"tile {column},{row} is drawn on the same point as tile {picked.X},{picked.Y}";
         }
 
         (screenX, screenY) = at;

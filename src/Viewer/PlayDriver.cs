@@ -239,7 +239,9 @@ public partial class PlayDriver : Node
             tile.Column,
             tile.Row,
             out var x,
-            out var y
+            out var y,
+            // The box the view's click picks a flag by, so a tile under another tile's flag is not aimed at.
+            ObjectDraws.FlagGeometry
         );
         if (problem is not null)
         {
