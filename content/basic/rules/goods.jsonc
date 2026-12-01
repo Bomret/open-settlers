@@ -77,11 +77,11 @@
       { "request": { "class": 4, "word": "first" }, "goods": ["grain"] }, // Then grain.
       { "request": { "class": 6, "word": "first" }, "goods": ["pig"] }, // Then pigs.
       { "request": { "class": 2, "word": "first" }, "goods": ["plank"] }, // Then planks.
-      { "request": { "class": 3, "word": "second" }, "goods": ["stone"] }, // Then stones.
       { "request": { "class": 7, "word": "first" }, "goods": ["coal"] }, // Then coal.
       { "request": { "class": 2, "word": "second" }, "goods": ["iron"] }, // Then iron.
       { "request": { "class": 0, "word": "second" }, "goods": ["iron-ore"] }, // Then iron ore.
-      { "request": { "class": 1, "word": "second" }, "goods": ["gold-ore"] }, // Last gold ore.
+      { "request": { "class": 1, "word": "second" }, "goods": ["gold-ore"] }, // Then gold ore.
+      { "request": { "class": 3, "word": "second" }, "goods": ["stone"] }, // Last stones.
     ],
   ],
 

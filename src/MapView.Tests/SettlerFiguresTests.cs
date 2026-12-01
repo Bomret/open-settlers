@@ -426,10 +426,10 @@ public sealed class SettlerFiguresTests
         Settler Worker(int frame, Activity activity) =>
             new(new SmelterWorker(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
 
-        Assert.IsNotEmpty(figures.Draws(map, [Worker(7, ActivityOf(2))], 0));
-        Assert.IsNotEmpty(figures.Draws(map, [Worker(0x82, new Smelts { Phase = 1, Remaining = 5 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [Worker(0x82, new Smelts { Phase = 0 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [Worker(0x82, new Smelts { Phase = 2 })], 0));
+        Assert.HasCount(3, figures.Draws(map, [Worker(7, ActivityOf(2))], 0));
+        Assert.HasCount(3, figures.Draws(map, [Worker(8, new Smelts { Phase = 1, Remaining = 5 })], 0));
+        Assert.IsEmpty(figures.Draws(map, [Worker(8, new Smelts { Phase = 0 })], 0));
+        Assert.IsEmpty(figures.Draws(map, [Worker(8, new Smelts { Phase = 2 })], 0));
     }
 
     [TestMethod]

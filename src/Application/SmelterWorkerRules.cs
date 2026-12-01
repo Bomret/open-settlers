@@ -40,9 +40,6 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
     const int OnSite = 0xf0;
     const int OneOnSite = 0x10;
 
-    /// <inheritdoc />
-    public override bool CanStandInHut => true;
-
     /// <summary>Registers the behaviour of the smelter worker's work.</summary>
     public override void Register(ActivityRegistry registry) =>
         registry.Register<Smelts>((slot, settler, _) => Work(slot, settler));
