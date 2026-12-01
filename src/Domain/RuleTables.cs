@@ -466,6 +466,33 @@ public readonly record struct WorkerFigureAdds
 }
 
 /// <summary>
+/// What the miner's figure handler (<c>0x43fdf5</c>) adds to the figure byte (<c>docs/rules/mining.md</c>): <see cref="Walk"/> for a byte
+/// below 0x80 with nothing carried, <see cref="Work"/> for one from 0x80, and for a byte below 0x80 with the good of a dig in his hands
+/// (state 0x1d with byte 13 set, or the step out with it) the add of the good: <see cref="Stone"/> (good 10), <see cref="IronOre"/> (11),
+/// <see cref="Coal"/> (13), and <see cref="GoldOre"/> for any other.
+/// </summary>
+public readonly record struct MinerFigureAdds
+{
+    /// <summary>The add for a figure byte below 0x80: the walk.</summary>
+    public required ushort Walk { get; init; }
+
+    /// <summary>The add for a figure byte from 0x80: the work's frames.</summary>
+    public required ushort Work { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with a stone in his hands.</summary>
+    public required ushort Stone { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with iron ore in his hands.</summary>
+    public required ushort IronOre { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with coal in his hands.</summary>
+    public required ushort Coal { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with any other good of a dig in his hands: gold ore.</summary>
+    public required ushort GoldOre { get; init; }
+}
+
+/// <summary>
 /// What the builder's figure handler (<c>0x43faf4</c>) adds to the figure byte: <see cref="Walk"/> for a byte below 0x80,
 /// <see cref="Work"/> for one from 0x80 (the blows).
 /// </summary>

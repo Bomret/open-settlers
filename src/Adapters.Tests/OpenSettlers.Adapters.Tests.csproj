@@ -60,6 +60,7 @@
     <None Include="construction-military.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="construction-mining.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="mine-work.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="mine-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="worker-tools.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="forester-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="grain-split-farm.txt" CopyToOutputDirectory="PreserveNewest" />

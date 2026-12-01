@@ -25,8 +25,12 @@ sealed class MinerTables : JobTables<Miner>
         data.Add(
             (
                 Job,
-                new WorkerFigureAdds
+                new MinerFigureAdds
                 {
+                    Stone = ProgramTablesImporter.Immediate(exe, ProgramTablesImporter.MinerStoneAddress),
+                    IronOre = ProgramTablesImporter.Immediate(exe, ProgramTablesImporter.MinerIronOreAddress),
+                    Coal = ProgramTablesImporter.Immediate(exe, ProgramTablesImporter.MinerCoalAddress),
+                    GoldOre = ProgramTablesImporter.Immediate(exe, ProgramTablesImporter.MinerGoldOreAddress),
                     Walk = ProgramTablesImporter.Immediate(exe, ProgramTablesImporter.MinerWalkAddress),
                     Work = ProgramTablesImporter.Immediate(exe, ProgramTablesImporter.MinerWorkAddress),
                 }

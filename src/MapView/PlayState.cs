@@ -199,6 +199,9 @@ public sealed record PlayState
             _ when PlayFields.SettingOf(field) is { } setting => (
                 Game ?? throw new InvalidOperationException("no game runs")
             ).Settings.Word(setting),
+            _ when PlayFields.CastleGoodOf(field) is { } good => (
+                Game ?? throw new InvalidOperationException("no game runs")
+            ).CastleStock.Count(good),
             _ when PlayFields.FlagRankNode(field) is { } at => (
                 Game ?? throw new InvalidOperationException("no game runs")
             )
@@ -350,6 +353,16 @@ public static class PlayFields
     public static DistributionSetting? SettingOf(string field) =>
         field.StartsWith(Setting, StringComparison.Ordinal) ? DistributionSetting.Named(field[Setting.Length..]) : null;
 
+    /// <summary>
+    /// The start of the field of a good's count in the castle, in the game view only: <c>castle-goods:&lt;name&gt;</c> is the castle's stock
+    /// of the good of that stable name (<c>castle-goods:coal</c>), 0 for a name that is no good of the content set.
+    /// </summary>
+    public const string CastleGoods = "castle-goods:";
+
+    /// <summary>The good a <see cref="CastleGoods"/> field names; null for any other field.</summary>
+    public static Good? CastleGoodOf(string field) =>
+        field.StartsWith(CastleGoods, StringComparison.Ordinal) ? new Good { Name = field[CastleGoods.Length..] } : null;
+
     /// <summary>Whether an <c>expect</c> step can name the field.</summary>
     public static bool IsKnown(string field) => All.Contains(field) || IsGame(field);
 
@@ -359,6 +372,7 @@ public static class PlayFields
         || field == Digest
         || FlagNode(field) is not null
         || FlagRankNode(field) is not null
+        || CastleGoodOf(field) is not null
         || SettingOf(field) is not null;
 
     /// <summary>Whether the field is a number; the seed and the digest are text and take only <c>=</c>.</summary>

@@ -82,9 +82,6 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     // The status bit 3 of the mine, set while the miner is out of the pit head (0x434878) and cleared as he comes up (0x434621).
     const int DiggingStatus = 8;
 
-    /// <inheritdoc />
-    public override bool CanStandInHut => true;
-
     /// <summary>
     /// The miner's search (INV-0017): the first 32 entries of the spiral around the mine, a draw's bits 2 to 6 (0x4348a3, 0x434895), the
     /// entry 0 the mine's own node, which the object test never lets through. A node is one the miner may dig where a deposit lies on it and
@@ -103,9 +100,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     // The object test of a try: none, or code 5 and above. A flag, a building, and the castle (codes 1 to 4) are no ground to dig.
     static bool CanDig(Map map, int x, int y)
     {
-        var code = map.At(x, y).Object.Code;
-
-        return code == 0 || code >= 5;
+        return map.At(x, y).Object.Kind is not (MapObjectKind.Flag or MapObjectKind.Hut or MapObjectKind.LargeHut or MapObjectKind.Castle);
     }
 
     /// <summary>Registers the behaviour of the miner's cycle.</summary>

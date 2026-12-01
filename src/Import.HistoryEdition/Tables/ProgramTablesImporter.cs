@@ -199,6 +199,18 @@ static class ProgramTablesImporter
     /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for a figure byte below 0x80 with nothing carried (the walk).</summary>
     public const int MinerWalkAddress = 0x43fe7a;
 
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for a stone in his hands (the byte 13 of state 0x1d, or byte 11 of the step out, 10).</summary>
+    public const int MinerStoneAddress = 0x43fe23;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for iron ore (good 11).</summary>
+    public const int MinerIronOreAddress = 0x43fe34;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for coal (good 13).</summary>
+    public const int MinerCoalAddress = 0x43fe45;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the miner's handler for any other good: gold ore.</summary>
+    public const int MinerGoldOreAddress = 0x43fe50;
+
     /// <summary>The handler of the figure of job 10 (smelterworker, <c>0x43fe85</c>, the target of the stub of job 10).</summary>
     public const int SmelterWorkerHandlerAddress = 0x43fe85;
 

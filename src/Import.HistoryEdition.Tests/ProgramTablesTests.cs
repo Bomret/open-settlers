@@ -347,6 +347,12 @@ public sealed class ProgramTablesTests
         Write(minerStub, [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.MinerHandlerAddress - (minerStub + 5))]);
         Add(ProgramTablesImporter.MinerWalkAddress, 0x2000);
         Add(ProgramTablesImporter.MinerWorkAddress, 0x2080);
+        Add(ProgramTablesImporter.MinerStoneAddress, 0x2700);
+        Add(ProgramTablesImporter.MinerIronOreAddress, 0x2500);
+        Add(ProgramTablesImporter.MinerCoalAddress, 0x2600);
+        Add(ProgramTablesImporter.MinerGoldOreAddress, 0x2400);
+        Write(ProgramTablesImporter.MineDepositAddress, [4, 3, 2, 1]);
+        Write(ProgramTablesImporter.DepositYieldAddress, [0, 14, 11, 13, 10]);
         var smelterWorkerStub =
             ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * SmelterWorker.Number;
         Write(

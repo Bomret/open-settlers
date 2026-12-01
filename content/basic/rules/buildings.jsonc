@@ -195,7 +195,7 @@
       "blows": { "firstHalf": 16, "secondHalf": 16 }, // Eight blows a material, four materials, split evenly.
       "secondFigure": "one-figure", // A mine is built by one builder's figure.
       "worker": { "job": "miner", "tool": "pickaxe" }, // A miner digs with a pickaxe.
-      "digs": { "deposit": "iron-ore", "yields": "iron-ore" }, // The miner takes iron-ore out of the mountain.
+      "digs": { "deposit": "iron-ore", "yields": "iron-ore" }, // The miner takes iron ore out of the mountain.
       "tieRank": 6, // After the coal mine, as in the History Edition's order.
     },
     "gold-mine": {
@@ -206,7 +206,7 @@
       "blows": { "firstHalf": 16, "secondHalf": 16 }, // Eight blows a material, four materials, split evenly.
       "secondFigure": "one-figure", // A mine is built by one builder's figure.
       "worker": { "job": "miner", "tool": "pickaxe" }, // A miner digs with a pickaxe.
-      "digs": { "deposit": "gold", "yields": "gold" }, // The miner takes gold out of the mountain.
+      "digs": { "deposit": "gold", "yields": "gold-ore" }, // The miner takes gold ore out of the mountain.
       "tieRank": 7, // After the iron mine, as in the History Edition's order.
     },
     "iron-smelter": {
