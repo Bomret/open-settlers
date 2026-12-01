@@ -28,10 +28,6 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
     // The stroke at which the work is over (0x4331f0).
     const int LastStroke = 7;
 
-    // The fill bytes count the goods on site in their high nibble.
-    const int OnSite = 0xf0;
-    const int OneOnSite = 0x10;
-
     /// <summary>Registers the behaviour of the weaponsmith's work.</summary>
     public override void Register(ActivityRegistry registry) =>
         registry.Register<MakesWeapons>((slot, settler, _) => Work(slot, settler));
@@ -45,7 +41,11 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
     /// </summary>
     public override void Turn(Building smith)
     {
-        if (smith.Type != BuildingType.Weaponsmith || smith.Constructing || !(smith.WorkerInside || smith.RequestFailed))
+        if (
+            smith.Type != BuildingType.Weaponsmith
+            || smith.Constructing
+            || !(smith.WorkerInside || smith.RequestFailed)
+        )
         {
             return;
         }
@@ -77,9 +77,6 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
 
         _movement.Become(settler, new MakesWeapons { Stroke = 0 }, residue with { Mode = 0 });
     }
-
-    // Whether the building has a good on site in the fill byte its counter names (the high nibble).
-    static bool OnSiteOf(Building building, FillCounter counter) => (building.FillOf(counter) & OnSite) != 0;
 
     // State 0x27 (0x4330be). Waiting (byte 11 is 0), at the first of a pair (status bit 3 clear) without a coal on site or without an iron on site he
     // changes nothing; with both he takes one of each out of the fill. At the second of a pair he takes nothing. Then he marks the building as working
@@ -118,13 +115,13 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
             var tables = _movement.Tables;
             var coal = tables.FillCounterOf(Good.Coal);
             var iron = tables.FillCounterOf(Good.Iron);
-            if (!OnSiteOf(smith, coal) || !OnSiteOf(smith, iron))
+            if (!TwoInputRequest.HasOnSite(smith, coal) || !TwoInputRequest.HasOnSite(smith, iron))
             {
                 return;
             }
 
-            smith.SetFill(coal, smith.FillOf(coal) - OneOnSite);
-            smith.SetFill(iron, smith.FillOf(iron) - OneOnSite);
+            TwoInputRequest.TakeOnSite(smith, coal);
+            TwoInputRequest.TakeOnSite(smith, iron);
         }
 
         smith.AtWork = true;

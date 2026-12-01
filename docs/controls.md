@@ -90,7 +90,7 @@ and nothing on or around the node south-east of it but such a flag. Connect the 
 building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
-The Granite mine, Coal mine, Iron mine, and Gold mine buttons put a mine on a mountain site (the build help marks it as a mine) and refuse any other node. A mine site needs no digger. The Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building and refuse a mountain site. A finished one of the eight asks the castle for its worker, who walks in and waits: his work comes with the later M8 slices ([Mining buildings](rules/mining-buildings.md)).
+The Granite mine, Coal mine, Iron mine, and Gold mine buttons put a mine on a mountain site (the build help marks it as a mine) and refuse any other node. A mine site needs no digger. The Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building and refuse a mountain site. A finished one of the eight asks the castle for its worker. The smelters' and the weaponsmith's workers make their goods from coal and ore or iron; the others walk in and wait: their work comes with the later M8 slices ([Mining buildings](rules/mining-buildings.md)).
 
 ### Remove
 
