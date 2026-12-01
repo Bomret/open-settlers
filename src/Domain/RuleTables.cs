@@ -454,7 +454,9 @@ public readonly record struct FisherFigureAdds
 /// <summary>
 /// What the figure handler of a worker of the mines, the smelters, the toolmaker, the weaponsmith, or the geologist adds to the figure byte
 /// (<c>docs/rules/mining-buildings.md</c>): <see cref="Walk"/> for a byte below 0x80 with nothing carried, <see cref="Work"/> for one from
-/// 0x80. The frames of a carried good and of the work's own states belong to the slices that port the work.
+/// 0x80. The handler has no add of its own for a carried good, so the step out with the metal, the tool, or the weapon draws with
+/// <see cref="Walk"/>. The work of each job is in <c>docs/rules/smelting.md</c>, <c>docs/rules/toolmaking.md</c>,
+/// <c>docs/rules/weaponsmithing.md</c>, and <c>docs/rules/geologist.md</c>.
 /// </summary>
 public readonly record struct WorkerFigureAdds
 {

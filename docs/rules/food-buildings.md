@@ -161,7 +161,7 @@ handlers read its high nibble as the goods held and its low nibble as the goods 
 ### Request class of each food good
 
 Goods 1, 3, and 6 are class 0 of the first request word; the pig is class 3, grain class 4, and flour class 5, all of the first word.
-The mines, which later slices read, take class 0; the food buildings ask by the class bits their jobs' start routines write.
+The mines take class 0 ([Mining](mining.md)); the food buildings ask by the class bits their jobs' start routines write.
 
 ## Drawing
 

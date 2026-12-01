@@ -3,7 +3,8 @@
 This note records the eight building types of the mining and metal chain: the four mines, the two smelters, the toolmaker, and the
 weaponsmith. It covers their size, materials, doors, drawing, and workers, the mine site, the second tool of a worker's request, and the
 five jobs the engine ports with them (the miner, the smelter worker, the toolmaker, the weaponsmith, and the geologist). The work of the
-miner is in [Mining](mining.md), the smelter worker's in [Smelting](smelting.md), and the weaponsmith's in [Weaponsmithing](weaponsmithing.md); the work of the other jobs is not in this note: later M8 slices record it. Addresses and routine names are in the [Program index](program-index.md#simulation).
+miner is in [Mining](mining.md), the smelter worker's in [Smelting](smelting.md), the toolmaker's in [Toolmaking](toolmaking.md), the
+weaponsmith's in [Weaponsmithing](weaponsmithing.md), and the geologist's in [Geologist](geologist.md). Addresses and routine names are in the [Program index](program-index.md#simulation).
 The placement, the materials, and the builder are in [Build sites](build-sites.md), [Materials](construction-materials.md), and
 [Construction](construction.md).
 
