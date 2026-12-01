@@ -39,7 +39,7 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to Weaponsmith), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, and Remove buttons are on/off buttons. At most one is on: pressing one turns the others
+The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to Weaponsmith), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, Remove, and Geologist buttons are on/off buttons. At most one is on: pressing one turns the others
 off. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
@@ -90,13 +90,22 @@ and nothing on or around the node south-east of it but such a flag. Connect the 
 building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
-The Granite mine, Coal mine, Iron mine, and Gold mine buttons put a mine on a mountain site (the build help marks it as a mine) and refuse any other node. A mine site needs no digger. The Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building and refuse a mountain site. A finished one of the eight asks the castle for its worker, who walks in and waits: his work comes with the later M8 slices ([Mining buildings](rules/mining-buildings.md)).
+The Granite mine, Coal mine, Iron mine, and Gold mine buttons put a mine on a mountain site (the build help marks it as a mine) and refuse any other node. A mine site needs no digger. The Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building and refuse a mountain site. A finished one of the eight asks the castle for its worker. The smelters' and the weaponsmith's workers make their goods from coal and ore or iron; the others walk in and wait: their work comes with the later M8 slices ([Mining buildings](rules/mining-buildings.md)).
 
 ### Remove
 
 A click takes down what stands on the node: a flag, a building, or the road through the node. The castle and its
 flag cannot be taken down. A building or a building site that is taken down burns: it stays drawn with flames over it until
 the burn frees its node.
+
+### Geologist
+
+The Geologist button stands below Remove. A click on a flag of yours sends a geologist to it, from the castle's waiting geologist (no hammer needed) or
+from a settler without a job and a hammer, as the original's request makes one ([The geologist](rules/geologist.md)). He tests mountain nodes around the flag, puts a sign on each
+(a board of one of four colors for the deposit's type, tall for a large amount and short for a small one, or a blank sign where he finds nothing),
+and walks home after two signs he meets or eight nodes that give no test. The signs fade by themselves, and a flag or a building takes the node over a
+sign. A click on a node with no flag of yours, on a flag no road joins to the castle, or while no geologist waits and no jobless settler and hammer are there to make one sends nobody and
+changes nothing. The event history of the settler and of the flag records what he found.
 
 ### Build help
 

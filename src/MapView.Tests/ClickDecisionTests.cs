@@ -78,6 +78,26 @@ public sealed class ClickDecisionTests
     }
 
     [TestMethod]
+    public void WithTheGeologistButtonPressedAClickAsksToSendAGeologistToTheNode()
+    {
+        var game = RoadWorld.TwoFlags();
+
+        var command = Decide(ClickMode.None with { Geologist = true, Flag = true }, game);
+
+        Assert.AreEqual(
+            new Command
+            {
+                Tick = game.TickCount,
+                Player = 0,
+                Kind = CommandKind.SendGeologist,
+                X = 20,
+                Y = 8,
+            },
+            command
+        );
+    }
+
+    [TestMethod]
     public void WithABuildingButtonPressedAClickPlacesThatBuildingInsteadOfAFlag()
     {
         var game = RoadWorld.TwoFlags();

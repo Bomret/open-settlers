@@ -1,0 +1,44 @@
+# The geologist on the History Edition content set, from a fresh game on the same map as basic-geologist.play: a road joins the castle's flag to a flag on the mountain, the
+# Geologist button sends a geologist to that flag, and he tests the mountain nodes around it and puts his signs. It needs the install (SIEDLER_DIR). Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh geologist --game-view --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle stands at 24,3, so its flag is at 25,4, and the mountain lies to the south. The rules are the original's.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+button Flag
+click-tile 25 6
+click-tile 25 9
+button Flag
+wait 0.3
+button Road
+click-tile 25 4
+click-tile 25 5
+click-tile 25 6
+click-tile 25 6
+click-tile 25 7
+click-tile 25 8
+click-tile 25 9
+button Road
+wait 0.3
+fast-forward until ticks >= 1500 max 5000
+
+# A geologist goes to the flag at the end of the road (the Geologist button, a click on the flag) and tests the mountain around it.
+button Geologist
+click-tile 25 9
+button Geologist
+fast-forward until count looks-for-deposit >= 1 max 3000
+wait 0.3
+shot arrived 25 9 3 3
+fast-forward until ticks >= 3200 max 20000
+wait 0.3
+# On that map, by the tick 3200, he has put four signs of the type 1: large deposits at 28,8 and 27,11 (0x70), small ones at 24,9 and 26,11 (0x71).
+expect-at 28 8 sign-type-1-large
+expect-at 24 9 sign-type-1-small
+expect-at 26 11 sign-type-1-small
+expect-at 27 11 sign-type-1-large
+shot signs 27 11 4 3
+list world
+dump world
+expect digest = 776b6295c45c0b67

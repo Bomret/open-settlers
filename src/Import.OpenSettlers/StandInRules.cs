@@ -58,6 +58,9 @@ sealed record StandInBuilding
     /// <summary>The worker the finished building asks for, or null for none.</summary>
     public required WorkerRequest? Worker { get; init; }
 
+    /// <summary>What the mine digs, or null for a type that is no mine.</summary>
+    public MineDigging? Digs { get; init; }
+
     /// <summary>Whether the builder of the site takes a second figure.</summary>
     public required bool SecondFigure { get; init; }
 
@@ -129,6 +132,9 @@ sealed record StandInRules
     /// <summary>The tool a digger is made with.</summary>
     public required Good DiggerTool { get; init; }
 
+    /// <summary>The tool a geologist is made with.</summary>
+    public required Good GeologistTool { get; init; }
+
     /// <summary>The jobs the set has, each named by its stable name in the jobs file; none has an original code.</summary>
     public required ImmutableArray<Job> Jobs { get; init; }
 
@@ -177,6 +183,7 @@ sealed record StandInRules
                 StandingDoor = entry.Value.StandingDoor,
                 ConstructingDoor = entry.Value.ConstructingDoor,
                 Worker = entry.Value.Worker,
+                Digs = entry.Value.Digs,
                 Stones = entry.Value.Stones,
                 // A blow adds the share of the half it is one of, rounded up so that the blows of a half reach it.
                 EarlyBlowStep = (ushort)((Whole + entry.Value.FirstHalfBlows - 1) / entry.Value.FirstHalfBlows),
@@ -238,6 +245,7 @@ sealed record StandInRules
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),
                     (new Digger(), new WorkerRequest { Job = new Digger(), Tool = DiggerTool }),
+                    (new Geologist(), new WorkerRequest { Job = new Geologist(), Tool = GeologistTool }),
                     (
                         new PigFarmer(),
                         new PigFarmRates

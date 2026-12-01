@@ -17,5 +17,5 @@ public sealed record Miner : Job
     public override int? OriginalCode => Number;
 
     /// <inheritdoc />
-    public override IReadOnlyList<Type> Data => [typeof(WorkerFigureAdds)];
+    public override IReadOnlyList<Type> Data => [typeof(MinerFigureAdds)];
 }

@@ -15,6 +15,17 @@ static class TwoInputRequest
     // The most goods of one input the fill counts (on site and on the way) before it asks for no more: 0x42df07 and 0x42df6a (smelters).
     const int StoreFull = 8;
 
+    // The fill bytes count the goods on site in their high nibble.
+    const int OnSite = 0xf0;
+    const int OneOnSite = 0x10;
+
+    /// <summary>Whether the building has a good on site in the fill byte its <paramref name="counter"/> names (the high nibble).</summary>
+    public static bool HasOnSite(Building building, FillCounter counter) => (building.FillOf(counter) & OnSite) != 0;
+
+    /// <summary>Takes one good on site out of the fill byte its <paramref name="counter"/> names.</summary>
+    public static void TakeOnSite(Building building, FillCounter counter) =>
+        building.SetFill(counter, building.FillOf(counter) - OneOnSite);
+
     /// <summary>
     /// The rank of one input's request: <paramref name="rankBase"/> shifted right by the goods of that input the building holds, on site and
     /// on the way (the two nibbles of the fill byte <paramref name="fill"/>), and 0 where it holds eight or more.

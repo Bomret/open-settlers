@@ -29,7 +29,8 @@ public static class ConstructionTables
     public static readonly GoodClass IronOreClass = new() { Class = 0, Word = RequestWord.Second };
     public static readonly GoodClass GoldOreClass = new() { Class = 5, Word = RequestWord.Second };
 
-    // The made-up iron class: class 3 of the second word, which the toolmaker's flag asks it in (the plank asks in the first word).
+    // The made-up iron class: class 3 of the second word, which the weaponsmith's and the toolmaker's flags ask it in (the toolmaker's
+    // plank asks in the first word).
     public static readonly GoodClass IronClass = new() { Class = 3, Word = RequestWord.Second };
 
     public static GoodClass?[] Classes()
@@ -81,10 +82,17 @@ public static class ConstructionTables
                         .Append(new() { Class = CoalClass, Goods = [Good.Coal] })
                         .Append(new() { Class = IronOreClass, Goods = [Good.IronOre] })
                         .Append(new() { Class = GoldOreClass, Goods = [Good.GoldOre] })
-                        .Append(new() { Class = IronClass, Goods = [Good.Iron] })
                         .ToArray()
                 ),
         ];
+
+    // The made-up order of a castle that hands out iron too, as the weaponsmith and the toolmaker ask for it: the order of MetalOrders with the iron step last.
+    public static DistributionStep[][] WeaponOrders() =>
+        [.. MetalOrders().Select(order => order.Append(new() { Class = IronClass, Goods = [Good.Iron] }).ToArray())];
+
+    // The made-up ranks the weaponsmith's requests for coal and for iron start from, which differ from the program's own (0xcc and 0xff).
+    public const byte WeaponCoalRankBase = 0x5f;
+    public const byte WeaponIronRankBase = 0x2f;
 
     // The made-up ranks the smelters' requests for coal start from, which differ from the program's own (0x7f and 0xff) and from each other.
     public const byte IronCoalRankBase = 0x7f;
@@ -288,8 +296,11 @@ public static class ConstructionTables
                 [DistributionSetting.GoldSmelterCoal] = GoldCoalRankBase << 8,
                 [DistributionSetting.ToolmakerPlanks] = ToolmakerPlanksRankBase << 8,
                 [DistributionSetting.ToolmakerIron] = ToolmakerIronRankBase << 8,
+                [DistributionSetting.WeaponsmithCoal] = WeaponCoalRankBase << 8,
+                [DistributionSetting.WeaponsmithIron] = WeaponIronRankBase << 8,
             },
             diggerRequest: new WorkerRequest { Job = new Digger(), Tool = DiggerTool },
+            geologistRequest: new WorkerRequest { Job = new Geologist(), Tool = BuilderTool },
             jobData: jobData,
             // Made-up carriers a road holds by length class: with none, a busy road would ask for carriers while the castle has any.
             roadCapacities: [1, 2, 2, 3, 3, 4, 4, 4]

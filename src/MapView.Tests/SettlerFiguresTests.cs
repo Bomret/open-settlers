@@ -447,6 +447,20 @@ public sealed class SettlerFiguresTests
     }
 
     [TestMethod]
+    public void AWeaponsmithIsDrawnWhileHeWorksAndNotWhereHeWaitsForCoalAndIron()
+    {
+        var figures = Figures();
+        var map = Map();
+        Settler Worker(int frame, Activity activity) =>
+            new(new Weaponsmith(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
+
+        Assert.HasCount(3, figures.Draws(map, [Worker(7, ActivityOf(2))], 0));
+        Assert.HasCount(3, figures.Draws(map, [Worker(8, new MakesWeapons { Stroke = 1 })], 0));
+        Assert.HasCount(3, figures.Draws(map, [Worker(8, new MakesWeapons { Stroke = 6 })], 0));
+        Assert.IsEmpty(figures.Draws(map, [Worker(8, new MakesWeapons { Stroke = 0 })], 0));
+    }
+
+    [TestMethod]
     public void ABakerWalkingBakingAndCarryingBreadOutIsDrawnInTheRowsOfHisHandlerAndNotWhereHeWaitsOrPauses()
     {
         var figures = Figures();

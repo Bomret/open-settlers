@@ -315,6 +315,12 @@ public sealed class RuleTables
     public WorkerRequest? WorkerOf(BuildingType type) => type.IsNone ? null : Catalog.Require(type).Worker;
 
     /// <summary>
+    /// What the mine of <paramref name="type"/> digs (<see cref="BuildingEntry.Digs"/>): the deposit type and the good; null for a type that
+    /// is no mine and for no building. A type the catalog lacks is an error.
+    /// </summary>
+    public MineDigging? DiggingOf(BuildingType type) => type.IsNone ? null : Catalog.Require(type).Digs;
+
+    /// <summary>
     /// Whether the material the builder takes in turn <paramref name="index"/> of a building of <paramref name="type"/> is a stone, not a
     /// plank (the order of its entry, <c>0x43f0ba</c>, <c>docs/rules/construction.md</c>). A turn past the order takes a plank; a type
     /// the catalog lacks is an error.
@@ -457,6 +463,33 @@ public readonly record struct WorkerFigureAdds
 
     /// <summary>The add for a figure byte from 0x80: the work's frames.</summary>
     public required ushort Work { get; init; }
+}
+
+/// <summary>
+/// What the miner's figure handler (<c>0x43fdf5</c>) adds to the figure byte (<c>docs/rules/mining.md</c>): <see cref="Walk"/> for a byte
+/// below 0x80 with nothing carried, <see cref="Work"/> for one from 0x80, and for a byte below 0x80 with the good of a dig in his hands
+/// (state 0x1d with byte 13 set, or the step out with it) the add of the good: <see cref="Stone"/> (good 10), <see cref="IronOre"/> (11),
+/// <see cref="Coal"/> (13), and <see cref="GoldOre"/> for any other.
+/// </summary>
+public readonly record struct MinerFigureAdds
+{
+    /// <summary>The add for a figure byte below 0x80: the walk.</summary>
+    public required ushort Walk { get; init; }
+
+    /// <summary>The add for a figure byte from 0x80: the work's frames.</summary>
+    public required ushort Work { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with a stone in his hands.</summary>
+    public required ushort Stone { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with iron ore in his hands.</summary>
+    public required ushort IronOre { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with coal in his hands.</summary>
+    public required ushort Coal { get; init; }
+
+    /// <summary>The add for a figure byte below 0x80 with any other good of a dig in his hands: gold ore.</summary>
+    public required ushort GoldOre { get; init; }
 }
 
 /// <summary>

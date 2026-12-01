@@ -253,6 +253,7 @@ public static class MadeProgram
         ushort[]? blowSteps = null,
         ushort stepTime = 100,
         WorkerRequest? diggerRequest = null,
+        WorkerRequest? geologistRequest = null,
         ushort[]? scanWindows = null,
         byte[]? goodKinds = null,
         IEnumerable<(Job Job, object Data)>? jobData = null,
@@ -310,6 +311,7 @@ public static class MadeProgram
             [
                 (new Builder(), builderRequest ?? new WorkerRequest { Job = new Builder(), Tool = Good.None }),
                 (new Digger(), diggerRequest ?? new WorkerRequest { Job = new Digger(), Tool = Good.None }),
+                (new Geologist(), geologistRequest ?? new WorkerRequest { Job = new Geologist(), Tool = Good.None }),
                 .. jobData ?? [],
             ]
         );

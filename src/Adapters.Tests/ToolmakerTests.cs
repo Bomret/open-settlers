@@ -21,7 +21,7 @@ public sealed class ToolmakerTests
 
     static (Game Game, Building Toolmaker) World()
     {
-        var tables = ConstructionTables.Tables(distribution: ConstructionTables.MetalOrders(), largeBuildingClass: 5);
+        var tables = ConstructionTables.Tables(distribution: ConstructionTables.WeaponOrders(), largeBuildingClass: 5);
         var game = ConstructionWorld.Create(tables);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);

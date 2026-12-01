@@ -214,6 +214,7 @@ public sealed class ProgramTablesTests
 
         Request(ProgramTablesImporter.BuilderRequestAddress, 7, 0x30);
         Request(ProgramTablesImporter.DiggerRequestAddress, 5, 0x24);
+        Request(ProgramTablesImporter.GeologistRequestAddress, Geologist.Number, 0x30);
         foreach (var (type, address) in ProgramTablesImporter.WorkerRequestAddresses)
         {
             // The first tool is made up from the type's code, none for the forester's and the smelters' handlers; the toolmaker's and the
@@ -347,6 +348,12 @@ public sealed class ProgramTablesTests
         Write(minerStub, [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.MinerHandlerAddress - (minerStub + 5))]);
         Add(ProgramTablesImporter.MinerWalkAddress, 0x2000);
         Add(ProgramTablesImporter.MinerWorkAddress, 0x2080);
+        Add(ProgramTablesImporter.MinerStoneAddress, 0x2700);
+        Add(ProgramTablesImporter.MinerIronOreAddress, 0x2500);
+        Add(ProgramTablesImporter.MinerCoalAddress, 0x2600);
+        Add(ProgramTablesImporter.MinerGoldOreAddress, 0x2400);
+        Write(ProgramTablesImporter.MineDepositAddress, [4, 3, 2, 1]);
+        Write(ProgramTablesImporter.DepositYieldAddress, [0, 14, 11, 13, 10]);
         var smelterWorkerStub =
             ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * SmelterWorker.Number;
         Write(
@@ -600,6 +607,25 @@ public sealed class ProgramTablesTests
         Assert.AreEqual(BuildingSize.Large, tables.SizeOf(BuildingType.PigFarm));
         Assert.AreEqual(new BuildingNeeds { Planks = 16, Stones = 17 }, tables.NeedsOf(BuildingType.Mill));
         Assert.AreEqual(new BuildingNeeds { Planks = 0, Stones = 0 }, tables.NeedsOf(BuildingType.Castle));
+    }
+
+    [TestMethod]
+    public void TheMinesOfTheCatalogDigTheDepositAndTheGoodTheProgramsTablesNameForTheirType()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        // The deposit bytes of the types 5 to 8 are 4, 3, 2, 1 (0x43dc83); the good of a deposit byte is the byte of the table 0x434941
+        // from the index 1 on: 14, 11, 13, 10.
+        foreach (var (code, deposit, good) in new[] { (5, 4, 10), (6, 3, 13), (7, 2, 11), (8, 1, 14) })
+        {
+            var digging = tables.DiggingOf(TestCatalog.BuildingOf(code));
+
+            Assert.AreEqual(deposit, digging?.Deposit, $"the deposit of the type {code}");
+            Assert.AreEqual(GoodTables.GoodOf(good, "the test"), digging?.Yields, $"the good of the type {code}");
+        }
+
+        Assert.IsNull(tables.DiggingOf(BuildingType.Castle), "a type that is no mine digs nothing");
+        Assert.IsNull(tables.DiggingOf(TestCatalog.BuildingOf(9)), "the type after the mines digs nothing");
     }
 
     [TestMethod]
@@ -1361,6 +1387,37 @@ public sealed class ProgramTablesTests
         );
         Assert.AreEqual(0x300, tables.Get<FigureAdds>(new Digger()).Walk);
         Assert.AreEqual(0x380, tables.Get<FigureAdds>(new Digger()).Cutting);
+    }
+
+    [TestMethod]
+    public void TheGeologistsRequestIsReadFromTheCodeOfHisClick()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        // The made-up code loads the job 20 and the tool word 0x30, as the click's code does: the request is what the code says.
+        Assert.AreEqual(
+            new WorkerRequest { Job = Job.Of(Geologist.Number), Tool = TestCatalog.GoodOf(24) },
+            tables.Get<WorkerRequest>(new Geologist())
+        );
+
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.GeologistRequestAddress)] = 0x31);
+
+        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+        StringAssert.Contains(refusal.Message, "0x42bdd6");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheGeologistsRequestOfTheInstallMatchesTheEmulator()
+    {
+        // peek:42bdd6:23 (mov eax, 0x14; mov [edi], eax; mov eax, 0x22; mov [edi+0x18], eax; mov eax, 0; mov [edi+0x1c], eax): the job 20
+        // and the tool word 0x22, the good 17, which the builder's request names too.
+        var tables = TestProgram.Tables();
+
+        Assert.AreEqual(
+            new WorkerRequest { Job = new Geologist(), Tool = TestCatalog.GoodOf(17) },
+            tables.Get<WorkerRequest>(new Geologist())
+        );
     }
 
     [TestMethod]

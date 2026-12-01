@@ -42,6 +42,13 @@ public sealed record BuildingEntry
     /// <summary>What the finished building asks for as its worker (<c>0x42cd1d</c>); null for a type that asks for none.</summary>
     public WorkerRequest? Worker { get; init; }
 
+    /// <summary>
+    /// What the type digs (<c>docs/rules/mining.md</c>): the deposit its miner takes down and the good he brings out; null for a type that
+    /// is no mine. A source of the original's data reads it from the program's tables (<c>0x43dc83</c>, <c>0x434941</c>); a set of its own
+    /// states it in its data.
+    /// </summary>
+    public MineDigging? Digs { get; init; }
+
     /// <summary>The materials the builder takes in turn, true for a stone and false for a plank (<c>0x43f0ba</c>); a turn past the list takes a plank.</summary>
     public ImmutableArray<bool> Stones { get; init; } = [];
 

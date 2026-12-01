@@ -182,7 +182,7 @@ public sealed class MiningBuildingTests
 
             var worker = ConstructionWorld
                 .OfJob(game, job)
-                .Where(settler => settler.Activity is WaitsForWork or Smelts or MakesTools)
+                .Where(settler => settler.Activity is Mines or Smelts or MakesTools or MakesWeapons)
                 .ToArray();
             Assert.HasCount(1, worker, $"{type.Name}: his worker walked in");
             Assert.AreEqual(state, worker[0].Activity.Code, type.Name);
@@ -279,7 +279,7 @@ public sealed class MiningBuildingTests
             var job = ConstructionTables.Workers()[TestCatalog.CodeOf(type)]!.Job;
             var worker = ConstructionWorld
                 .OfJob(game, job)
-                .Single(settler => settler.Activity is WaitsForWork or Smelts or MakesTools);
+                .Single(settler => settler.Activity is Mines or Smelts or MakesTools or MakesWeapons);
 
             Remove(game, type);
 
@@ -296,6 +296,27 @@ public sealed class MiningBuildingTests
                 $"{type.Name}: the settler who was inside is on his way home: {worker.Activity.GetType().Name}"
             );
         }
+    }
+
+    [TestMethod]
+    public void RemovingAMineLosesTheFoodItHoldsAndTakesBackTheFoodOnItsWay()
+    {
+        var game = World(true);
+        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.CoalMine, HutX, HutY));
+        ConstructionWorld.Run(game, 2500);
+        var mine = Placed(game, BuildingType.CoalMine);
+        var fish = game.CastleStock.Count(Good.Fish);
+        mine.SetFill(FillCounter.Low, 0x10);
+        game.LayGood(0, 0, Good.Fish, destination: mine.Flag);
+
+        Remove(game, BuildingType.CoalMine);
+
+        Assert.AreEqual(0, mine.FillLow, "the food on site is lost with the mine");
+        Assert.AreEqual(fish, game.CastleStock.Count(Good.Fish), "and is not given back to the castle");
+        Assert.IsNull(
+            game.Flags[0].Places[0].Destination,
+            "the good on its way to the mine's flag loses its destination"
+        );
     }
 
     [TestMethod]

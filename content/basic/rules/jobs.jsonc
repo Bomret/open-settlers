@@ -1,4 +1,4 @@
-// The stand-in rules of the basic content set that the simulation reads from a job: the data of the builder, the digger,
+// The stand-in rules of the basic content set that the simulation reads from a job: the data of the builder, the digger, the geologist,
 // and the pig farmer. Every value is the project's own invention, never taken from the original game (INV-0001,
 // ADR 0018); the comment on each line states why.
 {
@@ -37,6 +37,9 @@
     },
     "digger": {
       "tool": "shovel", // A large site asks for a digger to level its ground, and a jobless settler takes a shovel.
+    },
+    "geologist": {
+      "tool": "hammer", // A flag's geologist request takes a waiting geologist, or a jobless settler and a hammer.
     },
     "pig-farmer": {
       // The chance in percent, 0 to 100, that another pig grows in a pause of the work, for a farm that holds 0 to 7

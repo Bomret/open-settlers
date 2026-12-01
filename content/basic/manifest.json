@@ -1148,66 +1148,66 @@
     ]
   },
   "object/112": {
-    "image": "object/litter-0.png",
+    "image": "object/sign-0.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/113": {
-    "image": "object/litter-1.png",
+    "image": "object/sign-1.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/114": {
-    "image": "object/litter-2.png",
+    "image": "object/sign-2.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/115": {
-    "image": "object/litter-3.png",
+    "image": "object/sign-3.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/116": {
-    "image": "object/litter-0.png",
+    "image": "object/sign-4.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/117": {
-    "image": "object/litter-1.png",
+    "image": "object/sign-5.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/118": {
-    "image": "object/litter-2.png",
+    "image": "object/sign-6.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/119": {
-    "image": "object/litter-3.png",
+    "image": "object/sign-7.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/120": {
-    "image": "object/litter-0.png",
+    "image": "object/sign-8.png",
     "anchor": [
       -6,
-      -7
+      -15
     ]
   },
   "object/121": {
