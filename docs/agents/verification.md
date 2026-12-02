@@ -285,8 +285,10 @@ to one of these paths, run every play script of that content set that pins a dig
   - `src/Import.OpenSettlers/StandIn*.cs`
 
   `src/Import.OpenSettlers/OpenSettlersWalkSteps.cs` only places a walking settler on screen. It moves no digest.
-- The engine code that runs for the set: `src/Domain/`, `src/Application/`, and `src/Adapters/Simulation/`. A job that
-  the engine ports counts too. In a set that gives the job no number, the digest then takes its settlers by name.
+- The engine code that runs for the set: `src/Domain/`, `src/Application/`, and `src/Adapters/Simulation/`. A ported
+  job counts too, because `GameDigest.MixWaiting` mixes the castle's waiting list by job. A ported job whose catalog
+  entry carries an original code keeps its numbered slot. A ported job whose entry carries none, as in the basic set,
+  moves to a slot by name, and the digest changes.
 - The code from a click or a button press to `Game.Enqueue`, in both sets. It decides the applied commands, and the
   digest covers them. These paths hold it, for example:
   - `src/Viewer/PlayDriver.cs`, which aims a play script's clicks

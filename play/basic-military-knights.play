@@ -3,7 +3,7 @@
 # Run it on the basic content set, with no install and no SIEDLER_DIR (the History Edition's counterpart is play/military-knights.play):
 #   sh tools/play-run.sh basic-military-knights --layout layouts/military-knights.jsonc --content-set basic --fps 10
 # The digest covers the knights' occupation (INV-0007): the knights inside the buildings take their promotion turns, which draw from the random generator, so the generator's words and the knights' bytes are part of it.
-# The digest's list of the castle's waiting settlers holds a slot for each job number the engine has not ported. It holds none for a job that the basic set names without a number, such as the miner, while no settler of that job waits.
+# The digest's list of the castle's waiting settlers holds a slot for each job number the engine has not ported, and for each ported job whose catalog entry carries that original code. The basic set's entries carry no code, so the list holds a slot only for the unported numbers. A job that the basic set names without a number, such as the miner, adds its name and slot only while a settler of that job waits.
 wait 0.3
 name hut 12 14 guard-hut
 name tower 10 5 watchtower
