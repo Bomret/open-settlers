@@ -235,6 +235,8 @@ sealed record StandInRules
                         HandoverCounter = good.Handover,
                         CountsAgainstResource1 = good.CountsAgainstResource1,
                         TransportRank = good.Priority,
+                        // Stand-in: the basic set has no original numbering to take a push-out residue from.
+                        PushOutResidue = 0,
                     }),
                     buildings,
                     Jobs.Select(job => new JobEntry { Name = job.Name })

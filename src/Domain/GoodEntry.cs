@@ -37,9 +37,9 @@ public sealed record GoodEntry
     public required int TransportRank { get; init; }
 
     /// <summary>
-    /// The direction, 0 to 7, that the push-out of a waiting good by this good leaves for the next good of the flag's turn that takes
-    /// a road with no storage reached (<c>docs/rules/goods.md</c>): the low three bits of the good's place byte in the original. 0 where
-    /// a set gives none.
+    /// The value, 0 to 7, the no-storage road choice of the next good in the flag's turn starts from after this good pushes out a
+    /// waiting good (<c>docs/rules/goods.md</c>): the low three bits of the good's code in the original. 0 to 5 are directions; 6 and 7
+    /// are none, and the choice reads 6 as east and 7 as west.
     /// </summary>
-    public int PushOutResidue { get; init; }
+    public required int PushOutResidue { get; init; }
 }
