@@ -1,10 +1,12 @@
 # A charcoal burner burns the logs the castle sends it: a settler without a job of the castle's takes up the converter worker's job and walks to
 # the finished burner (layouts/charcoal-burner.jsonc), two logs lie on the castle's flag, a carrier takes them over the road to the burner's flag
-# and on into the burner, the burner burns each into a coal, and the coal goes back to the castle. The script shoots the burner standing and at
+# and on into the burner, the burner burns each into a coal, and the coal goes back to the castle. The script expects the burner at 13,10 by its
+# stable name, shoots the burner standing and at
 # work, expects the converter worker's event and the castle's first coal, and razes the burner to shoot it burning. Only the basic content set has a charcoal burner:
 #   sh tools/play-run.sh charcoal-burner --layout layouts/charcoal-burner.jsonc --content-set basic --fps 10
 wait 0.3
 expect stock:coal = 0
+expect-at 13 10 charcoal-burner
 shot standing 13 10 3 3
 fast-forward until ticks >= 40 max 1000
 shot walking 12 11 5 3

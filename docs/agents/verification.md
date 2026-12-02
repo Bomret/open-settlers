@@ -414,10 +414,10 @@ script alone. Add a layout only where none of them holds the situation.
 - `layouts/charcoal-burner.jsonc` with `play/charcoal-burner.play`, and `play/basic-charcoal-burner.play` on the game view (seed `1234567812345634`,
   size 1), both with `--content-set basic` and no install: the basic set's charcoal burner, the building type only that set adds. The layout
   stands a finished burner with a settler without a job of the castle's to take the converter worker's job, a road to the castle, and two logs
-  on the castle's flag; the script shoots the burner standing and at work, expects the converter worker's `converts` event and the castle's
+  on the castle's flag; the script expects the burner by its stable name, shoots the burner standing and at work, expects the converter worker's `converts` event and the castle's
   first coal, and razes the burner to shoot it burning. The game-view script presses the Charcoal burner button, builds the site, and runs on
-  to the same event and coal. A script cannot name the building type itself (`expect-at <x> <y> charcoal-burner`): the selector's building
-  names are the engine's own, so these scripts name the worker's job and count buildings.
+  to the same event and coal. A script names the building type by its stable name (`expect-at <x> <y> charcoal-burner`), which the
+  game view checks against the content set's catalog when the step runs.
   `CheckedInLayoutsTests` loads this layout under the basic set only.
 - `play/mining-site-history.play` on the game view with the install, seed `4455544685788642`: a coal mine site on the mountain, drawn with the original's scaffold object 185.
 - `play/mining-chain-basic.play` on the game view with `--content-set basic`, seed `4455544685788647`, size 1, and no install.

@@ -179,6 +179,41 @@ public sealed class AddedBuildingPlacementTests
         Assert.AreEqual(events, game.History.Events.Count);
     }
 
+    // The game view's play state over the game: its things and the game, whose catalog names the building types.
+    static PlayState StateOf(Game game) =>
+        new()
+        {
+            CameraX = 0,
+            CameraY = 0,
+            Zoom = 1f,
+            Seed = "1",
+            Size = 1,
+            Ticks = game.TickCount,
+            Things = Thing.Of(game, null),
+            Game = game,
+        };
+
+    [TestMethod]
+    public void AnExpectAtNamesAnAddedTypeByItsStableName()
+    {
+        var game = World(Catalog(Added("charcoal-burner", 100)));
+        var (x, y) = Find(game);
+        Apply(game, CommandKind.PlaceBuilding, x, y, Charcoal);
+        var script = PlayScript.Parse($"expect-at {x} {y} charcoal-burner", "play/t.play");
+
+        Assert.IsEmpty(script.Problems);
+        Assert.IsNull(StateOf(game).Check((ExpectAtStep)script.Steps.Single()));
+    }
+
+    [TestMethod]
+    public void AnExpectCountOfANameNeitherTheEngineNorTheCatalogHoldsIsAnUnknownName()
+    {
+        var game = World(Catalog(Added("charcoal-burner", 100)));
+        var step = (ExpectCountStep)PlayScript.Parse("expect-count alchemist = 0", "play/t.play").Steps.Single();
+
+        StringAssert.Contains(StateOf(game).Check(step), "unknown name 'alchemist'");
+    }
+
     [TestMethod]
     public void AnAddedBuildingIsNotDrawnWithNoCatalogGiven()
     {

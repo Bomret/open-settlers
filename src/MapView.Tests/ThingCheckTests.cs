@@ -66,7 +66,6 @@ public sealed class ThingCheckTests
     [DataRow("expect-at 12 4.5 tree", "'4.5' is not a whole number")]
     [DataRow("expect-at 12 4", "'expect-at' takes 3 arguments, found 2")]
     [DataRow("expect-at 12 4 tree tree", "'expect-at' takes 3 arguments, found 4")]
-    [DataRow("expect-at 12 4 oak", "unknown name 'oak'")]
     [DataRow("expect-at 12 4 object:0x", "'object:0x' is a malformed raw code")]
     [DataRow("expect-at 12 4 object:zz", "'object:zz' is a malformed raw code")]
     [DataRow("expect-at 12 4 object:0xg1", "'object:0xg1' is a malformed raw code")]
@@ -75,8 +74,6 @@ public sealed class ThingCheckTests
     [DataRow("expect-count tree >= many", "'many' is not a whole number")]
     [DataRow("expect-count tree == 1", "unknown operator '=='")]
     [DataRow("expect-count tree >=", "'expect-count' takes 3 arguments, found 2")]
-    [DataRow("expect-count oak = 1", "unknown name 'oak'")]
-    [DataRow("expect-count oak = 1", "the stable name of a job")]
     public void ABadCheckIsOneProblemNamingItsLine(string line, string reason)
     {
         var script = Parse("wait 1\n" + line);
