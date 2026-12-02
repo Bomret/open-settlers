@@ -21,6 +21,7 @@ public sealed class FlagPlacementTests
 
     public static IEnumerable<object[]> Runs =>
         File.ReadAllLines("flag-placements.txt")
+            .Where(line => !line.StartsWith('#'))
             .Select(line => string.Join(' ', line.Split(' ').Take(4)))
             .Distinct()
             .Select(run => new object[] { run });

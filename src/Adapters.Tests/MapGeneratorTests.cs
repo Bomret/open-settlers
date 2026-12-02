@@ -447,7 +447,7 @@ public sealed class MapGeneratorTests
 
     static IEnumerable<ExpectedLine> ExpectedLines() =>
         File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "map-digests.txt"))
-            .Where(line => line.Length > 0)
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))
             .Select(line => new ExpectedLine { Pass = Enum.Parse<MapPass>(line.Split(' ')[2]), Text = line });
 
     static MapSeed ParseSeed(string words)

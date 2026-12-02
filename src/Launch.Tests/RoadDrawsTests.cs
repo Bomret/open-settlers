@@ -12,7 +12,8 @@ namespace OpenSettlers.Tests;
 // file lives in src/Import.HistoryEdition.Tests, which checks the mask and the texture of each strip against it): the map
 // view's road pass makes the strip of a node's road, and the History Edition source over the install draws an image for the
 // strip where the original has a mask for it and none beyond. Through public types only: the mask and the texture entries are
-// the road rules', checked in src/Import.HistoryEdition.Tests.
+// the road rules', checked in src/Import.HistoryEdition.Tests, the project that owns the file. Three projects read it:
+// src/Import.HistoryEdition.Tests, src/Launch.Tests (here), and src/MapView.Tests, whose project files link it.
 [TestClass]
 public sealed class RoadDrawsTests
 {
@@ -20,7 +21,7 @@ public sealed class RoadDrawsTests
     const int Row = 10;
 
     public static IEnumerable<object[]> Cases =>
-        File.ReadAllLines("road-strips.txt").Select(line => new object[] { line });
+        File.ReadAllLines("road-strips.txt").Where(line => !line.StartsWith('#')).Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(Cases))]

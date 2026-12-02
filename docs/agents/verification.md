@@ -91,6 +91,16 @@ and the layout of the test projects. Every other test goes in a library's test p
 - **A new library** gets its test project at once. `TestPairTests` fails on a library with no sibling `.Tests`
   project and on a project that reaches beyond its allowed references.
 
+## Emulator recordings
+
+An emulator recording is a checked-in text file of lines that commands of the emulator harness
+(`tools/GhidraDump/emulate.py`, ADR 0008) printed. Each block of it, the lines one emulator command prints, has the
+emulator command that prints it on a `# <name> <command>` line above it. The command is the one `emulate.py` takes,
+for example `# site-1-1234 site:1:1234,5678,9ABC`. A recording may keep only what its tests check, and then its
+preamble states the reduction that turns the command's output into the block's lines, so that a reader runs the
+command again, reduces its output as stated, and compares it with the block. A reader skips every line that starts
+with `#`.
+
 ## Run one test class
 
 Every test project has its own folder (`src/<Name>.Tests/`, and `OpenSettlers.Tests/` for the repository's own tests), and
