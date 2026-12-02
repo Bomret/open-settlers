@@ -90,6 +90,105 @@ public sealed class ContentCatalog
                 }
             }
         );
+
+        foreach (var building in Buildings)
+        {
+            CheckRecipe(building);
+        }
+    }
+
+    // The recipe and the worker of a building type agree (ADR 0022), and the recipe is one the converter worker can play: each fault is a
+    // refusal that names the type.
+    void CheckRecipe(BuildingEntry building)
+    {
+        var converterWorker = building.Worker?.Job is ConverterWorker;
+        if (building.Recipe is not { } recipe)
+        {
+            if (converterWorker)
+            {
+                throw Refuse("building type", building.Name, "its worker is the converter worker and it has no recipe");
+            }
+
+            return;
+        }
+
+        if (!converterWorker)
+        {
+            throw Refuse("building type", building.Name, "it has a recipe and its worker is not the converter worker");
+        }
+
+        if (recipe.Inputs.Length is 0 or > 2)
+        {
+            throw Refuse(
+                "building type",
+                building.Name,
+                $"its recipe has {recipe.Inputs.Length} inputs, and a recipe has one or two"
+            );
+        }
+
+        if (recipe.Stretches.IsDefaultOrEmpty)
+        {
+            throw Refuse("building type", building.Name, "its recipe has no stretch of work");
+        }
+
+        if (EntryOf(recipe.Output) is null)
+        {
+            throw Refuse(
+                "building type",
+                building.Name,
+                $"its recipe's output {recipe.Output.Name} is no good of the catalog"
+            );
+        }
+
+        Dictionary<string, RecipeInput> seen = [];
+        foreach (var input in recipe.Inputs)
+        {
+            if (EntryOf(input.Good) is not { } good)
+            {
+                throw Refuse(
+                    "building type",
+                    building.Name,
+                    $"its recipe's input {input.Good.Name} is no good of the catalog"
+                );
+            }
+
+            if (!seen.TryAdd(good.Name, input))
+            {
+                throw Refuse("building type", building.Name, $"its recipe names the input {good.Name} twice");
+            }
+
+            if (good.Request is null)
+            {
+                throw Refuse(
+                    "building type",
+                    building.Name,
+                    $"its recipe's input {good.Name} has no request class, so no request asks for it"
+                );
+            }
+        }
+
+        if (recipe.Inputs.Length == 2)
+        {
+            var first = EntryOf(recipe.Inputs[0].Good)!;
+            var second = EntryOf(recipe.Inputs[1].Good)!;
+            if (first.Request!.Value.Word == second.Request!.Value.Word)
+            {
+                throw Refuse(
+                    "building type",
+                    building.Name,
+                    $"its recipe's inputs {first.Name} and {second.Name} share the request word {first.Request.Value.Word}"
+                );
+            }
+
+            if (first.Counter == second.Counter || first.HandoverCounter == second.HandoverCounter)
+            {
+                throw Refuse(
+                    "building type",
+                    building.Name,
+                    $"its recipe's inputs {first.Name} and {second.Name} share a fill byte, the one the goods count in on their way or the one a handover counts them in"
+                );
+            }
+        }
     }
 
     /// <summary>A catalog with no good.</summary>

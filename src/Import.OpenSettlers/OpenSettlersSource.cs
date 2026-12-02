@@ -495,6 +495,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             or TendsField
             or Digs
             or Saws
+            or Converts
             or Grinds
             or Mines
             or Smelts

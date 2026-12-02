@@ -49,6 +49,13 @@ public sealed record BuildingEntry
     /// </summary>
     public MineDigging? Digs { get; init; }
 
+    /// <summary>
+    /// What the type converts (ADR 0022): the goods its converter worker takes from the building's fill, the good he lays on its flag, and
+    /// the stretches of the work; null for a type that is no converter of this kind. A type with a recipe has the converter worker as its
+    /// worker and a converter worker works in no other type: the catalog refuses both mismatches. A set of its own states it in its data.
+    /// </summary>
+    public Recipe? Recipe { get; init; }
+
     /// <summary>The materials the builder takes in turn, true for a stone and false for a plank (<c>0x43f0ba</c>); a turn past the list takes a plank.</summary>
     public ImmutableArray<bool> Stones { get; init; } = [];
 

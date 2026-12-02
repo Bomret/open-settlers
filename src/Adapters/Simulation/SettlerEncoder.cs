@@ -40,6 +40,16 @@ public static class SettlerEncoder
     const int WalksState = 2;
     const int PutsDownState = 0xd;
 
+    /// <summary>The stable name of the one state every added converter's work shares (ADR 0022); no original state code has it.</summary>
+    public const string ConvertsName = "converts";
+
+    /// <summary>
+    /// The state the exporters write for the work of an added converter: the exporter word of <see cref="ConvertsName"/>
+    /// (<see cref="ExporterWords"/>), whose low byte is clear, so it equals no state code of the original (bytes 0 to 0x4a). Every place
+    /// that writes or reads a state holds it as the whole word.
+    /// </summary>
+    public static readonly int ConvertsState = ExporterWords.Of(ConvertsName);
+
     /// <summary>The original's fields for the settler.</summary>
     public static SettlerFields Fields(Settler settler, ContentCatalog catalog)
     {
@@ -175,6 +185,17 @@ public static class SettlerEncoder
             {
                 State = a.Code,
                 Mode = a.Sawing ? BlowingMode : 0,
+                Target = r.Target,
+                Heading = r.Heading,
+                Next = r.Next,
+            },
+            // The converter worker's work: the state and the byte 11 the recipe's encoding names, where a test of an original converter
+            // states one; the work of an added converter is the one shared state (ConvertsState) with byte 11 counting the stretches
+            // (0 while he waits for the input).
+            Converts a => new()
+            {
+                State = a.Recipe.Encoding?.State ?? ConvertsState,
+                Mode = a.Recipe.Encoding?.Mode == RecipeMode.Working ? (a.Phase == 0 ? 0 : BlowingMode) : a.Phase,
                 Target = r.Target,
                 Heading = r.Heading,
                 Next = r.Next,

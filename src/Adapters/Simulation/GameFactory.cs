@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace OpenSettlers.Simulation;
@@ -20,7 +22,9 @@ public static class GameFactory
     /// leave it off. With <paramref name="settlerSupply"/> the castle gains new settlers and knights over time at the settler rate
     /// <paramref name="settlerRate"/>, 0 to 40 (<see cref="SettlerSupply"/>); a rate outside that range is refused. Without the supply
     /// the rate is not read. The games that
-    /// replay a recording made without the supply leave it off.
+    /// replay a recording made without the supply leave it off. <paramref name="withoutModulesOf"/> names job types whose rules module the
+    /// game leaves out, which the tests of the converter worker use to play an original converter without its own module (ADR 0022); a
+    /// game of play never gives it.
     /// </summary>
     public static Game Create(
         RuleTables tables,
@@ -30,7 +34,8 @@ public static class GameFactory
         IGameDigest? digest = null,
         bool handsOutGoods = false,
         bool settlerSupply = false,
-        int settlerRate = 0
+        int settlerRate = 0,
+        IReadOnlyCollection<Type>? withoutModulesOf = null
     )
     {
         // Two code-less entries of one kind with one word: the flag word, the carrier's mode, the building table's item, a settler's
@@ -145,7 +150,10 @@ public static class GameFactory
             LayGood = (flag, place, good) => goods.LayGood(flag, place, good),
             Hut = hut,
         };
-        var modules = JobModules.Build(parts);
+        var modules = JobModules
+            .Build(parts)
+            .Where(module => withoutModulesOf?.Contains(module.JobType) != true)
+            .ToArray();
         foreach (var module in modules)
         {
             hut.RegisterModule(module);

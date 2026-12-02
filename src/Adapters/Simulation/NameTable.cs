@@ -75,8 +75,12 @@ public sealed class NameTable(RuleTables tables)
         return name == "stone" && !_tables.ClassOf(new MapObject { Code = (byte)(code & 0x7f) }).IsStone ? null : name;
     }
 
-    /// <summary>The name of the settler state, or null where the table has none.</summary>
-    public static string? StateName(int state) => Find(CodeKind.State, state);
+    /// <summary>
+    /// The name of the settler state, or null where the table has none. The word of the state every added converter's work shares
+    /// (<see cref="SettlerEncoder.ConvertsState"/>) is named <c>converts</c>.
+    /// </summary>
+    public static string? StateName(int state) =>
+        state == SettlerEncoder.ConvertsState ? SettlerEncoder.ConvertsName : Find(CodeKind.State, state);
 
     /// <summary>The object codes the name stands for, in ascending order; empty for an unknown name.</summary>
     public IEnumerable<int> CodesNamed(string name) =>
@@ -86,7 +90,8 @@ public sealed class NameTable(RuleTables tables)
             .Where(code => ObjectName((byte)code) == name);
 
     /// <summary>Whether the table names an object or a state <paramref name="name"/>.</summary>
-    public static bool IsName(string name) => Entries.Any(entry => entry.Name == name);
+    public static bool IsName(string name) =>
+        name == SettlerEncoder.ConvertsName || Entries.Any(entry => entry.Name == name);
 
     /// <summary>Whether the table names an object code <paramref name="name"/>.</summary>
     public static bool IsObjectName(string name) =>

@@ -98,7 +98,7 @@ public sealed class JobTests
     [TestMethod]
     public void EveryPortedJobAndEveryKnightLevelHasAStableNameWithItsEvidence()
     {
-        Assert.HasCount(Ported.Length + 5, Job.Ported);
+        Assert.HasCount(Ported.Length + 5 + 1, Job.Ported);
         var names = Job.Ported.Select(job => job.Name).ToArray();
         CollectionAssert.AllItemsAreUnique(names);
         foreach (var job in Job.Ported)
@@ -118,6 +118,20 @@ public sealed class JobTests
         Assert.AreEqual("woodcutter", new Woodcutter().Name);
         Assert.AreEqual("castle-settler", new CastleSettler().Name);
         Assert.AreEqual("pig-farmer", new PigFarmer().Name);
+    }
+
+    [TestMethod]
+    public void TheConverterWorkerIsAJobOfTheEnginesOwnWithAStableNameAndNoNumber()
+    {
+        Assert.IsNull(new ConverterWorker().OriginalCode);
+        Assert.AreEqual("converter-worker", new ConverterWorker().Name);
+        Assert.AreEqual(new ConverterWorker(), Job.Named("converter-worker"));
+        Assert.Contains(new ConverterWorker(), Job.Ported);
+        Assert.IsFalse(
+            Enumerable.Range(0, 256).Any(code => Job.Of(code) is ConverterWorker),
+            "no number of the original gives the converter worker"
+        );
+        Assert.AreEqual(256, Enumerable.Range(0, 256).Count(code => Job.Of(code).OriginalCode == code));
     }
 
     [TestMethod]

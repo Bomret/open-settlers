@@ -1,0 +1,158 @@
+using System;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace OpenSettlers.Tests;
+
+// The recipe of an added converter (ADR 0022) on its building type's catalog entry: the catalog accepts a sound one and reads it back
+// through the rule tables, and refuses each broken recipe and each mismatch of recipe and worker, naming the building type and the fault.
+[TestClass]
+public sealed class ConverterRecipeTests
+{
+    static readonly Good Mithril = new() { Name = "mithril" };
+
+    static ArgumentException Refused(Recipe? recipe, WorkerRequest? worker = null) =>
+        Assert.Throws<ArgumentException>(() => ConverterTables.Catalog(recipe, worker ?? ConverterTables.Worker()));
+
+    static void AssertRefusal(ArgumentException refusal, string fault)
+    {
+        StringAssert.Contains(refusal.Message, "'test-converter'");
+        StringAssert.Contains(refusal.Message, fault);
+    }
+
+    [TestMethod]
+    public void ASoundRecipeIsAcceptedAndTheRuleTablesReadItBackByTheBuildingType()
+    {
+        var recipe = ConverterTables.Recipe();
+        var tables = ConverterTables.Tables(recipe);
+
+        Assert.AreEqual(recipe, tables.RecipeOf(ConverterTables.Type));
+        Assert.IsNull(tables.RecipeOf(BuildingType.Sawmill), "an original converter has no recipe");
+        Assert.IsNull(tables.RecipeOf(BuildingType.None));
+    }
+
+    [TestMethod]
+    public void ARecipeNamingAnInputTheCatalogLacksIsRefused()
+    {
+        var recipe = ConverterTables.WithInputs(ConverterTables.Recipe(), new RecipeInput { Good = Mithril });
+
+        AssertRefusal(Refused(recipe), "input mithril is no good of the catalog");
+    }
+
+    [TestMethod]
+    public void ARecipeNamingAnOutputTheCatalogLacksIsRefused()
+    {
+        var recipe = ConverterTables.Recipe() with { Output = Mithril };
+
+        AssertRefusal(Refused(recipe), "output mithril is no good of the catalog");
+    }
+
+    [TestMethod]
+    public void ARecipeWithNoInputIsRefused()
+    {
+        AssertRefusal(Refused(ConverterTables.WithInputs(ConverterTables.Recipe())), "has 0 inputs");
+    }
+
+    [TestMethod]
+    public void ARecipeWithMoreThanTwoInputsIsRefused()
+    {
+        var recipe = ConverterTables.WithInputs(
+            ConverterTables.Recipe(),
+            new RecipeInput { Good = Good.Log },
+            new RecipeInput { Good = Good.Grain },
+            new RecipeInput { Good = Good.Flour }
+        );
+
+        AssertRefusal(Refused(recipe), "has 3 inputs");
+    }
+
+    [TestMethod]
+    public void ARecipeNamingOneGoodTwiceIsRefused()
+    {
+        var recipe = ConverterTables.WithInputs(
+            ConverterTables.Recipe(),
+            new RecipeInput { Good = Good.Log },
+            new RecipeInput { Good = Good.Log }
+        );
+
+        AssertRefusal(Refused(recipe), "names the input log twice");
+    }
+
+    [TestMethod]
+    public void ARecipeWhoseInputNoRequestAsksForIsRefused()
+    {
+        var recipe = ConverterTables.WithInputs(ConverterTables.Recipe(), new RecipeInput { Good = Good.Fish });
+
+        AssertRefusal(Refused(recipe), "input fish has no request class");
+    }
+
+    [TestMethod]
+    public void TwoInputsThatShareARequestWordAreRefused()
+    {
+        // The log asks in the second word with the class 2, the stone in the second word with the class 6.
+        var recipe = ConverterTables.WithInputs(
+            ConverterTables.Recipe(),
+            new RecipeInput { Good = Good.Log },
+            new RecipeInput { Good = Good.Stone }
+        );
+
+        AssertRefusal(Refused(recipe), "share the request word Second");
+    }
+
+    [TestMethod]
+    public void TwoInputsThatShareAFillByteAreRefused()
+    {
+        // The log asks in the second word and the grain in the first; both count on their way in the low byte of the fill.
+        var recipe = ConverterTables.WithInputs(
+            ConverterTables.Recipe(),
+            new RecipeInput { Good = Good.Log },
+            new RecipeInput { Good = Good.Grain }
+        );
+
+        AssertRefusal(Refused(recipe), "share a fill byte");
+    }
+
+    [TestMethod]
+    public void ARecipeWithNoStretchIsRefused()
+    {
+        AssertRefusal(Refused(ConverterTables.WithStretches(ConverterTables.Recipe())), "no stretch of work");
+    }
+
+    [TestMethod]
+    public void ARecipeOnABuildingWhoseWorkerIsNotTheConverterWorkerIsRefused()
+    {
+        var miller = new WorkerRequest { Job = new Miller(), Tool = Good.None };
+
+        AssertRefusal(Refused(ConverterTables.Recipe(), miller), "worker is not the converter worker");
+    }
+
+    [TestMethod]
+    public void ARecipeOnABuildingThatAsksForNoWorkerIsRefused()
+    {
+        var refusal = Assert.Throws<ArgumentException>(() =>
+            ConverterTables.Added(TestCatalog.Of(), ConverterTables.Recipe(), null)
+        );
+
+        AssertRefusal(refusal, "worker is not the converter worker");
+    }
+
+    [TestMethod]
+    public void AConverterWorkerOnABuildingWithNoRecipeIsRefused()
+    {
+        var refusal = Assert.Throws<ArgumentException>(() =>
+            ConverterTables.Added(TestCatalog.Of(), null, ConverterTables.Worker())
+        );
+
+        AssertRefusal(refusal, "worker is the converter worker and it has no recipe");
+    }
+
+    [TestMethod]
+    public void AnOriginalConverterWithItsOwnJobAndNoRecipeIsAccepted()
+    {
+        var catalog = ConverterTables.Catalog();
+
+        Assert.IsNull(catalog.Require(BuildingType.Sawmill).Recipe);
+        Assert.IsNotNull(catalog.Require(ConverterTables.Type).Recipe);
+        Assert.AreEqual(1, catalog.Buildings.Count(entry => entry.Recipe is not null));
+    }
+}
