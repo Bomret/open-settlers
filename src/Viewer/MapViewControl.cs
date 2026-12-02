@@ -440,7 +440,8 @@ public partial class MapViewControl(
             }
         };
         buttons.AddChild(_roadButton);
-        // The build buttons stand in two columns of a grid, so the original's 21 of them, the added ones, and the buttons below fit the window's height.
+        // The build buttons stand in two columns of a grid, so the original's 21 of them, the added ones, and the buttons below fit the window's
+        // height. The original's labels alone set the columns' width (BuildPanelButtons).
         var buildPanel = new GridContainer { Columns = 2, Visible = _gameView };
         buttons.AddChild(buildPanel);
         _buildPanel = buildPanel;
@@ -893,7 +894,8 @@ public partial class MapViewControl(
 
     // Stand-in for the original's build panel: one toggle for each building type the placement builds for the loaded rule tables'
     // catalog. While one is pressed a click asks for a building site of that type on the node under it, tied to the flag south-east of
-    // it (docs/rules/build-sites.md). The panel stays empty where the tables did not load.
+    // it (docs/rules/build-sites.md). The panel stays empty where the tables did not load. The original's labels set the width of the
+    // panel's columns; an added type's label is trimmed to that width, so an added type never widens the panel or narrows the map.
     void BuildPanelButtons(RuleTables tables)
     {
         _buildButtons =
@@ -902,12 +904,16 @@ public partial class MapViewControl(
                 .PlaceableOf(tables.Catalog)
                 .Select(type =>
                 {
+                    var added = !BuildingPlacement.Types.Contains(type);
                     var button = new Button
                     {
                         Text = PanelText(type),
                         ToggleMode = true,
                         Visible = _gameView,
                         FocusMode = FocusModeEnum.None,
+                        ClipText = added,
+                        TextOverrunBehavior = added ? TextServer.OverrunBehavior.TrimEllipsis : TextServer.OverrunBehavior.NoTrimming,
+                        TooltipText = added ? PanelText(type) : "",
                     };
                     button.Toggled += pressed =>
                     {
