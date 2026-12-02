@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Simulation;
 
@@ -145,6 +146,19 @@ public sealed class GoodsTransportTests
     }
 
     [TestMethod]
+    public void AGoodOfNoClassAfterAnotherTookARoadTriesTheEastRoadFirst()
+    {
+        var (bench, goods) = CutOffBetweenTwoRoads();
+        goods.LayGood(2, 4, Ninth);
+        goods.LayGood(2, 1, Ninth);
+
+        goods.Turn(2);
+
+        Assert.AreEqual(West, bench.Flags[2].Places[4].Way, "the empty first place starts the first choice at west");
+        Assert.AreEqual(East, bench.Flags[2].Places[1].Way, "a chosen road leaves 0, east");
+    }
+
+    [TestMethod]
     public void AGoodWithAClassOnACutOffFlagTriesTheEastRoadFirst()
     {
         var classes = new GoodClass?[TestCatalog.Names.Length + 1];
@@ -158,6 +172,52 @@ public sealed class GoodsTransportTests
             East,
             bench.Flags[2].Places[4].Way,
             "the request search that found nothing leaves the low bits at 0"
+        );
+    }
+
+    // The log's class, whose request a flag down the eastern chain asks for.
+    static readonly GoodClass LogClass = new() { Class = 5, Word = RequestWord.Second };
+
+    // The flags of CutOffBetweenTwoRoads, with flag 3 continued east by a chain of flags 4 to 7 over roads that hold a carrier: the
+    // request search from flag 2 reaches each of them. The log has a class, the ninth good none.
+    static (BehaviourBench Bench, GoodsTransport Goods) CutOffBeforeAChain()
+    {
+        var classes = new GoodClass?[TestCatalog.Names.Length + 1];
+        classes[TestCatalog.CodeOf(Log)] = LogClass;
+        var (bench, goods) = CutOffBetweenTwoRoads(classes);
+        for (var slot = 4; slot <= 7; slot++)
+        {
+            bench.Flags.Add(4 + 2 * slot, 4);
+            bench.Join(slot - 1, East, slot, West);
+        }
+
+        return (bench, goods);
+    }
+
+    // The flag at the slot asks for the log's class, ranked above the floor of the search.
+    static void AskForTheLog(BehaviourBench bench, int slot)
+    {
+        bench.Flags[slot].AskFor(LogClass.Word, LogClass);
+        bench.Flags[slot].RankRequest(LogClass.Word, 9);
+    }
+
+    [TestMethod]
+    [DataRow(5, DisplayName = "slot 5: number 6 reads as east, the slot alone (5) would give west")]
+    [DataRow(7, DisplayName = "slot 7: number 8 masks to 0, east; the slot alone (7) would give west")]
+    public void AGoodOfNoClassAfterAFoundRequestStartsFromTheFoundFlagsNumber(int asking)
+    {
+        var (bench, goods) = CutOffBeforeAChain();
+        AskForTheLog(bench, asking);
+        goods.LayGood(2, 5, Log);
+        goods.LayGood(2, 1, Ninth);
+
+        goods.Turn(2);
+
+        Assert.AreEqual(asking, bench.Flags[2].Places[5].Destination, "the log is sent to the flag that asks for it");
+        Assert.AreEqual(
+            East,
+            bench.Flags[2].Places[1].Way,
+            "the found request leaves the flag's number, the slot plus one (0x4649e0)"
         );
     }
 
@@ -197,6 +257,72 @@ public sealed class GoodsTransportTests
         goods.Turn(1);
 
         Assert.AreEqual(6, bench.Flags[1].Side(West).WaitingPlace);
+    }
+
+    // The bread waits for the road east, the grain arrives for it, and the ninth good, of no class, takes a road after them.
+    static readonly Good Bread = TestCatalog.GoodOf(6);
+    static readonly Good Grain = TestCatalog.GoodOf(4);
+
+    // CutOffBetweenTwoRoads with goods that carry the push-out residue of their code's low three bits, as the History Edition
+    // gives them: the bread 6 (read as east), the grain 4 (west). The grain outranks the bread where grainFirst holds.
+    static (BehaviourBench Bench, GoodsTransport Goods) CutOffWithResidues(bool grainFirst)
+    {
+        var ranks = Enumerable.Range(1, TestCatalog.Names.Length).Select(code => (byte)code).ToArray();
+        if (grainFirst)
+        {
+            (ranks[TestCatalog.CodeOf(Grain) - 1], ranks[TestCatalog.CodeOf(Bread) - 1]) = (
+                ranks[TestCatalog.CodeOf(Bread) - 1],
+                ranks[TestCatalog.CodeOf(Grain) - 1]
+            );
+        }
+
+        var goodsOfCatalog = TestCatalog
+            .Of(ranks)
+            .Goods.Select(entry =>
+                entry.Name == Bread.Name || entry.Name == Grain.Name
+                    ? entry with
+                    {
+                        PushOutResidue = entry.OriginalCode!.Value & 7,
+                    }
+                    : entry
+            );
+        var catalog = new ContentCatalog(goodsOfCatalog, TestCatalog.Buildings(), TestCatalog.Jobs());
+        var bench = new BehaviourBench(MadeProgram.MadeTables(catalog: catalog));
+        bench.Flags.Add(4, 4);
+        bench.Flags.Add(6, 4);
+        bench.Flags.Add(8, 4);
+        bench.Flags.Add(10, 4);
+        bench.Join(0, East, 1, West, carrier: false);
+        bench.Join(1, East, 2, West);
+        bench.Join(2, East, 3, West);
+
+        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
+    }
+
+    [TestMethod]
+    [DataRow(true, 5, DisplayName = "the arriving grain keeps the road")]
+    [DataRow(false, 6, DisplayName = "the waiting bread keeps the road")]
+    public void AGoodOfNoClassAfterAPushOutStartsFromTheArrivingGoodsResidue(bool grainFirst, int waitsForEast)
+    {
+        var (bench, goods) = CutOffWithResidues(grainFirst);
+        goods.LayGood(2, 6, Bread, destination: 3);
+        goods.Turn(2);
+        Assert.AreEqual(6, bench.Flags[2].Side(East).WaitingPlace, "the bread waits for the road east");
+        goods.LayGood(2, 5, Grain, destination: 3);
+        goods.LayGood(2, 1, Ninth);
+
+        goods.Turn(2);
+
+        Assert.AreEqual(
+            waitsForEast,
+            bench.Flags[2].Side(East).WaitingPlace,
+            "the good of the higher priority waits for the road"
+        );
+        Assert.AreEqual(
+            West,
+            bench.Flags[2].Places[1].Way,
+            "the grain's residue 4 reaches west; 0 and the bread's 6 would reach east (0x46505a)"
+        );
     }
 
     [TestMethod]
