@@ -268,6 +268,56 @@ public sealed class ConverterWorkerTests
         );
     }
 
+    // Lays a plank on every empty place of the converter's flag and returns how many it laid.
+    static int FillFlag(Game game)
+    {
+        var laid = 0;
+        for (var place = 0; place < game.Flags[ConverterFlag].Places.Count; place++)
+        {
+            if (game.Flags[ConverterFlag].Places[place].IsEmpty)
+            {
+                game.LayGood(ConverterFlag, place, Good.Plank);
+                laid++;
+            }
+        }
+
+        return laid;
+    }
+
+    [TestMethod]
+    public void WhereTheFlagIsFullTheOutputWaitsInTheDoorAndIsLaidOnceAPlaceFreesWithoutLosingAGood()
+    {
+        var (game, _) = World();
+        var worker = WorkerInside(game);
+        var planks = game.CastleStock.Planks;
+        var stones = game.CastleStock.Count(Good.Stone);
+        game.LayGood(CastleFlag, 0, Good.Log);
+        var laid = 0;
+        var tick = 0;
+        while (worker.Activity is not StepsOutWithGood && tick++ < 12000)
+        {
+            laid += FillFlag(game);
+            game.Tick();
+        }
+
+        Assert.IsInstanceOfType<StepsOutWithGood>(worker.Activity, "the stone is out of the converter");
+        Assert.AreEqual(0x52, worker.Frame, "the flag has no free place: he waits in the door");
+        Assert.IsTrue(
+            game.Flags[ConverterFlag].Places.All(place => place.Good == Good.Plank),
+            "no stone lies on the full flag"
+        );
+
+        for (var i = 0; i < 12000 && worker.Activity is StepsOutWithGood; i++)
+        {
+            game.Tick();
+        }
+
+        Assert.IsNotInstanceOfType<StepsOutWithGood>(worker.Activity, "a place freed and he stepped out");
+        ConstructionWorld.Run(game, 3000);
+        Assert.AreEqual(laid, game.CastleStock.Planks - planks, "every good laid on the flag reached the castle");
+        Assert.AreEqual(stones + 1, game.CastleStock.Count(Good.Stone), "and so did the stone");
+    }
+
     [TestMethod]
     public void ABuildingTakenDownWhileTheWorkerWorksSendsHimHomeWithNoFaultAndFreesTheNode()
     {
