@@ -1,0 +1,11 @@
+# The game view's build panel under the basic set, which runs with no install and no SIEDLER_DIR: one button for each type the placement
+# builds for the set's catalog, then Remove and Geologist, all inside the window. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-build-panel --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+# The panel is built from BuildingPlacement.PlaceableOf of the loaded rule tables' catalog: the original's 21 types, then each type the set adds.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+button Weaponsmith
+button Weaponsmith
+wait 0.3
+shot panel

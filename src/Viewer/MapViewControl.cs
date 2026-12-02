@@ -77,6 +77,7 @@ public partial class MapViewControl(
     Button _flagButton = null!;
     Button _roadButton = null!;
     (Button Button, BuildingType Type)[] _buildButtons = [];
+    GridContainer _buildPanel = null!;
     Button _removeButton = null!;
     Button _geologistButton = null!;
     Button _buildHelpButton = null!;
@@ -294,7 +295,7 @@ public partial class MapViewControl(
 
     // The text of a build panel button, which a play script presses by (`button Sawmill`): the stable name of the type with its hyphens as
     // spaces and its first letter capital, but for the four huts of the first types, whose button drops the word hut. One list drives
-    // the panel, the placement, the layout, and the drawing: BuildingPlacement.Types.
+    // the panel, the placement, the layout, and the drawing: BuildingPlacement.PlaceableOf.
     internal static string PanelText(BuildingType type)
     {
         var name = type.Name is "woodcutter-hut" or "stonecutter-hut" or "forester-hut" or "fisher-hut"
@@ -439,47 +440,10 @@ public partial class MapViewControl(
             }
         };
         buttons.AddChild(_roadButton);
-        // The build buttons stand in two columns of a grid, so the 21 of them and the buttons below fit the window's height.
+        // The build buttons stand in two columns of a grid, so the original's 21 of them, the added ones, and the buttons below fit the window's height.
         var buildPanel = new GridContainer { Columns = 2, Visible = _gameView };
         buttons.AddChild(buildPanel);
-        // Stand-in for the original's build panel: one toggle for each building type the placement builds. While one is pressed a click
-        // asks for a building site of that type on the node under it, tied to the flag south-east of it (docs/rules/build-sites.md).
-        _buildButtons =
-        [
-            .. BuildingPlacement.Types.Select(type =>
-            {
-                var button = new Button
-                {
-                    Text = PanelText(type),
-                    ToggleMode = true,
-                    Visible = _gameView,
-                    FocusMode = FocusModeEnum.None,
-                };
-                button.Toggled += pressed =>
-                {
-                    if (pressed)
-                    {
-                        _flagButton.ButtonPressed = false;
-                        _roadButton.ButtonPressed = false;
-                        _removeButton.ButtonPressed = false;
-                        _geologistButton.ButtonPressed = false;
-                        foreach (var other in _buildButtons.Where(other => other.Button != button))
-                        {
-                            other.Button.ButtonPressed = false;
-                        }
-                    }
-
-                    // The reach markers follow the pressed build button.
-                    if (_workAreasButton.ButtonPressed)
-                    {
-                        Redraw();
-                    }
-                };
-                buildPanel.AddChild(button);
-
-                return (button, type);
-            }),
-        ];
+        _buildPanel = buildPanel;
         // Stand-in for the original's remove click (0x4615cf for a flag or a building, 0x462d88 for a road): while
         // it is pressed a click on a node takes down the flag, the building, or the road the original's check lets
         // it (docs/rules/removal.md).
@@ -614,6 +578,11 @@ public partial class MapViewControl(
         if (_tablesProblem is not null)
         {
             GD.PrintErr($"map view: {_tablesProblem}");
+        }
+
+        if (_tables is not null)
+        {
+            BuildPanelButtons(_tables);
         }
 
         try
@@ -922,6 +891,51 @@ public partial class MapViewControl(
         }
     }
 
+    // Stand-in for the original's build panel: one toggle for each building type the placement builds for the loaded rule tables'
+    // catalog. While one is pressed a click asks for a building site of that type on the node under it, tied to the flag south-east of
+    // it (docs/rules/build-sites.md). The panel stays empty where the tables did not load.
+    void BuildPanelButtons(RuleTables tables)
+    {
+        _buildButtons =
+        [
+            .. BuildingPlacement
+                .PlaceableOf(tables.Catalog)
+                .Select(type =>
+                {
+                    var button = new Button
+                    {
+                        Text = PanelText(type),
+                        ToggleMode = true,
+                        Visible = _gameView,
+                        FocusMode = FocusModeEnum.None,
+                    };
+                    button.Toggled += pressed =>
+                    {
+                        if (pressed)
+                        {
+                            _flagButton.ButtonPressed = false;
+                            _roadButton.ButtonPressed = false;
+                            _removeButton.ButtonPressed = false;
+                            _geologistButton.ButtonPressed = false;
+                            foreach (var other in _buildButtons.Where(other => other.Button != button))
+                            {
+                                other.Button.ButtonPressed = false;
+                            }
+                        }
+
+                        // The reach markers follow the pressed build button.
+                        if (_workAreasButton.ButtonPressed)
+                        {
+                            Redraw();
+                        }
+                    };
+                    _buildPanel.AddChild(button);
+
+                    return (button, type);
+                }),
+        ];
+    }
+
     // Releases every toggle of the build panel.
     void ReleaseBuildButtons()
     {
@@ -1223,7 +1237,8 @@ public partial class MapViewControl(
                 // The game's current clock, never the frame counter, which lags it by one update.
                 _game?.Clock.Now
                     ?? 0,
-                _source.Flames
+                _source.Flames,
+                _tables?.Catalog
             ),
             settlers,
             _source,
