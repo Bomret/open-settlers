@@ -244,9 +244,9 @@ public sealed class OpenSettlersSourceTests
 
         var image = folder.Load().Draw(Triangle(5, upper: true))!;
 
-        Assert.AreEqual((4, 3, -2, -1), (image.Width, image.Height, image.OffsetX, image.OffsetY));
-        Assert.AreEqual(4 * 3 * 4, image.Rgba.Length);
-        Assert.AreEqual(5, image.Rgba[0]);
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY))).Should().Be((4, 3, -2, -1));
+        image.Rgba.Length.Should().Be(4 * 3 * 4);
+        ((int)(image.Rgba[0])).Should().Be(5);
     }
 
     [TestMethod]
@@ -258,7 +258,7 @@ public sealed class OpenSettlersSourceTests
 
         var image = folder.Load().Draw(Triangle(5, upper: false))!;
 
-        Assert.AreEqual((6, 1), (image.Width, image.Height));
+        (((int, int))((image.Width, image.Height))).Should().Be((6, 1));
     }
 
     [TestMethod]
@@ -278,7 +278,9 @@ public sealed class OpenSettlersSourceTests
 
         var image = folder.Load().Draw(Strip(direction, difference))!;
 
-        Assert.AreEqual((width, 1, 1, 2), (image.Width, image.Height, image.OffsetX, image.OffsetY));
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY)))
+            .Should()
+            .Be((width, 1, 1, 2));
     }
 
     [TestMethod]
@@ -288,7 +290,7 @@ public sealed class OpenSettlersSourceTests
     {
         using var folder = new ContentFolder();
 
-        Assert.IsNull(folder.Load().Draw(Strip(RoadDirection.East, difference)));
+        folder.Load().Draw(Strip(RoadDirection.East, difference)).Should().BeNull();
     }
 
     static RoadStrip Strip(RoadDirection direction, int difference) =>
@@ -308,8 +310,8 @@ public sealed class OpenSettlersSourceTests
         using var folder = new ContentFolder();
         var source = folder.Load();
 
-        Assert.AreSame(source.Draw(Triangle(4, true)), source.Draw(Triangle(7, false)));
-        Assert.AreSame(source.Draw(Triangle(4, true)), source.Draw(Triangle(4, true)));
+        source.Draw(Triangle(7, false)).Should().BeSameAs(source.Draw(Triangle(4, true)));
+        source.Draw(Triangle(4, true)).Should().BeSameAs(source.Draw(Triangle(4, true)));
     }
 
     [TestMethod]
@@ -319,7 +321,7 @@ public sealed class OpenSettlersSourceTests
         folder.Entries["terrain/4/upper"] = ContentFolder.Entry("a.png", "1, 1");
         var source = folder.Load();
 
-        Assert.AreNotSame(source.Draw(Triangle(4, true)), source.Draw(Triangle(7, true)));
+        source.Draw(Triangle(7, true)).Should().NotBeSameAs(source.Draw(Triangle(4, true)));
     }
 
     [TestMethod]
@@ -327,7 +329,7 @@ public sealed class OpenSettlersSourceTests
     {
         using var folder = new ContentFolder();
 
-        Assert.IsNull(folder.Load().Draw(Triangle(16, true)));
+        folder.Load().Draw(Triangle(16, true)).Should().BeNull();
     }
 
     [TestMethod]
@@ -349,26 +351,27 @@ public sealed class OpenSettlersSourceTests
             }
         )!;
 
-        Assert.IsNull(drawing.Shadow);
-        Assert.AreEqual(
-            (5, 7, -2, -6),
-            (drawing.Image!.Width, drawing.Image.Height, drawing.Image.OffsetX, drawing.Image.OffsetY)
-        );
-        Assert.AreSame(
-            drawing.Image,
-            source
-                .Draw(
-                    new MapObjectDraw
-                    {
-                        Row = 5,
-                        X = 9,
-                        Y = 9,
-                        Object = new MapObject { Code = 13 },
-                        Step = 77,
-                    }
-                )!
-                .Image
-        );
+        drawing.Shadow.Should().BeNull();
+        (
+            ((int, int, int, int))(
+                (drawing.Image!.Width, drawing.Image.Height, drawing.Image.OffsetX, drawing.Image.OffsetY)
+            )
+        )
+            .Should()
+            .Be((5, 7, -2, -6));
+        source
+            .Draw(
+                new MapObjectDraw
+                {
+                    Row = 5,
+                    X = 9,
+                    Y = 9,
+                    Object = new MapObject { Code = 13 },
+                    Step = 77,
+                }
+            )!
+            .Image.Should()
+            .BeSameAs(drawing.Image);
     }
 
     [TestMethod]
@@ -381,20 +384,20 @@ public sealed class OpenSettlersSourceTests
     {
         using var folder = new ContentFolder();
 
-        Assert.IsNull(
-            folder
-                .Load()
-                .Draw(
-                    new MapObjectDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Object = new MapObject { Code = (byte)code },
-                        Step = 0,
-                    }
-                )
-        );
+        folder
+            .Load()
+            .Draw(
+                new MapObjectDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Object = new MapObject { Code = (byte)code },
+                    Step = 0,
+                }
+            )
+            .Should()
+            .BeNull();
     }
 
     [TestMethod]
@@ -418,7 +421,7 @@ public sealed class OpenSettlersSourceTests
             )!
             .Image!;
 
-        Assert.AreEqual((3, 4, 0, -3), (image.Width, image.Height, image.OffsetX, image.OffsetY));
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY))).Should().Be((3, 4, 0, -3));
     }
 
     [TestMethod]
@@ -468,9 +471,11 @@ public sealed class OpenSettlersSourceTests
 
         var source = folder.Load();
 
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        source
+            .Flames(BuildingType.Woodcutter, earlySite: false)
+            .ToArray()
+            .Should()
+            .Equal([
                 new Flame
                 {
                     Size = FlameSize.Small,
@@ -483,22 +488,20 @@ public sealed class OpenSettlersSourceTests
                     X = 4,
                     Y = -12,
                 },
-            },
-            source.Flames(BuildingType.Woodcutter, earlySite: false).ToArray()
-        );
-        CollectionAssert.AreEqual(
-            new[]
-            {
+            ]);
+        source
+            .Flames(BuildingType.Mill, earlySite: true)
+            .ToArray()
+            .Should()
+            .Equal([
                 new Flame
                 {
                     Size = FlameSize.Large,
                     X = 1,
                     Y = -5,
                 },
-            },
-            source.Flames(BuildingType.Mill, earlySite: true).ToArray()
-        );
-        Assert.IsEmpty(source.Flames(BuildingType.Castle, earlySite: false));
+            ]);
+        source.Flames(BuildingType.Castle, earlySite: false).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -507,18 +510,19 @@ public sealed class OpenSettlersSourceTests
         using var folder = new ContentFolder();
         folder.Entries["flames/large"] = ContentFolder.Flames("large, 2, -20");
 
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        folder
+            .Load()
+            .Flames(BuildingType.Sawmill, earlySite: false)
+            .ToArray()
+            .Should()
+            .Equal([
                 new Flame
                 {
                     Size = FlameSize.Large,
                     X = 2,
                     Y = -20,
                 },
-            },
-            folder.Load().Flames(BuildingType.Sawmill, earlySite: false).ToArray()
-        );
+            ]);
     }
 
     [TestMethod]
@@ -544,7 +548,7 @@ public sealed class OpenSettlersSourceTests
                 }
             )!;
 
-        Assert.AreEqual((4, 9, -2, -8), (image.Width, image.Height, image.OffsetX, image.OffsetY));
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY))).Should().Be((4, 9, -2, -8));
     }
 
     // Every type a placement builds is drawn finished and at each stage of its site (INV-0015): the progress word alone picks the stage.
@@ -564,7 +568,7 @@ public sealed class OpenSettlersSourceTests
                     Type = type,
                 }
             );
-            Assert.IsNotNull(finished?.Image, $"{type} finished");
+            (finished?.Image).Should().NotBeNull(because: $"{type} finished");
             foreach (var progress in new ushort[] { 0, 1, 0x0100, 0x3000, 0x8000, 0xc000 })
             {
                 var drawing = source.Draw(
@@ -577,7 +581,7 @@ public sealed class OpenSettlersSourceTests
                         SiteProgress = progress,
                     }
                 );
-                Assert.IsNotNull(drawing?.Image, $"{type} site at {progress:x4}");
+                (drawing?.Image).Should().NotBeNull(because: $"{type} site at {progress:x4}");
             }
         }
     }
@@ -590,13 +594,13 @@ public sealed class OpenSettlersSourceTests
         foreach (var (type, earlySite) in Placed.Select(type => (type, false)).Append((BuildingType.Woodcutter, true)))
         {
             var flames = source.Flames(type, earlySite);
-            Assert.IsNotEmpty(flames, $"{type} early site {earlySite}");
+            flames.Should().NotBeEmpty(because: $"{type} early site {earlySite}");
             foreach (var flame in flames)
             {
                 for (var phase = 0; phase < 8; phase++)
                 {
-                    Assert.IsNotNull(
-                        source.Draw(
+                    source
+                        .Draw(
                             new FlameDraw
                             {
                                 Row = 0,
@@ -606,7 +610,8 @@ public sealed class OpenSettlersSourceTests
                                 Phase = phase,
                             }
                         )
-                    );
+                        .Should()
+                        .NotBeNull();
                 }
             }
         }
@@ -625,7 +630,7 @@ public sealed class OpenSettlersSourceTests
 
         var image = folder.Load().Draw(marker)!;
 
-        Assert.AreEqual((3, 6, -2, -5), (image.Width, image.Height, image.OffsetX, image.OffsetY));
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY))).Should().Be((3, 6, -2, -5));
     }
 
     [TestMethod]
@@ -666,11 +671,11 @@ public sealed class OpenSettlersSourceTests
         var pole = source.Draw(Post(5))!;
         var water = source.Draw(Post(3))!;
 
-        Assert.AreEqual((3, 10, -1, -9), (pole.Width, pole.Height, pole.OffsetX, pole.OffsetY));
-        Assert.AreEqual((5, 7, -2, -6), (water.Width, water.Height, water.OffsetX, water.OffsetY));
+        (((int, int, int, int))((pole.Width, pole.Height, pole.OffsetX, pole.OffsetY))).Should().Be((3, 10, -1, -9));
+        (((int, int, int, int))((water.Width, water.Height, water.OffsetX, water.OffsetY))).Should().Be((5, 7, -2, -6));
         // The slope does not change the pick, nor does the ground on land.
-        Assert.AreSame(pole, source.Draw(Post(15, slope: -20)));
-        Assert.AreSame(water, source.Draw(Post(0, slope: 7)));
+        source.Draw(Post(15, slope: -20)).Should().BeSameAs(pole);
+        source.Draw(Post(0, slope: 7)).Should().BeSameAs(water);
     }
 
     [TestMethod]
@@ -699,7 +704,7 @@ public sealed class OpenSettlersSourceTests
 
         var image = folder.Load().Draw(new RoadMarker { Kind = kind, Difference = difference })!;
 
-        Assert.AreEqual((8, 6, -4, -3), (image.Width, image.Height, image.OffsetX, image.OffsetY));
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY))).Should().Be((8, 6, -4, -3));
     }
 
     [TestMethod]
@@ -709,7 +714,7 @@ public sealed class OpenSettlersSourceTests
     {
         using var folder = new ContentFolder();
 
-        Assert.IsNull(folder.Load().Draw(new RoadMarker { Kind = RoadMarkerKind.Slope, Difference = difference }));
+        folder.Load().Draw(new RoadMarker { Kind = RoadMarkerKind.Slope, Difference = difference }).Should().BeNull();
     }
 
     [TestMethod]
@@ -729,20 +734,20 @@ public sealed class OpenSettlersSourceTests
     {
         using var folder = new ContentFolder();
 
-        Assert.IsNull(
-            folder
-                .Load()
-                .Draw(
-                    new WaterRipple
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Tile = 0,
-                        Step = 0,
-                    }
-                )
-        );
+        folder
+            .Load()
+            .Draw(
+                new WaterRipple
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Tile = 0,
+                    Step = 0,
+                }
+            )
+            .Should()
+            .BeNull();
     }
 
     [TestMethod]
@@ -778,11 +783,14 @@ public sealed class OpenSettlersSourceTests
                 }
             )!;
 
-        Assert.IsNull(drawing.Shadow);
-        Assert.AreEqual(
-            (9, 8, -4, -7),
-            (drawing.Image!.Width, drawing.Image.Height, drawing.Image.OffsetX, drawing.Image.OffsetY)
-        );
+        drawing.Shadow.Should().BeNull();
+        (
+            ((int, int, int, int))(
+                (drawing.Image!.Width, drawing.Image.Height, drawing.Image.OffsetX, drawing.Image.OffsetY)
+            )
+        )
+            .Should()
+            .Be((9, 8, -4, -7));
     }
 
     [TestMethod]
@@ -806,23 +814,21 @@ public sealed class OpenSettlersSourceTests
             }
         )!;
 
-        Assert.IsNull(drawing.Shadow);
-        Assert.AreEqual((9, 8), (drawing.Image!.Width, drawing.Image.Height));
-        Assert.AreSame(
-            drawing.Image,
-            source
-                .Draw(
-                    new BuildingDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Type = BuildingType.Woodcutter,
-                        SiteProgress = (ushort)progress,
-                    }
-                )!
-                .Image
-        );
+        drawing.Shadow.Should().BeNull();
+        (((int, int))((drawing.Image!.Width, drawing.Image.Height))).Should().Be((9, 8));
+        source
+            .Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = BuildingType.Woodcutter,
+                    SiteProgress = (ushort)progress,
+                }
+            )!
+            .Image.Should()
+            .BeSameAs(drawing.Image);
     }
 
     [TestMethod]
@@ -862,9 +868,9 @@ public sealed class OpenSettlersSourceTests
             )!
             .Image!;
 
-        Assert.AreEqual((2, -1), (low.Height, low.OffsetY));
-        Assert.AreEqual((4, -3), (high.Height, high.OffsetY));
-        Assert.AreEqual(5, high.Rgba[0], "the scaffold shows in the rows above the base");
+        (((int, int))((low.Height, low.OffsetY))).Should().Be((2, -1));
+        (((int, int))((high.Height, high.OffsetY))).Should().Be((4, -3));
+        ((int)(high.Rgba[0])).Should().Be(5, because: "the scaffold shows in the rows above the base");
     }
 
     [TestMethod]
@@ -903,9 +909,13 @@ public sealed class OpenSettlersSourceTests
             .Image!;
 
         // The whole scaffold alone at 0x8000; then the building's bottom (0x8000 * 8 >> 16) + 1 = 5 rows over it.
-        Assert.AreEqual(5, first.Rgba[0]);
-        Assert.AreEqual(5, later.Rgba[0], "the rows above the grown building still show the scaffold");
-        Assert.AreEqual(4, later.Rgba[(7 * 9) * 4], "the building's rows cover the scaffold's at the bottom");
+        ((int)(first.Rgba[0]))
+            .Should()
+            .Be(5);
+        ((int)(later.Rgba[0])).Should().Be(5, because: "the rows above the grown building still show the scaffold");
+        ((int)(later.Rgba[(7 * 9) * 4]))
+            .Should()
+            .Be(4, because: "the building's rows cover the scaffold's at the bottom");
     }
 
     // The castle under construction grows the set's castle by its progress word, with no site layer under it; the set's castle has no
@@ -933,11 +943,13 @@ public sealed class OpenSettlersSourceTests
             )!;
 
         // (0x8000 * 8 >> 16) + 1 = 5 rows of 8; a progress of 0 shows the bottom row, with no ground under it.
-        Assert.AreEqual((1, 0), (Castle(0).Image!.Height, Castle(0).Image!.OffsetY));
-        Assert.AreEqual((5, -4), (Castle(0x8000).Image!.Height, Castle(0x8000).Image!.OffsetY));
-        Assert.AreEqual(4, Castle(0x8000).Image!.Rgba[0], "the castle's own pixels");
-        Assert.AreEqual(8, Castle(null).Image!.Height, "the castle that stands, whole");
-        Assert.IsNull(Castle(0x8000).Shadow);
+        (((int, int))((Castle(0).Image!.Height, Castle(0).Image!.OffsetY)))
+            .Should()
+            .Be((1, 0));
+        (((int, int))((Castle(0x8000).Image!.Height, Castle(0x8000).Image!.OffsetY))).Should().Be((5, -4));
+        ((int)(Castle(0x8000).Image!.Rgba[0])).Should().Be(4, because: "the castle's own pixels");
+        Castle(null).Image!.Height.Should().Be(8, because: "the castle that stands, whole");
+        Castle(0x8000).Shadow.Should().BeNull();
     }
 
     [TestMethod]
@@ -945,19 +957,19 @@ public sealed class OpenSettlersSourceTests
     {
         using var folder = new ContentFolder();
 
-        Assert.IsNull(
-            folder
-                .Load()
-                .Draw(
-                    new BuildingDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Type = BuildingType.None,
-                    }
-                )
-        );
+        folder
+            .Load()
+            .Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = BuildingType.None,
+                }
+            )
+            .Should()
+            .BeNull();
     }
 
     [TestMethod]
@@ -997,11 +1009,14 @@ public sealed class OpenSettlersSourceTests
 
         var drawing = source.Draw(AtFlag(Good.Log))!;
 
-        Assert.IsNull(drawing.Shadow);
-        Assert.AreEqual(
-            (4, 2, -2, -2),
-            (drawing.Image!.Width, drawing.Image.Height, drawing.Image.OffsetX, drawing.Image.OffsetY)
-        );
+        drawing.Shadow.Should().BeNull();
+        (
+            ((int, int, int, int))(
+                (drawing.Image!.Width, drawing.Image.Height, drawing.Image.OffsetX, drawing.Image.OffsetY)
+            )
+        )
+            .Should()
+            .Be((4, 2, -2, -2));
     }
 
     [TestMethod]
@@ -1012,8 +1027,8 @@ public sealed class OpenSettlersSourceTests
         folder.Entries["good/log"] = ContentFolder.Entry("log.png", "0, 0");
         var source = folder.Load();
 
-        Assert.IsNull(source.Draw(AtFlag(new Good { Name = "wine" })), "no good draws another's image");
-        Assert.IsNull(source.Draw(AtFlag(Good.None)));
+        source.Draw(AtFlag(new Good { Name = "wine" })).Should().BeNull(because: "no good draws another's image");
+        source.Draw(AtFlag(Good.None)).Should().BeNull();
     }
 
     [TestMethod]
@@ -1029,7 +1044,7 @@ public sealed class OpenSettlersSourceTests
         var log = source.Draw(Settler(new Woodcutter(), Walking(), carried: Good.Log))!;
         var wine = source.Draw(Settler(new Woodcutter(), Walking(), carried: new Good { Name = "wine" }))!;
 
-        Assert.AreEqual((3, 1), (log.Image!.Rgba[0], wine.Image!.Rgba[0]));
+        ((log.Image!.Rgba[0], wine.Image!.Rgba[0])).Should().Be((3, 1));
     }
 
     [TestMethod]
@@ -1049,7 +1064,7 @@ public sealed class OpenSettlersSourceTests
             .Image!;
         var plank = source.Draw(Settler(new Sawmiller(), new PutsDownGood { Good = Good.Plank }))!.Image!;
 
-        Assert.AreEqual((1, 1, 2), (putsDown.Rgba[0], stepsOut.Rgba[0], plank.Rgba[0]));
+        ((putsDown.Rgba[0], stepsOut.Rgba[0], plank.Rgba[0])).Should().Be((1, 1, 2));
     }
 
     [TestMethod]
@@ -1125,7 +1140,7 @@ public sealed class OpenSettlersSourceTests
         var cuts = source.Draw(Settler(new Woodcutter(), Cutting()))!.Image!;
         var carries = source.Draw(Settler(new Woodcutter(), Walking(), carried: Good.Log))!.Image!;
 
-        Assert.AreEqual((1, 2, 3), (walks.Rgba[0], cuts.Rgba[0], carries.Rgba[0]));
+        ((walks.Rgba[0], cuts.Rgba[0], carries.Rgba[0])).Should().Be((1, 2, 3));
     }
 
     [TestMethod]
@@ -1169,7 +1184,7 @@ public sealed class OpenSettlersSourceTests
             )!
             .Image!;
 
-        Assert.AreEqual((3, 1), (withLog.Rgba[0], withoutLog.Rgba[0]));
+        ((withLog.Rgba[0], withoutLog.Rgba[0])).Should().Be((3, 1));
     }
 
     [TestMethod]
@@ -1186,8 +1201,8 @@ public sealed class OpenSettlersSourceTests
             .Image;
         var waiting = source.Draw(Settler(new Woodcutter(), new WaitsOutStep { Then = Walking() }, step: 5))!.Image;
 
-        Assert.AreSame(first, other);
-        Assert.AreSame(first, waiting);
+        other.Should().BeSameAs(first);
+        waiting.Should().BeSameAs(first);
     }
 
     [TestMethod]
@@ -1196,9 +1211,9 @@ public sealed class OpenSettlersSourceTests
         using var folder = new ContentFolder();
         var source = folder.Load();
 
-        Assert.IsNull(source.Draw(Settler(new Carrier(), Walking()))!.Shadow);
-        Assert.IsNull(source.Draw(Settler(new Carrier(), Walking(), SettlerPart.Overlay)));
-        Assert.IsNull(source.Draw(Settler(new Carrier(), Walking(), SettlerPart.SecondFigure)));
+        source.Draw(Settler(new Carrier(), Walking()))!.Shadow.Should().BeNull();
+        source.Draw(Settler(new Carrier(), Walking(), SettlerPart.Overlay)).Should().BeNull();
+        source.Draw(Settler(new Carrier(), Walking(), SettlerPart.SecondFigure)).Should().BeNull();
     }
 
     [TestMethod]
@@ -1246,7 +1261,7 @@ public sealed class OpenSettlersSourceTests
             .Image!;
         var carries = source.Draw(Settler(new Stonecutter(), back))!.Image!;
 
-        Assert.AreEqual((1, 2, 3), (walks.Rgba[0], cuts.Rgba[0], carries.Rgba[0]));
+        ((walks.Rgba[0], cuts.Rgba[0], carries.Rgba[0])).Should().Be((1, 2, 3));
     }
 
     [TestMethod]
@@ -1282,7 +1297,7 @@ public sealed class OpenSettlersSourceTests
             )!
             .Image!;
 
-        Assert.AreEqual((1, 2), (walks.Rgba[0], plants.Rgba[0]));
+        ((walks.Rgba[0], plants.Rgba[0])).Should().Be((1, 2));
     }
 
     [TestMethod]
@@ -1290,7 +1305,7 @@ public sealed class OpenSettlersSourceTests
     {
         using var folder = new ContentFolder();
 
-        Assert.IsNull(folder.Load().Draw(Settler(new CastleSettler(), Walking())));
+        folder.Load().Draw(Settler(new CastleSettler(), Walking())).Should().BeNull();
     }
 
     [TestMethod]
@@ -1387,7 +1402,7 @@ public sealed class OpenSettlersSourceTests
 
         foreach (var activity in activities)
         {
-            Assert.IsNotNull(source.Draw(Settler(jobs[job], activity))?.Image, activity.ToString());
+            (source.Draw(Settler(jobs[job], activity))?.Image).Should().NotBeNull(because: activity.ToString());
         }
     }
 
@@ -1416,7 +1431,7 @@ public sealed class OpenSettlersSourceTests
             )!
             .Image!;
 
-        Assert.AreEqual((1, 2), (walks.Rgba[0], waits.Rgba[0]));
+        ((walks.Rgba[0], waits.Rgba[0])).Should().Be((1, 2));
     }
 
     [TestMethod]
@@ -1448,7 +1463,7 @@ public sealed class OpenSettlersSourceTests
             )!
             .Image!;
 
-        Assert.AreEqual((3, 2, 1), (sawing.Rgba[0], carrying.Rgba[0], walking.Rgba[0]));
+        ((sawing.Rgba[0], carrying.Rgba[0], walking.Rgba[0])).Should().Be((3, 2, 1));
     }
 
     [TestMethod]
@@ -1468,7 +1483,7 @@ public sealed class OpenSettlersSourceTests
             .Draw(Settler(new Miller(), new WaitsOutStep { Then = new PutsDownGood { Good = Good.Flour } }))!
             .Image!;
 
-        Assert.AreEqual((3, 2), (grinding.Rgba[0], carrying.Rgba[0]));
+        ((grinding.Rgba[0], carrying.Rgba[0])).Should().Be((3, 2));
     }
 
     [TestMethod]
@@ -1485,7 +1500,7 @@ public sealed class OpenSettlersSourceTests
 
         var working = source.Draw(Settler(new SmelterWorker(), new Smelts { Phase = 1, Remaining = 4 }))!.Image!;
 
-        Assert.AreEqual(3, working.Rgba[0]);
+        ((int)(working.Rgba[0])).Should().Be(3);
     }
 
     [TestMethod]
@@ -1502,7 +1517,7 @@ public sealed class OpenSettlersSourceTests
 
         var working = source.Draw(Settler(new Toolmaker(), new MakesTools { Stroke = 2 }))!.Image!;
 
-        Assert.AreEqual(3, working.Rgba[0]);
+        ((int)(working.Rgba[0])).Should().Be(3);
     }
 
     [TestMethod]
@@ -1519,7 +1534,7 @@ public sealed class OpenSettlersSourceTests
 
         var working = source.Draw(Settler(new Weaponsmith(), new MakesWeapons { Stroke = 1 }))!.Image!;
 
-        Assert.AreEqual(3, working.Rgba[0]);
+        ((int)(working.Rgba[0])).Should().Be(3);
     }
 
     [TestMethod]
@@ -1539,7 +1554,7 @@ public sealed class OpenSettlersSourceTests
             .Draw(Settler(new Baker(), new WaitsOutStep { Then = new PutsDownGood { Good = Good.Bread } }))!
             .Image!;
 
-        Assert.AreEqual((3, 2), (baking.Rgba[0], carrying.Rgba[0]));
+        ((baking.Rgba[0], carrying.Rgba[0])).Should().Be((3, 2));
     }
 
     [TestMethod]
@@ -1559,7 +1574,7 @@ public sealed class OpenSettlersSourceTests
             .Draw(Settler(new Butcher(), new WaitsOutStep { Then = new PutsDownGood { Good = Good.Meat } }))!
             .Image!;
 
-        Assert.AreEqual((3, 2), (working.Rgba[0], carrying.Rgba[0]));
+        ((working.Rgba[0], carrying.Rgba[0])).Should().Be((3, 2));
     }
 
     [TestMethod]
@@ -1579,7 +1594,7 @@ public sealed class OpenSettlersSourceTests
             .Draw(Settler(new PigFarmer(), new WaitsOutStep { Then = new PutsDownGood { Good = Good.Pig } }))!
             .Image!;
 
-        Assert.AreEqual((3, 2), (working.Rgba[0], carrying.Rgba[0]));
+        ((working.Rgba[0], carrying.Rgba[0])).Should().Be((3, 2));
     }
 
     [TestMethod]
@@ -1606,10 +1621,10 @@ public sealed class OpenSettlersSourceTests
         var second = source.Draw(Settler(new Carrier(), Walking(), player: 1))!.Image!;
 
         var (r, g, b) = OpenSettlersSource.PlayerColour(1);
-        CollectionAssert.AreEqual(new byte[] { r, g, b, 255, 10, 20, 30, 255 }, second.Rgba);
-        Assert.AreNotEqual(OpenSettlersSource.PlayerColour(0), OpenSettlersSource.PlayerColour(1));
-        CollectionAssert.AreNotEqual(first.Rgba, second.Rgba);
-        CollectionAssert.AreEqual(new byte[] { 10, 20, 30, 255 }, first.Rgba[4..]);
+        second.Rgba.Should().Equal([r, g, b, 255, 10, 20, 30, 255]);
+        OpenSettlersSource.PlayerColour(1).Should().NotBe(OpenSettlersSource.PlayerColour(0));
+        second.Rgba.Should().NotEqual(first.Rgba);
+        first.Rgba[4..].Should().Equal([10, 20, 30, 255]);
     }
 
     // The rule is the doc comment of PlayerColours: a player takes the colour of its number modulo the number of colours.
@@ -1624,7 +1639,7 @@ public sealed class OpenSettlersSourceTests
     [DataRow(int.MaxValue, 7)]
     public void APlayerNumberOutOfTheEightTakesTheColourOfItsNumberModuloEight(int player, int same)
     {
-        Assert.AreEqual(OpenSettlersSource.PlayerColour(same), OpenSettlersSource.PlayerColour(player));
+        OpenSettlersSource.PlayerColour(player).Should().Be(OpenSettlersSource.PlayerColour(same));
     }
 
     [TestMethod]
@@ -1638,7 +1653,7 @@ public sealed class OpenSettlersSourceTests
         var image = source.Draw(Settler(new Carrier(), Walking(), player: -1))!.Image!;
 
         var (r, g, b) = OpenSettlersSource.PlayerColour(7);
-        CollectionAssert.AreEqual(new byte[] { r, g, b, 255, 10, 20, 30, 255 }, image.Rgba);
+        image.Rgba.Should().Equal([r, g, b, 255, 10, 20, 30, 255]);
     }
 
     [TestMethod]
@@ -1655,8 +1670,8 @@ public sealed class OpenSettlersSourceTests
             .Image;
         var other = source.Draw(Settler(new Carrier(), Walking(), player: 3))!.Image;
 
-        Assert.AreSame(one, two);
-        Assert.AreNotSame(one, other);
+        two.Should().BeSameAs(one);
+        other.Should().NotBeSameAs(one);
     }
 
     [TestMethod]
@@ -1670,7 +1685,7 @@ public sealed class OpenSettlersSourceTests
         var low = source.Draw(Settler(new Carrier(), Walking(), player: 1))!.Image!;
         var high = source.Draw(Settler(new Carrier(), Walking(), player: 1 + OpenSettlersSource.PlayerColours))!.Image!;
 
-        CollectionAssert.AreEqual(low.Rgba, high.Rgba);
+        high.Rgba.Should().Equal(low.Rgba);
     }
 
     [TestMethod]
@@ -1680,15 +1695,15 @@ public sealed class OpenSettlersSourceTests
         folder.Png("tall.png", "3x40:5");
         folder.Entries["building/castle"] = ContentFolder.Entry("tall.png", "0, 0");
 
-        Assert.AreEqual(40, folder.Load().ObjectHeadroom);
+        folder.Load().ObjectHeadroom.Should().Be(40);
     }
 
     static void Refuses(ContentFolder folder, params string[] parts)
     {
-        var e = Assert.Throws<InvalidDataException>(() => folder.Load());
+        var e = FluentActions.Invoking(() => folder.Load()).Should().Throw<InvalidDataException>().Which;
         foreach (var part in parts)
         {
-            StringAssert.Contains(e.Message, part);
+            e.Message.Should().Contain(part);
         }
     }
 
@@ -1697,9 +1712,13 @@ public sealed class OpenSettlersSourceTests
     {
         using var folder = new ContentFolder();
 
-        var e = Assert.Throws<InvalidDataException>(() => OpenSettlersSource.Load(folder.Root, new FakeDecoder()));
+        var e = FluentActions
+            .Invoking(() => OpenSettlersSource.Load(folder.Root, new FakeDecoder()))
+            .Should()
+            .Throw<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(e.Message, "manifest.json");
+        e.Message.Should().Contain("manifest.json");
     }
 
     [TestMethod]
@@ -1717,9 +1736,13 @@ public sealed class OpenSettlersSourceTests
         using var folder = new ContentFolder();
         folder.Text(OpenSettlersSource.ManifestFile, "[1, 2]");
 
-        var e = Assert.Throws<InvalidDataException>(() => OpenSettlersSource.Load(folder.Root, new FakeDecoder()));
+        var e = FluentActions
+            .Invoking(() => OpenSettlersSource.Load(folder.Root, new FakeDecoder()))
+            .Should()
+            .Throw<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(e.Message, "manifest.json");
+        e.Message.Should().Contain("manifest.json");
     }
 
     [TestMethod]
@@ -1787,11 +1810,15 @@ public sealed class OpenSettlersSourceTests
         using var folder = new ContentFolder();
         folder.Load();
 
-        var e = Assert.Throws<InvalidDataException>(() => OpenSettlersSource.Load(folder.Root, new ShortDecoder()));
+        var e = FluentActions
+            .Invoking(() => OpenSettlersSource.Load(folder.Root, new ShortDecoder()))
+            .Should()
+            .Throw<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(e.Message, "manifest.json");
-        StringAssert.Contains(e.Message, "a.png");
-        StringAssert.Contains(e.Message, "cannot be decoded");
+        e.Message.Should().Contain("manifest.json");
+        e.Message.Should().Contain("a.png");
+        e.Message.Should().Contain("cannot be decoded");
     }
 
     [TestMethod]
@@ -1908,17 +1935,16 @@ public sealed class OpenSettlersSourceTests
 
         for (var code = 0; code < OpenSettlersSource.TerrainCodes; code++)
         {
-            Assert.AreEqual(
-                (48, 144),
-                (source.Draw(Triangle(code, true))!.Width, source.Draw(Triangle(code, true))!.Height)
-            );
-            Assert.AreEqual(-20, source.Draw(Triangle(code, false))!.OffsetY);
+            (((int, int))((source.Draw(Triangle(code, true))!.Width, source.Draw(Triangle(code, true))!.Height)))
+                .Should()
+                .Be((48, 144));
+            source.Draw(Triangle(code, false))!.OffsetY.Should().Be(-20);
         }
 
         foreach (var direction in Enum.GetValues<RoadDirection>())
         {
-            Assert.IsNotNull(
-                source.Draw(
+            source
+                .Draw(
                     new RoadStrip
                     {
                         X = 0,
@@ -1929,7 +1955,8 @@ public sealed class OpenSettlersSourceTests
                         Ground = new Terrain { Code = 5 },
                     }
                 )
-            );
+                .Should()
+                .NotBeNull();
         }
     }
 
@@ -1938,7 +1965,7 @@ public sealed class OpenSettlersSourceTests
     {
         var source = OpenSettlersSource.Load(RepoPath("content/basic"), new HeaderDecoder());
 
-        Assert.IsNotNull(
+        (
             source
                 .Draw(
                     new MapObjectDraw
@@ -1951,10 +1978,10 @@ public sealed class OpenSettlersSourceTests
                     }
                 )
                 ?.Image
-        );
+        ).Should().NotBeNull();
         for (var code = MapObject.FirstTreeCode; code < 128; code++)
         {
-            Assert.IsNotNull(
+            (
                 source
                     .Draw(
                         new MapObjectDraw
@@ -1966,19 +1993,18 @@ public sealed class OpenSettlersSourceTests
                             Step = 0,
                         }
                     )
-                    ?.Image,
-                $"{code}"
-            );
+                    ?.Image
+            ).Should().NotBeNull(because: $"{code}");
         }
 
         foreach (var name in StandInRulesReader.GoodNames)
         {
-            Assert.IsNotNull(source.Draw(AtFlag(new Good { Name = name }))?.Image, $"good {name}");
+            (source.Draw(AtFlag(new Good { Name = name }))?.Image).Should().NotBeNull(because: $"good {name}");
         }
 
-        Assert.IsNull(source.Draw(AtFlag(Good.None)), "the set holds no image for no good");
+        source.Draw(AtFlag(Good.None)).Should().BeNull(because: "the set holds no image for no good");
 
-        Assert.IsNotNull(
+        (
             source
                 .Draw(
                     new BuildingDraw
@@ -1990,10 +2016,10 @@ public sealed class OpenSettlersSourceTests
                     }
                 )
                 ?.Image
-        );
+        ).Should().NotBeNull();
         foreach (var type in Placed)
         {
-            Assert.IsNotNull(
+            (
                 source
                     .Draw(
                         new BuildingDraw
@@ -2004,10 +2030,9 @@ public sealed class OpenSettlersSourceTests
                             Type = type,
                         }
                     )
-                    ?.Image,
-                $"finished {type}"
-            );
-            Assert.IsNotNull(
+                    ?.Image
+            ).Should().NotBeNull(because: $"finished {type}");
+            (
                 source
                     .Draw(
                         new BuildingDraw
@@ -2019,10 +2044,9 @@ public sealed class OpenSettlersSourceTests
                             SiteProgress = 0,
                         }
                     )
-                    ?.Image,
-                $"site of {type}, progress 0"
-            );
-            Assert.IsNotNull(
+                    ?.Image
+            ).Should().NotBeNull(because: $"site of {type}, progress 0");
+            (
                 source
                     .Draw(
                         new BuildingDraw
@@ -2034,16 +2058,15 @@ public sealed class OpenSettlersSourceTests
                             SiteProgress = 1,
                         }
                     )
-                    ?.Image,
-                $"site of {type}, progress 1"
-            );
+                    ?.Image
+            ).Should().NotBeNull(because: $"site of {type}, progress 1");
         }
     }
 
     [TestMethod]
     public void TheCheckedInContentSetHoldsTheGdignoreThatKeepsGodotFromImportingIt()
     {
-        Assert.IsTrue(File.Exists(RepoPath("content/basic/.gdignore")));
+        File.Exists(RepoPath("content/basic/.gdignore")).Should().BeTrue();
     }
 
     [TestMethod]
@@ -2053,6 +2076,6 @@ public sealed class OpenSettlersSourceTests
         folder.Png("terrain/deep.png", "7x1:3");
         folder.Entries["terrain/6/lower"] = ContentFolder.Entry("terrain/deep.png", "0, 0");
 
-        Assert.AreEqual(7, folder.Load().Draw(Triangle(6, false))!.Width);
+        folder.Load().Draw(Triangle(6, false))!.Width.Should().Be(7);
     }
 }

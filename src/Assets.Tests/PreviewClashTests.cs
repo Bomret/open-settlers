@@ -19,22 +19,22 @@ public sealed class PreviewClashTests
     {
         var clash = PreviewClash.Of([("FirstView", typeof(BasePreview)), ("OtherView", typeof(BasePreview))]);
 
-        StringAssert.Contains(clash, nameof(BasePreview));
-        StringAssert.Contains(clash, "FirstView");
-        StringAssert.Contains(clash, "OtherView");
+        clash.Should().Contain(nameof(BasePreview));
+        clash.Should().Contain("FirstView");
+        clash.Should().Contain("OtherView");
     }
 
     [TestMethod]
     public void UniquePreviewTypesAndNoViewsGiveNoClash()
     {
-        Assert.IsNull(PreviewClash.Of([("FirstView", typeof(BasePreview)), ("OtherView", typeof(OtherPreview))]));
-        Assert.IsNull(PreviewClash.Of([]));
+        PreviewClash.Of([("FirstView", typeof(BasePreview)), ("OtherView", typeof(OtherPreview))]).Should().BeNull();
+        PreviewClash.Of([]).Should().BeNull();
     }
 
     [TestMethod]
     public void ViewsOfABaseAndADerivedPreviewTypeAreNoClash()
     {
-        Assert.IsNull(PreviewClash.Of([("BaseView", typeof(BasePreview)), ("DerivedView", typeof(DerivedPreview))]));
+        PreviewClash.Of([("BaseView", typeof(BasePreview)), ("DerivedView", typeof(DerivedPreview))]).Should().BeNull();
     }
 
     [TestMethod]
@@ -44,7 +44,7 @@ public sealed class PreviewClashTests
 
         var state = AssetBrowserState.Open(LaunchInstall.Assets(args), selectFirst: false, previewClash: "clash");
 
-        StringAssert.Contains(state.Message, "no install given");
+        state.Message.Should().Contain("no install given");
     }
 
     [TestMethod]
@@ -52,7 +52,7 @@ public sealed class PreviewClashTests
     {
         var state = AssetBrowserState.Open(new FakeAssets(new ListedKind("sound")), previewClash: "clash");
 
-        Assert.AreEqual("clash", state.Message);
-        Assert.IsEmpty(state.Categories);
+        state.Message.Should().Be("clash");
+        state.Categories.Should().BeEmpty();
     }
 }

@@ -27,8 +27,8 @@ public sealed class AssetBrowserStateTests
     {
         var state = AssetBrowserState.Open(LaunchInstall.Assets(LaunchArgs.Parse([], null)));
 
-        Assert.AreEqual($"no install given: {LaunchInstall.HowToGive}", state.Message);
-        Assert.IsEmpty(state.Categories);
+        state.Message.Should().Be($"no install given: {LaunchInstall.HowToGive}");
+        state.Categories.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -36,8 +36,8 @@ public sealed class AssetBrowserStateTests
     {
         var state = Open(new ListedKind("text", Item("text", "a")), new ListedKind("text", Item("text", "b")));
 
-        StringAssert.Contains(state.Message, "\"text\"");
-        Assert.IsEmpty(state.Categories);
+        state.Message.Should().Contain("\"text\"");
+        state.Categories.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -45,7 +45,7 @@ public sealed class AssetBrowserStateTests
     {
         var state = Open(new ListedKind("text"), new ListedKind("palette"));
 
-        Assert.IsNull(state.Message);
+        state.Message.Should().BeNull();
     }
 
     [TestMethod]
@@ -56,8 +56,8 @@ public sealed class AssetBrowserStateTests
             previewClash: "two preview views draw X"
         );
 
-        Assert.AreEqual("two preview views draw X", state.Message);
-        Assert.IsEmpty(state.Categories);
+        state.Message.Should().Be("two preview views draw X");
+        state.Categories.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -65,10 +65,10 @@ public sealed class AssetBrowserStateTests
     {
         var state = Open(new ListedKind("text", Item("text", "a")), new ListedKind("palette", Item("palette", "p")));
 
-        CollectionAssert.AreEqual(new[] { "palette", "text" }, state.Categories.ToList());
-        Assert.AreEqual("palette", state.SelectedKind);
-        Assert.AreEqual("p", state.SelectedAsset!.Name);
-        Assert.IsNull(state.Message);
+        state.Categories.ToList().Should().Equal(["palette", "text"]);
+        state.SelectedKind.Should().Be("palette");
+        state.SelectedAsset!.Name.Should().Be("p");
+        state.Message.Should().BeNull();
     }
 
     [TestMethod]
@@ -81,8 +81,8 @@ public sealed class AssetBrowserStateTests
 
         state.SelectKind("sound");
 
-        CollectionAssert.AreEqual(new[] { "02.SND", "10.SND" }, state.Assets.Select(a => a.Name).ToList());
-        Assert.AreEqual("02.SND", state.SelectedAsset!.Name);
+        state.Assets.Select(a => a.Name).ToList().Should().Equal(["02.SND", "10.SND"]);
+        state.SelectedAsset!.Name.Should().Be("02.SND");
     }
 
     [TestMethod]
@@ -92,9 +92,9 @@ public sealed class AssetBrowserStateTests
 
         state.SelectAsset(1);
 
-        Assert.AreEqual("b", state.SelectedAsset!.Name);
-        Assert.AreEqual("preview of b", state.Preview!.Summary);
-        Assert.IsNull(state.Failure);
+        state.SelectedAsset!.Name.Should().Be("b");
+        state.Preview!.Summary.Should().Be("preview of b");
+        state.Failure.Should().BeNull();
     }
 
     [TestMethod]
@@ -104,8 +104,8 @@ public sealed class AssetBrowserStateTests
 
         var state = Open(new ListedKind("sound", empty));
 
-        Assert.IsNull(state.Preview);
-        StringAssert.Contains(state.Failure, "empty");
+        state.Preview.Should().BeNull();
+        state.Failure.Should().Contain("empty");
     }
 
     [TestMethod]
@@ -116,8 +116,8 @@ public sealed class AssetBrowserStateTests
 
         state.SelectAsset(1);
 
-        Assert.IsNotNull(state.Preview);
-        Assert.IsNull(state.Failure);
+        state.Preview.Should().NotBeNull();
+        state.Failure.Should().BeNull();
     }
 
     [TestMethod]
@@ -125,9 +125,9 @@ public sealed class AssetBrowserStateTests
     {
         var state = Open(new ListedKind("broken") { ListingFails = new IOException("cannot list") });
 
-        Assert.IsEmpty(state.Assets);
-        StringAssert.Contains(state.Notice, "cannot list");
-        Assert.IsNull(state.SelectedAsset);
+        state.Assets.Should().BeEmpty();
+        state.Notice.Should().Contain("cannot list");
+        state.SelectedAsset.Should().BeNull();
     }
 
     [TestMethod]
@@ -135,7 +135,10 @@ public sealed class AssetBrowserStateTests
     {
         var bug = Item("sprite", "A", () => throw new IndexOutOfRangeException("reader bug"));
 
-        Assert.ThrowsExactly<IndexOutOfRangeException>(() => Open(new ListedKind("sprite", bug)));
+        FluentActions
+            .Invoking(() => Open(new ListedKind("sprite", bug)))
+            .Should()
+            .ThrowExactly<IndexOutOfRangeException>();
     }
 
     [TestMethod]
@@ -145,14 +148,14 @@ public sealed class AssetBrowserStateTests
         var bug = Item("text", "bug", () => throw new IndexOutOfRangeException("reader bug"));
         var state = Open(new ListedKind("text", Item("text", "a"), failed, bug));
 
-        Assert.ThrowsExactly<IndexOutOfRangeException>(() => state.SelectAsset(2));
-        Assert.AreSame(bug, state.SelectedAsset);
-        Assert.IsNull(state.Preview);
-        Assert.IsNull(state.Failure);
+        FluentActions.Invoking(() => state.SelectAsset(2)).Should().ThrowExactly<IndexOutOfRangeException>();
+        state.SelectedAsset.Should().BeSameAs(bug);
+        state.Preview.Should().BeNull();
+        state.Failure.Should().BeNull();
 
         state.SelectAsset(1);
-        Assert.ThrowsExactly<IndexOutOfRangeException>(() => state.SelectAsset(2));
-        Assert.IsNull(state.Failure);
+        FluentActions.Invoking(() => state.SelectAsset(2)).Should().ThrowExactly<IndexOutOfRangeException>();
+        state.Failure.Should().BeNull();
     }
 
     [TestMethod]
@@ -161,15 +164,15 @@ public sealed class AssetBrowserStateTests
         var buggy = new ListedKind("buggy") { ListingFails = new IndexOutOfRangeException("bug") };
         var state = Open(new ListedKind("a", Item("a", "x")), buggy);
 
-        Assert.ThrowsExactly<IndexOutOfRangeException>(() => state.SelectKind("buggy"));
-        Assert.AreEqual("buggy", state.SelectedKind);
-        Assert.IsEmpty(state.Assets);
-        Assert.IsNull(state.SelectedAsset);
-        Assert.IsNull(state.Preview);
-        Assert.IsNull(state.Notice);
+        FluentActions.Invoking(() => state.SelectKind("buggy")).Should().ThrowExactly<IndexOutOfRangeException>();
+        state.SelectedKind.Should().Be("buggy");
+        state.Assets.Should().BeEmpty();
+        state.SelectedAsset.Should().BeNull();
+        state.Preview.Should().BeNull();
+        state.Notice.Should().BeNull();
 
         state.SelectKind("a");
-        Assert.AreEqual("x", state.SelectedAsset!.Name);
+        state.SelectedAsset!.Name.Should().Be("x");
     }
 
     [TestMethod]
@@ -178,9 +181,12 @@ public sealed class AssetBrowserStateTests
         var buggy = new ListedKind("buggy") { ListingFails = new IndexOutOfRangeException("bug") };
         var state = AssetBrowserState.Open(new FakeAssets(buggy), false);
 
-        Assert.IsNull(state.SelectedKind);
-        Assert.ThrowsExactly<IndexOutOfRangeException>(() => state.SelectKind(state.Categories[0]));
-        Assert.AreEqual("buggy", state.SelectedKind);
+        state.SelectedKind.Should().BeNull();
+        FluentActions
+            .Invoking(() => state.SelectKind(state.Categories[0]))
+            .Should()
+            .ThrowExactly<IndexOutOfRangeException>();
+        state.SelectedKind.Should().Be("buggy");
     }
 
     [TestMethod]
@@ -191,8 +197,8 @@ public sealed class AssetBrowserStateTests
         state.SelectKind("nope");
         state.SelectAsset(5);
 
-        Assert.AreEqual("text", state.SelectedKind);
-        Assert.AreEqual("a", state.SelectedAsset!.Name);
+        state.SelectedKind.Should().Be("text");
+        state.SelectedAsset!.Name.Should().Be("a");
     }
 
     [TestMethod]
@@ -200,6 +206,6 @@ public sealed class AssetBrowserStateTests
     {
         var state = Open(new ListedKind("unrecovered"));
 
-        Assert.AreEqual("no unrecovered assets", state.Notice);
+        state.Notice.Should().Be("no unrecovered assets");
     }
 }

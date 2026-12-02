@@ -32,14 +32,18 @@ public sealed class OpenSettlersWalkStepsTests
         {
             var path = Path.Combine(Root, File);
             var text = System.IO.File.ReadAllText(path);
-            Assert.Contains(find, text, $"the fixture edit {find} is not in {File}");
+            text.Should().Contain(find, because: $"the fixture edit {find} is not in {File}");
             System.IO.File.WriteAllText(path, text.Replace(find, replacement));
         }
 
         public void Write(string text) => System.IO.File.WriteAllText(Path.Combine(Root, File), text);
 
         public string Refusal() =>
-            Assert.ThrowsExactly<InvalidDataException>(() => OpenSettlersWalkSteps.Load(Root)).Message;
+            FluentActions
+                .Invoking(() => OpenSettlersWalkSteps.Load(Root))
+                .Should()
+                .ThrowExactly<InvalidDataException>()
+                .Which.Message;
 
         public void Dispose() => Directory.Delete(Root, true);
     }
@@ -51,12 +55,12 @@ public sealed class OpenSettlersWalkStepsTests
 
         var message = folder.Refusal();
 
-        Assert.StartsWith($"{File}: {key}: ", message);
-        Assert.Contains(reason, message);
+        message.Should().StartWith($"{File}: {key}: ");
+        message.Should().Contain(reason);
     }
 
     [TestMethod]
-    public void TheCheckedInFileLoadsWithNoInstall() => Assert.IsNotNull(Checked());
+    public void TheCheckedInFileLoadsWithNoInstall() => Checked().Should().NotBeNull();
 
     // A settler's frame is a byte and its timer 16 bits (Settler.Frame, Settler.Timer), so these are all the pairs the game can
     // hold, among them the frames the simulation sets and the timers its step times, door speeds, and work timers produce.
@@ -82,9 +86,9 @@ public sealed class OpenSettlersWalkStepsTests
     {
         var steps = Checked();
 
-        Assert.IsNull(steps.At(-1, 0));
-        Assert.IsNull(steps.At(256, 0));
-        Assert.IsNull(steps.At(4, -1));
+        steps.At(-1, 0).Should().BeNull();
+        steps.At(256, 0).Should().BeNull();
+        steps.At(4, -1).Should().BeNull();
     }
 
     // Shape 4 is a flat step east (4 + 9 * 0 + 0); the settler stands on the node it reached and is drawn back toward the
@@ -101,7 +105,7 @@ public sealed class OpenSettlersWalkStepsTests
     {
         var step = Checked().At(4, timeLeft);
 
-        Assert.AreEqual(new StepOffset { Dx = dx, Dy = 0 }, step);
+        step.Should().Be(new StepOffset { Dx = dx, Dy = 0 });
     }
 
     [TestMethod]
@@ -116,8 +120,8 @@ public sealed class OpenSettlersWalkStepsTests
         var again = 4 + 9 * (direction + 6);
         var expected = new StepOffset { Dx = dx, Dy = dy };
 
-        Assert.AreEqual(expected, Checked().At(frame, 64), name);
-        Assert.AreEqual(expected, Checked().At(again, 64), name);
+        Checked().At(frame, 64).Should().Be(expected, because: name);
+        Checked().At(again, 64).Should().Be(expected, because: name);
     }
 
     [TestMethod]
@@ -126,7 +130,7 @@ public sealed class OpenSettlersWalkStepsTests
     [DataRow(0x8c)]
     [DataRow(255)]
     public void AFrameOfAWorkingOrRestingSettlerStandsOnItsNode(int frame) =>
-        Assert.AreEqual(new StepOffset { Dx = 0, Dy = 0 }, Checked().At(frame, 0x3ff));
+        Checked().At(frame, 0x3ff).Should().Be(new StepOffset { Dx = 0, Dy = 0 });
 
     [TestMethod]
     public void AMissingFileIsRefusedWithItsName()
@@ -134,7 +138,7 @@ public sealed class OpenSettlersWalkStepsTests
         using var folder = new StepFolder();
         System.IO.File.Delete(Path.Combine(folder.Root, File));
 
-        StringAssert.StartsWith(folder.Refusal(), $"{File}: ");
+        folder.Refusal().Should().StartWith($"{File}: ");
     }
 
     [TestMethod]
@@ -145,8 +149,8 @@ public sealed class OpenSettlersWalkStepsTests
 
         var message = folder.Refusal();
 
-        Assert.StartsWith($"{File}: line ", message);
-        Assert.Contains("not valid JSONC", message);
+        message.Should().StartWith($"{File}: line ");
+        message.Should().Contain("not valid JSONC");
     }
 
     [TestMethod]
@@ -176,8 +180,8 @@ public sealed class OpenSettlersWalkStepsTests
 
         var message = folder.Refusal();
 
-        Assert.StartsWith($"{File}: sequences.west: ", message);
-        Assert.Contains("holds 2 entries, expected 16", message);
+        message.Should().StartWith($"{File}: sequences.west: ");
+        message.Should().Contain("holds 2 entries, expected 16");
     }
 
     [TestMethod]

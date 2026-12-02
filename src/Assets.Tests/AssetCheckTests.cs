@@ -33,16 +33,15 @@ public sealed class AssetCheckTests
             new ListedKind("sound", Entry("sound", "snd/01.SND", null), Entry("sound", "snd/03.SND", null))
         );
 
-        Assert.AreEqual(0, report.ExitCode);
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        report.ExitCode.Should().Be(0);
+        report
+            .Lines.ToList()
+            .Should()
+            .Equal([
                 "snd/01.SND: 1 entry (sound)",
                 "snd/03.SND: 1 entry (sound)",
                 "2 files read, 2 entries read, 0 failed",
-            },
-            report.Lines.ToList()
-        );
+            ]);
     }
 
     [TestMethod]
@@ -53,7 +52,7 @@ public sealed class AssetCheckTests
             new ListedKind("sprite", Entry("sprite", "loca/A.PA", "2"), Entry("sprite", "loca/A.PA", "3"))
         );
 
-        CollectionAssert.Contains(report.Lines.ToList(), "loca/A.PA: 3 entries (palette, sprite)");
+        report.Lines.ToList().Should().Contain("loca/A.PA: 3 entries (palette, sprite)");
     }
 
     [TestMethod]
@@ -63,8 +62,8 @@ public sealed class AssetCheckTests
             new ListedKind("sprite", Entry("sprite", "loca/A.PA", "2"), Entry("sprite", "loca/A.PA", "3", alias: true))
         );
 
-        CollectionAssert.Contains(report.Lines.ToList(), "loca/A.PA: 1 entry, 1 alias (sprite)");
-        Assert.AreEqual("1 files read, 1 entries read, 1 alias, 0 failed", report.Lines[^1]);
+        report.Lines.ToList().Should().Contain("loca/A.PA: 1 entry, 1 alias (sprite)");
+        report.Lines[^1].Should().Be("1 files read, 1 entries read, 1 alias, 0 failed");
     }
 
     [TestMethod]
@@ -74,9 +73,9 @@ public sealed class AssetCheckTests
 
         var report = Run(new ListedKind("sound", bad, Entry("sound", "snd/02.SND", null)));
 
-        Assert.AreEqual(1, report.ExitCode);
-        CollectionAssert.Contains(report.Lines.ToList(), "FAIL snd/01.SND: the file is empty");
-        CollectionAssert.Contains(report.Lines.ToList(), "snd/02.SND: 1 entry (sound)");
+        report.ExitCode.Should().Be(1);
+        report.Lines.ToList().Should().Contain("FAIL snd/01.SND: the file is empty");
+        report.Lines.ToList().Should().Contain("snd/02.SND: 1 entry (sound)");
     }
 
     [TestMethod]
@@ -86,7 +85,7 @@ public sealed class AssetCheckTests
 
         var report = Run(new ListedKind("sprite", bad));
 
-        CollectionAssert.Contains(report.Lines.ToList(), "FAIL loca/A.PA entry 7: run past the end");
+        report.Lines.ToList().Should().Contain("FAIL loca/A.PA entry 7: run past the end");
     }
 
     [TestMethod]
@@ -99,11 +98,11 @@ public sealed class AssetCheckTests
             new ListedKind("sprite", Entry("sprite", "loca/A.PA", null, () => throw missing))
         );
 
-        Assert.AreEqual(1, report.ExitCode);
-        CollectionAssert.AreEqual(
-            new[] { "FAIL loca/A.PA: the archive loca/A.PA is missing", "0 files read, 0 entries read, 1 failed" },
-            report.Lines.ToList()
-        );
+        report.ExitCode.Should().Be(1);
+        report
+            .Lines.ToList()
+            .Should()
+            .Equal(["FAIL loca/A.PA: the archive loca/A.PA is missing", "0 files read, 0 entries read, 1 failed"]);
     }
 
     [TestMethod]
@@ -111,7 +110,10 @@ public sealed class AssetCheckTests
     {
         var bug = Entry("sprite", "loca/A.PA", "7", () => throw new IndexOutOfRangeException("reader bug"));
 
-        Assert.ThrowsExactly<IndexOutOfRangeException>(() => Run(new ListedKind("sprite", bug)));
+        FluentActions
+            .Invoking(() => Run(new ListedKind("sprite", bug)))
+            .Should()
+            .ThrowExactly<IndexOutOfRangeException>();
     }
 
     [TestMethod]
@@ -121,9 +123,9 @@ public sealed class AssetCheckTests
 
         var report = Run(broken, new ListedKind("text", Entry("text", "loca/T.TXT", null)));
 
-        Assert.AreEqual(1, report.ExitCode);
-        CollectionAssert.Contains(report.Lines.ToList(), "FAIL broken: cannot list the assets: cannot list");
-        CollectionAssert.Contains(report.Lines.ToList(), "loca/T.TXT: 1 entry (text)");
+        report.ExitCode.Should().Be(1);
+        report.Lines.ToList().Should().Contain("FAIL broken: cannot list the assets: cannot list");
+        report.Lines.ToList().Should().Contain("loca/T.TXT: 1 entry (text)");
     }
 
     [TestMethod]
@@ -131,7 +133,7 @@ public sealed class AssetCheckTests
     {
         var buggy = new ListedKind("buggy") { ListingFails = new IndexOutOfRangeException("bug") };
 
-        Assert.ThrowsExactly<IndexOutOfRangeException>(() => Run(buggy));
+        FluentActions.Invoking(() => Run(buggy)).Should().ThrowExactly<IndexOutOfRangeException>();
     }
 
     [TestMethod]
@@ -139,9 +141,9 @@ public sealed class AssetCheckTests
     {
         var clash = AssetCheck.NameClash([new ListedKind("text"), new ListedKind("sound"), new ListedKind("text")]);
 
-        StringAssert.Contains(clash, "\"text\"");
-        Assert.IsNull(AssetCheck.NameClash([new ListedKind("text"), new ListedKind("sound")]));
-        Assert.IsNull(AssetCheck.NameClash([]));
+        clash.Should().Contain("\"text\"");
+        AssetCheck.NameClash([new ListedKind("text"), new ListedKind("sound")]).Should().BeNull();
+        AssetCheck.NameClash([]).Should().BeNull();
     }
 
     [TestMethod]
@@ -152,10 +154,10 @@ public sealed class AssetCheckTests
             new ListedKind("text", Entry("text", "snd/01.SND", "2"))
         );
 
-        Assert.AreEqual(3, report.ExitCode);
-        Assert.HasCount(1, report.Lines);
-        StringAssert.StartsWith(report.Lines[0], "ERROR ");
-        StringAssert.Contains(report.Lines[0], "\"text\"");
+        report.ExitCode.Should().Be(3);
+        report.Lines.Should().HaveCount(1);
+        report.Lines[0].Should().StartWith("ERROR ");
+        report.Lines[0].Should().Contain("\"text\"");
     }
 
     [TestMethod]
@@ -163,11 +165,8 @@ public sealed class AssetCheckTests
     {
         var report = AssetCheck.Run(Check, LaunchInstall.Assets(Check));
 
-        Assert.AreEqual(2, report.ExitCode);
-        CollectionAssert.AreEqual(
-            new[] { $"ERROR no install given: {LaunchInstall.HowToGive}" },
-            report.Lines.ToList()
-        );
+        report.ExitCode.Should().Be(2);
+        report.Lines.ToList().Should().Equal([$"ERROR no install given: {LaunchInstall.HowToGive}"]);
     }
 
     [TestMethod]
@@ -177,8 +176,8 @@ public sealed class AssetCheckTests
 
         var report = AssetCheck.Run(args, LaunchInstall.Assets(args));
 
-        Assert.AreEqual(4, report.ExitCode);
-        Assert.IsFalse(report.Lines.Any(l => l.Contains(LaunchInstall.HowToGive)));
+        report.ExitCode.Should().Be(4);
+        report.Lines.Any(l => l.Contains(LaunchInstall.HowToGive)).Should().BeFalse();
     }
 
     [TestMethod]
@@ -186,7 +185,7 @@ public sealed class AssetCheckTests
     {
         var report = AssetCheck.Run(LaunchArgs.Parse(["--check", "--game"], null), new FakeAssets());
 
-        Assert.AreEqual(4, report.ExitCode);
-        Assert.IsTrue(report.Lines.Any(l => l.Contains("--game needs a value")));
+        report.ExitCode.Should().Be(4);
+        report.Lines.Any(l => l.Contains("--game needs a value")).Should().BeTrue();
     }
 }

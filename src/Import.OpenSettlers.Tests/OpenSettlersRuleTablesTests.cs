@@ -55,13 +55,17 @@ public sealed partial class OpenSettlersRuleTablesTests
         {
             var path = Path.Combine(Root, file);
             var text = File.ReadAllText(path);
-            Assert.Contains(find, text, $"the fixture edit {find} is not in {file}");
+            text.Should().Contain(find, because: $"the fixture edit {find} is not in {file}");
             File.WriteAllText(path, text.Replace(find, replacement));
         }
 
         public string Refusal()
         {
-            var thrown = Assert.ThrowsExactly<InvalidDataException>(() => new OpenSettlersRuleTables(Root).Read());
+            var thrown = FluentActions
+                .Invoking(() => new OpenSettlersRuleTables(Root).Read())
+                .Should()
+                .ThrowExactly<InvalidDataException>()
+                .Which;
 
             return thrown.Message;
         }
@@ -76,8 +80,8 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         var message = folder.Refusal();
 
-        Assert.StartsWith($"{file}: {key}: ", message);
-        Assert.Contains(reason, message);
+        message.Should().StartWith($"{file}: {key}: ");
+        message.Should().Contain(reason);
     }
 
     [TestMethod]
@@ -86,7 +90,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         // The port is built from the set's folder alone and names no install: it needs no SIEDLER_DIR.
         var tables = Checked();
 
-        Assert.IsTrue(tables.ClassOf(MapObject.Flag).IsFlag);
+        tables.ClassOf(MapObject.Flag).IsFlag.Should().BeTrue();
     }
 
     [TestMethod]
@@ -98,31 +102,33 @@ public sealed partial class OpenSettlersRuleTablesTests
             [.. Enumerable.Range(0, 5).Select(_ => (IReadOnlyDictionary<Good, byte>)new Dictionary<Good, byte>())]
         );
 
-        Assert.IsFalse(made.Classes.SequenceEqual(empty.Classes), "object classes");
-        Assert.IsFalse(made.StartStock.SelectMany(row => row.Values).All(count => count == 0), "start stock");
-        Assert.IsFalse(made.StepTimes.SequenceEqual(empty.StepTimes), "step times");
-        Assert.AreNotEqual(0, made.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0)), "door speeds");
-        Assert.AreEqual(0, empty.Catalog.Buildings.Length, "no building types by default");
-        Assert.IsFalse(made.ScanWindows.SequenceEqual(empty.ScanWindows), "scan windows");
-        Assert.IsFalse(made.Figures.FrameRows.SequenceEqual(empty.Figures.FrameRows), "frame rows");
-        Assert.AreEqual(0, empty.Catalog.Goods.Length, "no goods by default");
-        Assert.AreEqual(26, made.Catalog.Goods.Length, "goods");
-        Assert.IsTrue(made.Catalog.Goods.All(good => good.OriginalCode is null), "no original codes");
-        Assert.AreEqual(FillCounter.High, made.FillCounterOf(Good.Log), "good kinds");
-        Assert.IsFalse(made.RoadCapacities.SequenceEqual(empty.RoadCapacities), "road capacities");
-        Assert.IsFalse(made.WalkRows.SequenceEqual(empty.WalkRows), "walk rows");
-        Assert.AreNotEqual(0, made.TransportPriority(Good.Log), "transport priorities");
-        Assert.AreEqual(23, made.Catalog.Buildings.Length, "building types");
-        Assert.IsTrue(made.Catalog.Buildings.All(type => type.OriginalCode is null), "no original building codes");
-        Assert.AreEqual(BuildingSize.Large, made.SizeOf(BuildingType.Sawmill), "building sizes");
-        Assert.AreNotEqual(0, made.NeedsOf(BuildingType.Sawmill).Planks, "building needs");
-        Assert.IsNotNull(made.ClassOfGood(Good.Plank), "good classes");
-        Assert.IsGreaterThan(0, made.DistributionOrder(0).Length, "distribution orders");
-        Assert.AreEqual(23, made.DistributionDefaults.Count, "a stand-in word for each distribution setting");
-        Assert.IsNotNull(made.WorkerOf(BuildingType.Woodcutter), "worker requests");
-        Assert.IsTrue(made.StoneAt(BuildingType.Mill, 2), "material order");
-        Assert.AreNotEqual(0, made.BlowStep(BuildingType.Woodcutter, late: false), "blow steps");
-        Assert.AreEqual(new Builder(), made.Get<WorkerRequest>(new Builder()).Job, "job data");
+        made.Classes.SequenceEqual(empty.Classes).Should().BeFalse(because: "object classes");
+        made.StartStock.SelectMany(row => row.Values).All(count => count == 0).Should().BeFalse(because: "start stock");
+        made.StepTimes.SequenceEqual(empty.StepTimes).Should().BeFalse(because: "step times");
+        ((int)(made.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0)))).Should().NotBe(0, because: "door speeds");
+        empty.Catalog.Buildings.Length.Should().Be(0, because: "no building types by default");
+        made.ScanWindows.SequenceEqual(empty.ScanWindows).Should().BeFalse(because: "scan windows");
+        made.Figures.FrameRows.SequenceEqual(empty.Figures.FrameRows).Should().BeFalse(because: "frame rows");
+        empty.Catalog.Goods.Length.Should().Be(0, because: "no goods by default");
+        made.Catalog.Goods.Length.Should().Be(26, because: "goods");
+        made.Catalog.Goods.All(good => good.OriginalCode is null).Should().BeTrue(because: "no original codes");
+        made.FillCounterOf(Good.Log).Should().Be(FillCounter.High, because: "good kinds");
+        made.RoadCapacities.SequenceEqual(empty.RoadCapacities).Should().BeFalse(because: "road capacities");
+        made.WalkRows.SequenceEqual(empty.WalkRows).Should().BeFalse(because: "walk rows");
+        made.TransportPriority(Good.Log).Should().NotBe(0, because: "transport priorities");
+        made.Catalog.Buildings.Length.Should().Be(23, because: "building types");
+        made.Catalog.Buildings.All(type => type.OriginalCode is null)
+            .Should()
+            .BeTrue(because: "no original building codes");
+        made.SizeOf(BuildingType.Sawmill).Should().Be(BuildingSize.Large, because: "building sizes");
+        made.NeedsOf(BuildingType.Sawmill).Planks.Should().NotBe(0, because: "building needs");
+        made.ClassOfGood(Good.Plank).Should().NotBeNull(because: "good classes");
+        made.DistributionOrder(0).Length.Should().BeGreaterThan(0, because: "distribution orders");
+        made.DistributionDefaults.Count.Should().Be(23, because: "a stand-in word for each distribution setting");
+        made.WorkerOf(BuildingType.Woodcutter).Should().NotBeNull(because: "worker requests");
+        made.StoneAt(BuildingType.Mill, 2).Should().BeTrue(because: "material order");
+        ((int)(made.BlowStep(BuildingType.Woodcutter, late: false))).Should().NotBe(0, because: "blow steps");
+        made.Get<WorkerRequest>(new Builder()).Job.Should().Be(new Builder(), because: "job data");
     }
 
     // The table the application's CarrierBehaviorTests runs the busy-road rule under, in the test of the same name there.
@@ -131,10 +137,12 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         var tables = Checked();
 
-        CollectionAssert.AreEqual(
-            new byte[] { 1, 1, 2, 2, 3, 3, 4, 4 },
-            Enumerable.Range(0, RuleTables.RoadCapacityCount).Select(tables.RoadCapacity).ToArray()
-        );
+        Enumerable
+            .Range(0, RuleTables.RoadCapacityCount)
+            .Select(tables.RoadCapacity)
+            .ToArray()
+            .Should()
+            .Equal([1, 1, 2, 2, 3, 3, 4, 4]);
     }
 
     [TestMethod]
@@ -142,13 +150,14 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         var tables = Checked();
 
-        CollectionAssert.AreEqual(
-            Job.Ported.Select(job => job.Name).Order(StringComparer.Ordinal).ToArray(),
-            tables.Catalog.Jobs.Select(entry => entry.Name).ToArray()
-        );
-        Assert.IsTrue(tables.Catalog.Jobs.All(entry => entry.OriginalCode is null));
-        Assert.AreEqual("woodcutter", tables.Catalog.Require(new Woodcutter()).Name);
-        Assert.AreEqual("knight-level-3", tables.Catalog.Require(new Knight(3)).Name);
+        tables
+            .Catalog.Jobs.Select(entry => entry.Name)
+            .ToArray()
+            .Should()
+            .Equal([.. Job.Ported.Select(job => job.Name).Order(StringComparer.Ordinal)]);
+        tables.Catalog.Jobs.All(entry => entry.OriginalCode is null).Should().BeTrue();
+        tables.Catalog.Require(new Woodcutter()).Name.Should().Be("woodcutter");
+        tables.Catalog.Require(new Knight(3)).Name.Should().Be("knight-level-3");
     }
 
     // The order the History Edition's codes give the same types (fisher-hut 1, woodcutter-hut 2, ... sawmill 0x11, the mines 5 to 8, the military types 0xb, 0x15, and 0x16, the smelters 0x12 and 0x17, the toolmaker 0x13, the weaponsmith 0x14, castle 0x18).
@@ -157,9 +166,12 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         var tables = Checked();
 
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        tables
+            .Catalog.Buildings.OrderBy(entry => entry.TieRank)
+            .Select(entry => entry.Name)
+            .ToArray()
+            .Should()
+            .Equal([
                 "fisher-hut",
                 "woodcutter-hut",
                 "stonecutter-hut",
@@ -183,9 +195,7 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "gold-smelter",
                 "castle",
                 "charcoal-burner",
-            },
-            tables.Catalog.Buildings.OrderBy(entry => entry.TieRank).Select(entry => entry.Name).ToArray()
-        );
+            ]);
     }
 
     // The basic set's own values: the knight room is the project's own making, and the large castle is a building of its own that is no storage.
@@ -203,16 +213,16 @@ public sealed partial class OpenSettlersRuleTablesTests
         foreach (var (type, size, room) in expected)
         {
             var entry = catalog.Require(type);
-            Assert.AreEqual(size, entry.Size, type.Name);
-            Assert.AreEqual(room, entry.KnightRoom, type.Name);
-            Assert.IsNull(entry.Worker, type.Name);
-            Assert.IsFalse(entry.IsStorage, type.Name);
-            Assert.IsNull(entry.OriginalCode, type.Name);
+            entry.Size.Should().Be(size, because: type.Name);
+            entry.KnightRoom.Should().Be(room, because: type.Name);
+            entry.Worker.Should().BeNull(because: type.Name);
+            entry.IsStorage.Should().BeFalse(because: type.Name);
+            entry.OriginalCode.Should().BeNull(because: type.Name);
         }
 
-        Assert.IsTrue(catalog.Require(BuildingType.Castle).IsStorage);
-        Assert.AreEqual(0, catalog.Require(BuildingType.Castle).KnightRoom);
-        Assert.AreEqual(0, catalog.Require(BuildingType.Baker).KnightRoom);
+        catalog.Require(BuildingType.Castle).IsStorage.Should().BeTrue();
+        catalog.Require(BuildingType.Castle).KnightRoom.Should().Be(0);
+        catalog.Require(BuildingType.Baker).KnightRoom.Should().Be(0);
     }
 
     [TestMethod]
@@ -221,20 +231,11 @@ public sealed partial class OpenSettlersRuleTablesTests
         var tables = Checked();
 
         // The deposit types of the map's generation: gold 1, iron ore 2, coal 3, stone 4.
-        Assert.AreEqual(
-            new MineDigging { Deposit = 4, Yields = Good.Stone },
-            tables.DiggingOf(BuildingType.GraniteMine)
-        );
-        Assert.AreEqual(new MineDigging { Deposit = 3, Yields = Good.Coal }, tables.DiggingOf(BuildingType.CoalMine));
-        Assert.AreEqual(
-            new MineDigging { Deposit = 2, Yields = Good.IronOre },
-            tables.DiggingOf(BuildingType.IronMine)
-        );
-        Assert.AreEqual(
-            new MineDigging { Deposit = 1, Yields = Good.GoldOre },
-            tables.DiggingOf(BuildingType.GoldMine)
-        );
-        Assert.IsNull(tables.DiggingOf(BuildingType.Castle), "a building that is no mine digs nothing");
+        tables.DiggingOf(BuildingType.GraniteMine).Should().Be(new MineDigging { Deposit = 4, Yields = Good.Stone });
+        tables.DiggingOf(BuildingType.CoalMine).Should().Be(new MineDigging { Deposit = 3, Yields = Good.Coal });
+        tables.DiggingOf(BuildingType.IronMine).Should().Be(new MineDigging { Deposit = 2, Yields = Good.IronOre });
+        tables.DiggingOf(BuildingType.GoldMine).Should().Be(new MineDigging { Deposit = 1, Yields = Good.GoldOre });
+        tables.DiggingOf(BuildingType.Castle).Should().BeNull(because: "a building that is no mine digs nothing");
     }
 
     [TestMethod]
@@ -244,11 +245,13 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         var recipe = tables.RecipeOf(OpenSettlersSource.CharcoalBurner);
 
-        Assert.IsNotNull(recipe, "the charcoal burner has a recipe");
-        Assert.AreEqual(Good.Log, Assert.ContainsSingle(recipe.Inputs).Good);
-        Assert.AreEqual(Good.Coal, recipe.Output);
-        Assert.IsInstanceOfType<ConverterWorker>(tables.Catalog.Require(OpenSettlersSource.CharcoalBurner).Worker?.Job);
-        Assert.AreEqual(Good.None, tables.Catalog.Require(OpenSettlersSource.CharcoalBurner).Worker?.Tool);
+        recipe.Should().NotBeNull(because: "the charcoal burner has a recipe");
+        recipe.Inputs.Should().ContainSingle().Which.Good.Should().Be(Good.Log);
+        recipe.Output.Should().Be(Good.Coal);
+        (tables.Catalog.Require(OpenSettlersSource.CharcoalBurner).Worker?.Job)
+            .Should()
+            .BeAssignableTo<ConverterWorker>();
+        (tables.Catalog.Require(OpenSettlersSource.CharcoalBurner).Worker?.Tool).Should().Be(Good.None);
     }
 
     [TestMethod]
@@ -256,10 +259,7 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         var size = Checked().SizeOf(OpenSettlersSource.CharcoalBurner);
 
-        Assert.AreEqual(
-            size == BuildingSize.Large,
-            OpenSettlersSource.ScaffoldIsLarge(OpenSettlersSource.CharcoalBurner)
-        );
+        OpenSettlersSource.ScaffoldIsLarge(OpenSettlersSource.CharcoalBurner).Should().Be(size == BuildingSize.Large);
     }
 
     [TestMethod]
@@ -315,8 +315,8 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         var message = folder.Refusal();
 
-        Assert.Contains("charcoal-burner", message);
-        Assert.Contains("log twice", message);
+        message.Should().Contain("charcoal-burner");
+        message.Should().Contain("log twice");
     }
 
     [TestMethod]
@@ -326,7 +326,7 @@ public sealed partial class OpenSettlersRuleTablesTests
             .Catalog.Buildings.Where(entry => entry.Recipe is not null)
             .Select(entry => entry.Name);
 
-        CollectionAssert.AreEqual(new[] { "charcoal-burner" }, withRecipe.ToArray());
+        withRecipe.ToArray().Should().Equal(["charcoal-burner"]);
     }
 
     // TwoInputRequest keeps the two inputs of a smelter, the toolmaker, and the weaponsmith apart only where they count in different fill bytes.
@@ -345,11 +345,10 @@ public sealed partial class OpenSettlersRuleTablesTests
             }
         )
         {
-            Assert.AreNotEqual(
-                tables.FillCounterOf(first),
-                tables.FillCounterOf(second),
-                $"the {building}'s {first.Name} and {second.Name}"
-            );
+            tables
+                .FillCounterOf(second)
+                .Should()
+                .NotBe(tables.FillCounterOf(first), because: $"the {building}'s {first.Name} and {second.Name}");
         }
     }
 
@@ -365,7 +364,7 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         var digging = new OpenSettlersRuleTables(folder.Root).Read().DiggingOf(BuildingType.GraniteMine);
 
-        Assert.AreEqual(new MineDigging { Deposit = 1, Yields = Good.IronOre }, digging);
+        digging.Should().Be(new MineDigging { Deposit = 1, Yields = Good.IronOre });
     }
 
     [TestMethod]
@@ -384,12 +383,14 @@ public sealed partial class OpenSettlersRuleTablesTests
         using var folder = new RuleFolder();
         folder.Replace(Buildings, "\"knightRoom\": 2,", "\"knightRoom\": 0,");
 
-        var message = Assert
-            .ThrowsExactly<InvalidDataException>(() => new OpenSettlersRuleTables(folder.Root).Read())
-            .Message;
+        var message = FluentActions
+            .Invoking(() => new OpenSettlersRuleTables(folder.Root).Read())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which.Message;
 
-        StringAssert.StartsWith(message, $"{Buildings}: ");
-        StringAssert.Contains(message, "knightRoom");
+        message.Should().StartWith($"{Buildings}: ");
+        message.Should().Contain("knightRoom");
     }
 
     [TestMethod]
@@ -398,12 +399,14 @@ public sealed partial class OpenSettlersRuleTablesTests
         using var folder = new RuleFolder();
         folder.Replace(Buildings, "\"knightRoom\": 2,", "\"knightsWanted\": 1,");
 
-        var message = Assert
-            .ThrowsExactly<InvalidDataException>(() => new OpenSettlersRuleTables(folder.Root).Read())
-            .Message;
+        var message = FluentActions
+            .Invoking(() => new OpenSettlersRuleTables(folder.Root).Read())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which.Message;
 
-        StringAssert.StartsWith(message, $"{Buildings}: ");
-        StringAssert.Contains(message, "knightsWanted");
+        message.Should().StartWith($"{Buildings}: ");
+        message.Should().Contain("knightsWanted");
     }
 
     // Only a building that knights occupy claims territory, so a claim on a type other than the castle without a knightRoom would
@@ -431,7 +434,7 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         var message = folder.Refusal();
 
-        Assert.StartsWith($"{Jobs}: names[0]: 'chef' is no stable name of a job, use baker, builder", message);
+        message.Should().StartWith($"{Jobs}: names[0]: 'chef' is no stable name of a job, use baker, builder");
     }
 
     [TestMethod]
@@ -442,7 +445,7 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         var message = folder.Refusal();
 
-        Assert.StartsWith($"{Jobs}: names: the list leaves out baker", message);
+        message.Should().StartWith($"{Jobs}: names: the list leaves out baker");
     }
 
     [TestMethod]
@@ -450,9 +453,11 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         var tables = Checked();
 
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        tables
+            .Catalog.Buildings.Select(entry => entry.Name)
+            .ToArray()
+            .Should()
+            .Equal([
                 "baker",
                 "butcher",
                 "castle",
@@ -476,15 +481,13 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "watchtower",
                 "weaponsmith",
                 "woodcutter-hut",
-            },
-            tables.Catalog.Buildings.Select(entry => entry.Name).ToArray()
-        );
-        Assert.IsTrue(tables.Catalog.Buildings.All(entry => entry.OriginalCode is null));
-        Assert.IsTrue(tables.TakesSecondFigure(BuildingType.Sawmill));
-        Assert.IsFalse(tables.TakesSecondFigure(BuildingType.Farm));
-        Assert.IsTrue(tables.IsStorage(BuildingType.Castle));
-        Assert.IsFalse(tables.IsStorage(BuildingType.Woodcutter));
-        Assert.AreEqual(0, tables.NoBuildingDoor);
+            ]);
+        tables.Catalog.Buildings.All(entry => entry.OriginalCode is null).Should().BeTrue();
+        tables.TakesSecondFigure(BuildingType.Sawmill).Should().BeTrue();
+        tables.TakesSecondFigure(BuildingType.Farm).Should().BeFalse();
+        tables.IsStorage(BuildingType.Castle).Should().BeTrue();
+        tables.IsStorage(BuildingType.Woodcutter).Should().BeFalse();
+        ((int)(tables.NoBuildingDoor)).Should().Be(0);
     }
 
     [TestMethod]
@@ -493,9 +496,13 @@ public sealed partial class OpenSettlersRuleTablesTests
         using var folder = new RuleFolder();
         folder.Replace(OpenSettlersRuleTables.BuildingsFile, "\"woodcutter-hut\": {", "\"woodcutter\": {");
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => new OpenSettlersRuleTables(folder.Root).Read());
+        var refusal = FluentActions
+            .Invoking(() => new OpenSettlersRuleTables(folder.Root).Read())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(refusal.Message, "woodcutter-hut");
+        refusal.Message.Should().Contain("woodcutter-hut");
     }
 
     [TestMethod]
@@ -503,40 +510,49 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         var tables = Checked();
 
-        Assert.IsTrue(tables.ClassOf(new MapObject { Code = 4 }).IsCastle);
-        Assert.IsTrue(tables.ClassOf(new MapObject { Code = 72 }).IsStone);
-        Assert.AreEqual(64, tables.StepTime(4), "a flat step, shape 4 + 9 * 0");
-        Assert.AreEqual(124, tables.StepTime(4 + 9 * 5 + 4), "a steep climb in the sixth direction");
-        Assert.AreEqual(
-            20,
-            tables.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0, constructing: true)),
-            "the castle's door while it is built"
-        );
-        Assert.AreEqual(16, tables.ScanWindow(3), "the map size value 3 is 64 by 64");
-        Assert.AreEqual(-1, tables.Figures.FrameRow(81));
-        Assert.AreEqual(3, tables.RoadCapacity(5));
-        Assert.AreEqual(0, tables.WalkDirection(0, 0), "row 0 starts east");
-        Assert.AreEqual(5, tables.WalkDirection(12, 0), "row 12 starts north");
-        Assert.AreEqual(26, tables.TransportPriority(Good.Plank));
-        Assert.AreEqual(FillCounter.High, tables.FillCounterOf(Good.Log));
-        Assert.AreEqual(FillCounter.Low, tables.FillCounterOf(Good.Plank));
-        Assert.AreEqual(RequestWord.Second, tables.ClassOfGood(Good.Stone)!.Value.Word);
-        Assert.AreEqual(Good.Stone, tables.DistributionOrder(0)[0].Goods.Single(), "the draw 0 takes the second list");
-        Assert.AreEqual(Good.Log, tables.DistributionOrder(1)[0].Goods.Single(), "the draw 1 takes the third list");
-        Assert.AreEqual(
-            Good.Plank,
-            tables.DistributionOrder(2)[0].Goods.Single(),
-            "any other draw takes the first list"
-        );
-        Assert.AreEqual((ushort)61440, tables.DistributionDefaults[DistributionSetting.ConstructionPlanks], "rank 240");
-        Assert.AreEqual((ushort)51200, tables.DistributionDefaults[DistributionSetting.MillGrain], "rank 200");
-        Assert.AreEqual((ushort)46080, tables.DistributionDefaults[DistributionSetting.PigFarmGrain], "rank 180");
-        Assert.AreEqual(BuildingSize.Large, tables.SizeOf(BuildingType.Sawmill));
-        Assert.AreEqual(2, tables.NeedsOf(BuildingType.Sawmill).Stones);
-        Assert.AreEqual("hatchet", tables.WorkerOf(BuildingType.Woodcutter)!.Tool.Name, "the hatchet");
-        Assert.AreEqual(4096, tables.BlowStep(BuildingType.Woodcutter, late: false), "32768 over eight blows");
-        Assert.AreEqual(12, tables.StartStock[0][Good.Plank], "the plank of the first start stock level");
-        Assert.AreEqual(58982, tables.Get<PigFarmRates>(new PigFarmer()).Growth[0], "90 percent of the 16-bit draw");
+        tables.ClassOf(new MapObject { Code = 4 }).IsCastle.Should().BeTrue();
+        tables.ClassOf(new MapObject { Code = 72 }).IsStone.Should().BeTrue();
+        ((int)(tables.StepTime(4))).Should().Be(64, because: "a flat step, shape 4 + 9 * 0");
+        ((int)(tables.StepTime(4 + 9 * 5 + 4))).Should().Be(124, because: "a steep climb in the sixth direction");
+        ((int)(tables.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0, constructing: true))))
+            .Should()
+            .Be(20, because: "the castle's door while it is built");
+        ((int)(tables.ScanWindow(3))).Should().Be(16, because: "the map size value 3 is 64 by 64");
+        tables.Figures.FrameRow(81).Should().Be(-1);
+        ((int)(tables.RoadCapacity(5))).Should().Be(3);
+        tables.WalkDirection(0, 0).Should().Be(0, because: "row 0 starts east");
+        tables.WalkDirection(12, 0).Should().Be(5, because: "row 12 starts north");
+        tables.TransportPriority(Good.Plank).Should().Be(26);
+        tables.FillCounterOf(Good.Log).Should().Be(FillCounter.High);
+        tables.FillCounterOf(Good.Plank).Should().Be(FillCounter.Low);
+        tables.ClassOfGood(Good.Stone)!.Value.Word.Should().Be(RequestWord.Second);
+        tables
+            .DistributionOrder(0)[0]
+            .Goods.Single()
+            .Should()
+            .Be(Good.Stone, because: "the draw 0 takes the second list");
+        tables.DistributionOrder(1)[0].Goods.Single().Should().Be(Good.Log, because: "the draw 1 takes the third list");
+        tables
+            .DistributionOrder(2)[0]
+            .Goods.Single()
+            .Should()
+            .Be(Good.Plank, because: "any other draw takes the first list");
+        tables
+            .DistributionDefaults[DistributionSetting.ConstructionPlanks]
+            .Should()
+            .Be((ushort)61440, because: "rank 240");
+        tables.DistributionDefaults[DistributionSetting.MillGrain].Should().Be((ushort)51200, because: "rank 200");
+        tables.DistributionDefaults[DistributionSetting.PigFarmGrain].Should().Be((ushort)46080, because: "rank 180");
+        tables.SizeOf(BuildingType.Sawmill).Should().Be(BuildingSize.Large);
+        tables.NeedsOf(BuildingType.Sawmill).Stones.Should().Be(2);
+        tables.WorkerOf(BuildingType.Woodcutter)!.Tool.Name.Should().Be("hatchet", because: "the hatchet");
+        ((int)(tables.BlowStep(BuildingType.Woodcutter, late: false)))
+            .Should()
+            .Be(4096, because: "32768 over eight blows");
+        ((int)(tables.StartStock[0][Good.Plank])).Should().Be(12, because: "the plank of the first start stock level");
+        ((int)(tables.Get<PigFarmRates>(new PigFarmer()).Growth[0]))
+            .Should()
+            .Be(58982, because: "90 percent of the 16-bit draw");
     }
 
     [TestMethod]
@@ -548,7 +564,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         {
             var good = new Good { Name = entry.Name };
 
-            Assert.AreEqual(entry.HandoverCounter, tables.FillCounterOf(good), $"the counts of {entry.Name}");
+            tables.FillCounterOf(good).Should().Be(entry.HandoverCounter, because: $"the counts of {entry.Name}");
         }
     }
 
@@ -560,21 +576,22 @@ public sealed partial class OpenSettlersRuleTablesTests
         var tables = Checked();
         var low = new[] { "fish", "pig", "meat", "grain", "flour", "bread", "plank", "coal" };
 
-        Assert.AreEqual(26, tables.Catalog.Goods.Length);
+        tables.Catalog.Goods.Length.Should().Be(26);
         foreach (var entry in tables.Catalog.Goods)
         {
             var good = new Good { Name = entry.Name };
 
-            Assert.AreEqual(
-                low.Contains(entry.Name) ? FillCounter.Low : FillCounter.High,
-                tables.HandoverCounterOf(good),
-                $"the handover of {entry.Name}"
-            );
-            Assert.AreEqual(
-                entry.Name is "gold-ore" or "gold",
-                tables.CountsAgainstResource1(good),
-                $"resource 1 counting of {entry.Name}"
-            );
+            tables
+                .HandoverCounterOf(good)
+                .Should()
+                .Be(
+                    low.Contains(entry.Name) ? FillCounter.Low : FillCounter.High,
+                    because: $"the handover of {entry.Name}"
+                );
+            tables
+                .CountsAgainstResource1(good)
+                .Should()
+                .Be(entry.Name is "gold-ore" or "gold", because: $"resource 1 counting of {entry.Name}");
         }
     }
 
@@ -583,8 +600,8 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         var names = Checked().Catalog.Goods.Select(entry => entry.Name).ToArray();
 
-        CollectionAssert.AreEqual(names.Order(StringComparer.Ordinal).ToArray(), names);
-        Assert.IsTrue(Checked().Catalog.Goods.All(entry => entry.OriginalCode is null));
+        names.Should().Equal([.. names.Order(StringComparer.Ordinal)]);
+        Checked().Catalog.Goods.All(entry => entry.OriginalCode is null).Should().BeTrue();
     }
 
     [GeneratedRegex(@"\.Get<(\w+)>\(new (\w+)\(\)\)")]
@@ -614,11 +631,13 @@ public sealed partial class OpenSettlersRuleTablesTests
             .ToList();
         foreach (var (file, text) in texts)
         {
-            Assert.AreEqual(
-                AnyGenericGet().Count(text),
-                JobDataRead().Count(text),
-                $"{file} reads job data in a form the scan does not resolve: write Get<Data>(new Job())"
-            );
+            JobDataRead()
+                .Count(text)
+                .Should()
+                .Be(
+                    AnyGenericGet().Count(text),
+                    because: $"{file} reads job data in a form the scan does not resolve: write Get<Data>(new Job())"
+                );
         }
 
         var reads = texts
@@ -633,14 +652,14 @@ public sealed partial class OpenSettlersRuleTablesTests
         var types = typeof(RuleTables).Assembly.GetTypes();
         var get = typeof(RuleTables).GetMethod(nameof(RuleTables.Get))!;
 
-        Assert.IsNotEmpty(reads, "no read of a job's data found: the scan is broken");
+        reads.Should().NotBeEmpty(because: "no read of a job's data found: the scan is broken");
         foreach (var (data, job) in reads)
         {
             var dataType = types.Single(type => type.Name == data);
             var jobInstance = Activator.CreateInstance(types.Single(type => type.Name == job));
             try
             {
-                Assert.IsNotNull(get.MakeGenericMethod(dataType).Invoke(tables, [jobInstance]));
+                get.MakeGenericMethod(dataType).Invoke(tables, [jobInstance]).Should().NotBeNull();
             }
             catch (TargetInvocationException e)
             {
@@ -659,8 +678,8 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         var message = folder.Refusal();
 
-        Assert.StartsWith($"{World}: line ", message);
-        Assert.Contains("not valid JSONC", message);
+        message.Should().StartWith($"{World}: line ");
+        message.Should().Contain("not valid JSONC");
     }
 
     [TestMethod]
@@ -669,7 +688,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         using var folder = new RuleFolder();
         File.Delete(Path.Combine(folder.Root, Jobs));
 
-        Assert.StartsWith($"{Jobs}: $: missing", folder.Refusal());
+        folder.Refusal().Should().StartWith($"{Jobs}: $: missing");
     }
 
     [TestMethod]
@@ -863,7 +882,7 @@ public sealed partial class OpenSettlersRuleTablesTests
             }
         }
 
-        Assert.IsEmpty(lacking, $"value lines without a reason: {string.Join(", ", lacking)}");
+        lacking.Should().BeEmpty(because: $"value lines without a reason: {string.Join(", ", lacking)}");
     }
 
     // The line without its trailing comment: a // inside a string is no comment.

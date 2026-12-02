@@ -16,14 +16,14 @@ public sealed class GeologistSignTests
     [DataRow(4, 1, 0x77)]
     [DataRow(0, 0, 0x78)]
     public void ASignShowsTheDepositTypeAndAmount(int type, int amount, int code) =>
-        Assert.AreEqual(code, MapObject.SignOf(type, amount).Code);
+        ((int)(MapObject.SignOf(type, amount).Code)).Should().Be(code);
 
     [TestMethod]
     public void TheSignsAreTheDecayingCodesAndShowTheirType()
     {
-        Assert.AreEqual(3, MapObject.SignOf(3, 30).SignedDepositType);
-        Assert.AreEqual(MapObjectKind.Sign, MapObject.SignOf(0, 0).Kind);
-        Assert.IsFalse(MapObject.SignOf(0, 0).IsDepositSign);
-        Assert.AreEqual(MapObjectKind.Sign, MapObject.SignOf(2, 2).Kind);
+        MapObject.SignOf(3, 30).SignedDepositType.Should().Be(3);
+        MapObject.SignOf(0, 0).Kind.Should().Be(MapObjectKind.Sign);
+        MapObject.SignOf(0, 0).IsDepositSign.Should().BeFalse();
+        MapObject.SignOf(2, 2).Kind.Should().Be(MapObjectKind.Sign);
     }
 }

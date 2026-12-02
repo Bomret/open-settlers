@@ -84,14 +84,14 @@ public sealed class JobLooksGeneratorTests
     {
         var (diagnostics, text, output) = Run(WellFormed);
 
-        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
-        Assert.AreEqual(
-            0,
-            output.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error),
-            string.Join("; ", output.GetDiagnostics())
-        );
-        StringAssert.Contains(text, "new global::OpenSettlers.MapView.AlphaLook(tables)");
-        StringAssert.Contains(text, "new global::OpenSettlers.MapView.AlphaKey()");
+        diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
+        output
+            .GetDiagnostics()
+            .Count(d => d.Severity == DiagnosticSeverity.Error)
+            .Should()
+            .Be(0, because: string.Join("; ", output.GetDiagnostics()));
+        text.Should().Contain("new global::OpenSettlers.MapView.AlphaLook(tables)");
+        text.Should().Contain("new global::OpenSettlers.MapView.AlphaKey()");
     }
 
     [TestMethod]
@@ -99,24 +99,27 @@ public sealed class JobLooksGeneratorTests
     {
         var (_, text, _) = Run(WellFormed);
 
-        Assert.IsTrue(
+        (
             text.IndexOf("AlphaLook(tables)", StringComparison.Ordinal)
-                < text.IndexOf("BetaLook(tables)", StringComparison.Ordinal)
-        );
-        Assert.IsTrue(
-            text.IndexOf("AlphaKey()", StringComparison.Ordinal) < text.IndexOf("BetaKey()", StringComparison.Ordinal)
-        );
-        Assert.IsTrue(
+            < text.IndexOf("BetaLook(tables)", StringComparison.Ordinal)
+        )
+            .Should()
+            .BeTrue();
+        (text.IndexOf("AlphaKey()", StringComparison.Ordinal) < text.IndexOf("BetaKey()", StringComparison.Ordinal))
+            .Should()
+            .BeTrue();
+        (
             text.IndexOf("BetaLook(tables)", StringComparison.Ordinal)
-                < text.IndexOf("AlphaKey()", StringComparison.Ordinal),
-            "the History Edition registry comes first"
-        );
+            < text.IndexOf("AlphaKey()", StringComparison.Ordinal)
+        )
+            .Should()
+            .BeTrue(because: "the History Edition registry comes first");
     }
 
     [TestMethod]
     public void TheGeneratedTextIsTheSameWhateverTheOrderOfTheSources()
     {
-        Assert.AreEqual(Run(WellFormed).Text, Run([.. WellFormed.Reverse()]).Text);
+        Run([.. WellFormed.Reverse()]).Text.Should().Be(Run(WellFormed).Text);
     }
 
     [TestMethod]
@@ -124,8 +127,8 @@ public sealed class JobLooksGeneratorTests
     {
         var (diagnostics, text, _) = Run("namespace Other { public sealed class Plain { } }");
 
-        Assert.AreEqual(0, diagnostics.Length);
-        Assert.AreEqual("", text);
+        diagnostics.Length.Should().Be(0);
+        text.Should().Be("");
     }
 
     [TestMethod]
@@ -144,9 +147,9 @@ public sealed class JobLooksGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "LOOK001");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "LoneLook");
-        Assert.IsFalse(text.Contains("LoneLook"));
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("LoneLook");
+        text.Contains("LoneLook").Should().BeFalse();
     }
 
     [TestMethod]
@@ -165,9 +168,9 @@ public sealed class JobLooksGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "LOOK001");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "LoneKey");
-        Assert.IsFalse(text.Contains("LoneKey"));
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("LoneKey");
+        text.Contains("LoneKey").Should().BeFalse();
     }
 
     [TestMethod]
@@ -184,10 +187,10 @@ public sealed class JobLooksGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "LOOK002");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "FirstLook");
-        StringAssert.Contains(error.GetMessage(), "SecondLook");
-        StringAssert.Contains(error.GetMessage(), "Alpha");
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("FirstLook");
+        error.GetMessage().Should().Contain("SecondLook");
+        error.GetMessage().Should().Contain("Alpha");
     }
 
     [TestMethod]
@@ -203,7 +206,7 @@ public sealed class JobLooksGeneratorTests
             """
         );
 
-        Assert.AreEqual("LOOK002", diagnostics.Single().Id);
+        diagnostics.Single().Id.Should().Be("LOOK002");
     }
 
     [TestMethod]
@@ -219,10 +222,10 @@ public sealed class JobLooksGeneratorTests
             """
         );
 
-        CollectionAssert.AreEqual(new[] { "LOOK003", "LOOK003" }, diagnostics.Select(d => d.Id).ToArray());
-        StringAssert.Contains(diagnostics[0].GetMessage(), "GenericLook");
-        StringAssert.Contains(diagnostics[1].GetMessage(), "GenericKey");
-        Assert.IsFalse(text.Contains("GenericLook<"));
+        diagnostics.Select(d => d.Id).ToArray().Should().Equal(["LOOK003", "LOOK003"]);
+        diagnostics[0].GetMessage().Should().Contain("GenericLook");
+        diagnostics[1].GetMessage().Should().Contain("GenericKey");
+        text.Contains("GenericLook<").Should().BeFalse();
     }
 
     [TestMethod]
@@ -243,10 +246,10 @@ public sealed class JobLooksGeneratorTests
             """
         );
 
-        CollectionAssert.AreEqual(new[] { "LOOK004", "LOOK004" }, diagnostics.Select(d => d.Id).ToArray());
-        StringAssert.Contains(diagnostics[0].GetMessage(), "HiddenLook");
-        StringAssert.Contains(diagnostics[1].GetMessage(), "HiddenKey");
-        Assert.IsFalse(text.Contains("Hidden"));
+        diagnostics.Select(d => d.Id).ToArray().Should().Equal(["LOOK004", "LOOK004"]);
+        diagnostics[0].GetMessage().Should().Contain("HiddenLook");
+        diagnostics[1].GetMessage().Should().Contain("HiddenKey");
+        text.Contains("Hidden").Should().BeFalse();
     }
 
     [TestMethod]
@@ -271,10 +274,10 @@ public sealed class JobLooksGeneratorTests
             """
         );
 
-        CollectionAssert.AreEqual(new[] { "LOOK004", "LOOK004" }, diagnostics.Select(d => d.Id).ToArray());
-        StringAssert.Contains(diagnostics[0].GetMessage(), "DeepLook");
-        StringAssert.Contains(diagnostics[1].GetMessage(), "DeepKey");
-        Assert.IsFalse(text.Contains("Deep"));
+        diagnostics.Select(d => d.Id).ToArray().Should().Equal(["LOOK004", "LOOK004"]);
+        diagnostics[0].GetMessage().Should().Contain("DeepLook");
+        diagnostics[1].GetMessage().Should().Contain("DeepKey");
+        text.Contains("Deep").Should().BeFalse();
     }
 
     [TestMethod]
@@ -292,8 +295,8 @@ public sealed class JobLooksGeneratorTests
             """
         );
 
-        StringAssert.Contains(diagnostics.Single(d => d.Id == "LOOK004").GetMessage(), "HiddenLook");
-        Assert.IsFalse(text.Contains("HiddenLook"));
+        diagnostics.Single(d => d.Id == "LOOK004").GetMessage().Should().Contain("HiddenLook");
+        text.Contains("HiddenLook").Should().BeFalse();
     }
 
     [TestMethod]
@@ -309,7 +312,7 @@ public sealed class JobLooksGeneratorTests
             """
         );
 
-        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
+        diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
     }
 
     [TestMethod]
@@ -328,8 +331,8 @@ public sealed class JobLooksGeneratorTests
             """
         );
 
-        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
-        Assert.IsFalse(text.Contains("Base"));
+        diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
+        text.Contains("Base").Should().BeFalse();
     }
 
     [TestMethod]
@@ -348,9 +351,9 @@ public sealed class JobLooksGeneratorTests
             """
         );
 
-        CollectionAssert.AreEqual(new[] { "LOOK003", "LOOK003" }, diagnostics.Select(d => d.Id).ToArray());
-        StringAssert.Contains(diagnostics[0].GetMessage(), "InnerLook");
-        StringAssert.Contains(diagnostics[1].GetMessage(), "InnerKey");
-        Assert.IsFalse(text.Contains("Inner"));
+        diagnostics.Select(d => d.Id).ToArray().Should().Equal(["LOOK003", "LOOK003"]);
+        diagnostics[0].GetMessage().Should().Contain("InnerLook");
+        diagnostics[1].GetMessage().Should().Contain("InnerKey");
+        text.Contains("Inner").Should().BeFalse();
     }
 }

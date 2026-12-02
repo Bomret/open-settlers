@@ -28,9 +28,9 @@ public sealed class TextKindTests
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "text"));
 
-        Assert.AreEqual(1, report.ExitCode);
-        Assert.IsTrue(report.Lines.Any(l => l.StartsWith("FAIL loca/ger.txt: line 2")));
-        Assert.IsTrue(report.Lines.Contains("loca/eng.txt: 1 entry (text)"));
-        Assert.IsTrue(report.Lines.Contains("loca/fre.txt: 1 entry (text)"));
+        report.ExitCode.Should().Be(1);
+        report.Lines.Any(l => l.StartsWith("FAIL loca/ger.txt: line 2")).Should().BeTrue();
+        report.Lines.Contains("loca/eng.txt: 1 entry (text)").Should().BeTrue();
+        report.Lines.Contains("loca/fre.txt: 1 entry (text)").Should().BeTrue();
     }
 }

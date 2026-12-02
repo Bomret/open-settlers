@@ -53,7 +53,7 @@ public static class RoadWorld
             }
         );
         game.Tick();
-        Assert.AreEqual(2, game.Flags.Count);
+        game.Flags.Count.Should().Be(2);
 
         return game;
     }

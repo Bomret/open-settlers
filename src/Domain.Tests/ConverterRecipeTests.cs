@@ -12,12 +12,16 @@ public sealed class ConverterRecipeTests
     static readonly Good Mithril = new() { Name = "mithril" };
 
     static ArgumentException Refused(Recipe? recipe, WorkerRequest? worker = null) =>
-        Assert.Throws<ArgumentException>(() => ConverterTables.Catalog(recipe, worker ?? ConverterTables.Worker()));
+        FluentActions
+            .Invoking(() => ConverterTables.Catalog(recipe, worker ?? ConverterTables.Worker()))
+            .Should()
+            .Throw<ArgumentException>()
+            .Which;
 
     static void AssertRefusal(ArgumentException refusal, string fault)
     {
-        StringAssert.Contains(refusal.Message, "'test-converter'");
-        StringAssert.Contains(refusal.Message, fault);
+        refusal.Message.Should().Contain("'test-converter'");
+        refusal.Message.Should().Contain(fault);
     }
 
     [TestMethod]
@@ -26,9 +30,9 @@ public sealed class ConverterRecipeTests
         var recipe = ConverterTables.Recipe();
         var tables = ConverterTables.Tables(recipe);
 
-        Assert.AreEqual(recipe, tables.RecipeOf(ConverterTables.Played));
-        Assert.IsNull(tables.RecipeOf(BuildingType.Sawmill), "an original converter has no recipe");
-        Assert.IsNull(tables.RecipeOf(BuildingType.None));
+        tables.RecipeOf(ConverterTables.Played).Should().Be(recipe);
+        tables.RecipeOf(BuildingType.Sawmill).Should().BeNull(because: "an original converter has no recipe");
+        tables.RecipeOf(BuildingType.None).Should().BeNull();
     }
 
     [TestMethod]
@@ -158,9 +162,11 @@ public sealed class ConverterRecipeTests
     [TestMethod]
     public void ARecipeOnABuildingThatAsksForNoWorkerIsRefused()
     {
-        var refusal = Assert.Throws<ArgumentException>(() =>
-            ConverterTables.Added(TestCatalog.Of(), ConverterTables.Recipe(), null)
-        );
+        var refusal = FluentActions
+            .Invoking(() => ConverterTables.Added(TestCatalog.Of(), ConverterTables.Recipe(), null))
+            .Should()
+            .Throw<ArgumentException>()
+            .Which;
 
         AssertRefusal(refusal, "worker is not the converter worker");
     }
@@ -168,9 +174,11 @@ public sealed class ConverterRecipeTests
     [TestMethod]
     public void AConverterWorkerOnABuildingWithNoRecipeIsRefused()
     {
-        var refusal = Assert.Throws<ArgumentException>(() =>
-            ConverterTables.Added(TestCatalog.Of(), null, ConverterTables.Worker())
-        );
+        var refusal = FluentActions
+            .Invoking(() => ConverterTables.Added(TestCatalog.Of(), null, ConverterTables.Worker()))
+            .Should()
+            .Throw<ArgumentException>()
+            .Which;
 
         AssertRefusal(refusal, "worker is the converter worker and it has no recipe");
     }
@@ -180,8 +188,8 @@ public sealed class ConverterRecipeTests
     {
         var catalog = ConverterTables.Catalog();
 
-        Assert.IsNull(catalog.Require(BuildingType.Sawmill).Recipe);
-        Assert.IsNotNull(catalog.Require(ConverterTables.Type).Recipe);
-        Assert.AreEqual(1, catalog.Buildings.Count(entry => entry.Recipe is not null));
+        catalog.Require(BuildingType.Sawmill).Recipe.Should().BeNull();
+        catalog.Require(ConverterTables.Type).Recipe.Should().NotBeNull();
+        catalog.Buildings.Count(entry => entry.Recipe is not null).Should().Be(1);
     }
 }

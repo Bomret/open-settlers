@@ -59,13 +59,13 @@ public sealed class HistoryEditionAssetsTests
 
         var kinds = LaunchInstall.Assets(Check(fake)).Kinds();
 
-        Assert.IsNull(AssetCheck.NameClash(kinds));
+        AssetCheck.NameClash(kinds).Should().BeNull();
         foreach (var kind in kinds)
         {
             var assets = kind.Enumerate().ToList();
 
-            Assert.IsNotEmpty(assets, kind.Name);
-            Assert.IsTrue(assets.All(a => a.Kind == kind.Name), kind.Name);
+            assets.Should().NotBeEmpty(because: kind.Name);
+            assets.All(a => a.Kind == kind.Name).Should().BeTrue(because: kind.Name);
         }
     }
 
@@ -76,7 +76,7 @@ public sealed class HistoryEditionAssetsTests
 
         var names = LaunchInstall.Assets(Check(fake)).Kinds().Select(k => k.Name).ToList();
 
-        CollectionAssert.AreEqual(names.Order(System.StringComparer.Ordinal).ToList(), names);
+        names.Should().Equal(names.Order(System.StringComparer.Ordinal).ToList());
     }
 
     [TestMethod]
@@ -86,8 +86,8 @@ public sealed class HistoryEditionAssetsTests
 
         var report = Run(fake);
 
-        CollectionAssert.Contains(report.Lines.ToList(), "snd/01.SND: 1 entry (sound)");
-        CollectionAssert.Contains(report.Lines.ToList(), "snd/03.SND: 1 entry (sound)");
+        report.Lines.ToList().Should().Contain("snd/01.SND: 1 entry (sound)");
+        report.Lines.ToList().Should().Contain("snd/03.SND: 1 entry (sound)");
     }
 
     [TestMethod]
@@ -97,9 +97,9 @@ public sealed class HistoryEditionAssetsTests
 
         var report = Run(fake);
 
-        Assert.AreEqual(1, report.ExitCode);
-        Assert.IsTrue(report.Lines.Any(l => l.StartsWith("FAIL snd/01.SND: ") && l.Contains("empty")));
-        CollectionAssert.Contains(report.Lines.ToList(), "snd/02.SND: 1 entry (sound)");
+        report.ExitCode.Should().Be(1);
+        report.Lines.Any(l => l.StartsWith("FAIL snd/01.SND: ") && l.Contains("empty")).Should().BeTrue();
+        report.Lines.ToList().Should().Contain("snd/02.SND: 1 entry (sound)");
     }
 
     [TestMethod]
@@ -109,10 +109,10 @@ public sealed class HistoryEditionAssetsTests
 
         var report = Run(fake);
 
-        Assert.AreEqual(1, report.ExitCode);
-        Assert.IsTrue(report.Lines.Any(l => l.StartsWith("FAIL snd: no sound file")));
-        Assert.IsTrue(report.Lines.Any(l => l.StartsWith("FAIL loca/SPAD.PA: the archive loca/SPAD.PA is missing")));
-        CollectionAssert.Contains(report.Lines.ToList(), "loca/eng.txt: 1 entry (text)");
+        report.ExitCode.Should().Be(1);
+        report.Lines.Any(l => l.StartsWith("FAIL snd: no sound file")).Should().BeTrue();
+        report.Lines.Any(l => l.StartsWith("FAIL loca/SPAD.PA: the archive loca/SPAD.PA is missing")).Should().BeTrue();
+        report.Lines.ToList().Should().Contain("loca/eng.txt: 1 entry (text)");
     }
 
     [TestMethod]
@@ -122,8 +122,8 @@ public sealed class HistoryEditionAssetsTests
 
         var report = Run(fake);
 
-        CollectionAssert.Contains(report.Lines.ToList(), "snd/01.SND: 1 entry (sound)");
-        Assert.IsFalse(report.Lines.Any(l => l.Contains("100.SND") || l.Contains("OTHER.DAT")));
+        report.Lines.ToList().Should().Contain("snd/01.SND: 1 entry (sound)");
+        report.Lines.Any(l => l.Contains("100.SND") || l.Contains("OTHER.DAT")).Should().BeFalse();
     }
 
     [TestMethod]
@@ -133,8 +133,8 @@ public sealed class HistoryEditionAssetsTests
 
         var report = AssetCheck.Run(args, LaunchInstall.Assets(args));
 
-        Assert.AreEqual(2, report.ExitCode);
-        Assert.IsTrue(report.Lines.Any(l => l.Contains("--game") && l.Contains("SIEDLER_DIR")));
+        report.ExitCode.Should().Be(2);
+        report.Lines.Any(l => l.Contains("--game") && l.Contains("SIEDLER_DIR")).Should().BeTrue();
     }
 
     [TestMethod]
@@ -145,10 +145,10 @@ public sealed class HistoryEditionAssetsTests
         var report = Run(fake);
         var state = AssetBrowserState.Open(LaunchInstall.Assets(Check(fake)));
 
-        Assert.AreEqual(2, report.ExitCode);
-        Assert.IsFalse(report.Lines.Any(l => l.StartsWith("FAIL")));
-        Assert.AreEqual(report.Lines.Single(), $"ERROR {state.Message}");
-        StringAssert.Contains(state.Message, "Siedler1.exe");
+        report.ExitCode.Should().Be(2);
+        report.Lines.Any(l => l.StartsWith("FAIL")).Should().BeFalse();
+        $"ERROR {state.Message}".Should().Be(report.Lines.Single());
+        state.Message.Should().Contain("Siedler1.exe");
     }
 
     [TestMethod]
@@ -158,7 +158,7 @@ public sealed class HistoryEditionAssetsTests
 
         var report = AssetCheck.Run(args, LaunchInstall.Assets(args));
 
-        Assert.AreEqual(2, report.ExitCode);
+        report.ExitCode.Should().Be(2);
     }
 
     [TestMethod]
@@ -168,8 +168,8 @@ public sealed class HistoryEditionAssetsTests
 
         var report = AssetCheck.Run(args, LaunchInstall.Assets(args));
 
-        Assert.AreEqual(4, report.ExitCode);
-        Assert.IsTrue(report.Lines.Any(l => l.Contains("--game needs a value")));
+        report.ExitCode.Should().Be(4);
+        report.Lines.Any(l => l.Contains("--game needs a value")).Should().BeTrue();
     }
 
     [TestMethod]
@@ -179,7 +179,7 @@ public sealed class HistoryEditionAssetsTests
 
         var state = AssetBrowserState.Open(LaunchInstall.Assets(Check(fake)));
 
-        StringAssert.Contains(state.Failure, "loca/SPAD.PA");
+        state.Failure.Should().Contain("loca/SPAD.PA");
     }
 
     [TestMethod]
@@ -190,9 +190,9 @@ public sealed class HistoryEditionAssetsTests
 
         state.SelectKind("sound");
 
-        CollectionAssert.AreEqual(new[] { "02.SND", "10.SND" }, state.Assets.Select(a => a.Name).ToList());
-        StringAssert.Contains(state.Failure, "empty");
+        state.Assets.Select(a => a.Name).ToList().Should().Equal(["02.SND", "10.SND"]);
+        state.Failure.Should().Contain("empty");
         state.SelectAsset(1);
-        Assert.IsInstanceOfType<SoundPreview>(state.Preview);
+        state.Preview.Should().BeAssignableTo<SoundPreview>();
     }
 }

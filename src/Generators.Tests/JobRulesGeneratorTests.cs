@@ -70,13 +70,13 @@ public sealed class JobRulesGeneratorTests
     {
         var (diagnostics, text, output) = Run(WellFormed);
 
-        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
-        Assert.AreEqual(
-            0,
-            output.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error),
-            string.Join("; ", output.GetDiagnostics())
-        );
-        StringAssert.Contains(text, "new global::OpenSettlers.Simulation.AlphaRules(parts)");
+        diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
+        output
+            .GetDiagnostics()
+            .Count(d => d.Severity == DiagnosticSeverity.Error)
+            .Should()
+            .Be(0, because: string.Join("; ", output.GetDiagnostics()));
+        text.Should().Contain("new global::OpenSettlers.Simulation.AlphaRules(parts)");
     }
 
     [TestMethod]
@@ -84,17 +84,19 @@ public sealed class JobRulesGeneratorTests
     {
         var (_, text, _) = Run(WellFormed);
 
-        Assert.IsTrue(text.IndexOf("AlphaRules(parts)", StringComparison.Ordinal) > 0);
-        Assert.IsTrue(
+        (text.IndexOf("AlphaRules(parts)", StringComparison.Ordinal) > 0).Should().BeTrue();
+        (
             text.IndexOf("AlphaRules(parts)", StringComparison.Ordinal)
-                < text.IndexOf("BetaRules(parts)", StringComparison.Ordinal)
-        );
+            < text.IndexOf("BetaRules(parts)", StringComparison.Ordinal)
+        )
+            .Should()
+            .BeTrue();
     }
 
     [TestMethod]
     public void TheGeneratedTextIsTheSameWhateverTheOrderOfTheSources()
     {
-        Assert.AreEqual(Run(WellFormed).Text, Run([.. WellFormed.Reverse()]).Text);
+        Run([.. WellFormed.Reverse()]).Text.Should().Be(Run(WellFormed).Text);
     }
 
     [TestMethod]
@@ -112,9 +114,9 @@ public sealed class JobRulesGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "RUL001");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "LoneRules");
-        Assert.IsFalse(text.Contains("LoneRules"));
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("LoneRules");
+        text.Contains("LoneRules").Should().BeFalse();
     }
 
     [TestMethod]
@@ -130,10 +132,10 @@ public sealed class JobRulesGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "RUL002");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "FirstRules");
-        StringAssert.Contains(error.GetMessage(), "SecondRules");
-        StringAssert.Contains(error.GetMessage(), "Alpha");
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("FirstRules");
+        error.GetMessage().Should().Contain("SecondRules");
+        error.GetMessage().Should().Contain("Alpha");
     }
 
     [TestMethod]
@@ -148,9 +150,9 @@ public sealed class JobRulesGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "RUL003");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "GenericRules");
-        Assert.IsFalse(text.Contains("GenericRules"));
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("GenericRules");
+        text.Contains("GenericRules").Should().BeFalse();
     }
 
     [TestMethod]
@@ -170,9 +172,9 @@ public sealed class JobRulesGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "RUL004");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "HiddenRules");
-        Assert.IsFalse(text.Contains("HiddenRules"));
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("HiddenRules");
+        text.Contains("HiddenRules").Should().BeFalse();
     }
 
     [TestMethod]
@@ -196,8 +198,8 @@ public sealed class JobRulesGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "RUL004");
-        StringAssert.Contains(error.GetMessage(), "DeepRules");
-        Assert.IsFalse(text.Contains("DeepRules"));
+        error.GetMessage().Should().Contain("DeepRules");
+        text.Contains("DeepRules").Should().BeFalse();
     }
 
     [TestMethod]
@@ -214,8 +216,8 @@ public sealed class JobRulesGeneratorTests
             """
         );
 
-        StringAssert.Contains(diagnostics.Single(d => d.Id == "RUL004").GetMessage(), "HiddenRules");
-        Assert.IsFalse(text.Contains("HiddenRules"));
+        diagnostics.Single(d => d.Id == "RUL004").GetMessage().Should().Contain("HiddenRules");
+        text.Contains("HiddenRules").Should().BeFalse();
     }
 
     [TestMethod]
@@ -232,8 +234,8 @@ public sealed class JobRulesGeneratorTests
             """
         );
 
-        StringAssert.Contains(diagnostics.Single(d => d.Id == "RUL003").GetMessage(), "InnerRules");
-        Assert.IsFalse(text.Contains("InnerRules"));
+        diagnostics.Single(d => d.Id == "RUL003").GetMessage().Should().Contain("InnerRules");
+        text.Contains("InnerRules").Should().BeFalse();
     }
 
     [TestMethod]
@@ -251,13 +253,13 @@ public sealed class JobRulesGeneratorTests
             """
         );
 
-        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
-        StringAssert.Contains(text, "new global::OpenSettlers.Simulation.Holder.InnerRules(parts)");
-        Assert.AreEqual(
-            0,
-            output.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error),
-            string.Join("; ", output.GetDiagnostics())
-        );
+        diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
+        text.Should().Contain("new global::OpenSettlers.Simulation.Holder.InnerRules(parts)");
+        output
+            .GetDiagnostics()
+            .Count(d => d.Severity == DiagnosticSeverity.Error)
+            .Should()
+            .Be(0, because: string.Join("; ", output.GetDiagnostics()));
     }
 
     [TestMethod]
@@ -274,8 +276,8 @@ public sealed class JobRulesGeneratorTests
             """
         );
 
-        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
-        Assert.IsFalse(text.Contains("BaseRules"));
+        diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
+        text.Contains("BaseRules").Should().BeFalse();
     }
 
     [TestMethod]
@@ -283,13 +285,13 @@ public sealed class JobRulesGeneratorTests
     {
         var (diagnostics, text, output) = Run(Framework);
 
-        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
-        StringAssert.Contains(text, "JobModules");
-        Assert.AreEqual(
-            0,
-            output.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error),
-            string.Join("; ", output.GetDiagnostics())
-        );
+        diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
+        text.Should().Contain("JobModules");
+        output
+            .GetDiagnostics()
+            .Count(d => d.Severity == DiagnosticSeverity.Error)
+            .Should()
+            .Be(0, because: string.Join("; ", output.GetDiagnostics()));
     }
 
     [TestMethod]
@@ -297,7 +299,7 @@ public sealed class JobRulesGeneratorTests
     {
         var (diagnostics, text, _) = Run("namespace Other; public sealed class Alpha;");
 
-        Assert.AreEqual(0, diagnostics.Length);
-        Assert.AreEqual("", text);
+        diagnostics.Length.Should().Be(0);
+        text.Should().Be("");
     }
 }

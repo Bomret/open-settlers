@@ -38,7 +38,7 @@ public sealed class JobTests
     {
         for (var code = 0; code <= 255; code++)
         {
-            Assert.AreEqual((int?)code, Job.Of(code).OriginalCode, $"job {code}");
+            Job.Of(code).OriginalCode.Should().Be((int?)code, because: $"job {code}");
         }
     }
 
@@ -47,7 +47,7 @@ public sealed class JobTests
     {
         foreach (var (code, type) in Ported)
         {
-            Assert.AreEqual(type, Job.Of(code).GetType(), $"job {code}");
+            Job.Of(code).GetType().Should().Be(type, because: $"job {code}");
         }
     }
 
@@ -56,7 +56,7 @@ public sealed class JobTests
     {
         for (var code = 22; code <= 26; code++)
         {
-            Assert.AreEqual(new Knight(code - 22), Job.Of(code), $"job {code}");
+            Job.Of(code).Should().Be(new Knight(code - 22), because: $"job {code}");
         }
     }
 
@@ -68,7 +68,7 @@ public sealed class JobTests
         {
             if (!ported.Contains(code))
             {
-                Assert.AreEqual(new UnportedJob(code), Job.Of(code), $"job {code}");
+                Job.Of(code).Should().Be(new UnportedJob(code), because: $"job {code}");
             }
         }
     }
@@ -76,70 +76,70 @@ public sealed class JobTests
     [TestMethod]
     public void AJobBuiltAnyOtherWayEqualsOfItsNumber()
     {
-        Assert.AreEqual(Job.Of(0), new Carrier());
-        Assert.AreEqual(Job.Of(5), new Woodcutter());
-        Assert.AreEqual(Job.Of(11), new Fisher());
-        Assert.AreEqual(Job.Of(21), new Jobless());
-        Assert.AreEqual(Job.Of(24), new Knight(2));
-        Assert.AreEqual(Job.Of(17).GetHashCode(), new UnportedJob(17).GetHashCode());
-        Assert.AreEqual(new Knight(3), new Knight(2).Promoted);
-        Assert.ThrowsExactly<ArgumentException>(() => _ = new Knight(4).Promoted);
-        Assert.IsFalse(new Knight(4).CanBePromoted);
+        ((Job)(new Carrier())).Should().Be(Job.Of(0));
+        ((Job)(new Woodcutter())).Should().Be(Job.Of(5));
+        ((Job)(new Fisher())).Should().Be(Job.Of(11));
+        ((Job)(new Jobless())).Should().Be(Job.Of(21));
+        ((Job)(new Knight(2))).Should().Be(Job.Of(24));
+        new UnportedJob(17).GetHashCode().Should().Be(Job.Of(17).GetHashCode());
+        new Knight(2).Promoted.Should().Be(new Knight(3));
+        FluentActions.Invoking(() => _ = new Knight(4).Promoted).Should().ThrowExactly<ArgumentException>();
+        new Knight(4).CanBePromoted.Should().BeFalse();
     }
 
     [TestMethod]
     public void AJobPrintsAsItsStableNameAndAnUnportedJobAsItsRawNumber()
     {
-        Assert.AreEqual("woodcutter", new Woodcutter().ToString());
-        Assert.AreEqual("knight-level-2", new Knight(2).ToString());
-        Assert.AreEqual("17", new UnportedJob(17).ToString());
+        new Woodcutter().ToString().Should().Be("woodcutter");
+        new Knight(2).ToString().Should().Be("knight-level-2");
+        new UnportedJob(17).ToString().Should().Be("17");
     }
 
     [TestMethod]
     public void EveryPortedJobAndEveryKnightLevelHasAStableNameWithItsEvidence()
     {
-        Assert.HasCount(Ported.Length + 5 + 1, Job.Ported);
+        Job.Ported.Should().HaveCount(Ported.Length + 5 + 1);
         var names = Job.Ported.Select(job => job.Name).ToArray();
-        CollectionAssert.AllItemsAreUnique(names);
+        names.Should().OnlyHaveUniqueItems();
         foreach (var job in Job.Ported)
         {
-            Assert.IsTrue(
-                job.Name.Length > 0 && job.Name.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-'),
-                job.Name
-            );
-            Assert.IsFalse(string.IsNullOrWhiteSpace(job.NameEvidence), $"the evidence of {job.Name}");
+            (job.Name.Length > 0 && job.Name.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-'))
+                .Should()
+                .BeTrue(because: job.Name);
+            string.IsNullOrWhiteSpace(job.NameEvidence).Should().BeFalse(because: $"the evidence of {job.Name}");
         }
 
         for (var level = 0; level < 5; level++)
         {
-            Assert.AreEqual($"knight-level-{level}", new Knight(level).Name);
+            new Knight(level).Name.Should().Be($"knight-level-{level}");
         }
 
-        Assert.AreEqual("woodcutter", new Woodcutter().Name);
-        Assert.AreEqual("castle-settler", new CastleSettler().Name);
-        Assert.AreEqual("pig-farmer", new PigFarmer().Name);
+        new Woodcutter().Name.Should().Be("woodcutter");
+        new CastleSettler().Name.Should().Be("castle-settler");
+        new PigFarmer().Name.Should().Be("pig-farmer");
     }
 
     [TestMethod]
     public void TheConverterWorkerIsAJobOfTheEnginesOwnWithAStableNameAndNoNumber()
     {
-        Assert.IsNull(new ConverterWorker().OriginalCode);
-        Assert.AreEqual("converter-worker", new ConverterWorker().Name);
-        Assert.AreEqual(new ConverterWorker(), Job.Named("converter-worker"));
-        Assert.Contains(new ConverterWorker(), Job.Ported);
-        Assert.IsFalse(
-            Enumerable.Range(0, 256).Any(code => Job.Of(code) is ConverterWorker),
-            "no number of the original gives the converter worker"
-        );
-        Assert.AreEqual(256, Enumerable.Range(0, 256).Count(code => Job.Of(code).OriginalCode == code));
+        new ConverterWorker().OriginalCode.Should().BeNull();
+        new ConverterWorker().Name.Should().Be("converter-worker");
+        Job.Named("converter-worker").Should().Be(new ConverterWorker());
+        Job.Ported.Should().Contain(new ConverterWorker());
+        Enumerable
+            .Range(0, 256)
+            .Any(code => Job.Of(code) is ConverterWorker)
+            .Should()
+            .BeFalse(because: "no number of the original gives the converter worker");
+        Enumerable.Range(0, 256).Count(code => Job.Of(code).OriginalCode == code).Should().Be(256);
     }
 
     [TestMethod]
     public void AnUnportedJobHasNoNameAndNoEvidence()
     {
-        Assert.AreEqual("", new UnportedJob(17).Name);
-        Assert.AreEqual("", new UnportedJob(17).NameEvidence);
-        Assert.DoesNotContain(new UnportedJob(17), Job.Ported);
+        new UnportedJob(17).Name.Should().Be("");
+        new UnportedJob(17).NameEvidence.Should().Be("");
+        Job.Ported.Should().NotContain(new UnportedJob(17));
     }
 
     [TestMethod]
@@ -147,11 +147,11 @@ public sealed class JobTests
     {
         var keys = Job.Ported.Select(job => job.GetType().Name).ToArray();
 
-        CollectionAssert.AreEqual(keys.OrderBy(key => key, StringComparer.Ordinal).ToArray(), keys);
-        CollectionAssert.AreEqual(
-            Enumerable.Range(0, 5).Select(level => new Knight(level)).ToArray(),
-            Job.Ported.OfType<Knight>().ToArray()
-        );
+        keys.Should().Equal([.. keys.OrderBy(key => key, StringComparer.Ordinal)]);
+        Job.Ported.OfType<Knight>()
+            .ToArray()
+            .Should()
+            .Equal([.. Enumerable.Range(0, 5).Select(level => new Knight(level))]);
     }
 
     [TestMethod]
@@ -159,13 +159,13 @@ public sealed class JobTests
     {
         foreach (var job in Job.Ported)
         {
-            Assert.AreEqual(job, Job.Named(job.Name), job.Name);
+            Job.Named(job.Name).Should().Be(job, because: job.Name);
         }
 
-        Assert.IsNull(Job.Named("chef"));
-        Assert.IsNull(Job.Named(""));
-        Assert.IsNull(Job.Named("Woodcutter"));
-        Assert.IsNull(Job.Named("unported-9"));
+        Job.Named("chef").Should().BeNull();
+        Job.Named("").Should().BeNull();
+        Job.Named("Woodcutter").Should().BeNull();
+        Job.Named("unported-9").Should().BeNull();
     }
 
     [TestMethod]
@@ -173,7 +173,10 @@ public sealed class JobTests
     {
         foreach (var code in new[] { 0, 5, 9, 10, 11, 18, 19, 20, 21, 22, 26 })
         {
-            Assert.ThrowsExactly<ArgumentException>(() => new UnportedJob(code), $"job {code}");
+            FluentActions
+                .Invoking(() => new UnportedJob(code))
+                .Should()
+                .ThrowExactly<ArgumentException>(because: $"job {code}");
         }
     }
 
@@ -182,13 +185,13 @@ public sealed class JobTests
     {
         for (var level = 0; level < 4; level++)
         {
-            Assert.IsTrue(new Knight(level).CanBePromoted, $"level {level}");
+            new Knight(level).CanBePromoted.Should().BeTrue(because: $"level {level}");
         }
 
         var last = Knight.LastLevel;
-        Assert.IsFalse(new Knight(last).CanBePromoted);
-        Assert.AreEqual(Job.Of(Knight.LastNumber), new Knight(last));
-        Assert.ThrowsExactly<ArgumentException>(() => new Knight(last + 1));
+        new Knight(last).CanBePromoted.Should().BeFalse();
+        ((Job)(new Knight(last))).Should().Be(Job.Of(Knight.LastNumber));
+        FluentActions.Invoking(() => new Knight(last + 1)).Should().ThrowExactly<ArgumentException>();
     }
 
     [TestMethod]
@@ -196,31 +199,43 @@ public sealed class JobTests
     {
         foreach (var level in new[] { -22, -17, -1, 5, 100 })
         {
-            Assert.ThrowsExactly<ArgumentException>(() => new Knight(level), $"level {level}");
+            FluentActions
+                .Invoking(() => new Knight(level))
+                .Should()
+                .ThrowExactly<ArgumentException>(because: $"level {level}");
         }
     }
 
     [TestMethod]
     public void ASettlerIsNeverWithoutAJob()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => new Settler(null!, 0, 1, 2, 0, new LooksForTree()));
+        FluentActions
+            .Invoking(() => new Settler(null!, 0, 1, 2, 0, new LooksForTree()))
+            .Should()
+            .ThrowExactly<ArgumentNullException>();
         var settler = new Settler(new Carrier(), 0, 1, 2, 0, new LooksForTree());
-        Assert.ThrowsExactly<ArgumentNullException>(() => settler.TakeUp(null!));
-        Assert.AreEqual(new Carrier(), settler.Job);
+        FluentActions.Invoking(() => settler.TakeUp(null!)).Should().ThrowExactly<ArgumentNullException>();
+        settler.Job.Should().Be(new Carrier());
     }
 
     [TestMethod]
     public void AWorkerRequestIsNeverWithoutAJob()
     {
-        var built = Assert.ThrowsExactly<ArgumentNullException>(() =>
-            new WorkerRequest { Job = null!, Tool = Good.None }
-        );
-        Assert.AreEqual("Job", built.ParamName);
+        var built = FluentActions
+            .Invoking(() => new WorkerRequest { Job = null!, Tool = Good.None })
+            .Should()
+            .ThrowExactly<ArgumentNullException>()
+            .Which;
+        built.ParamName.Should().Be("Job");
 
         var request = new WorkerRequest { Job = new Carrier(), Tool = Good.None };
-        var copied = Assert.ThrowsExactly<ArgumentNullException>(() => request with { Job = null! });
-        Assert.AreEqual("Job", copied.ParamName);
-        Assert.AreEqual(new Carrier(), request.Job);
+        var copied = FluentActions
+            .Invoking(() => request with { Job = null! })
+            .Should()
+            .ThrowExactly<ArgumentNullException>()
+            .Which;
+        copied.ParamName.Should().Be("Job");
+        request.Job.Should().Be(new Carrier());
     }
 
     [TestMethod]
@@ -230,18 +245,19 @@ public sealed class JobTests
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
         // The registry of the generator is the one static member; no number constant and no rule on the type reads a number.
-        CollectionAssert.AreEqual(
-            new[] { "Ported" },
-            typeof(Job).GetProperties(Declared).Select(p => p.Name).ToArray()
-        );
-        CollectionAssert.AreEqual(
-            Array.Empty<string>(),
-            typeof(Job).GetFields(Declared).Select(field => field.Name).Where(name => !name.StartsWith('<')).ToList()
-        );
+        typeof(Job).GetProperties(Declared).Select(p => p.Name).ToArray().Should().Equal(["Ported"]);
+        typeof(Job)
+            .GetFields(Declared)
+            .Select(field => field.Name)
+            .Where(name => !name.StartsWith('<'))
+            .ToList()
+            .Should()
+            .Equal([]);
         var members = typeof(Job).GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-        Assert.IsFalse(
-            members.Any(member => member.Name is "IsKnight" or "IsKnightOrAbove" or "KnightLevel" or "Code")
-        );
+        members
+            .Any(member => member.Name is "IsKnight" or "IsKnightOrAbove" or "KnightLevel" or "Code")
+            .Should()
+            .BeFalse();
     }
 
     [TestMethod]
@@ -250,14 +266,14 @@ public sealed class JobTests
         for (var code = 0; code <= 31; code++)
         {
             var own = code is 5 or 7 or 8 or 11 or 14 or 20 or >= 22;
-            Assert.AreEqual(!own, Job.Of(code).ArrivesHomeGenerically, $"ArrivesHomeGenerically {code}");
+            Job.Of(code).ArrivesHomeGenerically.Should().Be(!own, because: $"ArrivesHomeGenerically {code}");
         }
     }
 
     [TestMethod]
     public void AnUnportedJobOfAnExceptedNumberDoesNotArriveGenericallyWhereverItIsBuilt()
     {
-        Assert.IsFalse(new UnportedJob(27).ArrivesHomeGenerically);
-        Assert.IsTrue(new UnportedJob(17).ArrivesHomeGenerically);
+        new UnportedJob(27).ArrivesHomeGenerically.Should().BeFalse();
+        new UnportedJob(17).ArrivesHomeGenerically.Should().BeTrue();
     }
 }

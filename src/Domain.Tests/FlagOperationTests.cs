@@ -17,7 +17,7 @@ public sealed class FlagOperationTests
 
         flag.AskFor(RequestWord.First, Planks);
 
-        Assert.AreEqual(new Request { Asks = Planks, Rank = 0 }, flag.RequestOf(RequestWord.First));
+        flag.RequestOf(RequestWord.First).Should().Be(new Request { Asks = Planks, Rank = 0 });
     }
 
     [TestMethod]
@@ -28,7 +28,7 @@ public sealed class FlagOperationTests
 
         flag.RankRequest(RequestWord.First, 0x3e);
 
-        Assert.AreEqual(new Request { Asks = Planks, Rank = 0x3e }, flag.RequestOf(RequestWord.First));
+        flag.RequestOf(RequestWord.First).Should().Be(new Request { Asks = Planks, Rank = 0x3e });
     }
 
     [TestMethod]
@@ -40,7 +40,7 @@ public sealed class FlagOperationTests
 
         flag.ClearAsk(RequestWord.First);
 
-        Assert.AreEqual(new Request { Asks = null, Rank = 0x3e }, flag.RequestOf(RequestWord.First));
+        flag.RequestOf(RequestWord.First).Should().Be(new Request { Asks = null, Rank = 0x3e });
     }
 
     [TestMethod]
@@ -55,7 +55,7 @@ public sealed class FlagOperationTests
 
         flag.ServeRequest(RequestWord.Second);
 
-        Assert.AreEqual(after, flag.RequestOf(RequestWord.Second).Rank);
+        flag.RequestOf(RequestWord.Second).Rank.Should().Be(after);
     }
 
     [TestMethod]
@@ -66,7 +66,7 @@ public sealed class FlagOperationTests
 
         flag.ClearCarrierRetry();
 
-        Assert.IsFalse(flag.CarrierRequestFailed);
+        flag.CarrierRequestFailed.Should().BeFalse();
     }
 
     [TestMethod]
@@ -78,8 +78,8 @@ public sealed class FlagOperationTests
         var set = flag.CarrierRequestFailed;
         flag.RecordCarrierRequest(failed: false);
 
-        Assert.IsTrue(set);
-        Assert.IsFalse(flag.CarrierRequestFailed);
+        set.Should().BeTrue();
+        flag.CarrierRequestFailed.Should().BeFalse();
     }
 
     [TestMethod]
@@ -91,8 +91,8 @@ public sealed class FlagOperationTests
         var due = flag.NeedsGoodsTurn;
         flag.ClearGoodsTurn();
 
-        Assert.IsTrue(due);
-        Assert.IsFalse(flag.NeedsGoodsTurn);
+        due.Should().BeTrue();
+        flag.NeedsGoodsTurn.Should().BeFalse();
     }
 
     [TestMethod]
@@ -103,8 +103,8 @@ public sealed class FlagOperationTests
 
         side.TakeRoad(2);
 
-        Assert.AreEqual(2, (int)side.FarDirection);
-        Assert.IsNull(side.WaitingPlace);
+        ((int)side.FarDirection).Should().Be(2);
+        side.WaitingPlace.Should().BeNull();
     }
 
     [TestMethod]
@@ -116,9 +116,9 @@ public sealed class FlagOperationTests
 
         side.Reroute(4);
 
-        Assert.AreEqual(4, (int)side.FarDirection);
-        Assert.IsFalse(side.HoldsCarrier);
-        Assert.AreEqual(3, side.WaitingPlace);
+        ((int)side.FarDirection).Should().Be(4);
+        side.HoldsCarrier.Should().BeFalse();
+        side.WaitingPlace.Should().Be(3);
     }
 
     [TestMethod]
@@ -129,8 +129,8 @@ public sealed class FlagOperationTests
 
         side.CarrierEnters();
 
-        Assert.IsFalse(side.CarrierOnTheWay);
-        Assert.AreEqual(1, side.Carriers);
+        side.CarrierOnTheWay.Should().BeFalse();
+        side.Carriers.Should().Be(1);
     }
 
     [TestMethod]
@@ -141,7 +141,7 @@ public sealed class FlagOperationTests
 
         side.CarrierLeaves();
 
-        Assert.AreEqual(1, side.Carriers);
+        side.Carriers.Should().Be(1);
     }
 
     [TestMethod]
@@ -154,9 +154,9 @@ public sealed class FlagOperationTests
 
         side.EndRoad();
 
-        Assert.IsFalse(side.CarrierOnTheWay);
-        Assert.IsFalse(side.HoldsCarrier);
-        Assert.AreEqual(2, side.Carriers);
+        side.CarrierOnTheWay.Should().BeFalse();
+        side.HoldsCarrier.Should().BeFalse();
+        side.Carriers.Should().Be(2);
     }
 
     [TestMethod]
@@ -168,8 +168,8 @@ public sealed class FlagOperationTests
 
         side.ForgetExpectedCarrier();
 
-        Assert.IsFalse(side.CarrierOnTheWay);
-        Assert.IsTrue(side.HoldsCarrier);
+        side.CarrierOnTheWay.Should().BeFalse();
+        side.HoldsCarrier.Should().BeTrue();
     }
 
     [TestMethod]
@@ -179,9 +179,9 @@ public sealed class FlagOperationTests
 
         place.Lay(Good.Log, 3, 2);
 
-        Assert.AreEqual(Good.Log, place.Good);
-        Assert.AreEqual(3, place.Destination);
-        Assert.AreEqual(2, (int?)place.Way);
+        place.Good.Should().Be(Good.Log);
+        place.Destination.Should().Be(3);
+        ((int?)place.Way).Should().Be(2);
     }
 
     [TestMethod]
@@ -192,9 +192,9 @@ public sealed class FlagOperationTests
 
         place.Replace(TestCatalog.GoodOf(9), 5);
 
-        Assert.AreEqual(TestCatalog.GoodOf(9), place.Good);
-        Assert.AreEqual(5, place.Destination);
-        Assert.IsNull(place.Way);
+        place.Good.Should().Be(TestCatalog.GoodOf(9));
+        place.Destination.Should().Be(5);
+        place.Way.Should().BeNull();
     }
 
     [TestMethod]
@@ -205,9 +205,9 @@ public sealed class FlagOperationTests
 
         place.Clear();
 
-        Assert.IsTrue(place.IsEmpty);
-        Assert.IsNull(place.Way);
-        Assert.AreEqual(3, place.Destination);
+        place.IsEmpty.Should().BeTrue();
+        place.Way.Should().BeNull();
+        place.Destination.Should().Be(3);
     }
 
     [TestMethod]
@@ -219,8 +219,8 @@ public sealed class FlagOperationTests
         place.SendTo(null);
         place.Direct(4);
 
-        Assert.IsNull(place.Destination);
-        Assert.AreEqual(4, (int?)place.Way);
-        Assert.AreEqual(Good.Log, place.Good);
+        place.Destination.Should().BeNull();
+        ((int?)place.Way).Should().Be(4);
+        place.Good.Should().Be(Good.Log);
     }
 }
