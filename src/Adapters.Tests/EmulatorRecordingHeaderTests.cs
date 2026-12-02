@@ -83,7 +83,7 @@ public sealed partial class EmulatorRecordingHeaderTests
     {
         var source = File.ReadAllText(PythonTool.InRepo("tools", "GhidraDump", "EmulateMapStart.java"));
         var start = source.IndexOf("case \"rng\"", System.StringComparison.Ordinal);
-        var end = source.IndexOf("case \"tables\"", start, System.StringComparison.Ordinal);
+        var end = start < 0 ? -1 : source.IndexOf("case \"tables\"", start, System.StringComparison.Ordinal);
         return start < 0 || end < 0
             ? []
             : [.. VerbCase().Matches(source[start..end]).Select(match => match.Groups[1].Value), "tables"];
