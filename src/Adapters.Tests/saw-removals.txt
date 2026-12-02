@@ -2,11 +2,12 @@
 # program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb remove with a finished sawmill (type 17, a large building,
 # object code 3) at the flag 15,9 and the remove click on its node. Its flag pointer (+0xe) is set by hand, as a built site leaves it
 # (0x43ef82). The lines are the verb's output from the click on, reduced to the tokens m (the map), every settler item s<slot> but the
-# castle's knights (s6 to s8, left out), the flag items f<slot>, the building item b2, the table counts (c), and the generator (rng); a click line also keeps its click, class, and sound tokens.
-# The label, the phase, and the clock of a line are dropped, and a pass line that keeps no token is left out. The bytes 16 and 17 of b2, the
-# pointer's high word, read 0000. The tokens of a line are compared by key, in any order. A scenario has the worker inside waiting for a log (sawmill-inside), sawing (sawmill-sawing,
-# a log lies on the castle's flag from the pass 600), or stepping out with the plank (sawmill-out). Not production code: no routine of the
-# program is transcribed here, only values the program produced.
+# castle's knights (s6 to s8, left out), the flag items f<slot>, the building item b2, the table counts (c), and the generator
+# (rng); a click line also keeps its click, class, and sound tokens. The label, the phase, and the clock of a line are dropped, and
+# a pass line that keeps no token is left out. The bytes 16 and 17 of b2, the pointer's high word, read 0000. The tokens of a line
+# are compared by key, in any order. A scenario has the worker inside waiting for a log (sawmill-inside), sawing (sawmill-sawing, a
+# log lies on the castle's flag from the pass 600), or stepping out with the plank (sawmill-out). Not production code: no routine
+# of the program is transcribed here, only values the program produced.
 # sawmill-inside remove:1:1234,5678,9ABC:0:15,5:18,6;15,9:16,6,00;16,6,2223:15,9,17:500:800:f@14,8
 click=f@14,8 class=3 sound=76 m=14,8:0=42>40;15,9:0=91>81 b2=38080000442003000000FF070000A00F0000 f3=060002010101110000000000000000000000000000000000000000000000000000000000460000230000000000000000000000000000000000000000100000000000000000FF s11=1826000038080000200A1C00BF000000
 pass=505 s11=1852000038080000D00F1900BF000000

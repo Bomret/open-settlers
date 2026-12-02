@@ -2,8 +2,8 @@
 # Each section is one run of tools/GhidraDump/emulate.py; its command follows the section name, and the lines under it are the
 # emulator's output with the label, the clock, the storage item, and the generator words left out. Only passes that changed a
 # settler (s<slot>=, 16 bytes), a flag item (f<slot>=, 70 bytes), a building item (b<slot>=, 18 bytes), or a map byte
-# (m=x,y:index=old>new, index 0 the flag byte, 3 the object byte, 4 the link, 5 the settler mark (0x80)) are listed, from 40 passes before the click on.
-# The phase of a line is dropped too, and the table counts (c) stay. A section of the verb remove starts at the pass AT minus 40, AT
+# (m=x,y:index=old>new, index 0 the flag byte, 3 the object byte, 4 the link, 5 the settler mark (0x80)) are listed, from 40 passes before the click
+# on. The phase of a line is dropped too, and the table counts (c) stay. A section of the verb remove starts at the pass AT minus 40, AT
 # being the pass of its clicks (the ninth field of its command), and keeps its click lines and its class@ lines. Two sections differ.
 # split-loop-40 starts at its first class@ line and keeps its generator words (rng), and split-nofree-1000 ends at the pass 1195.
 # A section of the verb road is the verb's lines with the label dropped, from its first line on.

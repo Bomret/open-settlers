@@ -132,6 +132,37 @@ public sealed class BuildSiteTests
         }
     }
 
+    // castle-flags.pairs= and castle-sites.kinds= come from the same :sites command: each judged count equals the
+    // kinds count of the castle-sites line with the same size, seed, tile, and level.
+    [TestMethod]
+    public void TheCastleFlagPairsRepeatTheCastleSiteKinds()
+    {
+        static string Field(string line, string name) =>
+            line.Split(' ').First(f => f.StartsWith(name + "=", StringComparison.Ordinal))[(name.Length + 1)..];
+        static string Key(string line) =>
+            $"{Field(line, "size")} {Field(line, "seed")} {Field(line, "tile")} {Field(line, "level")}";
+        static string After(string line, string name) =>
+            line[(line.IndexOf(name + "=", StringComparison.Ordinal) + name.Length + 1)..];
+
+        var sites = File.ReadAllLines("castle-sites.txt")
+            .Where(line => !line.StartsWith('#'))
+            .ToDictionary(
+                Key,
+                line => After(line, "kinds")[..After(line, "kinds").IndexOf(" first=", StringComparison.Ordinal)]
+            );
+        var flags = File.ReadAllLines("flag-verdicts.txt")
+            .Where(line => line.StartsWith("castle-flags ", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.AreNotEqual(0, flags.Count);
+        foreach (var line in flags)
+        {
+            var judged = After(line, "pairs").Split(' ').Select(pair => pair.Split(':')[0] + ":" + pair.Split('/')[1]);
+
+            Assert.AreEqual(sites[Key(line)], string.Join(' ', judged), Key(line));
+        }
+    }
+
     // The judgment of every node whose object has a class below 3, as the harness line states it. Without a castle
     // the valid nodes are the castle sites; with one they are the sites of a large building (site 4).
     static string Observe(Map map, bool hasCastle)

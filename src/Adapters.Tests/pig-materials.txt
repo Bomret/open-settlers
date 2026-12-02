@@ -5,7 +5,7 @@
 # castle-off@300 sets the castle's building type to 0 before the pass 300 (docs/rules/pig-farming.md, "The rank"); the click k@4,3 sets the
 # castle's stock word of the grain (good 4) to 3 at the pass 700. The lines are the emulator's output reduced to what the engine reproduces:
 # the item of the pig farm's flag (f3, 70 bytes, the request words at 0x42 to 0x45), the pig farm's item (b2, 18 bytes: the status at 5, the
-# fill bytes at 8 and 9; its flag pointer left out), the castle's grain and pig counts, and the generator. The flag and building slots are one
+# fill bytes at 8 and 9; the high word of its flag pointer left out), the castle's grain and pig counts, and the generator. The flag and building slots are one
 # higher than the engine's (the dummies of the tables). The engine hands a good out by laying it on the castle's flag at once, where the
 # original's first settler carries it out and lays it there about 34 passes later: the checks stop before that pass. Not production code: no
 # routine of the program is transcribed here, only values the program produced.

@@ -2,18 +2,21 @@
 # tools/GhidraDump/emulate.py, the verb remove with the click g@x,y (a geologist sent to the flag on the node; sound 2 for a sent geologist, 4
 # for a refusal) in the game of the other removal fixtures (castle 15,5, flags 18,6, 15,9, 14,6, roads from the castle's flag 16,6). Before the
 # pass 480 the SETS write a mountain (tr@, both triangles of the tiles 8,2 to 14,11 the code 11) and the deposit bytes of the nodes 8,2 to 13,11
-# (ld@, the type in bits 5 to 7 and the amount in bits 0 to 4) in bands named by type number (the mapping of a type to a good is open, docs/rules/geologist.md): rows 2 and 3 type 1 amount 25, row 4 type 1
-# amount 4, row 5 type 2 amount 20, row 6 type 2 amount 8, row 7 type 3 amount 28, row 8 type 3 amount 3, row 9 type 4 amount 30, row 10 type 4
-# amount 6, row 11 none. The geologist (s17, or s3 where a settler waited in the castle) is
+# (ld@, the type in bits 5 to 7 and the amount in bits 0 to 4) in bands named by type number (the mapping of a type to a good is
+# open, docs/rules/geologist.md): rows 2 and 3 type 1 amount 25, row 4 type 1 amount 4, row 5 type 2 amount 20, row 6 type 2 amount
+# 8, row 7 type 3 amount 28, row 8 type 3 amount 3, row 9 type 4 amount 30, row 10 type 4 amount 6, row 11 none. The geologist
+# (s17, or s3 where a settler waited in the castle) is
 # listed as his 16 bytes at each change, with the object bytes of the signs he puts (m=, the object code 0x70 to 0x78 at layer 3) and the
 # generator (rng=). The scenarios flag-removed-* click the remove tool (f@14,6) on his flag, which a second road (14,6 to 15,9) lets the
-# original take down. The scenario mountain-bands-fading runs 14000 passes with other bands (rows 2 to 5 type 2 amount 5, rows 6 to 9 type 4 amount 30,
-# rows 10 and 11 type 4 amount 6) and shows signs fading (the object byte back to 0 about 2500 passes after it was put); signs-give-way-to-flags
-# puts a flag (p@) on two sign nodes, which takes the node over the sign; mountain-low-stone has type 4 amount 6 on every node. The scenarios
+# original take down. The scenario mountain-bands-fading runs 14000 passes with other bands (rows 2 to 5 type 2 amount 5, rows 6 to 9 type 4
+# amount 30, rows 10 and 11 type 4 amount 6) and shows signs fading (the object byte back to 0 about 2500 passes after it was put);
+# signs-give-way-to-flags puts a flag (p@) on two sign nodes, which takes the node over the sign; mountain-low-stone has type 4
+# amount 6 on every node. The scenarios
 # refusals-and-flags and refusal-when-none-is-left show the refusals: no flag on the node (g@13,5), a flag no road reaches (g@15,9), and a
 # castle with no one left to send, after k@17,0 takes the hammers down to 0 (the first request is still filled). The lines are the verb's
-# output reduced to the tokens m, s17, and rng, and in refusals-and-flags also s3 (the second geologist, sent by g@18,6); the click lines keep class and sound
-# (the line of a k click has neither). The label, the phase, the clock, and the storage item of a line are dropped, a pass line that
+# output reduced to the tokens m, s17, and rng, and in refusals-and-flags also s3 (the second geologist, sent by g@18,6); the click
+# lines keep class and sound (the line of a k click has neither). The label, the phase, the clock, and the storage item of a line
+# are dropped, a pass line that
 # keeps no token is left out, and so is the verb's line of the pass 480, which holds only the writes of the SETS. The tokens of a line
 # are compared by key, in any order. Not production code: no routine of the program is transcribed here, only values the program produced.
 # mountain-bands-500 remove:1:1234,5678,9ABC:0:15,5:18,6;15,9;14,6:16,6,00;16,6,2223;16,6,33::500:3000:g@14,6::ld@480,8,2,13,3,57;ld@480,8,4,13,4,36;ld@480,8,5,13,5,84;ld@480,8,6,13,6,72;ld@480,8,7,13,7,124;ld@480,8,8,13,8,99;ld@480,8,9,13,9,158;ld@480,8,10,13,10,134;ld@480,8,11,13,11,0;tr@480,8,2,14,11,187
