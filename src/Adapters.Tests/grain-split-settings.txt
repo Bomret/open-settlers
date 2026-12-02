@@ -1,9 +1,15 @@
 # Expected values for the split of grain under changed distribution settings (docs/rules/distribution.md, docs/rules/grain-split.md), captured
-# from the original program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb construct, in the form of grain-split.txt (see its
-# header). The game is the one of grain-split.txt, but the clicks w@344,32750 and w@346,65500 run first at the pass 700: the player word at +0x158
+# from the original program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb construct. The game is the one of
+# grain-split.txt, but the clicks w@344,32750 and w@346,65500 run first at the pass 700: the player word at +0x158
 # (the pig farm's grain setting) becomes 0x7fee and the word at +0x15a (the mill's) 0xffdc, the slider steps 25 and 50, the reverse of the defaults.
 # The first hand-outs of the castle's five grains then go to the mill. Not production code: no routine of the program is transcribed here, only
 # values the program produced.
+# The reduction, so that a reader runs the command again and compares (it differs from that of grain-split.txt, which this block does not
+# follow): the verb prints a line per click and per pass, "pass=N phase=P clock=C" and then fields "name=value", after a label of six words. A
+# block line is "pass=N" followed by the fields below, in any order (a reader finds them by name); a pass with none of them gives no line.
+# f2 and f3: the 70 bytes of the verb's f2 and f3 fields. b2 and b3: the 18 bytes of its b2 and b3 fields, whole. rng: the verb's rng field.
+# The line of the pass 0 also holds st, the 120 bytes of the verb's st field (the castle's storage). A click gives the line "click=<click>"
+# alone. The block holds every pass of the run and writes no counts.
 # grain-split-settings construct:1:1234,5678,9ABC:0:15,5:18,6;15,9:16,6,00;16,6,2223:15,9,14;18,6,15:700:900:w@344,32750;w@346,65500;k@4,5:castle-off@300
 pass=0 st=000001000100000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000070007000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000001100010000000000000000000000 rng=AEC7,C7E8,B97D
 pass=5 rng=CFD2,A346,C0B2

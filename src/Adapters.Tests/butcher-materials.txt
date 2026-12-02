@@ -3,13 +3,22 @@
 # phase routine 0x42965c at the last phase of each cycle (the castle's goods go out to the requests) and the player's default words 0x445752
 # and 0x44579c. A finished butcher's shop (type 13, at the flag 15,9) stands from the start with its butcher (the castle's jobless settler
 # and its knife, the start stock level 30) inside from the pass 362; the click k@2,0 sets the castle's stock word of the pig (good 2) to 0
-# at the pass 100 (the level's four pigs would be handed out first), and the click k@2,9 sets it to 9 at the pass 700. The lines are the emulator's output reduced to what the engine reproduces: the item of the shop's flag (f3, 70 bytes,
-# the request words at 0x42 to 0x45), the shop's item (b2, 18 bytes: the status at 5, the fill bytes at 8 and 9; its flag pointer left
-# out), the castle's pig and meat counts, and the generator. The flag and building slots are one higher than the engine's (the dummies of
+# at the pass 100 (the level's four pigs would be handed out first), and the click k@2,9 sets it to 9 at the pass 700. The lines are the
+# emulator's output reduced to what the engine reproduces: the item of the shop's flag (f3, 70 bytes, the request words at 0x42 to
+# 0x45), the shop's item (b2, 18 bytes: the status at 5, the fill bytes at 8 and 9; its flag pointer set to 00), the castle's pig and
+# meat counts, and the generator. The flag and building slots are one higher than the engine's (the dummies of
 # the tables). The engine hands a good out by laying it on the castle's flag at once, where the original's first settler carries it out and
 # lays it there about 34 passes later: the checks stop before that pass, so they cover the first hand-out's count (the stock falls by one,
 # the shop counts one pig on its way, its request halves its rank). Not production code: no routine of the program is transcribed here, only
 # values the program produced.
+# The reduction, so that a reader runs the command again and compares: the verb prints a line per click and per pass, "pass=N phase=P clock=C"
+# and then fields "name=value", after a label of six words. A block line is "pass=N" or "click=<click>" followed by the fields below, in any
+# order (a reader finds them by name); a pass with none of them gives no line. f3: the 70 bytes of the verb's f3 field, where the bytes 66 to
+# 69 (the request words) differ from those of the f3 field the verb printed last, and where it prints one for the first time. b2: the 18 bytes
+# of its b2 field with the bytes 14 to 17 (the flag pointer) set to 00. pig and meat: the castle's stock words of the goods 2 and 3, the
+# little-endian words at the bytes 8 and 10 of the verb's st field (the castle's storage, 120 bytes); both are written by a pass whenever
+# either differs from the pair that a pass line held last (the first pass writes both). A click line writes the pair that its st field holds,
+# and that pair does not count as written. rng: the verb's rng field. The block ends after the pass 725.
 # hand-out construct:1:1234,5678,9ABC:30:15,5:18,6;15,9:16,6,00;16,6,2223:15,9,13:100:900:k@2,0;700=k@2,9
 pass=0 pig=4 meat=6 rng=AEC7,C7E8,B97D
 pass=5 rng=CFD2,A346,C0B2

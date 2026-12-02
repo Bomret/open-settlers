@@ -10,8 +10,9 @@ namespace OpenSettlers.Tests;
 // leading "EMU ". It runs the original's three strip routines (0x428008 east, 0x428105 south-east, 0x4281cc south) on
 // random heights and terrain bytes of a node and its north, east, south, south-east, and west neighbours, and reads the
 // position, the mask entry, and the texture entry they hand to the textured fill (ADR 0008). The road rules of the
-// History Edition source (RoadRules) are checked here against the mask and the texture. The strip's layout and height above
-// the node belong to the map view and are checked against the same file in src/MapView.Tests.
+// History Edition source (RoadRules) are checked here against the mask and the texture. This project owns the file; the
+// src/Launch.Tests and src/MapView.Tests project files link it. src/Launch.Tests checks the strip with the install's images,
+// and src/MapView.Tests checks the strip's layout and its height above the node, against the same lines.
 [TestClass]
 public sealed class RoadDrawsTests
 {
@@ -19,7 +20,7 @@ public sealed class RoadDrawsTests
     const int Row = 10;
 
     public static IEnumerable<object[]> Cases =>
-        File.ReadAllLines("road-strips.txt").Select(line => new object[] { line });
+        RecordingLines.WithoutHashComments("road-strips.txt").Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(Cases))]

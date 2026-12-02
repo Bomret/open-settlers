@@ -1,7 +1,15 @@
+# The flag line of the emulator verb flag: and the castle-flags line of the verb castle: with the :sites field (tools/GhidraDump/emulate.py, ADR 0008). Reduction: the flag line with "EMU flag size=N width=W height=H" turned into "flag size=N seed=<the map seed words of the command>"; the castle-flags line with "EMU castle-flags" turned into "castle-flags size=<the size value of the command> seed=<its map seed words>". The pairs= field of a castle-flags line repeats, as the judged counts, the kinds= field of the same castle's block in castle-sites.txt; BuildSiteTests checks each file and compares the two.
+# flag-1-1234 flag:1:1234,5678,9ABC
 flag size=1 seed=1234,5678,9ABC pairs=7.0:0/870 7.5:154/154
+# flag-1-6359 flag:1:6359,A0D2,B4FA
 flag size=1 seed=6359,A0D2,B4FA pairs=7.0:0/760 7.5:264/264
+# castle-flags-1-1234-15-5-0 castle:1:1234,5678,9ABC:0:15,5:sites
 castle-flags size=1 seed=1234,5678,9ABC tile=15,5 level=0 pairs=0.0:0/807 6.1:1/1 7.0:0/27 7.1:71/71 7.2:34/34 7.3:59/59 7.4:23/23
+# castle-flags-1-6359-17-0-7 castle:1:6359,A0D2,B4FA:7:17,0:sites
 castle-flags size=1 seed=6359,A0D2,B4FA tile=17,0 level=7 pairs=0.0:0/807 6.1:1/1 7.0:0/31 7.1:60/60 7.2:25/25 7.3:24/24 7.4:74/74
+# castle-flags-1-6359-29-0-7 castle:1:6359,A0D2,B4FA:7:29,0:sites
 castle-flags size=1 seed=6359,A0D2,B4FA tile=29,0 level=7 pairs=0.0:0/807 6.1:1/1 7.0:0/68 7.1:92/92 7.3:25/25 7.4:29/29
+# castle-flags-2-1234-0-0-22 castle:2:1234,5678,9ABC:22:0,0:sites
 castle-flags size=2 seed=1234,5678,9ABC tile=0,0 level=22 pairs=0.0:0/1831 6.1:1/1 7.0:0/20 7.1:93/93 7.2:15/15 7.3:50/50 7.4:36/36
+# castle-flags-3-ffff-2-0-3 castle:3:FFFF,0001,8001:3:2,0:sites
 castle-flags size=3 seed=FFFF,0001,8001 tile=2,0 level=3 pairs=0.0:0/3879 6.0:0/1 7.0:0/65 7.1:70/70 7.2:16/16 7.3:30/30 7.4:33/33

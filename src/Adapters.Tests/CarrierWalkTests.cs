@@ -39,7 +39,7 @@ public sealed class CarrierWalkTests
     static List<Scenario> Load()
     {
         var scenarios = new List<Scenario>();
-        foreach (var line in File.ReadAllLines(Fixture))
+        foreach (var line in RecordingLines.WithoutSlashComments(Fixture))
         {
             if (line.StartsWith("# ", StringComparison.Ordinal))
             {

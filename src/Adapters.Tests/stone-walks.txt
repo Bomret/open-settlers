@@ -1,11 +1,19 @@
 // Expected values for the stonecutter's work (docs/rules/stonecutting.md), captured from the original program in the emulator
-// (ADR 0008): tools/GhidraDump/emulate.py, the verb goods with a finished stonecutter's building (type 4) at a flag, reduced to the
-// passes that matter. A scenario starts with a "#" line that names its verb command; each line after it gives, for a pass, the 16
+// (ADR 0008): tools/GhidraDump/emulate.py, the verb goods with a finished stonecutter's building (type 4) at a flag, reduced as
+// follows. A scenario starts with a "#" line that names its verb command; each line after it gives, for a pass, the 16
 // bytes of the castle's stonecutter (slot 12, s12=) where his node, state, or part of the cut changed (and at a checkpoint), the
 // 18 bytes of the building (b=) where they changed, the object bytes that changed (o=x,y:old>new;...), the flag's byte 4 and goods
 // bytes (g=) where they changed, and the generator's words (rng=) as they stand. A heap's object code goes up by one at each cut
 // (0x48 to 0x4f) and is 0 after the last. Not production code: no routine of the program is transcribed here, only values the
 // program produced.
+// Reduction, applied to the command's output lines that carry "pass=N" (a number N; the "pass=start" line gives only the first
+// rng=). A pass is listed where its s12= differs from the last s12= before it in byte 4, 5 (the node), 10 (the state), or 13 (the
+// part of the cut), the first s12= counting as different; where N is above 0 and a multiple of 200 in forest-heaps, of 100 in the
+// other scenarios (a checkpoint); where its line has b=, o=, or fl=; or where g= changed. g= is "<byte 4>/<bytes 12 to 19>" of the
+// line's f2= (the building's flag, slot 2) as hex, and it changed where the last f2= before gave another one (the first f2= counting
+// as changed). A listed line holds, in this order: s12= (the last s12= of the output up to that pass) where the pass has an s12=
+// itself, is a checkpoint, or is listed by g= or o= (and an s12= exists); b=, o=, fl= as the line has them; g= where it changed;
+// rng= (the last rng= of the output up to that pass).
 # forest-heaps goods:1:1234,5678,9ABC:0:18,20:16,20:19,21,343:16,20,4:3500
 pass=32 s12=1C0000004814000000000FFF02000000 b=3C1300001080020000000000000000000000 g=41/0000000000000000 rng=57DA,9D96,A117
 pass=93 s12=1C0D67004C150000F00205FF02000002 rng=5467,D19D,9F56

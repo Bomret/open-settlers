@@ -9,8 +9,9 @@ using OpenSettlers.Simulation;
 namespace OpenSettlers.Tests;
 
 // The strips of the road pass on public map view types. The road rules of the History Edition import (internal to it) are
-// checked against the mask and texture of road-strips.txt in src/Import.HistoryEdition.Tests, and the strip with the
-// install's images in src/Launch.Tests.
+// checked against the mask and texture of road-strips.txt in src/Import.HistoryEdition.Tests, which owns the file, and the strip
+// with the install's images in src/Launch.Tests. Three projects read it: src/Import.HistoryEdition.Tests, src/Launch.Tests, and
+// src/MapView.Tests (here), whose project files link it.
 [TestClass]
 public sealed class RoadDrawsTests
 {
@@ -100,7 +101,7 @@ public sealed class RoadDrawsTests
     // fill, for the heights and terrain bytes of a node and its neighbours. The strip's height difference and its height above
     // the node are the map view's, and the mask the original picks carries the difference: mask = first + 4 + difference.
     public static IEnumerable<object[]> Cases =>
-        File.ReadAllLines("road-strips.txt").Select(line => new object[] { line });
+        RecordingLines.WithoutHashComments("road-strips.txt").Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(Cases))]

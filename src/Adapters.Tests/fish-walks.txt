@@ -14,6 +14,16 @@
 // engine matches the rng= words of every line, and the words that change inside state 0x20 (the passes 1449, 1515, 1631, 1664, 1779,
 // 1895, 1994, 2010) are draws of the lake-detail pass for other nodes. The detail of the node he casts at stays 0. Not production
 // code: no routine of the program is transcribed here, only values the program produced.
+// The reduction, so that a reader runs the command again and compares: the verb prints a line per pass, "pass=N phase=P clock=C" and then
+// fields "name=value", after a label of six words. A block line is "pass=N" followed by the fields below, in any order (a reader finds them
+// by name); a pass with none of them gives no line. s15: the 16 bytes of the verb's s15 field, where they differ from the value written last
+// (the first counts). b: the 18 bytes of its b field with the bytes 14 to 17 set to 00, where they differ from the b written last (the first
+// counts). g: the byte 4 of the item of the fisher's flag (the verb's f<N> field, N the flagslot of its building line), a slash, and the
+// bytes 12 to 19 of the item, in hex, on every pass where the verb prints that field. o and ld: the verb's o and ld fields, except the ld
+// field of the pass 0. fish: the castle's stock word of the good 1, the little-endian word at the byte 6 of the verb's st field (the castle's
+// storage, 120 bytes), where it differs from the value of the pass 0. rng: the last rng field the verb printed, on the lines that write s15,
+// g, or fish. The scenario fisher-dry-lake writes only o and ld before the pass 938 (the other fields are not looked at there, so their first
+// values from that pass on count as the first), and ends after the pass 2208.
 # fisher-lake goods:1:1234,5678,9ABC:0:15,5:13,4;13,7;14,8;17,3;18,6;19,4:16,6,00;18,6,550;17,3,01:17,3,1:3000
 pass=17 ld=23,4:05>06;24,5:06>05
 pass=32 s15=2C0000003C05000000000FFF05000000 b=400200000480050000000000000000000000 g=41/0000000000000000 rng=57DA,9D96,A117

@@ -1,11 +1,13 @@
 # Expected values for the builder (docs/rules/construction.md), captured from the original program in the emulator (ADR 0008):
 # tools/GhidraDump/emulate.py, the verb construct (remove with the phase routine 0x42965c at the last phase of each cycle), run to the
 # passes the scenarios name. The click b@x,y,T places the site of the type T at the pass AT.
-# A checkpoint line "pass=N phase=P ..." gives, as the emulator left them after the pass N, the generator words (rng), the 16 bytes of a
-# settler (s<slot>: slot 14 is the castle's builder, slot 3 the settler without a job the second request takes), the 18 bytes of a
+# A checkpoint line "pass=N phase=P ..." gives, as the emulator left them after the pass N, the generator words (rng), the 16 bytes of
+# a settler (s<slot>: slot 14 is the castle's builder, slot 3 the settler without a job the second request takes), the 18 bytes of a
 # building item (b<slot>, 14 bytes once the building stands: the original keeps a pointer to the flag item there), and the request
 # bytes 0x42 to 0x45 of its flag (f<slot>). The flag and building slots are one higher than the engine's (the dummies of the tables);
-# the settler slots are the same.
+# the settler slots are the same. The listed passes are a selection of the checkpoints (a new recording lists the passes of the old
+# one); each listed value is the last value the verb printed for that token at or before the pass N, and phase is the phase token
+# of the verb's line of the pass N.
 # A line "pass=N fill<slot>+=NN" gives the growth of byte 8 of a building item that the engine does not model: the castle's hand-out
 # (+01, a good on the way) and the delivery at the building (+0F, the good on site). The engine's hand-out lays a good on the castle's
 # flag at once where the original's first settler carries it out about 130 passes later (docs/rules/construction-materials.md), so the

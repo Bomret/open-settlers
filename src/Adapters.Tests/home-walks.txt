@@ -1,3 +1,7 @@
+// Expected values for a settler's walk home (docs/rules/settlers.md), the output of the emulator verb home (tools/GhidraDump/emulate.py,
+// ADR 0008), reduced as follows. A scenario starts with a "#" line that names its verb command.
+// Reduction: each output line that carries "pass=<number>" gives one line "pass=<number>" followed by its other fields as they are,
+// in the order of the output, without size=, seed=, castle=, level=, phase=, clock=, and n=. A line left with no other field is not listed.
 # castle-door home:1:1234,5678,9ABC:0:18,20:16,20:19,21,343:12:5:200
 pass=0 s=1C000000481400000000010000000000 rng=AEC7,C7E8,B97D w=0000
 pass=5 s=1C0000004814000000001C0000000000 rng=CFD2,A346,C0B2

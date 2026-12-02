@@ -4,7 +4,7 @@
 // hammer and the pliers, and the castle's counts are the level's. The building's flag pointer (+0xe, which its handler 0x42e68c keeps its
 // requests' ranks through) is set by hand, as a built site leaves it (0x43ef82). A scenario starts with a "#" line that names its verb
 // command; each line after it gives, for a pass, the 16 bytes of the weaponsmith (slot 3, s3=) where his node, state, or part of the work
-// changed, the 18 bytes of the building (b=, its flag pointer left out) where they changed, the flag's byte 4 and goods bytes (g=) and the
+// changed, the 18 bytes of the building (b=, its flag pointer set to 00) where they changed, the flag's byte 4 and goods bytes (g=) and the
 // request words of the flag (req=, the bytes 0x42 to 0x45) where the flag changed, the castle's counts of coal, iron, swords, and shields
 // (coal=, iron=, sword=, shield=) where they changed, and the generator's words (rng=) as they stand. The puts of the command lay the goods
 // on the places of the castle's flag (slot 1) by hand before the pass 600; the castle's stock itself is never handed out by the verb.

@@ -20,7 +20,8 @@ public sealed class FlagPlacementTests
     const long CastleTick = 0;
 
     public static IEnumerable<object[]> Runs =>
-        File.ReadAllLines("flag-placements.txt")
+        RecordingLines
+            .WithoutHashComments("flag-placements.txt")
             .Select(line => string.Join(' ', line.Split(' ').Take(4)))
             .Distinct()
             .Select(run => new object[] { run });
