@@ -5,6 +5,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Domain/OpenSettlers.Domain.csproj" />
-    <ProjectReference Include="../Testing/OpenSettlers.Testing.csproj" />
   </ItemGroup>
 </Project>
