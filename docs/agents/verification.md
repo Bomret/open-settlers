@@ -287,10 +287,14 @@ to one of these paths, run every play script of that content set that pins a dig
   `src/Import.OpenSettlers/OpenSettlersWalkSteps.cs` only places a walking settler on screen. It moves no digest.
 - The engine code that runs for the set: `src/Domain/`, `src/Application/`, and `src/Adapters/Simulation/`. A job that
   the engine ports counts too. In a set that gives the job no number, the digest then takes its settlers by name.
-- The click path of a play run, in both sets. It decides the applied commands, and the digest covers them. These
-  paths hold it:
-  - `src/MapView/MapPicking.cs`
-  - `src/Viewer/PlayDriver.cs`
+- The code from a click or a button press to `Game.Enqueue`, in both sets. It decides the applied commands, and the
+  digest covers them. These paths hold it, for example:
+  - `src/Viewer/PlayDriver.cs`, which aims a play script's clicks
+  - `src/MapView/MapPicking.cs`, which aims a click and picks its node
+  - the flag box `FlagGeometry` in `src/MapView/ObjectDraws.cs`
+  - `src/MapView/ClickDecision.cs`, which chooses the command from the pressed buttons
+  - `src/MapView/SettingPresses.cs`, which builds the commands of the setting buttons
+  - `src/Viewer/MapViewControl.cs`, which enqueues the commands
 - The layouts that the run lines load, `layouts/*.jsonc`. A change to a layout counts for every script that loads it.
 
 Find the scripts by the content set that the run line in their header names. The file name does not tell the set:
