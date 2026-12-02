@@ -208,6 +208,54 @@ static class StandInRulesReader
     }
 
     // The building types the buildings file names, with the name each has there.
+    // What a converter makes and how: the inputs (one or two, each a good with the rank its request starts from, 0 to 255, default 255),
+    // the output good, the stretches of the work, and the work frame. The catalog refuses the rest (ContentCatalog.CheckRecipe).
+    static Recipe ReadRecipe(RuleNode node)
+    {
+        var fields = node.Fields(["inputs", "output", "stretches", "workFrame"]);
+        var inputs = fields["inputs"].Items();
+        if (inputs.Count is 0 or > 2)
+        {
+            throw fields["inputs"].Fault($"holds {inputs.Count} entries, a recipe has one or two inputs");
+        }
+
+        return new Recipe
+        {
+            Inputs =
+            [
+                .. inputs.Select(input =>
+                {
+                    var members = input.Fields(["good"], ["rank"]);
+
+                    return new RecipeInput
+                    {
+                        Good = members["good"].Term(GoodTerms, "good"),
+                        RankBase = members.TryGetValue("rank", out var rank) ? (byte)rank.Int(0, 255) : (byte)0xff,
+                    };
+                }),
+            ],
+            Output = fields["output"].Term(GoodTerms, "good"),
+            Stretches =
+            [
+                .. fields["stretches"]
+                    .Items()
+                    .Select(stretch =>
+                    {
+                        var members = stretch.Fields(["time", "holdsNode", "atWork"], ["addsTime"]);
+
+                        return new RecipeStretch
+                        {
+                            Time = members["time"].Int(0, ushort.MaxValue),
+                            HoldsNode = members["holdsNode"].Bool(),
+                            AtWork = members["atWork"].Bool(),
+                            AddsTime = members.TryGetValue("addsTime", out var adds) && adds.Bool(),
+                        };
+                    }),
+            ],
+            WorkFrame = fields["workFrame"].Int(0x80, 0xff),
+        };
+    }
+
     static IEnumerable<(BuildingType Type, string Name)> Named() =>
         OpenSettlersSource.FinishedKeys.Select(finished => (finished.Type, finished.Type.Name));
 
@@ -389,7 +437,7 @@ static class StandInRulesReader
             var fields = entries[name]
                 .Fields(
                     ["size", "needs", "door", "materials", "blows", "secondFigure", "tieRank"],
-                    ["worker", "digs", "knightRoom", "knightsWanted", "claim"]
+                    ["worker", "digs", "recipe", "knightRoom", "knightsWanted", "claim"]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
@@ -433,6 +481,7 @@ static class StandInRulesReader
                 SecondHalfBlows = blows["secondHalf"].Int(1, 0x8000),
                 Worker = fields.TryGetValue("worker", out var worker) ? Worker(worker) : null,
                 Digs = fields.TryGetValue("digs", out var digs) ? Digging(digs) : null,
+                Recipe = fields.TryGetValue("recipe", out var recipe) ? ReadRecipe(recipe) : null,
                 SecondFigure = fields["secondFigure"].Term(SecondFigureTerms, "second figure"),
                 TieRank = fields["tieRank"].Int(1, 255),
                 KnightRoom = knightRoom,

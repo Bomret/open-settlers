@@ -1,0 +1,50 @@
+# The basic content set's charcoal burner, built from its button in a fresh game, with no install: the game view's Charcoal burner button
+# places a site, a builder builds it from the castle's planks, a settler without a job takes up the converter worker's job there, the castle's
+# logs are delivered to it, and the converter worker burns one into a coal that goes to the castle. The script expects the converter worker's
+# event (converts) and the castle's first coal; the castle starts with no coal.
+# It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-charcoal-burner --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle's click places it at 24,3, so its flag is at 25,4. The burner's site at 26,4 has its flag at 27,5, which a road of two
+# steps joins to the castle's flag. The rules are the basic set's stand-ins (ADR 0018). The digest covers the whole chain.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+expect stock:coal = 0
+
+# The button is built from the loaded catalog's stable name: "Charcoal burner".
+button Charcoal burner
+click-tile 26 4
+button Charcoal burner
+wait 0.3
+expect-count building = 2
+expect-at 27 5 flag
+button Road
+click-tile 25 4
+click-tile 26 5
+click-tile 27 5
+button Road
+wait 0.3
+shot site 26 4 3 2
+
+# The builder builds the site from the castle's planks; the finished building asks for a worker.
+fast-forward until ticks >= 3000 max 9000
+wait 0.3
+shot building 26 4 3 2
+list building
+
+# A settler without a job takes up the converter worker's job, and the burner works: the work is the converts event.
+fast-forward converter-worker state converts max 60000
+shot working 26 4 3 2
+wait 0.3
+name burner 26 4 converter-worker
+expect-event burner converts
+list working
+
+# The coal the burner lays on its flag goes to the castle.
+fast-forward until stock:coal >= 1 max 60000
+wait 0.3
+expect stock:coal >= 1
+dump coal-made
+shot coal-made 26 4 3 2
