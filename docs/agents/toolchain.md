@@ -23,11 +23,12 @@
   - Focused unit tests — `mise run test:focused -- <path>...` (the unit-test classes the changed paths can affect)
   - Integration tests — `mise run test:integration` (runs only the `Install` and `Ghidra` test categories; needs `SIEDLER_DIR` and Ghidra)
   - Asset check, asset browser, Godot editor — `mise run assets`, `mise run browser`, `mise run editor`
-  - Map view, game view — `mise run map`, `mise run game -- [--seed <seed>] [--size <n>] [--layout <file>]`
-    (need `SIEDLER_DIR`)
+  - Map view, game view — `mise run map`, `mise run game -- [--seed <seed>] [--size <n>] [--layout <file>]
+    [--content-set <set>]` (need `SIEDLER_DIR` only on the History Edition; `--content-set basic` needs none)
   - Run the project with program arguments — `mise run godot -- <args>`
-  - Seed digests and counts — `mise run seed-info -- --seed <seed> [--size <n>]`; it needs `SIEDLER_DIR`,
-    because it opens the install and imports the tables of `Siedler1.exe`
+  - Seed digests and counts — `mise run seed-info -- --seed <seed> [--size <n>] [--content-set <set>]`; on the
+    History Edition it needs `SIEDLER_DIR`, because it opens the install and imports the tables of `Siedler1.exe`.
+    `--content-set basic` reads only the rule files and needs no install.
   - Play run — `mise run play -- <stem> ...`, the play-run wrapper; see `docs/agents/verification.md`
   - Ghidra dump — the `ghidra:*` tasks run the scripts in `tools/GhidraDump/`, which build a local Ghidra
     project of `Siedler1.exe` and write a searchable dump into `re-local/`. See `tools/GhidraDump/README.md`.
