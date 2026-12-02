@@ -1413,6 +1413,13 @@
       -35
     ]
   },
+  "building/charcoal-burner": {
+    "image": "building/charcoal-burner.png",
+    "anchor": [
+      -14,
+      -29
+    ]
+  },
   "building/site-small": {
     "image": "building/site-small.png",
     "anchor": [

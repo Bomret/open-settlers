@@ -135,6 +135,7 @@ public sealed class OpenSettlersSourceTests
         "building/gold-smelter",
         "building/toolmaker",
         "building/weaponsmith",
+        "building/charcoal-burner",
         "building/site-small",
         "building/site-large",
         "building/stage-small",
@@ -215,6 +216,7 @@ public sealed class OpenSettlersSourceTests
         BuildingType.GoldSmelter,
         BuildingType.Toolmaker,
         BuildingType.Weaponsmith,
+        new BuildingType { Name = "charcoal-burner" },
     ];
 
     static readonly string[] FlamesKeys = ["flames/small", "flames/large", "flames/early-site"];
