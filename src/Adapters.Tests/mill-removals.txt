@@ -8,6 +8,11 @@
 # (mill-inside), grinding (mill-grinding) or pausing (mill-pausing), out on the flag with the flour (mill-out), and, with a grain from the
 # castle's flag (put at the pass 600), the grain on its way to the mill (mill-grain-on-the-way) or on site and not yet taken
 # (mill-grain-held). Not production code: no routine of the program is transcribed here, only values the program produced.
+# The reduction, so that a reader runs the command again and compares: the verb prints a line per click and per pass, "pass=N phase=P clock=C"
+# and then fields "name=value", after a label of six words. A block line is "pass=N" or the click line, followed by the fields below in the
+# order the verb prints them; a line with none of them is left out, and every pass of the run is covered. Kept: m (the map changes), s3, every
+# f<N> field (70 bytes), every b<N> field (18 bytes, the bytes 16 and 17 set to 00), c, and rng. The click line also keeps its click, class,
+# and sound fields, as the verb prints them. Every other field (the settlers other than s3, st, phase, clock) is left out.
 # mill-inside remove:1:1234,5678,9ABC:0:15,5:18,6;15,9:16,6,00;16,6,2223:15,9,15:500:800:f@14,8
 pass=0 m=23,0:4=06>05;23,1:4=02>03 rng=AEC7,C7E8,B97D
 pass=5 rng=CFD2,A346,C0B2

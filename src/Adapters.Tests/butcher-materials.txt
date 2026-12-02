@@ -10,6 +10,14 @@
 # lays it there about 34 passes later: the checks stop before that pass, so they cover the first hand-out's count (the stock falls by one,
 # the shop counts one pig on its way, its request halves its rank). Not production code: no routine of the program is transcribed here, only
 # values the program produced.
+# The reduction, so that a reader runs the command again and compares: the verb prints a line per click and per pass, "pass=N phase=P clock=C"
+# and then fields "name=value", after a label of six words. A block line is "pass=N" or "click=<click>" followed by the fields below, in any
+# order (a reader finds them by name); a pass with none of them gives no line. f3: the 70 bytes of the verb's f3 field, where the bytes 66 to
+# 69 (the request words) differ from those of the f3 field the verb printed last, and where it prints one for the first time. b2: the 18 bytes
+# of its b2 field with the bytes 14 to 17 (the flag pointer) set to 00. pig and meat: the castle's stock words of the goods 2 and 3, the
+# little-endian words at the bytes 8 and 10 of the verb's st field (the castle's storage, 120 bytes); both are written by a pass whenever
+# either differs from the pair that a pass line held last (the first pass writes both). A click line writes the pair that its st field holds,
+# and that pair does not count as written. rng: the verb's rng field. The block ends after the pass 725.
 # hand-out construct:1:1234,5678,9ABC:30:15,5:18,6;15,9:16,6,00;16,6,2223:15,9,13:100:900:k@2,0;700=k@2,9
 pass=0 pig=4 meat=6 rng=AEC7,C7E8,B97D
 pass=5 rng=CFD2,A346,C0B2
