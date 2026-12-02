@@ -104,6 +104,11 @@ public sealed class GoodsTransport(
         flags[flag].ClearGoodsTurn();
         var places = flags[flag].Places;
         var held = 0;
+
+        // The register the road choice of a good that reaches no storage starts from (0x464539, [EDI+8]): the count of the load
+        // (0x46427c) leaves the direction of the good on place 0, or 0xffff (low bits 7) where it has none, and the routing of each
+        // place changes it as Destine and Direct return.
+        var residue = places[0].Way is { } first ? (int)first : 7;
         for (var place = 7; place >= 0; place--)
         {
             if (places[place].IsEmpty)
@@ -117,14 +122,9 @@ public sealed class GoodsTransport(
                 continue;
             }
 
-            if (places[place].Destination is null)
-            {
-                Destine(flag, place);
-            }
-            else
-            {
-                Direct(flag, place, load);
-            }
+            residue = places[place].Destination is null
+                ? Destine(flag, place, residue)
+                : Direct(flag, place, load, residue);
         }
 
         return new GoodsLoad { Busy = load[2], Crowded = held >= 7 };
@@ -155,66 +155,84 @@ public sealed class GoodsTransport(
         return sets;
     }
 
-    // The order the first road that holds a carrier is chosen in when a good reaches no storage (0x464539): the east, then the
-    // directions counted down from 5 to 1. A stand-in for the register the original starts from (see Destine).
-    static readonly int[] CarrierRoadOrder = [0, 5, 4, 3, 2, 1];
-
     // The destination of a good with none (0x464364 to 0x46444c, 0x45d3ea). The table at 0x464117 gives a good a class and the
     // request word it is looked for in, or sends it to storage at once. A good with a class looks first for the flag whose request
     // asks for it (the request search); where none does, the storage search follows: over the roads that hold a carrier, to the
-    // castle's flag, or none.
-    void Destine(int flag, int place)
+    // castle's flag, or none. It returns the register the next road choice starts from: the found request's flag word (0x4649e0),
+    // 0 after the request search found none or after a road choice, and the one it was given where a good of no class finds a
+    // storage or no road (the storage search keeps it).
+    int Destine(int flag, int place, int residue)
     {
         var good = flags[flag].Places[place].Good;
+        var goodClass = movement.Tables.ClassOfGood(good);
         if (
-            movement.Tables.ClassOfGood(good) is { } goodClass
-            && FlagRequestSearch.Find(flags, roads, flag, goodClass, floor: 0) is >= 0 and var asking
+            goodClass is { } asked
+            && FlagRequestSearch.Find(flags, roads, flag, asked, floor: 0) is >= 0 and var asking
         )
         {
-            Serve(asking, goodClass.Word, good);
+            Serve(asking, asked.Word, good);
             flags[flag].Places[place].SendTo(asking);
             flags[flag].MarkGoodsTurnDue();
 
-            return;
+            // The original numbers its flags from 1: the word it writes is the slot plus one.
+            return asking + 1;
         }
 
+        // The request search leaves the register's low bits at 0: the last thing it writes there is a flag's status shifted up by 7.
+        var start = goodClass is null ? residue : 0;
         var found = StorageSearch(flag);
         if (found >= 0)
         {
             flags[flag].MarkGoodsTurnDue();
             flags[flag].Places[place].SendTo(found);
 
-            return;
+            return start;
         }
 
         // No storage is reached over the roads that hold a carrier. With no such road the good waits and the flag is asked again
-        // at its next turn. With one, the good takes a direction at once (0x464539) and keeps no destination: the first road that
-        // holds a carrier, counted down from the east and round (the original starts from what a register holds, which is not
-        // recovered, so the choice among several roads is a stand-in); where the road has no good waiting, the good waits for it.
+        // at its next turn. With one, the good takes a direction at once (0x464539) and keeps no destination; where the road has
+        // no good waiting, the good waits for it.
         var roadsWithCarrier = CarrierRoads(flag);
         if (roadsWithCarrier.IsEmpty)
         {
             flags[flag].MarkGoodsTurnDue();
 
-            return;
+            return start;
         }
 
-        foreach (var way in CarrierRoadOrder)
+        var way = CarrierRoadFrom(roadsWithCarrier, start);
+        if (flags[flag].Side(way).WaitingPlace is null)
         {
-            if (!roadsWithCarrier.Has(way))
-            {
-                continue;
-            }
-
-            if (flags[flag].Side(way).WaitingPlace is null)
-            {
-                WaitForRoad(flag, way, place);
-            }
-
-            flags[flag].Places[place].Direct(way);
-
-            return;
+            WaitForRoad(flag, way, place);
         }
+
+        flags[flag].Places[place].Direct(way);
+
+        // The good's byte takes the direction plus one in its top three bits, built in the register: its low bits are 0.
+        return 0;
+    }
+
+    // 0x464561 to 0x46459a: the road a good that reaches no storage takes. The low three bits of the register are the first
+    // direction tried, 6 read as 0 and 7 as 3; the count runs down from there, from 0 round to 5, to the first road that holds
+    // a carrier.
+    static int CarrierRoadFrom(RoadSet roadsWithCarrier, int register)
+    {
+        var way = register & 7;
+        if (way >= 6)
+        {
+            way -= 6;
+            if (way != 0)
+            {
+                way += 2;
+            }
+        }
+
+        while (!roadsWithCarrier.Has(way))
+        {
+            way = way == 0 ? 5 : way - 1;
+        }
+
+        return way;
     }
 
     // 0x464999 to 0x4649e0: the flag that was found is served: its rank, shifted right by one where bit 0 is set, else 0, and the
@@ -297,8 +315,10 @@ public sealed class GoodsTransport(
     // A good with a destination gets the direction of the first road toward it (0x464aa8, 0x464c36 to 0x4650b9). The search
     // runs from the flag's roads that hold a carrier, the ones with the fewest goods heading that way first (0x464bb2 seeds
     // one load after the other), and spreads each seed's direction over the roads that hold a carrier, level by level; the
-    // direction that reaches the destination first is the good's.
-    void Direct(int flag, int place, RoadSet[] load)
+    // direction that reaches the destination first is the good's. It returns the register the next road choice starts from: the
+    // one it was given where no road was seeded, the good's push-out residue where a good waits for the road it takes (0x46505a
+    // writes the good's code there), else 0 (the level search writes a flag's status shifted up by 7 last).
+    int Direct(int flag, int place, RoadSet[] load, int residue)
     {
         var good = flags[flag].Places[place];
         var destination = good.Destination!.Value;
@@ -344,7 +364,7 @@ public sealed class GoodsTransport(
         {
             flags[flag].MarkGoodsTurnDue();
 
-            return;
+            return residue;
         }
 
         var level = queue;
@@ -382,7 +402,7 @@ public sealed class GoodsTransport(
             good.SendTo(null);
             flags[flag].MarkGoodsTurnDue();
 
-            return;
+            return 0;
         }
 
         // Where no good waits for the road the good takes the road. Where one waits, the good takes its place only with a
@@ -390,16 +410,23 @@ public sealed class GoodsTransport(
         // keeps its direction and waits until the exchange lines it up again.
         var way = label[destination];
         var side = flags[flag].Side(way);
+        var left = 0;
         if (side.WaitingPlace is not { } waiting)
         {
             WaitForRoad(flag, way, place);
         }
-        else if (TransportPriority(flags[flag].Places[waiting].Good) < TransportPriority(good.Good))
+        else
         {
-            side.Wait(place);
+            left = movement.Tables.PushOutResidue(good.Good);
+            if (TransportPriority(flags[flag].Places[waiting].Good) < TransportPriority(good.Good))
+            {
+                side.Wait(place);
+            }
         }
 
         good.Direct(way);
+
+        return left;
     }
 
     /// <summary>

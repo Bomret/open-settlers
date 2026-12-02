@@ -573,6 +573,7 @@ static class ProgramTablesImporter
                     HandoverCounter = GoodTables.HandoverCounter(good.Code),
                     CountsAgainstResource1 = GoodTables.CountsAgainstResource1(good.Code),
                     TransportRank = ranks[good.Code - 1],
+                    PushOutResidue = good.Code & 7,
                 }),
                 buildings,
                 JobEntries

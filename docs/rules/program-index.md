@@ -385,6 +385,7 @@ entries per phase (see "Item tables").
 | `0x464c36` | `Flag_VisitRoads` | The part of `0x46414d` after a flag's goods: for each direction from north to east that holds a road, sets the flag status bit of a road that holds a carrier and is not busy, and asks `0x42b455` for a carrier for a road whose byte shows none, unless the flag's status bit 7 says a request found none since the retry scan. A busy road (three or more goods heading along it, byte `+0x219` of the load) sets no bit and asks for another carrier unless one is on the way or its carriers equal `Road_CarrierCapacities` (read at `0x465189`); at a flag with 7 or more goods (`+0x24e`) the bits of the busy roads and of the roads that just asked go out at `0x46520b`. The same Ghidra function holds the end of a good's direction step: at `0x46501a` a good given a road on which another good waits takes the waiting place only with a higher transport priority ([Goods](goods.md#the-turn-of-a-flags-goods)). | confirmed | game | Called by `0x46414d`. [Carriers](carriers.md#the-flag-pass), [A busy road](carriers.md#a-busy-road). |
 | `0x464bb2` | `Flag_SeedRoadSearch` | Seeds the search for a good's direction with the flag's carrier roads, by the number of goods heading that way ([Goods](goods.md)). | confirmed | game | Called by `Table70_Pass`. |
 | `0x462ca4` | `Good_ReleaseRequest` | Gives back the request of a good that cannot reach its destination; a storage counts none ([Goods](goods.md)). | confirmed | game | Called by `Good_CountLost` and `Flag_VisitRoads`. |
+| `0x45d3ea` | `Flag_StorageSearch` | Searches level by level from a flag over the roads that hold a carrier for the flag of a storage, and answers the building's flag word or none; a flag that is a storage itself finds none. It saves and restores the work register that the road choice of a good with no storage reads ([Goods](goods.md#the-road-of-a-good-that-reaches-no-storage)). | confirmed | game | Called by `Table70_Pass`. |
 | `0x42abed` | `Player_CheckWarnings` | The player block's per-turn warning check: posts messages 10 and 11 through `Msg_Post` from the counters at `+0x14` and `+0x18` of a `Table120` item ([Carriers](carriers.md)). | confirmed | game | Only caller is `0x42abac`. |
 | `0x42cb2d` | `Table18_Pass` | Processes the phase's slice of `Table18` (slots `32 * phase` on, in groups of 32 every 1024): a finished building goes to its type's handler through the table at `0x42cd1d`, a building under construction to the countdown. | confirmed | game | Called by `Main_Loop`. [Settlers](settlers.md#the-pass). |
 | `0x42f3d9` | `Table16_Pass` | Processes the phase's slice of `Table16`: the slots whose number is the phase modulo 16 plus a multiple of 16, each through `0x42fc81`. | confirmed | game | Called by `Main_Loop`. [Settlers](settlers.md#the-pass). |
@@ -628,7 +629,7 @@ Sites:
 - `0x46427c`, `0x464364` to `0x46444c`, `0x464539`, and `0x464aa8` lie in the goods part of a flag's turn. They hold these parts, which `Table70_Pass` runs:
   - the thermometer of goods per direction, kept at `+0x218` to `+0x21b` and built at every turn, and the count of the flag's goods at `+0x24e`, set only on a turn that routes them ([Goods](goods.md#the-turn-of-a-flags-goods));
   - the destination of a good with none;
-  - the direction chosen from a register's leftover, when some road holds a carrier and no storage was reached. This is emulated for one road with a carrier ([Removal](removal.md#taking-a-building-site-down));
+  - the direction chosen from the low bits of a work register that the turn carries from place to place, when some road holds a carrier and no storage was reached (`0x464561` to `0x46459a`, [Goods](goods.md#the-road-of-a-good-that-reaches-no-storage));
   - the start of the direction search.
 - `0x4650b9`: the end of the loop over a flag's places, the last instruction of the goods turn (in `Flag_VisitRoads`).
 - `0x47664e`: clamps a value to 3999 (`0xf9f`), which the code scales as a multiplier, not an archive entry (in `0x47661b`). The same clamp is at `0x478294` (in `0x47820f`).
@@ -1549,6 +1550,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x45ce5a` | `Panel_CopyToScreen` | inferred | Views, panels, and drawing |
 | `0x45ce7b` | `Panel_CopyViewToScreen` | inferred | Views, panels, and drawing |
 | `0x45d09b` | `Storage_Pick` | confirmed | Simulation |
+| `0x45d3ea` | `Flag_StorageSearch` | confirmed | Simulation |
 | `0x45d718` | `Frame_WaitAndPresent` | confirmed | Main loop |
 | `0x45d7ad` | `Table70_Allocate` | confirmed | Castle and build sites |
 | `0x45d974` | `Table70_Free` | confirmed | Castle and build sites |
@@ -1695,7 +1697,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 469 routines of the 513 functions in the dump's game code band and lists 60 more without a name: 418 confirmed, 69 inferred, 42 unknown.
+Coverage: the index names 470 routines of the 513 functions in the dump's game code band and lists 60 more without a name: 419 confirmed, 69 inferred, 42 unknown.
 <!-- coverage:end -->
 
 Open anchors:

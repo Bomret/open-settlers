@@ -183,6 +183,12 @@ public sealed class RuleTables
     public int TransportPriority(Good good) => good.IsNone ? 0 : Catalog.Require(good).TransportRank;
 
     /// <summary>
+    /// The direction the push-out of a waiting good by <paramref name="good"/> leaves for the next road choice of the flag's turn
+    /// (<see cref="GoodEntry.PushOutResidue"/>); a good the catalog lacks is an error.
+    /// </summary>
+    public int PushOutResidue(Good good) => Catalog.Require(good).PushOutResidue;
+
+    /// <summary>
     /// Which byte of a building's fill a good counts in on its way: the counter of its entry, the one rule for every place that counts
     /// a good on its way (the request search and the storage's hand-out) and counts it back where it is lost (<c>docs/rules/removal.md</c>).
     /// No good counts in the low byte; a good the catalog lacks is an error.

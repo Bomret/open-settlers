@@ -64,10 +64,9 @@ does one of two things:
    ([Removal](removal.md#taking-a-building-site-down)), each take the direction of the only road that holds a carrier. **Emulated** (`removals.txt`, `cut-off`): a stone laid on a flag of a network that a removed road cut off
    from the castle takes the direction of a road that holds a carrier at the flag's next turn and keeps the destination 0. **Emulated** (`cut-off-two`):
    of two stones on such a flag both take the direction and keep the destination 0, and the one at the later place (4, the places run from the last)
-   takes the road, the other the direction only (`GoodsTransportTests` holds the same on made-up tables). **Stand-in:** the road
-   is the first with a carrier from the east, then from the north-west round to the south-east; the original starts from a register's
-   leftover (the result of the request search), which is not recovered. **Emulated** (`cut-off-two-roads`): on a cut-off flag with a carrier on its
-   east road and on its north road the stone takes the east road, as the stand-in's order does; the choice for other pairs of roads is not confirmed.
+   takes the road, the other the direction only (`GoodsTransportTests` holds the same on made-up tables). The road is chosen
+   in [The road of a good that reaches no storage](#the-road-of-a-good-that-reaches-no-storage). **Emulated** (`cut-off-two-roads`): on a cut-off flag
+   with a carrier on its east road and on its north road the stone takes the east road.
 2. **A destination.** The search for the direction (`0x464aa8`, `0x464bb2`, `0x464c36`) starts at the flag. It seeds the roads
    that hold a carrier by load: first those with no good heading that way, then those with exactly one, two, three, and last
    those with four or more (a seed marks the flag at the road's far end with the direction), as long as a road with a carrier is
@@ -81,6 +80,34 @@ does one of two things:
    which keeps bit 7 and bits 3 to 6. At an equal or lower rank the byte stays. The good's byte takes `d + 1` in bits 5 to 7
    either way, so a good that loses the place keeps its direction and waits on the flag until the exchange lines it up again.
    The word keeps the destination, and the bit stays clear.
+
+### The road of a good that reaches no storage
+
+**Status:** confirmed (`0x464561` to `0x46459a`, the writes to the register traced through `Table70_Pass`, `0x45d3ea`,
+`Flag_SeedRoadSearch`, and `Good_ReleaseRequest`).
+
+The road comes from a work register of the turn that nothing resets for each place. Its low three bits are the first direction
+tried: 0 to 5 as they are, 6 read as 0, and 7 read as 3. From there the choice counts down, from 0 round to 5, to the first road
+of the flag that holds a carrier (status bits 0 to 5).
+
+The register holds what the turn last left in it:
+
+- The count of the load (`0x46427c`) leaves the direction of the good on place 0, or `0xffff` (low bits 7) where place 0 holds no
+  good with a direction.
+- A good with a class: the request search writes a flag's status shifted up by 7 last, so its low bits are 0. Where it finds a
+  request, the found flag's number replaces it (`0x4649e0`, the building's word `+6`, which counts the flags from 1). The storage search keeps the register (it saves and restores it), so a
+  good with a class that reaches no storage always starts from east: east, then 5 down to 1.
+- A good that goes to storage at once (class `0xff`) reaches the choice with the register as the earlier places left it.
+- A road chosen here: the good's direction plus one goes into the register's top three bits, so its low bits are 0.
+- A good with a destination: the level search writes a flag's status shifted up by 7 last, low bits 0. Where a good already
+  waits for the road the good takes, the push-out writes the good's code (`0x46505a`), whatever the comparison decides. Where
+  no road was seeded, the register stays as it was.
+- An empty place, a good with a direction, a good that waits for a carrier, and a good of no class that finds a storage leave
+  it as it was.
+
+In a network cut off from the castle, each good that a flag hands on takes a road again at the next flag. Where that flag's
+only road with a carrier leads back, the good goes back, so goods of no destination shuttle between two flags while the network
+stays cut off. A crowded flag cuts its busy roads off in this way ([Carriers](carriers.md#a-busy-road)).
 
 The same pass then runs the road loop of [Carriers](carriers.md#the-flag-pass), which reads two things this part leaves: byte 2
 of the load (`+0x219`), the roads that three or more goods head along (a **busy road**), and the count at `+0x24e`. A busy road
@@ -222,7 +249,6 @@ picks, with its overlay and a second figure, in every recorded pass. The engine'
 ## Open leads
 
 - The counter in the player block that the put adds to (`+good - 0x6f`).
-- Which road a good takes when several hold a carrier and no storage was reached (`0x464539`, the register it starts from).
 - State 0x44 and later (`0x43007b`, `0x4300f1`).
 - The passing of two settlers that come the other way at a flag (the emulated game of several carriers shows it at a flag where
   a carrier with a log and a carrier that is to fetch one meet): the swap of a step east, south-east, or south is ported with the
@@ -232,6 +258,10 @@ picks, with its overlay and a second figure, in every recorded pass. The engine'
 ## In the engine
 
 `src/Application/GoodsTransport.cs`: `Turn`, `Destine`, `StorageSearch`, and `Direct` port the above. `Destine` calls `FlagRequestSearch.Find`, which holds the request search. `LayGood` is the put.
+`Turn` carries the register of the road choice from place to place: `Destine` and `Direct` return it, and `CarrierRoadFrom` is the
+choice. The register after a found request is the found flag's slot plus one. After a push-out it is the good's
+`GoodEntry.PushOutResidue` (`RuleTables.PushOutResidue`), which `ProgramTablesImporter` sets to the low three bits of the good's code.
+The basic set gives none, so 0 is a **stand-in** there.
 `Exchange` and `WaitForRoad` are the carrier's exchange at a flag, and `TransportPriority` reads a good's rank from
 `RuleTables.TransportPriority`. `src/Application/CarrierBehavior.cs` holds `Fetch` and `Claim`, and `Deliver` and `Handover`
 (state 0xe). `CastleStock.Add` is the castle's count of a good, in the place of its catalog entry, and `CastleStock.Logs` reads the log's
