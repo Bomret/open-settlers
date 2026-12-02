@@ -773,7 +773,7 @@ public sealed class PlayScript
         }
     }
 
-    // fast-forward <job> state <n> max <ticks> | fast-forward <job> carrying max <ticks>; <n> is decimal or 0x hex.
+    // fast-forward <job> state <n> max <ticks> | fast-forward <job> carrying max <ticks>; <n> is decimal or 0x hex, or the name converts.
     // | fast-forward until <expect field op value | expect-count what op n> max <ticks>.
     static (PlayStep?, string?) ParseFastForward(string[] args, int number)
     {
