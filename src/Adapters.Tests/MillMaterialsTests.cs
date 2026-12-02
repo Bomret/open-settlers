@@ -23,13 +23,19 @@ public sealed class MillMaterialsTests
     const int Mill = 1;
 
     [TestMethod]
-    public void TheCastleHandsGrainOutToTheMillAsTheOriginalDoes()
+    public void TheCastleHandsGrainOutToTheMillAsTheOriginalDoes() => Run(null);
+
+    // The same recording with the converter worker playing the mill's recipe.
+    [TestMethod]
+    public void TheCastleHandsGrainOutToTheMillOfTheConverterWorkerAsTheOriginalDoes() => Run(ConverterParity.Mill);
+
+    static void Run(ConverterParity? converter)
     {
         var scenario = EmulatorFixture.Load(Fixture).Single();
         // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
         var parts = scenario.Command.Split(':');
         var map = RemovalGame.MapOf(parts);
-        var game = RemovalGame.Started(parts, map, handsOutGoods: true);
+        var game = RemovalGame.Started(parts, map, handsOutGoods: true, converter: converter);
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
         var lines = scenario
