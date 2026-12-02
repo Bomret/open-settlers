@@ -215,6 +215,20 @@ public sealed class AddedBuildingPlacementTests
     }
 
     [TestMethod]
+    public void AFastForwardUntilACountOfAnUnknownNameFailsNamingItWithoutRunningATick()
+    {
+        var game = World(Catalog(Added("charcoal-burner", 100)));
+        var ticks = game.TickCount;
+        var step = (FastForwardStep)
+            PlayScript.Parse("fast-forward until count alchemist >= 1 max 100", "play/t.play").Steps.Single();
+
+        var problem = step.Run(game, _ => StateOf(game));
+
+        StringAssert.Contains(problem, "unknown name 'alchemist'");
+        Assert.AreEqual(ticks, game.TickCount, "no tick ran");
+    }
+
+    [TestMethod]
     public void AnAddedBuildingIsNotDrawnWithNoCatalogGiven()
     {
         var game = World(Catalog(Added("charcoal-burner", 100)));
