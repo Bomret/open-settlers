@@ -80,6 +80,7 @@ public sealed class RuleTablesTests
                     HandoverCounter = FillCounter.Low,
                     CountsAgainstResource1 = true,
                     TransportRank = 4,
+                    PushOutResidue = 0,
                 },
                 new GoodEntry
                 {
@@ -88,6 +89,7 @@ public sealed class RuleTablesTests
                     HandoverCounter = FillCounter.High,
                     CountsAgainstResource1 = false,
                     TransportRank = 9,
+                    PushOutResidue = 0,
                 },
                 new GoodEntry
                 {
@@ -97,6 +99,7 @@ public sealed class RuleTablesTests
                     HandoverCounter = FillCounter.Low,
                     CountsAgainstResource1 = false,
                     TransportRank = 1,
+                    PushOutResidue = 0,
                 },
             ])
         );

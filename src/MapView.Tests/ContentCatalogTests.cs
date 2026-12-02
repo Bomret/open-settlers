@@ -24,6 +24,7 @@ public sealed class ContentCatalogTests
             HandoverCounter = counter,
             CountsAgainstResource1 = false,
             TransportRank = rank,
+            PushOutResidue = 0,
         };
 
     [TestMethod]

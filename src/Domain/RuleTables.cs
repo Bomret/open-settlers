@@ -183,8 +183,8 @@ public sealed class RuleTables
     public int TransportPriority(Good good) => good.IsNone ? 0 : Catalog.Require(good).TransportRank;
 
     /// <summary>
-    /// The direction the push-out of a waiting good by <paramref name="good"/> leaves for the next road choice of the flag's turn
-    /// (<see cref="GoodEntry.PushOutResidue"/>); a good the catalog lacks is an error.
+    /// The value the next no-storage road choice of the flag's turn starts from after <paramref name="good"/> pushes out a waiting
+    /// good (<see cref="GoodEntry.PushOutResidue"/>); a good the catalog lacks is an error.
     /// </summary>
     public int PushOutResidue(Good good) => Catalog.Require(good).PushOutResidue;
 

@@ -100,6 +100,7 @@ public sealed class CodelessGoodTests
             HandoverCounter = FillCounter.Low,
             CountsAgainstResource1 = false,
             TransportRank = 101,
+            PushOutResidue = 0,
         };
         var catalog = new ContentCatalog([.. TestCatalog.WithAiToken().Goods, other]);
 
@@ -168,5 +169,6 @@ public sealed class CodelessGoodTests
             HandoverCounter = FillCounter.Low,
             CountsAgainstResource1 = false,
             TransportRank = rank,
+            PushOutResidue = 0,
         };
 }
