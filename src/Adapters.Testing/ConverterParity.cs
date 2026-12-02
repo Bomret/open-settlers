@@ -11,14 +11,15 @@ namespace OpenSettlers.Adapters.Testing;
 /// An original converter played by the converter worker (ADR 0022): the install's rule tables with the entry of the original's building
 /// type given a recipe and the converter worker for its worker, the game without the rules module of the original's job, and the castle's
 /// settler of that job turned into a converter worker. The building type keeps its original code, so the fixtures of the original's
-/// recordings (the sawmill's, the mill's, the bakery's, and the butcher's) place it as they always do, and the game must hold the recording's
+/// recordings (the sawmill's, the mill's, the bakery's, the butcher's, and the smelters') place it as they always do, and the game must hold the recording's
 /// bytes apart from the settler's job field (<see cref="WorkerHex"/> writes the original's job there).
 /// <para>
 /// The recipes restate the rules of the original's modules in the vocabulary of a recipe. The addresses are the original's:
 /// the sawmill's work frame 0x7c and time 0x93f at 0x435a6d and 0x435a75, its request rank at 0x42da0b; the mill's frame 0x89 at 0x4338ea,
 /// its grinding time 0x17f at 0x433998, its pause 0x5dc at 0x43398f, its request rank at 0x42e2a0; the bakery's frame 0x8a and times
 /// 0x2ff and 0x5dc at 0x43370b, 0x433701, and 0x4337ec, its request rank at 0x42e405; the butcher's frame 0x8c and time 0x5ff at 0x43331f
-/// and 0x433317, its request rank at 0x42e1de (docs/rules/sawmilling.md, milling.md, baking.md, butchering.md).
+/// and 0x433317, its request rank at 0x42e1de (docs/rules/sawmilling.md, milling.md, baking.md, butchering.md); the smelters' are at
+/// <see cref="Smelters"/> (docs/rules/smelting.md).
 /// </para>
 /// </summary>
 public sealed class ConverterParity
@@ -108,6 +109,63 @@ public sealed class ConverterParity
             }
         );
 
+    /// <summary>
+    /// The iron smelter (a coal and an iron ore in, an iron out) and the gold smelter (a coal and a gold ore in, a gold out), whose
+    /// recordings each hold one of them: both entries carry their recipe, the game plays the one it places.
+    /// </summary>
+    public static ConverterParity Smelters { get; } =
+        new(
+            new SmelterWorker(),
+            [
+                (
+                    BuildingType.IronSmelter,
+                    Smelting(Good.IronOre, DistributionSetting.IronSmelterCoal, Good.Iron, 0x82, 0)
+                ),
+                (
+                    BuildingType.GoldSmelter,
+                    Smelting(Good.GoldOre, DistributionSetting.GoldSmelterCoal, Good.Gold, 0x81, 0xff)
+                ),
+            ]
+        );
+
+    // The smelters' recipe (docs/rules/smelting.md): a coal at the rank of the player's setting (0x42de2e, 0x42df73) and an ore from the
+    // immediate 0xff (0x42df4f); the work frame 0x82 or 0x81 and the type mark 0 or 0xff of the start routine (0x43d035); the first stretch
+    // 0x17f (0x4341ed), then 0x14 stretches of 0x180 (0x434279) counted down from 0x14 in the low byte of the word at 12 (0x4341e5): the
+    // node is held while the count is above 0 and let go where it reaches 0, whose stretch is the last, and the work ends after it.
+    static Recipe Smelting(Good ore, DistributionSetting coal, Good output, int frame, byte mark) =>
+        new()
+        {
+            Inputs = [new RecipeInput { Good = Good.Coal, RankSetting = coal }, new RecipeInput { Good = ore }],
+            Output = output,
+            Stretches =
+            [
+                new RecipeStretch
+                {
+                    Time = 0x17f,
+                    HoldsNode = true,
+                    AtWork = true,
+                },
+                .. Enumerable.Range(0, 0x13).Select(_ => SmeltingStretch(true)),
+                SmeltingStretch(false),
+            ],
+            WorkFrame = frame,
+            Encoding = new RecipeEncoding
+            {
+                State = 0x1e,
+                Mode = RecipeMode.Countdown,
+                TypeMark = mark,
+            },
+        };
+
+    static RecipeStretch SmeltingStretch(bool holdsNode) =>
+        new()
+        {
+            Time = 0x180,
+            HoldsNode = holdsNode,
+            AtWork = true,
+            AddsTime = true,
+        };
+
     static RecipeStretch Grinding =>
         new()
         {
@@ -126,20 +184,19 @@ public sealed class ConverterParity
         };
 
     ConverterParity(BuildingType type, Job original, Recipe recipe)
+        : this(original, [(type, recipe)]) { }
+
+    ConverterParity(Job original, (BuildingType Type, Recipe Recipe)[] recipes)
     {
-        Type = type;
         Original = original;
-        Recipe = recipe;
+        _recipes = recipes;
     }
 
-    /// <summary>The original's building type, which the game keeps.</summary>
-    public BuildingType Type { get; }
+    // The original's building types, which the game keeps, with the recipe the converter worker plays in each.
+    readonly (BuildingType Type, Recipe Recipe)[] _recipes;
 
     /// <summary>The original's job of the building's worker, whose rules module the game leaves out.</summary>
     public Job Original { get; }
-
-    /// <summary>The recipe the converter worker plays.</summary>
-    public Recipe Recipe { get; }
 
     /// <summary>The job types whose rules modules the game leaves out.</summary>
     public IReadOnlyCollection<Type> WithoutModules => [Original.GetType()];
@@ -153,11 +210,15 @@ public sealed class ConverterParity
             new ContentCatalog(
                 catalog.Goods,
                 catalog.Buildings.Select(entry =>
-                    entry.Name == Type.Name
+                    _recipes
+                        .Where(played => played.Type.Name == entry.Name)
+                        .Select(played => played.Recipe)
+                        .FirstOrDefault()
+                        is { } recipe
                         ? entry with
                         {
                             Worker = new WorkerRequest { Job = new ConverterWorker(), Tool = entry.Worker!.Tool },
-                            Recipe = Recipe,
+                            Recipe = recipe,
                         }
                         : entry
                 ),

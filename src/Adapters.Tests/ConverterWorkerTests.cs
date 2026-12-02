@@ -171,6 +171,74 @@ public sealed class ConverterWorkerTests
         Assert.IsTrue(read.History.Events.All.Any(e => e.Type == EventType.Converts), "the work was recorded");
     }
 
+    static (Game Game, Building Converter) TwoInputWorld() =>
+        World(ConverterTables.Tables(ConverterTables.TwoInputRecipe()));
+
+    [TestMethod]
+    public void ATwoInputRecipeAsksForBothInputsEachInItsOwnWordAndWaitsForThem()
+    {
+        var (game, _) = TwoInputWorld();
+
+        var worker = WorkerInside(game);
+
+        Assert.AreEqual(0, Work(worker).Phase, "neither input is on site: he waits");
+        var flag = game.Flags[ConverterFlag];
+        Assert.AreEqual(ConstructionTables.GrainClass, flag.RequestOf(ConstructionTables.GrainClass.Word).Asks);
+        Assert.AreEqual(ConstructionTables.LogClass, flag.RequestOf(ConstructionTables.LogClass.Word).Asks);
+    }
+
+    [TestMethod]
+    public void ATwoInputRecipeTakesOneOfEachInputAndLaysTheOutputOnTheFlag()
+    {
+        var (game, converter) = TwoInputWorld();
+        var worker = WorkerInside(game);
+        var stones = game.CastleStock.Count(Good.Stone);
+        var logs = game.CastleStock.Logs;
+        var grain = game.CastleStock.Count(Good.Grain);
+        game.LayGood(CastleFlag, 0, Good.Grain);
+        game.LayGood(CastleFlag, 1, Good.Log);
+
+        var tick = 0;
+        while (!(worker.Activity is Converts { Phase: 1 }) && tick++ < 12000)
+        {
+            game.Tick();
+        }
+
+        Assert.IsInstanceOfType<Converts>(worker.Activity, "with both on site he starts the work");
+        Assert.AreEqual(0, converter.FillLow, "the grain was taken");
+        Assert.AreEqual(0, converter.FillHigh, "the log was taken");
+
+        ConstructionWorld.Run(game, 12000);
+
+        Assert.AreEqual(stones + 1, game.CastleStock.Count(Good.Stone), "one of each made one stone");
+        Assert.AreEqual(logs, game.CastleStock.Logs, "the log went to the converter, not to the castle's stock");
+        Assert.AreEqual(grain, game.CastleStock.Count(Good.Grain), "the grain went to the converter, not to the stock");
+    }
+
+    [TestMethod]
+    public void ABuildingHoldingOnlyOneOfTheTwoInputsKeepsWaitingAndRecordsEachTurn()
+    {
+        var (game, converter) = TwoInputWorld();
+        var worker = WorkerInside(game);
+        game.LayGood(CastleFlag, 0, Good.Log);
+        ConstructionWorld.Run(game, 400);
+        Assert.AreNotEqual(0, converter.FillHigh | converter.FillLow, "the log is on its way or on site");
+        var before = (converter.FillLow, converter.FillHigh, converter.AtWork, worker.Frame, worker.Timer);
+        var phase = Work(worker).Phase;
+        var turns = game.History.Events.All.Count(e => e.Type == EventType.Converts);
+
+        ConstructionWorld.Run(game, 50);
+
+        Assert.AreEqual(0, phase);
+        Assert.AreEqual(0, Work(worker).Phase, "he still waits for the grain");
+        Assert.AreEqual(before, (converter.FillLow, converter.FillHigh, converter.AtWork, worker.Frame, worker.Timer));
+        Assert.AreEqual(
+            turns + 50,
+            game.History.Events.All.Count(e => e.Type == EventType.Converts),
+            "the work's event is recorded on each waiting turn"
+        );
+    }
+
     [TestMethod]
     public void ABuildingTakenDownWhileTheWorkerWorksSendsHimHomeWithNoFaultAndFreesTheNode()
     {

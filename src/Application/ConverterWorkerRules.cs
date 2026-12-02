@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
@@ -9,8 +10,9 @@ namespace OpenSettlers.Simulation;
 /// <see cref="MillerRules"/>, <see cref="BakerRules"/>, <see cref="ButcherRules"/>): the building's turn keeps the rank of its flag's
 /// request for the input, the start routine at the door makes that request, and the work takes the input out of the building's fill,
 /// works the recipe's stretches, and sends the worker out with the output (state 0xb, <see cref="HutWork.StepOutWithGood"/>), who lays it
-/// on the flag and goes back in. **Not ported:** the player statistic the step out counts (the goods made). **One input:** a recipe's second
-/// input is the work of the two-input converters; the rules read the first.
+/// on the flag and goes back in. **Not ported:** the player statistic the step out counts (the goods made). **Two inputs:** a recipe of two inputs
+/// keeps the rank of each input's request, asks for both at the door (<see cref="TwoInputRequest"/>), and waits until both are on site,
+/// then takes one of each (the smelters, <see cref="SmelterWorkerRules"/>).
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWorker>(parts)
@@ -42,15 +44,17 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
             return;
         }
 
-        var input = recipe.Inputs[0];
-        var rankBase = input.RankSetting is { } setting ? _settings.Rank(setting) : input.RankBase;
-        FoodHutRequest.SetRank(
-            _movement,
-            _flags,
-            building,
-            input.Good,
-            FoodHutRequest.RankOf(building, _movement.Tables.FillCounterOf(input.Good), rankBase)
-        );
+        foreach (var input in recipe.Inputs)
+        {
+            var rankBase = input.RankSetting is { } setting ? _settings.Rank(setting) : input.RankBase;
+            FoodHutRequest.SetRank(
+                _movement,
+                _flags,
+                building,
+                input.Good,
+                FoodHutRequest.RankOf(building, _movement.Tables.FillCounterOf(input.Good), rankBase)
+            );
+        }
     }
 
     /// <summary>
@@ -66,12 +70,29 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
                 $"The converter worker works in the building type '{building.Type.Name}', which has no recipe."
             );
         _movement.Release(_movement.Map.Index(settler.X, settler.Y));
-        if (_movement.ResidueOf(settler.Activity).Mode != 0)
+        var residue = _movement.ResidueOf(settler.Activity);
+        if (residue.Mode != 0)
         {
-            FoodHutRequest.Ask(_movement, _flags, building, recipe.Inputs[0].Good);
+            if (recipe.Inputs.Length == 2)
+            {
+                TwoInputRequest.Ask(_movement, _flags, building, recipe.Inputs[0].Good, recipe.Inputs[1].Good);
+            }
+            else
+            {
+                FoodHutRequest.Ask(_movement, _flags, building, recipe.Inputs[0].Good);
+            }
         }
 
-        _movement.Become(settler, new Converts { Recipe = recipe, Phase = 0 });
+        var next = new Converts { Recipe = recipe, Phase = 0 };
+        if (recipe.Encoding?.TypeMark is { } mark)
+        {
+            // The type mark takes byte 13 and the mode byte is 0, as the smelter worker's start routine writes them (0x43d035).
+            _movement.Become(settler, next, residue with { Mode = 0, Target = (residue.Target & 0xff) | (mark << 8) });
+        }
+        else
+        {
+            _movement.Become(settler, next);
+        }
     }
 
     // Waiting (stretch 0), without the input on site (the high nibble of its fill byte) he changes nothing. With it he takes it out of the
@@ -85,11 +106,15 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
         var done = false;
         if (activity.Phase == 0)
         {
-            // The handover counts the input on site in the high nibble of the byte its good's entry names.
-            var counter = _movement.Tables.HandoverCounterOf(recipe.Inputs[0].Good);
-            if (_movement.BuildingAt(node) is { } building && (building.FillOf(counter) & OnSite) != 0)
+            // The handover counts each input on site in the high nibble of the byte its good's entry names.
+            if (_movement.BuildingAt(node) is { } building && recipe.Inputs.All(input => OnSiteIn(building, input)))
             {
-                building.SetFill(counter, building.FillOf(counter) - OneOnSite);
+                foreach (var input in recipe.Inputs)
+                {
+                    var counter = _movement.Tables.HandoverCounterOf(input.Good);
+                    building.SetFill(counter, building.FillOf(counter) - OneOnSite);
+                }
+
                 Enter(slot, settler, node, recipe, 1);
                 settler.Stamp = _movement.Clock;
             }
@@ -105,6 +130,9 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
             _hut.StepOutWithGood(slot, settler);
         }
     }
+
+    bool OnSiteIn(Building building, RecipeInput input) =>
+        (building.FillOf(_movement.Tables.HandoverCounterOf(input.Good)) & OnSite) != 0;
 
     // The loop over the stretches that follow one that ran out: a stretch that sets the timer waits for it, a stretch that adds to it waits
     // where the sum carries out of the timer's 16 bits and else the next one follows at once. True where the output is ready.

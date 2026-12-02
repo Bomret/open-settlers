@@ -11,7 +11,7 @@ namespace OpenSettlers.Domain;
 /// </summary>
 public sealed record Recipe
 {
-    /// <summary>The goods the worker takes in: one to two, each with the rank its request starts from.</summary>
+    /// <summary>The goods the worker takes in: one to two, each with the rank its request starts from. A worker waits until every input is on site and takes one of each.</summary>
     public required ImmutableArray<RecipeInput> Inputs { get; init; }
 
     /// <summary>The good the worker lays on the building's flag.</summary>
@@ -83,6 +83,12 @@ public sealed record RecipeEncoding
 
     /// <summary>How byte 11 reads the work.</summary>
     public required RecipeMode Mode { get; init; }
+
+    /// <summary>
+    /// The byte 13 the start routine at the door writes into the worker's residue, which tells the types of one job apart (the smelters:
+    /// 0 for the iron smelter, 0xff for the gold smelter); null where the start routine writes none.
+    /// </summary>
+    public byte? TypeMark { get; init; }
 }
 
 /// <summary>How the original's byte 11 reads a converter worker's work.</summary>
@@ -93,4 +99,10 @@ public enum RecipeMode
 
     /// <summary>The byte is 0xff while the worker works and 0 while he waits for his inputs.</summary>
     Working,
+
+    /// <summary>
+    /// The byte is 0xff while the worker works and 0 while he waits for his inputs, and the low byte of the word at 12 counts the stretches
+    /// left, from the recipe's stretch count less one at the first stretch down to 0 at the last, while he works.
+    /// </summary>
+    Countdown,
 }
