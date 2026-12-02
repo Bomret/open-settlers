@@ -68,7 +68,8 @@ public sealed class FlagGoodsTests
                         .. scenario.Lines.Select(line =>
                             (
                                 int.Parse(line["pass"], CultureInfo.InvariantCulture),
-                                line.Where(pair => pair.Key != "pass").ToDictionary(pair => pair.Key, pair => pair.Value)
+                                line.Where(pair => pair.Key != "pass")
+                                    .ToDictionary(pair => pair.Key, pair => pair.Value)
                             )
                         ),
                     ],
