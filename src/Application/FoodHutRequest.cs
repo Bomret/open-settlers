@@ -4,8 +4,8 @@ namespace OpenSettlers.Simulation;
 
 /// <summary>
 /// The request of an indoor building for the good or the class of goods it takes in, which the mill, the baker, the pig farmer, the butcher,
-/// and the mines (class 0, food) make the same way (<c>docs/rules/milling.md</c>, <c>baking.md</c>, <c>pig-farming.md</c>, <c>butchering.md</c>,
-/// <c>mining.md</c>): the building's handler keeps the rank of
+/// the sawmiller (logs, counted in the high fill byte), and the mines (class 0, food) make the same way (<c>docs/rules/milling.md</c>,
+/// <c>baking.md</c>, <c>pig-farming.md</c>, <c>butchering.md</c>, <c>sawmilling.md</c>, <c>mining.md</c>): the building's handler keeps the rank of
 /// the flag's request, and the start routine of the job at the door writes the request. What differs between the jobs stays with each job's
 /// rules: the rank base (the mill's reads a player word, the pig farm's another, the baker's and the butcher's are the immediate 0xff), the
 /// status bit the work sets (<see cref="Building.AtWork"/>: the miller and the baker only), and the pig farm's turns while the worker is on the way.
@@ -27,11 +27,12 @@ static class FoodHutRequest
 
     /// <summary>
     /// The rank of the flag's request: <paramref name="rankBase"/> shifted right by the goods the building holds, on site and on the way (the
-    /// two nibbles of the low fill byte), and 0 where it holds eight or more.
+    /// two nibbles of the fill byte <paramref name="counter"/> names, the one the asked good counts in), and 0 where it holds eight or more.
     /// </summary>
-    public static byte RankOf(Building hut, byte rankBase)
+    public static byte RankOf(Building hut, FillCounter counter, byte rankBase)
     {
-        var held = (hut.FillLow >> 4) + (hut.FillLow & 0xf);
+        var fill = hut.FillOf(counter);
+        var held = (fill >> 4) + (fill & 0xf);
 
         return held < StoreFull ? (byte)(rankBase >> held) : (byte)0;
     }

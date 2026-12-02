@@ -57,7 +57,7 @@ public sealed class BakerRules(JobParts parts) : JobRules<Baker>(parts)
             return;
         }
 
-        FoodHutRequest.SetRank(_movement, _flags, bakery, Good.Flour, FoodHutRequest.RankOf(bakery, RankBase));
+        FoodHutRequest.SetRank(_movement, _flags, bakery, Good.Flour, FoodHutRequest.RankOf(bakery, _movement.Tables.FillCounterOf(Good.Flour), RankBase));
     }
 
     /// <summary>
