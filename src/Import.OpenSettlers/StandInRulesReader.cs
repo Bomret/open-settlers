@@ -207,7 +207,6 @@ static class StandInRulesReader
         return listed;
     }
 
-    // The building types the buildings file names, with the name each has there.
     // What a converter makes and how: the inputs (one or two, each a good with the rank its request starts from, 0 to 255, default 255),
     // the output good, the stretches of the work, and the work frame. The catalog refuses the rest (ContentCatalog.CheckRecipe), without
     // naming the file.
@@ -262,6 +261,7 @@ static class StandInRulesReader
         };
     }
 
+    // The building types the buildings file names, with the name each has there.
     static IEnumerable<(BuildingType Type, string Name)> Named() =>
         OpenSettlersSource.FinishedKeys.Select(finished => (finished.Type, finished.Type.Name));
 

@@ -2,7 +2,8 @@
 // materials and blows, the builder's second figure, and the worker a finished building asks for. Every value is the project's
 // own invention, never taken from the original game (INV-0001, ADR 0018); the comment on each line states why. The keys are
 // the stable names of the building types, which a layout names a building by (ADR 0020). A building type this set draws no art
-// for has no entry.
+// for has no entry. The reader takes the keys from the types the set draws (OpenSettlersSource.FinishedKeys), so a building type
+// this file adds also needs its key there and its scaffold size in OpenSettlersSource.ScaffoldIsLarge, both in code (intent #366).
 //
 // Each building holds:
 //   size          "mine", "small", or "large".
