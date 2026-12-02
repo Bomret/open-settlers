@@ -1821,6 +1821,24 @@ public sealed class ProgramTablesTests
     }
 
     [TestMethod]
+    public void EveryOriginalGoodCarriesTheLowThreeBitsOfItsCodeAsItsPushOutResidue()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        // The residue of the goods 1 to 26 in order: the push-out writes the good's code (0x46505a), and the road choice reads
+        // its low three bits, so 8, 16, and 24 leave 0, and 6, 14, 22 and 7, 15, 23 leave the two values that are no direction.
+        int[] residues = [1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2];
+        foreach (var code in Enumerable.Range(1, 26))
+        {
+            Assert.AreEqual(
+                residues[code - 1],
+                tables.PushOutResidue(TestCatalog.GoodOf(code)),
+                $"the push-out residue of the good {code}"
+            );
+        }
+    }
+
+    [TestMethod]
     public void ADistributionStepThatNamesAGoodCodeWithNoEntryIsRefused()
     {
         var exe = Executable(bytes =>

@@ -35,4 +35,11 @@ public sealed record GoodEntry
 
     /// <summary>The default transport priority: a rank from 1 up that no other good shares; the carrier lines up the good of the highest rank next.</summary>
     public required int TransportRank { get; init; }
+
+    /// <summary>
+    /// The value, 0 to 7, the no-storage road choice of the next good in the flag's turn starts from after this good pushes out a
+    /// waiting good (<c>docs/rules/goods.md</c>): the low three bits of the good's code in the original. 0 to 5 are directions; 6 and 7
+    /// are none, and the choice reads 6 as east and 7 as west.
+    /// </summary>
+    public required int PushOutResidue { get; init; }
 }

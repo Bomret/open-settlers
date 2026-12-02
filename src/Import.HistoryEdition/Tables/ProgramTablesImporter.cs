@@ -546,8 +546,9 @@ static class ProgramTablesImporter
     ];
 
     // The catalog of the original's 26 goods, 23 building types, and ported jobs. A good has its code, its name and evidence (GoodTables), its request
-    // from the class table, its counter from the kind table, its rank from the routine of the transport priorities, and the two rules the
-    // program holds as comparisons of the good's code (the handover's counter, resource 1). A building type has its code, name, and
+    // from the class table, its counter from the kind table, its rank from the routine of the transport priorities, the two rules the
+    // program holds as comparisons of the good's code (the handover's counter, resource 1), and its push-out residue, the low three
+    // bits of the code (0x46505a writes the code itself; no table holds the value). A building type has its code, name, and
     // evidence (BuildingTables) and the facts of its tables (Buildings).
     internal static ContentCatalog Catalog(byte[] exe)
     {
@@ -573,6 +574,7 @@ static class ProgramTablesImporter
                     HandoverCounter = GoodTables.HandoverCounter(good.Code),
                     CountsAgainstResource1 = GoodTables.CountsAgainstResource1(good.Code),
                     TransportRank = ranks[good.Code - 1],
+                    PushOutResidue = good.Code & 7,
                 }),
                 buildings,
                 JobEntries

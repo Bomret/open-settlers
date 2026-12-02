@@ -269,6 +269,7 @@ public static class TestCatalog
                     HandoverCounter = FillCounter.Low,
                     CountsAgainstResource1 = false,
                     TransportRank = 100,
+                    PushOutResidue = 0,
                 },
             ],
             Buildings(door),
@@ -286,6 +287,7 @@ public static class TestCatalog
             HandoverCounter = code == 7 || (code >= 9 && code != 13) ? FillCounter.High : FillCounter.Low,
             CountsAgainstResource1 = code is 14 or 15,
             TransportRank = rank,
+            PushOutResidue = 0,
         };
 
     static FillCounter KindCounter(byte kind) =>
