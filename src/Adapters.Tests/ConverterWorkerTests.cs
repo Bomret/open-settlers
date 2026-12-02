@@ -231,8 +231,8 @@ public sealed class ConverterWorkerTests
         Assert.AreNotEqual(0, converter.FillHigh & 0xf0, "the log is on site");
         Assert.AreEqual(0, converter.FillLow & 0xf0, "the grain is not");
         var flag = game.Flags[ConverterFlag];
-        State Snapshot() =>
-            new(
+        (int, int, bool, Request, Request, string) Snapshot() =>
+            (
                 converter.FillLow,
                 converter.FillHigh,
                 converter.AtWork,
@@ -267,8 +267,6 @@ public sealed class ConverterWorkerTests
             "each waiting turn records its event"
         );
     }
-
-    sealed record State(int Low, int High, bool AtWork, Request First, Request Second, string Worker);
 
     [TestMethod]
     public void ABuildingTakenDownWhileTheWorkerWorksSendsHimHomeWithNoFaultAndFreesTheNode()
