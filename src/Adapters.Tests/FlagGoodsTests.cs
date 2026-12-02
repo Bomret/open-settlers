@@ -59,17 +59,23 @@ public sealed class FlagGoodsTests
         var scenarios = new List<Scenario>();
         foreach (var line in File.ReadAllLines(Fixture))
         {
-            if (line.StartsWith("# ", StringComparison.Ordinal))
+            // A scenario's "# name command" line has a verb command (no space before its first colon); every other "#" line
+            // is a note.
+            if (line.StartsWith('#'))
             {
-                var parts = line[2..].Split(' ', 2);
-                scenarios.Add(
-                    new Scenario
-                    {
-                        Name = parts[0],
-                        Command = parts[1],
-                        Lines = [],
-                    }
-                );
+                var parts = line[1..].TrimStart().Split(' ', 2);
+                if (parts.Length == 2 && parts[1].Contains(':') && !parts[1].Split(':')[0].Contains(' '))
+                {
+                    scenarios.Add(
+                        new Scenario
+                        {
+                            Name = parts[0],
+                            Command = parts[1],
+                            Lines = [],
+                        }
+                    );
+                }
+
                 continue;
             }
 

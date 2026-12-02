@@ -6,7 +6,9 @@
 # A line "pass=N ..." gives, as the emulator left them after the pass N: the 16 bytes of the digger (s13; the verb prints a settler only at the
 # passes where its bytes change, so between two lines they hold), the first 14 bytes of the building item of the site (b2: the status at 5
 # and the progress word at 12), and the heights the pass changed (h=x,y:old>new, decimal). The building slot is one higher than the engine's
-# (the dummy of the table); the settler slots are the same.
+# (the dummy of the table); the settler slots are the same. The label, the phase, and the clock of the verb's lines are dropped, its click
+# lines and every token but s13, b2, and h are left out, and a pass line that keeps no token is left out. The tokens of a line are
+# compared by key, in any order. A block named sweep-* is the verb's verdicts line cut to the nodes with the node state 4 to 7.
 # The lines stop at the pass 1959, where the digger has gone into the castle again. The building item is listed up to the pass 1700: later
 # the site's flag asks for materials, which the engine's hand-out lays on the castle's flag at once where the original's first settler carries
 # them out (docs/rules/construction-materials.md).

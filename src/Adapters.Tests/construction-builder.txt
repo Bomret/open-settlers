@@ -5,7 +5,8 @@
 # settler (s<slot>: slot 14 is the castle's builder, slot 3 the settler without a job the second request takes), the 18 bytes of a
 # building item (b<slot>, 14 bytes once the building stands: the original keeps a pointer to the flag item there), and the request
 # bytes 0x42 to 0x45 of its flag (f<slot>). The flag and building slots are one higher than the engine's (the dummies of the tables);
-# the settler slots are the same.
+# the settler slots are the same. The listed passes are a selection of the checkpoints; each listed value is the last value the verb
+# printed for that token at or before the pass N, and phase is the phase token of the verb's line of the pass N.
 # A line "pass=N fill<slot>+=NN" gives the growth of byte 8 of a building item that the engine does not model: the castle's hand-out
 # (+01, a good on the way) and the delivery at the building (+0F, the good on site). The engine's hand-out lays a good on the castle's
 # flag at once where the original's first settler carries it out about 130 passes later (docs/rules/construction-materials.md), so the

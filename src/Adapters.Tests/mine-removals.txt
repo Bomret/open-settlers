@@ -1,8 +1,11 @@
 # Expected values for the removal of a finished mine (docs/rules/mining.md, docs/rules/removal.md), captured from the original program in
 # the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb remove with a finished coal mine (type 6, object code 2) at the flag 14,6
 # and the remove click on its node 13,5. Its flag pointer (+0xe) is set by hand, as a built site leaves it (0x43ef82), and the player setup
-# runs 0x445716, which writes the food words the mine's handler reads. The lines are the verb's output reduced as in mill-removals.txt, with the pointer's high bytes left out of the mine's bytes, and with
-# the miner (s19: the castle's miner) in place of the miller. mine-inside has the miner at work in the mine when the click comes (the pass
+# runs 0x445716, which writes the food words the mine's handler reads. The lines are the verb's output from the pass 0 on (the click
+# lines included), reduced to the tokens m (the map), the miner (s19: the castle's miner), the flag items f<slot>, the building items
+# b<slot>, the table counts (c), and the generator (rng); the castle's knights and the carriers are left out. The label, the phase, and
+# the clock of a line are dropped, and a pass line that keeps no token is left out. The bytes 16 and 17 of b2 (the mine), the pointer's
+# high word, read 0000. mine-inside has the miner at work in the mine when the click comes (the pass
 # 800); in mine-food-on-the-way a fish put on the castle's flag at the pass 600 is on its way to the mine (the click at 800); in
 # mine-food-held it has arrived and is not yet eaten (the click at 885): the food on its way is given back to the castle's flag, the food held
 # is lost with the building, and the miner goes home. Not production code: no routine of the program is transcribed here, only values the
