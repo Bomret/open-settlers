@@ -95,6 +95,7 @@ public sealed class FocusedTestsTests
     [DataRow("src/Domain/OpenSettlers.Domain.csproj")]
     [DataRow("src/Generators/Place.cs")]
     [DataRow("src/Domain.Tests/Needs.cs")]
+    [DataRow("Directory.Packages.props")]
     public void ASharedFileSelectsTheWholeSuite(string path) =>
         CollectionAssert.AreEqual(new[] { "all" }, List("docs/notes.md", path));
 

@@ -11,4 +11,14 @@
       Condition="!$(MSBuildProjectName.EndsWith('.Tests')) And !$(MSBuildProjectName.EndsWith('.Testing'))"
       >true</GenerateDocumentationFile>
   </PropertyGroup>
+  <!-- Every test project (*.Tests) and helper project (*.Testing) asserts with AwesomeAssertions and doubles with
+       NSubstitute (ADR 0023); no library, generator, or the Godot project references either. -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) Or $(MSBuildProjectName.EndsWith('.Testing'))">
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="NSubstitute" />
+    <!-- NSubstitute's Castle.Core puts a root namespace Castle beside the type OpenSettlers.Application.Castle, and a root
+         namespace hides a type a using directive imports. The alias moves the namespace out of the global scope. -->
+    <PackageReference Include="Castle.Core" Aliases="CastleCore" />
+    <Using Include="AwesomeAssertions" />
+  </ItemGroup>
 </Project>
