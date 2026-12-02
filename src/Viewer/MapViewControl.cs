@@ -396,7 +396,7 @@ public partial class MapViewControl(
         var row = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         var buttons = new VBoxContainer { Visible = _gameView };
         // Stand-in for the original's flag button (0x442244): while it is pressed a click asks for a flag on the node
-        // under it instead of the castle. The original's build panel is a later slice's.
+        // under it instead of the castle. The engine does not draw the original's build panel.
         _flagButton = new Button
         {
             Text = "Flag",
