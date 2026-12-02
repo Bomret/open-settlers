@@ -25,11 +25,22 @@ public abstract record FastForwardStep : PlayStep
     public abstract bool Holds(Game game, Func<bool, PlayState> state);
 
     /// <summary>
+    /// The problem that makes the condition one that can never hold on <paramref name="game"/>, which <see cref="Run"/> reports before
+    /// it runs a tick; null where there is none.
+    /// </summary>
+    protected virtual string? Refusal(Game game) => null;
+
+    /// <summary>
     /// Ticks the game until the condition holds, none where it holds already. Null when it holds; else the problem,
     /// naming the step and the ticks run.
     /// </summary>
     public string? Run(Game game, Func<bool, PlayState> state)
     {
+        if (Refusal(game) is { } refused)
+        {
+            return $"{Text}: {refused}";
+        }
+
         for (var ticks = 0; !Holds(game, state); ticks++)
         {
             if (ticks == MaxTicks)
@@ -97,9 +108,21 @@ public sealed record FastForwardJobStep : FastForwardStep
     {
         foreach (var settler in game.Settlers)
         {
-            // The raw-code boundary: a play script writes the original's state numbers, so State is compared with the
-            // activity's original state code.
-            if (settler.Job == Job && (State is { } code ? settler.Activity.Code == code : settler.Activity.Carries))
+            // The raw-code boundary: a play script writes the original's state numbers, so State is compared with the state the
+            // exporters write for the activity: its original code, or, for the converter worker's work alone, the state the encoder
+            // writes, the whole shared word (SettlerEncoder.ConvertsState) of an added converter's work among them.
+            if (
+                settler.Job == Job
+                && (
+                    State is { } code
+                        ? (
+                            settler.Activity is Converts
+                                ? SettlerEncoder.Fields(settler, game.Tables.Catalog).State
+                                : settler.Activity.Code
+                        ) == code
+                        : settler.Activity.Carries
+                )
+            )
             {
                 return true;
             }
@@ -123,4 +146,8 @@ public sealed record FastForwardUntilStep : FastForwardStep
     /// condition's <see cref="IPlayCondition.ReadsThings"/>, so a condition on a game field lists no things.
     /// </summary>
     public override bool Holds(Game game, Func<bool, PlayState> state) => Until.Check(state(Until.ReadsThings)) is null;
+
+    /// <summary>A count of a name that is no building type of the game's catalog, which no tick can make hold.</summary>
+    protected override string? Refusal(Game game) =>
+        Until is ExpectCountStep count ? count.What.Unknown(game.Tables.Catalog) : null;
 }

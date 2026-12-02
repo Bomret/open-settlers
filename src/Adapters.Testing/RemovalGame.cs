@@ -21,13 +21,14 @@ public static class RemovalGame
         list.Length == 0 ? [] : [.. list.Split(';').Select(point => point.Split(',').Select(int.Parse).ToArray())];
 
     /// <summary>The game before the first pass of <c>remove:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS]</c>.</summary>
-    public static Game Started(string[] parts, Map map, bool handsOutGoods = false)
+    public static Game Started(string[] parts, Map map, bool handsOutGoods = false, ConverterParity? converter = null)
     {
         var game = GameFactory.Create(
-            TestProgram.Tables(),
+            converter?.Tables(TestProgram.Tables()) ?? TestProgram.Tables(),
             map,
             int.Parse(parts[3], CultureInfo.InvariantCulture),
-            handsOutGoods: handsOutGoods
+            handsOutGoods: handsOutGoods,
+            withoutModulesOf: converter?.WithoutModules
         );
         var castle = Points(parts[4]).Single();
         game.Enqueue(
@@ -43,6 +44,7 @@ public static class RemovalGame
         // The flags take their slots in the order the verb lists them, which the order of the commands of one tick (by node) would
         // change: each is applied at once.
         game.ApplyCommands();
+        converter?.TakeUp(game);
         foreach (var flag in Points(parts[5]))
         {
             game.Enqueue(

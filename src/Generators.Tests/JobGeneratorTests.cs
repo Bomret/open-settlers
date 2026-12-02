@@ -163,6 +163,27 @@ public sealed class JobGeneratorTests
     }
 
     [TestMethod]
+    public void AJobTypeThatDeclaresNoNumberIsACodelessJobWithAStableNameAndNoArmInTheLookupByNumber()
+    {
+        var (diagnostics, text, output) = Run(
+            Domain,
+            JobSource("public sealed record", "Alpha", "public const int Number = 1;"),
+            """
+            namespace OpenSettlers.Domain;
+            [JobName("codeless", "made-up evidence")]
+            public sealed record Codeless : Job { public override int Code => 0; }
+            """
+        );
+
+        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
+        Assert.AreEqual(0, output.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error));
+        StringAssert.Contains(text, "\"codeless\" => new global::OpenSettlers.Domain.Codeless()");
+        StringAssert.Contains(text, "global::OpenSettlers.Domain.Codeless => \"codeless\"");
+        Assert.IsFalse(text.Contains("1 => new global::OpenSettlers.Domain.Codeless()"));
+        StringAssert.Contains(text, "code is 1;");
+    }
+
+    [TestMethod]
     public void TheGeneratedIsPortedIsNotPublicApi()
     {
         var (_, text, _) = Run(WellFormed);

@@ -61,6 +61,9 @@ sealed record StandInBuilding
     /// <summary>What the mine digs, or null for a type that is no mine.</summary>
     public MineDigging? Digs { get; init; }
 
+    /// <summary>What the converter makes and how, or null for a type that is no converter of the converter worker's.</summary>
+    public Recipe? Recipe { get; init; }
+
     /// <summary>Whether the builder of the site takes a second figure.</summary>
     public required bool SecondFigure { get; init; }
 
@@ -184,6 +187,7 @@ sealed record StandInRules
                 ConstructingDoor = entry.Value.ConstructingDoor,
                 Worker = entry.Value.Worker,
                 Digs = entry.Value.Digs,
+                Recipe = entry.Value.Recipe,
                 Stones = entry.Value.Stones,
                 // A blow adds the share of the half it is one of, rounded up so that the blows of a half reach it.
                 EarlyBlowStep = (ushort)((Whole + entry.Value.FirstHalfBlows - 1) / entry.Value.FirstHalfBlows),

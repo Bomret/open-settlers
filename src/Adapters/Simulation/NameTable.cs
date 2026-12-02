@@ -75,7 +75,10 @@ public sealed class NameTable(RuleTables tables)
         return name == "stone" && !_tables.ClassOf(new MapObject { Code = (byte)(code & 0x7f) }).IsStone ? null : name;
     }
 
-    /// <summary>The name of the settler state, or null where the table has none.</summary>
+    /// <summary>
+    /// The name of the settler state, or null where the table has none. The word of the state every added converter's work shares
+    /// (<see cref="SettlerEncoder.ConvertsState"/>) is named <c>converts</c>.
+    /// </summary>
     public static string? StateName(int state) => Find(CodeKind.State, state);
 
     /// <summary>The object codes the name stands for, in ascending order; empty for an unknown name.</summary>
@@ -206,6 +209,13 @@ public sealed class NameTable(RuleTables tables)
         AddOne(CodeKind.State, 0x1c, "claims-node-home", StateEvidence);
         AddOne(CodeKind.State, 0x42, "waits-at-flag", StateEvidence);
         AddOne(CodeKind.State, 0x4a, "leaves-site", StateEvidence);
+        // The work of every added converter: the original has no such state, so its word is no number of the original (stand-in).
+        AddOne(
+            CodeKind.State,
+            SettlerEncoder.ConvertsState,
+            SettlerEncoder.ConvertsName,
+            "stand-in: ADR 0022, the one state an added converter's worker works in, the exporter word of its name (SettlerEncoder.ConvertsState)"
+        );
 
         return entries;
     }

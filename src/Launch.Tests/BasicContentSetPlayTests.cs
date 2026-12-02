@@ -562,6 +562,41 @@ public sealed class BasicContentSetPlayTests
         Assert.IsNull(PigFarmAndButcher(CheckedIn(), out _));
     }
 
+    // A charcoal burner: the castle starts with no coal, so the only coal in the game is the burner's.
+    [TestMethod]
+    public void ACharcoalBurnerMakesCoalOfTheCastlesLogsAndTheCoalGoesToTheCastle()
+    {
+        var game = ChainGame(CheckedIn(), 0, [("charcoal-burner", 18, 10)], [CastleEast], lake: false, jobless: 3);
+        var logs = game.CastleStock.Count(Good.Log);
+
+        Assert.AreEqual(0, game.CastleStock.Count(Good.Coal), "the castle starts with no coal");
+        Assert.IsTrue(Until(game, ChainCap, () => game.CastleStock.Count(Good.Coal) >= 1), "coal reaches the castle");
+        Assert.IsLessThan(logs, game.CastleStock.Count(Good.Log), "the burner took logs from the castle");
+        Assert.IsTrue(game.Settlers.Any(settler => settler.Job is ConverterWorker), "a jobless settler took the job");
+    }
+
+    // A charcoal burner and the smelter beside it.
+    [TestMethod]
+    public void TheCoalOfACharcoalBurnerServesASmeltersRequestForCoalAsAMinesCoalDoes()
+    {
+        var game = ChainGame(
+            CheckedIn(),
+            0,
+            [("charcoal-burner", 18, 10), ("iron-smelter", 21, 10)],
+            [CastleEast, NextEast],
+            lake: false,
+            jobless: 4
+        );
+        var smelter = game.Buildings.Single(building => building.Type == BuildingType.IronSmelter);
+        var counter = game.Tables.FillCounterOf(Good.Coal);
+
+        Assert.IsTrue(
+            Until(game, ChainCap, () => smelter.FillOf(counter) >= 1),
+            "the burner's coal is delivered to the smelter"
+        );
+        Assert.AreEqual(0, game.CastleStock.Count(Good.Coal), "the coal did not stay in the castle");
+    }
+
     [TestMethod]
     public void TheFisherGivesFishToTheCastle()
     {

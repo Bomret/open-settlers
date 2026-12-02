@@ -1,0 +1,30 @@
+# The game view's build panel under the History Edition set: the original's 21 building buttons in their order, then Remove and Geologist, all
+# inside the window. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh build-panel --game-view --seed 1234567812345634 --size 1 --fps 10
+# The panel is built from BuildingPlacement.PlaceableOf of the loaded rule tables' catalog; this set adds no type to the original's.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+button Woodcutter
+button Forester
+button Stonecutter
+button Sawmill
+button Fisher
+button Farm
+button Pig farm
+button Butcher
+button Mill
+button Baker
+button Guard hut
+button Watchtower
+button Large castle
+button Granite mine
+button Coal mine
+button Iron mine
+button Gold mine
+button Iron smelter
+button Gold smelter
+button Toolmaker
+button Weaponsmith
+wait 0.3
+shot panel

@@ -174,11 +174,14 @@ public sealed record PlayState
         return Compare(actual, expect.Count, expect.Op) ? null : $"{step} failed: actual {actual}";
     }
 
-    // The map view lists map objects only, so a count of any other kind would pass for the wrong reason.
+    // The map view lists map objects only, so a count of any other kind would pass for the wrong reason; with no catalog it cannot tell a
+    // building type's name from a misspelled one, so it names the text as either. In the game view a building type's name is checked
+    // against the game's catalog.
     string? Unlisted(ThingSelector what) =>
         Ticks is null && what.UnlistedInMapView is { } kind
-            ? $"the map view cannot list {kind}, use --game-view"
-            : null;
+            ? (what.NamesBuildingType ? $"unknown name or building type '{kind}': " : "")
+                + $"the map view cannot list {kind}, use --game-view"
+            : what.Unknown(Game?.Tables.Catalog);
 
     double Number(string field) =>
         field switch

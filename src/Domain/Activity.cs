@@ -249,6 +249,27 @@ public sealed record Saws : Activity
 }
 
 /// <summary>
+/// The converter worker works in the converter he stands in, by the recipe of its building (ADR 0022). Unless every input is on site he
+/// waits; with every input on site, he takes one of each out of the building's fill and works the recipe's stretches (<see cref="Phase"/>
+/// counts them from 1), then carries the output out to the flag. The activity stands for the state the recipe's encoding names where it
+/// has one, a test of an original converter, and for the one shared state <c>converts</c> where it has none.
+/// </summary>
+public sealed record Converts : Activity
+{
+    /// <summary>The recipe the worker plays.</summary>
+    public required Recipe Recipe { get; init; }
+
+    /// <summary>The stretch of the work: 0 waits until every input is on site, 1 and on are the recipe's stretches in order.</summary>
+    public required int Phase { get; init; }
+
+    /// <summary>The state the recipe's encoding names; 0 for a recipe with none, whose state the exporters write as the shared word.</summary>
+    public override int Code => Recipe.Encoding?.State ?? 0;
+
+    /// <summary>Drawn exactly while a stretch holds the node; waiting for his inputs or in a stretch that lets it go he is not drawn.</summary>
+    public override bool IsDrawn => Phase > 0 && Recipe.Stretches[Phase - 1].HoldsNode;
+}
+
+/// <summary>
 /// State 0x23: the miller works in the mill he stands in (<c>0x43386b</c>, <c>docs/rules/milling.md</c>). Without grain on site he waits for
 /// some; with grain, he takes it out of the building's fill and grinds in four stretches (byte 11 counts them from 1): two grindings of
 /// 0x17f clock units with the node held, each followed by a pause of 0x5dc units with the node free. After the fourth he carries
