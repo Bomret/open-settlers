@@ -98,6 +98,69 @@ public sealed class GoodsTransportTests
         Assert.IsNull(bench.Flags[2].Places[1].Destination);
     }
 
+    // Flag 2 of a chain cut off from the castle's flag, with a road that holds a carrier to the west (flag 1) and to the east (flag 3).
+    static (BehaviourBench Bench, GoodsTransport Goods) CutOffBetweenTwoRoads(GoodClass?[]? goodClasses = null)
+    {
+        var bench = new BehaviourBench(MadeProgram.MadeTables(goodClasses: goodClasses));
+        bench.Flags.Add(4, 4);
+        bench.Flags.Add(6, 4);
+        bench.Flags.Add(8, 4);
+        bench.Flags.Add(10, 4);
+        bench.Join(0, East, 1, West, carrier: false);
+        bench.Join(1, East, 2, West);
+        bench.Join(2, East, 3, West);
+
+        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
+    }
+
+    [TestMethod]
+    public void AGoodOfNoClassOnACutOffFlagWithAnEmptyFirstPlaceTriesTheWestRoadFirst()
+    {
+        var (bench, goods) = CutOffBetweenTwoRoads();
+        goods.LayGood(2, 4, Ninth);
+
+        goods.Turn(2);
+
+        Assert.AreEqual(
+            West,
+            bench.Flags[2].Places[4].Way,
+            "place 0 holds no direction: the register's low bits are 7, which the choice reads as 3 (0x464561)"
+        );
+    }
+
+    [TestMethod]
+    public void AGoodOfNoClassOnACutOffFlagStartsFromTheDirectionOfTheGoodOnTheFirstPlace()
+    {
+        var (bench, goods) = CutOffBetweenTwoRoads();
+        goods.LayGood(2, 0, Log, way: East);
+        goods.LayGood(2, 4, Ninth);
+
+        goods.Turn(2);
+
+        Assert.AreEqual(
+            East,
+            bench.Flags[2].Places[4].Way,
+            "the count of the load leaves the first place's direction, east"
+        );
+    }
+
+    [TestMethod]
+    public void AGoodWithAClassOnACutOffFlagTriesTheEastRoadFirst()
+    {
+        var classes = new GoodClass?[TestCatalog.Names.Length + 1];
+        classes[TestCatalog.CodeOf(Log)] = new GoodClass { Class = 5, Word = RequestWord.Second };
+        var (bench, goods) = CutOffBetweenTwoRoads(classes);
+        goods.LayGood(2, 4, Log);
+
+        goods.Turn(2);
+
+        Assert.AreEqual(
+            East,
+            bench.Flags[2].Places[4].Way,
+            "the request search that found nothing leaves the low bits at 0"
+        );
+    }
+
     [TestMethod]
     public void TheGoodOfTheHigherTransportPriorityTakesTheRoadFromOneThatWaitsForIt()
     {
