@@ -84,6 +84,20 @@ public sealed class SettlerEncoderTests
     }
 
     [TestMethod]
+    public void AConverterWorkerOfARecipeWithACountdownEncodingCountsTheStretchesLeftInTheLowByteOfTheTarget()
+    {
+        var recipe = ConverterTables.Recipe() with
+        {
+            Encoding = new RecipeEncoding { State = 0x1e, Mode = RecipeMode.Countdown },
+        };
+
+        // Two stretches: the first leaves 1 left, the last 0; waiting, the target is left as it is.
+        Assert.AreEqual((0x1e, 0xff, 1, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 1 }));
+        Assert.AreEqual((0x1e, 0xff, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 2 }));
+        Assert.AreEqual((0x1e, 0, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 0 }));
+    }
+
+    [TestMethod]
     public void AConverterWorkerOfARecipeWithNoEncodingHoldsTheWordOfConvertsAsTheState()
     {
         var fields = Fields(new Converts { Recipe = ConverterTables.Recipe(), Phase = 1 });

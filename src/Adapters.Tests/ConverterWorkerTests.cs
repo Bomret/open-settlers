@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
@@ -169,6 +170,102 @@ public sealed class ConverterWorkerTests
         }
 
         Assert.IsTrue(read.History.Events.All.Any(e => e.Type == EventType.Converts), "the work was recorded");
+    }
+
+    static (Game Game, Building Converter) TwoInputWorld() =>
+        World(ConverterTables.Tables(ConverterTables.TwoInputRecipe()));
+
+    [TestMethod]
+    public void ATwoInputRecipeAsksForBothInputsEachInItsOwnWordAndWaitsForThem()
+    {
+        var (game, _) = TwoInputWorld();
+
+        var worker = WorkerInside(game);
+
+        Assert.AreEqual(0, Work(worker).Phase, "neither input is on site: he waits");
+        var flag = game.Flags[ConverterFlag];
+        Assert.AreEqual(ConstructionTables.GrainClass, flag.RequestOf(ConstructionTables.GrainClass.Word).Asks);
+        Assert.AreEqual(ConstructionTables.LogClass, flag.RequestOf(ConstructionTables.LogClass.Word).Asks);
+    }
+
+    [TestMethod]
+    public void ATwoInputRecipeTakesOneOfEachInputAndLaysTheOutputOnTheFlag()
+    {
+        var (game, converter) = TwoInputWorld();
+        var worker = WorkerInside(game);
+        var stones = game.CastleStock.Count(Good.Stone);
+        var logs = game.CastleStock.Logs;
+        var grain = game.CastleStock.Count(Good.Grain);
+        game.LayGood(CastleFlag, 0, Good.Grain);
+        game.LayGood(CastleFlag, 1, Good.Log);
+
+        var tick = 0;
+        while (!(worker.Activity is Converts { Phase: 1 }) && tick++ < 12000)
+        {
+            game.Tick();
+        }
+
+        Assert.IsTrue(worker.Activity is Converts { Phase: 1 }, "with both on site he starts the work");
+        Assert.AreEqual(0, converter.FillLow, "the grain was taken");
+        Assert.AreEqual(0, converter.FillHigh, "the log was taken");
+
+        ConstructionWorld.Run(game, 12000);
+
+        Assert.AreEqual(stones + 1, game.CastleStock.Count(Good.Stone), "one of each made one stone");
+        Assert.AreEqual(logs, game.CastleStock.Logs, "the log went to the converter, not to the castle's stock");
+        Assert.AreEqual(grain, game.CastleStock.Count(Good.Grain), "the grain went to the converter, not to the stock");
+    }
+
+    [TestMethod]
+    public void ABuildingHoldingOnlyOneOfTheTwoInputsKeepsWaitingAndRecordsEachTurn()
+    {
+        var (game, converter) = TwoInputWorld();
+        var worker = WorkerInside(game);
+        game.LayGood(CastleFlag, 0, Good.Log);
+        var tick = 0;
+        while ((converter.FillHigh & 0xf0) == 0 && tick++ < 2000)
+        {
+            game.Tick();
+        }
+
+        Assert.AreNotEqual(0, converter.FillHigh & 0xf0, "the log is on site");
+        Assert.AreEqual(0, converter.FillLow & 0xf0, "the grain is not");
+        var flag = game.Flags[ConverterFlag];
+        (int, int, bool, Request, Request, string) Snapshot() =>
+            (
+                converter.FillLow,
+                converter.FillHigh,
+                converter.AtWork,
+                flag.RequestOf(RequestWord.First),
+                flag.RequestOf(RequestWord.Second),
+                WorkerBytes.Hex(worker, game.Map.Size.Width, new Sawmiller())
+            );
+        var before = Snapshot();
+        var events = game.History.Events.All.Count(e => e.Type == EventType.Converts);
+
+        // A settler turns in its slice, every 16 or 17 passes, and each turn records one event: the events of the window fall at
+        // those distances, so none of the turns is left unrecorded and none records twice.
+        var recordedAt = new List<int>();
+        for (var pass = 0; pass < 200; pass++)
+        {
+            game.Tick();
+            Assert.AreEqual(0, Work(worker).Phase, "he still waits for the grain");
+            var now = game.History.Events.All.Count(e => e.Type == EventType.Converts);
+            Assert.IsLessThanOrEqualTo(1, now - events, "a pass holds one turn at most");
+            if (now > events)
+            {
+                recordedAt.Add(pass);
+            }
+
+            events = now;
+        }
+
+        Assert.AreEqual(before, Snapshot(), "no building, flag, or settler value changed");
+        Assert.IsGreaterThanOrEqualTo(11, recordedAt.Count, "the turns of 200 passes are recorded");
+        Assert.IsTrue(
+            recordedAt.Zip(recordedAt.Skip(1), (first, second) => second - first).All(gap => gap is 16 or 17),
+            "each waiting turn records its event"
+        );
     }
 
     [TestMethod]

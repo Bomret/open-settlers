@@ -46,6 +46,27 @@ public static class ConverterTables
             WorkFrame = WorkFrame,
         };
 
+    /// <summary>
+    /// The made-up recipe of two inputs: a grain (the first request word) and a log (the second), one stretch with the node held, a stone
+    /// out.
+    /// </summary>
+    public static Recipe TwoInputRecipe() =>
+        new()
+        {
+            Inputs = [new RecipeInput { Good = Good.Grain }, new RecipeInput { Good = Good.Log }],
+            Output = Good.Stone,
+            Stretches =
+            [
+                new RecipeStretch
+                {
+                    Time = FirstStretch,
+                    HoldsNode = true,
+                    AtWork = true,
+                },
+            ],
+            WorkFrame = WorkFrame,
+        };
+
     /// <summary>The made-up worker of the converter: the converter worker, who needs no tool.</summary>
     public static WorkerRequest Worker() => new() { Job = new ConverterWorker(), Tool = Good.None };
 

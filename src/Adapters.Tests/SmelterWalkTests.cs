@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
@@ -106,7 +107,8 @@ public sealed class SmelterWalkTests
         out Map map,
         out int hutFlag,
         out int passes,
-        out List<(int Pass, int Place, int Good, int Flag)> puts
+        out List<(int Pass, int Place, int Good, int Flag)> puts,
+        ConverterParity? converter = null
     )
     {
         // goods:N:SEED:L:cx,cy:FLAGS:ROADS:fx,fy,T:PASSES[:WARM[:LATEROADS:AT[:PASS,PLACE,GOOD,SLOT;...]]]
@@ -123,7 +125,12 @@ public sealed class SmelterWalkTests
             },
             size!
         );
-        var game = GameFactory.Create(TestProgram.Tables(), map, int.Parse(parts[3], CultureInfo.InvariantCulture));
+        var game = GameFactory.Create(
+            converter?.Tables(TestProgram.Tables()) ?? TestProgram.Tables(),
+            map,
+            int.Parse(parts[3], CultureInfo.InvariantCulture),
+            withoutModulesOf: converter?.WithoutModules
+        );
         var castle = Points(parts[4]).Single();
         var flags = Points(parts[5]);
         var hut = parts[7].Split(',').Select(int.Parse).ToArray();
@@ -179,6 +186,7 @@ public sealed class SmelterWalkTests
         }
 
         game.ApplyCommands();
+        converter?.TakeUp(game);
         var type = TestCatalog.BuildingOf(hut[2]);
         Assert.IsTrue(
             type == BuildingType.IronSmelter || type == BuildingType.GoldSmelter,
@@ -192,10 +200,18 @@ public sealed class SmelterWalkTests
 
     [TestMethod]
     [DynamicData(nameof(Scenarios))]
-    public void TheSmelterWorkerWorksAsTheOriginalsPassesRunIt(string name)
+    public void TheSmelterWorkerWorksAsTheOriginalsPassesRunIt(string name) => Run(name, null);
+
+    // The same recordings with the converter worker playing the smelters' recipes: the bytes match but for the settler's job field.
+    [TestMethod]
+    [DynamicData(nameof(Scenarios))]
+    public void TheConverterWorkerPlaysTheSmelterRecipesAsTheOriginalsPassesRunTheSmelterWorker(string name) =>
+        Run(name, ConverterParity.Smelters);
+
+    static void Run(string name, ConverterParity? converter)
     {
         var scenario = Load().Single(candidate => candidate.Name == name);
-        var game = Start(scenario.Command, out var map, out var hutFlag, out var passes, out var puts);
+        var game = Start(scenario.Command, out var map, out var hutFlag, out var passes, out var puts, converter);
         var width = map.Size.Width;
         var last = scenario.Lines.Max(line => int.Parse(line["pass"], CultureInfo.InvariantCulture));
 
@@ -219,7 +235,7 @@ public sealed class SmelterWalkTests
             {
                 Assert.AreEqual(
                     FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
-                    WorkerBytes.Hex(game.Settlers[WorkerSlot], width),
+                    ConverterParity.Hex(converter, game.Settlers[WorkerSlot], width),
                     $"{name}: the smelter worker after pass {pass}"
                 );
             }
