@@ -115,6 +115,12 @@ sealed class RuleNode(string file, string key, JsonElement value)
         return last < first ? throw Fault($"the range {first} to {last} runs backwards") : (first, last);
     }
 
+    /// <summary>The truth value the value is: <c>true</c> or <c>false</c>.</summary>
+    public bool Bool() =>
+        value.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? value.GetBoolean()
+            : throw Fault("not true or false");
+
     /// <summary>The text the value is.</summary>
     public string Text() => IsText ? value.GetString()! : throw Fault("not text");
 

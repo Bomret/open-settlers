@@ -10,6 +10,7 @@
     "butcher", // Works in the butcher's shop and turns pigs into meat.
     "carrier", // Carries goods along a road.
     "castle-settler", // The first settler, who stands by while the castle is built.
+    "converter-worker", // Works in every converter that the set adds with a recipe and turns its input into its output.
     "digger", // Levels the ground of a large site.
     "farmer", // Sows and harvests the farm's fields.
     "fisher", // Casts at a lake and brings fish to the flag.

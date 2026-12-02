@@ -190,6 +190,12 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <summary>The manifest key of the weaponsmith.</summary>
     public const string WeaponsmithKey = "building/weaponsmith";
 
+    /// <summary>The manifest key of the charcoal burner, the building type this set adds to the original's (ADR 0022).</summary>
+    public const string CharcoalBurnerKey = "building/charcoal-burner";
+
+    /// <summary>The charcoal burner, a small converter of logs into coal that only this set has: no original code names it.</summary>
+    internal static readonly BuildingType CharcoalBurner = new() { Name = "charcoal-burner" };
+
     /// <summary>The manifest key of a building site of a small building that has not started (progress 1).</summary>
     public const string SiteSmallKey = "building/site-small";
 
@@ -221,7 +227,13 @@ public sealed class OpenSettlersSource : IGraphicsSource
         (BuildingType.GoldSmelter, GoldSmelterKey),
         (BuildingType.Toolmaker, ToolmakerKey),
         (BuildingType.Weaponsmith, WeaponsmithKey),
+        (CharcoalBurner, CharcoalBurnerKey),
     ];
+
+    // The size of the scaffold the type's site grows (SiteStages.ScaffoldIsLarge), which also picks the flames of its burning building:
+    // the charcoal burner is a small building, as its "size" in buildings.jsonc says (a test ties the two).
+    internal static bool? ScaffoldIsLarge(BuildingType type) =>
+        type == CharcoalBurner ? false : SiteStages.ScaffoldIsLarge(type);
 
     /// <summary>The manifest key of the scaffold a small building's site grows as its progress rises (the stage object 186 of the program).</summary>
     public const string StageSmallKey = "building/stage-small";
@@ -245,7 +257,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
         {
             Import.SiteLayer.Ground => _buildings[SiteLargeKey],
             Import.SiteLayer.Base => _buildings[SiteSmallKey],
-            Import.SiteLayer.Stage when SiteStages.ScaffoldIsLarge(type) is { } large => _buildings[
+            Import.SiteLayer.Stage when ScaffoldIsLarge(type) is { } large => _buildings[
                 large ? StageLargeKey : StageSmallKey
             ],
             Import.SiteLayer.Finished => FinishedKeys.FirstOrDefault(finished => finished.Type == type)
@@ -426,7 +438,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
         var flames = new Dictionary<BuildingType, IReadOnlyList<Flame>>();
         foreach (var (type, _) in FinishedKeys)
         {
-            if (SiteStages.ScaffoldIsLarge(type) is { } large)
+            if (ScaffoldIsLarge(type) is { } large)
             {
                 flames[type] = placements[large ? LargeFlamesKey : SmallFlamesKey];
             }
@@ -495,6 +507,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             or TendsField
             or Digs
             or Saws
+            or Converts
             or Grinds
             or Mines
             or Smelts

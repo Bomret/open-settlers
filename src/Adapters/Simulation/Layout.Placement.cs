@@ -171,13 +171,10 @@ public sealed partial class Layout
             "{\"type\": a stable name, \"x\", \"y\", and for a military building optionally \"knights\": {\"knight-level-0\": 2}} "
             + "(the node of the building, finished with its flag south-east of it, with the castle's knights inside)";
 
-        // The building types a finished-building entry may name (docs/rules/layouts.md): the types the placement builds that the
-        // catalog holds, by stable name in ordinal order.
+        // The building types a finished-building entry may name (docs/rules/layouts.md): the types the placement builds for the
+        // catalog, by stable name in ordinal order.
         static IEnumerable<string> PlaceableNames(ContentCatalog catalog) =>
-            BuildingPlacement
-                .Types.Where(type => catalog.EntryOf(type) is not null)
-                .Select(type => type.Name)
-                .Order(StringComparer.Ordinal);
+            BuildingPlacement.PlaceableOf(catalog).Select(type => type.Name).Order(StringComparer.Ordinal);
 
         // A finished-building entry: the building stands finished at tick 0 as the original's mission start leaves a building
         // (0x41f2d2 places it through 0x449a63 and finishes it).

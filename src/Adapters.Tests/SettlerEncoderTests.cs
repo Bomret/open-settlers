@@ -61,6 +61,53 @@ public sealed class SettlerEncoderTests
     }
 
     [TestMethod]
+    public void AConverterWorkerOfARecipeWithAWorkingEncodingHoldsItsStateAndMode0xffWhileItWorks()
+    {
+        var recipe = ConverterTables.Recipe() with
+        {
+            Encoding = new RecipeEncoding { State = 0x18, Mode = RecipeMode.Working },
+        };
+
+        Assert.AreEqual((0x18, 0xff, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 1 }));
+        Assert.AreEqual((0x18, 0, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 0 }));
+    }
+
+    [TestMethod]
+    public void AConverterWorkerOfARecipeWithAStretchEncodingHoldsTheStretchAsTheMode()
+    {
+        var recipe = ConverterTables.Recipe() with
+        {
+            Encoding = new RecipeEncoding { State = 0x23, Mode = RecipeMode.Stretch },
+        };
+
+        Assert.AreEqual((0x23, 2, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 2 }));
+    }
+
+    [TestMethod]
+    public void AConverterWorkerOfARecipeWithACountdownEncodingCountsTheStretchesLeftInTheLowByteOfTheTarget()
+    {
+        var recipe = ConverterTables.Recipe() with
+        {
+            Encoding = new RecipeEncoding { State = 0x1e, Mode = RecipeMode.Countdown },
+        };
+
+        // Two stretches: the first leaves 1 left, the last 0; waiting, the target is left as it is.
+        Assert.AreEqual((0x1e, 0xff, 1, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 1 }));
+        Assert.AreEqual((0x1e, 0xff, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 2 }));
+        Assert.AreEqual((0x1e, 0, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 0 }));
+    }
+
+    [TestMethod]
+    public void AConverterWorkerOfARecipeWithNoEncodingHoldsTheWordOfConvertsAsTheState()
+    {
+        var fields = Fields(new Converts { Recipe = ConverterTables.Recipe(), Phase = 1 });
+
+        Assert.AreEqual(SettlerEncoder.ConvertsState, fields.State);
+        Assert.AreEqual(1, fields.Mode);
+        Assert.IsGreaterThan(0xff, fields.State);
+    }
+
+    [TestMethod]
     public void ASettlerWaitingInTheCastleHoldsItsStorageAsTheHeading()
     {
         Assert.AreEqual((1, 0, 0, 3, 0), Fields(new WaitsInCastle { Storage = 3 }));

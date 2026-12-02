@@ -146,6 +146,17 @@ public sealed class NameTableTests
     }
 
     [TestMethod]
+    public void TheSharedStateOfAnAddedConverterIsAnEntryCitingItsStandInEvidence()
+    {
+        var entry = NameTable.Entries.Single(entry =>
+            entry.Kind == NameTable.CodeKind.State && entry.Code == SettlerEncoder.ConvertsState
+        );
+
+        Assert.AreEqual(SettlerEncoder.ConvertsName, entry.Name);
+        StringAssert.Contains(entry.Evidence, "ADR 0022");
+    }
+
+    [TestMethod]
     public void EveryEntryCitesItsEvidence()
     {
         Assert.IsTrue(NameTable.Entries.Any());
@@ -168,10 +179,15 @@ public sealed class NameTableTests
     public void TheCoreStateCodesTheGeneratorChecksAreTheStatesTheTableNamesItself()
     {
         // The list the History Edition source declares for the generator is checked against the same codes in that source's
-        // test project (the class of this name there); here the table's own states are the ones the modules do not name.
+        // test project (the class of this name there); here the table's own states are the ones the modules do not name. The shared
+        // word of an added converter's work is no state of the original, so the generator checks no code of it.
         var modules = JobTableNames.States.Select(state => state.Code).ToHashSet();
         var core = NameTable
-            .Entries.Where(entry => entry.Kind == NameTable.CodeKind.State && !modules.Contains(entry.Code))
+            .Entries.Where(entry =>
+                entry.Kind == NameTable.CodeKind.State
+                && !modules.Contains(entry.Code)
+                && entry.Code != SettlerEncoder.ConvertsState
+            )
             .Select(entry => entry.Code);
 
         CollectionAssert.AreEquivalent(new[] { 1, 2, 3, 4, 5, 6, 7, 0xf, 0x10, 0x19, 0x1c, 0x42, 0x4a }, core.ToList());

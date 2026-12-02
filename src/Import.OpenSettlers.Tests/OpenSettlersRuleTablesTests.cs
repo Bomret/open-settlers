@@ -112,7 +112,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.IsFalse(made.RoadCapacities.SequenceEqual(empty.RoadCapacities), "road capacities");
         Assert.IsFalse(made.WalkRows.SequenceEqual(empty.WalkRows), "walk rows");
         Assert.AreNotEqual(0, made.TransportPriority(Good.Log), "transport priorities");
-        Assert.AreEqual(22, made.Catalog.Buildings.Length, "building types");
+        Assert.AreEqual(23, made.Catalog.Buildings.Length, "building types");
         Assert.IsTrue(made.Catalog.Buildings.All(type => type.OriginalCode is null), "no original building codes");
         Assert.AreEqual(BuildingSize.Large, made.SizeOf(BuildingType.Sawmill), "building sizes");
         Assert.AreNotEqual(0, made.NeedsOf(BuildingType.Sawmill).Planks, "building needs");
@@ -182,6 +182,7 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "large-castle",
                 "gold-smelter",
                 "castle",
+                "charcoal-burner",
             },
             tables.Catalog.Buildings.OrderBy(entry => entry.TieRank).Select(entry => entry.Name).ToArray()
         );
@@ -234,6 +235,98 @@ public sealed partial class OpenSettlersRuleTablesTests
             tables.DiggingOf(BuildingType.GoldMine)
         );
         Assert.IsNull(tables.DiggingOf(BuildingType.Castle), "a building that is no mine digs nothing");
+    }
+
+    [TestMethod]
+    public void TheBasicSetsCharcoalBurnerIsAConverterWorkedByTheConverterWorkerThatMakesCoalOfLogs()
+    {
+        var tables = Checked();
+
+        var recipe = tables.RecipeOf(OpenSettlersSource.CharcoalBurner);
+
+        Assert.IsNotNull(recipe, "the charcoal burner has a recipe");
+        Assert.AreEqual(Good.Log, Assert.ContainsSingle(recipe.Inputs).Good);
+        Assert.AreEqual(Good.Coal, recipe.Output);
+        Assert.IsInstanceOfType<ConverterWorker>(tables.Catalog.Require(OpenSettlersSource.CharcoalBurner).Worker?.Job);
+        Assert.AreEqual(Good.None, tables.Catalog.Require(OpenSettlersSource.CharcoalBurner).Worker?.Tool);
+    }
+
+    [TestMethod]
+    public void TheCharcoalBurnersScaffoldIsAsLargeAsTheSizeTheBuildingsFileGivesIt()
+    {
+        var size = Checked().SizeOf(OpenSettlersSource.CharcoalBurner);
+
+        Assert.AreEqual(
+            size == BuildingSize.Large,
+            OpenSettlersSource.ScaffoldIsLarge(OpenSettlersSource.CharcoalBurner)
+        );
+    }
+
+    [TestMethod]
+    public void ARecipeWithNoStretchIsRefusedNamingTheFileAndTheBuilding() =>
+        Refuses(
+            Buildings,
+            "\"stretches\": [{ \"time\": 4096, \"holdsNode\": true, \"atWork\": true }]",
+            "\"stretches\": []",
+            "buildings.charcoal-burner.recipe.stretches",
+            "at least one stretch"
+        );
+
+    const string LogInput = "\"inputs\": [{ \"good\": \"log\", \"rank\": 255 }]";
+
+    [TestMethod]
+    public void ARecipeOutputThatIsNoGoodIsRefusedNamingTheFileAndTheBuilding() =>
+        Refuses(
+            Buildings,
+            "\"output\": \"coal\"",
+            "\"output\": \"cola\"",
+            "buildings.charcoal-burner.recipe.output",
+            "cola"
+        );
+
+    [TestMethod]
+    public void ARecipeWithNoInputOrThreeIsRefusedNamingTheFileAndTheBuilding()
+    {
+        Refuses(Buildings, LogInput, "\"inputs\": []", "buildings.charcoal-burner.recipe.inputs", "one or two inputs");
+        Refuses(
+            Buildings,
+            LogInput,
+            "\"inputs\": [{ \"good\": \"log\" }, { \"good\": \"plank\" }, { \"good\": \"fish\" }]",
+            "buildings.charcoal-burner.recipe.inputs",
+            "3 entries"
+        );
+    }
+
+    [TestMethod]
+    public void ARecipeKeyTheFileDoesNotKnowIsRefusedNamingTheFileAndTheBuilding() =>
+        Refuses(
+            Buildings,
+            "\"output\": \"coal\"",
+            "\"speed\": 2, \"output\": \"coal\"",
+            "buildings.charcoal-burner.recipe.speed",
+            "unknown key"
+        );
+
+    [TestMethod]
+    public void ARecipeTheCatalogRefusesReachesThePersonAsTheSetsLoadFailureNamingTheBuilding()
+    {
+        using var folder = new RuleFolder();
+        folder.Replace(Buildings, LogInput, "\"inputs\": [{ \"good\": \"log\" }, { \"good\": \"log\" }]");
+
+        var message = folder.Refusal();
+
+        Assert.Contains("charcoal-burner", message);
+        Assert.Contains("log twice", message);
+    }
+
+    [TestMethod]
+    public void OnlyTheCharcoalBurnerOfTheBasicSetHasARecipe()
+    {
+        var withRecipe = Checked()
+            .Catalog.Buildings.Where(entry => entry.Recipe is not null)
+            .Select(entry => entry.Name);
+
+        CollectionAssert.AreEqual(new[] { "charcoal-burner" }, withRecipe.ToArray());
     }
 
     // TwoInputRequest keeps the two inputs of a smelter, the toolmaker, and the weaponsmith apart only where they count in different fill bytes.
@@ -363,6 +456,7 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "baker",
                 "butcher",
                 "castle",
+                "charcoal-burner",
                 "coal-mine",
                 "farm",
                 "fisher-hut",

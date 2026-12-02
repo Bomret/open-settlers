@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
@@ -98,7 +99,8 @@ public sealed class MillerTests
         out Map map,
         out int hutFlag,
         out int passes,
-        out List<(int Pass, int Place, int Good, int Flag)> puts
+        out List<(int Pass, int Place, int Good, int Flag)> puts,
+        ConverterParity? converter = null
     )
     {
         // goods:N:SEED:L:cx,cy:FLAGS:ROADS:fx,fy,T:PASSES[:WARM[:LATEROADS:AT[:PASS,PLACE,GOOD,SLOT;...]]]
@@ -115,7 +117,12 @@ public sealed class MillerTests
             },
             size!
         );
-        var game = GameFactory.Create(TestProgram.Tables(), map, int.Parse(parts[3], CultureInfo.InvariantCulture));
+        var game = GameFactory.Create(
+            converter?.Tables(TestProgram.Tables()) ?? TestProgram.Tables(),
+            map,
+            int.Parse(parts[3], CultureInfo.InvariantCulture),
+            withoutModulesOf: converter?.WithoutModules
+        );
         var castle = Points(parts[4]).Single();
         var flags = Points(parts[5]);
         var hut = parts[7].Split(',').Select(int.Parse).ToArray();
@@ -171,6 +178,7 @@ public sealed class MillerTests
         }
 
         game.ApplyCommands();
+        converter?.TakeUp(game);
         Assert.AreEqual(TestCatalog.CodeOf(BuildingType.Mill), hut[2], "the fixture's building is a mill");
         Assert.IsTrue(
             Huts.Place(game, hut[0] - 1, hut[1] - 1, BuildingType.Mill),
@@ -183,10 +191,18 @@ public sealed class MillerTests
 
     [TestMethod]
     [DynamicData(nameof(Scenarios))]
-    public void TheMillerWorksAsTheOriginalsPassesRunIt(string name)
+    public void TheMillerWorksAsTheOriginalsPassesRunIt(string name) => Run(name, null);
+
+    // The same recordings with the converter worker playing the mill's recipe: the bytes match but for the settler's job field.
+    [TestMethod]
+    [DynamicData(nameof(Scenarios))]
+    public void TheConverterWorkerPlaysTheMillRecipeAsTheOriginalsPassesRunTheMiller(string name) =>
+        Run(name, ConverterParity.Mill);
+
+    static void Run(string name, ConverterParity? converter)
     {
         var scenario = Load().Single(candidate => candidate.Name == name);
-        var game = Start(scenario.Command, out var map, out var hutFlag, out var passes, out var puts);
+        var game = Start(scenario.Command, out var map, out var hutFlag, out var passes, out var puts, converter);
         var width = map.Size.Width;
         var last = scenario.Lines.Max(line => int.Parse(line["pass"], CultureInfo.InvariantCulture));
 
@@ -210,7 +226,7 @@ public sealed class MillerTests
             {
                 Assert.AreEqual(
                     FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
-                    WorkerBytes.Hex(game.Settlers[WorkerSlot], width),
+                    ConverterParity.Hex(converter, game.Settlers[WorkerSlot], width),
                     $"{name}: the miller after pass {pass}"
                 );
             }

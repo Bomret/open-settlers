@@ -129,6 +129,11 @@ public sealed class NamedThings
             return refused;
         }
 
+        if (step.What.Unknown(state.Game!.Tables.Catalog) is { } unknown)
+        {
+            return $"{text}: {unknown}";
+        }
+
         if (!MapSize.TryFromValue(state.Size, out var map, out _))
         {
             return $"{text}: the map size {state.Size} is not one the original offers";

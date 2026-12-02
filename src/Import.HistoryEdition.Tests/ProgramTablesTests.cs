@@ -1316,7 +1316,11 @@ public sealed class ProgramTablesTests
             Job.Ported.Select(job => job.Name).Order(StringComparer.Ordinal).ToArray(),
             tables.Catalog.Jobs.Select(entry => entry.Name).ToArray()
         );
-        Assert.IsTrue(tables.Catalog.Jobs.All(entry => entry.OriginalCode is not null));
+        // The engine's own job, the converter worker, has no number of the original (ADR 0022); every other job has one.
+        Assert.IsTrue(
+            tables.Catalog.Jobs.All(entry => entry.OriginalCode is not null || entry.Name == "converter-worker")
+        );
+        Assert.IsNull(tables.Catalog.Require(new ConverterWorker()).OriginalCode);
         Assert.IsTrue(tables.Catalog.Jobs.All(entry => !string.IsNullOrEmpty(entry.NameEvidence)));
         Assert.AreEqual(5, tables.Catalog.Require(new Woodcutter()).OriginalCode);
         Assert.AreEqual(4, tables.Catalog.Require(new CastleSettler()).OriginalCode);
