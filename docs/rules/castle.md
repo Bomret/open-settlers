@@ -32,8 +32,8 @@ engine refuses every command but `CommandKind.PlaceCastle` before the castle sta
 (`castle:N:S0,S1,S2:L:x,y`) ran `0x442704` on five generated maps after the evaluator judged the node; the engine's
 map matches it byte for byte in the six layers of the canonical form and in the number of nodes it changes, 217
 every time (`src/Adapters.Tests/castle-placements.txt`, each line under a `# <name> <command>` line that names the
-command that prints it; a run of it again, reduced as the file's preamble states, gives the line). `flag-verdicts.txt` and
-`castle-sites.txt` come from the same `:sites` commands, so the `kinds=` of a castle's block in the second equals the
+command that prints it; a run of it again, reduced as the file's preamble states, gives the line).
+`flag-verdicts.txt` and `castle-sites.txt` come from the same `:sites` commands, so the `kinds=` of a castle's block in the second equals the
 judged counts of the `pairs=` of its block in the first (`BuildSiteTests` compares them).
 
 - It takes the first free slot of the storage table (`Table120`), the building table (`Table18`), and the flag

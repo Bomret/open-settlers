@@ -456,13 +456,14 @@ The harness verb `road:N:S0,S1,S2:L:cx,cy:x,y;...:sx,sy,D;...` places the castle
 and then runs for each road the road button's check, and for each direction the cursor update (`0x44b6ce`) and the
 click step (`0x443f62` to `0x44477f`), with the sound requests skipped and noted. It prints the mask, the sound, the
 length, the cursor, the map bytes the step changed, and for a finished road the bytes it changed in the flag table.
-`RoadBuildingTests` replays 588 lines of three maps (`road-builds.txt`, each run under a `# <name> <command>` line that names the
-`road:` command that prints it): 28 built roads (among them roads over both
-edges of the map, loops, and water roads), 35 roads that did not end on a flag and were cancelled, 119 refused steps,
-one road refused at its end, 6 starts the original refuses, and 6 of the error above (the engine refuses those steps; the
-harness restores the state before the road). Every step's verdict, every map byte, and every item bit and direction
-matches. The verb `roaddraw:SEED:COUNT` runs the three strip routines on random heights and terrain bytes;
-`RoadDrawsTests` replays 120 cases (`road-strips.txt`, the cases of the seed its `# <name> <command>` line names) and matches the mask (`RoadRules`), the texture (`RoadRules`), and the height of the strip above the node.
+`RoadBuildingTests` replays 588 lines of three maps (`road-builds.txt`, each run under a `# <name> <command>` line that
+names the `road:` command that prints it): 28 built roads (among them roads over both edges of the map, loops, and
+water roads), 35 roads that did not end on a flag and were cancelled, 119 refused steps, one road refused at its end,
+6 starts the original refuses, and 6 of the error above (the engine refuses those steps; the harness restores the
+state before the road). Every step's verdict, every map byte, and every item bit and direction matches. The verb
+`roaddraw:SEED:COUNT` runs the three strip routines on random heights and terrain bytes; `RoadDrawsTests` replays 120
+cases (`road-strips.txt`, the cases of the seed its `# <name> <command>` line names) and matches the mask
+(`RoadRules`), the texture (`RoadRules`), and the height of the strip above the node.
 
 ## In the engine
 
