@@ -86,17 +86,6 @@ direction does one of two things:
    - **Emulated** (`cut-off-two-roads`): on a cut-off flag with a carrier on its east road and on its north road the stone
      takes the east road. A plank and a stone have a class, so each starts its road choice from east. On a flag with one road
      that holds a carrier any start reaches that road. Of the east and the north road the choice tries east first.
-   **Emulated:** a plank and a stone on the castle's flag, released from a site taken down
-   ([Removal](removal.md#taking-a-building-site-down)), each take the direction of the only road that holds a carrier.
-   **Emulated** (`removals.txt`, `cut-off`): a stone laid on a flag of a network that a removed road cut off from the castle
-   takes the direction of a road that holds a carrier at the flag's next turn and keeps the destination 0. **Emulated**
-   (`cut-off-two`): of two stones on such a flag both take the direction and keep the destination 0, and the one at the later
-   place (4, the places run from the last) takes the road, the other the direction only (`GoodsTransportTests` holds the same on
-   made-up tables). The road is chosen in [The road of a good that reaches no
-   storage](#the-road-of-a-good-that-reaches-no-storage). **Emulated** (`cut-off-two-roads`): on a cut-off flag with a carrier
-   on its east road and on its north road the stone takes the east road. A plank and a stone have a class, so each starts its
-   road choice from east: on a flag with one road that holds a carrier any start reaches that road, and of the east and the
-   north road the choice tries east first.
 2. **A destination.** The search for the direction (`0x464aa8`, `Flag_SeedRoadSearch` at `0x464bb2`, `Flag_VisitRoads` at
    `0x464c36`) starts at the flag. It seeds the roads
    that hold a carrier by load: first those with no good heading that way, then those with exactly one, two, three, and last
