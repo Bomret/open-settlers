@@ -20,7 +20,7 @@ public sealed class RoadDrawsTests
     const int Row = 10;
 
     public static IEnumerable<object[]> Cases =>
-        File.ReadAllLines("road-strips.txt").Where(line => !line.StartsWith('#')).Select(line => new object[] { line });
+        RecordingLines.WithoutHashComments("road-strips.txt").Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(Cases))]

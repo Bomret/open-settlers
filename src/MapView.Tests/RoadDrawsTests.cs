@@ -101,7 +101,7 @@ public sealed class RoadDrawsTests
     // fill, for the heights and terrain bytes of a node and its neighbours. The strip's height difference and its height above
     // the node are the map view's, and the mask the original picks carries the difference: mask = first + 4 + difference.
     public static IEnumerable<object[]> Cases =>
-        File.ReadAllLines("road-strips.txt").Where(line => !line.StartsWith('#')).Select(line => new object[] { line });
+        RecordingLines.WithoutHashComments("road-strips.txt").Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(Cases))]

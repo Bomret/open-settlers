@@ -19,7 +19,7 @@ public sealed class TerritoryUpdateTests
     {
         get
         {
-            var lines = File.ReadAllLines("territory-updates.txt").Where(line => !line.StartsWith('#')).ToList();
+            var lines = RecordingLines.WithoutHashComments("territory-updates.txt").ToList();
             var starts = lines.Select((line, index) => (line, index)).Where(l => l.line.StartsWith("case ")).ToList();
             foreach (var (line, index) in starts)
             {

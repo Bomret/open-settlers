@@ -99,7 +99,10 @@ emulator command that prints it on a `# <name> <command>` line above it. The com
 for example `# site-1-1234 site:1:1234,5678,9ABC`. A recording may keep only what its tests check, and then its
 preamble states the reduction that turns the command's output into the block's lines, so that a reader runs the
 command again, reduces its output as stated, and compares it with the block. A reader skips every line that starts
-with `#`. A recording whose preamble is made of `//` lines has readers that skip those lines too.
+with `#`. A recording whose preamble is made of `//` lines has readers that skip those lines too. The readers take the
+skip from `RecordingLines` (`src/Testing/`). `EmulatorFixture` reads a `# ` line as a scenario header when its second
+token holds a colon before any space, so a preamble line never takes that form. `EmulatorRecordingHeaderTests` checks
+that each header of the recordings `EmulatorFixture` reads names an emulator verb and that no scenario is empty.
 
 ## Run one test class
 

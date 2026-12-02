@@ -22,18 +22,14 @@ public sealed class RoadBuildingTests
     const string Fixture = "road-builds.txt";
 
     public static IEnumerable<object[]> Runs =>
-        File.ReadAllLines(Fixture)
-            .Where(line => !line.StartsWith('#'))
-            .Select(Run)
-            .Distinct()
-            .Select(run => new object[] { run });
+        RecordingLines.WithoutHashComments(Fixture).Select(Run).Distinct().Select(run => new object[] { run });
 
     [TestMethod]
     [DynamicData(nameof(Runs))]
     [TestCategory(Needs.Install)]
     public void EachStepIsAllowedOrRefusedAndTheRoadIsWrittenAsTheEmulatorsRoadDrawingDoes(string run)
     {
-        var lines = File.ReadAllLines(Fixture).Where(line => !line.StartsWith('#') && Run(line) == run).ToArray();
+        var lines = RecordingLines.WithoutHashComments(Fixture).Where(line => Run(line) == run).ToArray();
         var header = Fields(lines[0]);
         MapSize.TryFromValue(int.Parse(header["size"], CultureInfo.InvariantCulture), out var size, out _);
         var map = MapGenerator.Generate(TestProgram.Tables(), ParseSeed(header["seed"]), size!);
@@ -170,7 +166,7 @@ public sealed class RoadBuildingTests
     [TestMethod]
     public void TheEmulatorValuesHoldRoadsOfEveryOutcomeAndBuiltRoadsAcrossTheWrappingEdge()
     {
-        var lines = File.ReadAllLines(Fixture).Where(line => !line.StartsWith('#')).ToArray();
+        var lines = RecordingLines.WithoutHashComments(Fixture).ToArray();
         var outcomes = lines.Where(line => line.Contains(" outcome=", StringComparison.Ordinal)).ToArray();
         foreach (var kind in new[] { "BUILT", "CANCELLED", "STEP-REFUSED", "REFUSED-AT-END" })
         {

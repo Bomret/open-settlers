@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using OpenSettlers.Testing;
 
 namespace OpenSettlers.Domain.Testing;
 
@@ -85,7 +86,7 @@ public static class RecordedDraws
     public static List<RecordedScenario> Load(string path)
     {
         var scenarios = new List<RecordedScenario>();
-        foreach (var line in File.ReadAllLines(path).Where(line => !line.StartsWith("//", StringComparison.Ordinal)))
+        foreach (var line in RecordingLines.WithoutSlashComments(path))
         {
             if (line.StartsWith("# ", StringComparison.Ordinal))
             {
