@@ -7,7 +7,7 @@
 # and the watchtower (3 planks, 3 stones) at 25,1 take 5 planks and 4 stones. The rules are the basic set's stand-ins (ADR 0018), so the
 # values differ from the History Edition's `play/military-build.play`.
 # The digest covers the knights' occupation (INV-0007): the built building is occupied, a knight having walked out of the castle; the building's and the settlers' bytes are part of it.
-# The castle's start settlers include geologists, miners, and a toolmaker, jobs the basic set names without a number: the digest takes their job and their place in the castle's waiting list by stable name.
+# The castle's start settlers include geologists, miners, and a toolmaker. The basic set names these jobs without a number, so the digest takes their job and their place in the castle's waiting list by stable name.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
