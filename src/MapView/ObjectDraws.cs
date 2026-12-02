@@ -60,7 +60,8 @@ public static class ObjectDraws
     /// <paramref name="castle"/>, it is drawn at its node, by the progress word of its building (slot 0 of <paramref name="buildings"/>)
     /// while it is under construction, and each woodcutter's hut of <paramref name="buildings"/> likewise. An animated object draws its frame at the frame counter <paramref name="counter"/>. A building that burns is
     /// drawn with the <paramref name="flames"/> of its type right after it (ADR 0021), their phase taken from its countdown at
-    /// the game's clock <paramref name="clock"/>; once the countdown has run out, nothing is drawn for it.
+    /// the game's clock <paramref name="clock"/>; once the countdown has run out, nothing is drawn for it. A building is drawn where its type is one the placement builds for
+    /// <paramref name="catalog"/>, the original's types where none is given.
     /// </summary>
     public static List<ObjectTerm> Of(
         Map map,
@@ -69,7 +70,8 @@ public static class ObjectDraws
         IReadOnlyDictionary<(int X, int Y), IReadOnlyList<Good>>? flagGoods = null,
         ushort counter = 0,
         ushort clock = 0,
-        Func<BuildingType, bool, IReadOnlyList<Flame>>? flames = null
+        Func<BuildingType, bool, IReadOnlyList<Flame>>? flames = null,
+        ContentCatalog? catalog = null
     )
     {
         var objects = map.Objects;
@@ -117,7 +119,9 @@ public static class ObjectDraws
             );
         }
 
-        foreach (var hut in buildings?.Where(building => BuildingPlacement.Types.Contains(building.Type)) ?? [])
+        // The buildings drawn are the types the placement builds for the game's catalog; the original's types where none is given.
+        var placeable = catalog is null ? BuildingPlacement.Types : BuildingPlacement.PlaceableOf(catalog);
+        foreach (var hut in buildings?.Where(building => placeable.Contains(building.Type)) ?? [])
         {
             // A building that was taken down burns (docs/rules/removal.md). Its countdown runs down with the clock between
             // its turns, so the view derives it anew for each frame and writes no game state (INV-0016). Once the countdown

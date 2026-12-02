@@ -21,7 +21,7 @@
     "grain": { "counts": "low", "handover": "low", "resource1": "none", "priority": 19, "request": { "class": 4, "word": "first" } }, // The mill and the pig farm ask.
     "flour": { "counts": "low", "handover": "low", "resource1": "none", "priority": 20, "request": { "class": 5, "word": "first" } }, // The baker asks for flour.
     "bread": { "counts": "low", "handover": "low", "resource1": "none", "priority": 23, "request": { "class": 0, "word": "first" } }, // Food: the mines ask for it.
-    "log": { "counts": "high", "handover": "high", "resource1": "none", "priority": 24, "request": { "class": 1, "word": "first" } }, // The sawmill asks for logs.
+    "log": { "counts": "high", "handover": "high", "resource1": "none", "priority": 24, "request": { "class": 1, "word": "first" } }, // The sawmill and the charcoal burner ask for logs.
     "plank": { "counts": "low", "handover": "low", "resource1": "none", "priority": 26, "request": { "class": 2, "word": "first" } }, // Building sites ask: the most wanted good.
     "boat": { "counts": "high", "handover": "high", "resource1": "none", "priority": 3, "request": "storage" }, // Nothing builds or uses boats yet.
     "stone": { "counts": "high", "handover": "high", "resource1": "none", "priority": 25, "request": { "class": 3, "word": "second" } }, // Sites ask in the second word, apart from planks.

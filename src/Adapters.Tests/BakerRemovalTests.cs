@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
@@ -22,4 +23,16 @@ public sealed class BakerRemovalTests
     [DynamicData(nameof(Scenarios))]
     public void RemovingABakeryAsksItsBakerHomeAndCountsNoGoodAsOnItsWayAsTheOriginalDoes(string name) =>
         RemovalReplay.Replay(Fixture, name, (_, _) => [CommandKind.RemoveBuilding], line => line["sound"] == "4");
+
+    // The same recordings with the converter worker playing the bakery's recipe: the bytes match but for the settler's job field.
+    [TestMethod]
+    [DynamicData(nameof(Scenarios))]
+    public void RemovingABakeryWorkedByTheConverterWorkerSendsItsWorkerHomeAsTheOriginalDoes(string name) =>
+        RemovalReplay.Replay(
+            Fixture,
+            name,
+            (_, _) => [CommandKind.RemoveBuilding],
+            line => line["sound"] == "4",
+            converter: ConverterParity.Baker
+        );
 }

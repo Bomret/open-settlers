@@ -363,10 +363,26 @@ The code one layer holds for one job, found by that layer without a list: the jo
 its rules in the application, its tables and names in the adapters, its look in the map view.
 _Avoid_: plugin, handler, job class
 
+**Converter**
+A building type whose worker turns one or two input goods, taken from its fill, into one output good that he lays on
+its flag, such as the sawmill or the mill. The original's converters each have a job module of their own.
+A converter that a content set adds has a recipe and the converter worker (ADR 0022).
+_Avoid_: processing building, workshop, factory
+
+**Recipe**
+The data of an added converter on its building type's catalog entry: its input goods, its output good, the rank each
+input's request starts from, and the stretches of its work. A stretch is one span of the work with its own time.
+_Avoid_: conversion, production rule, blueprint
+
+**Converter worker**
+The one job that works in every added converter, its rules reading the recipe of the building it works in.
+_Avoid_: generic worker, converter job
+
 **Activity**
 What a settler does at one moment, with exactly the data that doing it needs: waiting in the castle, walking
 along a road, searching for a tree, walking home. A settler has one activity at a time and leaves it for the
-next. Each activity keeps the code of the original's settler state it stands for.
+next. Each activity keeps the code of the original's settler state it stands for; the converter worker's work
+stands for the state its recipe names, and a recipe of an added converter names none.
 _Avoid_: settler state, mode, action
 
 **Settler**

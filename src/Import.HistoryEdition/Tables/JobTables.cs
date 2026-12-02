@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using OpenSettlers.Import.HistoryEdition;
 
-// The states NameTable (the adapter assembly) names itself; NameTableTests checks the list against them, the generator
-// against the modules (TAB006).
+// The original's states NameTable (the adapter assembly) names itself, without the shared word of an added converter's work, which is
+// no code of the original; NameTableTests checks the list against them, the generator against the modules (TAB006).
 [assembly: CoreStateCodes(1, 2, 3, 4, 5, 6, 7, 0xf, 0x10, 0x19, 0x1c, 0x42, 0x4a)]
 
 namespace OpenSettlers.Import.HistoryEdition;
@@ -46,7 +46,7 @@ abstract class JobTables<TJob> : IJobTables
 }
 
 /// <summary>
-/// The codes of the states <c>NameTable</c> names itself, the ones that belong to no one job. The generator reads it at build
+/// The codes of the original's states <c>NameTable</c> names itself, the ones that belong to no one job. The generator reads it at build
 /// time and fails the build for a module that names one of them, which <c>NameTable</c> could not hold twice.
 /// </summary>
 [AttributeUsage(AttributeTargets.Assembly)]

@@ -78,7 +78,11 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
         byte rank;
         if (farm.WorkerInside || farm.RequestFailed)
         {
-            rank = FoodHutRequest.RankOf(farm, _settings.Rank(DistributionSetting.PigFarmGrain));
+            rank = FoodHutRequest.RankOf(
+                farm,
+                _movement.Tables.FillCounterOf(Good.Grain),
+                _settings.Rank(DistributionSetting.PigFarmGrain)
+            );
         }
         else if (farm.WorkerOnTheWay)
         {

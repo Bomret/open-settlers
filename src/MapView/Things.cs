@@ -77,7 +77,7 @@ public sealed record Thing
                 .. JobWords.HasCode(catalog, settler.Job)
                     ? new[] { ("job", JobWords.Of(catalog, settler.Job).ToString(CultureInfo.InvariantCulture)) }
                     : [],
-                ("state", Hex(raw.State)),
+                .. raw.State == SettlerEncoder.ConvertsState ? [] : new[] { ("state", Hex(raw.State)) },
                 ("player", settler.Player.ToString(CultureInfo.InvariantCulture)),
                 .. codeless ? [] : new[] { ("mode", Hex(raw.Mode)) },
                 ("target", raw.Target.ToString(CultureInfo.InvariantCulture)),
@@ -88,17 +88,15 @@ public sealed record Thing
                 ("stamp", raw.Stamp.ToString(CultureInfo.InvariantCulture)),
                 .. CarriedGood(settler, catalog),
             ],
-            Name = SettlerName(settler),
+            Name = SettlerName(settler, raw.State),
         };
     }
 
-    static string? SettlerName(Settler settler)
+    static string? SettlerName(Settler settler, int state)
     {
         var name = string.Join(
             " ",
-            new[] { settler.Job.Name, NameTable.StateName(settler.Activity.Code) }.Where(name =>
-                !string.IsNullOrEmpty(name)
-            )
+            new[] { settler.Job.Name, NameTable.StateName(state) }.Where(name => !string.IsNullOrEmpty(name))
         );
 
         return name.Length > 0 ? name : null;

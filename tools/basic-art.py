@@ -3,7 +3,7 @@
 
 The art is the project's own: a flat color per terrain code, a plain strip per road direction and height difference, and crude shapes for the
 flag, the map objects, the castle, the huts of the woodcutter, the stonecutter, and the forester, the sawmill, the six food
-buildings (fisher, farm, baker, mill, pig farm, butcher), the three military buildings (guard hut, watchtower, large castle), the four mines, the two smelters, the toolmaker, the weaponsmith, the building sites that have not started with the scaffolds they grow, the goods, the border posts
+buildings (fisher, farm, baker, mill, pig farm, butcher), the three military buildings (guard hut, watchtower, large castle), the four mines, the two smelters, the toolmaker, the weaponsmith, the charcoal burner, the building sites that have not started with the scaffolds they grow, the goods, the border posts
 (a pole on land and a post in water), one pose per job and kind of activity for the
 settlers, and a flame per size and phase, all drawn here from nothing but numbers. The flames of a small and of a large building that burns,
 and of an early site, stand at places of the project's own choosing, read from nothing (ADR 0021). It holds nothing derived from an install (ADR 0015). A settler's
@@ -512,6 +512,19 @@ def weaponsmith():
     return c, (-22, -35)
 
 
+def charcoal_burner():
+    """The charcoal burner, a small building: a dark mound of earth and logs with a short chimney and a stack of logs beside it."""
+    c = Canvas(34, 30)
+    c.disc(15, 22, 11, (70, 55, 45))
+    c.rect(4, 22, 22, 8, (70, 55, 45))
+    c.rect(13, 6, 5, 8, (90, 90, 95))
+    c.rect(14, 22, 6, 8, INK)
+    c.rect(26, 24, 7, 3, WOOD)
+    c.rect(26, 27, 7, 3, shade(WOOD, 20))
+    c.outline(INK)
+    return c, (-14, -29)
+
+
 def site(large):
     """A building site that has not started: stakes and a board, wider for a large building."""
     width = 34 if large else 22
@@ -746,6 +759,7 @@ JOBS = {
     "toolmaker": (130, 130, 150),
     "weaponsmith": (80, 80, 100),
     "geologist": (200, 190, 120),
+    "converter-worker": (120, 150, 130),
 }
 STONE = (185, 185, 190)
 GRAIN = (225, 195, 70)
@@ -868,6 +882,7 @@ def main():
     add("building/gold-smelter", "building/gold-smelter.png", smelter((240, 210, 90)))
     add("building/toolmaker", "building/toolmaker.png", toolmaker())
     add("building/weaponsmith", "building/weaponsmith.png", weaponsmith())
+    add("building/charcoal-burner", "building/charcoal-burner.png", charcoal_burner())
     add("building/site-small", "building/site-small.png", site(False))
     add("building/site-large", "building/site-large.png", site(True))
     add("building/stage-small", "building/stage-small.png", scaffold(False))

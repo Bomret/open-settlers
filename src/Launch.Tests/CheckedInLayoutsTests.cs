@@ -44,10 +44,20 @@ public sealed class CheckedInLayoutsTests
             : message;
     }
 
+    // The layouts that name a building type only the basic set adds: the made-up tables and the History Edition's tables refuse them.
+    static readonly string[] BasicOnly = ["charcoal-burner.jsonc"];
+
+    static string[] Files(bool basic) =>
+        [
+            .. Directory
+                .GetFiles(LayoutFiles.Folder(), "*.jsonc")
+                .Where(file => basic || !BasicOnly.Contains(Path.GetFileName(file))),
+        ];
+
     [TestMethod]
     public void EveryLayoutOfTheRepositoryLoadsAndApplies()
     {
-        var files = Directory.GetFiles(LayoutFiles.Folder(), "*.jsonc");
+        var files = Files(basic: false);
         Assert.IsTrue(files.Length >= 2, "layouts/ holds the woodcutter and carrier layouts");
 
         var problems = files.Select(file => Problem(File.ReadAllText(file), Path.GetFileName(file))).OfType<string>();
@@ -56,11 +66,10 @@ public sealed class CheckedInLayoutsTests
     }
 
     // Every layout applies under the tables of one content set; the problems name each file that a set refuses.
-    static string ProblemsUnder(RuleTables tables) =>
+    static string ProblemsUnder(RuleTables tables, bool basic = false) =>
         string.Join(
             "\n",
-            Directory
-                .GetFiles(LayoutFiles.Folder(), "*.jsonc")
+            Files(basic)
                 .Select(file => Problem(File.ReadAllText(file), Path.GetFileName(file), tables))
                 .OfType<string>()
         );
@@ -70,7 +79,7 @@ public sealed class CheckedInLayoutsTests
     {
         var basic = Path.Combine(Path.GetDirectoryName(LayoutFiles.Folder())!, "content", "basic");
 
-        Assert.AreEqual("", ProblemsUnder(new OpenSettlersRuleTables(basic).Read()));
+        Assert.AreEqual("", ProblemsUnder(new OpenSettlersRuleTables(basic).Read(), basic: true));
     }
 
     [TestMethod]

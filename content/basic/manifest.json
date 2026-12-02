@@ -1413,6 +1413,13 @@
       -35
     ]
   },
+  "building/charcoal-burner": {
+    "image": "building/charcoal-burner.png",
+    "anchor": [
+      -14,
+      -29
+    ]
+  },
   "building/site-small": {
     "image": "building/site-small.png",
     "anchor": [
@@ -2542,6 +2549,48 @@
   },
   "settler/geologist/waits": {
     "image": "settler/geologist-waits.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/converter-worker/walks": {
+    "image": "settler/converter-worker-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/converter-worker/carries": {
+    "image": "settler/converter-worker-carries.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/converter-worker/cuts": {
+    "image": "settler/converter-worker-cuts.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/converter-worker/door": {
+    "image": "settler/converter-worker-door.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/converter-worker/hands-over": {
+    "image": "settler/converter-worker-hands-over.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/converter-worker/waits": {
+    "image": "settler/converter-worker-waits.png",
     "anchor": [
       -7,
       -21

@@ -47,7 +47,8 @@ public static class ConstructionWorld
         bool everyPassTurns = false,
         bool settlerSupply = false,
         int settlerRate = 0,
-        IReadOnlyList<Job>? castleSettlers = null
+        IReadOnlyList<Job>? castleSettlers = null,
+        IReadOnlyCollection<System.Type>? withoutModulesOf = null
     )
     {
         var map = MapGenerator.Generate(
@@ -74,7 +75,8 @@ public static class ConstructionWorld
             handsOutGoods: handsOutGoods,
             everyPassTurns: everyPassTurns,
             settlerSupply: settlerSupply,
-            settlerRate: settlerRate
+            settlerRate: settlerRate,
+            withoutModulesOf: withoutModulesOf
         );
         game.Enqueue(
             new Command

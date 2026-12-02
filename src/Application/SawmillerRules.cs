@@ -29,9 +29,6 @@ public sealed class SawmillerRules(JobParts parts) : JobRules<Sawmiller>(parts)
     const int OnSite = 0xf0;
     const int OneOnSite = 0x10;
 
-    // The most goods the building's fill counts (on site and on the way) before it asks for no more logs (0x42da84).
-    const int StoreFull = 8;
-
     /// <summary>Registers the behaviour of the sawmiller's activities.</summary>
     public override void Register(ActivityRegistry registry)
     {
@@ -54,13 +51,8 @@ public sealed class SawmillerRules(JobParts parts) : JobRules<Sawmiller>(parts)
             return;
         }
 
-        var held = (mill.FillHigh >> 4) + (mill.FillHigh & 0xf);
-        var rank = held < StoreFull ? (byte)(0xff >> held) : (byte)0;
-        if (_movement.Tables.ClassOfGood(Good.Log) is { } asked)
-        {
-            var flag = _flags[mill.Flag];
-            flag.RankRequest(asked.Word, rank);
-        }
+        var rank = FoodHutRequest.RankOf(mill, _movement.Tables.FillCounterOf(Good.Log), 0xff);
+        FoodHutRequest.SetRank(_movement, _flags, mill, Good.Log, rank);
     }
 
     /// <summary>
@@ -73,18 +65,7 @@ public sealed class SawmillerRules(JobParts parts) : JobRules<Sawmiller>(parts)
         _movement.Release(_movement.Map.Index(settler.X, settler.Y));
         if (_movement.ResidueOf(settler.Activity).Mode != 0)
         {
-            // The request words' class bytes are written (0x42 to 0, 0x44 to the class of the log), the second word's rank too (0x45); the
-            // first word's rank stays.
-            var flag = _flags[mill.Flag];
-            foreach (var word in new[] { RequestWord.First, RequestWord.Second })
-            {
-                flag.ClearAsk(word);
-            }
-
-            if (_movement.Tables.ClassOfGood(Good.Log) is { } asked)
-            {
-                flag.AskFor(asked.Word, asked);
-            }
+            FoodHutRequest.Ask(_movement, _flags, mill, Good.Log);
         }
 
         _movement.Become(settler, new Saws { Sawing = false });

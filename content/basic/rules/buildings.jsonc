@@ -2,7 +2,8 @@
 // materials and blows, the builder's second figure, and the worker a finished building asks for. Every value is the project's
 // own invention, never taken from the original game (INV-0001, ADR 0018); the comment on each line states why. The keys are
 // the stable names of the building types, which a layout names a building by (ADR 0020). A building type this set draws no art
-// for has no entry.
+// for has no entry. The reader takes the keys from the types the set draws (OpenSettlersSource.FinishedKeys), so a building type
+// this file adds also needs its key there and its scaffold size in OpenSettlersSource.ScaffoldIsLarge, both in code (intent #366).
 //
 // Each building holds:
 //   size          "mine", "small", or "large".
@@ -16,6 +17,16 @@
 //                 a building without this key asks for no worker. A worker that needs two tools names the second as "secondTool".
 //   digs          what a mine digs: the "deposit" type of the map it takes down ("gold", "iron-ore", "coal", or "stone") and the good it
 //                 "yields"; a building without this key is no mine.
+//   recipe        what a converter makes (ADR 0022); a building without this key is no converter, and a building whose worker is
+//                 the "converter-worker" needs it. It holds:
+//                   inputs      one or two entries { "good": a good's name, "rank": 0 to 255, default 255 }: the goods the worker takes
+//                               from the building's fill, and the rank each one's request starts from.
+//                   output      the good the worker lays on the building's flag.
+//                   stretches   the stretches of the work in order, at least one, each { "time": 0 to 65535 clock units,
+//                               "holdsNode": true where the worker stays at the building's door and shows at work, "atWork": true
+//                               where the building counts as working, and optionally "addsTime": true where the stretch adds its
+//                               time to the running timer instead of setting it }.
+//                   workFrame   the frame of the worker at his work, 128 to 255.
 //   knightsWanted the knights a military building asks for where no enemy lies near, 1 to its room; default 1; a building without knightRoom takes none.
 //   knightRoom    the number of knights a military building holds, 1 to 15; a building without this key is no military building.
 //   claim         the territory a building claims: the nodes up to "fullUpTo" steps away held outright, then one weight of
@@ -248,6 +259,22 @@
       "secondFigure": "one-figure", // The forge is built by one builder's figure.
       "worker": { "job": "weaponsmith", "tool": "hammer", "secondTool": "pliers" }, // A weaponsmith works with a hammer and pliers.
       "tieRank": 18, // After the toolmaker, as in the History Edition's order.
+    },
+    "charcoal-burner": {
+      "size": "small", // A kiln fits a small plot.
+      "needs": { "planks": 3, "stones": 0 }, // A wooden hut with a stack of logs: timber only.
+      "door": { "standing": 12, "constructing": 12 }, // A quick door: three eighths of a step.
+      "materials": ["plank", "plank", "plank"], // Three planks, in turn.
+      "blows": { "firstHalf": 12, "secondHalf": 12 }, // Eight blows a material, three materials, split evenly.
+      "secondFigure": "one-figure", // A small building is built by one builder's figure.
+      "worker": { "job": "converter-worker", "tool": "none" }, // The burner stacks and tends the kiln by hand: no tool.
+      "recipe": {
+        "inputs": [{ "good": "log", "rank": 255 }], // One log a burn, asked for at the highest rank the empty kiln can ask.
+        "output": "coal", // The log burns down to one coal.
+        "stretches": [{ "time": 4096, "holdsNode": true, "atWork": true }], // One long burn, with the burner at the door.
+        "workFrame": 144, // A work figure of the set's own.
+      },
+      "tieRank": 23, // Last, after the castle: the one type this set adds.
     },
   },
 }
