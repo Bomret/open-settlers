@@ -1,4 +1,4 @@
-# 22. Tests assert with AwesomeAssertions and double with NSubstitute
+# 23. Tests assert with AwesomeAssertions and double with NSubstitute
 
 **Status:** Accepted
 
