@@ -125,7 +125,12 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
             return;
         }
 
-        FoodHutRequest.SetRank(_flags, mine, FoodClass, FoodHutRequest.RankOf(mine, FillCounter.Low, _settings.Rank(setting)));
+        FoodHutRequest.SetRank(
+            _flags,
+            mine,
+            FoodClass,
+            FoodHutRequest.RankOf(mine, FillCounter.Low, _settings.Rank(setting))
+        );
     }
 
     /// <summary>

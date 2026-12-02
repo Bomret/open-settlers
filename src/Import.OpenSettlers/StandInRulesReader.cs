@@ -209,7 +209,7 @@ static class StandInRulesReader
 
     // The building types the buildings file names, with the name each has there.
     // What a converter makes and how: the inputs (one or two, each a good with the rank its request starts from, 0 to 255, default 255),
-    // the output good, the stretches of the work, and the work frame. The catalog refuses the rest (ContentCatalog.CheckRecipe).
+    // the output good, the stretches of the work, and the work frame. The catalog refuses the rest (ContentCatalog.CheckRecipe), without naming the file.
     static Recipe ReadRecipe(RuleNode node)
     {
         var fields = node.Fields(["inputs", "output", "stretches", "workFrame"]);
@@ -217,6 +217,11 @@ static class StandInRulesReader
         if (inputs.Count is 0 or > 2)
         {
             throw fields["inputs"].Fault($"holds {inputs.Count} entries, a recipe has one or two inputs");
+        }
+
+        if (fields["stretches"].Items().Count == 0)
+        {
+            throw fields["stretches"].Fault("holds no entry, a recipe has at least one stretch");
         }
 
         return new Recipe

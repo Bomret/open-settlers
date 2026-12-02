@@ -50,7 +50,13 @@ public sealed class ButcherRules(JobParts parts) : JobRules<Butcher>(parts)
             return;
         }
 
-        FoodHutRequest.SetRank(_movement, _flags, shop, Good.Pig, FoodHutRequest.RankOf(shop, _movement.Tables.FillCounterOf(Good.Pig), RankBase));
+        FoodHutRequest.SetRank(
+            _movement,
+            _flags,
+            shop,
+            Good.Pig,
+            FoodHutRequest.RankOf(shop, _movement.Tables.FillCounterOf(Good.Pig), RankBase)
+        );
     }
 
     /// <summary>

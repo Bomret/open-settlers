@@ -250,9 +250,9 @@ public sealed record Saws : Activity
 
 /// <summary>
 /// The converter worker works in the converter he stands in, by the recipe of its building (ADR 0022). Unless every input is on site he
-/// waits; with every input on site, he takes one of each out of the building's fill and works the recipe's stretches (<see cref="Phase"/> counts them from 1),
-/// then carries the output out to the flag. The activity stands for the state the recipe's encoding names where it has one, a test of an
-/// original converter, and for the one shared state <c>converts</c> where it has none.
+/// waits; with every input on site, he takes one of each out of the building's fill and works the recipe's stretches (<see cref="Phase"/>
+/// counts them from 1), then carries the output out to the flag. The activity stands for the state the recipe's encoding names where it
+/// has one, a test of an original converter, and for the one shared state <c>converts</c> where it has none.
 /// </summary>
 public sealed record Converts : Activity
 {

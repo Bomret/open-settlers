@@ -231,8 +231,8 @@ public sealed class OpenSettlersSource : IGraphicsSource
     ];
 
     // The size of the scaffold the type's site grows (SiteStages.ScaffoldIsLarge), which also picks the flames of its burning building:
-    // the charcoal burner is a small building.
-    static bool? ScaffoldIsLarge(BuildingType type) =>
+    // the charcoal burner is a small building, as its "size" in buildings.jsonc says (a test ties the two).
+    internal static bool? ScaffoldIsLarge(BuildingType type) =>
         type == CharcoalBurner ? false : SiteStages.ScaffoldIsLarge(type);
 
     /// <summary>The manifest key of the scaffold a small building's site grows as its progress rises (the stage object 186 of the program).</summary>

@@ -5,7 +5,7 @@
 # It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-charcoal-burner --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle's click places it at 24,3, so its flag is at 25,4. The burner's site at 26,4 has its flag at 27,5, which a road of two
-# steps joins to the castle's flag. The rules are the basic set's stand-ins (ADR 0018). The digest covers the whole chain.
+# steps joins to the castle's flag. The rules are the basic set's stand-ins (ADR 0018).
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3

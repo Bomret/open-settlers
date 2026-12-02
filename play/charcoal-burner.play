@@ -6,11 +6,19 @@
 wait 0.3
 expect stock:coal = 0
 shot standing 13 10 3 3
+fast-forward until ticks >= 40 max 1000
+shot walking 12 11 5 3
+list walking
 fast-forward converter-worker state converts max 30000
 shot working 13 10 3 3
 wait 0.3
 name burner 13 10 converter-worker
 list working
+fast-forward converter-worker carrying max 30000
+shot carrying 13 10 3 3
+list carrying
+wait 0.2
+shot carrying-later 13 10 3 3
 fast-forward until stock:coal >= 1 max 30000
 wait 0.3
 expect-event burner converts

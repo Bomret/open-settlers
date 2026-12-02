@@ -237,32 +237,40 @@ public sealed partial class OpenSettlersRuleTablesTests
         Assert.IsNull(tables.DiggingOf(BuildingType.Castle), "a building that is no mine digs nothing");
     }
 
-    static readonly BuildingType CharcoalBurner = new() { Name = "charcoal-burner" };
-
     [TestMethod]
     public void TheBasicSetsCharcoalBurnerIsAConverterWorkedByTheConverterWorkerThatMakesCoalOfLogs()
     {
         var tables = Checked();
 
-        var recipe = tables.RecipeOf(CharcoalBurner);
+        var recipe = tables.RecipeOf(OpenSettlersSource.CharcoalBurner);
 
         Assert.IsNotNull(recipe, "the charcoal burner has a recipe");
         Assert.AreEqual(Good.Log, Assert.ContainsSingle(recipe.Inputs).Good);
         Assert.AreEqual(Good.Coal, recipe.Output);
-        Assert.IsInstanceOfType<ConverterWorker>(tables.Catalog.Require(CharcoalBurner).Worker?.Job);
-        Assert.AreEqual(Good.None, tables.Catalog.Require(CharcoalBurner).Worker?.Tool);
+        Assert.IsInstanceOfType<ConverterWorker>(tables.Catalog.Require(OpenSettlersSource.CharcoalBurner).Worker?.Job);
+        Assert.AreEqual(Good.None, tables.Catalog.Require(OpenSettlersSource.CharcoalBurner).Worker?.Tool);
     }
 
     [TestMethod]
-    public void TheBasicSetsCharcoalBurnerHasATieRankNoOtherBuildingTypeHas()
+    public void TheCharcoalBurnersScaffoldIsAsLargeAsTheSizeTheBuildingsFileGivesIt()
     {
-        var buildings = Checked().Catalog.Buildings;
+        var size = Checked().SizeOf(OpenSettlersSource.CharcoalBurner);
 
         Assert.AreEqual(
-            1,
-            buildings.Count(entry => entry.TieRank == buildings.Single(b => b.Name == "charcoal-burner").TieRank)
+            size == BuildingSize.Large,
+            OpenSettlersSource.ScaffoldIsLarge(OpenSettlersSource.CharcoalBurner)
         );
     }
+
+    [TestMethod]
+    public void ARecipeWithNoStretchIsRefusedNamingTheFileAndTheBuilding() =>
+        Refuses(
+            Buildings,
+            "\"stretches\": [{ \"time\": 4096, \"holdsNode\": true, \"atWork\": true }]",
+            "\"stretches\": []",
+            "buildings.charcoal-burner.recipe.stretches",
+            "at least one stretch"
+        );
 
     const string LogInput = "\"inputs\": [{ \"good\": \"log\", \"rank\": 255 }]";
 

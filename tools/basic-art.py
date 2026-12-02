@@ -883,7 +883,7 @@ def main():
     add("building/toolmaker", "building/toolmaker.png", toolmaker())
     add("building/weaponsmith", "building/weaponsmith.png", weaponsmith())
     add("building/charcoal-burner", "building/charcoal-burner.png", charcoal_burner())
-    add("building/site-small","building/site-small.png", site(False))
+    add("building/site-small", "building/site-small.png", site(False))
     add("building/site-large", "building/site-large.png", site(True))
     add("building/stage-small", "building/stage-small.png", scaffold(False))
     add("building/stage-large", "building/stage-large.png", scaffold(True))

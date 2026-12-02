@@ -8,12 +8,11 @@ namespace OpenSettlers.Simulation;
 /// The converters of the content catalog that have a recipe (<see cref="BuildingEntry.Recipe"/>, ADR 0022) and their converter worker. The
 /// work is the one the original's converter modules play, read from the recipe instead of from constants (<see cref="SawmillerRules"/>,
 /// <see cref="MillerRules"/>, <see cref="BakerRules"/>, <see cref="ButcherRules"/>): the building's turn keeps the rank of its flag's
-/// request for each input, the start routine at the door makes those requests (each input in its own word), and the work waits until every
-/// input is on site, takes one of each out of the building's fill,
-/// works the recipe's stretches, and sends the worker out with the output (state 0xb, <see cref="HutWork.StepOutWithGood"/>), who lays it
-/// on the flag and goes back in. **Not ported:** the player statistic the step out counts (the goods made). **Two inputs:** a recipe of two inputs
-/// keeps the rank of each input's request, asks for both at the door (<see cref="TwoInputRequest"/>), and waits until both are on site,
-/// then takes one of each (the smelters, <see cref="SmelterWorkerRules"/>).
+/// request for each input, the start routine at the door makes those requests (each input in its own word, both at once for a recipe of two
+/// inputs, <see cref="TwoInputRequest"/>, as the smelters do, <see cref="SmelterWorkerRules"/>), and the work waits until every input is on
+/// site, takes one of each out of the building's fill, works the recipe's stretches, and sends the worker out with the output (state 0xb,
+/// <see cref="HutWork.StepOutWithGood"/>), who lays it on the flag and goes back in. **Not ported:** the player statistic the step out
+/// counts (the goods made).
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWorker>(parts)
@@ -99,8 +98,9 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
     }
 
     // Waiting (stretch 0), unless every input is on site (the high nibble of its fill byte) he changes nothing: a building with only one of
-    // two inputs keeps him waiting. With every input on site he takes one of each out of the fill and starts the first stretch. In a stretch the time since the stamp comes off the timer, and where it has run out the next
-    // stretch starts; after the last he steps out with the output.
+    // two inputs keeps him waiting. With every input on site he takes one of each out of the fill and starts the first stretch. In a
+    // stretch the time since the stamp comes off the timer, and where it has run out the next stretch starts; after the last he steps out
+    // with the output.
     void Work(int slot, Settler settler)
     {
         var activity = (Converts)settler.Activity;

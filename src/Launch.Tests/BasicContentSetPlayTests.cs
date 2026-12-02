@@ -562,7 +562,7 @@ public sealed class BasicContentSetPlayTests
         Assert.IsNull(PigFarmAndButcher(CheckedIn(), out _));
     }
 
-    // A charcoal burner and the smelter beside it: the castle starts with no coal, so the only coal in the game is the burner's.
+    // A charcoal burner: the castle starts with no coal, so the only coal in the game is the burner's.
     [TestMethod]
     public void ACharcoalBurnerMakesCoalOfTheCastlesLogsAndTheCoalGoesToTheCastle()
     {
@@ -575,6 +575,7 @@ public sealed class BasicContentSetPlayTests
         Assert.IsTrue(game.Settlers.Any(settler => settler.Job is ConverterWorker), "a jobless settler took the job");
     }
 
+    // A charcoal burner and the smelter beside it.
     [TestMethod]
     public void TheCoalOfACharcoalBurnerServesASmeltersRequestForCoalAsAMinesCoalDoes()
     {

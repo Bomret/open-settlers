@@ -5,7 +5,27 @@
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
+button Woodcutter
+button Forester
+button Stonecutter
+button Sawmill
+button Fisher
+button Farm
+button Pig farm
+button Butcher
+button Mill
+button Baker
+button Guard hut
+button Watchtower
+button Large castle
+button Granite mine
+button Coal mine
+button Iron mine
+button Gold mine
+button Iron smelter
+button Gold smelter
+button Toolmaker
 button Weaponsmith
-button Weaponsmith
+button Charcoal burner
 wait 0.3
 shot panel

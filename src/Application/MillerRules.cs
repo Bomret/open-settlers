@@ -61,7 +61,11 @@ public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
             _flags,
             mill,
             Good.Grain,
-            FoodHutRequest.RankOf(mill, _movement.Tables.FillCounterOf(Good.Grain), _settings.Rank(DistributionSetting.MillGrain))
+            FoodHutRequest.RankOf(
+                mill,
+                _movement.Tables.FillCounterOf(Good.Grain),
+                _settings.Rank(DistributionSetting.MillGrain)
+            )
         );
     }
 
