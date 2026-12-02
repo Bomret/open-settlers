@@ -4,6 +4,7 @@
 # on them, are taken down. A woodcutter's hut is then refused at 21,10 again.
 # Run it on the basic set, with no install (the History Edition's counterpart is play/military-removal.play):
 #   sh tools/play-run.sh basic-military-removal --layout layouts/military-border.jsonc --content-set basic --fps 10
+# The castle's start settlers include geologists, miners, and a toolmaker. The basic set names these jobs without a number, so the digest takes their job and their place in the castle's waiting list by stable name.
 wait 0.3
 expect knights = 3
 button Guard hut
@@ -42,4 +43,4 @@ wait 0.3
 expect-count woodcutter-hut = 0
 shot shrunk 14 10 12 2
 list shrunk
-expect digest = 8bc2442e8886782b
+expect digest = 74708935f585ec17

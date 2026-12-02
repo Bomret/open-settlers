@@ -4,6 +4,7 @@
 # knight walks out and occupies it, which grows the territory; the woodcutter's hut is then placed on the node that was outside it.
 # Run it on the basic set, with no install (the History Edition's counterpart is play/military-border.play):
 #   sh tools/play-run.sh basic-military-border --layout layouts/military-border.jsonc --content-set basic --fps 10
+# The castle's start settlers include geologists, miners, and a toolmaker. The basic set names these jobs without a number, so the digest takes their job and their place in the castle's waiting list by stable name.
 wait 0.3
 expect knights = 3
 button Woodcutter
@@ -30,4 +31,4 @@ wait 0.3
 expect-at 21 10 woodcutter-hut
 shot placed 14 10 12 2
 list placed
-expect digest = 45f3de981e64a3d1
+expect digest = 7c8b8927ce3985ad

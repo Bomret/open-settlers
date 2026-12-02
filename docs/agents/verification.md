@@ -272,6 +272,54 @@ for the tallest object sprite, enlarged by the whole factor `scale` (default 1).
 the crop places as usual; a crop is clipped to the canvas, and one over 16384 pixels
 on a side once enlarged fails the step. README.md's "Run a play script" lists every step. The named-thing steps (`name`, `mark`, `expect <alias>.<field>`, `expect-event`, `expect-gone`, `events`) check one thing's fields and events in the game view; `play/named-woodcutter.play` shows them on `layouts/woodcutter.jsonc`.
 
+### Pinned digests after a change
+
+CI runs no play script, so a pinned digest (`expect digest`) fails only where someone runs its script. After a change
+to one of these paths, run every play script of that content set that pins a digest, fresh:
+
+- The rules or the catalog of the set. The History Edition reads them from `src/Import.HistoryEdition/Tables/`. The
+  basic set reads them through these paths:
+  - `content/basic/rules/`
+  - `src/Import.OpenSettlers/OpenSettlersRuleTables.cs`
+  - `src/Import.OpenSettlers/RuleNode.cs`
+  - `src/Import.OpenSettlers/StandIn*.cs`
+
+  `src/Import.OpenSettlers/OpenSettlersWalkSteps.cs` only places a walking settler on screen. It moves no digest.
+- The engine code that runs for the set: `src/Domain/`, `src/Application/`, and `src/Adapters/Simulation/`. A ported
+  job counts too, because `GameDigest.MixWaiting` mixes the castle's waiting list by job. A ported job whose catalog
+  entry carries an original code keeps its numbered slot. A ported job whose entry carries none, as in the basic set,
+  moves to a slot by name, and the digest changes.
+- The code from a click or a button press to `Game.Enqueue`, in both sets. It decides the applied commands, and the
+  digest covers them. These paths hold it, for example:
+  - `src/Viewer/PlayDriver.cs`, which aims a play script's clicks
+  - `src/MapView/MapPicking.cs`, which aims a click and picks its node
+  - the flag box `FlagGeometry` in `src/MapView/ObjectDraws.cs`
+  - `src/MapView/ClickDecision.cs`, which chooses the command from the pressed buttons
+  - `src/MapView/SettingPresses.cs`, which builds the commands of the setting buttons
+  - `src/Viewer/MapViewControl.cs`, which enqueues the commands
+- The layouts that the run lines load, `layouts/*.jsonc`. A change to a layout counts for every script that loads it.
+
+Find the scripts by the content set that the run line in their header names. The file name does not tell the set:
+`*-basic` scripts and scripts without a `basic-` prefix also run on the basic set. The first line lists the scripts of
+the basic set, and the second line lists the rest:
+
+```sh
+grep -l -- '--content-set basic' play/*.play | xargs grep -l 'expect digest'
+grep -L -- '--content-set basic' play/*.play | xargs grep -l 'expect digest'
+```
+
+Before you re-pin a digest, run the script fresh before the change and after it, with the same arguments. Compare the
+two runs until you can name the part of the game state that moved and the change that moved it. Equal dumps and lists
+do not justify a re-pin. `Game.Digest()` also covers this state, which no dump shows:
+
+- the random generator and the settler supply;
+- the castle's waiting list and the stock of goods outside the list of the dump;
+- the request words of the flags and the applied commands.
+
+To name the part, add a temporary probe to `GameDigest.Of` that writes each part. Apply the same probe in both trees,
+and never commit it. If the change moves the part on purpose, re-pin the digest. Then state in the header of the script
+which rule produces the value. Otherwise, fix the code.
+
 ### Repro mode
 
 Two fresh play runs of one commit with the same arguments write the same frames, shots, and dumps. This holds

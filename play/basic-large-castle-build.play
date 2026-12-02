@@ -6,6 +6,7 @@
 # On that map the castle stands at 24,3, so its flag is at 25,4, and it holds 6 planks and 5 stones. The large castle at 25,1 has its flag at
 # 26,2. The rules are the basic set's stand-ins (ADR 0018), so the values differ from the History Edition's `play/military-large-castle.play`.
 # The digest covers the knights' occupation (INV-0007): the built building is occupied, a knight having walked out of the castle; the building's and the settlers' bytes are part of it.
+# The castle's start settlers include geologists, miners, and a toolmaker. The basic set names these jobs without a number, so the digest takes their job and their place in the castle's waiting list by stable name.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -42,4 +43,4 @@ expect-count building = 2
 dump built
 shot built 25 3 4 2
 list built
-expect digest = 5dc31326ee2ce078
+expect digest = 9ea3faf1772933e8

@@ -5,6 +5,7 @@
 #   sh tools/play-run.sh basic-military-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4. Each building brings its flag south-east of it. The rules are the basic
 # set's stand-ins (ADR 0018), so the values differ from the History Edition's `play/military-sites.play`.
+# The castle's start settlers include geologists, miners, and a toolmaker. The basic set names these jobs without a number, so the digest takes their job and their place in the castle's waiting list by stable name.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -38,4 +39,4 @@ click-tile 25 4
 button Guard hut
 wait 0.3
 expect-count building = 4
-expect digest = 021f6d16666b7b30
+expect digest = 38318f4855917cb1
