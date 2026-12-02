@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
 using static OpenSettlers.Adapters.Testing.RemovalGame;
@@ -205,7 +206,8 @@ static class RemovalReplay
         Func<char, int, int[]> kindsOf,
         Func<Dictionary<string, string>, bool> isRefused,
         Func<Settler, int, string>? hexOf = null,
-        bool construct = false
+        bool construct = false,
+        ConverterParity? converter = null
     )
     {
         var scenario = Load(fixture).Single(candidate => candidate.Name == name);
@@ -221,7 +223,8 @@ static class RemovalReplay
         // would lay a good on the castle's flag at once where the original carries it out and lays it down about 130 passes later
         // (ConstructionBuilderTests), hands nothing out: no good the original has on the way exists in the engine, and the lines'
         // "fill<slot>+=NN" lend the counts the original's goods give the site at the passes it counted or received them.
-        var game = Started(parts, map, handsOutGoods: construct);
+        var game = Started(parts, map, handsOutGoods: construct, converter: converter);
+        hexOf ??= converter is null ? null : converter.WorkerHex;
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
         // A click written N=click is made before the pass N, any other before the pass AT.

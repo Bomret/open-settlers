@@ -746,6 +746,7 @@ JOBS = {
     "toolmaker": (130, 130, 150),
     "weaponsmith": (80, 80, 100),
     "geologist": (200, 190, 120),
+    "converter-worker": (120, 150, 130),
 }
 STONE = (185, 185, 190)
 GRAIN = (225, 195, 70)

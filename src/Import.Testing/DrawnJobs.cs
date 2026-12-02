@@ -31,5 +31,6 @@ public static class DrawnJobs
         new Toolmaker(),
         new Weaponsmith(),
         new Geologist(),
+        new ConverterWorker(),
     ];
 }

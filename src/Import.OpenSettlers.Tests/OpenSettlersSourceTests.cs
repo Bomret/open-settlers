@@ -185,6 +185,7 @@ public sealed class OpenSettlersSourceTests
                     "toolmaker",
                     "weaponsmith",
                     "geologist",
+                    "converter-worker",
                 }
                 from kind in new[] { "walks", "carries", "cuts", "door", "hands-over", "waits" }
                 select $"settler/{job}/{kind}"

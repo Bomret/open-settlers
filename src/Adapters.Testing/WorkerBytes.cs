@@ -14,10 +14,16 @@ public static class WorkerBytes
     /// node's offset (four bytes for each node, and the original's row holds the two records of its nodes, so a row is
     /// twice the map's width), the stamp, the state, the mode, the target, the heading, and the next state.
     /// </summary>
-    public static string Hex(Settler s, int width)
+    public static string Hex(Settler s, int width) => Hex(s, width, s.Job);
+
+    /// <summary>
+    /// The same bytes with the job byte of <paramref name="stands"/>, the original's job a settler of a job with no code stands for: the
+    /// converter worker plays a recipe of an original converter, and the recording holds that converter's job.
+    /// </summary>
+    public static string Hex(Settler s, int width, Job stands)
     {
         var raw = SettlerEncoder.Fields(s, TestCatalog.Default);
-        var bytes = new List<byte> { (byte)(s.Job.OriginalCode!.Value << 2 | s.Player), (byte)s.Frame };
+        var bytes = new List<byte> { (byte)(stands.OriginalCode!.Value << 2 | s.Player), (byte)s.Frame };
         bytes.AddRange(BitConverter.GetBytes(s.Timer));
         bytes.AddRange(BitConverter.GetBytes((s.Y * 2 * width + s.X) * 4));
         bytes.AddRange(BitConverter.GetBytes(raw.Stamp));

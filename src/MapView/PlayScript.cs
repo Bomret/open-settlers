@@ -773,7 +773,7 @@ public sealed class PlayScript
         }
     }
 
-    // fast-forward <job> state <n> max <ticks> | fast-forward <job> carrying max <ticks>; <n> is decimal or 0x hex.
+    // fast-forward <job> state <n> max <ticks> | fast-forward <job> carrying max <ticks>; <n> is decimal or 0x hex, or the name converts.
     // | fast-forward until <expect field op value | expect-count what op n> max <ticks>.
     static (PlayStep?, string?) ParseFastForward(string[] args, int number)
     {
@@ -797,7 +797,12 @@ public sealed class PlayScript
         }
 
         var n = 0;
-        if (state && !Whole(args[2], out n))
+        // The shared state of an added converter's work has no number of the original, so a script names it (INV-0006).
+        if (state && args[2] == SettlerEncoder.ConvertsName)
+        {
+            n = SettlerEncoder.ConvertsState;
+        }
+        else if (state && !Whole(args[2], out n))
         {
             return (null, $"'{args[2]}' is not a whole number of zero or more");
         }

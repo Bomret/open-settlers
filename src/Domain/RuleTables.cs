@@ -174,7 +174,19 @@ public sealed class RuleTables
     /// read the facts of a good or building type from its entry. A good or building type the catalog lacks stops the accessors with an
     /// error that names it.
     /// </summary>
-    public ContentCatalog Catalog { get; }
+    public ContentCatalog Catalog { get; private set; }
+
+    /// <summary>
+    /// The same tables on <paramref name="catalog"/>: a test of the converter worker (ADR 0022) plays the original's tables with the entry of
+    /// a converter changed. Every table but the catalog is shared with this one, and neither is changed.
+    /// </summary>
+    public RuleTables WithCatalog(ContentCatalog catalog)
+    {
+        var copy = (RuleTables)MemberwiseClone();
+        copy.Catalog = catalog;
+
+        return copy;
+    }
 
     /// <summary>
     /// The default transport priority of the good <paramref name="good"/>: the rank of its entry, each rank given once; the carrier's
@@ -313,6 +325,12 @@ public sealed class RuleTables
     /// is no mine and for no building. A type the catalog lacks is an error.
     /// </summary>
     public MineDigging? DiggingOf(BuildingType type) => type.IsNone ? null : Catalog.Require(type).Digs;
+
+    /// <summary>
+    /// What the converter of <paramref name="type"/> makes (<see cref="BuildingEntry.Recipe"/>): the inputs, the output, and the stretches
+    /// of the work; null for a type that is no converter of this kind and for no building. A type the catalog lacks is an error.
+    /// </summary>
+    public Recipe? RecipeOf(BuildingType type) => type.IsNone ? null : Catalog.Require(type).Recipe;
 
     /// <summary>
     /// Whether the material the builder takes in turn <paramref name="index"/> of a building of <paramref name="type"/> is a stone, not a
