@@ -202,9 +202,10 @@ public sealed class GoodsTransportTests
     }
 
     [TestMethod]
-    [DataRow(5, DisplayName = "slot 5: number 6 reads as east, the slot alone (5) would give west")]
-    [DataRow(7, DisplayName = "slot 7: number 8 masks to 0, east; the slot alone (7) would give west")]
-    public void AGoodOfNoClassAfterAFoundRequestStartsFromTheFoundFlagsNumber(int asking)
+    [DataRow(5, East, DisplayName = "slot 5: number 6 reads as east, the slot alone (5) would give west")]
+    [DataRow(6, West, DisplayName = "slot 6: number 7 reads as west, the slot alone (6) and 0 would give east")]
+    [DataRow(7, East, DisplayName = "slot 7: number 8 masks to 0, east; the slot alone (7) would give west")]
+    public void AGoodOfNoClassAfterAFoundRequestStartsFromTheFoundFlagsNumber(int asking, int expected)
     {
         var (bench, goods) = CutOffBeforeAChain();
         AskForTheLog(bench, asking);
@@ -215,7 +216,7 @@ public sealed class GoodsTransportTests
 
         Assert.AreEqual(asking, bench.Flags[2].Places[5].Destination, "the log is sent to the flag that asks for it");
         Assert.AreEqual(
-            East,
+            expected,
             bench.Flags[2].Places[1].Way,
             "the found request leaves the flag's number, the slot plus one (0x4649e0)"
         );
