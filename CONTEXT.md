@@ -280,6 +280,12 @@ values, run in the original's code under Ghidra's emulator. One call runs its em
 (INV-0018). It is not a **Command** of the simulation.
 _Avoid_: command (alone, where a Command of the simulation could be meant)
 
+**Emulator recording**
+A checked-in text file of the lines that emulator commands printed, each block under a `# name command` line that names
+its emulator command. A recording may be reduced to what its tests check, and then its preamble or its test states
+how. A test checks the engine against it, and a rule note quotes it as evidence.
+_Avoid_: golden file, fixture, dump
+
 **Flag**
 A point on the map where roads meet and where goods wait to be carried on. A building stands at a flag.
 _Avoid_: node, waypoint
