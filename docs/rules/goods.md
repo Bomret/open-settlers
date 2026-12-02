@@ -51,24 +51,41 @@ the turn clears it and goes through the places from the last to the first, and c
 count is the number of goods on the flag on a turn that routes them, and 0 on any other turn. A place with a good and no
 direction does one of two things:
 
-1. **No destination.** The good's class decides the search: a good with a class first looks for a flag whose request asks
-   for that class, and a good of no class goes to storage at once. The search for a request runs over the roads that hold a
-   carrier for a flag whose request word asks for the good's class with a rank above the best so far, which grows by a quarter
-   and one after each level that found a request ([Materials for a building
-   site](construction-materials.md#the-request-search)); a found flag becomes the good's destination. A good of no class, and a
-   good with a class that found no request, go to the storage search (`Flag_StorageSearch` at `0x45d3ea`): from the flag, level
-   by level over the roads that hold a carrier, from north to east, to the flag of a storage. A flag that is a storage itself
-   finds none. A storage's flag found becomes the good's destination, and the flag needs another goods turn, so the good gets
-   its direction at the next turn. Where no storage is reached and no road of the flag holds a carrier, the flag needs another
-   goods turn and the good waits with no destination: this is the good that lies at a flag until a carrier comes. Where no
-   storage is reached and some road of the flag holds a carrier, the good takes a direction at once and keeps no destination, as
-   [The road of a good that reaches no storage](#the-road-of-a-good-that-reaches-no-storage) states. The flag needs no other
-   goods turn, and where no good waits for that road yet, the good waits for it. Evidence: the class and the request word of
-   each good are the table `Good_DestinationClasses` at `0x464117` (two bytes for each good, class `0xff` for a good of no
-   class; a log asks in the word at `0x44` for class 5); the storage search reads the roads that hold a carrier from the flag's
-   status byte (byte 5, bit `d`), knows a storage's flag by bit 7 of its byte `0x44`, and answers the flag slot of the
-   storage's building (item `+6`); the destination is the place's word, the further turn bit 7 of the flag's byte 4, and the
-   direction taken at once is written at `0x464539`, where the road's byte without bit 7 takes the good's place.
+1. **No destination.** The good's class decides the search. A good with a class first looks for a flag whose request asks
+   for that class. A good of no class goes to storage at once.
+   - The search for a request runs over the roads that hold a carrier. It looks for a flag whose request word asks for the
+     good's class with a rank above the best so far. The best rank grows by a quarter and one after each level that found a
+     request ([Materials for a building site](construction-materials.md#the-request-search)). A found flag becomes the good's
+     destination.
+   - A good of no class, and a good with a class that found no request, go to the storage search (`Flag_StorageSearch` at
+     `0x45d3ea`). It runs from the flag, level by level over the roads that hold a carrier, from north to east, to the flag of
+     a storage. A flag that is a storage itself finds none.
+   - A storage's flag found becomes the good's destination. The flag needs another goods turn, so the good gets its direction
+     at the next turn.
+   - Where no storage is reached and no road of the flag holds a carrier, the flag needs another goods turn and the good waits
+     with no destination. This is the good that lies at a flag until a carrier comes.
+   - Where no storage is reached and some road of the flag holds a carrier, the good takes a direction at once and keeps no
+     destination, as [The road of a good that reaches no storage](#the-road-of-a-good-that-reaches-no-storage) states. The flag
+     needs no other goods turn. Where no good waits for that road yet, the good waits for it.
+   - Evidence for the classes: the class and the request word of each good are the table `Good_DestinationClasses` at
+     `0x464117`. It holds two bytes for each good, with class `0xff` for a good of no class. A log asks in the word at `0x44`
+     for class 5.
+   - Evidence for the storage search: it reads the roads that hold a carrier from the flag's status byte (byte 5, bit `d`). It
+     knows a storage's flag by bit 7 of its byte `0x44`. It answers the flag slot of the storage's building (item `+6`).
+   - Evidence for the destination: the destination is the place's word, and the further turn is bit 7 of the flag's byte 4.
+   - Evidence for the direction taken at once: it is written at `0x464539`, where the road's byte without bit 7 takes the
+     good's place.
+   - **Emulated:** a plank and a stone on the castle's flag, released from a site taken down
+     ([Removal](removal.md#taking-a-building-site-down)), each take the direction of the only road that holds a carrier.
+   - **Emulated** (`removals.txt`, `cut-off`): a stone laid on a flag of a network that a removed road cut off from the castle
+     takes the direction of a road that holds a carrier at the flag's next turn and keeps the destination 0.
+   - **Emulated** (`cut-off-two`): of two stones on such a flag both take the direction and keep the destination 0. The one at
+     the later place (4, the places run from the last) takes the road, the other the direction only (`GoodsTransportTests`
+     holds the same on made-up tables). The road is chosen in [The road of a good that reaches no
+     storage](#the-road-of-a-good-that-reaches-no-storage).
+   - **Emulated** (`cut-off-two-roads`): on a cut-off flag with a carrier on its east road and on its north road the stone
+     takes the east road. A plank and a stone have a class, so each starts its road choice from east. On a flag with one road
+     that holds a carrier any start reaches that road. Of the east and the north road the choice tries east first.
    **Emulated:** a plank and a stone on the castle's flag, released from a site taken down
    ([Removal](removal.md#taking-a-building-site-down)), each take the direction of the only road that holds a carrier.
    **Emulated** (`removals.txt`, `cut-off`): a stone laid on a flag of a network that a removed road cut off from the castle
@@ -105,7 +122,7 @@ place. The start names the first direction tried: 0 to 5 are the directions, 6 r
 there the choice counts down, from east round to 5, to the first road of the flag that holds a carrier. Evidence: the start is
 the low three bits of a work register of the turn (`[EDI+8]`), which the choice reads at `0x464561` to `0x46459a`.
 
-The start is what the turn last left:
+The start is what the turn last left. The push-out residue named below is the low three bits of the arriving good's code.
 
 - At the start of the turn: the direction of the good on the first place, or west where the first place holds no good with a
   direction. Evidence: the count of the load (`0x46427c`) leaves that direction, or `0xffff`, whose low three bits are 7.
@@ -116,11 +133,14 @@ The start is what the turn last left:
   the choice reads only the low three bits. Evidence: `0x4649e0` writes the building's word `+6`, which counts the flags from 1.
 - After a road chosen here: east. Evidence: the good's direction plus one goes into the top three bits of the register's low
   byte, so the low three bits are 0.
-- After a good with a destination: east where the search for its direction ran. Where another good already waits for the
-  road the good takes, the arriving good's push-out residue (`GoodEntry.PushOutResidue`), whichever of the two keeps the road.
-  Where the flag has no road that holds a carrier, the start is unchanged. Evidence: the level search writes a flag's status
-  shifted up by 7 last, low bits 0, and the push-out writes the arriving good's code at `0x46505a`, whatever the comparison
-  decides; the residue is that code's low three bits.
+- After a good with a destination, the start depends on the flag:
+  - Where the search for its direction ran, the start is east.
+  - Where another good already waits for the road the good takes, the start is the arriving good's push-out residue
+    (`GoodEntry.PushOutResidue`), whichever of the two goods keeps the road.
+  - Where the flag has no road that holds a carrier, the start is unchanged.
+
+  Evidence: the level search writes a flag's status shifted up by 7 last, so the low bits are 0. The push-out writes the
+  arriving good's code at `0x46505a`, whatever the comparison decides. The residue is that code's low three bits.
 - Unchanged otherwise: an empty place, a good with a direction, a good that waits for a carrier, and a good of no class that
   finds a storage. A good of no class therefore reaches the choice with the start as the earlier places left it.
 
