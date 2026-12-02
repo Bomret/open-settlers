@@ -37,6 +37,7 @@ public sealed class JobLooksTests
                 "toolmaker",
                 "weaponsmith",
                 "geologist",
+                "converter-worker",
             },
             looks.Select(look => look.Key).ToArray()
         );

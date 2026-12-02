@@ -65,8 +65,8 @@ public sealed class OriginalCodeBoundaryTests
         ),
         new(
             @"^src/Domain/Jobs/\w+\.cs$",
-            @"^public override int\? OriginalCode => (Number|Raw|Number \+ Level);$",
-            "each job type declares its own number; UnportedJob declares its raw field"
+            @"^public override int\? OriginalCode => (Number|Raw|Number \+ Level|null);$",
+            "each job type declares its own number, or none where the engine's own job has none (the converter worker); UnportedJob declares its raw field"
         ),
         new(
             @"^src/Domain/Jobs/\w+\.cs$",

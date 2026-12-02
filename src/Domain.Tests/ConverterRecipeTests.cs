@@ -26,7 +26,7 @@ public sealed class ConverterRecipeTests
         var recipe = ConverterTables.Recipe();
         var tables = ConverterTables.Tables(recipe);
 
-        Assert.AreEqual(recipe, tables.RecipeOf(ConverterTables.Type));
+        Assert.AreEqual(recipe, tables.RecipeOf(ConverterTables.Played));
         Assert.IsNull(tables.RecipeOf(BuildingType.Sawmill), "an original converter has no recipe");
         Assert.IsNull(tables.RecipeOf(BuildingType.None));
     }
