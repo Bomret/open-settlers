@@ -1,8 +1,10 @@
 # Expected values for the removal of a finished iron smelter or gold smelter (docs/rules/smelting.md, docs/rules/removal.md), captured from the
 # original program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb remove with a finished smelter (type 0x12 or 0x17, a large
 # building, object code 3) at the flag 15,9 and the remove click on its node. Its flag pointer (+0xe) is set by hand, as a built site leaves it
-# (0x43ef82). The lines are the verb's output, reduced to the changes of the map, the smelter worker (s3: a settler without a job the castle made
-# the worker), the flags, the buildings, the table counts (c), and the generator (rng); the castle's knights and the carriers are left out. The
+# (0x43ef82). The lines are the verb's output from the pass 0 on, reduced to the tokens m (the map), the smelter worker (s3: a settler without a
+# job the castle made the worker), the flag items f<slot>, the building items b<slot>, the table counts (c), and the generator (rng); the castle's
+# knights and the carriers are left out; a click line also keeps its click, class, and sound tokens. The label, the phase, and the clock of a line are dropped, and a pass line that keeps no token is left
+# out. The bytes 16 and 17 of each building item, the pointer's high word, read 0000. The tokens of a line are compared by key, in any order. The
 # scenarios: the worker inside and waiting (smelter-inside), a coal from the castle's flag (put at the pass 600) on its way (smelter-coal-on-the-way)
 # and on site (smelter-coal-held), a coal on site and an ore put at the pass 1000 on its way (smelter-ore-on-the-way), the worker at work with
 # both inputs taken (smelter-working), in the last stretch with the node free (smelter-last-stretch), out on the flag with the iron

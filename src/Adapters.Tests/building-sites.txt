@@ -1,7 +1,8 @@
 # Expected values for the placement of a building (Building_Place, 0x449a63) of each type of M4, captured from the original program in
 # the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb remove with the click b@x,y,T, which runs the evaluator 0x44b6e6 on the node
 # and then the placement for the building type T, the object code taken from the size table 0x42d307 (2 small, 3 large). The lines are
-# the emulator's output with the label, the clock, the storage item, and the generator words left out; see road-splits.txt for the form.
+# the emulator's output with the label, the phase, the clock, the storage item, and the generator words left out, from the pass 0 on and with
+# the table counts (c) kept; see road-splits.txt for the form.
 # The building item b<slot> (18 bytes) holds, from the byte 4: the type shifted left 2 with bit 7 (under construction), the status,
 # the flag's slot plus one (2 bytes), the fill (2 bytes), the worker (2 bytes), the progress word (2 bytes, 1 for a small site and 0
 # for a large one), the target height (2 bytes), and the planks and the stones the type needs (the table 0x449f18).

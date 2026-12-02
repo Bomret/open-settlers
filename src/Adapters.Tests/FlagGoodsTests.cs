@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Simulation;
+using OpenSettlers.Testing;
 
 namespace OpenSettlers.Tests;
 
@@ -20,7 +21,7 @@ namespace OpenSettlers.Tests;
 //
 // The scenarios chain-log and several-goods run a road of three flags between the hut and the castle's flag (the flags 5, 7, 6,
 // and 1 of the emulator's numbering). Their f lines keep to the flags that change: each is checked at every pass. Their s lines
-// (a carrier's 16 bytes, at the pass it takes a new state or a new good, and at every twelfth change), the l lines (the logs in
+// (a carrier's 16 bytes, at the pass it takes a new state or a new good, and at other passes of the recording), the l lines (the logs in
 // the castle) and the c lines (bytes 8 and 9 of the castle's item) are checked at the pass they are listed at. They give the
 // carrier's lifting of a good, its drop at a flag where no good waits for its road, its delivery into the castle in state 0xe,
 // and the castle's count of logs rising by one for each delivery. several-goods lays 2 logs on the hut's flag (the one on the
@@ -54,33 +55,26 @@ public sealed class FlagGoodsTests
 
     public static IEnumerable<object[]> Scenarios => Load().Select(scenario => new object[] { scenario.Name });
 
-    static List<Scenario> Load()
-    {
-        var scenarios = new List<Scenario>();
-        foreach (var line in File.ReadAllLines(Fixture))
-        {
-            if (line.StartsWith("# ", StringComparison.Ordinal))
-            {
-                var parts = line[2..].Split(' ', 2);
-                scenarios.Add(
-                    new Scenario
-                    {
-                        Name = parts[0],
-                        Command = parts[1],
-                        Lines = [],
-                    }
-                );
-                continue;
-            }
-
-            var fields = line.Split(' ').Select(field => field.Split('=')).ToDictionary(p => p[0], p => p[1]);
-            var pass = int.Parse(fields["pass"], CultureInfo.InvariantCulture);
-            fields.Remove("pass");
-            scenarios[^1].Lines.Add((pass, fields));
-        }
-
-        return scenarios;
-    }
+    static List<Scenario> Load() =>
+        [
+            .. EmulatorFixture
+                .Load(Fixture)
+                .Select(scenario => new Scenario
+                {
+                    Name = scenario.Name,
+                    Command = scenario.Command,
+                    Lines =
+                    [
+                        .. scenario.Lines.Select(line =>
+                            (
+                                int.Parse(line["pass"], CultureInfo.InvariantCulture),
+                                line.Where(pair => pair.Key != "pass")
+                                    .ToDictionary(pair => pair.Key, pair => pair.Value)
+                            )
+                        ),
+                    ],
+                }),
+        ];
 
     static List<int[]> Points(string list) =>
         list.Length == 0 ? [] : [.. list.Split(';').Select(point => point.Split(',').Select(int.Parse).ToArray())];
