@@ -12,8 +12,8 @@ public static class ConverterTables
     /// <summary>The building type the catalog tests add as the made-up converter.</summary>
     public static readonly BuildingType Type = new() { Name = "test-converter" };
 
-    /// <summary>The made-up frame of the worker at his work.</summary>
-    public const int WorkFrame = 0x40;
+    /// <summary>The made-up frame of the worker at his work: a work figure, from 0x80.</summary>
+    public const int WorkFrame = 0x90;
 
     /// <summary>The clock units of the made-up recipe's first stretch, which holds the node.</summary>
     public const int FirstStretch = 0x200;
@@ -114,14 +114,4 @@ public static class ConverterTables
             )
         );
     }
-
-    /// <summary>The same recipe with the stretches given.</summary>
-    public static Recipe WithStretches(Recipe recipe, params RecipeStretch[] stretches) =>
-        recipe with
-        {
-            Stretches = [.. stretches],
-        };
-
-    /// <summary>The same recipe with the inputs given.</summary>
-    public static Recipe WithInputs(Recipe recipe, params RecipeInput[] inputs) => recipe with { Inputs = [.. inputs] };
 }

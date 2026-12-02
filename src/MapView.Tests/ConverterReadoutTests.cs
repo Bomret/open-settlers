@@ -2,6 +2,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
+using OpenSettlers.Domain.Testing;
 using OpenSettlers.MapView;
 using OpenSettlers.Simulation;
 
@@ -40,7 +41,18 @@ public sealed class ConverterReadoutTests
     }
 
     [TestMethod]
-    public void TheSharedStateWordHasNoLowByteAndEqualsNoStateOrExporterWordOfTheOriginal()
+    public void TheReadoutNamesTheConverterBuildingAndShowsNoRawTypeOfIt()
+    {
+        var (game, converter) = ConverterWorld.World();
+
+        var thing = Thing.Of(converter, game.Tables.Catalog);
+
+        Assert.AreEqual(ConverterTables.Played.Name, thing.Name);
+        Assert.IsFalse(thing.Values.Any(value => value.Field is "type"), "no raw type code");
+    }
+
+    [TestMethod]
+    public void TheSharedStateWordHasNoLowByteAndTheNameTableNamesItConverts()
     {
         var word = SettlerEncoder.ConvertsState;
 
@@ -65,5 +77,33 @@ public sealed class ConverterReadoutTests
         Assert.AreEqual(SettlerEncoder.ConvertsState, events[^1].State.Get("state"));
         Assert.AreEqual(JobWords.Of(game.Tables.Catalog, worker.Job), events[^1].State.Get("job"));
         Assert.AreNotEqual(0UL, game.Digest());
+    }
+
+    [TestMethod]
+    public void AFastForwardWaitsForTheConverterWorkerInTheSharedStateByItsName()
+    {
+        var (game, _) = ConverterWorld.World();
+        var step = (FastForwardStep)
+            PlayScript.Parse("fast-forward converter-worker state converts max 1500", "play/t.play").Steps.Single();
+
+        var problem = step.Run(game, _ => throw new AssertFailedException("a job step builds no play state"));
+
+        Assert.IsNull(problem);
+        Assert.IsTrue(
+            game.Settlers.Any(s => s is { Job: ConverterWorker, Activity: Converts }),
+            "the worker is in the shared state"
+        );
+    }
+
+    [TestMethod]
+    public void AFastForwardOnStateZeroDoesNotMatchTheConverterWorkerInTheSharedState()
+    {
+        var (game, _) = Working();
+        var step = (FastForwardStep)
+            PlayScript.Parse("fast-forward converter-worker state 0 max 3", "play/t.play").Steps.Single();
+
+        var problem = step.Run(game, _ => throw new AssertFailedException("a job step builds no play state"));
+
+        Assert.IsNotNull(problem, "the shared word is no state 0");
     }
 }

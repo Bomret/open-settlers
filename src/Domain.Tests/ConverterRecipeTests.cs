@@ -34,7 +34,7 @@ public sealed class ConverterRecipeTests
     [TestMethod]
     public void ARecipeNamingAnInputTheCatalogLacksIsRefused()
     {
-        var recipe = ConverterTables.WithInputs(ConverterTables.Recipe(), new RecipeInput { Good = Mithril });
+        var recipe = ConverterTables.Recipe() with { Inputs = [new RecipeInput { Good = Mithril }] };
 
         AssertRefusal(Refused(recipe), "input mithril is no good of the catalog");
     }
@@ -50,18 +50,21 @@ public sealed class ConverterRecipeTests
     [TestMethod]
     public void ARecipeWithNoInputIsRefused()
     {
-        AssertRefusal(Refused(ConverterTables.WithInputs(ConverterTables.Recipe())), "has 0 inputs");
+        AssertRefusal(Refused(ConverterTables.Recipe() with { Inputs = [] }), "has 0 inputs");
     }
 
     [TestMethod]
     public void ARecipeWithMoreThanTwoInputsIsRefused()
     {
-        var recipe = ConverterTables.WithInputs(
-            ConverterTables.Recipe(),
-            new RecipeInput { Good = Good.Log },
-            new RecipeInput { Good = Good.Grain },
-            new RecipeInput { Good = Good.Flour }
-        );
+        var recipe = ConverterTables.Recipe() with
+        {
+            Inputs =
+            [
+                new RecipeInput { Good = Good.Log },
+                new RecipeInput { Good = Good.Grain },
+                new RecipeInput { Good = Good.Flour },
+            ],
+        };
 
         AssertRefusal(Refused(recipe), "has 3 inputs");
     }
@@ -69,11 +72,10 @@ public sealed class ConverterRecipeTests
     [TestMethod]
     public void ARecipeNamingOneGoodTwiceIsRefused()
     {
-        var recipe = ConverterTables.WithInputs(
-            ConverterTables.Recipe(),
-            new RecipeInput { Good = Good.Log },
-            new RecipeInput { Good = Good.Log }
-        );
+        var recipe = ConverterTables.Recipe() with
+        {
+            Inputs = [new RecipeInput { Good = Good.Log }, new RecipeInput { Good = Good.Log }],
+        };
 
         AssertRefusal(Refused(recipe), "names the input log twice");
     }
@@ -81,7 +83,7 @@ public sealed class ConverterRecipeTests
     [TestMethod]
     public void ARecipeWhoseInputNoRequestAsksForIsRefused()
     {
-        var recipe = ConverterTables.WithInputs(ConverterTables.Recipe(), new RecipeInput { Good = Good.Fish });
+        var recipe = ConverterTables.Recipe() with { Inputs = [new RecipeInput { Good = Good.Fish }] };
 
         AssertRefusal(Refused(recipe), "input fish has no request class");
     }
@@ -90,11 +92,10 @@ public sealed class ConverterRecipeTests
     public void TwoInputsThatShareARequestWordAreRefused()
     {
         // The log asks in the second word with the class 2, the stone in the second word with the class 6.
-        var recipe = ConverterTables.WithInputs(
-            ConverterTables.Recipe(),
-            new RecipeInput { Good = Good.Log },
-            new RecipeInput { Good = Good.Stone }
-        );
+        var recipe = ConverterTables.Recipe() with
+        {
+            Inputs = [new RecipeInput { Good = Good.Log }, new RecipeInput { Good = Good.Stone }],
+        };
 
         AssertRefusal(Refused(recipe), "share the request word Second");
     }
@@ -103,11 +104,10 @@ public sealed class ConverterRecipeTests
     public void TwoInputsThatShareAFillByteAreRefused()
     {
         // The log asks in the second word and the grain in the first; both count on their way in the low byte of the fill.
-        var recipe = ConverterTables.WithInputs(
-            ConverterTables.Recipe(),
-            new RecipeInput { Good = Good.Log },
-            new RecipeInput { Good = Good.Grain }
-        );
+        var recipe = ConverterTables.Recipe() with
+        {
+            Inputs = [new RecipeInput { Good = Good.Log }, new RecipeInput { Good = Good.Grain }],
+        };
 
         AssertRefusal(Refused(recipe), "share a fill byte");
     }
@@ -115,7 +115,36 @@ public sealed class ConverterRecipeTests
     [TestMethod]
     public void ARecipeWithNoStretchIsRefused()
     {
-        AssertRefusal(Refused(ConverterTables.WithStretches(ConverterTables.Recipe())), "no stretch of work");
+        AssertRefusal(Refused(ConverterTables.Recipe() with { Stretches = [] }), "no stretch of work");
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(0x10000)]
+    public void AStretchTimeOutsideTheTimersSixteenBitsIsRefused(int time)
+    {
+        var recipe = ConverterTables.Recipe();
+        var stretch = recipe.Stretches[0] with { Time = time };
+
+        AssertRefusal(Refused(recipe with { Stretches = [stretch, .. recipe.Stretches.Skip(1)] }), "stretch time");
+    }
+
+    [TestMethod]
+    [DataRow(0x7f)]
+    [DataRow(0x100)]
+    public void AWorkFrameOutsideTheWorkFiguresOfAnAddedConverterIsRefused(int frame)
+    {
+        AssertRefusal(Refused(ConverterTables.Recipe() with { WorkFrame = frame }), "work frame");
+    }
+
+    [TestMethod]
+    public void TheBoundsOfTheTimeAndTheFrameAreAccepted()
+    {
+        var recipe = ConverterTables.Recipe();
+        var stretch = recipe.Stretches[0] with { Time = 0xffff };
+
+        _ = ConverterTables.Catalog(recipe with { Stretches = [stretch], WorkFrame = 0x80 });
+        _ = ConverterTables.Catalog(recipe with { Stretches = [stretch with { Time = 0 }], WorkFrame = 0xff });
     }
 
     [TestMethod]

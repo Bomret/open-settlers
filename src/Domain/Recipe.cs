@@ -23,7 +23,10 @@ public sealed record Recipe
     /// </summary>
     public required ImmutableArray<RecipeStretch> Stretches { get; init; }
 
-    /// <summary>The frame of the worker while a stretch holds the node (the figure byte of the work).</summary>
+    /// <summary>
+    /// The frame of the worker while a stretch holds the node (the figure byte of the work): a byte, and from 0x80 for a recipe with no
+    /// <see cref="Encoding"/>, since a look draws only the figures from 0x80 as work.
+    /// </summary>
     public required int WorkFrame { get; init; }
 
     /// <summary>
@@ -55,7 +58,7 @@ public sealed record RecipeInput
 /// <summary>One stretch of a <see cref="Recipe"/>'s work.</summary>
 public sealed record RecipeStretch
 {
-    /// <summary>The clock units the stretch takes: what the timer is set to, or what it adds.</summary>
+    /// <summary>The clock units the stretch takes: what the timer is set to, or what it adds; within the timer's 16 bits, 0 to 0xffff.</summary>
     public required int Time { get; init; }
 
     /// <summary>Whether the worker holds the building's node and shows at his work (the work frame) while the stretch runs, or lets the node go.</summary>

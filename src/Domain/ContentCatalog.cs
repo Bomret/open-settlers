@@ -131,6 +131,30 @@ public sealed class ContentCatalog
             throw Refuse("building type", building.Name, "its recipe has no stretch of work");
         }
 
+        foreach (var stretch in recipe.Stretches)
+        {
+            if (stretch.Time is < 0 or > ushort.MaxValue)
+            {
+                throw Refuse(
+                    "building type",
+                    building.Name,
+                    $"its recipe's stretch time {stretch.Time} is outside the timer's 16 bits, 0 to {ushort.MaxValue}"
+                );
+            }
+        }
+
+        // The worker's frame is a figure byte. The figures from 0x80 are the frames of work, which a look draws as work; a test of an
+        // original converter may state the original's own frame below it (the sawmill's 0x7c), which the original draws as a walk too.
+        var lowestFrame = recipe.Encoding is null ? 0x80 : 0;
+        if (recipe.WorkFrame < lowestFrame || recipe.WorkFrame > byte.MaxValue)
+        {
+            throw Refuse(
+                "building type",
+                building.Name,
+                $"its recipe's work frame {recipe.WorkFrame} is outside the work figures, {lowestFrame} to {byte.MaxValue}"
+            );
+        }
+
         if (EntryOf(recipe.Output) is null)
         {
             throw Refuse(
