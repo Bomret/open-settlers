@@ -37,7 +37,7 @@ public sealed class SettlerSupplyRecordingTests
     static List<Scenario> Load()
     {
         var scenarios = new List<Scenario>();
-        foreach (var line in File.ReadAllLines(Fixture))
+        foreach (var line in File.ReadAllLines(Fixture).Where(line => !line.StartsWith("//", StringComparison.Ordinal)))
         {
             if (line.StartsWith("# ", StringComparison.Ordinal))
             {
