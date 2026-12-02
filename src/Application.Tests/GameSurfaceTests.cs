@@ -38,7 +38,7 @@ public sealed class GameSurfaceTests
             "Tick",
         ];
 
-        CollectionAssert.AreEqual(expected, methods.ToArray());
+        methods.ToArray().Should().Equal(expected);
     }
 
     [TestMethod]
@@ -49,7 +49,7 @@ public sealed class GameSurfaceTests
             .Where(property => property.SetMethod is { IsPublic: true })
             .Select(property => property.Name);
 
-        CollectionAssert.AreEqual(System.Array.Empty<string>(), writable.ToArray());
+        writable.ToArray().Should().Equal([]);
     }
 
     [TestMethod]
@@ -85,7 +85,7 @@ public sealed class GameSurfaceTests
             "TickCount",
         ];
 
-        CollectionAssert.AreEqual(expected.Order().ToArray(), properties.ToArray());
+        properties.ToArray().Should().Equal([.. expected.Order()]);
     }
 
     [TestMethod]
@@ -120,12 +120,12 @@ public sealed class GameSurfaceTests
             .Where(member => behaviors.Contains(member.Type))
             .Select(member => member.Name);
 
-        CollectionAssert.AreEqual(System.Array.Empty<string>(), leaking.ToArray());
+        leaking.ToArray().Should().Equal([]);
     }
 
     [TestMethod]
     public void TheGameLivesInTheApplicationAssembly()
     {
-        Assert.AreEqual("OpenSettlers.Application", typeof(Game).Assembly.GetName().Name);
+        typeof(Game).Assembly.GetName().Name.Should().Be("OpenSettlers.Application");
     }
 }

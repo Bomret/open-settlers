@@ -246,7 +246,7 @@ public sealed class OpenSettlersSourceTests
 
         (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY))).Should().Be((4, 3, -2, -1));
         image.Rgba.Length.Should().Be(4 * 3 * 4);
-        ((int)(image.Rgba[0])).Should().Be(5);
+        ((int)image.Rgba[0]).Should().Be(5);
     }
 
     [TestMethod]
@@ -870,7 +870,7 @@ public sealed class OpenSettlersSourceTests
 
         (((int, int))((low.Height, low.OffsetY))).Should().Be((2, -1));
         (((int, int))((high.Height, high.OffsetY))).Should().Be((4, -3));
-        ((int)(high.Rgba[0])).Should().Be(5, because: "the scaffold shows in the rows above the base");
+        ((int)high.Rgba[0]).Should().Be(5, because: "the scaffold shows in the rows above the base");
     }
 
     [TestMethod]
@@ -909,11 +909,11 @@ public sealed class OpenSettlersSourceTests
             .Image!;
 
         // The whole scaffold alone at 0x8000; then the building's bottom (0x8000 * 8 >> 16) + 1 = 5 rows over it.
-        ((int)(first.Rgba[0]))
+        ((int)first.Rgba[0])
             .Should()
             .Be(5);
-        ((int)(later.Rgba[0])).Should().Be(5, because: "the rows above the grown building still show the scaffold");
-        ((int)(later.Rgba[(7 * 9) * 4]))
+        ((int)later.Rgba[0]).Should().Be(5, because: "the rows above the grown building still show the scaffold");
+        ((int)later.Rgba[(7 * 9) * 4])
             .Should()
             .Be(4, because: "the building's rows cover the scaffold's at the bottom");
     }
@@ -947,7 +947,7 @@ public sealed class OpenSettlersSourceTests
             .Should()
             .Be((1, 0));
         (((int, int))((Castle(0x8000).Image!.Height, Castle(0x8000).Image!.OffsetY))).Should().Be((5, -4));
-        ((int)(Castle(0x8000).Image!.Rgba[0])).Should().Be(4, because: "the castle's own pixels");
+        ((int)Castle(0x8000).Image!.Rgba[0]).Should().Be(4, because: "the castle's own pixels");
         Castle(null).Image!.Height.Should().Be(8, because: "the castle that stands, whole");
         Castle(0x8000).Shadow.Should().BeNull();
     }
@@ -1500,7 +1500,7 @@ public sealed class OpenSettlersSourceTests
 
         var working = source.Draw(Settler(new SmelterWorker(), new Smelts { Phase = 1, Remaining = 4 }))!.Image!;
 
-        ((int)(working.Rgba[0])).Should().Be(3);
+        ((int)working.Rgba[0]).Should().Be(3);
     }
 
     [TestMethod]
@@ -1517,7 +1517,7 @@ public sealed class OpenSettlersSourceTests
 
         var working = source.Draw(Settler(new Toolmaker(), new MakesTools { Stroke = 2 }))!.Image!;
 
-        ((int)(working.Rgba[0])).Should().Be(3);
+        ((int)working.Rgba[0]).Should().Be(3);
     }
 
     [TestMethod]
@@ -1534,7 +1534,7 @@ public sealed class OpenSettlersSourceTests
 
         var working = source.Draw(Settler(new Weaponsmith(), new MakesWeapons { Stroke = 1 }))!.Image!;
 
-        ((int)(working.Rgba[0])).Should().Be(3);
+        ((int)working.Rgba[0]).Should().Be(3);
     }
 
     [TestMethod]

@@ -27,9 +27,11 @@ public sealed class JobModulesTests
     [TestMethod]
     public void TheRegistryHoldsTheModulesOfTheHutsAndTheBuildingJobsInTheOrderOfTheirTypeNames()
     {
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        Modules()
+            .Select(module => module.JobType)
+            .ToArray()
+            .Should()
+            .Equal([
                 typeof(Baker),
                 typeof(Builder),
                 typeof(Butcher),
@@ -49,17 +51,18 @@ public sealed class JobModulesTests
                 typeof(Toolmaker),
                 typeof(Weaponsmith),
                 typeof(Woodcutter),
-            },
-            Modules().Select(module => module.JobType).ToArray()
-        );
+            ]);
     }
 
     [TestMethod]
     public void OnlyTheModulesOfTheWoodcutterTheStonecutterTheForesterTheMillerTheFisherTheFarmerTheButcherTheBakerAndThePigFarmerLetTheirSettlerStandInTheHut()
     {
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        Modules()
+            .Where(module => module.CanStandInHut)
+            .Select(module => module.JobType)
+            .ToArray()
+            .Should()
+            .Equal([
                 typeof(Baker),
                 typeof(Butcher),
                 typeof(Farmer),
@@ -69,17 +72,18 @@ public sealed class JobModulesTests
                 typeof(PigFarmer),
                 typeof(Stonecutter),
                 typeof(Woodcutter),
-            },
-            Modules().Where(module => module.CanStandInHut).Select(module => module.JobType).ToArray()
-        );
+            ]);
     }
 
     [TestMethod]
     public void TheModulesOfTheHutsNameTheCauseOfTheirWork()
     {
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        Modules()
+            .Where(module => module.CanStandInHut)
+            .Select(module => module.Cause)
+            .ToArray()
+            .Should()
+            .Equal([
                 Cause.Settlers,
                 Cause.Settlers,
                 Cause.Farming,
@@ -89,8 +93,6 @@ public sealed class JobModulesTests
                 Cause.Settlers,
                 Cause.Stonecutting,
                 Cause.Woodcutting,
-            },
-            Modules().Where(module => module.CanStandInHut).Select(module => module.Cause).ToArray()
-        );
+            ]);
     }
 }

@@ -27,10 +27,13 @@ public sealed class HutWorkTests
             registry.Handle(slot, woodcutter);
         }
 
-        Assert.AreEqual(
-            ((0, 0, TestCatalog.CodeOf(Good.Log)), 1, (HutX, HutY), true),
-            (laid.Single(), bench.Draws.Taken, (woodcutter.X, woodcutter.Y), woodcutter.Activity is Door)
-        );
+        (
+            (((int, int, int), int, (int, int), bool))(
+                (laid.Single(), bench.Draws.Taken, (woodcutter.X, woodcutter.Y), woodcutter.Activity is Door)
+            )
+        )
+            .Should()
+            .Be(((0, 0, TestCatalog.CodeOf(Good.Log)), 1, (HutX, HutY), true));
     }
 
     [TestMethod]
@@ -47,7 +50,7 @@ public sealed class HutWorkTests
             registry.Handle(slot, woodcutter);
         }
 
-        Assert.AreEqual(MapObject.Falling(5, secondVariant: true), bench.Map.At(HutX + 1, HutY).Object);
+        bench.Map.At(HutX + 1, HutY).Object.Should().Be(MapObject.Falling(5, secondVariant: true));
     }
 
     [TestMethod]
@@ -57,9 +60,13 @@ public sealed class HutWorkTests
         var rules = JobModules.Build(parts).Single(module => module.JobType == typeof(Digger));
         var settler = new Settler(new Digger(), 0, HutX, HutY, 0, new SearchesHome());
 
-        var refusal = Assert.ThrowsExactly<InvalidOperationException>(() => rules.Arrive(1, settler));
+        var refusal = FluentActions
+            .Invoking(() => rules.Arrive(1, settler))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(refusal.Message, "free walk");
+        refusal.Message.Should().Contain("free walk");
     }
 
     [TestMethod]
@@ -72,6 +79,6 @@ public sealed class HutWorkTests
 
         behaviour.ObjectPass();
 
-        Assert.AreEqual(MapObject.Stump, bench.Map.At(23, 0).Object);
+        bench.Map.At(23, 0).Object.Should().Be(MapObject.Stump);
     }
 }

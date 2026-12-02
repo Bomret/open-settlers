@@ -25,10 +25,13 @@ public sealed class SettlerMovementTests
 
         movement.Move(7, settler, 4, 5, map.Index(4, 5));
 
-        Assert.AreEqual(
-            (0, 7, 4, 5),
-            (movement.Occupant(map.Index(3, 4)), movement.Occupant(map.Index(4, 5)), settler.X, settler.Y)
-        );
+        (
+            ((int, int, int, int))(
+                (movement.Occupant(map.Index(3, 4)), movement.Occupant(map.Index(4, 5)), settler.X, settler.Y)
+            )
+        )
+            .Should()
+            .Be((0, 7, 4, 5));
     }
 
     [TestMethod]
@@ -38,7 +41,7 @@ public sealed class SettlerMovementTests
 
         var (x, y, index) = Movement(map).Neighbour(SettlerAt(31, 31), 1);
 
-        Assert.AreEqual((0, 0, 0), (x, y, index));
+        (((int, int, int))((x, y, index))).Should().Be((0, 0, 0));
     }
 
     [TestMethod]
@@ -51,7 +54,7 @@ public sealed class SettlerMovementTests
 
         var ran = Movement(map).TimerRan(settler);
 
-        Assert.AreEqual((true, (ushort)0xffff, (ushort)11), (ran, settler.Timer, settler.Stamp));
+        (((bool, ushort, ushort))((ran, settler.Timer, settler.Stamp))).Should().Be((true, (ushort)0xffff, (ushort)11));
     }
 
     [TestMethod]
@@ -64,6 +67,6 @@ public sealed class SettlerMovementTests
 
         var ran = Movement(map).TimerRan(settler);
 
-        Assert.AreEqual((false, (ushort)6), (ran, settler.Timer));
+        (((bool, ushort))((ran, settler.Timer))).Should().Be((false, (ushort)6));
     }
 }

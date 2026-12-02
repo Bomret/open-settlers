@@ -75,6 +75,6 @@ public sealed class SpriteLayerTests
             ObjectQuads.Flat(figures.Draws(map, [settler], 0), source, layers);
         }
 
-        Assert.IsGreaterThan(256, layers.Images.Count);
+        layers.Images.Count.Should().BeGreaterThan(256);
     }
 }

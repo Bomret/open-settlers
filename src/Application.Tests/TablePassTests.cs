@@ -46,7 +46,7 @@ public sealed class TablePassTests
         var expected = new[] { "flags" }
             .Concat(Enumerable.Range(32, 32).Select(slot => $"building {slot}"))
             .Concat(new[] { "settler 1", "settler 17", "settler 33" });
-        CollectionAssert.AreEqual(expected.ToArray(), turns);
+        turns.Should().Equal([.. expected]);
     }
 
     [TestMethod]
@@ -57,8 +57,8 @@ public sealed class TablePassTests
 
         pass.Run(0, () => { }, (slot, _) => turned.Add(slot));
 
-        Assert.AreEqual(32 + 6, turned.Count);
-        Assert.AreEqual(1024, turned[32]);
+        turned.Count.Should().Be(32 + 6);
+        turned[32].Should().Be(1024);
     }
 
     [TestMethod]
@@ -73,7 +73,7 @@ public sealed class TablePassTests
         pass.Run(2, () => { }, (_, _) => { });
         pass.Run(3, () => { }, (_, _) => { });
 
-        CollectionAssert.AreEqual(new[] { 2, 18, 3 }, seen);
+        seen.Should().Equal([2, 18, 3]);
     }
 
     [TestMethod]
@@ -86,7 +86,7 @@ public sealed class TablePassTests
 
         pass.Run(0, () => { }, (slot, _) => turned.Add(slot));
 
-        CollectionAssert.AreEqual(new[] { 0, 2 }, turned);
+        turned.Should().Equal([0, 2]);
     }
 
     [TestMethod]
@@ -101,7 +101,7 @@ public sealed class TablePassTests
         pass.Visit(1);
         pass.Visit(2);
 
-        CollectionAssert.AreEqual(new[] { "builds 1", "castle 2" }, seen);
+        seen.Should().Equal(["builds 1", "castle 2"]);
     }
 
     [TestMethod]
@@ -109,10 +109,10 @@ public sealed class TablePassTests
     {
         var names = typeof(Settler).GetProperties().Select(property => property.Name).ToList();
 
-        CollectionAssert.DoesNotContain(names, "State");
-        CollectionAssert.DoesNotContain(names, "Mode");
-        CollectionAssert.DoesNotContain(names, "Target");
-        CollectionAssert.DoesNotContain(names, "Heading");
-        CollectionAssert.DoesNotContain(names, "Next");
+        names.Should().NotContain("State");
+        names.Should().NotContain("Mode");
+        names.Should().NotContain("Target");
+        names.Should().NotContain("Heading");
+        names.Should().NotContain("Next");
     }
 }

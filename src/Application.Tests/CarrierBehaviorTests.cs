@@ -36,11 +36,11 @@ public sealed class CarrierBehaviorTests
 
             rig.Carriers.FlagPass(0);
 
-            Assert.AreEqual(
-                carriers == BasicCapacities[LengthClass.OfSteps(steps).Value] ? 0 : 1,
-                rig.Roster.Sent,
-                $"a road of {steps} steps with {carriers} carriers"
-            );
+            rig.Roster.Sent.Should()
+                .Be(
+                    carriers == BasicCapacities[LengthClass.OfSteps(steps).Value] ? 0 : 1,
+                    because: $"a road of {steps} steps with {carriers} carriers"
+                );
         }
     }
 
@@ -54,11 +54,14 @@ public sealed class CarrierBehaviorTests
         rig.Carriers.FlagPass(0);
 
         var carrier = rig.Bench.Settlers[slot];
-        Assert.AreEqual(new Carrier(), carrier.Job);
-        Assert.AreEqual(new ToRoad { At = 0, Direction = East }, ((Leaving)carrier.Activity).Errand);
-        Assert.IsTrue(rig.Bench.Flags[0].Side(East).CarrierOnTheWay, "the road's near end counts it on its way");
-        Assert.IsTrue(rig.Bench.Flags[1].Side(West).CarrierOnTheWay, "and its far end");
-        Assert.AreEqual(1, rig.Roster.Sent);
+        carrier.Job.Should().Be(new Carrier());
+        ((Leaving)carrier.Activity).Errand.Should().Be(new ToRoad { At = 0, Direction = East });
+        rig.Bench.Flags[0]
+            .Side(East)
+            .CarrierOnTheWay.Should()
+            .BeTrue(because: "the road's near end counts it on its way");
+        rig.Bench.Flags[1].Side(West).CarrierOnTheWay.Should().BeTrue(because: "and its far end");
+        rig.Roster.Sent.Should().Be(1);
     }
 
     // A road from flag 0 east to flag 1 with carriers on it, and goods on flag 0 heading east: a busy road at three or more.
@@ -89,13 +92,13 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.AreEqual(1, rig.Roster.Sent, "the castle sends a settler to the busy road");
-        Assert.IsTrue(rig.Bench.Flags[0].Side(East).CarrierOnTheWay);
-        Assert.IsTrue(rig.Bench.Flags[1].Side(West).CarrierOnTheWay);
-        Assert.AreEqual(1, rig.Bench.Flags[0].Side(East).Carriers, "the road counts its carrier on it as before");
+        rig.Roster.Sent.Should().Be(1, because: "the castle sends a settler to the busy road");
+        rig.Bench.Flags[0].Side(East).CarrierOnTheWay.Should().BeTrue();
+        rig.Bench.Flags[1].Side(West).CarrierOnTheWay.Should().BeTrue();
+        rig.Bench.Flags[0].Side(East).Carriers.Should().Be(1, because: "the road counts its carrier on it as before");
         var requests = rig.Bench.History.Events.All.Where(e => e.Type == EventType.CarrierRequested).ToList();
-        Assert.AreEqual(3, requests.Count, "the carrier and both flags record the extra request");
-        Assert.IsTrue(requests.All(e => e.Cause == Cause.Carriers), "with the carriers as the cause");
+        requests.Count.Should().Be(3, because: "the carrier and both flags record the extra request");
+        requests.All(e => e.Cause == Cause.Carriers).Should().BeTrue(because: "with the carriers as the cause");
     }
 
     [TestMethod]
@@ -105,8 +108,8 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.AreEqual(0, rig.Roster.Sent);
-        Assert.IsFalse(rig.Bench.Flags[0].Side(East).CarrierOnTheWay);
+        rig.Roster.Sent.Should().Be(0);
+        rig.Bench.Flags[0].Side(East).CarrierOnTheWay.Should().BeFalse();
     }
 
     [TestMethod]
@@ -116,7 +119,8 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.AreEqual(1, rig.Roster.Sent, "only a count equal to the length class's stops the request (0x465189)");
+        rig.Roster.Sent.Should()
+            .Be(1, because: "only a count equal to the length class's stops the request (0x465189)");
     }
 
     [TestMethod]
@@ -127,7 +131,7 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.AreEqual(0, rig.Roster.Sent);
+        rig.Roster.Sent.Should().Be(0);
     }
 
     [TestMethod]
@@ -138,7 +142,7 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.AreEqual(0, rig.Roster.Sent, "the flag waits for the retry scan, as for a road's first carrier");
+        rig.Roster.Sent.Should().Be(0, because: "the flag waits for the retry scan, as for a road's first carrier");
     }
 
     [TestMethod]
@@ -149,8 +153,11 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.AreEqual(0, rig.Roster.Sent);
-        Assert.IsTrue(rig.Bench.Flags[0].Side(East).HoldsCarrier, "a road that is not busy sets its bit in the status");
+        rig.Roster.Sent.Should().Be(0);
+        rig.Bench.Flags[0]
+            .Side(East)
+            .HoldsCarrier.Should()
+            .BeTrue(because: "a road that is not busy sets its bit in the status");
     }
 
     [TestMethod]
@@ -161,7 +168,7 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.IsFalse(rig.Bench.Flags[0].Side(East).HoldsCarrier);
+        rig.Bench.Flags[0].Side(East).HoldsCarrier.Should().BeFalse();
     }
 
     [TestMethod]
@@ -181,16 +188,19 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.IsFalse(rig.Bench.Flags[1].Side(West).HoldsCarrier, "seven goods clear the busy road's bit (0x46520b)");
-        Assert.IsTrue(rig.Bench.Flags[0].Side(East).HoldsCarrier, "the far end keeps its own bit");
+        rig.Bench.Flags[1]
+            .Side(West)
+            .HoldsCarrier.Should()
+            .BeFalse(because: "seven goods clear the busy road's bit (0x46520b)");
+        rig.Bench.Flags[0].Side(East).HoldsCarrier.Should().BeTrue(because: "the far end keeps its own bit");
 
         rig.Goods.LayGood(1, 7, Log);
         rig.Carriers.FlagPass(0);
 
-        Assert.IsNull(
-            rig.Bench.Flags[1].Places[7].Destination,
-            "the storage search does not go along the cleared road, so the new good waits"
-        );
+        rig.Bench.Flags[1]
+            .Places[7]
+            .Destination.Should()
+            .BeNull(because: "the storage search does not go along the cleared road, so the new good waits");
     }
 
     [TestMethod]
@@ -200,7 +210,7 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.IsTrue(rig.Bench.Flags[0].Side(East).HoldsCarrier);
+        rig.Bench.Flags[0].Side(East).HoldsCarrier.Should().BeTrue();
     }
 
     [TestMethod]
@@ -211,10 +221,10 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.IsTrue(
-            rig.Bench.Flags[0].Side(East).HoldsCarrier,
-            "the count of goods is taken only on a turn that routes them"
-        );
+        rig.Bench.Flags[0]
+            .Side(East)
+            .HoldsCarrier.Should()
+            .BeTrue(because: "the count of goods is taken only on a turn that routes them");
     }
 
     [TestMethod]
@@ -224,7 +234,7 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.AreEqual(0, rig.Roster.Sent, "the boatman of a water road is not ported");
+        rig.Roster.Sent.Should().Be(0, because: "the boatman of a water road is not ported");
     }
 
     [TestMethod]
@@ -234,8 +244,8 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.FlagPass(0);
 
-        Assert.IsTrue(rig.Bench.Flags[0].CarrierRequestFailed);
-        Assert.IsFalse(rig.Bench.Flags[0].Side(East).CarrierOnTheWay);
+        rig.Bench.Flags[0].CarrierRequestFailed.Should().BeTrue();
+        rig.Bench.Flags[0].Side(East).CarrierOnTheWay.Should().BeFalse();
     }
 
     [TestMethod]
@@ -252,8 +262,8 @@ public sealed class CarrierBehaviorTests
 
         rig.Carriers.EnterRoad(rig.Bench.Settlers.Add(settler), settler);
 
-        Assert.AreSame(walking, settler.Activity);
-        Assert.AreEqual(0, rig.Bench.Flags[0].Side(East).Carriers);
+        settler.Activity.Should().BeSameAs(walking);
+        rig.Bench.Flags[0].Side(East).Carriers.Should().Be(0);
     }
 
     [TestMethod]
@@ -280,8 +290,10 @@ public sealed class CarrierBehaviorTests
 
         rig.Registry.Handle(slot, settler);
 
-        Assert.IsInstanceOfType<WalksRoad>(settler.Activity, "the carrier claims its node and goes on in state 3");
-        Assert.AreEqual(slot, rig.Bench.Movement.Occupant(rig.Bench.Map.Index(5, 4)), "it holds the node");
+        settler
+            .Activity.Should()
+            .BeAssignableTo<WalksRoad>(because: "the carrier claims its node and goes on in state 3");
+        rig.Bench.Movement.Occupant(rig.Bench.Map.Index(5, 4)).Should().Be(slot, because: "it holds the node");
     }
 
     // A carrier on flag 0, at 4,4, that came along the road from flag 1 (heading west), marked to go: by the fourth empty turn at
@@ -322,13 +334,12 @@ public sealed class CarrierBehaviorTests
         rig.Registry.Handle(slot, settler);
 
         var walks = (Walks)settler.Activity;
-        Assert.IsInstanceOfType<ToStorage>(walks.Errand, "state 2 with the storage mode 0xfe (0x43aea4)");
-        Assert.AreEqual(Heading.Facing(West), walks.Heading, "it keeps its heading");
-        Assert.AreEqual(0, settler.Timer);
-        Assert.IsTrue(
-            rig.Bench.History.Events.All.Any(e => e.Type == EventType.CarrierGoesHome && e.Cause == Cause.Carriers),
-            "the history records it with the carriers as the cause"
-        );
+        walks.Errand.Should().BeAssignableTo<ToStorage>(because: "state 2 with the storage mode 0xfe (0x43aea4)");
+        walks.Heading.Should().Be(Heading.Facing(West), because: "it keeps its heading");
+        ((int)settler.Timer).Should().Be(0);
+        rig.Bench.History.Events.All.Any(e => e.Type == EventType.CarrierGoesHome && e.Cause == Cause.Carriers)
+            .Should()
+            .BeTrue(because: "the history records it with the carriers as the cause");
     }
 
     [TestMethod]
@@ -340,9 +351,9 @@ public sealed class CarrierBehaviorTests
 
         rig.Registry.Handle(slot, settler);
 
-        Assert.IsInstanceOfType<Walks>(settler.Activity);
-        Assert.AreEqual(Log, rig.Bench.Flags[0].Places[2].Good, "the good stays on its place");
-        Assert.AreEqual(2, rig.Bench.Flags[0].Side(East).WaitingPlace, "and still waits for the road");
+        settler.Activity.Should().BeAssignableTo<Walks>();
+        rig.Bench.Flags[0].Places[2].Good.Should().Be(Log, because: "the good stays on its place");
+        rig.Bench.Flags[0].Side(East).WaitingPlace.Should().Be(2, because: "and still waits for the road");
     }
 
     [TestMethod]
@@ -352,8 +363,10 @@ public sealed class CarrierBehaviorTests
 
         rig.Registry.Handle(slot, settler);
 
-        Assert.IsInstanceOfType<Walks>(settler.Activity, "the mark is read before the delivery: no handover begins");
-        Assert.AreEqual(0, rig.Stocked.Count);
+        settler
+            .Activity.Should()
+            .BeAssignableTo<Walks>(because: "the mark is read before the delivery: no handover begins");
+        rig.Stocked.Count.Should().Be(0);
     }
 
     // The removal marks a carrier that hands a good over (state 0xe) and drops its good. The handover's second half (0x43c4ea)
@@ -372,11 +385,10 @@ public sealed class CarrierBehaviorTests
         rig.Registry.Handle(slot, settler);
 
         var walks = (WalksRoad)settler.Activity;
-        Assert.IsFalse(walks.Marked, "the second half clears the mark");
-        Assert.IsFalse(
-            rig.Bench.History.Events.All.Any(e => e.Type == EventType.CarrierGoesHome),
-            "it walks to no storage"
-        );
+        walks.Marked.Should().BeFalse(because: "the second half clears the mark");
+        rig.Bench.History.Events.All.Any(e => e.Type == EventType.CarrierGoesHome)
+            .Should()
+            .BeFalse(because: "it walks to no storage");
     }
 
     [TestMethod]
@@ -404,14 +416,13 @@ public sealed class CarrierBehaviorTests
         var slot = rig.Bench.Settlers.Add(settler);
         rig.Bench.Clock = 8;
         rig.Registry.Handle(slot, settler);
-        Assert.IsTrue(
-            ((WalksRoad)settler.Activity).Marked,
-            "the fourth empty turn marks the carrier and lowers the count"
-        );
+        ((WalksRoad)settler.Activity)
+            .Marked.Should()
+            .BeTrue(because: "the fourth empty turn marks the carrier and lowers the count");
 
         rig.Carriers.FlagPass(0);
 
-        Assert.AreEqual(1, rig.Roster.Sent, "the road counts one carrier, fewer than its length class holds");
+        rig.Roster.Sent.Should().Be(1, because: "the road counts one carrier, fewer than its length class holds");
     }
 
     [TestMethod]
@@ -438,15 +449,14 @@ public sealed class CarrierBehaviorTests
 
         rig.Registry.Handle(slot, settler);
 
-        Assert.IsInstanceOfType<HandsOver>(
-            settler.Activity,
-            "the carrier turns to the building and waits out the step"
-        );
-        Assert.AreEqual(0, rig.Stocked.Count, "nothing is handed over before the step's time has run out");
+        settler
+            .Activity.Should()
+            .BeAssignableTo<HandsOver>(because: "the carrier turns to the building and waits out the step");
+        rig.Stocked.Count.Should().Be(0, because: "nothing is handed over before the step's time has run out");
 
         rig.Bench.Clock += 200;
         rig.Registry.Handle(slot, settler);
 
-        CollectionAssert.AreEqual(new[] { Log }, rig.Stocked, "the castle counts the log once");
+        rig.Stocked.Should().Equal(new[] { Log }, because: "the castle counts the log once");
     }
 }

@@ -28,8 +28,8 @@ public sealed class LaunchInstallTests
             out var text
         );
 
-        Assert.AreEqual(0, code, text);
-        StringAssert.Contains(text, "1234567812345678");
+        code.Should().Be(0, because: text);
+        text.Should().Contain("1234567812345678");
     }
 
     [TestMethod]
@@ -56,8 +56,8 @@ public sealed class LaunchInstallTests
                 out var text
             );
 
-            Assert.AreEqual(SeedInfo.NoTablesExitCode, code);
-            StringAssert.Contains(text, "rules/world.jsonc: ");
+            code.Should().Be(SeedInfo.NoTablesExitCode);
+            text.Should().Contain("rules/world.jsonc: ");
         }
         finally
         {
@@ -79,7 +79,7 @@ public sealed class LaunchInstallTests
             out var text
         );
 
-        Assert.AreEqual(SeedInfo.NoTablesExitCode, code);
-        StringAssert.Contains(text, $"install folder not found: {folder}");
+        code.Should().Be(SeedInfo.NoTablesExitCode);
+        text.Should().Contain($"install folder not found: {folder}");
     }
 }

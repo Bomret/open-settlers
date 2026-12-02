@@ -76,11 +76,11 @@ public sealed class JobTests
     [TestMethod]
     public void AJobBuiltAnyOtherWayEqualsOfItsNumber()
     {
-        ((Job)(new Carrier())).Should().Be(Job.Of(0));
-        ((Job)(new Woodcutter())).Should().Be(Job.Of(5));
-        ((Job)(new Fisher())).Should().Be(Job.Of(11));
-        ((Job)(new Jobless())).Should().Be(Job.Of(21));
-        ((Job)(new Knight(2))).Should().Be(Job.Of(24));
+        ((Job)new Carrier()).Should().Be(Job.Of(0));
+        ((Job)new Woodcutter()).Should().Be(Job.Of(5));
+        ((Job)new Fisher()).Should().Be(Job.Of(11));
+        ((Job)new Jobless()).Should().Be(Job.Of(21));
+        ((Job)new Knight(2)).Should().Be(Job.Of(24));
         new UnportedJob(17).GetHashCode().Should().Be(Job.Of(17).GetHashCode());
         new Knight(2).Promoted.Should().Be(new Knight(3));
         FluentActions.Invoking(() => _ = new Knight(4).Promoted).Should().ThrowExactly<ArgumentException>();
@@ -190,7 +190,7 @@ public sealed class JobTests
 
         var last = Knight.LastLevel;
         new Knight(last).CanBePromoted.Should().BeFalse();
-        ((Job)(new Knight(last))).Should().Be(Job.Of(Knight.LastNumber));
+        ((Job)new Knight(last)).Should().Be(Job.Of(Knight.LastNumber));
         FluentActions.Invoking(() => new Knight(last + 1)).Should().ThrowExactly<ArgumentException>();
     }
 

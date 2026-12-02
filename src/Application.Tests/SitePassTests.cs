@@ -101,8 +101,8 @@ public sealed class SitePassTests
         pass.Turn(site);
 
         // 0xff shifted right by the goods held (0), by 2 where no builder is inside, with bit 0 cleared.
-        Assert.AreEqual(0x3e, Rank(bench, RequestWord.First));
-        Assert.AreEqual(0, Rank(bench, RequestWord.Second), "a site that needs no stone asks for none");
+        Rank(bench, RequestWord.First).Should().Be(0x3e);
+        Rank(bench, RequestWord.Second).Should().Be(0, because: "a site that needs no stone asks for none");
     }
 
     [TestMethod]
@@ -113,7 +113,7 @@ public sealed class SitePassTests
 
         pass.Turn(site);
 
-        Assert.AreEqual(0xfe, Rank(bench, RequestWord.First));
+        Rank(bench, RequestWord.First).Should().Be(0xfe);
     }
 
     [TestMethod]
@@ -124,11 +124,11 @@ public sealed class SitePassTests
         site.FillLow = 0x01; // one on the way
 
         pass.Turn(site);
-        Assert.AreEqual(0x7e, Rank(bench, RequestWord.First));
+        Rank(bench, RequestWord.First).Should().Be(0x7e);
 
         site.FillLow = 0x11; // one on site, one on the way
         pass.Turn(site);
-        Assert.AreEqual(0x3e, Rank(bench, RequestWord.First));
+        Rank(bench, RequestWord.First).Should().Be(0x3e);
     }
 
     [TestMethod]
@@ -140,7 +140,7 @@ public sealed class SitePassTests
 
         pass.Turn(site);
 
-        Assert.AreEqual(0, Rank(bench, RequestWord.First));
+        Rank(bench, RequestWord.First).Should().Be(0);
     }
 
     [TestMethod]
@@ -151,8 +151,8 @@ public sealed class SitePassTests
 
         pass.Turn(site);
 
-        Assert.AreEqual(0xfe, Rank(bench, RequestWord.First));
-        Assert.AreEqual(0xfe, Rank(bench, RequestWord.Second));
+        Rank(bench, RequestWord.First).Should().Be(0xfe);
+        Rank(bench, RequestWord.Second).Should().Be(0xfe);
     }
 
     [TestMethod]
@@ -164,8 +164,8 @@ public sealed class SitePassTests
 
         pass.Turn(site);
 
-        Assert.AreEqual(0xfe, Rank(bench, RequestWord.First), "no plank is held");
-        Assert.AreEqual(0x7e, Rank(bench, RequestWord.Second));
+        Rank(bench, RequestWord.First).Should().Be(0xfe, because: "no plank is held");
+        Rank(bench, RequestWord.Second).Should().Be(0x7e);
     }
 
     [TestMethod]
@@ -185,14 +185,14 @@ public sealed class SitePassTests
         bench.Map.At(7, 5).Height = 2;
         pass.Turn(site);
 
-        Assert.AreEqual((ushort)0, site.Progress);
-        Assert.AreEqual(0, Rank(bench, RequestWord.First));
+        site.Progress.Should().Be((ushort)0);
+        Rank(bench, RequestWord.First).Should().Be(0);
 
         bench.Map.At(7, 5).Height = 3;
         pass.Turn(site);
 
-        Assert.AreEqual((ushort)1, site.Progress, "the levelled site starts");
-        Assert.AreEqual(0x3e, Rank(bench, RequestWord.First));
+        site.Progress.Should().Be((ushort)1, because: "the levelled site starts");
+        Rank(bench, RequestWord.First).Should().Be(0x3e);
     }
 
     [TestMethod]
@@ -207,13 +207,10 @@ public sealed class SitePassTests
 
         pass.Turn(site);
 
-        Assert.AreEqual(1, _asked.Count);
-        Assert.AreSame(site, _asked[0].Site);
-        Assert.AreEqual(
-            new WorkerRequest { Job = new Digger(), Tool = ConstructionTables.DiggerTool },
-            _asked[0].Request
-        );
-        Assert.AreEqual((ushort)0, site.Progress, "the site waits for the ground");
+        _asked.Count.Should().Be(1);
+        _asked[0].Site.Should().BeSameAs(site);
+        _asked[0].Request.Should().Be(new WorkerRequest { Job = new Digger(), Tool = ConstructionTables.DiggerTool });
+        site.Progress.Should().Be((ushort)0, because: "the site waits for the ground");
     }
 
     [TestMethod]
@@ -228,11 +225,11 @@ public sealed class SitePassTests
         site.RequestFailed = true;
 
         pass.Turn(site);
-        Assert.AreEqual(0, _asked.Count);
+        _asked.Count.Should().Be(0);
 
         site.RequestFailed = false;
         pass.Turn(site);
-        Assert.AreEqual(1, _asked.Count);
+        _asked.Count.Should().Be(1);
     }
 
     [TestMethod]
@@ -250,8 +247,8 @@ public sealed class SitePassTests
         site.WorkerInside = true;
         pass.Turn(site);
 
-        Assert.AreEqual(0, _asked.Count);
-        Assert.AreEqual((ushort)0, site.Progress);
+        _asked.Count.Should().Be(0);
+        site.Progress.Should().Be((ushort)0);
     }
 
     [TestMethod]
@@ -266,8 +263,8 @@ public sealed class SitePassTests
 
         pass.Turn(site);
 
-        Assert.AreEqual(1, _asked.Count);
-        Assert.AreEqual(new Builder(), _asked[0].Request.Job);
+        _asked.Count.Should().Be(1);
+        _asked[0].Request.Job.Should().Be(new Builder());
     }
 
     [TestMethod]
@@ -298,18 +295,12 @@ public sealed class SitePassTests
         Uneven(bench);
 
         pass.Turn(site);
-        Assert.AreEqual(
-            new WorkerRequest { Job = new Woodcutter(), Tool = TestCatalog.GoodOf(3) },
-            _asked.Single().Request
-        );
+        _asked.Single().Request.Should().Be(new WorkerRequest { Job = new Woodcutter(), Tool = TestCatalog.GoodOf(3) });
 
         _asked.Clear();
         bench.Map.At(7, 5).Height = 3;
         pass.Turn(site);
-        Assert.AreEqual(
-            new WorkerRequest { Job = new Sawmiller(), Tool = TestCatalog.GoodOf(4) },
-            _asked.Single().Request
-        );
+        _asked.Single().Request.Should().Be(new WorkerRequest { Job = new Sawmiller(), Tool = TestCatalog.GoodOf(4) });
     }
 
     sealed class OtherSiteRules(JobParts parts) : JobRules<Digger>(parts)
@@ -343,11 +334,15 @@ public sealed class SitePassTests
         );
         Uneven(bench, node: 3);
 
-        var refusal = Assert.ThrowsExactly<InvalidOperationException>(() => pass.Turn(site));
+        var refusal = FluentActions
+            .Invoking(() => pass.Turn(site))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(refusal.Message, nameof(SiteRules));
-        StringAssert.Contains(refusal.Message, nameof(OtherSiteRules));
-        StringAssert.Contains(refusal.Message, nameof(SiteStage.Building));
+        refusal.Message.Should().Contain(nameof(SiteRules));
+        refusal.Message.Should().Contain(nameof(OtherSiteRules));
+        refusal.Message.Should().Contain(nameof(SiteStage.Building));
     }
 
     [TestMethod]
@@ -365,7 +360,7 @@ public sealed class SitePassTests
         bench.Map.At(7, 5).Height = 3;
         pass.Turn(site);
 
-        Assert.AreEqual(0, _asked.Count);
+        _asked.Count.Should().Be(0);
     }
 
     [TestMethod]
@@ -376,6 +371,6 @@ public sealed class SitePassTests
 
         pass.Turn(site);
 
-        Assert.IsTrue(_asked.TrueForAll(asked => asked.Request.Job != new Digger()));
+        _asked.TrueForAll(asked => asked.Request.Job != new Digger()).Should().BeTrue();
     }
 }

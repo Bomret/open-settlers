@@ -54,7 +54,7 @@ public sealed class TerritoryTests
 
         rig.Territory.Update(15, 5);
 
-        Assert.AreEqual(217, rig.Territory.OwnedNodes(0));
+        rig.Territory.OwnedNodes(0).Should().Be(217);
     }
 
     [TestMethod]
@@ -73,15 +73,17 @@ public sealed class TerritoryTests
 
         rig.Territory.Update(19, 5);
 
-        Assert.AreEqual(217, rig.Territory.OwnedNodes(0), "the castle's nodes stay");
-        Assert.AreEqual(grown - 217, seen.Count, "one call for each lost node");
-        Assert.IsTrue(seen.All(node => node.Nobody), "the node holds no owner while the take-down runs");
-        CollectionAssert.AreEqual(
-            Enumerable.Range(0, seen.Count).Select(call => grown - 1 - call).ToList(),
-            seen.Select(node => node.Count).ToList(),
-            "the count has fallen by the node already"
-        );
-        Assert.AreEqual(217, rig.Owned(0));
+        rig.Territory.OwnedNodes(0).Should().Be(217, because: "the castle's nodes stay");
+        seen.Count.Should().Be(grown - 217, because: "one call for each lost node");
+        seen.All(node => node.Nobody).Should().BeTrue(because: "the node holds no owner while the take-down runs");
+        seen.Select(node => node.Count)
+            .ToList()
+            .Should()
+            .Equal(
+                Enumerable.Range(0, seen.Count).Select(call => grown - 1 - call).ToList(),
+                because: "the count has fallen by the node already"
+            );
+        rig.Owned(0).Should().Be(217);
     }
 
     [TestMethod]
@@ -99,7 +101,7 @@ public sealed class TerritoryTests
             rig.Territory.Update(x, y);
         }
 
-        Assert.AreEqual(217, rig.Territory.OwnedNodes(0));
+        rig.Territory.OwnedNodes(0).Should().Be(217);
     }
 
     [TestMethod]
@@ -111,8 +113,8 @@ public sealed class TerritoryTests
         rig.Add(BuildingType.GuardHut, 20, 9, knight: true);
         rig.Territory.Update(20, 9);
 
-        Assert.AreEqual(rig.Owned(0), rig.Territory.OwnedNodes(0));
-        Assert.IsTrue(rig.Territory.OwnedNodes(0) > 217);
+        rig.Territory.OwnedNodes(0).Should().Be(rig.Owned(0));
+        (rig.Territory.OwnedNodes(0) > 217).Should().BeTrue();
     }
 
     [TestMethod]
@@ -124,8 +126,8 @@ public sealed class TerritoryTests
         rig.Add(BuildingType.GuardHut, 3, 2, knight: true);
         rig.Territory.Update(3, 2);
 
-        Assert.AreEqual(rig.Owned(0), rig.Territory.OwnedNodes(0));
-        Assert.AreEqual(Owner.Player(0), rig.Map.At(0, 0).Owner);
+        rig.Territory.OwnedNodes(0).Should().Be(rig.Owned(0));
+        rig.Map.At(0, 0).Owner.Should().Be(Owner.Player(0));
     }
 
     [TestMethod]
@@ -137,7 +139,7 @@ public sealed class TerritoryTests
 
         rig.Territory.Update(14, 8);
 
-        Assert.AreEqual(Owner.Player(0), rig.Map.At(14, 8).Owner);
+        rig.Map.At(14, 8).Owner.Should().Be(Owner.Player(0));
     }
 
     [TestMethod]
@@ -149,9 +151,9 @@ public sealed class TerritoryTests
         rig.Add(BuildingType.Castle, 8, 8);
         rig.Territory.Update(8, 8);
 
-        Assert.AreEqual(Owner.Player(1), rig.Map.At(15, 8).Owner);
-        Assert.AreEqual(rig.Owned(0), rig.Territory.OwnedNodes(0));
-        Assert.AreEqual(rig.Owned(1), rig.Territory.OwnedNodes(1));
+        rig.Map.At(15, 8).Owner.Should().Be(Owner.Player(1));
+        rig.Territory.OwnedNodes(0).Should().Be(rig.Owned(0));
+        rig.Territory.OwnedNodes(1).Should().Be(rig.Owned(1));
     }
 
     // The update runs on a castle's placement, a military building's first knight, and a removal, never on every tick: a node of the
@@ -161,12 +163,12 @@ public sealed class TerritoryTests
     public void TicksThatChangeNoClaimRunNoUpdate()
     {
         var game = GameBench.Create(MadeProgram.Made(), GameBench.Flat());
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceCastle, 15, 5));
-        Assert.AreEqual(Owner.Player(0), game.Map.At(18, 5).Owner, "the castle claims the node");
+        GameBench.Apply(game, CommandKind.PlaceCastle, 15, 5).Should().BeTrue();
+        game.Map.At(18, 5).Owner.Should().Be(Owner.Player(0), because: "the castle claims the node");
         game.Map.At(18, 5).Owner = Owner.Nobody;
 
         GameBench.Run(game, 200);
 
-        Assert.IsTrue(game.Map.At(18, 5).Owner.IsNobody);
+        game.Map.At(18, 5).Owner.IsNobody.Should().BeTrue();
     }
 }

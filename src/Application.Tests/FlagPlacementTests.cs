@@ -19,8 +19,8 @@ public sealed class FlagPlacementTests
 
         FlagPlacement.Apply(map, 5, 5, 3);
 
-        Assert.AreEqual(1, map.At(6, 5).DepositType);
-        Assert.AreEqual(0, map.At(6, 5).DepositAmount);
+        map.At(6, 5).DepositType.Should().Be(1);
+        map.At(6, 5).DepositAmount.Should().Be(0);
     }
 
     [TestMethod]
@@ -35,7 +35,7 @@ public sealed class FlagPlacementTests
 
         FlagPlacement.Apply(map, last, 5, 3);
 
-        Assert.AreEqual(1, map.At(0, 5).DepositType);
-        Assert.AreEqual(3, map.At(0, 5).DepositAmount);
+        map.At(0, 5).DepositType.Should().Be(1);
+        map.At(0, 5).DepositAmount.Should().Be(3);
     }
 }

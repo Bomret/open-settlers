@@ -16,7 +16,7 @@ public sealed class GeologistSignTests
     [DataRow(4, 1, 0x77)]
     [DataRow(0, 0, 0x78)]
     public void ASignShowsTheDepositTypeAndAmount(int type, int amount, int code) =>
-        ((int)(MapObject.SignOf(type, amount).Code)).Should().Be(code);
+        ((int)MapObject.SignOf(type, amount).Code).Should().Be(code);
 
     [TestMethod]
     public void TheSignsAreTheDecayingCodesAndShowTheirType()

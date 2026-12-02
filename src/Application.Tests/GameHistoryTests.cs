@@ -35,8 +35,8 @@ public sealed class GameHistoryTests
         history.RecordBuilding(2, EventType.PlaceCastle, Cause.Settlers);
 
         var thing = history.BuildingId(2);
-        Assert.AreEqual("building#2.1", thing.ToString());
-        Assert.AreEqual(4, history.EventsOf(thing).Single().Tick);
+        thing.ToString().Should().Be("building#2.1");
+        history.EventsOf(thing).Single().Tick.Should().Be(4);
     }
 
     [TestMethod]
@@ -49,8 +49,8 @@ public sealed class GameHistoryTests
 
         var (state, refusal) = history.StateAt(history.BuildingId(0), 1);
 
-        Assert.IsNull(state);
-        Assert.AreEqual("building#0.0 first appears at tick 3, after tick 1", refusal);
+        state.Should().BeNull();
+        refusal.Should().Be("building#0.0 first appears at tick 3, after tick 1");
     }
 
     [TestMethod]
@@ -67,7 +67,7 @@ public sealed class GameHistoryTests
 
         var causes = history.EventsOf(history.SettlerId(0)).Select(e => e.Cause).ToArray();
 
-        CollectionAssert.AreEqual(new[] { command, command, Cause.Settlers }, causes);
+        causes.Should().Equal([command, command, Cause.Settlers]);
     }
 
     [TestMethod]
@@ -97,7 +97,7 @@ public sealed class GameHistoryTests
 
         var left = typeof(Game).GetMembers(All).Select(m => m.Name).Where(historyNames.Contains).ToArray();
 
-        Assert.IsEmpty(left);
-        Assert.IsNotNull(typeof(Game).GetProperty(nameof(Game.History)));
+        left.Should().BeEmpty();
+        typeof(Game).GetProperty(nameof(Game.History)).Should().NotBeNull();
     }
 }

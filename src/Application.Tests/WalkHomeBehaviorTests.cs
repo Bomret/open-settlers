@@ -30,10 +30,9 @@ public sealed class WalkHomeBehaviorTests
 
         behaviour.Claim(slot, settler);
 
-        Assert.AreEqual(
-            (slot, true, typeof(SearchesHome)),
-            (bench.Movement.Occupant(bench.Map.Index(6, 6)), behaviour.IsWalking(slot), settler.Activity.GetType())
-        );
+        ((bench.Movement.Occupant(bench.Map.Index(6, 6)), behaviour.IsWalking(slot), settler.Activity.GetType()))
+            .Should()
+            .Be((slot, true, typeof(SearchesHome)));
     }
 
     [TestMethod]
@@ -47,7 +46,7 @@ public sealed class WalkHomeBehaviorTests
 
         behaviour.Claim(slot, settler);
 
-        Assert.AreEqual((false, typeof(ClaimsHomeNode)), (behaviour.IsWalking(slot), settler.Activity.GetType()));
+        ((behaviour.IsWalking(slot), settler.Activity.GetType())).Should().Be((false, typeof(ClaimsHomeNode)));
     }
 
     [TestMethod]
@@ -62,16 +61,17 @@ public sealed class WalkHomeBehaviorTests
 
         Behaviour(bench).Search(slot, settler);
 
-        Assert.AreEqual(
-            (
-                new WalksFree
-                {
-                    Trip = new Trip { Remaining = new Vector(3, 2), Purpose = new Home() },
-                },
-                1
-            ),
-            (settler.Activity with { Residue = default }, bench.Draws.Taken)
-        );
+        ((settler.Activity with { Residue = default }, bench.Draws.Taken))
+            .Should()
+            .Be(
+                (
+                    new WalksFree
+                    {
+                        Trip = new Trip { Remaining = new Vector(3, 2), Purpose = new Home() },
+                    },
+                    1
+                )
+            );
     }
 
     [TestMethod]
@@ -83,7 +83,7 @@ public sealed class WalkHomeBehaviorTests
         bench.Flags.Add(9, 9);
         var behaviour = Behaviour(bench);
 
-        Assert.AreEqual((0, -1), (behaviour.StorageFlag(0), behaviour.StorageFlag(1)));
+        ((behaviour.StorageFlag(0), behaviour.StorageFlag(1))).Should().Be((0, -1));
     }
 
     [TestMethod]
@@ -102,7 +102,7 @@ public sealed class WalkHomeBehaviorTests
 
         Behaviour(bench).ArriveHome(slot, settler);
 
-        Assert.AreEqual(typeof(SearchesHome), settler.Activity.GetType());
+        settler.Activity.GetType().Should().Be(typeof(SearchesHome));
     }
 
     [TestMethod]
@@ -115,6 +115,6 @@ public sealed class WalkHomeBehaviorTests
 
         Behaviour(bench).EnterStorage(slot, node, settler);
 
-        Assert.AreEqual((0, typeof(WaitsInCastle)), (bench.Movement.Occupant(node), settler.Activity.GetType()));
+        ((bench.Movement.Occupant(node), settler.Activity.GetType())).Should().Be((0, typeof(WaitsInCastle)));
     }
 }

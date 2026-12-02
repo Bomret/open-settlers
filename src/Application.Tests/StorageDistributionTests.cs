@@ -133,20 +133,17 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual(4, rig.Castle.Planks);
-        Assert.AreEqual(
-            TestCatalog.GoodOf(Planks),
-            rig.Bench.Flags[0].Places[0].Good,
-            "the plank lies on the castle's flag"
-        );
-        Assert.AreEqual(1, rig.Bench.Flags[0].Places[0].Destination, "bound for the site's flag");
-        Assert.AreEqual(1, site.FillLow, "and counted on its way to the site");
-        Assert.AreEqual(
-            0,
-            rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank,
-            "the request that was served keeps no rank"
-        );
-        Assert.IsTrue(rig.Bench.Flags[0].NeedsGoodsTurn, "the flag's turn gives the plank its direction");
+        rig.Castle.Planks.Should().Be(4);
+        rig.Bench.Flags[0]
+            .Places[0]
+            .Good.Should()
+            .Be(TestCatalog.GoodOf(Planks), because: "the plank lies on the castle's flag");
+        rig.Bench.Flags[0].Places[0].Destination.Should().Be(1, because: "bound for the site's flag");
+        site.FillLow.Should().Be(1, because: "and counted on its way to the site");
+        ((int)rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank)
+            .Should()
+            .Be(0, because: "the request that was served keeps no rank");
+        rig.Bench.Flags[0].NeedsGoodsTurn.Should().BeTrue(because: "the flag's turn gives the plank its direction");
     }
 
     // The food step of the program's orders hands out the one of the food goods 1, 3, and 6 that the castle holds most of.
@@ -170,14 +167,13 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual(
-            TestCatalog.GoodOf(3),
-            rig.Bench.Flags[0].Places[0].Good,
-            "the good 3, of which the castle holds 5, lies on the flag"
-        );
-        Assert.AreEqual(4, rig.Castle.Count(TestCatalog.GoodOf(3)), "its count fell by one");
-        Assert.AreEqual(2, rig.Castle.Count(TestCatalog.GoodOf(1)), "the other foods stay");
-        Assert.AreEqual(3, rig.Castle.Count(TestCatalog.GoodOf(6)), "the other foods stay");
+        rig.Bench.Flags[0]
+            .Places[0]
+            .Good.Should()
+            .Be(TestCatalog.GoodOf(3), because: "the good 3, of which the castle holds 5, lies on the flag");
+        rig.Castle.Count(TestCatalog.GoodOf(3)).Should().Be(4, because: "its count fell by one");
+        rig.Castle.Count(TestCatalog.GoodOf(1)).Should().Be(2, because: "the other foods stay");
+        rig.Castle.Count(TestCatalog.GoodOf(6)).Should().Be(3, because: "the other foods stay");
     }
 
     // Among equal counts the pick keeps the step's own order, whatever the goods' names or codes order: the step lists meat, fish,
@@ -200,10 +196,10 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual(Good.Meat, rig.Bench.Flags[0].Places[0].Good);
-        Assert.AreEqual(3, rig.Castle.Count(Good.Meat));
-        Assert.AreEqual(4, rig.Castle.Count(Good.Fish));
-        Assert.AreEqual(4, rig.Castle.Count(Good.Bread));
+        rig.Bench.Flags[0].Places[0].Good.Should().Be(Good.Meat);
+        rig.Castle.Count(Good.Meat).Should().Be(3);
+        rig.Castle.Count(Good.Fish).Should().Be(4);
+        rig.Castle.Count(Good.Bread).Should().Be(4);
     }
 
     [TestMethod]
@@ -214,9 +210,11 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual(0, site.FillLow);
-        Assert.AreEqual(0x3e, rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank, "the request is still asked");
-        Assert.IsTrue(rig.Bench.Flags[0].Places[0].IsEmpty);
+        site.FillLow.Should().Be(0);
+        ((int)rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank)
+            .Should()
+            .Be(0x3e, because: "the request is still asked");
+        rig.Bench.Flags[0].Places[0].IsEmpty.Should().BeTrue();
     }
 
     [TestMethod]
@@ -225,14 +223,14 @@ public sealed class StorageDistributionTests
         var rig = Started(planks: 0, stones: 0);
         var site = Site(rig, 1, 0x3e);
         rig.Distribution.Run();
-        Assert.AreEqual(0, site.FillLow);
+        site.FillLow.Should().Be(0);
 
         rig.Castle.Add(Good.Plank);
         rig.Bench.Draws.Enqueue(2);
         rig.Distribution.Run();
 
-        Assert.AreEqual(1, site.FillLow);
-        Assert.AreEqual(0, rig.Castle.Planks);
+        site.FillLow.Should().Be(1);
+        rig.Castle.Planks.Should().Be(0);
     }
 
     [TestMethod]
@@ -244,14 +242,14 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual(1, far.FillLow, "the higher rank is served though it is farther (0x1e grows to 0x26 only)");
-        Assert.AreEqual(0, near.FillLow);
+        far.FillLow.Should().Be(1, because: "the higher rank is served though it is farther (0x1e grows to 0x26 only)");
+        near.FillLow.Should().Be(0);
 
         rig.Bench.Draws.Enqueue(2);
         rig.Distribution.Run();
 
-        Assert.AreEqual(1, near.FillLow, "the request of the nearer site, the only one left, is served next");
-        Assert.AreEqual(3, rig.Castle.Planks);
+        near.FillLow.Should().Be(1, because: "the request of the nearer site, the only one left, is served next");
+        rig.Castle.Planks.Should().Be(3);
     }
 
     [TestMethod]
@@ -261,15 +259,15 @@ public sealed class StorageDistributionTests
         Site(planksFirst, 1, 0x3e, 0x3e);
         planksFirst.Distribution.Run();
 
-        Assert.AreEqual(TestCatalog.GoodOf(Planks), planksFirst.Bench.Flags[0].Places[0].Good);
-        Assert.AreEqual(TestCatalog.GoodOf(Stones), planksFirst.Bench.Flags[0].Places[1].Good);
+        planksFirst.Bench.Flags[0].Places[0].Good.Should().Be(TestCatalog.GoodOf(Planks));
+        planksFirst.Bench.Flags[0].Places[1].Good.Should().Be(TestCatalog.GoodOf(Stones));
 
         var stonesFirst = Started(planks: 5, stones: 5, draw: 0);
         Site(stonesFirst, 1, 0x3e, 0x3e);
         stonesFirst.Distribution.Run();
 
-        Assert.AreEqual(TestCatalog.GoodOf(Stones), stonesFirst.Bench.Flags[0].Places[0].Good);
-        Assert.AreEqual(TestCatalog.GoodOf(Planks), stonesFirst.Bench.Flags[0].Places[1].Good);
+        stonesFirst.Bench.Flags[0].Places[0].Good.Should().Be(TestCatalog.GoodOf(Stones));
+        stonesFirst.Bench.Flags[0].Places[1].Good.Should().Be(TestCatalog.GoodOf(Planks));
     }
 
     [TestMethod]
@@ -280,8 +278,8 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual(5, rig.Castle.Planks);
-        Assert.AreEqual(0, site.FillLow);
+        rig.Castle.Planks.Should().Be(5);
+        site.FillLow.Should().Be(0);
 
         // A carrier on the road makes the request reachable: the next cycle serves it.
         rig.Bench.Flags[0].Side(East).HoldCarrier();
@@ -289,8 +287,8 @@ public sealed class StorageDistributionTests
         rig.Bench.Draws.Enqueue(2);
         rig.Distribution.Run();
 
-        Assert.AreEqual(4, rig.Castle.Planks);
-        Assert.AreEqual(1, site.FillLow);
+        rig.Castle.Planks.Should().Be(4);
+        site.FillLow.Should().Be(1);
     }
 
     [TestMethod]
@@ -301,8 +299,8 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual(5, rig.Castle.Planks);
-        Assert.AreEqual(0, site.FillLow);
+        rig.Castle.Planks.Should().Be(5);
+        site.FillLow.Should().Be(0);
     }
 
     [TestMethod]
@@ -312,7 +310,7 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual(1, rig.Bench.Draws.Taken);
+        rig.Bench.Draws.Taken.Should().Be(1);
     }
 
     // ----- The draw comes before each guard (INV-0002), so every run takes one (F30) -----
@@ -325,14 +323,17 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual(
-            (1, true, 0x3e),
-            (
-                rig.Bench.Draws.Taken,
-                rig.Bench.Flags[0].Places[0].IsEmpty,
-                (int)rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank
+        (
+            ((int, bool, int))(
+                (
+                    rig.Bench.Draws.Taken,
+                    rig.Bench.Flags[0].Places[0].IsEmpty,
+                    (int)rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank
+                )
             )
-        );
+        )
+            .Should()
+            .Be((1, true, 0x3e));
     }
 
     [TestMethod]
@@ -342,7 +343,7 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual((1, 5), (rig.Bench.Draws.Taken, rig.Castle.Planks));
+        (((int, int))((rig.Bench.Draws.Taken, rig.Castle.Planks))).Should().Be((1, 5));
     }
 
     // The control is TheCastleHandsAPlankToTheSiteThatAsksAndItsCountFalls: the same rig with a free place serves the flag.
@@ -358,9 +359,12 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        Assert.AreEqual(
-            (1, 5, 0x3e),
-            (rig.Bench.Draws.Taken, rig.Castle.Planks, (int)rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank)
-        );
+        (
+            ((int, int, int))(
+                (rig.Bench.Draws.Taken, rig.Castle.Planks, (int)rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank)
+            )
+        )
+            .Should()
+            .Be((1, 5, 0x3e));
     }
 }

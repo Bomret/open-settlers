@@ -94,10 +94,9 @@ public sealed class FisherBehaviorTests
         TurnsWhile<LooksForWater>(bench, registry, slot, fisher);
 
         var walk = (WalksFree)((WaitsOutStep)fisher.Activity).Then;
-        Assert.AreEqual(
-            (new Vector(x - HutX - 1, y - HutY - 1), new Vector(HutX + 1 - x, HutY + 1 - y), 1),
-            (walk.Trip.Remaining, ((ToWater)walk.Trip.Purpose).Back, bench.Draws.Taken)
-        );
+        (((Vector, Vector, int))((walk.Trip.Remaining, ((ToWater)walk.Trip.Purpose).Back, bench.Draws.Taken)))
+            .Should()
+            .Be((new Vector(x - HutX - 1, y - HutY - 1), new Vector(HutX + 1 - x, HutY + 1 - y), 1));
     }
 
     [TestMethod]
@@ -113,7 +112,7 @@ public sealed class FisherBehaviorTests
 
         TurnsWhile<LooksForWater>(bench, registry, slot, fisher);
 
-        Assert.AreEqual((2, true), (bench.Draws.Taken, fisher.Activity is WaitsOutStep));
+        (((int, bool))((bench.Draws.Taken, fisher.Activity is WaitsOutStep))).Should().Be((2, true));
     }
 
     [TestMethod]
@@ -129,7 +128,7 @@ public sealed class FisherBehaviorTests
 
         TurnsWhile<LooksForWater>(bench, registry, slot, fisher);
 
-        Assert.AreEqual((2, true), (bench.Draws.Taken, fisher.Activity is WaitsOutStep));
+        (((int, bool))((bench.Draws.Taken, fisher.Activity is WaitsOutStep))).Should().Be((2, true));
     }
 
     [TestMethod]
@@ -144,7 +143,9 @@ public sealed class FisherBehaviorTests
 
         registry.Handle(slot, fisher);
 
-        Assert.AreEqual((10, 0, true), (bench.Draws.Taken, (int)fisher.Timer, fisher.Activity is LooksForWater));
+        (((int, int, bool))((bench.Draws.Taken, (int)fisher.Timer, fisher.Activity is LooksForWater)))
+            .Should()
+            .Be((10, 0, true));
     }
 
     // A fisher on the node he found, casting: the water node beside him holds the detail.
@@ -182,14 +183,17 @@ public sealed class FisherBehaviorTests
 
         TurnsWhile<Fishes>(bench, registry, slot, fisher);
 
-        Assert.AreEqual(
-            (true, 2, 1),
-            (
-                fisher.Activity is WalksFree { Trip.Purpose: BackToHut { Carrying: true } },
-                bench.Map.At(HutX + 1, HutY).LakeDetail,
-                bench.Draws.Taken
+        (
+            ((bool, int, int))(
+                (
+                    fisher.Activity is WalksFree { Trip.Purpose: BackToHut { Carrying: true } },
+                    bench.Map.At(HutX + 1, HutY).LakeDetail,
+                    bench.Draws.Taken
+                )
             )
-        );
+        )
+            .Should()
+            .Be((true, 2, 1));
     }
 
     [TestMethod]
@@ -200,14 +204,17 @@ public sealed class FisherBehaviorTests
 
         TurnsWhile<Fishes>(bench, registry, slot, fisher);
 
-        Assert.AreEqual(
-            (true, 3, 10),
-            (
-                fisher.Activity is WalksFree { Trip.Purpose: BackToHut { Carrying: false } },
-                bench.Map.At(HutX + 1, HutY).LakeDetail,
-                bench.Draws.Taken
+        (
+            ((bool, int, int))(
+                (
+                    fisher.Activity is WalksFree { Trip.Purpose: BackToHut { Carrying: false } },
+                    bench.Map.At(HutX + 1, HutY).LakeDetail,
+                    bench.Draws.Taken
+                )
             )
-        );
+        )
+            .Should()
+            .Be((true, 3, 10));
     }
 
     [TestMethod]
@@ -217,14 +224,17 @@ public sealed class FisherBehaviorTests
 
         TurnsWhile<Fishes>(bench, registry, slot, fisher);
 
-        Assert.AreEqual(
-            (true, 0, 0),
-            (
-                fisher.Activity is WalksFree { Trip.Purpose: BackToHut { Carrying: false } },
-                bench.Map.At(HutX + 1, HutY).LakeDetail,
-                bench.Draws.Taken
+        (
+            ((bool, int, int))(
+                (
+                    fisher.Activity is WalksFree { Trip.Purpose: BackToHut { Carrying: false } },
+                    bench.Map.At(HutX + 1, HutY).LakeDetail,
+                    bench.Draws.Taken
+                )
             )
-        );
+        )
+            .Should()
+            .Be((true, 0, 0));
     }
 
     [TestMethod]
@@ -235,7 +245,7 @@ public sealed class FisherBehaviorTests
 
         TurnsWhile<Fishes>(bench, registry, slot, fisher);
 
-        Assert.AreEqual((252, 10), (bench.Map.At(HutX + 1, HutY).LakeDetail, bench.Draws.Taken));
+        (((int, int))((bench.Map.At(HutX + 1, HutY).LakeDetail, bench.Draws.Taken))).Should().Be((252, 10));
     }
 
     [TestMethod]
@@ -247,7 +257,7 @@ public sealed class FisherBehaviorTests
 
         TurnsWhile<Fishes>(bench, registry, slot, fisher);
 
-        Assert.AreEqual(4, bench.Map.At(HutX + 1, HutY + 1).LakeDetail);
+        bench.Map.At(HutX + 1, HutY + 1).LakeDetail.Should().Be(4);
     }
 
     [TestMethod]
@@ -261,7 +271,7 @@ public sealed class FisherBehaviorTests
 
         TurnsWhile<Fishes>(bench2, registry2, slot2, fisher2);
 
-        Assert.AreEqual((4, 4), (bench.Map.At(HutX - 1, HutY).LakeDetail, bench2.Map.At(HutX, HutY + 1).LakeDetail));
+        ((bench.Map.At(HutX - 1, HutY).LakeDetail, bench2.Map.At(HutX, HutY + 1).LakeDetail)).Should().Be((4, 4));
     }
 
     [TestMethod]
@@ -272,7 +282,7 @@ public sealed class FisherBehaviorTests
 
         RulesOf(parts).Arrive(slot, fisher);
 
-        Assert.AreEqual(((0, 0, 1), true), (laid.Single(), fisher.Activity is Door));
+        ((((int, int, int), bool))((laid.Single(), fisher.Activity is Door))).Should().Be(((0, 0, 1), true));
     }
 
     [TestMethod]
@@ -283,7 +293,7 @@ public sealed class FisherBehaviorTests
 
         RulesOf(parts).Arrive(slot, fisher);
 
-        Assert.AreEqual((0, true), (laid.Count, fisher.Activity is Door));
+        (((int, bool))((laid.Count, fisher.Activity is Door))).Should().Be((0, true));
     }
 
     [TestMethod]
@@ -299,10 +309,9 @@ public sealed class FisherBehaviorTests
         RulesOf(parts).Arrive(eastSlot, east);
         RulesOf(parts).Arrive(westSlot, west);
 
-        Assert.AreEqual(
-            (EastCast, WestCast, 0x2ff, back),
-            (east.Frame, west.Frame, (int)east.Timer, ((Fishes)east.Activity).Back)
-        );
+        (((int, int, int, Vector))((east.Frame, west.Frame, (int)east.Timer, ((Fishes)east.Activity).Back)))
+            .Should()
+            .Be((EastCast, WestCast, 0x2ff, back));
     }
 
     [TestMethod]
@@ -318,12 +327,13 @@ public sealed class FisherBehaviorTests
         RulesOf(parts).Arrive(roadSlot, onRoad);
         RulesOf(parts).Arrive(inlandSlot, inland);
 
-        Assert.IsTrue(
-            new[] { onRoad, inland }.All(fisher =>
+        new[] { onRoad, inland }
+            .All(fisher =>
                 fisher.Activity is WalksFree { Trip: { Remaining: var way, Purpose: BackToHut { Carrying: false } } }
                 && way == back
                 && fisher.Timer == 0
             )
-        );
+            .Should()
+            .BeTrue();
     }
 }

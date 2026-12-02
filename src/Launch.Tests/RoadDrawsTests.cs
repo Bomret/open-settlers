@@ -61,17 +61,17 @@ public sealed class RoadDrawsTests
         var first = new[] { 230, 239, 248 }[direction];
         if (mask < first || mask > first + 8)
         {
-            Assert.IsNull(source.Draw(strip));
+            source.Draw(strip).Should().BeNull();
             return;
         }
 
-        Assert.IsNotNull(source.Draw(strip), "the source has an image for the strip the original draws");
+        source.Draw(strip).Should().NotBeNull(because: "the source has an image for the strip the original draws");
         // The routine's row is the pass's row less 38 and less four pixels a unit of the node's height, less 2: the
         // strip's top above the node's row of pixels.
         var expectedTop =
             int.Parse(fields["y"], CultureInfo.InvariantCulture)
             - int.Parse(fields["row"], CultureInfo.InvariantCulture)
             + 38;
-        Assert.AreEqual(expectedTop, strip.Y - Camera.NodePosition(Column, Row).Y);
+        (strip.Y - Camera.NodePosition(Column, Row).Y).Should().Be(expectedTop);
     }
 }

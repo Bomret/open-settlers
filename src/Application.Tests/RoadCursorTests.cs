@@ -51,7 +51,7 @@ public sealed class RoadCursorTests
     {
         var verdicts = RoadBuilding.Verdicts(Made(), OwnedLandWithAFlag(), 10, 10, []);
 
-        CollectionAssert.AreEqual(Enumerable.Repeat(RoadCursorVerdict.Open, 6).ToArray(), verdicts.ToArray());
+        verdicts.ToArray().Should().Equal([.. Enumerable.Repeat(RoadCursorVerdict.Open, 6)]);
     }
 
     [TestMethod]
@@ -60,7 +60,7 @@ public sealed class RoadCursorTests
         var map = OwnedLandWithAFlag();
         map.At(11, 10).Owner = Owner.Player(1);
 
-        Assert.AreEqual(RoadCursorVerdict.Blocked, East(map));
+        East(map).Should().Be(RoadCursorVerdict.Blocked);
     }
 
     [TestMethod]
@@ -72,7 +72,7 @@ public sealed class RoadCursorTests
         var map = OwnedLandWithAFlag();
         map.At(11, 10).Object = new MapObject { Code = code };
 
-        Assert.AreEqual(RoadCursorVerdict.Blocked, East(map));
+        East(map).Should().Be(RoadCursorVerdict.Blocked);
     }
 
     [TestMethod]
@@ -83,8 +83,8 @@ public sealed class RoadCursorTests
         var flag = OwnedLandWithAFlag();
         flag.At(11, 10).Object = MapObject.Flag;
 
-        Assert.AreEqual(RoadCursorVerdict.Open, East(tree));
-        Assert.AreEqual(RoadCursorVerdict.Open, East(flag));
+        East(tree).Should().Be(RoadCursorVerdict.Open);
+        East(flag).Should().Be(RoadCursorVerdict.Open);
     }
 
     // A road node with no flag is open to the cursor where a flag could stand on it, and the click still refuses the step
@@ -98,9 +98,9 @@ public sealed class RoadCursorTests
         none.At(13, 10).Roads = RoadSet.Of(1).With(4);
         none.At(14, 10).Object = MapObject.Flag;
 
-        Assert.AreEqual(RoadCursorVerdict.Open, East(site, 0, 0));
-        Assert.AreEqual(RoadStatus.Refused, RoadBuilding.Walk(Made(), site, 10, 10, [0, 0, 0], keep: false).Status);
-        Assert.AreEqual(RoadCursorVerdict.Blocked, East(none, 0, 0));
+        East(site, 0, 0).Should().Be(RoadCursorVerdict.Open);
+        RoadBuilding.Walk(Made(), site, 10, 10, [0, 0, 0], keep: false).Status.Should().Be(RoadStatus.Refused);
+        East(none, 0, 0).Should().Be(RoadCursorVerdict.Blocked);
     }
 
     // The road 10,10 to 11,10 to 12,11 to 11,11 ends next to its own node 11,10, which holds the road's bits and stands next
@@ -110,9 +110,9 @@ public sealed class RoadCursorTests
     {
         var verdicts = RoadBuilding.Verdicts(Made(), OwnedLandWithAFlag(), 10, 10, [0, 1, 3]);
 
-        Assert.AreEqual(RoadCursorVerdict.Blocked, verdicts[5], "north, 11,10");
-        Assert.AreEqual(RoadCursorVerdict.WayBack, verdicts[0], "east, 12,11");
-        Assert.AreEqual(1, verdicts.Count(verdict => verdict == RoadCursorVerdict.WayBack));
+        verdicts[5].Should().Be(RoadCursorVerdict.Blocked, because: "north, 11,10");
+        verdicts[0].Should().Be(RoadCursorVerdict.WayBack, because: "east, 12,11");
+        verdicts.Count(verdict => verdict == RoadCursorVerdict.WayBack).Should().Be(1);
     }
 
     [TestMethod]
@@ -124,8 +124,8 @@ public sealed class RoadCursorTests
 
         var verdicts = RoadBuilding.Verdicts(Made(), map, 10, 10, []);
 
-        Assert.AreEqual(RoadCursorVerdict.Blocked, verdicts[0]);
-        Assert.IsFalse(verdicts.Contains(RoadCursorVerdict.WayBack));
+        verdicts[0].Should().Be(RoadCursorVerdict.Blocked);
+        verdicts.Contains(RoadCursorVerdict.WayBack).Should().BeFalse();
     }
 
     [TestMethod]
@@ -133,8 +133,8 @@ public sealed class RoadCursorTests
     {
         var verdicts = RoadBuilding.Verdicts(Made(), OwnedLandWithAFlag(), 10, 10, [0]);
 
-        Assert.AreEqual(RoadCursorVerdict.WayBack, verdicts[3]);
-        Assert.AreEqual(1, verdicts.Count(verdict => verdict == RoadCursorVerdict.WayBack));
+        verdicts[3].Should().Be(RoadCursorVerdict.WayBack);
+        verdicts.Count(verdict => verdict == RoadCursorVerdict.WayBack).Should().Be(1);
     }
 
     [TestMethod]
@@ -148,8 +148,8 @@ public sealed class RoadCursorTests
 
         var verdicts = RoadBuilding.Verdicts(Made(), map, 0, 10, []);
 
-        Assert.AreEqual(RoadCursorVerdict.Blocked, verdicts[3], "west, wrapping to the last column");
-        Assert.AreEqual(RoadCursorVerdict.Blocked, verdicts[4], "north-west, wrapping to the last column");
-        Assert.AreEqual(RoadCursorVerdict.Open, verdicts[0]);
+        verdicts[3].Should().Be(RoadCursorVerdict.Blocked, because: "west, wrapping to the last column");
+        verdicts[4].Should().Be(RoadCursorVerdict.Blocked, because: "north-west, wrapping to the last column");
+        verdicts[0].Should().Be(RoadCursorVerdict.Open);
     }
 }

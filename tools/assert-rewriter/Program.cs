@@ -66,9 +66,7 @@ foreach (var line in unmapped)
     Console.Error.WriteLine(line);
 }
 
-Console.WriteLine(
-    $"{mapped} calls rewritten in {files} files, {unmapped.Count} left unmapped{(dry ? " (dry run)" : "")}"
-);
+Console.WriteLine($"{mapped} rewrites in {files} files, {unmapped.Count} left unmapped{(dry ? " (dry run)" : "")}");
 return 0;
 
 // One argument of the original call: its rewritten expression and the operation the semantic model bound it to.
@@ -113,6 +111,27 @@ sealed class Rewriter(SemanticModel model, string path) : CSharpSyntaxRewriter
 
         Mapped++;
         return SyntaxFactory.ParseExpression(replacement).WithTriviaFrom(rewritten);
+    }
+
+    // A subject cast such as ((int)(site.Progress)).Should() loses the parentheses its operand does not need.
+    public override SyntaxNode? VisitCastExpression(CastExpressionSyntax node)
+    {
+        var visited = (CastExpressionSyntax)base.VisitCastExpression(node)!;
+        if (
+            visited.Expression is ParenthesizedExpressionSyntax inner
+            && !NeedsParentheses(inner.Expression)
+            && node.Parent
+                is ParenthesizedExpressionSyntax
+                {
+                    Parent: MemberAccessExpressionSyntax { Name.Identifier.Text: "Should" }
+                }
+        )
+        {
+            Mapped++;
+            return visited.WithExpression(inner.Expression.WithTriviaFrom(inner));
+        }
+
+        return visited;
     }
 
     static bool NeedsParentheses(ExpressionSyntax expression) =>
@@ -233,7 +252,7 @@ sealed class Rewriter(SemanticModel model, string path) : CSharpSyntaxRewriter
             }
 
             var display = cast.ToMinimalDisplayString(model, node.SpanStart);
-            return $"(({display}){(NeedsParentheses(expression) ? text : $"({text})")})";
+            return $"(({display}){text})";
         }
 
         string Arg(string parameter) => arguments[parameter].Expression.ToString();

@@ -54,7 +54,7 @@ public sealed class ConverterWordsTests
         {
             foreach (var (name, word) in CodelessWords(catalog))
             {
-                Assert.AreNotEqual(SettlerEncoder.ConvertsState, word, $"the codeless entry {name}");
+                word.Should().NotBe(SettlerEncoder.ConvertsState, because: $"the codeless entry {name}");
             }
         }
     }
@@ -68,20 +68,23 @@ public sealed class ConverterWordsTests
             var job = Job.Named("converter-worker")!;
             var word = JobWords.Of(catalog, job);
 
-            Assert.IsFalse(JobWords.HasCode(catalog, job), "the converter worker has no code of the original");
+            JobWords
+                .HasCode(catalog, job)
+                .Should()
+                .BeFalse(because: "the converter worker has no code of the original");
             foreach (var other in CodelessWords(catalog).Where(entry => entry.Name != "converter-worker"))
             {
-                Assert.AreNotEqual(word, other.Word, $"the codeless entry {other.Name}");
+                other.Word.Should().NotBe(word, because: $"the codeless entry {other.Name}");
             }
 
             foreach (var entry in catalog.Jobs.Where(entry => entry.OriginalCode is not null))
             {
-                Assert.AreNotEqual(word, entry.OriginalCode, $"the job {entry.Name}");
+                entry.OriginalCode.Should().NotBe(word, because: $"the job {entry.Name}");
             }
 
             checkedCatalogs++;
         }
 
-        Assert.AreEqual(3, checkedCatalogs);
+        checkedCatalogs.Should().Be(3);
     }
 }

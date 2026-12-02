@@ -19,10 +19,10 @@ public sealed class GeologistTests
     static Game Built()
     {
         var game = GameBench.Create(ConstructionTables.Tables(stepTime: 100), GameBench.Flat());
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceCastle, 15, 5));
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceFlag, FlagX, FlagY));
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceFlag, 15, 9));
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.BuildRoad, 16, 6, [0, 0]));
+        GameBench.Apply(game, CommandKind.PlaceCastle, 15, 5).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.PlaceFlag, FlagX, FlagY).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.PlaceFlag, 15, 9).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 16, 6, [0, 0]).Should().BeTrue();
 
         return game;
     }
@@ -115,41 +115,41 @@ public sealed class GeologistTests
     {
         var game = Ready(hammers: 0);
 
-        Assert.IsTrue(Click(game, FlagX, FlagY));
+        Click(game, FlagX, FlagY).Should().BeTrue();
 
-        Assert.AreEqual(
-            (0, true),
-            (game.CastleStock.Count(ConstructionTables.BuilderTool), Sent(game).Job == new Geologist())
-        );
+        ((game.CastleStock.Count(ConstructionTables.BuilderTool), Sent(game).Job == new Geologist()))
+            .Should()
+            .Be((0, true));
     }
 
     [TestMethod]
     public void ASecondClickAtTheSamePassMakesAGeologistOfAJoblessSettlerAndAHammer()
     {
         var game = Ready(hammers: 1);
-        Assert.IsTrue(Click(game, FlagX, FlagY));
+        Click(game, FlagX, FlagY).Should().BeTrue();
 
-        Assert.IsTrue(Click(game, FlagX, FlagY));
+        Click(game, FlagX, FlagY).Should().BeTrue();
 
-        Assert.AreEqual(
-            (0, 2),
+        (
             (
                 game.CastleStock.Count(ConstructionTables.BuilderTool),
                 game.Settlers.Count(settler => settler.Job == new Geologist() && settler.Activity is Leaving)
             )
-        );
+        )
+            .Should()
+            .Be((0, 2));
     }
 
     [TestMethod]
     public void ASecondClickAtTheSamePassWithNoHammerIsRefusedAndChangesNothing()
     {
         var game = Ready(hammers: 0);
-        Assert.IsTrue(Click(game, FlagX, FlagY));
+        Click(game, FlagX, FlagY).Should().BeTrue();
         var before = Unchanged(game);
 
-        Assert.IsFalse(Click(game, FlagX, FlagY));
+        Click(game, FlagX, FlagY).Should().BeFalse();
 
-        Assert.AreEqual(before, Unchanged(game));
+        Unchanged(game).Should().Be(before);
     }
 
     [TestMethod]
@@ -159,9 +159,9 @@ public sealed class GeologistTests
         game.CastleStock.Add(ConstructionTables.BuilderTool);
         var before = Unchanged(game);
 
-        Assert.IsFalse(Click(game, FlagX, FlagY));
+        Click(game, FlagX, FlagY).Should().BeFalse();
 
-        Assert.AreEqual(before, Unchanged(game));
+        Unchanged(game).Should().Be(before);
     }
 
     [TestMethod]
@@ -173,9 +173,9 @@ public sealed class GeologistTests
         var game = Ready();
         var before = Unchanged(game);
 
-        Assert.IsFalse(Click(game, x, y));
+        Click(game, x, y).Should().BeFalse();
 
-        Assert.AreEqual(before, Unchanged(game));
+        Unchanged(game).Should().Be(before);
     }
 
     [TestMethod]
@@ -184,9 +184,9 @@ public sealed class GeologistTests
         var game = Ready();
         var before = Unchanged(game);
 
-        Assert.IsFalse(Click(game, FlagX, FlagY, player: 1));
+        Click(game, FlagX, FlagY, player: 1).Should().BeFalse();
 
-        Assert.AreEqual(before, Unchanged(game));
+        Unchanged(game).Should().Be(before);
     }
 
     [TestMethod]
@@ -194,7 +194,7 @@ public sealed class GeologistTests
     {
         var game = GameBench.Create(ConstructionTables.Tables(stepTime: 100), GameBench.Flat());
 
-        Assert.IsFalse(Click(game, FlagX, FlagY));
+        Click(game, FlagX, FlagY).Should().BeFalse();
     }
 
     [TestMethod]
@@ -205,14 +205,16 @@ public sealed class GeologistTests
         Click(game, FlagX, FlagY);
         var geologist = Sent(game);
 
-        Assert.IsTrue(Until(game, () => Signs(game).Any()), "a sign is put");
+        Until(game, () => Signs(game).Any()).Should().BeTrue(because: "a sign is put");
 
         var sign = Signs(game).First();
         var found = game
             .History.EventsOf(game.History.SettlerId(game.Settlers.ToList().IndexOf(geologist)))
             .Where(e => e.Type == EventType.FoundDeposit)
             .ToArray();
-        Assert.AreEqual((0x70, 1, $"type-1@{sign.X},{sign.Y}"), (sign.Object.Code, found.Length, found.Single().Other));
+        (((int, int, string?))((sign.Object.Code, found.Length, found.Single().Other)))
+            .Should()
+            .Be((0x70, 1, $"type-1@{sign.X},{sign.Y}"));
     }
 
     [TestMethod]
@@ -223,15 +225,18 @@ public sealed class GeologistTests
         Click(game, FlagX, FlagY);
         var slot = game.Settlers.ToList().IndexOf(Sent(game));
 
-        Assert.IsTrue(Until(game, () => Signs(game).Any()), "a sign is put");
+        Until(game, () => Signs(game).Any()).Should().BeTrue(because: "a sign is put");
 
-        Assert.AreEqual(
-            (0x78, 0),
-            (
-                Signs(game).First().Object.Code,
-                game.History.EventsOf(game.History.SettlerId(slot)).Count(e => e.Type == EventType.FoundDeposit)
+        (
+            ((int, int))(
+                (
+                    Signs(game).First().Object.Code,
+                    game.History.EventsOf(game.History.SettlerId(slot)).Count(e => e.Type == EventType.FoundDeposit)
+                )
             )
-        );
+        )
+            .Should()
+            .Be((0x78, 0));
     }
 
     [TestMethod]
@@ -244,12 +249,9 @@ public sealed class GeologistTests
         Click(game, FlagX, FlagY);
         var slot = game.Settlers.ToList().IndexOf(Sent(game));
 
-        Assert.IsTrue(Until(game, () => Signs(game).Count() > 1), "he puts a sign of his own");
+        Until(game, () => Signs(game).Count() > 1).Should().BeTrue(because: "he puts a sign of his own");
 
-        Assert.AreEqual(
-            0,
-            game.History.EventsOf(game.History.SettlerId(slot)).Count(e => e.Type == EventType.FoundDeposit)
-        );
+        game.History.EventsOf(game.History.SettlerId(slot)).Count(e => e.Type == EventType.FoundDeposit).Should().Be(0);
     }
 
     [TestMethod]
@@ -259,9 +261,9 @@ public sealed class GeologistTests
         Click(game, FlagX, FlagY);
         var geologist = Sent(game);
 
-        Assert.IsTrue(Until(game, () => geologist.Activity is Walks { Errand: ToStorage }), "he walks home");
+        Until(game, () => geologist.Activity is Walks { Errand: ToStorage }).Should().BeTrue(because: "he walks home");
 
-        Assert.IsFalse(Signs(game).Any(), "he tested nothing on the lowland");
+        Signs(game).Any().Should().BeFalse(because: "he tested nothing on the lowland");
     }
 
     [TestMethod]
@@ -284,8 +286,7 @@ public sealed class GeologistTests
         var geologist = Sent(game);
         var tested = false;
 
-        Assert.IsTrue(
-            Until(
+        Until(
                 game,
                 () =>
                 {
@@ -293,11 +294,11 @@ public sealed class GeologistTests
 
                     return geologist.Activity is Walks { Errand: ToStorage };
                 }
-            ),
-            "he walks home"
-        );
+            )
+            .Should()
+            .BeTrue(because: "he walks home");
 
-        Assert.AreEqual((false, signsBefore), (tested, Signs(game).Count()));
+        (((bool, int))((tested, Signs(game).Count()))).Should().Be((false, signsBefore));
     }
 
     [TestMethod]
@@ -308,12 +309,13 @@ public sealed class GeologistTests
         Click(game, FlagX, FlagY);
         var geologist = Sent(game);
 
-        Assert.IsTrue(Until(game, () => geologist.Activity is TestsGround), "he tests a node");
-        Assert.IsTrue(Until(game, () => geologist.Activity is WalksFree { Trip.Purpose: BackToHut }), "he walks back");
+        Until(game, () => geologist.Activity is TestsGround).Should().BeTrue(because: "he tests a node");
+        Until(game, () => geologist.Activity is WalksFree { Trip.Purpose: BackToHut })
+            .Should()
+            .BeTrue(because: "he walks back");
         var searches = 0;
 
-        Assert.IsTrue(
-            Until(
+        Until(
                 game,
                 () =>
                 {
@@ -321,10 +323,10 @@ public sealed class GeologistTests
 
                     return searches > 0;
                 }
-            ),
-            "he searches again at the flag"
-        );
-        Assert.AreEqual((FlagX, FlagY), (geologist.X, geologist.Y));
+            )
+            .Should()
+            .BeTrue(because: "he searches again at the flag");
+        (((int, int))((geologist.X, geologist.Y))).Should().Be((FlagX, FlagY));
     }
 
     // A sign is class 0 in the program's class table, so a site takes the node over it as it takes an empty node (docs/rules/geologist.md,
@@ -334,7 +336,7 @@ public sealed class GeologistTests
     public void ABuildingSiteTakesTheNodeOverASign()
     {
         var game = Built();
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]));
+        GameBench.Apply(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]).Should().BeTrue();
         game.Map.At(14, 8).Object = MapObject.SignOf(1, 20);
         var revision = game.Revision;
 
@@ -351,11 +353,9 @@ public sealed class GeologistTests
         );
         game.ApplyCommands();
 
-        Assert.AreEqual(
-            (true, MapObjectKind.LargeHut),
-            (game.Revision > revision, game.Map.At(14, 8).Object.Kind),
-            "the site stands where the sign was"
-        );
+        (((bool, MapObjectKind))((game.Revision > revision, game.Map.At(14, 8).Object.Kind)))
+            .Should()
+            .Be((true, MapObjectKind.LargeHut), because: "the site stands where the sign was");
     }
 
     [TestMethod]
@@ -363,19 +363,18 @@ public sealed class GeologistTests
     {
         var game = Ready();
         // A second road joins the flag, as the original needs to take it down.
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceFlag, 19, 4));
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.BuildRoad, FlagX, FlagY, [5, 5, 0]));
+        GameBench.Apply(game, CommandKind.PlaceFlag, 19, 4).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, FlagX, FlagY, [5, 5, 0]).Should().BeTrue();
         Mountain(game, type: 1, amount: 20);
         Click(game, FlagX, FlagY);
         var geologist = Sent(game);
-        Assert.IsTrue(Until(game, () => geologist.Activity is TestsGround), "he tests a node");
+        Until(game, () => geologist.Activity is TestsGround).Should().BeTrue(because: "he tests a node");
 
-        Assert.IsTrue(game.Removal.RemoveFlagAt(FlagX, FlagY), "the flag comes down");
+        game.Removal.RemoveFlagAt(FlagX, FlagY).Should().BeTrue(because: "the flag comes down");
 
-        Assert.IsTrue(
-            Until(game, () => geologist.Activity is SearchesHome or Walks { Errand: ToStorage }),
-            "he goes home"
-        );
-        Assert.IsFalse(game.Map.At(FlagX, FlagY).Object.Exists);
+        Until(game, () => geologist.Activity is SearchesHome or Walks { Errand: ToStorage })
+            .Should()
+            .BeTrue(because: "he goes home");
+        game.Map.At(FlagX, FlagY).Object.Exists.Should().BeFalse();
     }
 }

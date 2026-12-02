@@ -105,7 +105,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         made.Classes.SequenceEqual(empty.Classes).Should().BeFalse(because: "object classes");
         made.StartStock.SelectMany(row => row.Values).All(count => count == 0).Should().BeFalse(because: "start stock");
         made.StepTimes.SequenceEqual(empty.StepTimes).Should().BeFalse(because: "step times");
-        ((int)(made.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0)))).Should().NotBe(0, because: "door speeds");
+        ((int)made.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0))).Should().NotBe(0, because: "door speeds");
         empty.Catalog.Buildings.Length.Should().Be(0, because: "no building types by default");
         made.ScanWindows.SequenceEqual(empty.ScanWindows).Should().BeFalse(because: "scan windows");
         made.Figures.FrameRows.SequenceEqual(empty.Figures.FrameRows).Should().BeFalse(because: "frame rows");
@@ -127,7 +127,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         made.DistributionDefaults.Count.Should().Be(23, because: "a stand-in word for each distribution setting");
         made.WorkerOf(BuildingType.Woodcutter).Should().NotBeNull(because: "worker requests");
         made.StoneAt(BuildingType.Mill, 2).Should().BeTrue(because: "material order");
-        ((int)(made.BlowStep(BuildingType.Woodcutter, late: false))).Should().NotBe(0, because: "blow steps");
+        ((int)made.BlowStep(BuildingType.Woodcutter, late: false)).Should().NotBe(0, because: "blow steps");
         made.Get<WorkerRequest>(new Builder()).Job.Should().Be(new Builder(), because: "job data");
     }
 
@@ -487,7 +487,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         tables.TakesSecondFigure(BuildingType.Farm).Should().BeFalse();
         tables.IsStorage(BuildingType.Castle).Should().BeTrue();
         tables.IsStorage(BuildingType.Woodcutter).Should().BeFalse();
-        ((int)(tables.NoBuildingDoor)).Should().Be(0);
+        ((int)tables.NoBuildingDoor).Should().Be(0);
     }
 
     [TestMethod]
@@ -512,14 +512,14 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         tables.ClassOf(new MapObject { Code = 4 }).IsCastle.Should().BeTrue();
         tables.ClassOf(new MapObject { Code = 72 }).IsStone.Should().BeTrue();
-        ((int)(tables.StepTime(4))).Should().Be(64, because: "a flat step, shape 4 + 9 * 0");
-        ((int)(tables.StepTime(4 + 9 * 5 + 4))).Should().Be(124, because: "a steep climb in the sixth direction");
-        ((int)(tables.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0, constructing: true))))
+        ((int)tables.StepTime(4)).Should().Be(64, because: "a flat step, shape 4 + 9 * 0");
+        ((int)tables.StepTime(4 + 9 * 5 + 4)).Should().Be(124, because: "a steep climb in the sixth direction");
+        ((int)tables.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0, constructing: true)))
             .Should()
             .Be(20, because: "the castle's door while it is built");
-        ((int)(tables.ScanWindow(3))).Should().Be(16, because: "the map size value 3 is 64 by 64");
+        ((int)tables.ScanWindow(3)).Should().Be(16, because: "the map size value 3 is 64 by 64");
         tables.Figures.FrameRow(81).Should().Be(-1);
-        ((int)(tables.RoadCapacity(5))).Should().Be(3);
+        ((int)tables.RoadCapacity(5)).Should().Be(3);
         tables.WalkDirection(0, 0).Should().Be(0, because: "row 0 starts east");
         tables.WalkDirection(12, 0).Should().Be(5, because: "row 12 starts north");
         tables.TransportPriority(Good.Plank).Should().Be(26);
@@ -546,11 +546,11 @@ public sealed partial class OpenSettlersRuleTablesTests
         tables.SizeOf(BuildingType.Sawmill).Should().Be(BuildingSize.Large);
         tables.NeedsOf(BuildingType.Sawmill).Stones.Should().Be(2);
         tables.WorkerOf(BuildingType.Woodcutter)!.Tool.Name.Should().Be("hatchet", because: "the hatchet");
-        ((int)(tables.BlowStep(BuildingType.Woodcutter, late: false)))
+        ((int)tables.BlowStep(BuildingType.Woodcutter, late: false))
             .Should()
             .Be(4096, because: "32768 over eight blows");
-        ((int)(tables.StartStock[0][Good.Plank])).Should().Be(12, because: "the plank of the first start stock level");
-        ((int)(tables.Get<PigFarmRates>(new PigFarmer()).Growth[0]))
+        ((int)tables.StartStock[0][Good.Plank]).Should().Be(12, because: "the plank of the first start stock level");
+        ((int)tables.Get<PigFarmRates>(new PigFarmer()).Growth[0])
             .Should()
             .Be(58982, because: "90 percent of the 16-bit draw");
     }

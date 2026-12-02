@@ -33,7 +33,7 @@ public sealed class SimulationBoundaryTests
 
         castle.Add(good);
 
-        Assert.AreEqual((0, false, 0), (castle.Count(good), castle.Take(good), castle.Stock.Sum()));
+        ((castle.Count(good), castle.Take(good), castle.Stock.Sum())).Should().Be((0, false, 0));
     }
 
     [TestMethod]
@@ -43,10 +43,9 @@ public sealed class SimulationBoundaryTests
 
         castle.Add(Good.Plank);
 
-        Assert.AreEqual(
-            (0, false, 0, null),
-            (castle.Count(Good.Plank), castle.Take(Good.Plank), castle.Stock.Count, castle.Castle)
-        );
+        ((castle.Count(Good.Plank), castle.Take(Good.Plank), castle.Stock.Count, castle.Castle))
+            .Should()
+            .Be((0, false, 0, null));
     }
 
     // ----- Game clock (F27) and the handler table (F28) -----
@@ -64,7 +63,7 @@ public sealed class SimulationBoundaryTests
         var before = clock.Now;
         clock.Advance();
 
-        Assert.AreEqual((0xFFF8, 0), (before, (int)clock.Now));
+        (((int, int))((before, (int)clock.Now))).Should().Be((0xFFF8, 0));
     }
 
     sealed class KindHandler(int kind) : ICommandHandler
@@ -111,7 +110,10 @@ public sealed class SimulationBoundaryTests
     [TestMethod]
     public void TwoHandlersOfOneKindRefuseTheGame()
     {
-        Assert.ThrowsExactly<ArgumentException>(() => new Game(PartsOf(new KindHandler(3), new KindHandler(3))));
+        FluentActions
+            .Invoking(() => new Game(PartsOf(new KindHandler(3), new KindHandler(3))))
+            .Should()
+            .ThrowExactly<ArgumentException>();
     }
 
     [TestMethod]
@@ -119,7 +121,7 @@ public sealed class SimulationBoundaryTests
     {
         var game = new Game(PartsOf(new KindHandler(3), new KindHandler(4)));
 
-        Assert.AreEqual(2, game.Handlers.Count);
+        game.Handlers.Count.Should().Be(2);
     }
 
     // ----- Walk home (F33 the far end first, F34 the rings of the random node) -----
@@ -162,7 +164,7 @@ public sealed class SimulationBoundaryTests
 
         Behaviour(bench).Search(slot, settler);
 
-        Assert.AreEqual(new Vector(dx, dy), WalkTarget(settler));
+        WalkTarget(settler).Should().Be(new Vector(dx, dy));
     }
 
     static (Vector Walk, int Draws) HomeNodeAfter(ushort[] draws, Action<Map>? prepare = null)
@@ -192,7 +194,7 @@ public sealed class SimulationBoundaryTests
         // The draw 0x0a0b: offsets 11 - 8 = 3 and 10 - 8 = 2, the ring of mask 15.
         var result = HomeNodeAfter([0, 0x0a0b], map => Qualify(map, 13, 12, Owner.Player(0)));
 
-        Assert.AreEqual((new Vector(3, 2), 2), result);
+        result.Should().Be((new Vector(3, 2), 2));
     }
 
     [TestMethod]
@@ -201,7 +203,7 @@ public sealed class SimulationBoundaryTests
         // The draw 0x0505 in ring 2: offsets 5 - 16 = -11 each, the node (31, 31).
         var result = HomeNodeAfter(Draws(10, 0x0505), map => Qualify(map, 31, 31, Owner.Player(0)));
 
-        Assert.AreEqual((new Vector(-11, -11), 11), result);
+        result.Should().Be((new Vector(-11, -11), 11));
     }
 
     [TestMethod]
@@ -210,7 +212,7 @@ public sealed class SimulationBoundaryTests
         // The draw 0x0505 in ring 3: offsets 5 - 32 = -27 each, the node (15, 15) of the wrapped map.
         var result = HomeNodeAfter(Draws(30, 0x0505), map => Qualify(map, 15, 15, Owner.Player(0)));
 
-        Assert.AreEqual((new Vector(-27, -27), 31), result);
+        result.Should().Be((new Vector(-27, -27), 31));
     }
 
     [TestMethod]
@@ -220,7 +222,7 @@ public sealed class SimulationBoundaryTests
         // Only the node (2, 2) has a height, and it is another player's: ring 1 refuses it, the 51st draw (mask 15 again) takes it.
         var result = HomeNodeAfter(Draws(50, 0), map => Qualify(map, 2, 2, Owner.Player(1)));
 
-        Assert.AreEqual((new Vector(-8, -8), 51), result);
+        result.Should().Be((new Vector(-8, -8), 51));
     }
 
     // ----- Lake detail (F35): 0x428e1c takes one draw; the object pass reaches (23, 0) first -----
@@ -261,7 +263,9 @@ public sealed class SimulationBoundaryTests
         work.ObjectPass();
 
         // The draw 0 names direction 1, the node (24, 1), which is no lake node: nothing moves.
-        Assert.AreEqual((4, 1), (bench.Map.At(23, 0).LakeDetail, bench.Draws.Taken));
+        (((int, int))((bench.Map.At(23, 0).LakeDetail, bench.Draws.Taken)))
+            .Should()
+            .Be((4, 1));
     }
 
     [TestMethod]
@@ -272,7 +276,7 @@ public sealed class SimulationBoundaryTests
 
         work.ObjectPass();
 
-        Assert.AreEqual((3, 1), (bench.Map.At(23, 0).LakeDetail, bench.Draws.Taken));
+        (((int, int))((bench.Map.At(23, 0).LakeDetail, bench.Draws.Taken))).Should().Be((3, 1));
     }
 
     // The draw's bits 2 and 3 pick the neighbour: 0 south-east (1), 4 south (2), 8 north-west (4), 12 north (5). The node (23, 0) is on the
@@ -290,7 +294,9 @@ public sealed class SimulationBoundaryTests
 
         work.ObjectPass();
 
-        Assert.AreEqual((2, 3, 1), (bench.Map.At(23, 0).LakeDetail, bench.Map.At(x, y).LakeDetail, bench.Draws.Taken));
+        (((int, int, int))((bench.Map.At(23, 0).LakeDetail, bench.Map.At(x, y).LakeDetail, bench.Draws.Taken)))
+            .Should()
+            .Be((2, 3, 1));
     }
 
     // The cap compares the detail less 10 as a signed byte and gates only the growth; the move follows for every detail. The draw 0
@@ -310,10 +316,9 @@ public sealed class SimulationBoundaryTests
 
         work.ObjectPass();
 
-        Assert.AreEqual(
-            (after, 3, 1),
-            (bench.Map.At(23, 0).LakeDetail, bench.Map.At(24, 1).LakeDetail, bench.Draws.Taken)
-        );
+        (((int, int, int))((bench.Map.At(23, 0).LakeDetail, bench.Map.At(24, 1).LakeDetail, bench.Draws.Taken)))
+            .Should()
+            .Be((after, 3, 1));
     }
 
     [TestMethod]
@@ -326,10 +331,9 @@ public sealed class SimulationBoundaryTests
 
         work.ObjectPass();
 
-        Assert.AreEqual(
-            (detail, 0, 1),
-            (bench.Map.At(23, 0).LakeDetail, bench.Map.At(24, 1).LakeDetail, bench.Draws.Taken)
-        );
+        (((int, int, int))((bench.Map.At(23, 0).LakeDetail, bench.Map.At(24, 1).LakeDetail, bench.Draws.Taken)))
+            .Should()
+            .Be((detail, 0, 1));
     }
 
     [TestMethod]
@@ -341,7 +345,9 @@ public sealed class SimulationBoundaryTests
 
         work.ObjectPass();
 
-        Assert.AreEqual((9, 0, 1), (bench.Map.At(23, 0).LakeDetail, bench.Map.At(24, 1).LakeDetail, bench.Draws.Taken));
+        (((int, int, int))((bench.Map.At(23, 0).LakeDetail, bench.Map.At(24, 1).LakeDetail, bench.Draws.Taken)))
+            .Should()
+            .Be((9, 0, 1));
     }
 
     [TestMethod]
@@ -354,6 +360,8 @@ public sealed class SimulationBoundaryTests
         work.ObjectPass();
 
         // The growth comes before the move: 9 grows to 10, and the move takes 1 of it to the neighbour.
-        Assert.AreEqual((9, 3, 1), (bench.Map.At(23, 0).LakeDetail, bench.Map.At(24, 1).LakeDetail, bench.Draws.Taken));
+        (((int, int, int))((bench.Map.At(23, 0).LakeDetail, bench.Map.At(24, 1).LakeDetail, bench.Draws.Taken)))
+            .Should()
+            .Be((9, 3, 1));
     }
 }

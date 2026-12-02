@@ -22,11 +22,11 @@ public sealed class WoodcuttingHistoryTests
         var game = GameBench.Create(MadeProgram.MadeTables(), map);
         // The layout's entries, as Layout.Apply builds them: each command applied at once, in the layout mode.
         game.SetLayoutMode(true);
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceCastle, 10, 10));
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceFlag, 14, 11));
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.BuildRoad, 11, 11, [0, 0, 0]));
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Woodcutter, 13, 10));
-        Assert.IsNull(game.StandWorkerInFinishedHut(BuildingType.Woodcutter, 13, 10));
+        GameBench.Apply(game, CommandKind.PlaceCastle, 10, 10).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.PlaceFlag, 14, 11).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 11, 11, [0, 0, 0]).Should().BeTrue();
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 13, 10).Should().BeTrue();
+        game.StandWorkerInFinishedHut(BuildingType.Woodcutter, 13, 10).Should().BeNull();
         game.SetLayoutMode(false);
 
         return game;
@@ -55,7 +55,7 @@ public sealed class WoodcuttingHistoryTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<LooksForTree>(Woodcutter(game).Activity);
+        Woodcutter(game).Activity.Should().BeAssignableTo<LooksForTree>();
         // No command or removal rule sends a woodcutter home without a carried cause, so the walk home is begun directly.
         game.WalkHome.Begin(slot);
         var before = game.History.EventsOf(id).Count;
@@ -65,11 +65,11 @@ public sealed class WoodcuttingHistoryTests
         }
 
         var recorded = game.History.EventsOf(id).Skip(before).ToList();
-        Assert.IsNotEmpty(recorded);
-        Assert.IsTrue(
-            recorded.All(e => e.Cause == Cause.WalkHome),
-            string.Join(", ", recorded.Select(e => $"{e.Type}/{e.Cause}"))
-        );
+        recorded.Should().NotBeEmpty();
+        recorded
+            .All(e => e.Cause == Cause.WalkHome)
+            .Should()
+            .BeTrue(because: string.Join(", ", recorded.Select(e => $"{e.Type}/{e.Cause}")));
     }
 
     [TestMethod]
@@ -86,7 +86,7 @@ public sealed class WoodcuttingHistoryTests
             .History.EventsOf(id)
             .Where(e => e.Type is EventType.SearchTree or EventType.StepOut or EventType.CutTree)
             .ToList();
-        Assert.IsNotEmpty(work);
-        Assert.IsTrue(work.All(e => e.Cause == command));
+        work.Should().NotBeEmpty();
+        work.All(e => e.Cause == command).Should().BeTrue();
     }
 }
