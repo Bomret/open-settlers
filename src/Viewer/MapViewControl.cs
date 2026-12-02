@@ -295,7 +295,7 @@ public partial class MapViewControl(
 
     // The text of a build panel button, which a play script presses by (`button Sawmill`): the stable name of the type with its hyphens as
     // spaces and its first letter capital, but for the four huts of the first types, whose button drops the word hut. One list drives
-    // the panel, the placement, the layout, and the drawing: BuildingPlacement.Types.
+    // the panel, the placement, the layout, and the drawing: BuildingPlacement.PlaceableOf.
     internal static string PanelText(BuildingType type)
     {
         var name = type.Name is "woodcutter-hut" or "stonecutter-hut" or "forester-hut" or "fisher-hut"

@@ -26,6 +26,8 @@ public sealed class AddedBuildingPlacementTests
             ConstructingDoor = 8,
             EarlyBlowStep = 0,
             LateBlowStep = 0,
+            SecondFigure = false,
+            IsStorage = false,
         };
 
     static ContentCatalog Catalog(params BuildingEntry[] added) =>

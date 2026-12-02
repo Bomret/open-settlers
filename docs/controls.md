@@ -39,7 +39,7 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to Weaponsmith), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, Weaponsmith, Remove, and Geologist buttons are on/off buttons. At most one is on: pressing one turns the others
+The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons, the button of each building type the content set adds, and the Remove and Geologist buttons are on/off buttons. At most one is on: pressing one turns the others
 off. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
@@ -89,6 +89,11 @@ buildings. They need a site for a large building. Such a site has, for example, 
 and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road. A
 building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
+
+The History Edition set has the 21 building buttons above, in that order. A content set that adds building types has one more
+button for each, after Weaponsmith, in the order of the types' stable names. Its text is the stable name with its hyphens
+as spaces and its first letter capital (for example Charcoal burner), and a play script presses it by that text. The
+button puts a site of its type by the rules of the type's size above, and the game view still fits the window.
 
 The mine buttons put a mine on a mountain site. The build help marks such a site as a mine. A mine button refuses any other node.
 A mine site needs no digger.
