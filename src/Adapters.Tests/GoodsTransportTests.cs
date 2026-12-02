@@ -100,9 +100,12 @@ public sealed class GoodsTransportTests
     }
 
     // Flag 2 of a chain cut off from the castle's flag, with a road that holds a carrier to the west (flag 1) and to the east (flag 3).
-    static (BehaviourBench Bench, GoodsTransport Goods) CutOffBetweenTwoRoads(GoodClass?[]? goodClasses = null)
+    static (BehaviourBench Bench, GoodsTransport Goods) CutOffBetweenTwoRoads(
+        GoodClass?[]? goodClasses = null,
+        ContentCatalog? catalog = null
+    )
     {
-        var bench = new BehaviourBench(MadeProgram.MadeTables(goodClasses: goodClasses));
+        var bench = new BehaviourBench(MadeProgram.MadeTables(goodClasses: goodClasses, catalog: catalog));
         bench.Flags.Add(4, 4);
         bench.Flags.Add(6, 4);
         bench.Flags.Add(8, 4);
@@ -287,17 +290,9 @@ public sealed class GoodsTransportTests
                     }
                     : entry
             );
-        var catalog = new ContentCatalog(goodsOfCatalog, TestCatalog.Buildings(), TestCatalog.Jobs());
-        var bench = new BehaviourBench(MadeProgram.MadeTables(catalog: catalog));
-        bench.Flags.Add(4, 4);
-        bench.Flags.Add(6, 4);
-        bench.Flags.Add(8, 4);
-        bench.Flags.Add(10, 4);
-        bench.Join(0, East, 1, West, carrier: false);
-        bench.Join(1, East, 2, West);
-        bench.Join(2, East, 3, West);
-
-        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
+        return CutOffBetweenTwoRoads(
+            catalog: new ContentCatalog(goodsOfCatalog, TestCatalog.Buildings(), TestCatalog.Jobs())
+        );
     }
 
     [TestMethod]
