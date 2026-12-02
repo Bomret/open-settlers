@@ -9,8 +9,8 @@ namespace OpenSettlers.Tests;
 // The converter worker's rules (ADR 0022) on made-up tables (no install), in the world of SawmillTests: a finished `test-converter`
 // of a set's own at 14,8 with its flag at 15,9 (slot 4), which a road joins to the castle's flag at 16,6 (slot 0). Its recipe takes a log,
 // works a stretch with the node held and one with it free, and makes a stone. The worker is a jobless settler of the castle who takes up
-// the converter worker's job. The values the original gives are in the tests of the original's converters, which the parity tests of
-// ConverterParityTests run with the converter worker.
+// the converter worker's job. The values the original gives are in the tests of the original's converters (SawmillerTests, MillerTests,
+// BakerWalkTests, ButcherTests, and the removal and materials tests), which also run each recipe on the converter worker (ConverterParity).
 [TestClass]
 public sealed class ConverterWorkerTests
 {
