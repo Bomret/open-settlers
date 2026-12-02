@@ -912,7 +912,9 @@ public partial class MapViewControl(
                         Visible = _gameView,
                         FocusMode = FocusModeEnum.None,
                         ClipText = added,
-                        TextOverrunBehavior = added ? TextServer.OverrunBehavior.TrimEllipsis : TextServer.OverrunBehavior.NoTrimming,
+                        TextOverrunBehavior = added
+                            ? TextServer.OverrunBehavior.TrimEllipsis
+                            : TextServer.OverrunBehavior.NoTrimming,
                         TooltipText = added ? PanelText(type) : "",
                     };
                     button.Toggled += pressed =>
