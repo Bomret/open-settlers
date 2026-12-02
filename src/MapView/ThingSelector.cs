@@ -66,8 +66,11 @@ public sealed record ThingSelector
         );
     }
 
-    // Whether the selector stands for the stable name of a building type, which only the game's catalog can confirm.
-    bool NamesBuildingType { get; init; }
+    /// <summary>
+    /// Whether the selector stands for the stable name of a building type, which only the game's catalog can confirm: the map view, which
+    /// has none, cannot tell such a name from a misspelled one.
+    /// </summary>
+    public bool NamesBuildingType { get; private init; }
 
     /// <summary>
     /// The problem of a selector that names a building type the catalog lacks: no type the placement builds for

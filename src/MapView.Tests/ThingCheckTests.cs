@@ -209,6 +209,12 @@ public sealed class ThingCheckTests
     }
 
     [TestMethod]
+    public void AMapViewCheckOfANameNoTableHoldsNamesItAsUnknown()
+    {
+        StringAssert.Contains(Problems("expect-count oak = 1")[0], "unknown name or building type 'oak'");
+    }
+
+    [TestMethod]
     public void ARawCodeValueWithoutThePrefixMatchesNothingAndDoesNotThrow()
     {
         _state = _state with
