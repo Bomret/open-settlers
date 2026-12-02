@@ -16,7 +16,9 @@ public sealed class WindowsRunTests
     [TestMethod]
     public void EveryWindowsRunRowEqualsTheEmulatorRow()
     {
-        var emulator = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "map-digests.txt"));
+        var emulator = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "map-digests.txt"))
+            .Where(line => !line.StartsWith('#'))
+            .ToArray();
         var rows = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "windows-run.txt"))
             .Where(line => line.Length > 0 && !line.StartsWith('#'))
             .ToList();

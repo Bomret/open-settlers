@@ -22,7 +22,9 @@ public sealed class CastlePlacementTests
     const ulong FnvPrime = 0x100000001b3;
 
     public static IEnumerable<object[]> Lines =>
-        File.ReadAllLines("castle-placements.txt").Select(line => new object[] { line });
+        File.ReadAllLines("castle-placements.txt")
+            .Where(line => !line.StartsWith('#'))
+            .Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(Lines))]

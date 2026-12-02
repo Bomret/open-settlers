@@ -22,7 +22,7 @@ public sealed class BuildSiteTests
     const ulong FnvPrime = 0x100000001b3;
 
     public static IEnumerable<object[]> Lines =>
-        File.ReadAllLines("build-sites.txt").Select(line => new object[] { line });
+        File.ReadAllLines("build-sites.txt").Where(line => !line.StartsWith('#')).Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(Lines))]
@@ -41,7 +41,9 @@ public sealed class BuildSiteTests
     }
 
     public static IEnumerable<object[]> AfterLines =>
-        File.ReadAllLines("castle-sites.txt").Select(line => new object[] { line });
+        File.ReadAllLines("castle-sites.txt")
+            .Where(line => !line.StartsWith('#'))
+            .Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(AfterLines))]
@@ -102,7 +104,9 @@ public sealed class BuildSiteTests
     // evaluator left, the tiles where the routine goes on to put a flag. Each pair puts a flag on all its tiles or
     // on none. No pair of the node states 4 and 5 occurs on these maps, so no verdict is pinned for them.
     public static IEnumerable<object[]> FlagLines =>
-        File.ReadAllLines("flag-verdicts.txt").Select(line => new object[] { line });
+        File.ReadAllLines("flag-verdicts.txt")
+            .Where(line => !line.StartsWith('#'))
+            .Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(FlagLines))]
