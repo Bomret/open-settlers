@@ -1,3 +1,6 @@
+// The lines of the emulator verb supply (tools/GhidraDump/emulate.py, ADR 0008), reduced as follows. A scenario starts with a "#"
+// line that names its verb command. Reduction: each output line "EMU supply size=.. seed=.. castle=.. level=.. rate=.. <rest>" gives
+// the line "<rest>"; EmulatorLaunchTests reads the block rate-0-weapons as its oracle.
 # rate-40-weapons supply:1:1234,5678,9ABC:0:18,20:40:1200
 pass=start period=03E8 timer=03E8,8000,0000 goods=7,7 free=01E0 cap=01B6,003E rng=DDEC,FD2A,75D1
 pass=125 phase=27 clock=1008 s20=5400000048140000F003010000000000 timer=03E0,CE20,0000 goods=7,7 rng=B270,ACC3,0498

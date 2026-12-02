@@ -85,7 +85,7 @@ public static class RecordedDraws
     public static List<RecordedScenario> Load(string path)
     {
         var scenarios = new List<RecordedScenario>();
-        foreach (var line in File.ReadAllLines(path))
+        foreach (var line in File.ReadAllLines(path).Where(line => !line.StartsWith("//", StringComparison.Ordinal)))
         {
             if (line.StartsWith("# ", StringComparison.Ordinal))
             {

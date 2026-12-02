@@ -1,9 +1,16 @@
 // Expected values for the forester's work and the saplings' growth (docs/rules/forestry.md), captured from the original program in the
-// emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb goods with a finished forester's building (type 9) at a flag, reduced to
-// the passes that matter. A scenario starts with a "#" line that names its verb command; each line after it gives, for a pass, the 16
+// emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb goods with a finished forester's building (type 9) at a flag, reduced as
+// follows. A scenario starts with a "#" line that names its verb command; each line after it gives, for a pass, the 16
 // bytes of the forester (slot 4, s4=: the settler without a job the castle sends out) where his state or the way-back mark changed
 // (and at a checkpoint every 500 passes), the 18 bytes of the building (b=) where they changed, the object bytes that changed
-// (o=x,y:old>new;...), and the generator's words (rng=) as they stand. A sapling is the object 0x67 or 0x68; a node whose object byte
+// (o=x,y:old>new;...), and the generator's words (rng=) as they stand.
+// Reduction, applied to the command's output lines that carry "pass=N" (a number N; the "pass=start" line gives only the first
+// rng=). A pass is listed where N is 0; where its s4= differs from the last s4= before it in byte 10 (the state) or byte 13 (the
+// way-back mark), the first s4= counting as different; where N is above 0 and a multiple of 500 (a checkpoint; goal-taken has none);
+// or where its line has b= or o=. A listed line holds, in this order: s4= (the last s4= of the output up to that pass) where the pass
+// is listed by s4, by a checkpoint, or by o=, except the line of the sapling put by hand (saplings-grow pass 2, goal-taken pass 600);
+// b= and o= as the line has them; rng= (the last rng= of the output up to that pass, the start line's before the first).
+// A sapling is the object 0x67 or 0x68; a node whose object byte
 // has bit 7 (a water triangle) keeps it. The scenario saplings-grow sets saplings by hand before pass 2 (the verb's SET field), and
 // goal-taken sets one on the node he walks to at pass 600, while he is on the way. Not production code: no routine of the
 // program is transcribed here, only values the original gives.
