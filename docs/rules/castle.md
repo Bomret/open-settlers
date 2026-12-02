@@ -33,8 +33,8 @@ engine refuses every command but `CommandKind.PlaceCastle` before the castle sta
 map matches it byte for byte in the six layers of the canonical form and in the number of nodes it changes, 217
 every time (`src/Adapters.Tests/castle-placements.txt`, each line under a `# <name> <command>` line that names the
 command that prints it; a run of it again, reduced as the file's preamble states, gives the line).
-`flag-verdicts.txt` and `castle-sites.txt` come from the same `:sites` commands, so the `kinds=` of a castle's block in the second equals the
-judged counts of the `pairs=` of its block in the first (`BuildSiteTests` compares them).
+`flag-verdicts.txt` and `castle-sites.txt` come from the same `:sites` commands, so the `kinds=` of a castle's block in
+the second equals the judged counts of the `pairs=` of its block in the first (`BuildSiteTests` compares them).
 
 - It takes the first free slot of the storage table (`Table120`), the building table (`Table18`), and the flag
   table (`Table70`) and links them: the building holds the storage, the storage holds the building and the flag,

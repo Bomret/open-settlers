@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace OpenSettlers.Tests;
@@ -8,56 +10,30 @@ namespace OpenSettlers.Tests;
 // one tools/GhidraDump/emulate.py takes, and EmulatorFixture reads every "# " line whose second token holds a colon before any space as
 // one. A preamble line that takes that form becomes a scenario with no lines, and a header with a mistyped verb replays nothing real.
 [TestClass]
-public sealed class EmulatorRecordingHeaderTests
+public sealed partial class EmulatorRecordingHeaderTests
 {
-    // The verbs of EmulateMapStart.java's command switch, the commands emulate.py passes on.
-    static readonly string[] Verbs =
-    [
-        "rng",
-        "steps",
-        "parse",
-        "show",
-        "mask",
-        "gen",
-        "site",
-        "castle",
-        "territory",
-        "flag",
-        "flagput",
-        "road",
-        "roaddraw",
-        "worker",
-        "wood",
-        "goods",
-        "carrier",
-        "draw",
-        "home",
-        "remove",
-        "construct",
-        "mine",
-        "supply",
-        "stockrows",
-        "peek",
-        "opponents",
-        "tables",
-    ];
-
     // The recordings that tests read through EmulatorFixture.Load.
     static readonly string[] Recordings =
     [
         "baker-materials.txt",
         "baker-removals.txt",
+        "building-sites.txt",
         "butcher-materials.txt",
         "butcher-removals.txt",
         "construction-builder.txt",
         "construction-digger.txt",
         "construction-materials.txt",
+        "construction-military.txt",
+        "construction-mining.txt",
         "construction-removal.txt",
+        "flag-goods.txt",
         "food-sites.txt",
         "geologist-walks.txt",
         "grain-split-farm.txt",
         "grain-split-settings.txt",
         "grain-split.txt",
+        "military-removals.txt",
+        "military-sites.txt",
         "mill-materials.txt",
         "mill-removals.txt",
         "mine-removals.txt",
@@ -65,13 +41,21 @@ public sealed class EmulatorRecordingHeaderTests
         "pig-materials.txt",
         "pig-removals.txt",
         "removals.txt",
+        "road-splits.txt",
         "saw-removals.txt",
         "smelter-removals.txt",
         "toolmaker-removals.txt",
         "weaponsmith-removals.txt",
+        "worker-tools.txt",
     ];
 
+    // The verbs of the command switch of EmulateMapStart.java, the commands emulate.py passes on.
+    static readonly string[] Verbs = ReadVerbs();
+
     public static IEnumerable<object[]> Files => Recordings.Select(file => new object[] { file });
+
+    [TestMethod]
+    public void TheVerbListIsNotEmpty() => Assert.IsNotEmpty(Verbs);
 
     [TestMethod]
     [DynamicData(nameof(Files))]
@@ -94,4 +78,17 @@ public sealed class EmulatorRecordingHeaderTests
                 .Select(scenario => scenario.Name)
                 .ToList()
         );
+
+    static string[] ReadVerbs()
+    {
+        var source = File.ReadAllText(PythonTool.InRepo("tools", "GhidraDump", "EmulateMapStart.java"));
+        var start = source.IndexOf("case \"rng\"", System.StringComparison.Ordinal);
+        var end = source.IndexOf("case \"tables\"", start, System.StringComparison.Ordinal);
+        return start < 0 || end < 0
+            ? []
+            : [.. VerbCase().Matches(source[start..end]).Select(match => match.Groups[1].Value), "tables"];
+    }
+
+    [GeneratedRegex("case \"([a-z]+)\" ->")]
+    private static partial Regex VerbCase();
 }
