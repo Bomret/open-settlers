@@ -487,7 +487,7 @@ pass=337 m=24,0:4=05>06;24,1:4=06>05 rng=125F,1B6D,6A51
 pass=347 m=20,3:4=00>01;20,4:4=07>06 rng=479D,CF69,42DF
 pass=355 m=24,5:4=05>06;25,6:4=02>01 rng=55D9,EE90,0924
 
-# The goods: a plank and a stone are laid on the castle's flag at the pass 100 with the site's flag as their destination (the verb's PUTS,
+# The goods, a plank and a stone, are laid on the castle's flag at the pass 100 with the site's flag as their destination (the verb's PUTS,
 # PASS,FLAG,PLACE,GOOD,DEST), for the carrier of the road to the site's flag to bring (s4, s5: the carriers of the roads of the castle's flag;
 # f1 the castle's flag, f3 the flag of 15,9). The site is the forester's, its builder s14 is on the way until the pass 211.
 # goods-waiting remove:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:260:b@17,5,9;110=f@17,5:100,1,0,8,2;100,1,1,10,2
