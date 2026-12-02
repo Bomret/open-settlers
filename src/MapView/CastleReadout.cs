@@ -8,7 +8,7 @@ namespace OpenSettlers.MapView;
 
 /// <summary>
 /// The stand-in readout of the castle's log, plank, stone, and food counts in the play view. The original shows stock in its own window,
-/// a later slice's; this text only lets a player see a delivery arrive and a site's materials leave.
+/// which the engine does not draw; this text only lets a player see a delivery arrive and a site's materials leave.
 /// </summary>
 public static class CastleReadout
 {

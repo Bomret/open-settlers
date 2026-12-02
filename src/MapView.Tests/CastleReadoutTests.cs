@@ -8,7 +8,7 @@ using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 
-// The stand-in readout of the castle's log, plank, stone, and food counts in the play view (the original's stock window is a later slice's).
+// The stand-in readout of the castle's log, plank, stone, and food counts in the play view (the engine does not draw the original's stock window).
 // The tests against the basic set's and the install's start stock are in src/Launch.Tests/CastleReadoutTests.cs, since the map view cannot reach the
 // Open Settlers source.
 [TestClass]

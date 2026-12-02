@@ -503,7 +503,7 @@ The engine draws the east edges of every row, where the original leaves out thos
 posts or a post and a strip overlap across the map's seam or the view's edge, the engine's order can differ.
 
 Departures: the length class, the second bit byte at `+5`, and the items'
-pointers are not kept (a later slice reads the road from the map and from `Game.Network.Roads`). Also left out are the `+0x37e` option, the
+pointers are not kept (the engine reads the road from the map and from `Game.Network.Roads`). Also left out are the `+0x37e` option, the
 second-button click that puts a flag on a road ([A flag on a road](#a-flag-on-a-road)), the step back at the start, the sounds, and the
 pixel alignment of the strips. Directions after the road reached a flag are refused.
 
