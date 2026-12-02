@@ -2,8 +2,8 @@
 # tools/GhidraDump/emulate.py, the verb remove with the click g@x,y (a geologist sent to the flag on the node; sound 2 for a sent geologist, 4
 # for a refusal) in the game of the other removal fixtures (castle 15,5, flags 18,6, 15,9, 14,6, roads from the castle's flag 16,6). Before the
 # pass 480 the SETS write a mountain (tr@, both triangles of the tiles 8,2 to 14,11 the code 11) and the deposit bytes of the nodes 8,2 to 13,11
-# (ld@, the type in bits 5 to 7 and the amount in bits 0 to 4) in bands named by type number (the mapping of a type to a good is
-# open, docs/rules/geologist.md): rows 2 and 3 type 1 amount 25, row 4 type 1 amount 4, row 5 type 2 amount 20, row 6 type 2 amount
+# (ld@, the type in bits 5 to 7 and the amount in bits 0 to 4) in bands named by type number (the mapping of a type to a good is open,
+# docs/rules/geologist.md): rows 2 and 3 type 1 amount 25, row 4 type 1 amount 4, row 5 type 2 amount 20, row 6 type 2 amount
 # 8, row 7 type 3 amount 28, row 8 type 3 amount 3, row 9 type 4 amount 30, row 10 type 4 amount 6, row 11 none. The geologist
 # (s17, or s3 where a settler waited in the castle) is
 # listed as his 16 bytes at each change, with the object bytes of the signs he puts (m=, the object code 0x70 to 0x78 at layer 3) and the
