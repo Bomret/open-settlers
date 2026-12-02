@@ -98,13 +98,17 @@ public sealed record FastForwardJobStep : FastForwardStep
         foreach (var settler in game.Settlers)
         {
             // The raw-code boundary: a play script writes the original's state numbers, so State is compared with the state the
-            // exporters write for the activity: its original code, or the whole shared word (SettlerEncoder.ConvertsState) of an
-            // added converter's work.
+            // exporters write for the activity: its original code, or, for the converter worker's work alone, the state the encoder
+            // writes, the whole shared word (SettlerEncoder.ConvertsState) of an added converter's work among them.
             if (
                 settler.Job == Job
                 && (
                     State is { } code
-                        ? SettlerEncoder.Fields(settler, game.Tables.Catalog).State == code
+                        ? (
+                            settler.Activity is Converts
+                                ? SettlerEncoder.Fields(settler, game.Tables.Catalog).State
+                                : settler.Activity.Code
+                        ) == code
                         : settler.Activity.Carries
                 )
             )
