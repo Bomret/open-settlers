@@ -272,6 +272,32 @@ for the tallest object sprite, enlarged by the whole factor `scale` (default 1).
 the crop places as usual; a crop is clipped to the canvas, and one over 16384 pixels
 on a side once enlarged fails the step. README.md's "Run a play script" lists every step. The named-thing steps (`name`, `mark`, `expect <alias>.<field>`, `expect-event`, `expect-gone`, `events`) check one thing's fields and events in the game view; `play/named-woodcutter.play` shows them on `layouts/woodcutter.jsonc`.
 
+### Pinned digests after a change
+
+CI runs no play script, so a pinned digest (`expect digest`) fails only where someone runs its script. Run every play
+script of a content set that pins a digest, fresh, after a change to:
+
+- the set's rules or catalog: `content/basic/rules/` and `src/Import.OpenSettlers/StandIn*.cs` for the basic set,
+  `src/Import.HistoryEdition/Tables/` for the History Edition;
+- engine code that runs for the set: `src/Domain/`, `src/Application/`, and `src/Adapters/Simulation/`. A job the
+  engine ports counts: it changes how the digest takes the settlers of that job number.
+
+Find the scripts by the content set their header's run line names, not by the file name: `*-basic` scripts and scripts
+without a `basic-` prefix run on the basic set too. The first line lists the basic set's scripts, the second the rest:
+
+```sh
+grep -l -- '--content-set basic' play/*.play | xargs grep -l 'expect digest'
+grep -L -- '--content-set basic' play/*.play | xargs grep -l 'expect digest'
+```
+
+Re-pin a digest only after a fresh run of the script before the change and one after it, with the same arguments,
+names the part of the game state that moved and the change that moved it. Equal dumps and lists do not justify a
+re-pin: `Game.Digest()` also covers the random generator, the settler supply, the castle's waiting list, the stock of
+goods outside the dump's list, the flags' request words, and the applied commands, which no dump shows. A temporary
+probe in `GameDigest.Of` that writes each part, applied the same way in both trees and never committed, names the part.
+Where the change moves the part on purpose, re-pin the digest and state in the script's header which rule produces the
+value. Otherwise fix the code.
+
 ### Repro mode
 
 Two fresh play runs of one commit with the same arguments write the same frames, shots, and dumps. This holds
