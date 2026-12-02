@@ -205,16 +205,13 @@ public sealed class ConverterParity
     public RuleTables Tables(RuleTables install)
     {
         var catalog = install.Catalog;
+        var recipes = _recipes.ToDictionary(played => played.Type.Name, played => played.Recipe);
 
         return install.WithCatalog(
             new ContentCatalog(
                 catalog.Goods,
                 catalog.Buildings.Select(entry =>
-                    _recipes
-                        .Where(played => played.Type.Name == entry.Name)
-                        .Select(played => played.Recipe)
-                        .FirstOrDefault()
-                        is { } recipe
+                    recipes.TryGetValue(entry.Name, out var recipe)
                         ? entry with
                         {
                             Worker = new WorkerRequest { Job = new ConverterWorker(), Tool = entry.Worker!.Tool },

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
@@ -204,7 +205,7 @@ public sealed class ConverterWorkerTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<Converts>(worker.Activity, "with both on site he starts the work");
+        Assert.IsTrue(worker.Activity is Converts { Phase: 1 }, "with both on site he starts the work");
         Assert.AreEqual(0, converter.FillLow, "the grain was taken");
         Assert.AreEqual(0, converter.FillHigh, "the log was taken");
 
@@ -221,23 +222,53 @@ public sealed class ConverterWorkerTests
         var (game, converter) = TwoInputWorld();
         var worker = WorkerInside(game);
         game.LayGood(CastleFlag, 0, Good.Log);
-        ConstructionWorld.Run(game, 400);
-        Assert.AreNotEqual(0, converter.FillHigh | converter.FillLow, "the log is on its way or on site");
-        var before = (converter.FillLow, converter.FillHigh, converter.AtWork, worker.Frame, worker.Timer);
-        var phase = Work(worker).Phase;
-        var turns = game.History.Events.All.Count(e => e.Type == EventType.Converts);
+        var tick = 0;
+        while ((converter.FillHigh & 0xf0) == 0 && tick++ < 2000)
+        {
+            game.Tick();
+        }
 
-        ConstructionWorld.Run(game, 50);
+        Assert.AreNotEqual(0, converter.FillHigh & 0xf0, "the log is on site");
+        Assert.AreEqual(0, converter.FillLow & 0xf0, "the grain is not");
+        var flag = game.Flags[ConverterFlag];
+        State Snapshot() =>
+            new(
+                converter.FillLow,
+                converter.FillHigh,
+                converter.AtWork,
+                flag.RequestOf(RequestWord.First),
+                flag.RequestOf(RequestWord.Second),
+                WorkerBytes.Hex(worker, game.Map.Size.Width, new Sawmiller())
+            );
+        var before = Snapshot();
+        var events = game.History.Events.All.Count(e => e.Type == EventType.Converts);
 
-        Assert.AreEqual(0, phase);
-        Assert.AreEqual(0, Work(worker).Phase, "he still waits for the grain");
-        Assert.AreEqual(before, (converter.FillLow, converter.FillHigh, converter.AtWork, worker.Frame, worker.Timer));
-        Assert.IsGreaterThan(
-            turns,
-            game.History.Events.All.Count(e => e.Type == EventType.Converts),
-            "the work's event is recorded on a waiting turn"
+        // A settler turns in its slice, every 16 or 17 passes, and each turn records one event: the events of the window fall at
+        // those distances, so none of the turns is left unrecorded and none records twice.
+        var recordedAt = new List<int>();
+        for (var pass = 0; pass < 200; pass++)
+        {
+            game.Tick();
+            Assert.AreEqual(0, Work(worker).Phase, "he still waits for the grain");
+            var now = game.History.Events.All.Count(e => e.Type == EventType.Converts);
+            Assert.IsLessThanOrEqualTo(1, now - events, "a pass holds one turn at most");
+            if (now > events)
+            {
+                recordedAt.Add(pass);
+            }
+
+            events = now;
+        }
+
+        Assert.AreEqual(before, Snapshot(), "no building, flag, or settler value changed");
+        Assert.IsGreaterThanOrEqualTo(11, recordedAt.Count, "the turns of 200 passes are recorded");
+        Assert.IsTrue(
+            recordedAt.Zip(recordedAt.Skip(1), (first, second) => second - first).All(gap => gap is 16 or 17),
+            "each waiting turn records its event"
         );
     }
+
+    sealed record State(int Low, int High, bool AtWork, Request First, Request Second, string Worker);
 
     [TestMethod]
     public void ABuildingTakenDownWhileTheWorkerWorksSendsHimHomeWithNoFaultAndFreesTheNode()

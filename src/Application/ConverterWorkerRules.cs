@@ -34,8 +34,9 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
     /// <summary>
     /// The turn of each building that is no site and has a recipe, as the turn of the original's converter handlers (<c>0x42da0b</c>,
     /// <c>0x42e2a0</c>, <c>0x42e37e</c>, <c>0x42e1b3</c>): with the worker inside, or where the request it just made found no worker, the
-    /// rank of the flag's request for the input is the recipe's rank base shifted right by the goods the building holds, on site and on the
-    /// way, and 0 where it holds eight or more. A building with no recipe is left alone: its own job's module keeps its request.
+    /// rank of the flag's request for each input is the recipe's rank base shifted right by the goods the building holds of that input, on
+    /// site and on the way, and 0 where it holds eight or more. A recipe of one input keeps that one request; a recipe of two keeps the
+    /// request of each input in its own word. A building with no recipe is left alone: its own job's module keeps its request.
     /// </summary>
     public override void Turn(Building building)
     {
@@ -59,8 +60,9 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
 
     /// <summary>
     /// The start routine at the door, run where the worker has stepped through it: he leaves the converter's node, and where the mode byte he
-    /// walked in with is not 0 (the first time, not after he put the output down) the flag asks for the input, with rank 0, and for nothing
-    /// in the other word. He then waits for the input.
+    /// walked in with is not 0 (the first time, not after he put the output down) the flag asks for the inputs, with rank 0. A recipe of one
+    /// input asks for it in its word and clears the other word; a recipe of two asks for each input in its own word. He then waits until
+    /// every input is on site.
     /// </summary>
     public override void Start(int slot, Settler settler, Building building)
     {
@@ -95,8 +97,8 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
         }
     }
 
-    // Waiting (stretch 0), without the input on site (the high nibble of its fill byte) he changes nothing. With it he takes it out of the
-    // fill and starts the first stretch. In a stretch the time since the stamp comes off the timer, and where it has run out the next
+    // Waiting (stretch 0), unless every input is on site (the high nibble of its fill byte) he changes nothing: a building with only one of
+    // two inputs keeps him waiting. With every input on site he takes one of each out of the fill and starts the first stretch. In a stretch the time since the stamp comes off the timer, and where it has run out the next
     // stretch starts; after the last he steps out with the output.
     void Work(int slot, Settler settler)
     {
