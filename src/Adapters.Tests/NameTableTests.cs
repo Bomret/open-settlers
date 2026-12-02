@@ -146,6 +146,17 @@ public sealed class NameTableTests
     }
 
     [TestMethod]
+    public void TheSharedStateOfAnAddedConverterIsAnEntryCitingItsStandInEvidence()
+    {
+        var entry = NameTable.Entries.Single(entry =>
+            entry.Kind == NameTable.CodeKind.State && entry.Code == SettlerEncoder.ConvertsState
+        );
+
+        Assert.AreEqual(SettlerEncoder.ConvertsName, entry.Name);
+        StringAssert.Contains(entry.Evidence, "ADR 0022");
+    }
+
+    [TestMethod]
     public void EveryEntryCitesItsEvidence()
     {
         Assert.IsTrue(NameTable.Entries.Any());
