@@ -101,10 +101,12 @@ preamble states the reduction that turns the command's output into the block's l
 command again, reduces its output as stated, and compares it with the block. A reader skips every line that starts
 with `#`. A recording whose preamble is made of `//` lines has readers that skip those lines too, and keep its `# ` header
 lines. The readers in the test projects take the skip from `RecordingLines` (`src/Testing/`). The exceptions are
-`RecordedDraws`, because INV-0012 keeps `src/Domain.Testing` off `src/Testing`, and the readers with another rule:
-`EmulatorFixture`, the readers that select a block by its header (`SiteDrawTests`, `EmulatorLaunchTests`), the readers
-that also skip blank lines (`MapGeneratorTests`, `GoldenTests`, `WindowsRunTests`), and the readers of the
-repository-level `OpenSettlers.Tests`. `EmulatorFixture` reads a `# ` line as a scenario header when its second token
+`RecordedDraws`, because INV-0012 keeps `src/Domain.Testing` off `src/Testing`, and the readers with another rule.
+The classes of those readers are these, and the list is not exhaustive: `EmulatorFixture`, the readers that select a
+block by its header (`SiteDrawTests`, `EmulatorLaunchTests`), the readers that select lines by a prefix
+(`FlagPlacementTests` by the run, `BuildSiteTests` by `castle-flags ` on `flag-verdicts.txt`), the readers that also
+skip blank lines (`MapGeneratorTests`, `GoldenTests`, `WindowsRunTests`), and the readers of the repository-level
+`OpenSettlers.Tests`. `EmulatorFixture` reads a `# ` line as a scenario header when its second token
 holds a colon before any space, so a preamble line never takes that form. `EmulatorRecordingHeaderTests` lists the 32
 recordings that tests read through `EmulatorFixture.Load` and checks that each header names a verb of the command switch
 of `tools/GhidraDump/EmulateMapStart.java` and that no scenario is empty. A recording read another way is not covered.
