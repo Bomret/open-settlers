@@ -3,7 +3,7 @@
 // flag, reduced to the passes that matter. The building's flag pointer (+0xe, which its handler 0x42de2e or 0x42df73 keeps its requests'
 // ranks through) is set by hand, as a built site leaves it (0x43ef82). A scenario starts with a "#" line that names its verb command; each
 // line after it gives, for a pass, the 16 bytes of the smelter worker (slot 3, s3=: a settler without a job that the castle made the
-// worker) where his node, state, or part of the work changed, the 18 bytes of the building (b=, its flag pointer left out) where they
+// worker) where his node, state, or part of the work changed, the 18 bytes of the building (b=, its flag pointer set to 00) where they
 // changed, the flag's byte 4 and goods bytes (g=) where they changed, the request words of the flag (req=, the bytes 0x42 to 0x45) where
 // they changed, the castle's counts of coal, iron, iron ore, gold ore, and gold (coal=, iron=, ore=, goldore=, gold=) where they changed,
 // and the generator's words (rng=) as they stand. The puts of the command lay the goods on the places of the castle's flag (slot 1) by

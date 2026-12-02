@@ -3,7 +3,7 @@
 // The building's flag pointer (+0xe, which its handler 0x42da0b keeps its log request through) is set by hand, as a built site
 // leaves it (0x43ef82). A scenario starts with a "#" line that names its verb command; each line after it gives, for a pass, the 16 bytes of
 // the castle's sawmiller (slot 11, s11=) where his node, state, or part of the work changed, the 18 bytes of the building (b=, its
-// flag pointer left out) where they changed, the flag's byte 4 and goods bytes (g=) where they changed, the request words of the flag
+// flag pointer set to 0) where they changed, the flag's byte 4 and goods bytes (g=) where they changed, the request words of the flag
 // (req=, the bytes 0x42 to 0x45) where they changed, the castle's log count (log=) and plank count (plank=) where they changed, and the
 // generator's words (rng=) as they stand. The puts of the command lay the logs on the places of the castle's flag (slot 1) or of
 // another flag by hand. The flags are listed in the order the engine numbers them (by column). Not production code: no routine of the

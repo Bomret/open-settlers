@@ -3,7 +3,7 @@
 // matter. The building's flag pointer (+0xe, which its handler 0x42e37e keeps its flour request through) is set by hand, as a built site
 // leaves it (0x43ef82). A scenario starts with a "#" line that names its verb command; each line after it gives, for a pass, the 16 bytes
 // of the baker (slot 3, s3=: a settler without a job that the castle makes the baker) where his node, state, or part of the work changed,
-// the 18 bytes of the building (b=, its flag pointer left out) where they changed, the flag's byte 4 and goods bytes (g=) where they
+// the 18 bytes of the building (b=, its flag pointer set to 00) where they changed, the flag's byte 4 and goods bytes (g=) where they
 // changed, the request words of the flag (req=, the bytes 0x42 to 0x45) where they changed, the castle's flour count (flour=) and bread
 // count (bread=) where they changed, and the generator's words (rng=) as they stand. The puts of the command lay the flour on the
 // places of the castle's flag (slot 1) or of another flag by hand. The flags are listed in the order the engine numbers them (by column).

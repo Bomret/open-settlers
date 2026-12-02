@@ -4,7 +4,7 @@
 // leaves it (0x43ef82). The castle's start stock is that of the level 30: it holds the butcher's knife (good 19), so the castle makes its
 // jobless settler (slot 3) the butcher, as the request's second way does (0x42be63). A scenario starts with a "#" line that names its verb
 // command; each line after it gives, for a pass, the 16 bytes of the butcher (s3=) where his node, state, or part of the work changed, the
-// 18 bytes of the building (b=, its flag pointer left out) where they changed, the flag's byte 4 and goods bytes (g=) where they changed, the
+// 18 bytes of the building (b=, its flag pointer set to 00) where they changed, the flag's byte 4 and goods bytes (g=) where they changed, the
 // request words of the flag (req=, the bytes 0x42 to 0x45) where they changed, the castle's pig count (pig=) and meat count (meat=) where
 // they changed, and the generator's words (rng=) as they stand. The puts of the command lay the pigs (good 2) or stones (good 10) on the
 // places of a flag by hand. The flags are listed in the order the engine numbers them (by column). The scenario flag-full runs to the pass

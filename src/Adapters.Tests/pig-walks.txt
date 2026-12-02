@@ -7,7 +7,7 @@
 // ported, leaves other pointers) to 0 before the pass 300, after the worker is inside, so that the rank is the player's (docs/rules/
 // pig-farming.md, "The rank"). A scenario starts with a "#" line that names its verb command; each line after it gives, for a pass, the 16
 // bytes of the pig farmer (slot 3, s3=: a settler without a job that the castle makes the pig farmer) where his node or part of the work
-// changed (the work's lines only where his stretch changed), the 18 bytes of the building (b=, its flag pointer left out) where they
+// changed (the work's lines only where his stretch changed), the 18 bytes of the building (b=, its flag pointer set to 00) where they
 // changed, the flag's byte 4 and goods bytes (g=) where they changed, the request words of the flag (req=, the bytes 0x42 to 0x45) where
 // they changed, the castle's grain count (grain=) and pig count (pig=) where they changed, and the generator's words (rng=) as they
 // stand. The puts of the command lay the grains on the places of the castle's flag (slot 1) or of another flag by hand. The flags are

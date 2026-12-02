@@ -2,7 +2,7 @@
 # program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb remove with a finished butcher's shop (type 13, a large building,
 # object code 3) at the flag 15,9 and the remove click on its node, in a game of the start stock level 30, whose castle holds the butcher's
 # knife that makes its jobless settler (s3) the butcher. Its flag pointer (+0xe) is set by hand, as a built site leaves it (0x43ef82); the
-# pointer's high bytes are left out of the building's bytes. The lines are the verb's output reduced to the changes of the map, the butcher
+# pointer's high word reads 0000 in the building's bytes. The lines are the verb's output reduced to the changes of the map, the butcher
 # (s3), the flags, the building (b2), the table counts (c), and the generator (rng); the castle's knights (s6 to s8) and the carriers are
 # left out. A scenario has the butcher inside waiting for a pig (butcher-inside), at work on one (butcher-working), out on the flag with the
 # meat (butcher-out), and, with a pig from the castle's flag (put at the pass 600), the pig on its way to the shop (butcher-pig-on-the-way)
