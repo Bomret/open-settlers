@@ -7,10 +7,10 @@
 # to 5 at the pass 700. Both ask for grain from the pass 362 on. The first four hand-outs, one per cycle (the passes 724, 757, 790, 823), go
 # to the pig farm, the pig farm, the mill, and the pig farm; the lines run to the pass 899, where the original's castle hands nothing out
 # at the pass 856 (its outstanding slots are full) and gives the fifth grain to the mill at the pass 889; the engine, which keeps no slots,
-# hands the fifth out at 856 (docs/rules/construction-materials.md, "Stand-ins"), so the test checks only the passes before 856. The lines are the emulator's output reduced to what the engine
-# reproduces: the items of the mill's flag (f2) and of the pig farm's flag (f3) (70 bytes, the request words at 0x42 to 0x45), the pig
-# farm's item (b2) and the mill's (b3) (18 bytes: the status at 5, the fill bytes at 8 and 9; the high word of their flag pointers set to 0000), the castle's
-# grain and pig counts, and the generator. The flag and building slots are one higher than the engine's (the dummies of the tables).
+# hands the fifth out at 856 (docs/rules/construction-materials.md, "Stand-ins"), so the test checks only the passes before 856. The
+# lines are the emulator's output reduced to what the engine reproduces: the items of the mill's flag (f2) and of the pig farm's flag
+# (f3) (70 bytes, the request words at 0x42 to 0x45), the pig farm's item (b2) and the mill's (b3) (18 bytes: the status at 5, the
+# fill bytes at 8 and 9; the high word of their flag pointers set to 0000), the castle's grain and pig counts, and the generator. The flag and building slots are one higher than the engine's (the dummies of the tables).
 # Not production code: no routine of the program is transcribed here, only values the program produced.
 # The reduction, so that a reader runs the command again and compares: the verb prints a line per click and per pass, "pass=N phase=P clock=C"
 # and then fields "name=value", after a label of six words. A block line is "pass=N" or "click=<click>" followed by the fields below, in any

@@ -11,7 +11,8 @@
 // (by column). The scenario flag-full runs to the pass 1800: the miller waits at the door with the flour from the pass 1470 while eight
 // stones lie on the flag from the pass 1400. The stones make the road busy, so a settler without a job of the castle (slot 2, s2=) takes
 // the job 0 at the pass 1484 and enters the road as its second carrier at the pass 1519 (docs/rules/carriers.md, "A busy road"); the first
-// place frees at 1588, and the miller steps out at 1685. Not production code: no routine of the program is transcribed here, only values the program produced.
+// place frees at 1588, and the miller steps out at 1685. Not production code: no routine of the program is transcribed here, only
+// values the program produced.
 // The reduction, so that a reader runs the command again and compares: the verb prints a line per pass, "pass=N phase=P clock=C" and then
 // fields "name=value", after a label of six words. A block line is "pass=N" followed by the fields below, in any order (a reader finds them
 // by name); a pass with none of them gives no line. A field is written where it differs from the value written last, and its first value
