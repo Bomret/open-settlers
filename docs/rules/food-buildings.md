@@ -174,10 +174,12 @@ at `0x44fcfe` the scaffold's: 186, 177, 184, 177, 187, and 183. A good on a flag
 
 - `src/Domain/BuildingType.cs` (`Fisher`, `Farm`, `Butcher`, `PigFarm`, `Mill`, `Baker`) and `src/Domain/Good.cs` (`Fish`, `Pig`, `Meat`,
   `Grain`, `Flour`, `Bread`, `Foods`). `BuildingPlacement.Types` lists the original's placeable types. A type of the original goes into
-  `BuildingPlacement.Types` (which `ThingSelector.BuildingNames` reads) and into the History Edition lists `ProgramTablesImporter.WorkerRequestAddresses`,
-  `SiteStages.ScaffoldIsLarge`, and `ObjectSprites.Objects`. A type a content set adds reaches placement and the build panel through the
-  catalog (`BuildingPlacement.PlaceableOf`) and goes into `OpenSettlersSource.FinishedKeys` and `OpenSettlersSource.ScaffoldIsLarge`, with the
-  art of `tools/basic-art.py`. The other goods 7 to 26 are catalog entries only.
+  `BuildingPlacement.Types` (which `ThingSelector.BuildingNames` reads), into the History Edition lists
+  `ProgramTablesImporter.WorkerRequestAddresses` and `ObjectSprites.Objects`, and into `SiteStages.ScaffoldIsLarge` (`src/Import`), the
+  scaffold size that both sources use. Every type the basic set draws, the original's included, has an entry in
+  `OpenSettlersSource.FinishedKeys` with the art of `tools/basic-art.py`. A type a content set adds reaches placement and the build panel
+  through the catalog (`BuildingPlacement.PlaceableOf`), and its scaffold size comes from `OpenSettlersSource.ScaffoldIsLarge`. The other goods
+  7 to 26 are catalog entries only.
 - `CastleStock.FoodCounts`, `PlayFields.Food`, and `CastleReadout.Text` give the counts to the play dump, `expect`, and the castle bar. `CastleReadout.AddedGoods` adds each good that the content set's start stock does not list and the castle holds, by stable name.
   The `list` readout names the goods on a flag (`goods`) and the good a settler carries (`carrying`) by their stable names (`good.Name`), with no raw value beside them.
 - The workers of the fisher, farm, mill, pig farm, butcher, and baker run their work cycles ([Fishing](fishing.md), [Farming](farming.md), [Milling](milling.md), [Pig farming](pig-farming.md), [Butchering](butchering.md), [Baking](baking.md)).
