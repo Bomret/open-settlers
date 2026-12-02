@@ -365,13 +365,13 @@ _Avoid_: plugin, handler, job class
 
 **Converter**
 A building type whose worker turns one or two input goods, taken from its fill, into one output good that he lays on
-its flag, such as the sawmill or the mill. The original's converters each have a job module of their own; a converter
-that a content set adds has a recipe and the converter worker (ADR 0022).
+its flag, such as the sawmill or the mill. The original's converters each have a job module of their own.
+A converter that a content set adds has a recipe and the converter worker (ADR 0022).
 _Avoid_: processing building, workshop, factory
 
 **Recipe**
 The data of an added converter on its building type's catalog entry: its input goods, its output good, the rank each
-input's request starts from, and the stretches of its work.
+input's request starts from, and the stretches of its work. A stretch is one span of the work with its own time.
 _Avoid_: conversion, production rule, blueprint
 
 **Converter worker**

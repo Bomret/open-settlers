@@ -91,11 +91,11 @@ building site has no worker. A finished guard hut, watchtower, or large castle a
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
 The History Edition set has the 21 building buttons above, in that order. A content set that adds building types has one more
-button for each, after Weaponsmith, in the order of the types' stable names. Its text is the stable name with its hyphens
-as spaces and its first letter capital (for example Charcoal burner), and a play script presses it by that text. The
-button puts a site of its type by the rules of the type's size above, and the game view still fits the window. The original's
-21 labels set the panel's width: a longer added label is trimmed with an ellipsis and shows whole as the button's tooltip, so
-an added type leaves the map's width as it is.
+button for each. The added buttons follow Weaponsmith, sorted among themselves by stable name. A button's text is the stable
+name with its hyphens as spaces and its first letter capital. The Charcoal burner button is an example. A play script presses
+a button by that text. The button puts a site of its type by the rules of the type's size above. The game view still fits the
+window. The original's 21 labels set the panel's width. A longer added label is trimmed with an ellipsis and shows whole as
+the button's tooltip, so an added type leaves the map's width as it is.
 
 The mine buttons put a mine on a mountain site. The build help marks such a site as a mine. A mine button refuses any other node.
 A mine site needs no digger.

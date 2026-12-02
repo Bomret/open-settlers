@@ -143,7 +143,7 @@ of their entries (INV-0014). `BuildingEntry.IsStorage` is true for the first cas
 - `BuildingEntry.KnightRoom` is the room of a type: 0 for a type that is no military building.
 - `content/basic/rules/buildings.jsonc` states stand-in values for the basic set, read by `StandInRules`. They are of the project's own
   making and differ from the program's.
-- `BuildingPlacement.Types` lists the original's types the placement builds, and `BuildingPlacement.PlaceableOf` adds the types a content set's catalog adds. The build panel, the placement command, the drawing, and the layout's
+- `BuildingPlacement.Types` lists the original's types the placement builds. `BuildingPlacement.PlaceableOf` adds the types a content set's catalog adds. The build panel, the placement command, the drawing, and the layout's
   `buildings` entry take that list ([Layouts](layouts.md)).
 - A finished military building asks the castle for knights (`CastleRoster.HandleMilitary`, `RequestKnight`). A knight that arrives occupies it
   (`KnightRules.Start`). A layout can stand knights inside at once ([Territory](territory.md#occupied-buildings-in-a-layout)). The engine keeps no border bits.
