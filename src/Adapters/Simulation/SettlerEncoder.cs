@@ -191,7 +191,7 @@ public static class SettlerEncoder
             },
             // The converter worker's work: the state and the byte 11 the recipe's encoding names, where a test of an original converter
             // states one; the work of an added converter is the one shared state (ConvertsState) with byte 11 counting the stretches
-            // (0 while he waits for the input).
+            // (0 while he waits for his inputs).
             // The encoding of the smelters' work counts the stretches left down in the low byte of the word at 12.
             Converts a => new()
             {
