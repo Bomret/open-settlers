@@ -259,13 +259,13 @@ public sealed record Converts : Activity
     /// <summary>The recipe the worker plays.</summary>
     public required Recipe Recipe { get; init; }
 
-    /// <summary>The stretch of the work: 0 waits for the input, 1 and on are the recipe's stretches in order.</summary>
+    /// <summary>The stretch of the work: 0 waits until every input is on site, 1 and on are the recipe's stretches in order.</summary>
     public required int Phase { get; init; }
 
     /// <summary>The state the recipe's encoding names; 0 for a recipe with none, whose state the exporters write as the shared word.</summary>
     public override int Code => Recipe.Encoding?.State ?? 0;
 
-    /// <summary>Drawn exactly while a stretch holds the node; waiting for the input or in a stretch that lets it go he is not drawn.</summary>
+    /// <summary>Drawn exactly while a stretch holds the node; waiting for his inputs or in a stretch that lets it go he is not drawn.</summary>
     public override bool IsDrawn => Phase > 0 && Recipe.Stretches[Phase - 1].HoldsNode;
 }
 
