@@ -3,8 +3,8 @@
 # generator words are dropped, and a pass whose line keeps no token is left out.
 # f<slot>: a flag item cut to 32 bytes, the bytes 4 and 5, the 8 goods at 0xc, the 8 destination words at 0x14, and the 6 direction
 # bytes at 0x3c, listed at each pass where the cut bytes differ from the pass before. s<slot>: the 16 bytes of a carrier as the verb
-# prints them, listed at a selection of the passes where they changed (a new state, a new good, every twelfth change, and the
-# passes of an l line), each equal to the verb's line of that pass. l: the castle's log count, the stock word of the good 7 in st.
+# prints them, listed at a selection of the passes where they changed (a new state, a new good, and the passes of an l line, among others;
+# a new recording lists the passes of the old one), each equal to the verb's line of that pass. l: the castle's log count, the stock word of the good 7 in st.
 # c: bytes 8 and 9 of the castle's building item, as the verb's line "pass=start" prints them.
 # lay-before-carrier goods:1:1234,5678,9ABC:0:18,20:16,20:19,21,343:16,20,2:186:0::-1:5,0,7
 pass=5 f2=C100070000000000000000000000000000000000000000000000180000000000

@@ -7,7 +7,8 @@
 # dummies of the tables). The lines before the pass 40 are left out: the checks start at the first click. The label, the phase, and the
 # clock of the verb's lines are dropped, and a pass line that keeps no token is left out. The tokens kept: builder-* m, rng, c, s14, b2, f2;
 # digger-* m, rng, c, s13, b2, f3; site-unreached m, rng, c, b2, f4; goods-* m, rng, c, s4, s5, s14, b2, f1, f2, f3; the fill scenarios
-# below m, rng, c, s14, b2. sweep-removed-site is the verb's verdicts line whole. The tokens of a line are compared by key, in any order.
+# below m, rng, c, s14, b2. A click line also keeps its click, class, and sound tokens. The fill<slot>+= annotations (see the note before
+# fill-on-the-way) are written by hand and are not compared against the verb. sweep-removed-site is the verb's verdicts line whole. The tokens of a line are compared by key, in any order.
 # Not production code: no routine of the program is transcribed here, only values the program produced.
 
 # builder-at-work remove:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:700:b@17,5,9;400=f@17,5

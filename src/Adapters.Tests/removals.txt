@@ -1,6 +1,6 @@
 # Expected values of the verb remove of tools/GhidraDump/emulate.py (ADR 0008); RemovalTests.cs describes the scenarios. A block is
 # the verb's output from the click on (the lines before the first click are left out), reduced to the tokens m (the map), s<slot>,
-# f<slot>, b<slot>, c, and rng of each line. The label, the phase, the clock, and the storage item (st) of a line are dropped, and a
+# f<slot>, b<slot>, c, and rng of each line; a click line also keeps its click, class, and sound tokens. The label, the phase, the clock, and the storage item (st) of a line are dropped, and a
 # pass line that keeps no token is left out. A sweep scenario (name sweep-*) is one line, the verb's classes line cut to the nodes with
 # the node state 1 to 4. The tokens of a line are compared by key, in any order.
 # join remove:1:1234,5678,9ABC:0:15,5:13,4;13,7;14,8;17,3;18,6;19,4:16,6,00;18,6,550;17,3,01:17,3,2:600:760:f@18,6
