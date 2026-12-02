@@ -17,6 +17,8 @@ name hut 17 10 guard-hut
 expect hut.knights = 1
 expect knights = 2
 shot occupied 14 10 12 2
+# The wider build panel (the Charcoal burner button) covers the node 21,10 at the starting zoom: one notch out brings it into the map.
+scroll down 1
 button Woodcutter
 click-tile 21 10
 button Woodcutter
