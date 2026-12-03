@@ -34,41 +34,49 @@ public sealed class BuildingCatalogTests
         var forward = new ContentCatalog([], [Entry("woodcutter-hut"), Entry("baker"), Entry("castle")]);
         var backward = new ContentCatalog([], [Entry("castle"), Entry("baker"), Entry("woodcutter-hut")]);
 
-        CollectionAssert.AreEqual(
-            new[] { "baker", "castle", "woodcutter-hut" },
-            forward.Buildings.Select(entry => entry.Name).ToArray()
-        );
-        CollectionAssert.AreEqual(
-            forward.Buildings.Select(entry => entry.Name).ToArray(),
-            backward.Buildings.Select(entry => entry.Name).ToArray()
-        );
+        forward.Buildings.Select(entry => entry.Name).ToArray().Should().Equal(["baker", "castle", "woodcutter-hut"]);
+        backward
+            .Buildings.Select(entry => entry.Name)
+            .ToArray()
+            .Should()
+            .Equal([.. forward.Buildings.Select(entry => entry.Name)]);
     }
 
     [TestMethod]
     public void TheCatalogRefusesADuplicateNameADuplicateCodeAndABadNameNamingTheEntry()
     {
-        var name = Assert.ThrowsExactly<ArgumentException>(() =>
-            new ContentCatalog([], [Entry("farm"), Entry("farm")])
-        );
-        var code = Assert.ThrowsExactly<ArgumentException>(() =>
-            new ContentCatalog([], [Entry("farm", 5), Entry("mill", 5)])
-        );
-        var bad = Assert.ThrowsExactly<ArgumentException>(() => new ContentCatalog([], [Entry("Pig Farm")]));
+        var name = FluentActions
+            .Invoking(() => new ContentCatalog([], [Entry("farm"), Entry("farm")]))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
+        var code = FluentActions
+            .Invoking(() => new ContentCatalog([], [Entry("farm", 5), Entry("mill", 5)]))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
+        var bad = FluentActions
+            .Invoking(() => new ContentCatalog([], [Entry("Pig Farm")]))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
-        StringAssert.Contains(name.Message, "farm");
-        StringAssert.Contains(code.Message, "mill");
-        StringAssert.Contains(code.Message, "original code");
-        StringAssert.Contains(bad.Message, "Pig Farm");
+        name.Message.Should().Contain("farm");
+        code.Message.Should().Contain("mill");
+        code.Message.Should().Contain("original code");
+        bad.Message.Should().Contain("Pig Farm");
     }
 
     [TestMethod]
     public void TheCatalogRefusesTwoTypesWithOneTieRankNamingBoth()
     {
-        var error = Assert.ThrowsExactly<ArgumentException>(() =>
-            new ContentCatalog([], [Entry("smithy", rank: 3), Entry("mint", rank: 3)])
-        );
+        var error = FluentActions
+            .Invoking(() => new ContentCatalog([], [Entry("smithy", rank: 3), Entry("mint", rank: 3)]))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
-        Assert.AreEqual("The building type 'smithy' is refused: mint has this tie rank, 3.", error.Message);
+        error.Message.Should().Be("The building type 'smithy' is refused: mint has this tie rank, 3.");
     }
 
     [TestMethod]
@@ -76,12 +84,16 @@ public sealed class BuildingCatalogTests
     {
         var catalog = new ContentCatalog([], [Entry("farm")]);
 
-        Assert.IsNull(catalog.EntryOf(BuildingType.None));
-        Assert.IsNull(catalog.EntryOf(BuildingType.Mill));
-        Assert.AreEqual("farm", catalog.Require(BuildingType.Farm).Name);
-        var error = Assert.ThrowsExactly<InvalidOperationException>(() => catalog.Require(BuildingType.Mill));
-        StringAssert.Contains(error.Message, "mill");
-        StringAssert.Contains(error.Message, "farm");
+        catalog.EntryOf(BuildingType.None).Should().BeNull();
+        catalog.EntryOf(BuildingType.Mill).Should().BeNull();
+        catalog.Require(BuildingType.Farm).Name.Should().Be("farm");
+        var error = FluentActions
+            .Invoking(() => catalog.Require(BuildingType.Mill))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
+        error.Message.Should().Contain("mill");
+        error.Message.Should().Contain("farm");
     }
 
     [TestMethod]
@@ -90,14 +102,14 @@ public sealed class BuildingCatalogTests
         var catalog = new ContentCatalog([], [Entry("farm", 0xc), Entry("smithy"), Entry("woodcutter-hut", 2)]);
         var smithy = new BuildingType { Name = "smithy" };
 
-        Assert.AreEqual(0xc, BuildingWords.Of(catalog, BuildingType.Farm));
-        Assert.AreEqual(BuildingWords.NoBuilding, BuildingWords.Of(catalog, BuildingType.None));
+        BuildingWords.Of(catalog, BuildingType.Farm).Should().Be(0xc);
+        BuildingWords.Of(catalog, BuildingType.None).Should().Be(BuildingWords.NoBuilding);
         var word = BuildingWords.Of(catalog, smithy);
-        Assert.AreEqual(0, word & 0xff, "no constructing bit and no original code");
-        Assert.IsGreaterThan(0, word, "it never reads as no building");
-        Assert.AreEqual((int)(Fnv1a.Of("smithy") & 0x7fffff00), word);
-        Assert.IsFalse(BuildingWords.HasCode(catalog, smithy));
-        Assert.IsTrue(BuildingWords.HasCode(catalog, BuildingType.Farm));
+        (word & 0xff).Should().Be(0, because: "no constructing bit and no original code");
+        word.Should().BeGreaterThan(0, because: "it never reads as no building");
+        word.Should().Be((int)(Fnv1a.Of("smithy") & 0x7fffff00));
+        BuildingWords.HasCode(catalog, smithy).Should().BeFalse();
+        BuildingWords.HasCode(catalog, BuildingType.Farm).Should().BeTrue();
     }
 
     [TestMethod]
@@ -106,12 +118,12 @@ public sealed class BuildingCatalogTests
         var catalog = new ContentCatalog([], [Entry("farm", 0xc), Entry("smithy")]);
         var smithy = new BuildingType { Name = "smithy" };
 
-        Assert.AreEqual(0xc | 0x20, BuildingEncoder.TypeIndex(new Building(BuildingType.Farm, 1, 1, 0, true), catalog));
-        Assert.AreEqual(
-            BuildingWords.Of(catalog, smithy) | 0x20,
-            BuildingEncoder.TypeIndex(new Building(smithy, 1, 1, 0, true), catalog)
-        );
-        Assert.AreEqual(-1, BuildingEncoder.TypeIndex(Building.Free(), catalog), "a free slot keeps -1");
+        BuildingEncoder.TypeIndex(new Building(BuildingType.Farm, 1, 1, 0, true), catalog).Should().Be(0xc | 0x20);
+        BuildingEncoder
+            .TypeIndex(new Building(smithy, 1, 1, 0, true), catalog)
+            .Should()
+            .Be(BuildingWords.Of(catalog, smithy) | 0x20);
+        BuildingEncoder.TypeIndex(Building.Free(), catalog).Should().Be(-1, because: "a free slot keeps -1");
     }
 
     [TestMethod]
@@ -140,7 +152,7 @@ public sealed class BuildingCatalogTests
             taken.Add(command.Building);
         }
 
-        CollectionAssert.AreEqual(new BuildingType?[] { null, BuildingType.Woodcutter, BuildingType.Baker }, taken);
+        taken.Should().Equal([null, BuildingType.Woodcutter, BuildingType.Baker]);
     }
 
     // A game on the made-up tables with a layout that stands a finished woodcutter's hut. With codeless, no building type of the catalog
@@ -180,22 +192,20 @@ public sealed class BuildingCatalogTests
     {
         var game = Started(codeless: true, omit: null, out var problem);
 
-        Assert.IsNull(problem);
+        problem.Should().BeNull();
         var hut = game.Buildings.Single(building => building.Type == BuildingType.Woodcutter);
         var catalog = game.Tables.Catalog;
         var word = BuildingWords.Of(catalog, hut.Type);
-        Assert.AreEqual(
-            word,
-            game.History.Events.Of(game.History.BuildingId(game.Buildings.ToList().IndexOf(hut)))
-                .Last()
-                .State.Fields.Single(field => field.Field == "type")
-                .Value
-        );
+        game.History.Events.Of(game.History.BuildingId(game.Buildings.ToList().IndexOf(hut)))
+            .Last()
+            .State.Fields.Single(field => field.Field == "type")
+            .Value.Should()
+            .Be(word);
         var line = Thing.Of(hut, catalog).Line();
-        StringAssert.Contains(line, "woodcutter-hut");
-        Assert.IsFalse(line.Contains("type="), "a type with no code shows its name alone");
+        line.Should().Contain("woodcutter-hut");
+        line.Contains("type=").Should().BeFalse(because: "a type with no code shows its name alone");
         var farm = Thing.Of(new Building(BuildingType.Farm, 1, 1, 0), TestCatalog.Default).Line();
-        StringAssert.Contains(farm, "type=0x0c");
+        farm.Should().Contain("type=0x0c");
     }
 
     [TestMethod]
@@ -205,8 +215,8 @@ public sealed class BuildingCatalogTests
         var again = Started(codeless: true, omit: null, out _).Digest();
         var coded = Started(codeless: false, omit: null, out _).Digest();
 
-        Assert.AreEqual(first, again);
-        Assert.AreNotEqual(first, coded);
+        again.Should().Be(first);
+        coded.Should().NotBe(first);
     }
 
     [TestMethod]
@@ -215,9 +225,13 @@ public sealed class BuildingCatalogTests
         var game = Started(codeless: false, omit: "sawmill", out _);
         var sawmill = new Building(BuildingType.Sawmill, 1, 1, 0);
 
-        var error = Assert.ThrowsExactly<InvalidOperationException>(() => game.Tables.DoorSpeed(sawmill));
+        var error = FluentActions
+            .Invoking(() => game.Tables.DoorSpeed(sawmill))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "sawmill");
+        error.Message.Should().Contain("sawmill");
     }
 
     [TestMethod]
@@ -225,13 +239,10 @@ public sealed class BuildingCatalogTests
     {
         var game = Started(codeless: false, omit: "woodcutter-hut", out var problem);
 
-        StringAssert.StartsWith(
-            problem,
-            "test.jsonc: buildings[0]: the building type \"woodcutter-hut\" is no stable name"
-        );
-        StringAssert.Contains(problem, "use baker, butcher, coal-mine, farm, fisher-hut");
-        Assert.IsFalse(problem!.Contains("woodcutter-hut,"));
-        Assert.IsFalse(game.Buildings.Any(building => building.Type == BuildingType.Woodcutter));
+        problem.Should().StartWith("test.jsonc: buildings[0]: the building type \"woodcutter-hut\" is no stable name");
+        problem.Should().Contain("use baker, butcher, coal-mine, farm, fisher-hut");
+        problem!.Contains("woodcutter-hut,").Should().BeFalse();
+        game.Buildings.Any(building => building.Type == BuildingType.Woodcutter).Should().BeFalse();
     }
 
     [TestMethod]
@@ -254,7 +265,7 @@ public sealed class BuildingCatalogTests
         {
             var (selector, problem) = ThingSelector.Parse(name);
 
-            Assert.IsNotNull(selector, $"{name}: {problem}");
+            selector.Should().NotBeNull(because: $"{name}: {problem}");
         }
     }
 
@@ -272,8 +283,8 @@ public sealed class BuildingCatalogTests
         {
             var line = Thing.Of(new Building(type, 1, 1, 0), TestCatalog.Default).Line();
 
-            StringAssert.Contains(line, type.Name);
-            StringAssert.Contains(line, $"type=0x{code:x2}");
+            line.Should().Contain(type.Name);
+            line.Should().Contain($"type=0x{code:x2}");
         }
     }
 }

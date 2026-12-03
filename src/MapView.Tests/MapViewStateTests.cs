@@ -16,10 +16,10 @@ public sealed class MapViewStateTests
     {
         var state = MapViewState.Open(MadeProgram.Made(), Seed, 1);
 
-        Assert.IsNotNull(state.Map);
-        Assert.AreEqual(32, state.Map.Size.Width);
-        Assert.IsNull(state.Problem);
-        Assert.AreEqual(Seed, state.SeedText);
+        state.Map.Should().NotBeNull();
+        state.Map.Size.Width.Should().Be(32);
+        state.Problem.Should().BeNull();
+        state.SeedText.Should().Be(Seed);
     }
 
     [TestMethod]
@@ -30,9 +30,9 @@ public sealed class MapViewStateTests
 
         var changed = state.Apply("8765432187654321", 1);
 
-        Assert.IsTrue(changed);
-        Assert.AreNotSame(first, state.Map);
-        Assert.AreNotEqual(Layers.Digest(first!, MapLayer.Height), Layers.Digest(state.Map!, MapLayer.Height));
+        changed.Should().BeTrue();
+        state.Map.Should().NotBeSameAs(first);
+        Layers.Digest(state.Map!, MapLayer.Height).Should().NotBe(Layers.Digest(first!, MapLayer.Height));
     }
 
     [TestMethod]
@@ -42,7 +42,7 @@ public sealed class MapViewStateTests
 
         var changed = state.Apply("1234 5678 1234 5678", 1);
 
-        Assert.IsFalse(changed);
+        changed.Should().BeFalse();
     }
 
     [TestMethod]
@@ -52,9 +52,9 @@ public sealed class MapViewStateTests
 
         var changed = state.Apply(Seed, 2);
 
-        Assert.IsTrue(changed);
-        Assert.AreEqual(64, state.Map!.Size.Width);
-        Assert.AreEqual(2, state.SizeValue);
+        changed.Should().BeTrue();
+        state.Map!.Size.Width.Should().Be(64);
+        state.SizeValue.Should().Be(2);
     }
 
     [TestMethod]
@@ -63,8 +63,8 @@ public sealed class MapViewStateTests
         var state = MapViewState.Open(MadeProgram.Made(), Seed, 1);
         var first = state.Map;
 
-        Assert.IsFalse(state.Apply(Seed, 1));
-        Assert.AreSame(first, state.Map);
+        state.Apply(Seed, 1).Should().BeFalse();
+        state.Map.Should().BeSameAs(first);
     }
 
     [TestMethod]
@@ -75,11 +75,11 @@ public sealed class MapViewStateTests
 
         var changed = state.Apply("12345678123456", 2);
 
-        Assert.IsFalse(changed);
-        Assert.AreSame(first, state.Map);
-        StringAssert.Contains(state.Problem, "14 characters");
-        Assert.AreEqual(1, state.SizeValue);
-        Assert.AreEqual(Seed, state.SeedText);
+        changed.Should().BeFalse();
+        state.Map.Should().BeSameAs(first);
+        state.Problem.Should().Contain("14 characters");
+        state.SizeValue.Should().Be(1);
+        state.SeedText.Should().Be(Seed);
     }
 
     [TestMethod]
@@ -90,7 +90,7 @@ public sealed class MapViewStateTests
 
         state.Apply("8765432187654321", 1);
 
-        Assert.IsNull(state.Problem);
+        state.Problem.Should().BeNull();
     }
 
     [TestMethod]
@@ -99,9 +99,9 @@ public sealed class MapViewStateTests
         var state = MapViewState.Open(MadeProgram.Made(), Seed, 1);
         var first = state.Map;
 
-        Assert.IsFalse(state.Apply(Seed, 9));
-        Assert.AreSame(first, state.Map);
-        Assert.IsNotNull(state.Problem);
+        state.Apply(Seed, 9).Should().BeFalse();
+        state.Map.Should().BeSameAs(first);
+        state.Problem.Should().NotBeNull();
     }
 
     [TestMethod]
@@ -111,7 +111,7 @@ public sealed class MapViewStateTests
 
         // The screen seed 1234567812345678 is the free-game seed 3905,0577,7739, whose level the emulator gave as 2
         // (opponents:3905,0577,7739).
-        Assert.AreEqual(2, state.StockLevel);
+        state.StockLevel.Should().Be(2);
     }
 
     [TestMethod]
@@ -120,7 +120,7 @@ public sealed class MapViewStateTests
         var state = MapViewState.Open(MadeProgram.Made(), Seed, 1);
 
         // The free-game seed 3905,0577,7739 opens the screen with the rate 16 (opponents:3905,0577,7739, byte +0x37c).
-        Assert.AreEqual(16, state.SettlerRate);
+        state.SettlerRate.Should().Be(16);
     }
 
     [TestMethod]
@@ -128,8 +128,8 @@ public sealed class MapViewStateTests
     {
         var state = MapViewState.Open(MadeProgram.Made(), "0000000000000000", 1);
 
-        Assert.IsNull(state.Map);
-        StringAssert.Contains(state.Problem, "'0'");
+        state.Map.Should().BeNull();
+        state.Problem.Should().Contain("'0'");
     }
 
     // Seed.TryParse reads this screen seed as the words 5A5A, A5A5, C3C3 (the digits are the octal 24-bit numbers
@@ -143,16 +143,17 @@ public sealed class MapViewStateTests
     [TestMethod]
     public void TheNoLandScreenSeedGivesTheMapSeedZero()
     {
-        Assert.IsTrue(Simulation.Seed.TryParse(NoLandSeed, out var seed, out _));
-        Assert.AreEqual(
-            new MapSeed
-            {
-                W0 = 0,
-                W1 = 0,
-                W2 = 0,
-            },
-            seed.ToMapSeed()
-        );
+        Simulation.Seed.TryParse(NoLandSeed, out var seed, out _).Should().BeTrue();
+        seed.ToMapSeed()
+            .Should()
+            .Be(
+                new MapSeed
+                {
+                    W0 = 0,
+                    W1 = 0,
+                    W2 = 0,
+                }
+            );
     }
 
     [TestMethod]
@@ -160,8 +161,8 @@ public sealed class MapViewStateTests
     {
         var state = MapViewState.Open(MadeProgram.Made(), NoLandSeed, 1);
 
-        Assert.IsNull(state.Map);
-        Assert.AreEqual(NoLandProblem, state.Problem);
+        state.Map.Should().BeNull();
+        state.Problem.Should().Be(NoLandProblem);
     }
 
     [TestMethod]
@@ -174,11 +175,11 @@ public sealed class MapViewStateTests
 
         var changed = state.Apply(NoLandSeed, sizeValue);
 
-        Assert.IsFalse(changed);
-        Assert.AreSame(first, state.Map);
-        Assert.AreEqual(Seed, state.SeedText);
-        Assert.AreEqual(1, state.SizeValue);
-        Assert.AreEqual(NoLandProblem, state.Problem);
+        changed.Should().BeFalse();
+        state.Map.Should().BeSameAs(first);
+        state.SeedText.Should().Be(Seed);
+        state.SizeValue.Should().Be(1);
+        state.Problem.Should().Be(NoLandProblem);
     }
 
     [TestMethod]
@@ -188,9 +189,9 @@ public sealed class MapViewStateTests
 
         var changed = state.Apply(NoLandSeed, 1);
 
-        Assert.IsFalse(changed);
-        Assert.IsNull(state.Map);
-        Assert.AreEqual(NoLandProblem, state.Problem);
+        changed.Should().BeFalse();
+        state.Map.Should().BeNull();
+        state.Problem.Should().Be(NoLandProblem);
     }
 
     [TestMethod]
@@ -200,10 +201,10 @@ public sealed class MapViewStateTests
 
         var changed = state.Apply(Seed, 1);
 
-        Assert.IsTrue(changed);
-        Assert.IsNotNull(state.Map);
-        Assert.AreEqual(Seed, state.SeedText);
-        Assert.IsNull(state.Problem);
+        changed.Should().BeTrue();
+        state.Map.Should().NotBeNull();
+        state.SeedText.Should().Be(Seed);
+        state.Problem.Should().BeNull();
     }
 
     [TestMethod]
@@ -213,12 +214,12 @@ public sealed class MapViewStateTests
 
         var state = MapViewState.OpenLayout(layout);
 
-        Assert.AreEqual(Layers.Digest(layout.BuildMap(), MapLayer.Object), Layers.Digest(state.Map!, MapLayer.Object));
-        Assert.AreEqual(layout.Seed.ToScreen(), state.SeedText);
-        Assert.AreEqual(1, state.SizeValue);
-        Assert.AreEqual(StartStock.LevelOf(layout.Seed), state.StockLevel);
-        Assert.AreEqual(StartStock.SettlerRateOf(layout.Seed), state.SettlerRate);
-        Assert.IsNull(state.Problem);
+        Layers.Digest(state.Map!, MapLayer.Object).Should().Be(Layers.Digest(layout.BuildMap(), MapLayer.Object));
+        state.SeedText.Should().Be(layout.Seed.ToScreen());
+        state.SizeValue.Should().Be(1);
+        state.StockLevel.Should().Be(StartStock.LevelOf(layout.Seed));
+        state.SettlerRate.Should().Be(StartStock.SettlerRateOf(layout.Seed));
+        state.Problem.Should().BeNull();
     }
 
     // A broken rule file draws no map and names its file and key, on a layout as on a seed.
@@ -229,8 +230,8 @@ public sealed class MapViewStateTests
 
         var state = MapViewState.OpenLayout(layout, "rules/jobs.jsonc: jobs.builder.tool: unknown good");
 
-        Assert.IsNull(state.Map);
-        StringAssert.Contains(state.Problem, "rules/jobs.jsonc: jobs.builder.tool: unknown good");
+        state.Map.Should().BeNull();
+        state.Problem.Should().Contain("rules/jobs.jsonc: jobs.builder.tool: unknown good");
     }
 
     [TestMethod]
@@ -241,8 +242,8 @@ public sealed class MapViewStateTests
 
         state.Apply("abc", layout.Size.Value);
 
-        Assert.IsNull(state.Map);
-        StringAssert.Contains(state.Problem, "rules/jobs.jsonc: jobs.builder.tool: unknown good");
+        state.Map.Should().BeNull();
+        state.Problem.Should().Contain("rules/jobs.jsonc: jobs.builder.tool: unknown good");
     }
 
     [TestMethod]
@@ -251,10 +252,10 @@ public sealed class MapViewStateTests
         var state = MapViewState.OpenLayout(Layout.Read(LayoutText.Text()).Layout!);
         var map = state.Map;
 
-        Assert.IsFalse(state.Apply("8765432187654321", 2));
+        state.Apply("8765432187654321", 2).Should().BeFalse();
 
-        Assert.AreSame(map, state.Map);
-        StringAssert.Contains(state.Problem, "layout");
+        state.Map.Should().BeSameAs(map);
+        state.Problem.Should().Contain("layout");
     }
 
     [TestMethod]
@@ -262,11 +263,11 @@ public sealed class MapViewStateTests
     {
         var state = MapViewState.Open(null, Seed, 1, "Siedler1.exe is missing");
 
-        Assert.IsNull(state.Map);
-        StringAssert.Contains(state.Problem, "Siedler1.exe is missing");
-        Assert.IsFalse(state.Apply("0000000000000001", 2));
-        Assert.IsNull(state.Map);
-        StringAssert.Contains(state.Problem, "Siedler1.exe is missing");
+        state.Map.Should().BeNull();
+        state.Problem.Should().Contain("Siedler1.exe is missing");
+        state.Apply("0000000000000001", 2).Should().BeFalse();
+        state.Map.Should().BeNull();
+        state.Problem.Should().Contain("Siedler1.exe is missing");
     }
 
     [TestMethod]
@@ -275,8 +276,8 @@ public sealed class MapViewStateTests
         var tables = MapViewState.ReadTables(FakeRuleTables.Made, out var problem);
         var state = MapViewState.Open(tables, Seed, 1, problem);
 
-        Assert.IsNull(problem);
-        Assert.IsNotNull(state.Map);
+        problem.Should().BeNull();
+        state.Map.Should().NotBeNull();
     }
 
     [TestMethod]
@@ -291,8 +292,8 @@ public sealed class MapViewStateTests
         var tables = MapViewState.ReadTables(port, out var problem);
         var state = MapViewState.Open(tables, Seed, 1, problem);
 
-        Assert.IsNull(state.Map);
-        StringAssert.Contains(state.Problem, "the program is unreadable");
+        state.Map.Should().BeNull();
+        state.Problem.Should().Contain("the program is unreadable");
     }
 
     // A broken rule file of the basic set shows its file and key, and the view does not blame a program it never read.
@@ -306,8 +307,8 @@ public sealed class MapViewStateTests
         var tables = MapViewState.ReadTables(port, out var problem);
         var state = MapViewState.Open(tables, Seed, 1, problem);
 
-        Assert.IsNull(state.Map);
-        StringAssert.Contains(state.Problem, "rules/world.jsonc: stepTimes.-4: 0 is outside 1 to 65535");
-        Assert.DoesNotContain("program", state.Problem!);
+        state.Map.Should().BeNull();
+        state.Problem.Should().Contain("rules/world.jsonc: stepTimes.-4: 0 is outside 1 to 65535");
+        state.Problem!.Should().NotContain("program");
     }
 }

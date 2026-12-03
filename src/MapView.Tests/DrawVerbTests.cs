@@ -115,8 +115,8 @@ public sealed class DrawVerbTests
     {
         var (exit, output) = Emulate(Path.Combine(_folder, "missing"), $"draw:100-101:17,20:{Game}");
 
-        Assert.AreNotEqual(0, exit);
-        Assert.AreEqual("", output);
+        exit.Should().NotBe(0);
+        output.Should().Be("");
     }
 
     [TestMethod]
@@ -126,9 +126,9 @@ public sealed class DrawVerbTests
 
         var run = EmulateRun(_folder, [$"draw:100-101:17,20:{Game}"], path: bin);
 
-        Assert.AreNotEqual(0, run.Exit);
-        Assert.AreEqual("", run.Stdout);
-        StringAssert.Contains(run.Stderr, "no Siedler1.exe in");
+        run.Exit.Should().NotBe(0);
+        run.Stdout.Should().Be("");
+        run.Stderr.Should().Contain("no Siedler1.exe in");
     }
 
     [TestMethod]
@@ -139,9 +139,9 @@ public sealed class DrawVerbTests
 
         var run = EmulateRun(_folder, [$"draw:100-101:17,20:{Game}"], path: bin);
 
-        Assert.AreNotEqual(0, run.Exit);
-        Assert.AreEqual("", run.Stdout);
-        StringAssert.Contains(run.Stderr, "is not the reference build");
+        run.Exit.Should().NotBe(0);
+        run.Stdout.Should().Be("");
+        run.Stderr.Should().Contain("is not the reference build");
     }
 
     // The commands of the Ghidra tests, run as one batch the first time a test that reaches the install asks for it.
@@ -178,9 +178,9 @@ public sealed class DrawVerbTests
     {
         var (ended, lines) = BatchResult(NoSettlerAtPass3);
 
-        Assert.IsFalse(ended, "no settler is out at pass 3");
-        Assert.AreEqual(1, lines.Length, "no recording under the install line");
-        Assert.IsTrue(BatchResult(Reference).Ended, "the batch itself ran");
+        ended.Should().BeFalse(because: "no settler is out at pass 3");
+        lines.Length.Should().Be(1, because: "no recording under the install line");
+        BatchResult(Reference).Ended.Should().BeTrue(because: "the batch itself ran");
     }
 
     [TestMethod]
@@ -190,9 +190,9 @@ public sealed class DrawVerbTests
     {
         var (ended, lines) = BatchResult(BeyondTheLastPass);
 
-        Assert.IsFalse(ended);
-        Assert.AreEqual(1, lines.Length, "no recording under the install line");
-        Assert.IsTrue(BatchResult(Reference).Ended, "the batch itself ran");
+        ended.Should().BeFalse();
+        lines.Length.Should().Be(1, because: "no recording under the install line");
+        BatchResult(Reference).Ended.Should().BeTrue(because: "the batch itself ran");
     }
 
     [TestMethod]
@@ -202,21 +202,19 @@ public sealed class DrawVerbTests
     {
         var (ended, lines) = BatchResult(Reference);
 
-        Assert.IsTrue(ended);
-        Assert.IsTrue(
-            File.Exists(Path.Combine(_project, "program.sha256")),
-            "the first real run records the import (Ghidra's \"REPORT: Import succeeded\" line)"
-        );
-        StringAssert.StartsWith(lines[0], "EMU draw install=History Edition ");
-        CollectionAssert.AreEqual(
-            new[] { "EMU draw pass=100 clock=808", "EMU draw pass=101 clock=816" },
-            lines
-                .Where(line => line.Contains(" pass="))
-                .Select(line => string.Join(' ', line.Split(' ').Take(4)))
-                .ToArray()
-        );
-        Assert.IsTrue(lines.All(line => !line.Contains(" pass=") || line.Contains(" d=")));
-        StringAssert.StartsWith(lines[^1], "EMU draw end");
+        ended.Should().BeTrue();
+        File.Exists(Path.Combine(_project, "program.sha256"))
+            .Should()
+            .BeTrue(because: "the first real run records the import (Ghidra's \"REPORT: Import succeeded\" line)");
+        lines[0].Should().StartWith("EMU draw install=History Edition ");
+        lines
+            .Where(line => line.Contains(" pass="))
+            .Select(line => string.Join(' ', line.Split(' ').Take(4)))
+            .ToArray()
+            .Should()
+            .Equal(["EMU draw pass=100 clock=808", "EMU draw pass=101 clock=816"]);
+        lines.All(line => !line.Contains(" pass=") || line.Contains(" d=")).Should().BeTrue();
+        lines[^1].Should().StartWith("EMU draw end");
     }
 
     // A stand-in for analyzeHeadless that logs its arguments, makes the project file an import makes, and prints a line the
@@ -262,11 +260,11 @@ public sealed class DrawVerbTests
 
         var (exit, output) = Emulate(Install("a"), "rng:0000,0000,0000", path: bin);
 
-        Assert.AreEqual(0, exit);
-        Assert.AreEqual("EMU ok\n", output.Replace("\r", ""));
+        exit.Should().Be(0);
+        output.Replace("\r", "").Should().Be("EMU ok\n");
         var call = Calls().Single();
-        StringAssert.Contains(call, "-import");
-        StringAssert.Contains(call, "-deleteProject");
+        call.Should().Contain("-import");
+        call.Should().Contain("-deleteProject");
     }
 
     [TestMethod]
@@ -279,17 +277,17 @@ public sealed class DrawVerbTests
         var (firstExit, firstOutput) = Emulate(install, "rng:0000,0000,0000", project, bin);
         var (exit, output) = Emulate(install, "rng:0000,0000,0000", project, bin);
 
-        Assert.AreEqual(0, firstExit);
-        Assert.AreEqual("EMU ok\n", firstOutput.Replace("\r", ""));
-        Assert.AreEqual(0, exit);
-        Assert.AreEqual("EMU ok\n", output.Replace("\r", ""));
+        firstExit.Should().Be(0);
+        firstOutput.Replace("\r", "").Should().Be("EMU ok\n");
+        exit.Should().Be(0);
+        output.Replace("\r", "").Should().Be("EMU ok\n");
         var calls = Calls();
-        Assert.AreEqual(2, calls.Length);
-        StringAssert.Contains(calls[0], "-import");
-        StringAssert.Contains(calls[1], "-process Siedler1.exe");
-        Assert.IsFalse(calls[1].Contains("-import"));
-        Assert.IsFalse(calls[1].Contains("-deleteProject"));
-        Assert.IsFalse(calls[0].Contains("-deleteProject"));
+        calls.Length.Should().Be(2);
+        calls[0].Should().Contain("-import");
+        calls[1].Should().Contain("-process Siedler1.exe");
+        calls[1].Contains("-import").Should().BeFalse();
+        calls[1].Contains("-deleteProject").Should().BeFalse();
+        calls[0].Contains("-deleteProject").Should().BeFalse();
     }
 
     [TestMethod]
@@ -302,8 +300,8 @@ public sealed class DrawVerbTests
         Emulate(Install("b"), "rng:0000,0000,0000", project, bin);
 
         var calls = Calls();
-        Assert.AreEqual(2, calls.Length);
-        Assert.IsTrue(calls.All(call => call.Contains("-import") && !call.Contains("-process")));
+        calls.Length.Should().Be(2);
+        calls.All(call => call.Contains("-import") && !call.Contains("-process")).Should().BeTrue();
     }
 
     [TestMethod]
@@ -317,7 +315,7 @@ public sealed class DrawVerbTests
 
         Emulate(Install("a"), "rng:0000,0000,0000", project, bin);
 
-        Assert.IsTrue(File.Exists(other));
+        File.Exists(other).Should().BeTrue();
     }
 
     [TestMethod]
@@ -331,8 +329,8 @@ public sealed class DrawVerbTests
         Emulate(Install("a"), "rng:0000,0000,0000", project, bin);
 
         var calls = Calls();
-        Assert.AreEqual(2, calls.Length);
-        Assert.IsTrue(calls.All(call => call.Contains("-import") && !call.Contains("-process")));
+        calls.Length.Should().Be(2);
+        calls.All(call => call.Contains("-import") && !call.Contains("-process")).Should().BeTrue();
     }
 
     // A stand-in for analyzeHeadless in a draw batch: it logs its arguments and, for each -postScript, prints the line Ghidra
@@ -377,12 +375,11 @@ public sealed class DrawVerbTests
 
         var (exit, _) = Emulate(TestProgram.InstallRoot(), ["draw:1-1:0,0:a", "draw:2-2:0,0:b"], path: bin);
 
-        Assert.AreEqual(0, exit);
+        exit.Should().Be(0);
         var call = Calls().Single();
-        StringAssert.EndsWith(
-            call.TrimEnd(),
-            "-postScript EmulateDraw.java draw:1-1:0,0:a -postScript EmulateDraw.java draw:2-2:0,0:b"
-        );
+        call.TrimEnd()
+            .Should()
+            .EndWith("-postScript EmulateDraw.java draw:1-1:0,0:a -postScript EmulateDraw.java draw:2-2:0,0:b");
     }
 
     [TestMethod]
@@ -397,12 +394,12 @@ public sealed class DrawVerbTests
             path: bin
         );
 
-        Assert.AreNotEqual(0, exit);
+        exit.Should().NotBe(0);
         var lines = Lines(output);
-        StringAssert.StartsWith(lines[0], "EMU draw install=History Edition ");
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        lines[0].Should().StartWith("EMU draw install=History Edition ");
+        lines[1..]
+            .Should()
+            .Equal([
                 "EMU draw command=1 ended",
                 "EMU draw pass=1 draw:1-1:0,0:a",
                 "EMU draw end passes=1",
@@ -410,9 +407,7 @@ public sealed class DrawVerbTests
                 "EMU draw command=3 ended",
                 "EMU draw pass=1 draw:1-1:0,0:a",
                 "EMU draw end passes=1",
-            },
-            lines[1..]
-        );
+            ]);
     }
 
     [TestMethod]
@@ -425,7 +420,7 @@ public sealed class DrawVerbTests
         Emulate(TestProgram.InstallRoot(), commands, path: bin);
 
         var scripts = Calls().Single().Split("-postScript ")[1..].Select(part => part.Trim()).ToArray();
-        CollectionAssert.AreEqual(commands.Select(command => $"EmulateDraw.java {command}").ToArray(), scripts);
+        scripts.Should().Equal([.. commands.Select(command => $"EmulateDraw.java {command}")]);
     }
 
     [TestMethod]
@@ -436,17 +431,15 @@ public sealed class DrawVerbTests
 
         var (exit, output) = Emulate(TestProgram.InstallRoot(), ["draw:1-1:0,0:a", "draw:2-2:0,0:b"], path: bin);
 
-        Assert.AreNotEqual(0, exit);
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        exit.Should().NotBe(0);
+        Lines(output)[1..]
+            .Should()
+            .Equal([
                 "EMU draw command=1 ended",
                 "EMU draw pass=1 draw:1-1:0,0:a",
                 "EMU draw end passes=1",
                 "EMU draw command=2 failed",
-            },
-            Lines(output)[1..]
-        );
+            ]);
     }
 
     [TestMethod]
@@ -457,11 +450,8 @@ public sealed class DrawVerbTests
 
         var (exit, output) = Emulate(TestProgram.InstallRoot(), ["draw:1-1:0,0:a", "draw:2-2:0,0:b"], path: bin);
 
-        Assert.AreNotEqual(0, exit);
-        CollectionAssert.AreEqual(
-            new[] { "EMU draw command=1 failed", "EMU draw command=2 failed" },
-            Lines(output)[1..]
-        );
+        exit.Should().NotBe(0);
+        Lines(output)[1..].Should().Equal(["EMU draw command=1 failed", "EMU draw command=2 failed"]);
     }
 
     [TestMethod]
@@ -475,25 +465,25 @@ public sealed class DrawVerbTests
         var (firstExit, _) = Emulate(TestProgram.InstallRoot(), commands, project, bin);
         var (exit, output) = Emulate(TestProgram.InstallRoot(), commands, project, bin);
 
-        Assert.AreEqual(0, firstExit);
-        Assert.AreEqual(0, exit);
-        Assert.AreEqual(7, Lines(output).Length, "the install line, then two ended results of three lines each");
+        firstExit.Should().Be(0);
+        exit.Should().Be(0);
+        Lines(output).Length.Should().Be(7, because: "the install line, then two ended results of three lines each");
         var calls = Calls();
-        StringAssert.Contains(calls[0], "-import");
-        StringAssert.Contains(calls[1], "-process Siedler1.exe");
-        Assert.IsTrue(calls.All(call => call.Split("-postScript").Length == 3));
+        calls[0].Should().Contain("-import");
+        calls[1].Should().Contain("-process Siedler1.exe");
+        calls.All(call => call.Split("-postScript").Length == 3).Should().BeTrue();
     }
 
     // A draw command past the bound: the call ends shortly after it, names the command and the bound on stderr, and leaves
     // no process of the launch running.
     void AssertBound(ToolRun run, int command, string text)
     {
-        Assert.AreNotEqual(0, run.Exit, run.Stderr);
-        StringAssert.Contains(run.Stderr, $"emulate.py: command {command} ({text}) ran past the bound of 1 s");
-        StringAssert.Contains(run.Stderr, "STANDIN-LOG");
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0, because: run.Stderr);
+        run.Stderr.Should().Contain($"emulate.py: command {command} ({text}) ran past the bound of 1 s");
+        run.Stderr.Should().Contain("STANDIN-LOG");
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
         var pid = int.Parse(File.ReadAllText(Path.Combine(_folder, "grandchild.pid")).Trim());
-        Assert.IsTrue(PythonTool.Gone(pid), $"the grandchild {pid} of the launch still runs");
+        PythonTool.Gone(pid).Should().BeTrue(because: $"the grandchild {pid} of the launch still runs");
     }
 
     [TestMethod]
@@ -511,7 +501,7 @@ public sealed class DrawVerbTests
 
         AssertBound(run, hung, commands[hung - 1]);
         var lines = Lines(run.Stdout);
-        StringAssert.StartsWith(lines[0], "EMU draw install=History Edition ");
+        lines[0].Should().StartWith("EMU draw install=History Edition ");
         var expected = Enumerable
             .Range(1, 3)
             .SelectMany(command =>
@@ -525,7 +515,7 @@ public sealed class DrawVerbTests
                     : [$"EMU draw command={command} failed"]
             )
             .ToArray();
-        CollectionAssert.AreEqual(expected, lines[1..]);
+        lines[1..].Should().Equal(expected);
     }
 
     [TestMethod]
@@ -542,7 +532,7 @@ public sealed class DrawVerbTests
         );
 
         AssertBound(run, 1, "draw:1-1:0,0:hang");
-        Assert.AreEqual("", run.Stdout);
+        run.Stdout.Should().Be("");
     }
 
     // A draw command ends at its "EMU draw end" line: what Ghidra does after it runs under a bound of its own, so a last
@@ -560,7 +550,7 @@ public sealed class DrawVerbTests
             limit: Limit
         );
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
     }
 
     [TestMethod]
@@ -575,8 +565,8 @@ public sealed class DrawVerbTests
         var bounded = EmulateRun(TestProgram.InstallRoot(), ["--timeout", "5", .. commands], path: bin, limit: Limit);
         var unbounded = EmulateRun(TestProgram.InstallRoot(), commands, path: bin, limit: Limit);
 
-        Assert.AreEqual(unbounded.Exit, bounded.Exit);
-        Assert.AreEqual(unbounded.Stdout, bounded.Stdout);
+        bounded.Exit.Should().Be(unbounded.Exit);
+        bounded.Stdout.Should().Be(unbounded.Stdout);
     }
 
     [TestMethod]
@@ -590,8 +580,8 @@ public sealed class DrawVerbTests
             path: bin
         );
 
-        Assert.AreNotEqual(0, exit);
-        Assert.AreEqual("", output);
-        Assert.IsFalse(File.Exists(Path.Combine(_folder, "calls.log")), "no launch");
+        exit.Should().NotBe(0);
+        output.Should().Be("");
+        File.Exists(Path.Combine(_folder, "calls.log")).Should().BeFalse(because: "no launch");
     }
 }

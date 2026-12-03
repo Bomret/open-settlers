@@ -16,16 +16,16 @@ public sealed class PlayScriptTests
     {
         var script = Parse("# a comment\n\n  wait 1.5  \n\t# another\nwait 2");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.HasCount(2, script.Steps);
-        Assert.AreEqual(new WaitStep { Line = 3, Seconds = 1.5 }, script.Steps[0]);
-        Assert.AreEqual(5, script.Steps[1].Line);
+        script.Problems.Should().BeEmpty();
+        script.Steps.Should().HaveCount(2);
+        script.Steps[0].Should().Be(new WaitStep { Line = 3, Seconds = 1.5 });
+        script.Steps[1].Line.Should().Be(5);
     }
 
     [TestMethod]
     public void TheStemIsTheFileNameWithoutItsExtension()
     {
-        Assert.AreEqual("t", Parse("").Stem);
+        Parse("").Stem.Should().Be("t");
     }
 
     [TestMethod]
@@ -33,9 +33,9 @@ public sealed class PlayScriptTests
     {
         var script = Parse("wait 1\n\nfly 3");
 
-        Assert.HasCount(1, script.Problems);
-        Assert.AreEqual("play/t.play line 3: unknown step 'fly'", script.Problems[0]);
-        Assert.HasCount(1, script.Steps);
+        script.Problems.Should().HaveCount(1);
+        script.Problems[0].Should().Be("play/t.play line 3: unknown step 'fly'");
+        script.Steps.Should().HaveCount(1);
     }
 
     [TestMethod]
@@ -48,9 +48,9 @@ public sealed class PlayScriptTests
     {
         var script = Parse("# first\n" + line);
 
-        Assert.HasCount(1, script.Problems);
-        StringAssert.StartsWith(script.Problems[0], "play/t.play line 2: ");
-        StringAssert.Contains(script.Problems[0], reason);
+        script.Problems.Should().HaveCount(1);
+        script.Problems[0].Should().StartWith("play/t.play line 2: ");
+        script.Problems[0].Should().Contain(reason);
     }
 
     [TestMethod]
@@ -58,8 +58,8 @@ public sealed class PlayScriptTests
     {
         var script = Parse("nope\nwait x\nwait 1");
 
-        Assert.HasCount(2, script.Problems);
-        Assert.HasCount(1, script.Steps);
+        script.Problems.Should().HaveCount(2);
+        script.Steps.Should().HaveCount(1);
     }
 
     [TestMethod]
@@ -70,68 +70,80 @@ public sealed class PlayScriptTests
                 + "drag 1 2 30 40\npinch 1.5\nswipe -2 3.5\nshot a\ndump b"
         );
 
-        Assert.IsEmpty(script.Problems);
-        Assert.AreEqual(new PressStep { Line = 1, Key = "Shift+Equal" }, script.Steps[0]);
-        Assert.AreEqual(
-            new HoldStep
-            {
-                Line = 2,
-                Key = "Right",
-                Seconds = 0.5,
-            },
-            script.Steps[1]
-        );
-        Assert.AreEqual(
-            new ScrollStep
-            {
-                Line = 3,
-                Up = true,
-                Count = 1,
-            },
-            script.Steps[2]
-        );
-        Assert.AreEqual(
-            new ScrollStep
-            {
-                Line = 4,
-                Up = false,
-                Count = 3,
-            },
-            script.Steps[3]
-        );
-        Assert.AreEqual(
-            new ScrollStep
-            {
-                Line = 5,
-                Up = true,
-                Count = 2,
-                At = (100, 50),
-            },
-            script.Steps[4]
-        );
-        Assert.AreEqual(
-            new DragStep
-            {
-                Line = 6,
-                FromX = 1,
-                FromY = 2,
-                ToX = 30,
-                ToY = 40,
-            },
-            script.Steps[5]
-        );
-        Assert.AreEqual(new PinchStep { Line = 7, Factor = 1.5f }, script.Steps[6]);
-        Assert.AreEqual(
-            new SwipeStep
-            {
-                Line = 8,
-                Dx = -2,
-                Dy = 3.5f,
-            },
-            script.Steps[7]
-        );
-        Assert.AreEqual(new ShotStep { Line = 9, Name = "a" }, script.Steps[8]);
-        Assert.AreEqual(new DumpStep { Line = 10, Name = "b" }, script.Steps[9]);
+        script.Problems.Should().BeEmpty();
+        script.Steps[0].Should().Be(new PressStep { Line = 1, Key = "Shift+Equal" });
+        script
+            .Steps[1]
+            .Should()
+            .Be(
+                new HoldStep
+                {
+                    Line = 2,
+                    Key = "Right",
+                    Seconds = 0.5,
+                }
+            );
+        script
+            .Steps[2]
+            .Should()
+            .Be(
+                new ScrollStep
+                {
+                    Line = 3,
+                    Up = true,
+                    Count = 1,
+                }
+            );
+        script
+            .Steps[3]
+            .Should()
+            .Be(
+                new ScrollStep
+                {
+                    Line = 4,
+                    Up = false,
+                    Count = 3,
+                }
+            );
+        script
+            .Steps[4]
+            .Should()
+            .Be(
+                new ScrollStep
+                {
+                    Line = 5,
+                    Up = true,
+                    Count = 2,
+                    At = (100, 50),
+                }
+            );
+        script
+            .Steps[5]
+            .Should()
+            .Be(
+                new DragStep
+                {
+                    Line = 6,
+                    FromX = 1,
+                    FromY = 2,
+                    ToX = 30,
+                    ToY = 40,
+                }
+            );
+        script.Steps[6].Should().Be(new PinchStep { Line = 7, Factor = 1.5f });
+        script
+            .Steps[7]
+            .Should()
+            .Be(
+                new SwipeStep
+                {
+                    Line = 8,
+                    Dx = -2,
+                    Dy = 3.5f,
+                }
+            );
+        script.Steps[8].Should().Be(new ShotStep { Line = 9, Name = "a" });
+        script.Steps[9].Should().Be(new DumpStep { Line = 10, Name = "b" });
     }
 
     [TestMethod]
@@ -171,9 +183,9 @@ public sealed class PlayScriptTests
     {
         var script = Parse("wait 1\n" + line);
 
-        Assert.HasCount(1, script.Problems);
-        StringAssert.StartsWith(script.Problems[0], "play/t.play line 2: ");
-        StringAssert.Contains(script.Problems[0], reason);
+        script.Problems.Should().HaveCount(1);
+        script.Problems[0].Should().StartWith("play/t.play line 2: ");
+        script.Problems[0].Should().Contain(reason);
     }
 
     [TestMethod]
@@ -183,7 +195,7 @@ public sealed class PlayScriptTests
     {
         var script = Parse("wait 1\n" + line);
 
-        Assert.AreEqual("play/t.play line 2: " + reason, string.Join("\n", script.Problems));
+        string.Join("\n", script.Problems).Should().Be("play/t.play line 2: " + reason);
     }
 
     [TestMethod]
@@ -191,8 +203,8 @@ public sealed class PlayScriptTests
     {
         var script = Parse("wait 1\nlist start");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.AreEqual(new ListStep { Line = 2, Name = "start" }, script.Steps[1]);
+        script.Problems.Should().BeEmpty();
+        script.Steps[1].Should().Be(new ListStep { Line = 2, Name = "start" });
     }
 
     [TestMethod]
@@ -200,52 +212,58 @@ public sealed class PlayScriptTests
     {
         var script = Parse("shot a 3 4\nshot b 3 4 0\nshot c 3 4 2 3");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.AreEqual(
-            new ShotStep
-            {
-                Line = 1,
-                Name = "a",
-                Tile = new ShotTile
+        script.Problems.Should().BeEmpty();
+        script
+            .Steps[0]
+            .Should()
+            .Be(
+                new ShotStep
                 {
-                    Column = 3,
-                    Row = 4,
-                    Radius = 1,
-                    Scale = 1,
-                },
-            },
-            script.Steps[0]
-        );
-        Assert.AreEqual(
-            new ShotStep
-            {
-                Line = 2,
-                Name = "b",
-                Tile = new ShotTile
+                    Line = 1,
+                    Name = "a",
+                    Tile = new ShotTile
+                    {
+                        Column = 3,
+                        Row = 4,
+                        Radius = 1,
+                        Scale = 1,
+                    },
+                }
+            );
+        script
+            .Steps[1]
+            .Should()
+            .Be(
+                new ShotStep
                 {
-                    Column = 3,
-                    Row = 4,
-                    Radius = 0,
-                    Scale = 1,
-                },
-            },
-            script.Steps[1]
-        );
-        Assert.AreEqual(
-            new ShotStep
-            {
-                Line = 3,
-                Name = "c",
-                Tile = new ShotTile
+                    Line = 2,
+                    Name = "b",
+                    Tile = new ShotTile
+                    {
+                        Column = 3,
+                        Row = 4,
+                        Radius = 0,
+                        Scale = 1,
+                    },
+                }
+            );
+        script
+            .Steps[2]
+            .Should()
+            .Be(
+                new ShotStep
                 {
-                    Column = 3,
-                    Row = 4,
-                    Radius = 2,
-                    Scale = 3,
-                },
-            },
-            script.Steps[2]
-        );
+                    Line = 3,
+                    Name = "c",
+                    Tile = new ShotTile
+                    {
+                        Column = 3,
+                        Row = 4,
+                        Radius = 2,
+                        Scale = 3,
+                    },
+                }
+            );
     }
 
     [TestMethod]
@@ -253,19 +271,21 @@ public sealed class PlayScriptTests
     {
         var script = Parse("expect camera-x >= 10\nexpect zoom = 1.25\nexpect seed = 1234 5678 1234 5678");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.AreEqual(
-            new ExpectStep
-            {
-                Line = 1,
-                Field = "camera-x",
-                Op = ">=",
-                Value = "10",
-            },
-            script.Steps[0]
-        );
-        Assert.AreEqual("1.25", ((ExpectStep)script.Steps[1]).Value);
-        Assert.AreEqual("1234 5678 1234 5678", ((ExpectStep)script.Steps[2]).Value);
+        script.Problems.Should().BeEmpty();
+        script
+            .Steps[0]
+            .Should()
+            .Be(
+                new ExpectStep
+                {
+                    Line = 1,
+                    Field = "camera-x",
+                    Op = ">=",
+                    Value = "10",
+                }
+            );
+        ((ExpectStep)script.Steps[1]).Value.Should().Be("1.25");
+        ((ExpectStep)script.Steps[2]).Value.Should().Be("1234 5678 1234 5678");
     }
 
     [TestMethod]
@@ -273,17 +293,19 @@ public sealed class PlayScriptTests
     {
         var script = Parse("click-tile 3 17\nbutton Road");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.AreEqual(
-            new ClickTileStep
-            {
-                Line = 1,
-                Column = 3,
-                Row = 17,
-            },
-            script.Steps[0]
-        );
-        Assert.AreEqual(new ButtonStep { Line = 2, Name = "Road" }, script.Steps[1]);
+        script.Problems.Should().BeEmpty();
+        script
+            .Steps[0]
+            .Should()
+            .Be(
+                new ClickTileStep
+                {
+                    Line = 1,
+                    Column = 3,
+                    Row = 17,
+                }
+            );
+        script.Steps[1].Should().Be(new ButtonStep { Line = 2, Name = "Road" });
     }
 
     [TestMethod]
@@ -291,8 +313,8 @@ public sealed class PlayScriptTests
     {
         var script = Parse("button Build   help");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.AreEqual(new ButtonStep { Line = 1, Name = "Build help" }, script.Steps[0]);
+        script.Problems.Should().BeEmpty();
+        script.Steps[0].Should().Be(new ButtonStep { Line = 1, Name = "Build help" });
     }
 
     [TestMethod]
@@ -300,8 +322,8 @@ public sealed class PlayScriptTests
     {
         var script = Parse("seed 1234567812345678");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.AreEqual(new SeedStep { Line = 1, Text = "1234567812345678" }, script.Steps[0]);
+        script.Problems.Should().BeEmpty();
+        script.Steps[0].Should().Be(new SeedStep { Line = 1, Text = "1234567812345678" });
     }
 
     [TestMethod]
@@ -317,9 +339,9 @@ public sealed class PlayScriptTests
     {
         var script = Parse("wait 1\n" + line);
 
-        Assert.HasCount(1, script.Problems);
-        StringAssert.StartsWith(script.Problems[0], "play/t.play line 2: ");
-        StringAssert.Contains(script.Problems[0], reason);
+        script.Problems.Should().HaveCount(1);
+        script.Problems[0].Should().StartWith("play/t.play line 2: ");
+        script.Problems[0].Should().Contain(reason);
     }
 
     [TestMethod]
@@ -327,8 +349,8 @@ public sealed class PlayScriptTests
     {
         var step = new ButtonStep { Line = 4, Name = "Road" };
 
-        Assert.IsNull(step.Missing(["Flag", "Road"]));
-        StringAssert.Contains(step.Missing(["Flag", "road"]), "shown: Flag, road");
+        step.Missing(["Flag", "Road"]).Should().BeNull();
+        step.Missing(["Flag", "road"]).Should().Contain("shown: Flag, road");
     }
 
     [TestMethod]
@@ -336,7 +358,7 @@ public sealed class PlayScriptTests
     {
         var step = new ButtonStep { Line = 4, Name = "Road" };
 
-        StringAssert.Contains(step.Missing([]), "no button is shown");
+        step.Missing([]).Should().Contain("no button is shown");
     }
 
     [TestMethod]
@@ -344,10 +366,10 @@ public sealed class PlayScriptTests
     {
         var script = Parse("expect ticks >= 10\nexpect logs = 0\nexpect flag-goods:27,5 >= 2");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.AreEqual("ticks", ((ExpectStep)script.Steps[0]).Field);
-        Assert.AreEqual("logs", ((ExpectStep)script.Steps[1]).Field);
-        Assert.AreEqual("flag-goods:27,5", ((ExpectStep)script.Steps[2]).Field);
+        script.Problems.Should().BeEmpty();
+        ((ExpectStep)script.Steps[0]).Field.Should().Be("ticks");
+        ((ExpectStep)script.Steps[1]).Field.Should().Be("logs");
+        ((ExpectStep)script.Steps[2]).Field.Should().Be("flag-goods:27,5");
     }
 
     [TestMethod]
@@ -355,17 +377,19 @@ public sealed class PlayScriptTests
     {
         var script = Parse("expect digest = da62d96f83fc3cae");
 
-        Assert.HasCount(0, script.Problems);
-        Assert.AreEqual(
-            new ExpectStep
-            {
-                Line = 1,
-                Field = "digest",
-                Op = "=",
-                Value = "da62d96f83fc3cae",
-            },
-            script.Steps[0]
-        );
+        script.Problems.Should().HaveCount(0);
+        script
+            .Steps[0]
+            .Should()
+            .Be(
+                new ExpectStep
+                {
+                    Line = 1,
+                    Field = "digest",
+                    Op = "=",
+                    Value = "da62d96f83fc3cae",
+                }
+            );
     }
 
     [TestMethod]
@@ -382,9 +406,9 @@ public sealed class PlayScriptTests
     {
         var script = Parse("wait 1\n" + line);
 
-        Assert.HasCount(1, script.Problems);
-        StringAssert.StartsWith(script.Problems[0], "play/t.play line 2: ");
-        StringAssert.Contains(script.Problems[0], reason);
+        script.Problems.Should().HaveCount(1);
+        script.Problems[0].Should().StartWith("play/t.play line 2: ");
+        script.Problems[0].Should().Contain(reason);
     }
 
     [TestMethod]
@@ -398,13 +422,13 @@ public sealed class PlayScriptTests
 
         var scripts = Directory.GetFiles(Path.Combine(folder!.FullName, "play"), "*.play");
 
-        Assert.IsNotEmpty(scripts);
+        scripts.Should().NotBeEmpty();
         foreach (var path in scripts)
         {
             var script = PlayScript.Read(path);
 
-            Assert.IsEmpty(script.Problems, string.Join("; ", script.Problems));
-            Assert.IsNotEmpty(script.Steps);
+            script.Problems.Should().BeEmpty(because: string.Join("; ", script.Problems));
+            script.Steps.Should().NotBeEmpty();
         }
     }
 
@@ -413,8 +437,8 @@ public sealed class PlayScriptTests
     {
         var script = PlayScript.Read("/no/such/dir/x.play");
 
-        Assert.HasCount(1, script.Problems);
-        StringAssert.Contains(script.Problems[0], "/no/such/dir/x.play");
+        script.Problems.Should().HaveCount(1);
+        script.Problems[0].Should().Contain("/no/such/dir/x.play");
     }
 
     [TestMethod]
@@ -422,8 +446,8 @@ public sealed class PlayScriptTests
     {
         var script = PlayScript.Read("");
 
-        CollectionAssert.AreEqual(new[] { "'': script: the path is empty" }, script.Problems.ToArray());
-        Assert.IsEmpty(script.Steps);
+        script.Problems.ToArray().Should().Equal(["'': script: the path is empty"]);
+        script.Steps.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -432,9 +456,9 @@ public sealed class PlayScriptTests
         // The file system refuses a path with a NUL character (an ArgumentException), not an IOException.
         var script = PlayScript.Read("a\0b");
 
-        Assert.HasCount(1, script.Problems);
-        StringAssert.StartsWith(script.Problems[0], "a\0b: script: cannot be read: ");
-        Assert.IsEmpty(script.Steps);
+        script.Problems.Should().HaveCount(1);
+        script.Problems[0].Should().StartWith("a\0b: script: cannot be read: ");
+        script.Steps.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -446,9 +470,9 @@ public sealed class PlayScriptTests
         {
             var script = PlayScript.Read(folder);
 
-            Assert.HasCount(1, script.Problems);
-            StringAssert.StartsWith(script.Problems[0], folder + ": ");
-            Assert.IsEmpty(script.Steps);
+            script.Problems.Should().HaveCount(1);
+            script.Problems[0].Should().StartWith(folder + ": ");
+            script.Steps.Should().BeEmpty();
         }
         finally
         {

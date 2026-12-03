@@ -53,7 +53,7 @@ public sealed class DiggerTests
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
         ConstructionWorld.Site(game, BuildingType.Sawmill, SiteX, SiteY);
         var site = game.Buildings[1];
-        Assert.IsTrue(site.Constructing, "the sawmill's site stands");
+        site.Constructing.Should().BeTrue(because: "the sawmill's site stands");
         var target = site.Site!.TargetHeight;
         game.Map.At(SiteX, SiteY).Height = target + node;
         for (var direction = 0; direction < Direction.Count; direction++)
@@ -73,8 +73,8 @@ public sealed class DiggerTests
 
         ConstructionWorld.Run(game, 6000);
 
-        CollectionAssert.AreEqual(Levelled(target), Heights(game));
-        Assert.IsGreaterThanOrEqualTo(1, site.Progress, "the levelled site starts");
+        Heights(game).Should().Equal(Levelled(target));
+        ((int)site.Progress).Should().BeGreaterThanOrEqualTo(1, because: "the levelled site starts");
     }
 
     // With the turns of every pass, the digger at work stands still for no more than a pass; the slice turns alone leave him standing.
@@ -86,9 +86,12 @@ public sealed class DiggerTests
 
         var (longest, seen) = ConstructionWorld.LongestStall(on, 3000);
 
-        Assert.IsGreaterThan(1, ConstructionWorld.LongestStall(off, 3000).Longest, "the slice turns alone stall");
-        Assert.IsLessThanOrEqualTo(1, longest);
-        Assert.Contains(typeof(Digs), seen);
+        ConstructionWorld
+            .LongestStall(off, 3000)
+            .Longest.Should()
+            .BeGreaterThan(1, because: "the slice turns alone stall");
+        longest.Should().BeLessThanOrEqualTo(1);
+        seen.Should().Contain(typeof(Digs));
     }
 
     // The view draws the ground by the nodes' heights, so a height the digger changes is a change the view must redraw.
@@ -108,11 +111,11 @@ public sealed class DiggerTests
             if (!Heights(game).SequenceEqual(before))
             {
                 changes++;
-                Assert.IsTrue(changed, $"tick {game.TickCount}: a height changed");
+                changed.Should().BeTrue(because: $"tick {game.TickCount}: a height changed");
             }
         }
 
-        Assert.IsGreaterThan(1, changes, "the digger levelled the site");
+        changes.Should().BeGreaterThan(1, because: "the digger levelled the site");
     }
 
     [TestMethod]
@@ -130,7 +133,7 @@ public sealed class DiggerTests
             }
         }
 
-        CollectionAssert.AreEqual(new[] { target + 2, target + 1, target }, seen);
+        seen.Should().Equal([target + 2, target + 1, target]);
     }
 
     [TestMethod]
@@ -140,11 +143,12 @@ public sealed class DiggerTests
 
         ConstructionWorld.Run(game, 300);
 
-        Assert.IsTrue(
-            ConstructionWorld.OfJob(game, new Digger()).All(digger => digger.Activity is WaitsInCastle),
-            "the castle's own digger never left"
-        );
-        Assert.IsGreaterThanOrEqualTo(1, site.Progress);
+        ConstructionWorld
+            .OfJob(game, new Digger())
+            .All(digger => digger.Activity is WaitsInCastle)
+            .Should()
+            .BeTrue(because: "the castle's own digger never left");
+        ((int)site.Progress).Should().BeGreaterThanOrEqualTo(1);
     }
 
     [TestMethod]
@@ -160,14 +164,13 @@ public sealed class DiggerTests
             levelled = Heights(game).SequenceEqual(Levelled(target)) && site.Progress != 0;
             if (!levelled)
             {
-                Assert.IsInstanceOfType<WaitsInCastle>(
-                    builder.Activity,
-                    "no builder leaves before the ground is levelled"
-                );
+                builder
+                    .Activity.Should()
+                    .BeAssignableTo<WaitsInCastle>(because: "no builder leaves before the ground is levelled");
             }
         }
 
-        Assert.IsTrue(levelled);
+        levelled.Should().BeTrue();
     }
 
     // The digger whose node is busy is in the class of the same name in src/Application.Tests: it occupies the node through the
@@ -180,8 +183,10 @@ public sealed class DiggerTests
 
         ConstructionWorld.Run(game, 6000);
 
-        Assert.AreEqual(target + 9, Neighbour(game, 0).Height, "no pass names a height nine above the target");
-        Assert.IsGreaterThanOrEqualTo(1, site.Progress, "the digger's end starts the site all the same");
+        Neighbour(game, 0).Height.Should().Be(target + 9, because: "no pass names a height nine above the target");
+        ((int)site.Progress)
+            .Should()
+            .BeGreaterThanOrEqualTo(1, because: "the digger's end starts the site all the same");
     }
 
     [TestMethod]
@@ -208,20 +213,19 @@ public sealed class DiggerTests
             failed |= site.RequestFailed;
         }
 
-        Assert.IsTrue(failed, "the request found no digger and no shovel and set the request-failed bit");
-        Assert.IsEmpty(ConstructionWorld.OfJob(game, new Digger()), "no settler took the job");
-        Assert.AreEqual((ushort)0, site.Progress);
-        Assert.AreEqual(target - 2, game.Map.At(SiteX, SiteY).Height);
+        failed.Should().BeTrue(because: "the request found no digger and no shovel and set the request-failed bit");
+        ConstructionWorld.OfJob(game, new Digger()).Should().BeEmpty(because: "no settler took the job");
+        site.Progress.Should().Be((ushort)0);
+        game.Map.At(SiteX, SiteY).Height.Should().Be(target - 2);
 
         game.CastleStock.Add(ConstructionTables.DiggerTool);
         ConstructionWorld.Run(game, 6000);
 
-        Assert.AreEqual(
-            1,
-            ConstructionWorld.OfJob(game, new Digger()).Length,
-            "a settler without a job took the job: the site asked again"
-        );
-        Assert.AreEqual(0, game.CastleStock.Count(ConstructionTables.DiggerTool), "and the shovel");
-        Assert.AreEqual(target, game.Map.At(SiteX, SiteY).Height);
+        ConstructionWorld
+            .OfJob(game, new Digger())
+            .Length.Should()
+            .Be(1, because: "a settler without a job took the job: the site asked again");
+        game.CastleStock.Count(ConstructionTables.DiggerTool).Should().Be(0, because: "and the shovel");
+        game.Map.At(SiteX, SiteY).Height.Should().Be(target);
     }
 }

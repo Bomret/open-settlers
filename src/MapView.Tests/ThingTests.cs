@@ -14,39 +14,37 @@ public sealed class ThingTests
     [TestMethod]
     public void ANamedMapObjectShowsItsRawCodeThenItsName()
     {
-        Assert.AreEqual(
-            "object 12,4 code=0x0a tree",
-            Thing
-                .Of(
-                    new PlacedObject
-                    {
-                        X = 12,
-                        Y = 4,
-                        Object = new MapObject { Code = 0x0a },
-                    },
-                    Names()
-                )
-                .Line()
-        );
+        Thing
+            .Of(
+                new PlacedObject
+                {
+                    X = 12,
+                    Y = 4,
+                    Object = new MapObject { Code = 0x0a },
+                },
+                Names()
+            )
+            .Line()
+            .Should()
+            .Be("object 12,4 code=0x0a tree");
     }
 
     [TestMethod]
     public void ACodeWithNoNameShowsOnlyItsRawCode()
     {
-        Assert.AreEqual(
-            "object 13,4 code=0x31",
-            Thing
-                .Of(
-                    new PlacedObject
-                    {
-                        X = 13,
-                        Y = 4,
-                        Object = new MapObject { Code = 0x31 },
-                    },
-                    Names()
-                )
-                .Line()
-        );
+        Thing
+            .Of(
+                new PlacedObject
+                {
+                    X = 13,
+                    Y = 4,
+                    Object = new MapObject { Code = 0x31 },
+                },
+                Names()
+            )
+            .Line()
+            .Should()
+            .Be("object 13,4 code=0x31");
     }
 
     [TestMethod]
@@ -87,12 +85,12 @@ public sealed class ThingTests
             },
         ]);
 
-        Assert.AreEqual("flag 7,7\nobject 9,1 code=0x31\nobject 2,2 code=0x31\nobject 5,2 code=0x31\n", text);
+        text.Should().Be("flag 7,7\nobject 9,1 code=0x31\nobject 2,2 code=0x31\nobject 5,2 code=0x31\n");
     }
 
     [TestMethod]
     public void TheFileOfNoThingsIsEmpty()
     {
-        Assert.AreEqual("", Thing.File([]));
+        Thing.File([]).Should().Be("");
     }
 }

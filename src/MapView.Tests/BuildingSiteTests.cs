@@ -119,8 +119,8 @@ public sealed class BuildingSiteTests
 
         var line = OpenSettlers.MapView.Thing.Of(game.Buildings[1], game.Tables.Catalog).Line();
 
-        StringAssert.Contains(line, "constructing=true");
-        StringAssert.Contains(line, needs);
-        Assert.IsTrue(line.EndsWith(name), line);
+        line.Should().Contain("constructing=true");
+        line.Should().Contain(needs);
+        line.EndsWith(name).Should().BeTrue(because: line);
     }
 }

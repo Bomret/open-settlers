@@ -13,7 +13,7 @@ public sealed class SpriteLayerTests
     [TestMethod]
     public void ALayerIsSplitIntoItsLowByteInRedAndItsHighByteInGreen()
     {
-        Assert.AreEqual((44 / 255f, 1 / 255f), SpriteLayer.Channels(300));
-        Assert.AreEqual((255 / 255f, 7 / 255f), SpriteLayer.Channels(2047));
+        SpriteLayer.Channels(300).Should().Be((44 / 255f, 1 / 255f));
+        SpriteLayer.Channels(2047).Should().Be((255 / 255f, 7 / 255f));
     }
 }

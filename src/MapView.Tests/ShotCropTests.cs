@@ -60,7 +60,7 @@ public sealed class ShotCropTests
             out var x,
             out var y
         );
-        Assert.IsNull(problem);
+        problem.Should().BeNull();
 
         return (x, y);
     }
@@ -100,7 +100,7 @@ public sealed class ShotCropTests
             out _
         );
 
-        Assert.IsNull(problem);
+        problem.Should().BeNull();
     }
 
     [TestMethod]
@@ -109,18 +109,18 @@ public sealed class ShotCropTests
         var camera = (300.0, 200.0);
         var problem = Box(camera, 2, 10, 10, 0, 0, out var box);
 
-        Assert.IsNull(problem);
+        problem.Should().BeNull();
         var (x, y) = Aimed(camera, 2, 10, 10);
-        Assert.AreEqual(
-            new CropBox
-            {
-                X = (int)Math.Floor(x - 16 * 2 + OriginX),
-                Y = (int)Math.Floor(y - 10 * 2 + OriginY),
-                Width = (int)Math.Ceiling(x + 16 * 2 + OriginX) - (int)Math.Floor(x - 16 * 2 + OriginX),
-                Height = (int)Math.Ceiling(y + 10 * 2 + OriginY) - (int)Math.Floor(y - 10 * 2 + OriginY),
-            },
-            box
-        );
+        box.Should()
+            .Be(
+                new CropBox
+                {
+                    X = (int)Math.Floor(x - 16 * 2 + OriginX),
+                    Y = (int)Math.Floor(y - 10 * 2 + OriginY),
+                    Width = (int)Math.Ceiling(x + 16 * 2 + OriginX) - (int)Math.Floor(x - 16 * 2 + OriginX),
+                    Height = (int)Math.Ceiling(y + 10 * 2 + OriginY) - (int)Math.Floor(y - 10 * 2 + OriginY),
+                }
+            );
     }
 
     [TestMethod]
@@ -131,7 +131,7 @@ public sealed class ShotCropTests
         const int Headroom = 50;
         var problem = Box(camera, Scale, 10, 10, 1, Headroom, out var box);
 
-        Assert.IsNull(problem);
+        problem.Should().BeNull();
         var (x, y) = Aimed(camera, Scale, 10, 10);
         // The aimed tile's drawn point less its own lift and position: the screen point of the copy's origin.
         var aimHeight = Height(10, 10);
@@ -142,14 +142,14 @@ public sealed class ShotCropTests
             var (px, py) = Camera.NodePosition(10 + dc, 10 + dr);
             var sx = x + (px - nx) * Scale + OriginX;
             var sy = y + (py - Height(10 + dc, 10 + dr) - (ny - aimHeight)) * Scale + OriginY;
-            Assert.IsTrue(sx >= box.X && sx <= box.X + box.Width, $"x of {dc},{dr}");
-            Assert.IsTrue(sy >= box.Y && sy <= box.Y + box.Height, $"y of {dc},{dr}");
+            (sx >= box.X && sx <= box.X + box.Width).Should().BeTrue(because: $"x of {dc},{dr}");
+            (sy >= box.Y && sy <= box.Y + box.Height).Should().BeTrue(because: $"y of {dc},{dr}");
         }
 
         // Two steps away is not in a radius of 1: (2, 0) lies beyond the box east.
         var (fx, _) = Camera.NodePosition(12, 10);
-        Assert.IsTrue(x + (fx - nx) * Scale + OriginX > box.X + box.Width);
-        Assert.IsTrue(box.Y <= y + OriginY - (10 + Headroom) * Scale);
+        (x + (fx - nx) * Scale + OriginX > box.X + box.Width).Should().BeTrue();
+        (box.Y <= y + OriginY - (10 + Headroom) * Scale).Should().BeTrue();
     }
 
     [TestMethod]
@@ -159,8 +159,8 @@ public sealed class ShotCropTests
         var (cx, cy) = Camera.NodePosition(0, 5);
         var problem = Box((cx, cy), 1, 0, 5, 1, 0, out var box);
 
-        Assert.IsNull(problem);
-        Assert.IsTrue(box.Width <= 3 * Camera.NodeSpacing + 2, $"width {box.Width}");
+        problem.Should().BeNull();
+        (box.Width <= 3 * Camera.NodeSpacing + 2).Should().BeTrue(because: $"width {box.Width}");
     }
 
     [TestMethod]
@@ -171,11 +171,11 @@ public sealed class ShotCropTests
         var (column, row, cam) = (5, 2, (nx + 380.0, ny - Height(5, 2) + 280.0));
         var problem = Box(cam, 1, column, row, 3, 100, out var box);
 
-        Assert.IsNull(problem);
-        Assert.AreEqual((int)OriginX, box.X);
-        Assert.AreEqual((int)OriginY, box.Y);
-        Assert.IsTrue(box.Width > 0 && box.Height > 0);
-        Assert.IsTrue(box.X + box.Width <= OriginX + ViewWidth);
+        problem.Should().BeNull();
+        box.X.Should().Be((int)OriginX);
+        box.Y.Should().Be((int)OriginY);
+        (box.Width > 0 && box.Height > 0).Should().BeTrue();
+        (box.X + box.Width <= OriginX + ViewWidth).Should().BeTrue();
     }
 
     [TestMethod]
@@ -183,17 +183,16 @@ public sealed class ShotCropTests
     {
         var problem = Box((300.0, 200.0), 1, Map.Size.Width, 0, 1, 0, out _);
 
-        Assert.AreEqual(
-            $"tile {Map.Size.Width},0 is outside the map of {Map.Size.Width} by {Map.Size.Height} tiles",
-            problem
-        );
+        problem
+            .Should()
+            .Be($"tile {Map.Size.Width},0 is outside the map of {Map.Size.Width} by {Map.Size.Height} tiles");
     }
 
     [TestMethod]
     public void ACropTooLargeOnceScaledIsAProblemNamingBothSizes()
     {
-        Assert.IsNull(
-            ShotCrop.ScaleProblem(
+        ShotCrop
+            .ScaleProblem(
                 new CropBox
                 {
                     X = 0,
@@ -203,10 +202,10 @@ public sealed class ShotCropTests
                 },
                 16
             )
-        );
-        Assert.AreEqual(
-            "the crop of 1000x500 pixels at scale 17 is 17000x8500, more than 16384 on a side",
-            ShotCrop.ScaleProblem(
+            .Should()
+            .BeNull();
+        ShotCrop
+            .ScaleProblem(
                 new CropBox
                 {
                     X = 0,
@@ -216,6 +215,7 @@ public sealed class ShotCropTests
                 },
                 17
             )
-        );
+            .Should()
+            .Be("the crop of 1000x500 pixels at scale 17 is 17000x8500, more than 16384 on a side");
     }
 }

@@ -39,7 +39,7 @@ public sealed class MapPickingFlagTests
 
         var picked = PickAt(map, (165, 195), ObjectDraws.FlagGeometry);
 
-        Assert.AreEqual((11, 12), picked);
+        picked.Should().Be((11, 12));
     }
 
     [TestMethod]
@@ -51,7 +51,7 @@ public sealed class MapPickingFlagTests
 
         var picked = PickAt(map, (-155, 595), ObjectDraws.FlagGeometry);
 
-        Assert.AreEqual((11, 0), picked);
+        picked.Should().Be((11, 0));
     }
 
     [TestMethod]
@@ -63,7 +63,7 @@ public sealed class MapPickingFlagTests
 
         var picked = PickAt(map, (180, 200), ObjectDraws.FlagGeometry);
 
-        Assert.AreEqual((11, 10), picked);
+        picked.Should().Be((11, 10));
     }
 
     [TestMethod]
@@ -76,7 +76,7 @@ public sealed class MapPickingFlagTests
 
         var picked = PickAt(map, (-182, 183), ObjectDraws.FlagGeometry);
 
-        Assert.AreEqual((31, 10), picked);
+        picked.Should().Be((31, 10));
     }
 
     // The view of triage #490: the camera on node (27,8), scale 1, an 800 by 600 view under a 40 pixel bar.
@@ -110,8 +110,8 @@ public sealed class MapPickingFlagTests
 
         var problem = AimWithFlags(map, AimCamera, 26, 7, out var at);
 
-        Assert.AreEqual("tile 26,7 is under the flag at 27,9", problem);
-        Assert.AreEqual((0.0, 0.0), at);
+        problem.Should().Be("tile 26,7 is under the flag at 27,9");
+        at.Should().Be((0.0, 0.0));
     }
 
     [TestMethod]
@@ -123,7 +123,7 @@ public sealed class MapPickingFlagTests
 
         var problem = AimWithFlags(map, Camera.NodePosition(31, 8), 31, 7, out _);
 
-        Assert.AreEqual("tile 31,7 is under the flag at 0,9", problem);
+        problem.Should().Be("tile 31,7 is under the flag at 0,9");
     }
 
     [TestMethod]
@@ -138,8 +138,8 @@ public sealed class MapPickingFlagTests
         var withBox = AimWithFlags(map, camera, 11, 12, out _);
         var withoutBox = MapPicking.Aim(map, camera.X, camera.Y, 1, ViewWidth, ViewHeight, 40, 11, 12, out _, out _);
 
-        Assert.AreEqual("tile 11,12 is drawn on the same point as tile 10,10", withBox);
-        Assert.AreEqual(withBox, withoutBox);
+        withBox.Should().Be("tile 11,12 is drawn on the same point as tile 10,10");
+        withoutBox.Should().Be(withBox);
     }
 
     [TestMethod]
@@ -149,7 +149,7 @@ public sealed class MapPickingFlagTests
 
         var problem = AimWithFlags(map, AimCamera, 27, 9, out var at);
 
-        Assert.IsNull(problem);
+        problem.Should().BeNull();
         var picked = MapPicking.Pick(
             map,
             AimCamera.X,
@@ -161,7 +161,7 @@ public sealed class MapPickingFlagTests
             at.Y,
             ObjectDraws.FlagGeometry
         );
-        Assert.AreEqual((27, 9), picked);
+        picked.Should().Be((27, 9));
     }
 
     // Several raised flags, one of them, (0,9), reaching across the map's western edge over column 31.
@@ -214,11 +214,11 @@ public sealed class MapPickingFlagTests
                     y,
                     ObjectDraws.FlagGeometry
                 );
-                Assert.AreEqual((column, row), picked, $"tile {column},{row} at scale {scale}");
+                picked.Should().Be((column, row), because: $"tile {column},{row} at scale {scale}");
             }
         }
 
-        Assert.IsGreaterThan(0, aimed);
+        aimed.Should().BeGreaterThan(0);
     }
 
     [TestMethod]
@@ -241,6 +241,6 @@ public sealed class MapPickingFlagTests
             }
         );
 
-        Assert.AreEqual((11, 10), picked);
+        picked.Should().Be((11, 10));
     }
 }

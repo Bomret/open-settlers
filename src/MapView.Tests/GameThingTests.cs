@@ -100,16 +100,16 @@ public sealed class GameThingTests
     {
         var lines = Lines(World());
 
-        CollectionAssert.AreEquivalent(
-            new[]
-            {
+        lines
+            .Where(line => line.StartsWith("flag ", StringComparison.Ordinal))
+            .ToArray()
+            .Should()
+            .BeEquivalentTo([
                 "flag 16,6 slot=0 id=flag#0.1",
                 "flag 18,6 slot=1 id=flag#1.1",
                 "flag 19,4 slot=2 id=flag#2.1",
                 "flag 17,3 slot=3 id=flag#3.1",
-            },
-            lines.Where(line => line.StartsWith("flag ", StringComparison.Ordinal)).ToArray()
-        );
+            ]);
     }
 
     [TestMethod]
@@ -124,8 +124,8 @@ public sealed class GameThingTests
 
         var lines = Lines(game);
 
-        CollectionAssert.Contains(lines, "flag 18,6 slot=1 id=flag#1.1 goods=pig,meat,ai-token");
-        CollectionAssert.Contains(lines, "flag 16,6 slot=0 id=flag#0.1");
+        lines.Should().Contain("flag 18,6 slot=1 id=flag#1.1 goods=pig,meat,ai-token");
+        lines.Should().Contain("flag 16,6 slot=0 id=flag#0.1");
     }
 
     [TestMethod]
@@ -135,7 +135,7 @@ public sealed class GameThingTests
     {
         var settler = new Settler(new Carrier(), 0, 3, 4, 0, new PutsDownGood { Good = TestCatalog.GoodOf(good) });
 
-        CollectionAssert.Contains(Thing.Of(settler, TestCatalog.Default).Values.ToList(), ("carrying", name));
+        Thing.Of(settler, TestCatalog.Default).Values.ToList().Should().Contain(("carrying", name));
     }
 
     [TestMethod]
@@ -144,8 +144,8 @@ public sealed class GameThingTests
         var settler = new Settler(new Carrier(), 0, 3, 4, 0, new PutsDownGood { Good = TestCatalog.AiToken });
         var values = Thing.Of(settler, TestCatalog.WithAiToken()).Values.ToList();
 
-        CollectionAssert.Contains(values, ("carrying", "ai-token"));
-        Assert.IsFalse(values.Any(value => value.Item1 == "mode"));
+        values.Should().Contain(("carrying", "ai-token"));
+        values.Any(value => value.Item1 == "mode").Should().BeFalse();
     }
 
     [TestMethod]
@@ -166,8 +166,8 @@ public sealed class GameThingTests
         );
         var values = Thing.Of(settler, TestCatalog.WithAiToken()).Values.ToList();
 
-        CollectionAssert.Contains(values, ("carrying", "ai-token"));
-        Assert.IsFalse(values.Any(value => value.Item1 == "mode"));
+        values.Should().Contain(("carrying", "ai-token"));
+        values.Any(value => value.Item1 == "mode").Should().BeFalse();
     }
 
     [TestMethod]
@@ -188,8 +188,8 @@ public sealed class GameThingTests
         );
         var values = Thing.Of(settler, TestCatalog.Default).Values.ToList();
 
-        Assert.IsTrue(values.Any(value => value.Item1 == "mode"));
-        Assert.IsFalse(values.Any(value => value.Item1 == "carrying"));
+        values.Any(value => value.Item1 == "mode").Should().BeTrue();
+        values.Any(value => value.Item1 == "carrying").Should().BeFalse();
     }
 
     [TestMethod]
@@ -207,7 +207,7 @@ public sealed class GameThingTests
         );
         var values = Thing.Of(settler, catalog).Values.ToList();
 
-        Assert.IsFalse(values.Any(value => value.Item1 == "mode"));
+        values.Any(value => value.Item1 == "mode").Should().BeFalse();
     }
 
     [TestMethod]
@@ -223,7 +223,7 @@ public sealed class GameThingTests
         {
             var settler = new Settler(new Carrier(), 0, 3, 4, 0, activity);
 
-            Assert.IsFalse(Thing.Of(settler, TestCatalog.Default).Values.Any(value => value.Item1 == "carrying"));
+            Thing.Of(settler, TestCatalog.Default).Values.Any(value => value.Item1 == "carrying").Should().BeFalse();
         }
     }
 
@@ -232,7 +232,7 @@ public sealed class GameThingTests
     {
         var settler = new Settler(new Carrier(), 0, 3, 4, 0, new BuildsCastle());
 
-        Assert.IsFalse(Thing.Of(settler, TestCatalog.Default).Values.Any(value => value.Item1 == "carrying"));
+        Thing.Of(settler, TestCatalog.Default).Values.Any(value => value.Item1 == "carrying").Should().BeFalse();
     }
 
     [TestMethod]
@@ -240,21 +240,24 @@ public sealed class GameThingTests
     {
         var lines = Lines(World());
 
-        CollectionAssert.AreEquivalent(
-            new[]
-            {
-                "road 16,6 dirs=0",
-                "road 17,6 dirs=0,3",
-                "road 18,6 dirs=3,5",
-                "road 18,5 dirs=2,5",
-                "road 18,4 dirs=0,2",
-                "road 19,4 dirs=3,4",
-                "road 17,3 dirs=0",
-                "road 18,3 dirs=1,3",
-            },
-            lines.Where(line => line.StartsWith("road ", StringComparison.Ordinal)).ToArray(),
-            string.Join("|", lines.Where(line => line.StartsWith("road ", StringComparison.Ordinal)))
-        );
+        lines
+            .Where(line => line.StartsWith("road ", StringComparison.Ordinal))
+            .ToArray()
+            .Should()
+            .BeEquivalentTo(
+                new[]
+                {
+                    "road 16,6 dirs=0",
+                    "road 17,6 dirs=0,3",
+                    "road 18,6 dirs=3,5",
+                    "road 18,5 dirs=2,5",
+                    "road 18,4 dirs=0,2",
+                    "road 19,4 dirs=3,4",
+                    "road 17,3 dirs=0",
+                    "road 18,3 dirs=1,3",
+                },
+                because: string.Join("|", lines.Where(line => line.StartsWith("road ", StringComparison.Ordinal)))
+            );
     }
 
     [TestMethod]
@@ -262,21 +265,23 @@ public sealed class GameThingTests
     {
         var lines = Lines(World());
 
-        Assert.IsTrue(
-            lines.Any(line =>
+        lines
+            .Any(line =>
                 line.StartsWith("building 15,5 type=0x18 constructing=", StringComparison.Ordinal)
                 && line.EndsWith(" castle", StringComparison.Ordinal)
                 && line.Contains(" status=0x", StringComparison.Ordinal)
                 && line.Contains(" flag=0 worker=", StringComparison.Ordinal)
             )
-        );
-        Assert.IsTrue(
-            lines.Any(line =>
+            .Should()
+            .BeTrue();
+        lines
+            .Any(line =>
                 line.StartsWith("building 16,2 type=0x02 constructing=false ", StringComparison.Ordinal)
                 && line.Contains(" flag=3 ", StringComparison.Ordinal)
                 && line.EndsWith(" woodcutter-hut", StringComparison.Ordinal)
             )
-        );
+            .Should()
+            .BeTrue();
     }
 
     [TestMethod]
@@ -292,16 +297,16 @@ public sealed class GameThingTests
         var first = game.Settlers[0];
         var raw = SettlerEncoder.Fields(first, TestCatalog.Default);
 
-        Assert.AreEqual(game.Settlers.Count, settlers.Count);
-        Assert.IsTrue(
-            settlers.Contains(
+        settlers.Count.Should().Be(game.Settlers.Count);
+        settlers
+            .Contains(
                 $"settler {first.X},{first.Y} job={JobWords.Of(TestCatalog.Default, first.Job)} state=0x{raw.State:x2} player={first.Player} "
                     + $"mode=0x{raw.Mode:x2} target={raw.Target} next=0x{raw.Next:x2} heading={raw.Heading} "
                     + $"frame={first.Frame} timer={first.Timer} stamp={raw.Stamp} id=settler#0.1 "
                     + $"{first.Job.Name} {NameTable.StateName(first.Activity.Code)}".TrimEnd()
-            ),
-            string.Join("\n", settlers.Take(3))
-        );
+            )
+            .Should()
+            .BeTrue(because: string.Join("\n", settlers.Take(3)));
     }
 
     [TestMethod]
@@ -312,18 +317,19 @@ public sealed class GameThingTests
 
         var listed = Thing.Listed(false, game, game.Map, names);
 
-        CollectionAssert.AreEqual(
-            game.Map.Objects.Select(o => Thing.Of(o, names).Line()).ToArray(),
-            listed.Select(thing => thing.Line()).ToArray()
-        );
-        Assert.IsTrue(listed.Any(thing => thing.Name is not null));
-        Assert.IsTrue(listed.All(thing => thing.Kind == Thing.ObjectKind));
+        listed
+            .Select(thing => thing.Line())
+            .ToArray()
+            .Should()
+            .Equal([.. game.Map.Objects.Select(o => Thing.Of(o, names).Line())]);
+        listed.Any(thing => thing.Name is not null).Should().BeTrue();
+        listed.All(thing => thing.Kind == Thing.ObjectKind).Should().BeTrue();
     }
 
     [TestMethod]
     public void TheMapViewListsNothingWithoutAMap()
     {
-        Assert.IsEmpty(Thing.Listed(false, null, null, null));
+        Thing.Listed(false, null, null, null).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -336,9 +342,9 @@ public sealed class GameThingTests
             .Select(thing => thing.Line())
             .ToList();
 
-        Assert.IsTrue(lines.Any(line => line.StartsWith("building 15,5 ", StringComparison.Ordinal)));
-        Assert.Contains("flag 16,6 slot=0 id=flag#0.1", lines);
-        Assert.IsTrue(lines.Any(line => line.StartsWith("road 17,6 ", StringComparison.Ordinal)));
+        lines.Any(line => line.StartsWith("building 15,5 ", StringComparison.Ordinal)).Should().BeTrue();
+        lines.Should().Contain("flag 16,6 slot=0 id=flag#0.1");
+        lines.Any(line => line.StartsWith("road 17,6 ", StringComparison.Ordinal)).Should().BeTrue();
     }
 
     [TestMethod]
@@ -346,7 +352,7 @@ public sealed class GameThingTests
     {
         var map = World().Map;
 
-        Assert.HasCount(map.Objects.Count, Thing.Listed(true, null, map, null));
+        Thing.Listed(true, null, map, null).Should().HaveCount(map.Objects.Count);
     }
 
     [TestMethod]
@@ -356,10 +362,10 @@ public sealed class GameThingTests
 
         foreach (var node in new[] { "15,5", "16,6", "18,6", "19,4", "17,3", "16,2" })
         {
-            Assert.IsFalse(
-                lines.Any(line => line.StartsWith($"object {node} ", StringComparison.Ordinal)),
-                $"an object line at {node}"
-            );
+            lines
+                .Any(line => line.StartsWith($"object {node} ", StringComparison.Ordinal))
+                .Should()
+                .BeFalse(because: $"an object line at {node}");
         }
     }
 
@@ -371,13 +377,13 @@ public sealed class GameThingTests
         Do(game, CommandKind.RemoveBuilding, 16, 2);
 
         var hut = game.Buildings[1];
-        Assert.IsTrue(hut.IsDemolishing);
-        Assert.IsTrue(
-            Lines(game)
-                .Contains(
-                    $"building 16,2 type=0x02 constructing=false status=0x{BuildingEncoder.Status(hut):x2} flag=3 worker={BuildingEncoder.Worker(hut)} id=building#1.1 flag-id=flag#3.1 woodcutter-hut"
-                )
-        );
+        hut.IsDemolishing.Should().BeTrue();
+        Lines(game)
+            .Contains(
+                $"building 16,2 type=0x02 constructing=false status=0x{BuildingEncoder.Status(hut):x2} flag=3 worker={BuildingEncoder.Worker(hut)} id=building#1.1 flag-id=flag#3.1 woodcutter-hut"
+            )
+            .Should()
+            .BeTrue();
     }
 
     [TestMethod]
@@ -394,10 +400,10 @@ public sealed class GameThingTests
         Do(game, CommandKind.RemoveFlag, 18, 6);
 
         var lines = Lines(game);
-        Assert.IsFalse(lines.Any(line => line.StartsWith("building 16,2 ", StringComparison.Ordinal)));
-        Assert.IsFalse(lines.Any(line => line.StartsWith("flag 18,6 ", StringComparison.Ordinal)));
-        Assert.IsFalse(lines.Any(line => line.StartsWith("flag -1,", StringComparison.Ordinal)));
-        Assert.IsFalse(lines.Any(line => line.StartsWith("building -1,", StringComparison.Ordinal)));
+        lines.Any(line => line.StartsWith("building 16,2 ", StringComparison.Ordinal)).Should().BeFalse();
+        lines.Any(line => line.StartsWith("flag 18,6 ", StringComparison.Ordinal)).Should().BeFalse();
+        lines.Any(line => line.StartsWith("flag -1,", StringComparison.Ordinal)).Should().BeFalse();
+        lines.Any(line => line.StartsWith("building -1,", StringComparison.Ordinal)).Should().BeFalse();
     }
 
     [TestMethod]
@@ -407,13 +413,14 @@ public sealed class GameThingTests
 
         var objects = Lines(game).Count(line => line.StartsWith("object ", StringComparison.Ordinal));
 
-        Assert.IsTrue(objects > 0);
-        Assert.AreEqual(
-            game.Map.Objects.Count(o =>
-                !new[] { (15, 5), (16, 6), (18, 6), (19, 4), (17, 3), (16, 2) }.Contains((o.X, o.Y))
-            ),
-            objects
-        );
+        (objects > 0).Should().BeTrue();
+        objects
+            .Should()
+            .Be(
+                game.Map.Objects.Count(o =>
+                    !new[] { (15, 5), (16, 6), (18, 6), (19, 4), (17, 3), (16, 2) }.Contains((o.X, o.Y))
+                )
+            );
     }
 
     // Runs the checks of script over the things the game view lists of game; the problems they report, one a line.
@@ -453,15 +460,14 @@ public sealed class GameThingTests
         );
         var carriers = game.Settlers.Count(s => s.Job == new Carrier());
 
-        Assert.AreEqual(
-            "",
-            Checks(
+        Checks(
                 game,
                 $"expect-count carrier = {carriers}\n"
                     + $"expect-at {carrier.X} {carrier.Y} carrier\n"
                     + $"expect-at {carrier.X} {carrier.Y} {NameTable.StateName(carrier.Activity.Code)}"
             )
-        );
+            .Should()
+            .Be("");
     }
 
     [TestMethod]
@@ -469,12 +475,8 @@ public sealed class GameThingTests
     {
         var game = World();
 
-        Assert.AreEqual(
-            "",
-            Checks(
-                game,
-                "expect-count building = 2\nexpect-count flag = 4\nexpect-at 16 6 flag\nexpect-at 15 5 building"
-            )
-        );
+        Checks(game, "expect-count building = 2\nexpect-count flag = 4\nexpect-at 16 6 flag\nexpect-at 15 5 building")
+            .Should()
+            .Be("");
     }
 }

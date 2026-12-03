@@ -42,12 +42,12 @@ public sealed class ImageLayersTests
             shapes.Add(layers.Shape);
         }
 
-        Assert.IsLessThanOrEqualTo(20, shapes.Count);
+        shapes.Count.Should().BeLessThanOrEqualTo(20);
     }
 
     // The doc of Shape: an empty set takes one layer, and the width and height are the 32 step's smallest.
     [TestMethod]
-    public void AnEmptySetTakesOneLayerOfTheSmallestStep() => Assert.AreEqual((1, 32, 32), new ImageLayers().Shape);
+    public void AnEmptySetTakesOneLayerOfTheSmallestStep() => new ImageLayers().Shape.Should().Be((1, 32, 32));
 
     // The layers are by image identity: two images equal by value but not the same object are two layers.
     [TestMethod]
@@ -71,10 +71,10 @@ public sealed class ImageLayersTests
             Rgba = [],
         };
 
-        Assert.AreEqual(first, second);
-        Assert.AreEqual(0, layers.Of(first));
-        Assert.AreEqual(1, layers.Of(second));
-        Assert.AreEqual(0, layers.Of(first));
+        second.Should().Be(first);
+        layers.Of(first).Should().Be(0);
+        layers.Of(second).Should().Be(1);
+        layers.Of(first).Should().Be(0);
     }
 
     // Every image fits the shape: a layer each, and each image's width and height.
@@ -86,10 +86,11 @@ public sealed class ImageLayersTests
         {
             layers.Of(image);
             var (count, width, height) = layers.Shape;
-            Assert.IsTrue(
-                count >= layers.Images.Count && width >= image.Width && height >= image.Height,
-                $"{layers.Shape} for {layers.Images.Count} images, the last {image.Width} x {image.Height}"
-            );
+            (count >= layers.Images.Count && width >= image.Width && height >= image.Height)
+                .Should()
+                .BeTrue(
+                    because: $"{layers.Shape} for {layers.Images.Count} images, the last {image.Width} x {image.Height}"
+                );
         }
     }
 }

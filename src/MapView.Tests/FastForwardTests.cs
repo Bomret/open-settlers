@@ -17,7 +17,7 @@ public sealed class FastForwardTests
     static FastForwardStep Step(string text)
     {
         var script = PlayScript.Parse(text, "play/t.play");
-        Assert.IsEmpty(script.Problems);
+        script.Problems.Should().BeEmpty();
 
         return (FastForwardStep)script.Steps.Single();
     }
@@ -30,7 +30,7 @@ public sealed class FastForwardTests
     static string Problem(string text)
     {
         var script = PlayScript.Parse(text, "play/t.play");
-        Assert.IsEmpty(script.Steps);
+        script.Steps.Should().BeEmpty();
 
         return script.Problems.Single();
     }
@@ -54,17 +54,17 @@ public sealed class FastForwardTests
     {
         var step = Step("\nfast-forward woodcutter state 0x11 max 5000");
 
-        Assert.AreEqual(
-            new FastForwardJobStep
-            {
-                Line = 2,
-                Job = new Woodcutter(),
-                State = 0x11,
-                MaxTicks = 5000,
-                Text = "fast-forward woodcutter state 0x11 max 5000",
-            },
-            step
-        );
+        step.Should()
+            .Be(
+                new FastForwardJobStep
+                {
+                    Line = 2,
+                    Job = new Woodcutter(),
+                    State = 0x11,
+                    MaxTicks = 5000,
+                    Text = "fast-forward woodcutter state 0x11 max 5000",
+                }
+            );
     }
 
     [TestMethod]
@@ -72,29 +72,29 @@ public sealed class FastForwardTests
     {
         var step = Step("fast-forward carrier carrying max 7");
 
-        Assert.AreEqual(
-            new FastForwardJobStep
-            {
-                Line = 1,
-                Job = new Carrier(),
-                State = null,
-                MaxTicks = 7,
-                Text = "fast-forward carrier carrying max 7",
-            },
-            step
-        );
+        step.Should()
+            .Be(
+                new FastForwardJobStep
+                {
+                    Line = 1,
+                    Job = new Carrier(),
+                    State = null,
+                    MaxTicks = 7,
+                    Text = "fast-forward carrier carrying max 7",
+                }
+            );
     }
 
     [TestMethod]
     public void ABuilderStateStepParsesAndAStonecutterCarryingStepParses()
     {
-        Assert.AreEqual(new Builder(), ((FastForwardJobStep)Step("fast-forward builder state 9 max 10")).Job);
-        Assert.AreEqual(9, ((FastForwardJobStep)Step("fast-forward builder state 9 max 10")).State);
+        ((FastForwardJobStep)Step("fast-forward builder state 9 max 10")).Job.Should().Be(new Builder());
+        ((FastForwardJobStep)Step("fast-forward builder state 9 max 10")).State.Should().Be(9);
 
         var carrying = (FastForwardJobStep)Step("fast-forward stonecutter carrying max 10");
 
-        Assert.AreEqual(new Stonecutter(), carrying.Job);
-        Assert.IsNull(carrying.State);
+        carrying.Job.Should().Be(new Stonecutter());
+        carrying.State.Should().BeNull();
     }
 
     [TestMethod]
@@ -112,7 +112,7 @@ public sealed class FastForwardTests
 
         foreach (var (name, job) in expected)
         {
-            Assert.AreEqual(job, ((FastForwardJobStep)Step($"fast-forward {name} state 1 max 1")).Job, name);
+            ((FastForwardJobStep)Step($"fast-forward {name} state 1 max 1")).Job.Should().Be(job, because: name);
         }
     }
 
@@ -144,9 +144,9 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward stonecutter carrying max 6000").Run(game, Unread);
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(reference.TickCount, game.TickCount);
-        Assert.IsTrue(CarriesAStone(game));
+        problem.Should().BeNull();
+        game.TickCount.Should().Be(reference.TickCount);
+        CarriesAStone(game).Should().BeTrue();
     }
 
     // The sawmiller holds the plank from the tick he stops sawing: in the door (state 0xb) where the flag has no room, and on the
@@ -176,9 +176,9 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward sawmiller carrying max 12000").Run(game, Unread);
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(reference.TickCount, game.TickCount);
-        Assert.IsTrue(CarriesAPlank(game));
+        problem.Should().BeNull();
+        game.TickCount.Should().Be(reference.TickCount);
+        CarriesAPlank(game).Should().BeTrue();
     }
 
     [TestMethod]
@@ -191,9 +191,9 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward builder state 9 max 3000").Run(game, Unread);
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(reference.TickCount, game.TickCount);
-        Assert.IsTrue(Builds(game));
+        problem.Should().BeNull();
+        game.TickCount.Should().Be(reference.TickCount);
+        Builds(game).Should().BeTrue();
     }
 
     [TestMethod]
@@ -201,10 +201,10 @@ public sealed class FastForwardTests
     {
         var problem = Problem("fast-forward chef state 1 max 5");
 
-        Assert.StartsWith("play/t.play line 1: 'chef' is not a job name, use ", problem);
+        problem.Should().StartWith("play/t.play line 1: 'chef' is not a job name, use ");
         foreach (var name in new[] { "carrier", "digger", "builder", "woodcutter", "stonecutter", "forester" })
         {
-            Assert.Contains(name, problem);
+            problem.Should().Contain(name);
         }
     }
 
@@ -213,36 +213,40 @@ public sealed class FastForwardTests
     {
         var road = new Heading { Value = 0 };
         var load = new Load { Good = Good.Log, Destination = 0 };
-        Assert.IsTrue(new WalksRoad { Load = load, Heading = road }.Carries);
-        Assert.IsFalse(new WalksRoad { Load = null, Heading = road }.Carries);
-        Assert.IsFalse(
-            new WalksRoad
+        new WalksRoad { Load = load, Heading = road }
+            .Carries.Should()
+            .BeTrue();
+        new WalksRoad { Load = null, Heading = road }
+            .Carries.Should()
+            .BeFalse();
+        new WalksRoad
+        {
+            Load = new Load { Good = Good.None, Destination = 0 },
+            Heading = road,
+        }
+            .Carries.Should()
+            .BeFalse();
+        new WalksFree
+        {
+            Trip = new Trip
             {
-                Load = new Load { Good = Good.None, Destination = 0 },
-                Heading = road,
-            }.Carries
-        );
-        Assert.IsTrue(
-            new WalksFree
+                Remaining = default,
+                Purpose = new BackToHut { Carrying = true },
+            },
+        }
+            .Carries.Should()
+            .BeTrue();
+        new WalksFree
+        {
+            Trip = new Trip
             {
-                Trip = new Trip
-                {
-                    Remaining = default,
-                    Purpose = new BackToHut { Carrying = true },
-                },
-            }.Carries
-        );
-        Assert.IsFalse(
-            new WalksFree
-            {
-                Trip = new Trip
-                {
-                    Remaining = default,
-                    Purpose = new BackToHut { Carrying = false },
-                },
-            }.Carries
-        );
-        Assert.IsFalse(new WaitsInCastle().Carries);
+                Remaining = default,
+                Purpose = new BackToHut { Carrying = false },
+            },
+        }
+            .Carries.Should()
+            .BeFalse();
+        new WaitsInCastle().Carries.Should().BeFalse();
     }
 
     [TestMethod]
@@ -251,7 +255,7 @@ public sealed class FastForwardTests
     [DataRow("0X11")]
     public void AStateTakesDecimalOrHex(string written)
     {
-        Assert.AreEqual(17, ((FastForwardJobStep)Step($"fast-forward woodcutter state {written} max 1")).State);
+        ((FastForwardJobStep)Step($"fast-forward woodcutter state {written} max 1")).State.Should().Be(17);
     }
 
     [TestMethod]
@@ -261,7 +265,7 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward woodcutter state 17 max 0").Run(game, Unread);
 
-        Assert.AreEqual("fast-forward woodcutter state 17 max 0: not reached after 0 ticks", problem);
+        problem.Should().Be("fast-forward woodcutter state 17 max 0: not reached after 0 ticks");
     }
 
     [TestMethod]
@@ -272,11 +276,11 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward woodcutter state 0x11 max 5000").Apply(game, true, pacer, Unread);
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(0, pacer.Due(2), "the held game ticks no frame");
-        Assert.AreEqual(0, pacer.Due(2), "and no later frame either");
+        problem.Should().BeNull();
+        pacer.Due(2).Should().Be(0, because: "the held game ticks no frame");
+        pacer.Due(2).Should().Be(0, because: "and no later frame either");
         pacer.ShotTaken();
-        Assert.AreEqual(3, pacer.Due(0.3), "after the shot the game runs on, the held time not counted");
+        pacer.Due(0.3).Should().Be(3, because: "after the shot the game runs on, the held time not counted");
     }
 
     [TestMethod]
@@ -300,9 +304,9 @@ public sealed class FastForwardTests
 
         run.Advance(1);
 
-        Assert.IsTrue(run.Finished);
-        Assert.AreEqual("play/t.play line 1: fast-forward needs the game view, use --game-view", run.Problems.Single());
-        Assert.AreEqual(3, pacer.Due(0.3));
+        run.Finished.Should().BeTrue();
+        run.Problems.Single().Should().Be("play/t.play line 1: fast-forward needs the game view, use --game-view");
+        pacer.Due(0.3).Should().Be(3);
     }
 
     [TestMethod]
@@ -310,7 +314,7 @@ public sealed class FastForwardTests
     {
         var problem = Step("fast-forward woodcutter carrying max 5").Apply(null, true, new TickPacer(), Unread);
 
-        Assert.AreEqual("fast-forward: no game is running", problem);
+        problem.Should().Be("fast-forward: no game is running");
     }
 
     [TestMethod]
@@ -325,7 +329,7 @@ public sealed class FastForwardTests
     [DataRow("fast-forward", Usage)]
     public void AMalformedStepIsAScriptProblemAndNeverAThrow(string text, string reason)
     {
-        Assert.AreEqual("play/t.play line 1: " + reason, Problem(text));
+        Problem(text).Should().Be("play/t.play line 1: " + reason);
     }
 
     [TestMethod]
@@ -337,9 +341,9 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward woodcutter state 0x11 max 5000").Run(game, Unread);
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(first, game.TickCount);
-        Assert.IsGreaterThan(start, game.TickCount);
+        problem.Should().BeNull();
+        game.TickCount.Should().Be(first);
+        game.TickCount.Should().BeGreaterThan(start);
     }
 
     [TestMethod]
@@ -351,8 +355,8 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward woodcutter state 0x11 max 5000").Run(game, Unread);
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(at, game.TickCount);
+        problem.Should().BeNull();
+        game.TickCount.Should().Be(at);
     }
 
     [TestMethod]
@@ -363,8 +367,8 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward woodcutter state 0x11 max 3").Run(game, Unread);
 
-        Assert.AreEqual("fast-forward woodcutter state 0x11 max 3: not reached after 3 ticks", problem);
-        Assert.AreEqual(start + 3, game.TickCount);
+        problem.Should().Be("fast-forward woodcutter state 0x11 max 3: not reached after 3 ticks");
+        game.TickCount.Should().Be(start + 3);
     }
 
     [TestMethod]
@@ -374,8 +378,8 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward woodcutter carrying max 6000").Run(game, Unread);
 
-        Assert.IsNull(problem);
-        Assert.IsTrue(game.Flags[3].Places.All(place => place.IsEmpty), "the log is not on the flag yet");
+        problem.Should().BeNull();
+        game.Flags[3].Places.All(place => place.IsEmpty).Should().BeTrue(because: "the log is not on the flag yet");
     }
 
     [TestMethod]
@@ -385,8 +389,8 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward carrier carrying max 6000").Run(game, Unread);
 
-        Assert.IsNull(problem);
-        Assert.IsTrue(game.Settlers.Any(s => s is { Job: Carrier, Activity: WalksRoad { Load: not null } }));
+        problem.Should().BeNull();
+        game.Settlers.Any(s => s is { Job: Carrier, Activity: WalksRoad { Load: not null } }).Should().BeTrue();
     }
 
     // What a play run observes of the game alone: its ticks and the castle's logs.
@@ -407,17 +411,17 @@ public sealed class FastForwardTests
     {
         var step = UntilStep("fast-forward until logs >= 5 max 9000");
 
-        Assert.AreEqual(
-            new ExpectStep
-            {
-                Line = 1,
-                Field = "logs",
-                Op = ">=",
-                Value = "5",
-            },
-            step.Until
-        );
-        Assert.AreEqual(9000, step.MaxTicks);
+        step.Until.Should()
+            .Be(
+                new ExpectStep
+                {
+                    Line = 1,
+                    Field = "logs",
+                    Op = ">=",
+                    Value = "5",
+                }
+            );
+        step.MaxTicks.Should().Be(9000);
     }
 
     [TestMethod]
@@ -425,26 +429,26 @@ public sealed class FastForwardTests
     {
         var step = UntilStep("fast-forward until count carrier = 2 max 9000");
 
-        Assert.IsInstanceOfType<ExpectCountStep>(step.Until);
-        Assert.AreEqual(2, ((ExpectCountStep)step.Until).Count);
+        step.Until.Should().BeAssignableTo<ExpectCountStep>();
+        ((ExpectCountStep)step.Until).Count.Should().Be(2);
     }
 
     [TestMethod]
     public void AnUntilStepRefusesAFieldTheTicksDoNotChange()
     {
-        Assert.AreEqual(
-            "play/t.play line 1: 'zoom' does not change with the ticks, use a game field",
-            Problem("fast-forward until zoom = 2 max 10")
-        );
+        Problem("fast-forward until zoom = 2 max 10")
+            .Should()
+            .Be("play/t.play line 1: 'zoom' does not change with the ticks, use a game field");
     }
 
     [TestMethod]
     public void AnUntilStepOnAnUnknownFieldListsOnlyTheGameFields()
     {
-        Assert.AreEqual(
-            "play/t.play line 1: unknown field 'nosuch', use ticks, logs, planks, stones, fish, pigs, meat, grain, flour, bread, knights, swords, shields, flag-goods:<column>,<row>",
-            Problem("fast-forward until nosuch >= 1 max 5")
-        );
+        Problem("fast-forward until nosuch >= 1 max 5")
+            .Should()
+            .Be(
+                "play/t.play line 1: unknown field 'nosuch', use ticks, logs, planks, stones, fish, pigs, meat, grain, flour, bread, knights, swords, shields, flag-goods:<column>,<row>"
+            );
     }
 
     [TestMethod]
@@ -452,13 +456,13 @@ public sealed class FastForwardTests
     [DataRow("fast-forward until count carrier = x max 5", "'x' is not a whole number of zero or more")]
     public void AnUntilStepRefusesAMalformedCondition(string text, string reason)
     {
-        Assert.StartsWith("play/t.play line 1: " + reason, Problem(text));
+        Problem(text).Should().StartWith("play/t.play line 1: " + reason);
     }
 
     [TestMethod]
     public void AnUntilStepWithoutItsLimitIsTheUsage()
     {
-        Assert.Contains(Usage, Problem("fast-forward until logs >= 5"));
+        Problem("fast-forward until logs >= 5").Should().Contain(Usage);
     }
 
     [TestMethod]
@@ -479,10 +483,10 @@ public sealed class FastForwardTests
                 }
             );
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(logs + 1, game.CastleStock.Logs);
-        Assert.IsNotEmpty(asked);
-        Assert.IsTrue(asked.All(things => !things), "no tick lists the things");
+        problem.Should().BeNull();
+        game.CastleStock.Logs.Should().Be(logs + 1);
+        asked.Should().NotBeEmpty();
+        asked.All(things => !things).Should().BeTrue(because: "no tick lists the things");
     }
 
     [TestMethod]
@@ -510,8 +514,8 @@ public sealed class FastForwardTests
                     }
             );
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(reference.TickCount, game.TickCount);
+        problem.Should().BeNull();
+        game.TickCount.Should().Be(reference.TickCount);
     }
 
     // What a play run observes of the game with its things listed where the condition asks for them.
@@ -535,9 +539,9 @@ public sealed class FastForwardTests
         var problem = Step("fast-forward until count cuts-tree >= 1 max 5000")
             .Run(game, things => Listing(game, things, asked));
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(first, game.TickCount);
-        Assert.IsTrue(asked.All(things => things), "every tick lists the things");
+        problem.Should().BeNull();
+        game.TickCount.Should().Be(first);
+        asked.All(things => things).Should().BeTrue(because: "every tick lists the things");
     }
 
     [TestMethod]
@@ -551,16 +555,16 @@ public sealed class FastForwardTests
         var problem = Step("fast-forward until count cuts-tree < 1 max 5000")
             .Run(game, things => Listing(game, things, asked));
 
-        Assert.IsNull(problem);
-        Assert.IsGreaterThan(cutting, game.TickCount);
-        Assert.IsFalse(Cutting(game));
+        problem.Should().BeNull();
+        game.TickCount.Should().BeGreaterThan(cutting);
+        Cutting(game).Should().BeFalse();
     }
 
     [TestMethod]
     public void AnExpectReadsNoThingsAndAnExpectCountDoes()
     {
-        Assert.IsFalse(UntilStep("fast-forward until logs >= 5 max 1").Until.ReadsThings);
-        Assert.IsTrue(UntilStep("fast-forward until count carrier = 2 max 1").Until.ReadsThings);
+        UntilStep("fast-forward until logs >= 5 max 1").Until.ReadsThings.Should().BeFalse();
+        UntilStep("fast-forward until count carrier = 2 max 1").Until.ReadsThings.Should().BeTrue();
     }
 
     [TestMethod]
@@ -573,9 +577,9 @@ public sealed class FastForwardTests
         var problem = Step($"fast-forward until logs >= {game.CastleStock.Logs} max 5000")
             .Run(game, things => Listing(game, things, asked));
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(start, game.TickCount);
-        Assert.HasCount(1, asked);
+        problem.Should().BeNull();
+        game.TickCount.Should().Be(start);
+        asked.Should().HaveCount(1);
     }
 
     [TestMethod]
@@ -585,7 +589,7 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward until logs >= 99 max 3").Run(game, _ => Observed(game));
 
-        Assert.AreEqual("fast-forward until logs >= 99 max 3: not reached after 3 ticks", problem);
+        problem.Should().Be("fast-forward until logs >= 99 max 3: not reached after 3 ticks");
     }
 
     [TestMethod]
@@ -607,11 +611,10 @@ public sealed class FastForwardTests
             };
         }
 
-        Assert.AreEqual(
-            "fast-forward needs the game view, use --game-view",
-            step.Apply(WoodcuttingWorld.World(true, out _), false, new TickPacer(), State)
-        );
-        Assert.AreEqual("fast-forward: no game is running", step.Apply(null, true, new TickPacer(), State));
-        Assert.AreEqual(0, built);
+        step.Apply(WoodcuttingWorld.World(true, out _), false, new TickPacer(), State)
+            .Should()
+            .Be("fast-forward needs the game view, use --game-view");
+        step.Apply(null, true, new TickPacer(), State).Should().Be("fast-forward: no game is running");
+        built.Should().Be(0);
     }
 }

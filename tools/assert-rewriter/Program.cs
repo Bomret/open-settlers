@@ -220,21 +220,24 @@ sealed class Rewriter(SemanticModel model, string path) : CSharpSyntaxRewriter
         // The subject before .Should(): cast to the type parameter it was converted to, so an implicit widening the
         // generic call made keeps its type, and to object where it is a collection that the old call compared by
         // Equals.
-        string Subject(string parameter, bool byEquals = false)
+        // A subject the call typed through its parameter, one with no type of its own (a target-typed conditional) or one
+        // the call widened (a float to the double of a delta overload), keeps that type through the cast.
+        string Subject(string parameter, bool byEquals = false, bool toParameter = false)
         {
             var argument = arguments[parameter];
             var expression = argument.Expression;
             var text = NeedsParentheses(expression) ? $"({expression})" : expression.ToString();
             var declared = method.OriginalDefinition.Parameters.FirstOrDefault(p => p.Name == parameter)?.Type;
+            var original = argument.Operation.Syntax.FirstAncestorOrSelf<ArgumentSyntax>()!.Expression;
+            var info = model.GetTypeInfo(original);
             ITypeSymbol? cast = null;
             if (
-                declared is ITypeParameterSymbol
-                && argument.Operation.Value is IConversionOperation { IsImplicit: true } conversion
-                && conversion.Operand.Type is not null
-                && !SymbolEqualityComparer.Default.Equals(conversion.Operand.Type, conversion.Type)
+                (declared is ITypeParameterSymbol || toParameter)
+                && info.ConvertedType is not null
+                && !SymbolEqualityComparer.Default.Equals(info.Type, info.ConvertedType)
             )
             {
-                cast = conversion.Type;
+                cast = info.ConvertedType;
             }
 
             var final = cast ?? argument.Operation.Value.Type;
@@ -280,7 +283,7 @@ sealed class Rewriter(SemanticModel model, string path) : CSharpSyntaxRewriter
 
                     var approximately = equal ? "BeApproximately" : "NotBeApproximately";
                     return (
-                        $"{Subject("actual")}.Should().{approximately}({With($"{Arg(expected)}, {Arg("delta")}")})",
+                        $"{Subject("actual", toParameter: true)}.Should().{approximately}({With($"{Arg(expected)}, {Arg("delta")}")})",
                         ""
                     );
                 }

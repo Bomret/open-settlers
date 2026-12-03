@@ -32,7 +32,7 @@ public sealed class PlayStateTests
     {
         var expected = "camera-x=120\ncamera-y=40\nzoom=1.2500\nseed=1234567812345678\nsize=2\n";
 
-        Assert.AreEqual(expected, State.Dump());
+        State.Dump().Should().Be(expected);
     }
 
     [TestMethod]
@@ -47,7 +47,7 @@ public sealed class PlayStateTests
     [DataRow("size", "=", "2")]
     public void AnExpectThatHoldsGivesNoProblem(string field, string op, string value)
     {
-        Assert.IsNull(State.Check(Expect(field, op, value)));
+        State.Check(Expect(field, op, value)).Should().BeNull();
     }
 
     [TestMethod]
@@ -55,7 +55,7 @@ public sealed class PlayStateTests
     {
         var problem = State.Check(Expect("camera-x", ">", "200"));
 
-        Assert.AreEqual("expect camera-x > 200 failed: actual 120", problem);
+        problem.Should().Be("expect camera-x > 200 failed: actual 120");
     }
 
     static readonly PlayState GameState = State with
@@ -77,7 +77,7 @@ public sealed class PlayStateTests
             "camera-x=120\ncamera-y=40\nzoom=1.2500\nseed=1234567812345678\nsize=2\nticks=300\nlogs=4\nplanks=9\nstones=2\n"
             + "fish=1\npigs=2\nmeat=3\ngrain=4\nflour=5\nbread=6\nknights=3\nswords=2\nshields=1\n";
 
-        Assert.AreEqual(expected, GameState.Dump());
+        GameState.Dump().Should().Be(expected);
     }
 
     [TestMethod]
@@ -97,7 +97,7 @@ public sealed class PlayStateTests
     {
         var problem = GameState.Check(Expect(field, op, value));
 
-        Assert.AreEqual(holds, problem is null, problem);
+        (problem is null).Should().Be(holds, because: problem);
     }
 
     [TestMethod]
@@ -109,13 +109,13 @@ public sealed class PlayStateTests
     [DataRow("bread", 6)]
     public void AGameViewExpectReadsEachFoodGoodAndNoOther(string field, int count)
     {
-        Assert.IsTrue(PlayFields.IsKnown(field));
-        Assert.IsNull(GameState.Check(Expect(field, "=", count.ToString())));
-        Assert.IsNotNull(GameState.Check(Expect(field, "=", (count + 1).ToString())));
-        StringAssert.StartsWith(
-            State.Check(Expect(field, "=", "0")),
-            $"expect {field}: the map view has no {field}, use --game-view"
-        );
+        PlayFields.IsKnown(field).Should().BeTrue();
+        GameState.Check(Expect(field, "=", count.ToString())).Should().BeNull();
+        GameState.Check(Expect(field, "=", (count + 1).ToString())).Should().NotBeNull();
+        State
+            .Check(Expect(field, "=", "0"))
+            .Should()
+            .StartWith($"expect {field}: the map view has no {field}, use --game-view");
     }
 
     [TestMethod]
@@ -123,7 +123,7 @@ public sealed class PlayStateTests
     {
         var problem = GameState.Check(Expect("planks", ">", "20"));
 
-        Assert.AreEqual("expect planks > 20 failed: actual 9", problem);
+        problem.Should().Be("expect planks > 20 failed: actual 9");
     }
 
     [TestMethod]
@@ -157,12 +157,14 @@ public sealed class PlayStateTests
             Shields = 0,
         };
 
-        StringAssert.EndsWith(
-            state.Dump(),
-            "ticks=1\nlogs=3\nplanks=53\nstones=28\nfish=0\npigs=0\nmeat=0\ngrain=0\nflour=0\nbread=0\nknights=0\nswords=0\nshields=0\n"
-        );
-        Assert.IsNull(state.Check(Expect("planks", "=", "53")));
-        Assert.IsNull(state.Check(Expect("stones", "=", "28")));
+        state
+            .Dump()
+            .Should()
+            .EndWith(
+                "ticks=1\nlogs=3\nplanks=53\nstones=28\nfish=0\npigs=0\nmeat=0\ngrain=0\nflour=0\nbread=0\nknights=0\nswords=0\nshields=0\n"
+            );
+        state.Check(Expect("planks", "=", "53")).Should().BeNull();
+        state.Check(Expect("stones", "=", "28")).Should().BeNull();
     }
 
     [TestMethod]
@@ -194,11 +196,11 @@ public sealed class PlayStateTests
         game.Tick();
         var dump = (GameState with { Game = game }).Dump();
 
-        StringAssert.Contains(dump, "shields=1\nsetting:shovel-weight=");
-        StringAssert.EndsWith(
-            dump,
-            $"setting:mill-grain={game.Settings.Word(DistributionSetting.MillGrain)}\ndigest={game.Digest():x16}\n"
-        );
+        dump.Should().Contain("shields=1\nsetting:shovel-weight=");
+        dump.Should()
+            .EndWith(
+                $"setting:mill-grain={game.Settings.Word(DistributionSetting.MillGrain)}\ndigest={game.Digest():x16}\n"
+            );
     }
 
     [TestMethod]
@@ -208,20 +210,20 @@ public sealed class PlayStateTests
         var state = GameState with { Game = game };
         var digest = game.Digest().ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
 
-        Assert.IsNull(state.Check(Expect("digest", "=", digest)));
-        Assert.AreEqual(
-            $"expect digest = 0000000000000000 failed: actual {digest}",
-            state.Check(Expect("digest", "=", "0000000000000000"))
-        );
+        state.Check(Expect("digest", "=", digest)).Should().BeNull();
+        state
+            .Check(Expect("digest", "=", "0000000000000000"))
+            .Should()
+            .Be($"expect digest = 0000000000000000 failed: actual {digest}");
     }
 
     [TestMethod]
     public void A_digest_expect_in_the_map_view_is_a_problem()
     {
-        Assert.AreEqual(
-            "expect digest: the map view has no digest, use --game-view",
-            State.Check(Expect("digest", "=", "0000000000000000"))
-        );
+        State
+            .Check(Expect("digest", "=", "0000000000000000"))
+            .Should()
+            .Be("expect digest: the map view has no digest, use --game-view");
     }
 
     static readonly PlayState FlagState = GameState with
@@ -237,7 +239,7 @@ public sealed class PlayStateTests
             + "fish=1\npigs=2\nmeat=3\ngrain=4\nflour=5\nbread=6\nknights=3\nswords=2\nshields=1\n"
             + "flag-goods:3,1=1\nflag-goods:27,5=2\n";
 
-        Assert.AreEqual(expected, FlagState.Dump());
+        FlagState.Dump().Should().Be(expected);
     }
 
     [TestMethod]
@@ -248,7 +250,7 @@ public sealed class PlayStateTests
     {
         var problem = FlagState.Check(Expect(field, op, value));
 
-        Assert.AreEqual(holds, problem is null, problem);
+        (problem is null).Should().Be(holds, because: problem);
     }
 
     [TestMethod]
@@ -276,7 +278,7 @@ public sealed class PlayStateTests
     {
         var problem = GameState.Check(Expect(field, op, value));
 
-        Assert.AreEqual(holds, problem is null, problem);
+        (problem is null).Should().Be(holds, because: problem);
     }
 
     [TestMethod]
@@ -284,7 +286,7 @@ public sealed class PlayStateTests
     {
         var problem = GameState.Check(Expect("logs", ">", "9"));
 
-        Assert.AreEqual("expect logs > 9 failed: actual 4", problem);
+        problem.Should().Be("expect logs > 9 failed: actual 4");
     }
 
     [TestMethod]
@@ -297,9 +299,9 @@ public sealed class PlayStateTests
     {
         var problem = State.Check(Expect(field, ">=", "0"));
 
-        Assert.IsNotNull(problem);
-        StringAssert.Contains(problem, field);
-        StringAssert.Contains(problem, "map view");
+        problem.Should().NotBeNull();
+        problem.Should().Contain(field);
+        problem.Should().Contain("map view");
     }
 
     [TestMethod]
@@ -350,7 +352,7 @@ public sealed class PlayStateTests
             ).Dump();
         }
 
-        Assert.AreEqual(Dump(), Dump());
+        Dump().Should().Be(Dump());
     }
 
     [TestMethod]
@@ -372,7 +374,7 @@ public sealed class PlayStateTests
         game.Tick();
         var state = State with { Ticks = game.TickCount, Logs = game.CastleStock.Logs };
 
-        Assert.IsNull(state.Check(Expect("logs", "=", "0")));
+        state.Check(Expect("logs", "=", "0")).Should().BeNull();
     }
 
     [TestMethod]
@@ -387,8 +389,8 @@ public sealed class PlayStateTests
             Size = 1,
         };
 
-        Assert.IsNull(zoom.Check(Expect("zoom", "=", "1")));
-        Assert.IsNotNull(zoom.Check(Expect("zoom", "=", "1.0001")));
+        zoom.Check(Expect("zoom", "=", "1")).Should().BeNull();
+        zoom.Check(Expect("zoom", "=", "1.0001")).Should().NotBeNull();
     }
 
     [TestMethod]
@@ -396,6 +398,6 @@ public sealed class PlayStateTests
     {
         var problem = State.Check(Expect("seed", "=", "1"));
 
-        Assert.AreEqual("expect seed = 1 failed: actual 1234567812345678", problem);
+        problem.Should().Be("expect seed = 1 failed: actual 1234567812345678");
     }
 }

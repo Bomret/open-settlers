@@ -97,10 +97,10 @@ public sealed class TerrainQuadsTests
     {
         var quad = Bands([Triangle(0)], 4)[0][0];
 
-        Assert.AreEqual(100 - 13, quad.X);
-        Assert.AreEqual(50 - 2, quad.Y);
-        Assert.AreEqual(30, quad.Width);
-        Assert.AreEqual(10, quad.Height);
+        quad.X.Should().Be(100 - 13);
+        quad.Y.Should().Be(50 - 2);
+        quad.Width.Should().Be(30);
+        quad.Height.Should().Be(10);
     }
 
     [TestMethod]
@@ -110,8 +110,8 @@ public sealed class TerrainQuadsTests
 
         var bands = Bands([Triangle(0, 6), Triangle(0, 7), Triangle(1, 6)], 4, layers);
 
-        CollectionAssert.AreEqual(new[] { 0, 1, 0 }, bands[0].Select(q => q.Layer).ToArray());
-        Assert.HasCount(2, layers.Images);
+        bands[0].Select(q => q.Layer).ToArray().Should().Equal([0, 1, 0]);
+        layers.Images.Should().HaveCount(2);
     }
 
     [TestMethod]
@@ -121,14 +121,14 @@ public sealed class TerrainQuadsTests
 
         var bands = Bands([Triangle(0, 99), Triangle(0, 6)], 4, layers);
 
-        Assert.HasCount(1, bands[0]);
-        Assert.HasCount(1, layers.Images);
+        bands[0].Should().HaveCount(1);
+        layers.Images.Should().HaveCount(1);
     }
 
     [TestMethod]
     public void NoTriangleGivesNoBandAndNoError()
     {
-        Assert.IsEmpty(Bands([], 4));
+        Bands([], 4).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -136,22 +136,22 @@ public sealed class TerrainQuadsTests
     {
         var bands = Bands([Triangle(0), Triangle(15), Triangle(16), Triangle(40)], 48);
 
-        Assert.AreEqual(3, bands.Count);
-        Assert.AreEqual(2, bands[0].Count);
-        Assert.AreEqual(1, bands[1].Count);
-        Assert.AreEqual(1, bands[2].Count);
+        bands.Count.Should().Be(3);
+        bands[0].Count.Should().Be(2);
+        bands[1].Count.Should().Be(1);
+        bands[2].Count.Should().Be(1);
     }
 
     [TestMethod]
     public void TrianglesNotSortedByRowAreRefused()
     {
-        Assert.ThrowsExactly<ArgumentException>(() => Bands([Triangle(20), Triangle(3)], 48));
+        FluentActions.Invoking(() => Bands([Triangle(20), Triangle(3)], 48)).Should().ThrowExactly<ArgumentException>();
     }
 
     [TestMethod]
     public void ATriangleBelowTheLastRowIsRefused()
     {
-        Assert.ThrowsExactly<ArgumentException>(() => Bands([Triangle(0), Triangle(48)], 48));
+        FluentActions.Invoking(() => Bands([Triangle(0), Triangle(48)], 48)).Should().ThrowExactly<ArgumentException>();
     }
 
     [TestMethod]
@@ -168,18 +168,19 @@ public sealed class TerrainQuadsTests
         var quads = TerrainQuads.Edges(map, new FakeSource(), layers);
 
         var strip = RoadDraws.Strip(map, 10, 10, RoadDirection.East);
-        Assert.HasCount(1, quads);
-        Assert.AreEqual(
-            new ObjectQuad
-            {
-                X = strip.X + 1,
-                Y = strip.Y - 3,
-                Width = 8,
-                Height = 5,
-                Layer = 1,
-            },
-            quads[0]
-        );
+        quads.Should().HaveCount(1);
+        quads[0]
+            .Should()
+            .Be(
+                new ObjectQuad
+                {
+                    X = strip.X + 1,
+                    Y = strip.Y - 3,
+                    Width = 8,
+                    Height = 5,
+                    Layer = 1,
+                }
+            );
     }
 
     [TestMethod]
@@ -193,18 +194,17 @@ public sealed class TerrainQuadsTests
         // The node 10,10 lies on the half-column 2 * 10 - 10 = 10. The east edge of 9,10 (half-column 8); the zigzag
         // east of half-column 9, down the rows: south-east of 9,9, south of 10,10; the zigzag east of half-column 10:
         // south of 10,9, south-east of 10,10; the east edge of 10,10.
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        posts
+            .ToArray()
+            .Should()
+            .Equal([
                 (9, 10, RoadDirection.East),
                 (9, 9, RoadDirection.SouthEast),
                 (10, 10, RoadDirection.South),
                 (10, 9, RoadDirection.South),
                 (10, 10, RoadDirection.SouthEast),
                 (10, 10, RoadDirection.East),
-            },
-            posts.ToArray()
-        );
+            ]);
     }
 
     [TestMethod]
@@ -215,8 +215,8 @@ public sealed class TerrainQuadsTests
 
         var edges = EdgeTerms.Posts(map).Select(post => (post.Column, post.Row, post.Direction)).ToList();
 
-        Assert.HasCount(3 * width * height, edges.Distinct());
-        Assert.HasCount(3 * width * height, edges);
+        edges.Distinct().Should().HaveCount(3 * width * height);
+        edges.Should().HaveCount(3 * width * height);
     }
 
     [TestMethod]
@@ -231,8 +231,8 @@ public sealed class TerrainQuadsTests
 
         var terms = EdgeTerms.Of(map);
 
-        Assert.HasCount(3 * map.Size.Width * map.Size.Height, terms.OfType<RoadStrip>());
-        Assert.HasCount(terms.Count, terms.OfType<RoadStrip>());
+        terms.OfType<RoadStrip>().Should().HaveCount(3 * map.Size.Width * map.Size.Height);
+        terms.OfType<RoadStrip>().Should().HaveCount(terms.Count);
     }
 
     // The largest offered map with owners 0 to 3 by column plus twice the row: the east, south-east, and south neighbors
@@ -263,10 +263,10 @@ public sealed class TerrainQuadsTests
 
         // The east edge of 9,11; the zigzag east of half-column 8: 9,10 south-east, 10,11 south; the zigzag east of
         // half-column 9: 10,10 south, 10,11 south-east; the east edge of 10,11; the east strip of 10,10 (half-column 10).
-        CollectionAssert.AreEqual(new[] { 6, 6, 6, 6, 6, 6, 8 }, quads.Select(quad => quad.Width).ToArray());
+        quads.Select(quad => quad.Width).ToArray().Should().Equal([6, 6, 6, 6, 6, 6, 8]);
         var post = BorderDraws.Post(map, 10, 10, RoadDirection.South)!.Value;
-        Assert.AreEqual(post.X - 2, quads[3].X);
-        Assert.AreEqual(post.Y - 7, quads[3].Y);
+        quads[3].X.Should().Be(post.X - 2);
+        quads[3].Y.Should().Be(post.Y - 7);
     }
 
     [TestMethod]
@@ -274,19 +274,19 @@ public sealed class TerrainQuadsTests
     public void EveryTriangleOfAMapLandsInExactlyOneBand()
     {
         var map = MapViewState.Open(TestProgram.Tables(), "1234567812345678", 1).Map;
-        Assert.IsNotNull(map);
+        map.Should().NotBeNull();
         var triangles = TerrainTriangles.Of(map);
 
         var bands = Bands(triangles, map.Size.Height);
 
-        Assert.AreEqual(triangles.Count, bands.Sum(band => band.Count));
-        Assert.IsLessThanOrEqualTo((map.Size.Height + 15) / 16, bands.Count);
+        bands.Sum(band => band.Count).Should().Be(triangles.Count);
+        bands.Count.Should().BeLessThanOrEqualTo((map.Size.Height + 15) / 16);
         var chunks = TerrainTiling.Chunks(1, map.Size.Height, 16);
-        Assert.HasCount(chunks.Count, bands);
+        bands.Should().HaveCount(chunks.Count);
         for (var i = 0; i < bands.Count; i++)
         {
             var (_, row, _, height) = chunks[i];
-            Assert.HasCount(triangles.Count(t => t.Row >= row && t.Row < row + height), bands[i]);
+            bands[i].Should().HaveCount(triangles.Count(t => t.Row >= row && t.Row < row + height));
         }
     }
 }

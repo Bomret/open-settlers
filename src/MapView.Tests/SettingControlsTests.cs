@@ -28,21 +28,18 @@ public sealed class SettingControlsTests
     {
         var game = NewGame();
 
-        Assert.AreEqual(
-            49,
-            new SettingPresses().Press(game, DistributionSetting.ConstructionPlanks, -1).Value,
-            "down from 50"
-        );
-        Assert.AreEqual(
-            50,
-            new SettingPresses().Press(game, DistributionSetting.ConstructionPlanks, 1).Value,
-            "up from 50 stays at 50"
-        );
-        Assert.AreEqual(
-            0,
-            new SettingPresses().Press(NewGame(0), DistributionSetting.ConstructionPlanks, -1).Value,
-            "down from 0 stays at 0"
-        );
+        new SettingPresses()
+            .Press(game, DistributionSetting.ConstructionPlanks, -1)
+            .Value.Should()
+            .Be(49, because: "down from 50");
+        new SettingPresses()
+            .Press(game, DistributionSetting.ConstructionPlanks, 1)
+            .Value.Should()
+            .Be(50, because: "up from 50 stays at 50");
+        new SettingPresses()
+            .Press(NewGame(0), DistributionSetting.ConstructionPlanks, -1)
+            .Value.Should()
+            .Be(0, because: "down from 0 stays at 0");
     }
 
     [TestMethod]
@@ -53,7 +50,7 @@ public sealed class SettingControlsTests
         game.Enqueue(new SettingPresses().Press(game, DistributionSetting.ConstructionPlanks, -10));
         game.Tick();
 
-        Assert.AreEqual(40, game.Settings.Step(DistributionSetting.ConstructionPlanks));
+        game.Settings.Step(DistributionSetting.ConstructionPlanks).Should().Be(40);
     }
 
     [TestMethod]
@@ -67,7 +64,7 @@ public sealed class SettingControlsTests
         game.Tick();
         game.Tick();
 
-        Assert.AreEqual(12, game.Settings.Step(DistributionSetting.ConstructionPlanks), "10 and two presses up");
+        game.Settings.Step(DistributionSetting.ConstructionPlanks).Should().Be(12, because: "10 and two presses up");
     }
 
     [TestMethod]
@@ -80,13 +77,13 @@ public sealed class SettingControlsTests
         game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, -1));
         game.Tick();
         game.Tick();
-        Assert.AreEqual(10, game.Settings.Step(DistributionSetting.ConstructionPlanks), "up, then down");
+        game.Settings.Step(DistributionSetting.ConstructionPlanks).Should().Be(10, because: "up, then down");
 
         game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, -1));
         game.Enqueue(presses.Press(game, DistributionSetting.ConstructionPlanks, 1));
         game.Tick();
         game.Tick();
-        Assert.AreEqual(10, game.Settings.Step(DistributionSetting.ConstructionPlanks), "down, then up");
+        game.Settings.Step(DistributionSetting.ConstructionPlanks).Should().Be(10, because: "down, then up");
     }
 
     [TestMethod]
@@ -97,7 +94,7 @@ public sealed class SettingControlsTests
         game.Enqueue(presses.Set(game, DistributionSetting.ConstructionPlanks, 30));
         game.Tick();
 
-        Assert.AreEqual(31, presses.Press(game, DistributionSetting.ConstructionPlanks, 1).Value);
+        presses.Press(game, DistributionSetting.ConstructionPlanks, 1).Value.Should().Be(31);
     }
 
     [TestMethod]
@@ -115,8 +112,8 @@ public sealed class SettingControlsTests
         var second = NewGame(13100);
         var press = presses.Press(second, DistributionSetting.ConstructionPlanks, 1);
 
-        Assert.AreEqual(11, press.Value, "from the new game's step 10");
-        Assert.AreEqual(second.TickCount, press.Tick, "queued for the new game's present tick");
+        press.Value.Should().Be(11, because: "from the new game's step 10");
+        press.Tick.Should().Be(second.TickCount, because: "queued for the new game's present tick");
     }
 
     [TestMethod]
@@ -124,10 +121,10 @@ public sealed class SettingControlsTests
     {
         var game = NewGame(13100);
 
-        Assert.AreEqual(
-            "construction-planks: 13100 (step 10)",
-            SettingControls.Readout(game.Settings, DistributionSetting.ConstructionPlanks)
-        );
+        SettingControls
+            .Readout(game.Settings, DistributionSetting.ConstructionPlanks)
+            .Should()
+            .Be("construction-planks: 13100 (step 10)");
     }
 
     [TestMethod]
@@ -135,9 +132,9 @@ public sealed class SettingControlsTests
     {
         var script = Parse("set-setting construction-planks 12");
 
-        Assert.IsEmpty(script.Problems);
+        script.Problems.Should().BeEmpty();
         var step = (SetSettingStep)script.Steps[0];
-        Assert.AreEqual(("construction-planks", 12), (step.Name, step.Step));
+        (((string, int))((step.Name, step.Step))).Should().Be(("construction-planks", 12));
     }
 
     [TestMethod]
@@ -145,25 +142,29 @@ public sealed class SettingControlsTests
     {
         var script = Parse("press-setting hatchet-weight -\npress-setting coal-mine-food +");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.AreEqual(
-            new PressSettingStep
-            {
-                Line = 1,
-                Name = "hatchet-weight",
-                Delta = -1,
-            },
-            script.Steps[0]
-        );
-        Assert.AreEqual(
-            new PressSettingStep
-            {
-                Line = 2,
-                Name = "coal-mine-food",
-                Delta = 1,
-            },
-            script.Steps[1]
-        );
+        script.Problems.Should().BeEmpty();
+        script
+            .Steps[0]
+            .Should()
+            .Be(
+                new PressSettingStep
+                {
+                    Line = 1,
+                    Name = "hatchet-weight",
+                    Delta = -1,
+                }
+            );
+        script
+            .Steps[1]
+            .Should()
+            .Be(
+                new PressSettingStep
+                {
+                    Line = 2,
+                    Name = "coal-mine-food",
+                    Delta = 1,
+                }
+            );
     }
 
     [TestMethod]
@@ -172,7 +173,7 @@ public sealed class SettingControlsTests
     [DataRow("press-setting construction-planks up")]
     public void APressSettingStepWithABadArgumentIsAProblem(string line)
     {
-        Assert.HasCount(1, Parse(line).Problems);
+        Parse(line).Problems.Should().HaveCount(1);
     }
 
     [TestMethod]
@@ -183,7 +184,7 @@ public sealed class SettingControlsTests
     [DataRow("set-setting construction-planks many")]
     public void ASetSettingStepWithABadArgumentIsAProblem(string line)
     {
-        Assert.HasCount(1, Parse(line).Problems);
+        Parse(line).Problems.Should().HaveCount(1);
     }
 
     [TestMethod]
@@ -215,10 +216,10 @@ public sealed class SettingControlsTests
             Value = "13100",
         };
 
-        Assert.IsNull(state.Check(expect));
-        Assert.IsTrue(PlayFields.IsGame("setting:construction-planks"));
-        Assert.IsFalse(PlayFields.IsGame("setting:no-such"));
-        StringAssert.Contains(state.Dump(), "setting:construction-planks=13100\n");
+        state.Check(expect).Should().BeNull();
+        PlayFields.IsGame("setting:construction-planks").Should().BeTrue();
+        PlayFields.IsGame("setting:no-such").Should().BeFalse();
+        state.Dump().Should().Contain("setting:construction-planks=13100\n");
     }
 
     [TestMethod]
@@ -253,9 +254,9 @@ public sealed class SettingControlsTests
                 Value = value,
             };
 
-        Assert.IsTrue(PlayFields.IsGame("stock:iron"));
-        Assert.IsFalse(PlayFields.IsGame("stock:"));
-        Assert.IsNull(state.Check(Expect("stock:iron", count.ToString())));
-        Assert.IsNotNull(state.Check(Expect("stock:iron", (count + 1).ToString())));
+        PlayFields.IsGame("stock:iron").Should().BeTrue();
+        PlayFields.IsGame("stock:").Should().BeFalse();
+        state.Check(Expect("stock:iron", count.ToString())).Should().BeNull();
+        state.Check(Expect("stock:iron", (count + 1).ToString())).Should().NotBeNull();
     }
 }

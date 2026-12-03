@@ -16,12 +16,12 @@ public sealed class RoadDrawingTests
         var game = RoadWorld.TwoFlags();
         var drawing = new RoadDrawing(game);
 
-        Assert.IsNull(drawing.Click(16, 6));
-        Assert.IsTrue(drawing.Active);
-        Assert.IsNull(drawing.Click(17, 6));
+        drawing.Click(16, 6).Should().BeNull();
+        drawing.Active.Should().BeTrue();
+        drawing.Click(17, 6).Should().BeNull();
 
-        CollectionAssert.AreEqual(new[] { (16, 6), (17, 6) }, drawing.Nodes.ToArray());
-        Assert.AreEqual(0, game.Network.Roads.Count);
+        drawing.Nodes.ToArray().Should().Equal([(16, 6), (17, 6)]);
+        game.Network.Roads.Count.Should().Be(0);
     }
 
     [TestMethod]
@@ -34,13 +34,13 @@ public sealed class RoadDrawingTests
 
         var command = drawing.Click(18, 6);
 
-        Assert.IsNotNull(command);
-        Assert.AreEqual(CommandKind.BuildRoad, command.Value.Kind);
-        CollectionAssert.AreEqual(new[] { 0, 0 }, command.Value.Directions!.ToArray());
-        Assert.IsFalse(drawing.Active);
+        command.Should().NotBeNull();
+        command.Value.Kind.Should().Be(CommandKind.BuildRoad);
+        command.Value.Directions!.ToArray().Should().Equal([0, 0]);
+        drawing.Active.Should().BeFalse();
         game.Enqueue(command.Value);
         game.Tick();
-        Assert.AreEqual(1, game.Network.Roads.Count);
+        game.Network.Roads.Count.Should().Be(1);
     }
 
     [TestMethod]
@@ -51,9 +51,9 @@ public sealed class RoadDrawingTests
         drawing.Click(16, 6);
         drawing.Click(17, 6);
 
-        Assert.IsNull(drawing.Click(16, 6));
+        drawing.Click(16, 6).Should().BeNull();
 
-        CollectionAssert.AreEqual(new[] { (16, 6) }, drawing.Nodes.ToArray());
+        drawing.Nodes.ToArray().Should().Equal([(16, 6)]);
     }
 
     [TestMethod]
@@ -64,10 +64,10 @@ public sealed class RoadDrawingTests
         drawing.Click(16, 6);
 
         // The castle stands north-west of its flag: a road may not run into it. 20,6 is no neighbour of the start.
-        Assert.IsNull(drawing.Click(15, 5));
-        Assert.IsNull(drawing.Click(20, 6));
+        drawing.Click(15, 5).Should().BeNull();
+        drawing.Click(20, 6).Should().BeNull();
 
-        CollectionAssert.AreEqual(new[] { (16, 6) }, drawing.Nodes.ToArray());
+        drawing.Nodes.ToArray().Should().Equal([(16, 6)]);
     }
 
     [TestMethod]
@@ -78,16 +78,16 @@ public sealed class RoadDrawingTests
         var drawing = new RoadDrawing(game);
 
         drawing.Click(17, 6);
-        Assert.IsFalse(drawing.Active);
+        drawing.Active.Should().BeFalse();
         drawing.Click(16, 6);
         drawing.Click(17, 6);
         drawing.Cancel();
         game.Tick();
         same.Tick();
 
-        Assert.IsFalse(drawing.Active);
-        Assert.IsEmpty(drawing.Nodes);
-        Assert.AreEqual(same.Digest(), game.Digest());
+        drawing.Active.Should().BeFalse();
+        drawing.Nodes.Should().BeEmpty();
+        game.Digest().Should().Be(same.Digest());
     }
 
     [TestMethod]
@@ -99,8 +99,8 @@ public sealed class RoadDrawingTests
         drawing.Click(16, 7);
 
         // A click on the node a wrapped map's edge shares with the end counts as a step: the column 16 + 32 is 16 again.
-        Assert.IsNull(drawing.Click(16 + 32, 8));
-        Assert.AreEqual(3, drawing.Nodes.Count);
-        Assert.AreEqual((16, 8), drawing.Nodes[^1]);
+        drawing.Click(16 + 32, 8).Should().BeNull();
+        drawing.Nodes.Count.Should().Be(3);
+        drawing.Nodes[^1].Should().Be((16, 8));
     }
 }

@@ -41,14 +41,8 @@ public sealed class ContentCatalogTests
         var forward = new ContentCatalog(entries);
         var backward = new ContentCatalog(entries.Reverse());
 
-        CollectionAssert.AreEqual(
-            new[] { "ai-token", "log", "plank", "zed" },
-            forward.Goods.Select(good => good.Name).ToArray()
-        );
-        CollectionAssert.AreEqual(
-            forward.Goods.Select(good => good.Name).ToArray(),
-            backward.Goods.Select(good => good.Name).ToArray()
-        );
+        forward.Goods.Select(good => good.Name).ToArray().Should().Equal(["ai-token", "log", "plank", "zed"]);
+        backward.Goods.Select(good => good.Name).ToArray().Should().Equal([.. forward.Goods.Select(good => good.Name)]);
     }
 
     [TestMethod]
@@ -56,32 +50,33 @@ public sealed class ContentCatalogTests
     {
         var catalog = new ContentCatalog([Entry("iron-ore", 1), Entry("iron", 2), Entry("iron2", 3)]);
 
-        CollectionAssert.AreEqual(
-            new[] { "iron", "iron-ore", "iron2" },
-            catalog.Goods.Select(good => good.Name).ToArray()
-        );
+        catalog.Goods.Select(good => good.Name).ToArray().Should().Equal(["iron", "iron-ore", "iron2"]);
     }
 
     [TestMethod]
     public void TwoGoodsWithOneStableNameAreRefusedNamingTheGood()
     {
-        var error = Assert.ThrowsExactly<ArgumentException>(() =>
-            new ContentCatalog([Entry("log", 1), Entry("log", 2)])
-        );
+        var error = FluentActions
+            .Invoking(() => new ContentCatalog([Entry("log", 1), Entry("log", 2)]))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "log");
-        StringAssert.Contains(error.Message, "stable name");
+        error.Message.Should().Contain("log");
+        error.Message.Should().Contain("stable name");
     }
 
     [TestMethod]
     public void TwoGoodsWithOneOriginalCodeAreRefusedNamingTheGood()
     {
-        var error = Assert.ThrowsExactly<ArgumentException>(() =>
-            new ContentCatalog([Entry("log", 1, code: 7), Entry("plank", 2, code: 7)])
-        );
+        var error = FluentActions
+            .Invoking(() => new ContentCatalog([Entry("log", 1, code: 7), Entry("plank", 2, code: 7)]))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "plank");
-        StringAssert.Contains(error.Message, "original code");
+        error.Message.Should().Contain("plank");
+        error.Message.Should().Contain("original code");
     }
 
     [TestMethod]
@@ -92,21 +87,27 @@ public sealed class ContentCatalogTests
     [DataRow("ärmel")]
     public void AStableNameOutsideLowercaseLettersDigitsAndHyphensIsRefusedNamingTheGood(string name)
     {
-        var error = Assert.ThrowsExactly<ArgumentException>(() => new ContentCatalog([Entry(name, 1)]));
+        var error = FluentActions
+            .Invoking(() => new ContentCatalog([Entry(name, 1)]))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, $"'{name}'");
-        StringAssert.Contains(error.Message, "stable name");
+        error.Message.Should().Contain($"'{name}'");
+        error.Message.Should().Contain("stable name");
     }
 
     [TestMethod]
     public void TwoGoodsWithOneTransportRankAreRefusedNamingTheGood()
     {
-        var error = Assert.ThrowsExactly<ArgumentException>(() =>
-            new ContentCatalog([Entry("log", 5), Entry("plank", 5)])
-        );
+        var error = FluentActions
+            .Invoking(() => new ContentCatalog([Entry("log", 5), Entry("plank", 5)]))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "plank");
-        StringAssert.Contains(error.Message, "transport rank");
+        error.Message.Should().Contain("plank");
+        error.Message.Should().Contain("transport rank");
     }
 
     [TestMethod]
@@ -114,10 +115,14 @@ public sealed class ContentCatalogTests
     [DataRow(-3)]
     public void ATransportRankBelowOneIsRefusedNamingTheGood(int rank)
     {
-        var error = Assert.ThrowsExactly<ArgumentException>(() => new ContentCatalog([Entry("log", rank)]));
+        var error = FluentActions
+            .Invoking(() => new ContentCatalog([Entry("log", rank)]))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "log");
-        StringAssert.Contains(error.Message, "transport rank");
+        error.Message.Should().Contain("log");
+        error.Message.Should().Contain("transport rank");
     }
 
     [TestMethod]
@@ -127,12 +132,14 @@ public sealed class ContentCatalogTests
     {
         var request = new GoodClass { Class = requestClass, Word = RequestWord.First };
 
-        var error = Assert.ThrowsExactly<ArgumentException>(() =>
-            new ContentCatalog([Entry("log", 1, request: request)])
-        );
+        var error = FluentActions
+            .Invoking(() => new ContentCatalog([Entry("log", 1, request: request)]))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "log");
-        StringAssert.Contains(error.Message, "request class");
+        error.Message.Should().Contain("log");
+        error.Message.Should().Contain("request class");
     }
 
     [TestMethod]
@@ -143,7 +150,7 @@ public sealed class ContentCatalogTests
             Entry("plank", 2, request: new GoodClass { Class = 7, Word = RequestWord.Second }),
         ]);
 
-        Assert.AreEqual(2, catalog.Goods.Length);
+        catalog.Goods.Length.Should().Be(2);
     }
 
     [TestMethod]
@@ -151,10 +158,10 @@ public sealed class ContentCatalogTests
     {
         var catalog = new ContentCatalog([Entry("log", 1, code: 7), Entry("ai-token", 2)]);
 
-        Assert.AreEqual("log", catalog.EntryOf(Good.Log)!.Name);
-        Assert.AreEqual("ai-token", catalog.EntryOf(new Good { Name = "ai-token" })!.Name);
-        Assert.IsNull(catalog.EntryOf(new Good { Name = "made-up" }), "no code stands in for a name");
-        Assert.IsNull(catalog.EntryOf(Good.None));
+        catalog.EntryOf(Good.Log)!.Name.Should().Be("log");
+        catalog.EntryOf(new Good { Name = "ai-token" })!.Name.Should().Be("ai-token");
+        catalog.EntryOf(new Good { Name = "made-up" }).Should().BeNull(because: "no code stands in for a name");
+        catalog.EntryOf(Good.None).Should().BeNull();
     }
 
     [TestMethod]
@@ -162,11 +169,13 @@ public sealed class ContentCatalogTests
     {
         var catalog = new ContentCatalog([Entry("log", 1, code: 7)]);
 
-        Assert.AreEqual("log", catalog.Require(Good.Log).Name);
-        var error = Assert.ThrowsExactly<InvalidOperationException>(() =>
-            catalog.Require(new Good { Name = "made-up" })
-        );
-        StringAssert.Contains(error.Message, "made-up");
-        Assert.ThrowsExactly<InvalidOperationException>(() => catalog.Require(Good.None));
+        catalog.Require(Good.Log).Name.Should().Be("log");
+        var error = FluentActions
+            .Invoking(() => catalog.Require(new Good { Name = "made-up" }))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
+        error.Message.Should().Contain("made-up");
+        FluentActions.Invoking(() => catalog.Require(Good.None)).Should().ThrowExactly<InvalidOperationException>();
     }
 }

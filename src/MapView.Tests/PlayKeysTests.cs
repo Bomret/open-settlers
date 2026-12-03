@@ -23,8 +23,8 @@ public sealed class PlayKeysTests
     {
         var narrow = Masks with { Code = 0xFF };
 
-        Assert.IsNull(PlayKeys.Split("x", 0x1A41, narrow, out var chord));
-        Assert.AreEqual(0x41, chord.Key);
+        PlayKeys.Split("x", 0x1A41, narrow, out var chord).Should().BeNull();
+        chord.Key.Should().Be(0x41);
     }
 
     [TestMethod]
@@ -32,18 +32,19 @@ public sealed class PlayKeysTests
     {
         var problem = PlayKeys.Split("A", KeyA, Masks, out var chord);
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(
-            new KeyChord
-            {
-                Key = KeyA,
-                Shift = false,
-                Ctrl = false,
-                Alt = false,
-                Meta = false,
-            },
-            chord
-        );
+        problem.Should().BeNull();
+        chord
+            .Should()
+            .Be(
+                new KeyChord
+                {
+                    Key = KeyA,
+                    Shift = false,
+                    Ctrl = false,
+                    Alt = false,
+                    Meta = false,
+                }
+            );
     }
 
     [TestMethod]
@@ -99,8 +100,8 @@ public sealed class PlayKeysTests
 
         foreach (var (mask, expected) in cases)
         {
-            Assert.IsNull(PlayKeys.Split("x", KeyA | mask, Masks, out var chord));
-            Assert.AreEqual(expected, chord);
+            PlayKeys.Split("x", KeyA | mask, Masks, out var chord).Should().BeNull();
+            chord.Should().Be(expected);
         }
     }
 
@@ -109,18 +110,19 @@ public sealed class PlayKeysTests
     {
         var code = KeyA | Masks.Shift | Masks.Alt | Masks.Meta;
 
-        Assert.IsNull(PlayKeys.Split("x", code, Masks, out var chord));
-        Assert.AreEqual(
-            new KeyChord
-            {
-                Key = KeyA,
-                Shift = true,
-                Ctrl = false,
-                Alt = true,
-                Meta = true,
-            },
-            chord
-        );
+        PlayKeys.Split("x", code, Masks, out var chord).Should().BeNull();
+        chord
+            .Should()
+            .Be(
+                new KeyChord
+                {
+                    Key = KeyA,
+                    Shift = true,
+                    Ctrl = false,
+                    Alt = true,
+                    Meta = true,
+                }
+            );
     }
 
     [TestMethod]
@@ -128,18 +130,19 @@ public sealed class PlayKeysTests
     {
         var code = KeyA | Masks.Shift | Masks.Ctrl | Masks.Alt | Masks.Meta;
 
-        Assert.IsNull(PlayKeys.Split("x", code, Masks, out var chord));
-        Assert.AreEqual(
-            new KeyChord
-            {
-                Key = KeyA,
-                Shift = true,
-                Ctrl = true,
-                Alt = true,
-                Meta = true,
-            },
-            chord
-        );
+        PlayKeys.Split("x", code, Masks, out var chord).Should().BeNull();
+        chord
+            .Should()
+            .Be(
+                new KeyChord
+                {
+                    Key = KeyA,
+                    Shift = true,
+                    Ctrl = true,
+                    Alt = true,
+                    Meta = true,
+                }
+            );
     }
 
     [TestMethod]
@@ -147,7 +150,7 @@ public sealed class PlayKeysTests
     {
         var problem = PlayKeys.Split("Banana", 0, Masks, out _);
 
-        Assert.AreEqual("'Banana' is no Godot key name", problem);
+        problem.Should().Be("'Banana' is no Godot key name");
     }
 
     [TestMethod]
@@ -155,7 +158,7 @@ public sealed class PlayKeysTests
     {
         var problem = PlayKeys.Split("Shift", Masks.Shift, Masks, out _);
 
-        Assert.AreEqual("'Shift' is no Godot key name", problem);
+        problem.Should().Be("'Shift' is no Godot key name");
     }
 
     [TestMethod]
@@ -169,7 +172,7 @@ public sealed class PlayKeysTests
 
         var again = held.ToPressAgain(pressed.Contains);
 
-        CollectionAssert.AreEquivalent(new long[] { 10, 30 }, again.ToArray());
+        again.ToArray().Should().BeEquivalentTo(new long[] { 10, 30 });
     }
 
     [TestMethod]
@@ -182,7 +185,7 @@ public sealed class PlayKeysTests
 
         var again = held.ToPressAgain(_ => false);
 
-        CollectionAssert.AreEqual(new long[] { 20 }, again.ToArray());
+        again.ToArray().Should().Equal([20]);
     }
 
     [TestMethod]
@@ -191,6 +194,6 @@ public sealed class PlayKeysTests
         var held = new HeldKeys();
         held.Hold(10);
 
-        Assert.AreEqual(0, held.ToPressAgain(_ => true).Count);
+        held.ToPressAgain(_ => true).Count.Should().Be(0);
     }
 }

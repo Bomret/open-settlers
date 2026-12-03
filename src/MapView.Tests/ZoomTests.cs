@@ -15,7 +15,7 @@ public sealed class ZoomTests
         var zoom = new Zoom();
         zoom.ByFactor(Zoom.Step, Smallest, 100, 100);
 
-        Assert.AreEqual(Zoom.Step, zoom.Scale, 1e-6);
+        ((double)zoom.Scale).Should().BeApproximately(Zoom.Step, 1e-6);
     }
 
     [TestMethod]
@@ -24,7 +24,7 @@ public sealed class ZoomTests
         var zoom = new Zoom();
         zoom.ByFactor(1000, Smallest, 100, 100);
 
-        Assert.AreEqual(Zoom.Max, zoom.Scale);
+        zoom.Scale.Should().Be(Zoom.Max);
     }
 
     [TestMethod]
@@ -33,7 +33,7 @@ public sealed class ZoomTests
         var zoom = new Zoom();
         zoom.ByFactor(0.001f, Smallest, 100, 100);
 
-        Assert.AreEqual(Zoom.Min, zoom.Scale);
+        zoom.Scale.Should().Be(Zoom.Min);
     }
 
     [TestMethod]
@@ -43,7 +43,7 @@ public sealed class ZoomTests
         var zoom = new Zoom();
         zoom.ByFactor(0.001f, Smallest, 4096, 100);
 
-        Assert.AreEqual(2f, zoom.Scale, 1e-6);
+        ((double)zoom.Scale).Should().BeApproximately(2f, 1e-6);
     }
 
     [TestMethod]
@@ -53,7 +53,7 @@ public sealed class ZoomTests
         var zoom = new Zoom();
         zoom.ByFactor(0.001f, Smallest, 100, 2560);
 
-        Assert.AreEqual(2f, zoom.Scale, 1e-6);
+        ((double)zoom.Scale).Should().BeApproximately(2f, 1e-6);
     }
 
     [TestMethod]
@@ -63,6 +63,6 @@ public sealed class ZoomTests
         var zoom = new Zoom();
         zoom.Fit(Smallest, 100, 100);
 
-        Assert.AreEqual(1f, zoom.Scale);
+        zoom.Scale.Should().Be(1f);
     }
 }

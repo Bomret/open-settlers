@@ -59,11 +59,9 @@ public sealed class MapPickingTests
         var picked = Pick(camera, scale, Screen(column, row, copy, camera, scale));
 
         // Two nodes of different heights can be drawn on one point; either is a node under the click.
-        Assert.AreEqual(
-            DrawnPoint(column, row),
-            DrawnPoint(picked.X, picked.Y),
-            $"node {column},{row} at scale {scale}"
-        );
+        DrawnPoint(picked.X, picked.Y)
+            .Should()
+            .Be(DrawnPoint(column, row), because: $"node {column},{row} at scale {scale}");
     }
 
     [TestMethod]
@@ -133,8 +131,8 @@ public sealed class MapPickingTests
             ViewHeight / 2
         );
 
-        Assert.AreEqual(drawn, DrawnPoint(atDrawn.X, atDrawn.Y));
-        Assert.AreNotEqual((column, row), (atFlat.X, atFlat.Y));
+        DrawnPoint(atDrawn.X, atDrawn.Y).Should().Be(drawn);
+        (((int, int))((atFlat.X, atFlat.Y))).Should().NotBe((column, row));
     }
 
     [TestMethod]
@@ -145,7 +143,7 @@ public sealed class MapPickingTests
 
         var picked = Pick(camera, 2, (screen.X + 3, screen.Y - 2));
 
-        Assert.AreEqual(DrawnPoint(12, 14), DrawnPoint(picked.X, picked.Y));
+        DrawnPoint(picked.X, picked.Y).Should().Be(DrawnPoint(12, 14));
     }
 
     static string? Aim((double X, double Y) camera, double scale, int column, int row, out (double X, double Y) at) =>
@@ -202,18 +200,20 @@ public sealed class MapPickingTests
             {
                 if (Aim((cameraX, cameraY), scale, width, height, column, row, out var at) is { } problem)
                 {
-                    StringAssert.Contains(problem, $"{column},{row}");
+                    problem.Should().Contain($"{column},{row}");
                     continue;
                 }
 
                 aimed++;
-                Assert.IsTrue(at.X >= 0 && at.X < width && at.Y >= 0 && at.Y < height, $"{at} is off the view");
+                (at.X >= 0 && at.X < width && at.Y >= 0 && at.Y < height)
+                    .Should()
+                    .BeTrue(because: $"{at} is off the view");
                 var picked = MapPicking.Pick(Map, cameraX, cameraY, scale, width, height, at.X, at.Y);
-                Assert.AreEqual((column, row), picked, $"tile {column},{row} at scale {scale}");
+                picked.Should().Be((column, row), because: $"tile {column},{row} at scale {scale}");
             }
         }
 
-        Assert.IsGreaterThan(0, aimed);
+        aimed.Should().BeGreaterThan(0);
     }
 
     [TestMethod]
@@ -235,7 +235,7 @@ public sealed class MapPickingTests
                     continue;
                 }
 
-                Assert.AreEqual(((double)(float)at.X, (double)(float)at.Y), at, $"tile {column},{row}");
+                at.Should().Be(((double)(float)at.X, (double)(float)at.Y), because: $"tile {column},{row}");
             }
         }
     }
@@ -249,7 +249,7 @@ public sealed class MapPickingTests
             {
                 if (Aim((512, 320), 0.5, 1280, 680, column, row, out _) is { } problem)
                 {
-                    StringAssert.Contains(problem, "same point");
+                    problem.Should().Contain("same point");
                 }
             }
         }
@@ -262,24 +262,24 @@ public sealed class MapPickingTests
         var (column, row) = (raised % Map.Size.Width, raised / Map.Size.Width);
         var camera = Camera.NodePosition(column, row);
 
-        Assert.IsNull(Aim((camera.X, camera.Y), 1, column, row, out var at));
-        Assert.AreEqual(Screen(column, row, (0, 0), (camera.X, camera.Y), 1), at);
+        Aim((camera.X, camera.Y), 1, column, row, out var at).Should().BeNull();
+        at.Should().Be(Screen(column, row, (0, 0), (camera.X, camera.Y), 1));
     }
 
     [TestMethod]
     public void TheSameViewAndTileAlwaysGiveTheSamePoint()
     {
-        Assert.IsNull(Aim((300, 200), 0.25, 5, 7, out var first));
-        Assert.IsNull(Aim((300, 200), 0.25, 5, 7, out var second));
+        Aim((300, 200), 0.25, 5, 7, out var first).Should().BeNull();
+        Aim((300, 200), 0.25, 5, 7, out var second).Should().BeNull();
 
-        Assert.AreEqual(first, second);
+        second.Should().Be(first);
     }
 
     [TestMethod]
     public void OfTheCopiesOnScreenTheOneNearestTheMiddleIsAimedAt()
     {
         // At scale 0.25 the 800 by 600 view shows the map's 1024 by 640 pixels three times across.
-        Assert.IsNull(Aim((300, 200), 0.25, 5, 7, out var at));
+        Aim((300, 200), 0.25, 5, 7, out var at).Should().BeNull();
 
         var nearest = new Camera(Map.Size)
             .Copies()
@@ -288,7 +288,7 @@ public sealed class MapPickingTests
             .MinBy(p =>
                 (p.X - ViewWidth / 2) * (p.X - ViewWidth / 2) + (p.Y - ViewHeight / 2) * (p.Y - ViewHeight / 2)
             );
-        Assert.AreEqual(nearest, at);
+        at.Should().Be(nearest);
     }
 
     [TestMethod]
@@ -300,7 +300,7 @@ public sealed class MapPickingTests
     {
         var problem = Aim((300, 200), 1, column, row, out _);
 
-        StringAssert.Contains(problem, "outside the map");
+        problem.Should().Contain("outside the map");
     }
 
     [TestMethod]
@@ -308,7 +308,7 @@ public sealed class MapPickingTests
     {
         var problem = Aim((300, 200), 4, 20, 20, out _);
 
-        StringAssert.Contains(problem, "not on screen");
+        problem.Should().Contain("not on screen");
     }
 
     [TestMethod]
@@ -320,7 +320,7 @@ public sealed class MapPickingTests
 
         var problem = Aim(camera, 4, 10, 10, out _);
 
-        StringAssert.Contains(problem, "under the seed bar");
+        problem.Should().Contain("under the seed bar");
     }
 
     // A flag's box of 16 by 19 pixels stands on its node: its left edge 2 west of the node, its top 19 above it.
@@ -356,10 +356,10 @@ public sealed class MapPickingTests
             FlagImage
         );
 
-        Assert.AreNotEqual(
-            (column, row),
-            MapPicking.Pick(map, camera.Item1, camera.Item2, scale, ViewWidth, ViewHeight, screenX, screenY)
-        );
-        Assert.AreEqual((column, row), picked);
+        MapPicking
+            .Pick(map, camera.Item1, camera.Item2, scale, ViewWidth, ViewHeight, screenX, screenY)
+            .Should()
+            .NotBe((column, row));
+        picked.Should().Be((column, row));
     }
 }

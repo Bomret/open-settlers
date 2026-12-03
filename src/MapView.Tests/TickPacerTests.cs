@@ -12,8 +12,8 @@ public sealed class TickPacerTests
     {
         var pacer = new TickPacer();
 
-        Assert.AreEqual(0, pacer.Due(0.05));
-        Assert.AreEqual(1, pacer.Due(0.05), "two frames of 50 ms make 1.25 ticks at 12.5 ticks a second");
+        pacer.Due(0.05).Should().Be(0);
+        pacer.Due(0.05).Should().Be(1, because: "two frames of 50 ms make 1.25 ticks at 12.5 ticks a second");
     }
 
     [TestMethod]
@@ -27,14 +27,14 @@ public sealed class TickPacerTests
             ticks += pacer.Due(0.01);
         }
 
-        Assert.AreEqual(12, ticks);
-        Assert.AreEqual(1, pacer.Due(0.05), "the half tick that carried and 0.625 more make a tick");
+        ticks.Should().Be(12);
+        pacer.Due(0.05).Should().Be(1, because: "the half tick that carried and 0.625 more make a tick");
     }
 
     [TestMethod]
     public void AFrameWithinTheBoundRunsEveryTickItHoldsAtOnce()
     {
-        Assert.AreEqual(3, new TickPacer().Due(0.3), "0.3 s holds 3.75 ticks, below the bound of 4");
+        new TickPacer().Due(0.3).Should().Be(3, because: "0.3 s holds 3.75 ticks, below the bound of 4");
     }
 
     [TestMethod]
@@ -45,7 +45,7 @@ public sealed class TickPacerTests
 
         pacer.Reset();
 
-        Assert.AreEqual(0, pacer.Due(0.07));
+        pacer.Due(0.07).Should().Be(0);
     }
 
     [TestMethod]
@@ -56,7 +56,7 @@ public sealed class TickPacerTests
 
         pacer.Reset();
 
-        Assert.AreEqual(3, pacer.Due(0.3));
+        pacer.Due(0.3).Should().Be(3);
     }
 
     [TestMethod]
@@ -71,7 +71,7 @@ public sealed class TickPacerTests
             factors.Add(pacer.Speed);
         }
 
-        CollectionAssert.AreEqual(new[] { 1, 2, 4, 8, 1 }, factors);
+        factors.Should().Equal([1, 2, 4, 8, 1]);
     }
 
     [TestMethod]
@@ -81,7 +81,7 @@ public sealed class TickPacerTests
         pacer.NextSpeed();
         pacer.NextSpeed();
 
-        Assert.AreEqual(15, pacer.Due(0.3), "4 times 3.75 ticks");
+        pacer.Due(0.3).Should().Be(15, because: "4 times 3.75 ticks");
     }
 
     [TestMethod]
@@ -93,7 +93,7 @@ public sealed class TickPacerTests
             pacer.NextSpeed();
         }
 
-        Assert.AreEqual(32, pacer.Due(10), "a 10 s frame at 8x holds 1000 ticks; 4 times 8 run");
+        pacer.Due(10).Should().Be(32, because: "a 10 s frame at 8x holds 1000 ticks; 4 times 8 run");
     }
 
     [TestMethod]
@@ -104,6 +104,6 @@ public sealed class TickPacerTests
 
         pacer.Reset();
 
-        Assert.AreEqual(2, pacer.Speed);
+        pacer.Speed.Should().Be(2);
     }
 }

@@ -27,15 +27,16 @@ public sealed class ObjectDrawsTests
             )!
             .Image!;
 
-        Assert.AreEqual(
-            (
-                ObjectDraws.FlagGeometry.Width,
-                ObjectDraws.FlagGeometry.Height,
-                ObjectDraws.FlagGeometry.OffsetX,
-                ObjectDraws.FlagGeometry.OffsetY
-            ),
-            (image.Width, image.Height, image.OffsetX, image.OffsetY)
-        );
+        ((image.Width, image.Height, image.OffsetX, image.OffsetY))
+            .Should()
+            .Be(
+                (
+                    ObjectDraws.FlagGeometry.Width,
+                    ObjectDraws.FlagGeometry.Height,
+                    ObjectDraws.FlagGeometry.OffsetX,
+                    ObjectDraws.FlagGeometry.OffsetY
+                )
+            );
     }
 
     static Map Generated() => MapViewState.Open(TestProgram.Tables(), "1234567812345678", 1).Map!;
@@ -77,11 +78,13 @@ public sealed class ObjectDrawsTests
 
         var draws = ObjectDraws.Of(map, counter: 40);
 
-        Assert.IsNotEmpty(map.Objects);
-        CollectionAssert.AreEqual(
-            map.Objects.Select(o => (o.Y, o.Object, (ushort)40)).ToList(),
-            draws.Cast<MapObjectDraw>().Select(d => (d.Row, d.Object, d.Step)).ToList()
-        );
+        map.Objects.Should().NotBeEmpty();
+        draws
+            .Cast<MapObjectDraw>()
+            .Select(d => (d.Row, d.Object, d.Step))
+            .ToList()
+            .Should()
+            .Equal(map.Objects.Select(o => (o.Y, o.Object, (ushort)40)).ToList());
     }
 
     [TestMethod]
@@ -91,29 +94,31 @@ public sealed class ObjectDrawsTests
         var draws = ObjectDraws.Of(Generated());
 
         // Seed 1234567812345678, size 1. Object (3,0) code 13 on height 5: x = 3 * 32, y = 0 - 5 * 4.
-        CollectionAssert.Contains(
-            draws,
-            new MapObjectDraw
-            {
-                Row = 0,
-                X = 96,
-                Y = -20,
-                Object = new MapObject { Code = 13 },
-                Step = 0,
-            }
-        );
+        draws
+            .Should()
+            .Contain(
+                new MapObjectDraw
+                {
+                    Row = 0,
+                    X = 96,
+                    Y = -20,
+                    Object = new MapObject { Code = 13 },
+                    Step = 0,
+                }
+            );
         // Object (9,0) code 82 on height 29: x = 9 * 32, y = 0 - 29 * 4.
-        CollectionAssert.Contains(
-            draws,
-            new MapObjectDraw
-            {
-                Row = 0,
-                X = 288,
-                Y = -116,
-                Object = new MapObject { Code = 82 },
-                Step = 0,
-            }
-        );
+        draws
+            .Should()
+            .Contain(
+                new MapObjectDraw
+                {
+                    Row = 0,
+                    X = 288,
+                    Y = -116,
+                    Object = new MapObject { Code = 82 },
+                    Step = 0,
+                }
+            );
     }
 
     [TestMethod]
@@ -127,20 +132,18 @@ public sealed class ObjectDrawsTests
         // node is that of the objects, inferred from the picture; no emulator or debugger run of the draw confirms it
         // for the castle.
         var castle = draws.OfType<BuildingDraw>().Single();
-        Assert.AreEqual(
-            new BuildingDraw
-            {
-                Row = 5,
-                X = 400,
-                Y = 40,
-                Type = BuildingType.Castle,
-            },
-            castle
-        );
-        CollectionAssert.AreEqual(
-            draws.Select(draw => draw.Row).Order().ToList(),
-            draws.Select(draw => draw.Row).ToList()
-        );
+        castle
+            .Should()
+            .Be(
+                new BuildingDraw
+                {
+                    Row = 5,
+                    X = 400,
+                    Y = 40,
+                    Type = BuildingType.Castle,
+                }
+            );
+        draws.Select(draw => draw.Row).ToList().Should().Equal(draws.Select(draw => draw.Row).Order().ToList());
     }
 
     [TestMethod]
@@ -148,7 +151,7 @@ public sealed class ObjectDrawsTests
     {
         var (map, game) = CastleWorld();
         var castle = game.Buildings[0];
-        Assert.IsTrue(castle.Constructing, "the castle is under construction after its placement");
+        castle.Constructing.Should().BeTrue(because: "the castle is under construction after its placement");
 
         BuildingDraw CastleDraw() =>
             ObjectDraws
@@ -156,25 +159,27 @@ public sealed class ObjectDrawsTests
                 .OfType<BuildingDraw>()
                 .Single(draw => draw.Type == BuildingType.Castle);
 
-        Assert.AreEqual(castle.Progress, CastleDraw().SiteProgress, "the placement");
+        CastleDraw().SiteProgress.Should().Be(castle.Progress, because: "the placement");
         while (castle.Constructing && castle.Progress == 0 && game.TickCount < 20_000)
         {
             game.Tick();
         }
 
-        Assert.AreNotEqual((ushort)0, castle.Progress, "the castle's first settler raised the progress word");
-        Assert.AreEqual(castle.Progress, CastleDraw().SiteProgress, "growing");
+        castle.Progress.Should().NotBe((ushort)0, because: "the castle's first settler raised the progress word");
+        CastleDraw().SiteProgress.Should().Be(castle.Progress, because: "growing");
         while (castle.Constructing && game.TickCount < 20_000)
         {
             game.Tick();
         }
 
-        Assert.IsFalse(castle.Constructing, "the castle stands");
-        Assert.IsNull(CastleDraw().SiteProgress, "a castle that stands is drawn whole");
-        Assert.IsNull(
-            ObjectDraws.Of(map, game.CastleStock.Castle).OfType<BuildingDraw>().Single().SiteProgress,
-            "without the game's buildings, as in the map view, the castle is drawn whole"
-        );
+        castle.Constructing.Should().BeFalse(because: "the castle stands");
+        CastleDraw().SiteProgress.Should().BeNull(because: "a castle that stands is drawn whole");
+        ObjectDraws
+            .Of(map, game.CastleStock.Castle)
+            .OfType<BuildingDraw>()
+            .Single()
+            .SiteProgress.Should()
+            .BeNull(because: "without the game's buildings, as in the map view, the castle is drawn whole");
     }
 
     // The view draws the castle under construction by its progress word, so each move of the word and the pass it stands are changes of the
@@ -196,12 +201,14 @@ public sealed class ObjectDrawsTests
             if (castle.Progress != before)
             {
                 moves++;
-                Assert.IsTrue(changed, $"tick {game.TickCount}: progress {before:X4} to {castle.Progress:X4}");
+                changed
+                    .Should()
+                    .BeTrue(because: $"tick {game.TickCount}: progress {before:X4} to {castle.Progress:X4}");
             }
         }
 
-        Assert.IsFalse(castle.Constructing, "the castle stands");
-        Assert.IsGreaterThan(1, moves);
+        castle.Constructing.Should().BeFalse(because: "the castle stands");
+        moves.Should().BeGreaterThan(1);
     }
 
     [TestMethod]
@@ -252,20 +259,20 @@ public sealed class ObjectDrawsTests
 
         var draws = ObjectDraws.Of(map, game.CastleStock.Castle, game.Buildings);
 
-        Assert.AreEqual(
-            new BuildingDraw
-            {
-                Row = 2,
-                X = 480,
-                Y = 40 - height * 4,
-                Type = BuildingType.Woodcutter,
-            },
-            draws.OfType<BuildingDraw>().Single(draw => draw.Type == BuildingType.Woodcutter)
-        );
-        CollectionAssert.AreEqual(
-            draws.Select(draw => draw.Row).Order().ToList(),
-            draws.Select(draw => draw.Row).ToList()
-        );
+        draws
+            .OfType<BuildingDraw>()
+            .Single(draw => draw.Type == BuildingType.Woodcutter)
+            .Should()
+            .Be(
+                new BuildingDraw
+                {
+                    Row = 2,
+                    X = 480,
+                    Y = 40 - height * 4,
+                    Type = BuildingType.Woodcutter,
+                }
+            );
+        draws.Select(draw => draw.Row).ToList().Should().Equal(draws.Select(draw => draw.Row).Order().ToList());
     }
 
     [TestMethod]
@@ -327,23 +334,24 @@ public sealed class ObjectDrawsTests
             }
         );
         game.Tick();
-        Assert.IsTrue(game.Buildings[1].Constructing, "the command placed a site");
+        game.Buildings[1].Constructing.Should().BeTrue(because: "the command placed a site");
 
         var draws = ObjectDraws.Of(map, game.CastleStock.Castle, game.Buildings).OfType<BuildingDraw>().ToList();
 
         var height = map.At(16, 2).Height;
-        CollectionAssert.Contains(
-            draws,
-            new BuildingDraw
-            {
-                Row = 2,
-                X = 480,
-                Y = 40 - height * 4,
-                Type = BuildingType.Stonecutter,
-                SiteProgress = 1,
-            }
-        );
-        Assert.AreEqual(1, draws.Count(draw => draw.Type == BuildingType.Castle), "the castle is drawn once");
+        draws
+            .Should()
+            .Contain(
+                new BuildingDraw
+                {
+                    Row = 2,
+                    X = 480,
+                    Y = 40 - height * 4,
+                    Type = BuildingType.Stonecutter,
+                    SiteProgress = 1,
+                }
+            );
+        draws.Count(draw => draw.Type == BuildingType.Castle).Should().Be(1, because: "the castle is drawn once");
     }
 
     [TestMethod]
@@ -376,11 +384,11 @@ public sealed class ObjectDrawsTests
             }
         );
         game.Tick();
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Forester, 16, 2));
+        game.PlaceFinishedBuilding(BuildingType.Forester, 16, 2).Should().BeTrue();
 
         var draws = ObjectDraws.Of(map, game.CastleStock.Castle, game.Buildings).OfType<BuildingDraw>().ToList();
 
-        Assert.IsTrue(draws.Any(draw => draw.Type == BuildingType.Forester && draw.SiteProgress is null));
+        draws.Any(draw => draw.Type == BuildingType.Forester && draw.SiteProgress is null).Should().BeTrue();
     }
 
     [TestMethod]
@@ -390,17 +398,18 @@ public sealed class ObjectDrawsTests
 
         var draws = ObjectDraws.Of(map, game.CastleStock.Castle, counter: 8);
 
-        CollectionAssert.Contains(
-            draws,
-            new MapObjectDraw
-            {
-                Row = 6,
-                X = 416,
-                Y = 60,
-                Object = MapObject.Flag,
-                Step = 8,
-            }
-        );
+        draws
+            .Should()
+            .Contain(
+                new MapObjectDraw
+                {
+                    Row = 6,
+                    X = 416,
+                    Y = 60,
+                    Object = MapObject.Flag,
+                    Step = 8,
+                }
+            );
     }
 
     [TestMethod]
@@ -417,7 +426,7 @@ public sealed class ObjectDrawsTests
             .OfType<MapObjectDraw>()
             .Single(draw => draw.Object == MapObject.Flag);
 
-        Assert.AreEqual((x, y - lift), (flag.X, flag.Y));
+        (((int, int))((flag.X, flag.Y))).Should().Be((x, y - lift));
     }
 
     // **Inferred:** the offsets of a good come from the decompile of 0x44db26 and 0x44de9a; no emulator or debugger run
@@ -442,9 +451,12 @@ public sealed class ObjectDrawsTests
         var flag = draws.FindIndex(draw => draw is MapObjectDraw { Object.Code: 1 });
         // The places 0 to 2 are drawn before the flag at (+6, -4), (+10, -2), (-4, -4) of the flag's draw position at
         // 416,60; the places 3 to 7 after it at (+10, +2), (-8, -2), (+6, +4), (-8, +2), (-4, +4).
-        CollectionAssert.AreEqual(
-            new ObjectTerm[]
-            {
+        draws
+            .Skip(flag - 3)
+            .Take(9)
+            .ToList()
+            .Should()
+            .Equal([
                 new GoodAtFlag
                 {
                     Row = 6,
@@ -509,9 +521,7 @@ public sealed class ObjectDrawsTests
                     Y = 64,
                     Good = TestCatalog.GoodOf(8),
                 },
-            },
-            draws.Skip(flag - 3).Take(9).ToList()
-        );
+            ]);
     }
 
     [TestMethod]
@@ -565,9 +575,11 @@ public sealed class ObjectDrawsTests
         // hut (code 2 at 16,2) and the castle (code 4 at 15,5) among them. Each building follows the last object of its
         // row, where the next row's first object follows; the flag's good (place 0) precedes the flag. The castle is under construction
         // at a progress of 0.
-        CollectionAssert.AreEqual(
-            new ObjectTerm[]
-            {
+        draws
+            .Where(draw => draw.Row is >= 2 and <= 6)
+            .ToList()
+            .Should()
+            .Equal([
                 new MapObjectDraw
                 {
                     Row = 2,
@@ -686,9 +698,7 @@ public sealed class ObjectDrawsTests
                     Object = MapObject.Flag,
                     Step = 0,
                 },
-            },
-            draws.Where(draw => draw.Row is >= 2 and <= 6).ToList()
-        );
+            ]);
     }
 
     [TestMethod]
@@ -697,18 +707,18 @@ public sealed class ObjectDrawsTests
         var empty = FlagDrawsWith(0, 0, 0, 0, 0, 0, 0, 0);
         var one = FlagDrawsOf([TestCatalog.AiToken, .. Enumerable.Repeat(Good.None, 7)]);
 
-        Assert.IsEmpty(empty.OfType<GoodAtFlag>());
-        Assert.AreEqual(empty.Count + 1, one.Count);
-        Assert.Contains(
-            new GoodAtFlag
-            {
-                Row = 6,
-                X = 422,
-                Y = 56,
-                Good = new Good { Name = "ai-token" },
-            },
-            one
-        );
+        empty.OfType<GoodAtFlag>().Should().BeEmpty();
+        one.Count.Should().Be(empty.Count + 1);
+        one.Should()
+            .Contain(
+                new GoodAtFlag
+                {
+                    Row = 6,
+                    X = 422,
+                    Y = 56,
+                    Good = new Good { Name = "ai-token" },
+                }
+            );
     }
 
     [TestMethod]
@@ -717,8 +727,8 @@ public sealed class ObjectDrawsTests
     {
         var map = Generated();
 
-        Assert.IsNotEmpty(map.Deposits);
-        Assert.HasCount(map.Objects.Count, ObjectDraws.Of(map));
+        map.Deposits.Should().NotBeEmpty();
+        ObjectDraws.Of(map).Should().HaveCount(map.Objects.Count);
     }
 
     [TestMethod]
@@ -731,20 +741,21 @@ public sealed class ObjectDrawsTests
 
         var draws = ObjectDraws.WaterOf(map, 40);
 
-        Assert.IsNotEmpty(tiles);
-        CollectionAssert.AreEqual(
-            tiles
-                .Select(tile => new WaterRipple
-                {
-                    Row = tile / width,
-                    X = Camera.NodePosition(tile % width, tile / width).X - 16,
-                    Y = Camera.NodePosition(tile % width, tile / width).Y,
-                    Tile = tile,
-                    Step = 40,
-                })
-                .ToList(),
-            draws
-        );
+        tiles.Should().NotBeEmpty();
+        draws
+            .Should()
+            .Equal(
+                tiles
+                    .Select(tile => new WaterRipple
+                    {
+                        Row = tile / width,
+                        X = Camera.NodePosition(tile % width, tile / width).X - 16,
+                        Y = Camera.NodePosition(tile % width, tile / width).Y,
+                        Tile = tile,
+                        Step = 40,
+                    })
+                    .ToList()
+            );
     }
 
     // The flames a test source places: two for a woodcutter's hut, one for an early site, none for anything else.
@@ -830,9 +841,9 @@ public sealed class ObjectDrawsTests
             .Where(draw => draw is BuildingDraw or FlameDraw)
             .ToList();
 
-        CollectionAssert.AreEqual(
-            new ObjectTerm[]
-            {
+        draws
+            .Should()
+            .Equal([
                 new BuildingDraw
                 {
                     Row = 2,
@@ -851,9 +862,7 @@ public sealed class ObjectDrawsTests
                     SiteProgress = 1,
                 },
                 FlameAt(2, siteX + 1, siteY - 5, FlameSize.Small, 0),
-            },
-            draws
-        );
+            ]);
     }
 
     [TestMethod]
@@ -875,9 +884,9 @@ public sealed class ObjectDrawsTests
             .Select(flame => flame.Phase)
             .ToList();
 
-        CollectionAssert.AreEqual(new[] { first, second }, phases);
-        Assert.AreEqual((ushort)0x7ff, hut.BurnLeft, "the view writes no countdown");
-        Assert.AreEqual((ushort)100, hut.Stamp, "the view writes no stamp");
+        phases.Should().Equal([first, second]);
+        hut.BurnLeft.Should().Be((ushort)0x7ff, because: "the view writes no countdown");
+        hut.Stamp.Should().Be((ushort)100, because: "the view writes no stamp");
     }
 
     [TestMethod]
@@ -890,15 +899,13 @@ public sealed class ObjectDrawsTests
                 .Of(MadeMap(), buildings: buildings, clock: (ushort)clock, flames: TestFlames)
                 .Count(draw => draw is BuildingDraw or FlameDraw);
 
-        Assert.AreEqual(3, Drawn(100 + 0x7ff), "a countdown of 0 still draws");
-        Assert.AreEqual(0, Drawn(100 + 0x800), "a countdown below 0 draws nothing");
-        Assert.AreEqual(
-            0,
-            ObjectDraws
-                .Of(MadeMap(), buildings: [Building.Free()], clock: 100, flames: TestFlames)
-                .Count(draw => draw is BuildingDraw or FlameDraw),
-            "a freed slot draws nothing"
-        );
+        Drawn(100 + 0x7ff).Should().Be(3, because: "a countdown of 0 still draws");
+        Drawn(100 + 0x800).Should().Be(0, because: "a countdown below 0 draws nothing");
+        ObjectDraws
+            .Of(MadeMap(), buildings: [Building.Free()], clock: 100, flames: TestFlames)
+            .Count(draw => draw is BuildingDraw or FlameDraw)
+            .Should()
+            .Be(0, because: "a freed slot draws nothing");
     }
 
     [TestMethod]
@@ -923,7 +930,7 @@ public sealed class ObjectDrawsTests
             flames: Flames
         );
 
-        CollectionAssert.AreEqual(new[] { early }, asked);
+        asked.Should().Equal([early]);
     }
 
     [TestMethod]
@@ -967,7 +974,7 @@ public sealed class ObjectDrawsTests
         );
         game.Tick();
         game.Tick();
-        Assert.IsTrue(game.Buildings.Any(building => building.IsDemolishing), "the hut burns");
+        game.Buildings.Any(building => building.IsDemolishing).Should().BeTrue(because: "the hut burns");
         var before = game.Digest();
 
         var draws = ObjectDraws.Of(
@@ -980,7 +987,7 @@ public sealed class ObjectDrawsTests
             TestFlames
         );
 
-        Assert.IsTrue(draws.OfType<FlameDraw>().Any(), "the flames are drawn");
-        Assert.AreEqual(before, game.Digest());
+        draws.OfType<FlameDraw>().Any().Should().BeTrue(because: "the flames are drawn");
+        game.Digest().Should().Be(before);
     }
 }

@@ -24,7 +24,7 @@ public sealed class ConverterReadoutTests
             game.Tick();
         }
 
-        Assert.IsTrue(worker.Activity is Converts { Phase: > 0 }, "the worker took the log and works");
+        (worker.Activity is Converts { Phase: > 0 }).Should().BeTrue(because: "the worker took the log and works");
 
         return (game, worker);
     }
@@ -36,8 +36,11 @@ public sealed class ConverterReadoutTests
 
         var thing = Thing.Of(worker, game.Tables.Catalog);
 
-        Assert.AreEqual("converter-worker converts", thing.Name);
-        Assert.IsFalse(thing.Values.Any(value => value.Field is "job" or "state"), "no raw job and no raw state");
+        thing.Name.Should().Be("converter-worker converts");
+        thing
+            .Values.Any(value => value.Field is "job" or "state")
+            .Should()
+            .BeFalse(because: "no raw job and no raw state");
     }
 
     [TestMethod]
@@ -47,8 +50,8 @@ public sealed class ConverterReadoutTests
 
         var thing = Thing.Of(converter, game.Tables.Catalog);
 
-        Assert.AreEqual(ConverterTables.Played.Name, thing.Name);
-        Assert.IsFalse(thing.Values.Any(value => value.Field is "type"), "no raw type code");
+        thing.Name.Should().Be(ConverterTables.Played.Name);
+        thing.Values.Any(value => value.Field is "type").Should().BeFalse(because: "no raw type code");
     }
 
     [TestMethod]
@@ -56,10 +59,10 @@ public sealed class ConverterReadoutTests
     {
         var word = SettlerEncoder.ConvertsState;
 
-        Assert.IsGreaterThan(0xff, word);
-        Assert.AreEqual(0, word & 0xff, "the low byte is clear");
-        Assert.IsTrue(NameTable.IsName("converts"), "the name table knows the word's name");
-        Assert.AreEqual(SettlerEncoder.ConvertsName, NameTable.StateName(word));
+        word.Should().BeGreaterThan(0xff);
+        (word & 0xff).Should().Be(0, because: "the low byte is clear");
+        NameTable.IsName("converts").Should().BeTrue(because: "the name table knows the word's name");
+        NameTable.StateName(word).Should().Be(SettlerEncoder.ConvertsName);
     }
 
     [TestMethod]
@@ -73,10 +76,10 @@ public sealed class ConverterReadoutTests
             .Where(e => e.Type == EventType.Converts)
             .ToList();
 
-        Assert.IsNotEmpty(events, "the worker's work recorded events of the one type converts");
-        Assert.AreEqual(SettlerEncoder.ConvertsState, events[^1].State.Get("state"));
-        Assert.AreEqual(JobWords.Of(game.Tables.Catalog, worker.Job), events[^1].State.Get("job"));
-        Assert.AreNotEqual(0UL, game.Digest());
+        events.Should().NotBeEmpty(because: "the worker's work recorded events of the one type converts");
+        events[^1].State.Get("state").Should().Be(SettlerEncoder.ConvertsState);
+        events[^1].State.Get("job").Should().Be(JobWords.Of(game.Tables.Catalog, worker.Job));
+        game.Digest().Should().NotBe(0UL);
     }
 
     [TestMethod]
@@ -88,11 +91,10 @@ public sealed class ConverterReadoutTests
 
         var problem = step.Run(game, _ => throw new AssertFailedException("a job step builds no play state"));
 
-        Assert.IsNull(problem);
-        Assert.IsTrue(
-            game.Settlers.Any(s => s is { Job: ConverterWorker, Activity: Converts }),
-            "the worker is in the shared state"
-        );
+        problem.Should().BeNull();
+        game.Settlers.Any(s => s is { Job: ConverterWorker, Activity: Converts })
+            .Should()
+            .BeTrue(because: "the worker is in the shared state");
     }
 
     [TestMethod]
@@ -104,6 +106,6 @@ public sealed class ConverterReadoutTests
 
         var problem = step.Run(game, _ => throw new AssertFailedException("a job step builds no play state"));
 
-        Assert.IsNotNull(problem, "the shared word is no state 0");
+        problem.Should().NotBeNull(because: "the shared word is no state 0");
     }
 }
