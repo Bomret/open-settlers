@@ -2,7 +2,7 @@
   <PropertyGroup>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>OpenSettlers</RootNamespace>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
     <!-- The libraries (Domain, Import, Import.HistoryEdition, Import.OpenSettlers, Application, Adapters, MapView, Launch, Assets) are their own projects, and so is the job generator, which runs in the compiler. Only src/Viewer holds Godot code. -->

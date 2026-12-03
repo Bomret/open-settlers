@@ -132,7 +132,7 @@ IDE1006 enforces the table. The table sets no rule for non-private fields, prope
 
 ### Modern C# features
 
-Use records, primary constructors, collection expressions, and other C# 12 features. The root project and the Domain, Application, and Adapters projects target `net8.0`. They set no `<LangVersion>`, so C# 12 is their language version. The generator project is the exception (see Records). Newer features, such as `field` or extension members, do not compile.
+Use records, primary constructors, collection expressions, and other C# 15 features. Every project but the generator targets `net11.0` and sets no `<LangVersion>`, so C# 15 is their language version. The generator project is the exception (see Records).
 
 ### Classes
 
