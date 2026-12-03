@@ -55,29 +55,29 @@ public sealed partial class EmulatorRecordingHeaderTests
     public static IEnumerable<object[]> Files => Recordings.Select(file => new object[] { file });
 
     [TestMethod]
-    public void TheVerbListIsNotEmpty() => Assert.IsNotEmpty(Verbs);
+    public void TheVerbListIsNotEmpty() => Verbs.Should().NotBeEmpty();
 
     [TestMethod]
     [DynamicData(nameof(Files))]
     public void EveryScenarioHeaderNamesAnEmulatorVerb(string file) =>
-        Assert.IsEmpty(
-            EmulatorFixture
-                .Load(file)
-                .Where(scenario => !Verbs.Contains(scenario.Command.Split(':')[0]))
-                .Select(scenario => scenario.Name)
-                .ToList()
-        );
+        EmulatorFixture
+            .Load(file)
+            .Where(scenario => !Verbs.Contains(scenario.Command.Split(':')[0]))
+            .Select(scenario => scenario.Name)
+            .ToList()
+            .Should()
+            .BeEmpty();
 
     [TestMethod]
     [DynamicData(nameof(Files))]
     public void NoScenarioIsEmpty(string file) =>
-        Assert.IsEmpty(
-            EmulatorFixture
-                .Load(file)
-                .Where(scenario => scenario.Lines.Count == 0)
-                .Select(scenario => scenario.Name)
-                .ToList()
-        );
+        EmulatorFixture
+            .Load(file)
+            .Where(scenario => scenario.Lines.Count == 0)
+            .Select(scenario => scenario.Name)
+            .ToList()
+            .Should()
+            .BeEmpty();
 
     static string[] ReadVerbs()
     {

@@ -52,7 +52,6 @@ public sealed class OpenSettlersSourceTests
         return Path.Combine(dir, relative);
     }
 
-    // A walk steps port with no install behind it: the frames 7 and 8 have a step at the node, every other frame none.
     [TestMethod]
     public void TheCheckedInContentSetDrawsEverySettlerTheBuildersEmit()
     {

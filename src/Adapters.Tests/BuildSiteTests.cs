@@ -148,12 +148,12 @@ public sealed class BuildSiteTests
             .Where(line => line.StartsWith("castle-flags ", StringComparison.Ordinal))
             .ToList();
 
-        Assert.AreNotEqual(0, flags.Count);
+        flags.Count.Should().NotBe(0);
         foreach (var line in flags)
         {
             var judged = After(line, "pairs").Split(' ').Select(pair => pair.Split(':')[0] + ":" + pair.Split('/')[1]);
 
-            Assert.AreEqual(sites[Key(line)], string.Join(' ', judged), Key(line));
+            string.Join(' ', judged).Should().Be(sites[Key(line)], because: Key(line));
         }
     }
 
