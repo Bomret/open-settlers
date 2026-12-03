@@ -64,15 +64,17 @@ public sealed class InstallInitializerTests
     public void NoTestClassReachesTheInstallFromAStaticInitializer()
     {
         var root = PythonTool.RepoRoot();
-        Assert.IsNotEmpty(TestSources(root), $"No test source file found under {root}");
+        TestSources(root).Should().NotBeEmpty(because: $"No test source file found under {root}");
 
         var offenders = Offenders(root);
 
-        Assert.AreEqual(
-            0,
-            offenders.Count,
-            "Static initializers that reach the install (move the call into the test): " + string.Join(", ", offenders)
-        );
+        offenders
+            .Count.Should()
+            .Be(
+                0,
+                because: "Static initializers that reach the install (move the call into the test): "
+                    + string.Join(", ", offenders)
+            );
     }
 
     // The scan covers every test project (*.Tests) and helper project (*.Testing) of the repository, wherever each sits,
@@ -97,7 +99,7 @@ public sealed class InstallInitializerTests
                 "class B { static readonly Install Game = TestProgram.OpenInstall(); }"
             );
 
-            CollectionAssert.AreEqual(new[] { path.Replace('/', Path.DirectorySeparatorChar) + ":1" }, Offenders(root));
+            Offenders(root).Should().Equal([path.Replace('/', Path.DirectorySeparatorChar) + ":1"]);
         }
         finally
         {
@@ -127,7 +129,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(new[] { 3 }, Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([3]);
     }
 
     [TestMethod]
@@ -140,7 +142,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(new[] { 3 }, Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([3]);
     }
 
     [TestMethod]
@@ -154,7 +156,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(new[] { 3, 4 }, Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([3, 4]);
     }
 
     [TestMethod]
@@ -173,7 +175,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(new[] { 8, 9 }, Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([8, 9]);
     }
 
     [TestMethod]
@@ -195,7 +197,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(new[] { 5, 7, 12 }, Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([5, 7, 12]);
     }
 
     [TestMethod]
@@ -211,7 +213,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(new[] { 6 }, Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([6]);
     }
 
     [TestMethod]
@@ -231,7 +233,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(Array.Empty<int>(), Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([]);
     }
 
     [TestMethod]
@@ -251,7 +253,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(new[] { 10 }, Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([10]);
     }
 
     [TestMethod]
@@ -274,7 +276,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(new[] { 5, 13 }, Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([5, 13]);
     }
 
     [TestMethod]
@@ -289,7 +291,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(new[] { 4, 5 }, Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([4, 5]);
     }
 
     [TestMethod]
@@ -303,7 +305,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(new[] { 4 }, Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([4]);
     }
 
     [TestMethod]
@@ -317,7 +319,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(Array.Empty<int>(), Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([]);
     }
 
     // An instance initializer or constructor runs when MSTest creates the test-class instance for a test, where the
@@ -337,7 +339,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(Array.Empty<int>(), Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([]);
     }
 
     [TestMethod]
@@ -371,7 +373,7 @@ public sealed class InstallInitializerTests
             }
             """;
 
-        CollectionAssert.AreEqual(Array.Empty<int>(), Lines(source).ToArray());
+        Lines(source).ToArray().Should().Equal([]);
     }
 
     // A static method or property of a type of the source, and the code that runs when it is called or read: the

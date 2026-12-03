@@ -25,9 +25,13 @@ public sealed class PythonToolTests
     [TestMethod]
     public void AMissingPython3FailsTheTestWithTheMiseInstallHint()
     {
-        var exception = Assert.ThrowsExactly<AssertFailedException>(() => PythonTool.Resolve(_folder));
+        var exception = FluentActions
+            .Invoking(() => PythonTool.Resolve(_folder))
+            .Should()
+            .ThrowExactly<AssertFailedException>()
+            .Which;
 
-        StringAssert.Contains(exception.Message, "mise install");
+        exception.Message.Should().Contain("mise install");
     }
 
     [TestMethod]
@@ -43,11 +47,13 @@ public sealed class PythonToolTests
         File.WriteAllText(script, "#!/bin/sh\n");
         File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite);
 
-        var exception = Assert.ThrowsExactly<AssertFailedException>(() =>
-            PythonTool.Start(new ProcessStartInfo(script))
-        );
+        var exception = FluentActions
+            .Invoking(() => PythonTool.Start(new ProcessStartInfo(script)))
+            .Should()
+            .ThrowExactly<AssertFailedException>()
+            .Which;
 
-        StringAssert.Contains(exception.Message, "mise install");
+        exception.Message.Should().Contain("mise install");
     }
 
     [TestMethod]
@@ -55,20 +61,26 @@ public sealed class PythonToolTests
     {
         var missing = Path.Combine(_folder, "no-such-directory");
 
-        var exception = Assert.ThrowsExactly<AssertFailedException>(() =>
-            PythonTool.Start(new ProcessStartInfo("sh") { WorkingDirectory = missing })
-        );
+        var exception = FluentActions
+            .Invoking(() => PythonTool.Start(new ProcessStartInfo("sh") { WorkingDirectory = missing }))
+            .Should()
+            .ThrowExactly<AssertFailedException>()
+            .Which;
 
-        StringAssert.Contains(exception.Message, "mise install");
-        StringAssert.Contains(exception.Message, missing, "the cause: the working directory that does not exist");
+        exception.Message.Should().Contain("mise install");
+        exception.Message.Should().Contain(missing, because: "the cause: the working directory that does not exist");
     }
 
     [TestMethod]
     public void AnEmptyPathFailsTheTestWithTheMiseInstallHint()
     {
-        var exception = Assert.ThrowsExactly<AssertFailedException>(() => PythonTool.Resolve(""));
+        var exception = FluentActions
+            .Invoking(() => PythonTool.Resolve(""))
+            .Should()
+            .ThrowExactly<AssertFailedException>()
+            .Which;
 
-        StringAssert.Contains(exception.Message, "mise install");
+        exception.Message.Should().Contain("mise install");
     }
 
     [TestMethod]
@@ -77,7 +89,7 @@ public sealed class PythonToolTests
         var name = OperatingSystem.IsWindows() ? "python3.exe" : "python3";
         File.WriteAllText(Path.Combine(_folder, name), "");
 
-        Assert.AreEqual(Path.Combine(_folder, name), PythonTool.Resolve(_folder));
+        PythonTool.Resolve(_folder).Should().Be(Path.Combine(_folder, name));
     }
 
     [TestMethod]
@@ -85,8 +97,8 @@ public sealed class PythonToolTests
     {
         var script = Path.Combine(_folder, "env.py");
         File.WriteAllText(script, "import os, sys\nprint(os.environ.get('SIEDLER_DIR', 'unset'))\n");
-        Assert.AreEqual("unset", PythonTool.Run(_folder, [script]).Stdout.Trim(), "whatever the host sets");
-        Assert.AreEqual("given", PythonTool.Run(_folder, [script], siedlerDir: "given").Stdout.Trim());
+        PythonTool.Run(_folder, [script]).Stdout.Trim().Should().Be("unset", because: "whatever the host sets");
+        PythonTool.Run(_folder, [script], siedlerDir: "given").Stdout.Trim().Should().Be("given");
     }
 
     // A git hook runs the suite with GIT_DIR set; the tool's git must not resolve that repository. The case sets GIT_DIR on
@@ -100,8 +112,8 @@ public sealed class PythonToolTests
         Environment.SetEnvironmentVariable("GIT_DIR", _folder);
         try
         {
-            Assert.AreEqual("[]", PythonTool.Run(_folder, [script]).Stdout.Trim());
-            Assert.AreEqual("[]", PythonTool.RunOnPath(_folder, [script], [], null).Stdout.Trim());
+            PythonTool.Run(_folder, [script]).Stdout.Trim().Should().Be("[]");
+            PythonTool.RunOnPath(_folder, [script], [], null).Stdout.Trim().Should().Be("[]");
         }
         finally
         {

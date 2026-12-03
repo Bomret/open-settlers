@@ -33,7 +33,7 @@ public sealed class NeedsTests
             .ToArray();
         var filter = Regex.Match(MiseToml(), @"\[tasks\.test\][^\[]*?--filter ""([^""]*)""").Groups[1].Value;
 
-        CollectionAssert.AreEqual(expected, filter.Split('&').Order().ToArray());
+        filter.Split('&').Order().ToArray().Should().Equal(expected);
     }
 
     // The --filter of the task's section, which ends at the next line that opens a section. The filter stands in double
@@ -47,7 +47,7 @@ public sealed class NeedsTests
     [TestMethod]
     public void TheFullCommandRunsTheUnitTestFilter()
     {
-        CollectionAssert.AreEqual(Categories("TestCategory!="), Filter("check").Split('&').Order().ToArray());
+        Filter("check").Split('&').Order().ToArray().Should().Equal(Categories("TestCategory!="));
     }
 
     // The CATEGORIES constant of tools/focused-tests.py, the focused command's filter.
@@ -56,9 +56,9 @@ public sealed class NeedsTests
     {
         var selector = File.ReadAllText(PythonTool.InRepo("tools", "focused-tests.py"));
         var constant = Regex.Match(selector, "^CATEGORIES = \"([^\"]*)\"$", RegexOptions.Multiline);
-        Assert.IsTrue(constant.Success, "tools/focused-tests.py holds no CATEGORIES constant");
+        constant.Success.Should().BeTrue(because: "tools/focused-tests.py holds no CATEGORIES constant");
 
-        CollectionAssert.AreEqual(Categories("TestCategory!="), constant.Groups[1].Value.Split('&').Order().ToArray());
+        constant.Groups[1].Value.Split('&').Order().ToArray().Should().Equal(Categories("TestCategory!="));
     }
 
     // Every test project of the solution runs (ADR 0019). A project with no test of the selected categories makes the
@@ -72,17 +72,14 @@ public sealed class NeedsTests
         var section = MiseToml().Split($"[tasks.{task}]")[1].Split("\n[")[0];
         var command = section.Split('\n').Single(line => line.Contains("dotnet test"));
 
-        StringAssert.Contains(command, "dotnet test --solution OpenSettlers.slnx ");
-        StringAssert.Contains(command, " --ignore-exit-code 8");
-        Assert.DoesNotContain("--project", command);
+        command.Should().Contain("dotnet test --solution OpenSettlers.slnx ");
+        command.Should().Contain(" --ignore-exit-code 8");
+        command.Should().NotContain("--project");
     }
 
     [TestMethod]
     public void TheIntegrationFilterSelectsExactlyTheCategoriesOfNeeds()
     {
-        CollectionAssert.AreEqual(
-            Categories("TestCategory="),
-            Filter("\"test:integration\"").Split('|').Order().ToArray()
-        );
+        Filter("\"test:integration\"").Split('|').Order().ToArray().Should().Equal(Categories("TestCategory="));
     }
 }

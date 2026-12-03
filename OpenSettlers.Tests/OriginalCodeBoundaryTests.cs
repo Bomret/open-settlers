@@ -223,7 +223,9 @@ public sealed class OriginalCodeBoundaryTests
     {
         var stale = allowList.Where(entry => !used.Contains(entry)).Select(entry => entry.ToString()).ToList();
 
-        Assert.IsEmpty(stale, "an allow-list entry matches no declaration site:\n" + string.Join("\n", stale));
+        stale
+            .Should()
+            .BeEmpty(because: "an allow-list entry matches no declaration site:\n" + string.Join("\n", stale));
     }
 
     static string RootOf()
@@ -263,12 +265,10 @@ public sealed class OriginalCodeBoundaryTests
 
     static void AssertScannedAll(int scanned, int held)
     {
-        Assert.IsGreaterThan(50, held);
-        Assert.AreEqual(
-            held,
-            scanned,
-            $"the scan reached {scanned} of the {held} files the domain and the application hold"
-        );
+        held.Should().BeGreaterThan(50);
+        scanned
+            .Should()
+            .Be(held, because: $"the scan reached {scanned} of the {held} files the domain and the application hold");
     }
 
     [TestMethod]
@@ -287,7 +287,7 @@ public sealed class OriginalCodeBoundaryTests
 
         AssertScannedAll(scanned, CountHeld(root));
         var (reported, used) = Classify(violations, AllowList);
-        Assert.IsEmpty(reported, "a rule reads an original code:\n" + string.Join("\n", reported));
+        reported.Should().BeEmpty(because: "a rule reads an original code:\n" + string.Join("\n", reported));
         AssertEveryEntryUsed(AllowList, used);
     }
 
@@ -296,9 +296,9 @@ public sealed class OriginalCodeBoundaryTests
     {
         var held = CountHeld(RootOf());
 
-        Assert.Throws<AssertFailedException>(() => AssertScannedAll(held - 1, held));
-        Assert.Throws<AssertFailedException>(() => AssertScannedAll(0, held));
-        Assert.Throws<AssertFailedException>(() => AssertScannedAll(40, 40));
+        FluentActions.Invoking(() => AssertScannedAll(held - 1, held)).Should().Throw<AssertFailedException>();
+        FluentActions.Invoking(() => AssertScannedAll(0, held)).Should().Throw<AssertFailedException>();
+        FluentActions.Invoking(() => AssertScannedAll(40, 40)).Should().Throw<AssertFailedException>();
         AssertScannedAll(held, held);
     }
 
@@ -311,10 +311,14 @@ public sealed class OriginalCodeBoundaryTests
 
         var (reported, used) = Classify(Violations("src/Domain/Planted.cs", "var c = Object.Code;"), list);
 
-        Assert.IsEmpty(reported);
-        var failure = Assert.Throws<AssertFailedException>(() => AssertEveryEntryUsed(list, used));
-        StringAssert.Contains(failure.Message, stale.FileRegex);
-        StringAssert.Contains(failure.Message, stale.LineRegex);
+        reported.Should().BeEmpty();
+        var failure = FluentActions
+            .Invoking(() => AssertEveryEntryUsed(list, used))
+            .Should()
+            .Throw<AssertFailedException>()
+            .Which;
+        failure.Message.Should().Contain(stale.FileRegex);
+        failure.Message.Should().Contain(stale.LineRegex);
         AssertEveryEntryUsed([live], used);
     }
 
@@ -342,27 +346,22 @@ public sealed class OriginalCodeBoundaryTests
     [DataRow("var s = \"http://x\"; var c = entry.OriginalCode;", "OriginalCode read")]
     public void APlantedReadOfAnOriginalCodeIsReportedWithItsFileName(string source, string rule)
     {
-        CollectionAssert.AreEqual(
-            new[] { $"src/Application/Planted.cs:1: {rule}" },
-            Reported("src/Application/Planted.cs", source)
-        );
+        Reported("src/Application/Planted.cs", source).Should().Equal([$"src/Application/Planted.cs:1: {rule}"]);
     }
 
     [TestMethod]
     public void APlantedReadInAMemberBodyIsReportedAtItsLine()
     {
-        CollectionAssert.AreEqual(
-            new[]
-            {
-                "src/Domain/Planted.cs:3: Of( read without its type",
-                "src/Domain/Planted.cs:4: job number read",
-                "src/Domain/Planted.cs:4: job number read",
-            },
-            Reported(
+        Reported(
                 "src/Domain/Planted.cs",
                 "class P\n{\n    public static Job W => Of(5);\n    bool B => Level < LastNumber - Number;\n}"
             )
-        );
+            .Should()
+            .Equal([
+                "src/Domain/Planted.cs:3: Of( read without its type",
+                "src/Domain/Planted.cs:4: job number read",
+                "src/Domain/Planted.cs:4: job number read",
+            ]);
     }
 
     [TestMethod]
@@ -377,16 +376,15 @@ public sealed class OriginalCodeBoundaryTests
     [DataRow("/* entry.Code\n and Job.Of(3) */")]
     public void APlantedNonViolationIsNotReported(string source)
     {
-        Assert.IsEmpty(Violations("src/Domain/Planted.cs", source));
+        Violations("src/Domain/Planted.cs", source).Should().BeEmpty();
     }
 
     [TestMethod]
     public void ACommentThatSpansLinesKeepsTheLineNumbersOfTheCodeAfterIt()
     {
-        CollectionAssert.AreEqual(
-            new[] { "src/Domain/Planted.cs:3: OriginalCode read" },
-            Reported("src/Domain/Planted.cs", "/* entry.Code\n */\nvar c = OriginalCode;")
-        );
+        Reported("src/Domain/Planted.cs", "/* entry.Code\n */\nvar c = OriginalCode;")
+            .Should()
+            .Equal(["src/Domain/Planted.cs:3: OriginalCode read"]);
     }
 
     [TestMethod]
@@ -398,9 +396,9 @@ public sealed class OriginalCodeBoundaryTests
         var (inPlace, used) = Classify(Violations("src/Domain/Jobs/UnportedJob.cs", Source), AllowList);
         var (elsewhere, _) = Classify(Violations("src/Domain/Jobs/Planted.cs", Source), AllowList);
 
-        Assert.IsEmpty(inPlace);
-        Assert.HasCount(1, used);
-        CollectionAssert.AreEqual(new[] { "src/Domain/Jobs/Planted.cs:3: job number read" }, elsewhere);
+        inPlace.Should().BeEmpty();
+        used.Should().HaveCount(1);
+        elsewhere.Should().Equal(["src/Domain/Jobs/Planted.cs:3: job number read"]);
     }
 
     [TestMethod]
@@ -409,9 +407,9 @@ public sealed class OriginalCodeBoundaryTests
         var (entry, _) = Classify(Violations("src/Application/HutWork.cs", "var c = entry.Code;"), AllowList);
         var (heap, used) = Classify(Violations("src/Application/HutWork.cs", "var c = heap.Object.Code;"), AllowList);
 
-        CollectionAssert.AreEqual(new[] { "src/Application/HutWork.cs:1: Code read" }, entry);
-        Assert.IsEmpty(heap);
-        Assert.HasCount(1, used);
+        entry.Should().Equal(["src/Application/HutWork.cs:1: Code read"]);
+        heap.Should().BeEmpty();
+        used.Should().HaveCount(1);
     }
 
     // A conditional access records as the bare token `Code`, so no allow-list entry matches it: it is reported.
@@ -423,8 +421,8 @@ public sealed class OriginalCodeBoundaryTests
             AllowList
         );
 
-        CollectionAssert.AreEqual(new[] { "src/Application/HutWork.cs:1: Code read" }, reported);
-        Assert.IsEmpty(used);
+        reported.Should().Equal(["src/Application/HutWork.cs:1: Code read"]);
+        used.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -435,7 +433,7 @@ public sealed class OriginalCodeBoundaryTests
             AllowList
         );
 
-        CollectionAssert.AreEqual(new[] { "src/Application/HutWork.cs:1: Code read" }, reported);
-        Assert.HasCount(1, used);
+        reported.Should().Equal(["src/Application/HutWork.cs:1: Code read"]);
+        used.Should().HaveCount(1);
     }
 }

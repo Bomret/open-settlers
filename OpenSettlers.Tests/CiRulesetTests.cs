@@ -20,7 +20,7 @@ public sealed class CiRulesetTests
     [TestMethod]
     public void TheRulesetRequiresExactlyTheContextsTheCiJobPosts()
     {
-        Assert.IsNull(Drift(Workflow, Ruleset));
+        Drift(Workflow, Ruleset).Should().BeNull();
     }
 
     [TestMethod]
@@ -28,7 +28,7 @@ public sealed class CiRulesetTests
     {
         var renamed = Workflow.Replace("windows-latest", "windows-2025");
 
-        StringAssert.Contains(Drift(renamed, Ruleset), "check (windows-2025)");
+        Drift(renamed, Ruleset).Should().Contain("check (windows-2025)");
     }
 
     [TestMethod]
@@ -36,7 +36,7 @@ public sealed class CiRulesetTests
     {
         var renamed = Workflow.Replace("\n  check:", "\n  verify:");
 
-        StringAssert.Contains(Drift(renamed, Ruleset), "verify (ubuntu-latest)");
+        Drift(renamed, Ruleset).Should().Contain("verify (ubuntu-latest)");
     }
 
     [TestMethod]
@@ -44,13 +44,13 @@ public sealed class CiRulesetTests
     {
         var named = Workflow.Replace("\n  check:\n", "\n  check:\n    name: Check\n");
 
-        StringAssert.Contains(Drift(named, Ruleset), "name:");
+        Drift(named, Ruleset).Should().Contain("name:");
     }
 
     [TestMethod]
     public void TheCheckJobEndsAfterThirtyMinutes()
     {
-        Assert.AreEqual("30", TimeoutMinutes(Workflow));
+        TimeoutMinutes(Workflow).Should().Be("30");
     }
 
     [TestMethod]
@@ -58,7 +58,7 @@ public sealed class CiRulesetTests
     {
         var unbounded = Workflow.Replace("    timeout-minutes: 30\n", "");
 
-        Assert.IsNull(TimeoutMinutes(unbounded));
+        TimeoutMinutes(unbounded).Should().BeNull();
     }
 
     // GitHub keeps one running and one pending run per concurrency group and cancels the pending one when another
@@ -67,7 +67,7 @@ public sealed class CiRulesetTests
     [TestMethod]
     public void APullRequestCancelsItsEarlierRunAndEachPushToMainRunsAlone()
     {
-        Assert.IsNull(ConcurrencyDrift(Workflow));
+        ConcurrencyDrift(Workflow).Should().BeNull();
     }
 
     [TestMethod]
@@ -75,7 +75,7 @@ public sealed class CiRulesetTests
     {
         var bySha = Workflow.Replace("github.event_name == 'pull_request' && github.ref || github.sha", "github.sha");
 
-        StringAssert.Contains(ConcurrencyDrift(bySha), "group");
+        ConcurrencyDrift(bySha).Should().Contain("group");
     }
 
     [TestMethod]
@@ -86,7 +86,7 @@ public sealed class CiRulesetTests
             "cancel-in-progress: true"
         );
 
-        StringAssert.Contains(ConcurrencyDrift(always), "cancel-in-progress");
+        ConcurrencyDrift(always).Should().Contain("cancel-in-progress");
     }
 
     // A message naming the difference, or null where the ruleset names exactly the contexts of the workflow's job.

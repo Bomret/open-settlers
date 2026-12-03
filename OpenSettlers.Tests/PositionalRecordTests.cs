@@ -26,7 +26,7 @@ public sealed class PositionalRecordTests
             .SelectMany(relative => PositionalRecords(root, relative).Select(name => $"{relative}: {name}"))
             .ToList();
 
-        Assert.IsEmpty(positional, string.Join(Environment.NewLine, positional));
+        positional.Should().BeEmpty(because: string.Join(Environment.NewLine, positional));
     }
 
     // The positive control: the scan reaches the source and the test projects, and each exempt file still holds the positional
@@ -37,11 +37,11 @@ public sealed class PositionalRecordTests
         var root = RootOf();
         var files = SourceFiles(root).ToList();
 
-        Assert.IsGreaterThan(100, files.Count(file => file.StartsWith("src/", StringComparison.Ordinal)));
-        Assert.IsGreaterThan(100, files.Count(file => file.Contains(".Tests/", StringComparison.Ordinal)));
+        files.Count(file => file.StartsWith("src/", StringComparison.Ordinal)).Should().BeGreaterThan(100);
+        files.Count(file => file.Contains(".Tests/", StringComparison.Ordinal)).Should().BeGreaterThan(100);
         foreach (var exempt in Exempt)
         {
-            Assert.HasCount(1, PositionalRecords(root, exempt), exempt);
+            PositionalRecords(root, exempt).Should().HaveCount(1, because: exempt);
         }
     }
 

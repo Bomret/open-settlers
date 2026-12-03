@@ -23,7 +23,7 @@ public sealed class EmulatorLaunchTests
     static string[] EmulateIn(string? project, params string[] commands)
     {
         var run = Launch(project, commands);
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
 
         return run.Stdout.Replace("\r", "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
@@ -72,13 +72,12 @@ public sealed class EmulatorLaunchTests
 
     // The rate-0 supply lines of a launch equal the recording's lines before the pass 376.
     static void AssertRecorded(string[] lines) =>
-        CollectionAssert.AreEqual(
-            Recorded(376),
-            lines
-                .Where(line => line.StartsWith("EMU supply ") && line.Contains(" rate=0 "))
-                .Select(Unlabelled)
-                .ToArray()
-        );
+        lines
+            .Where(line => line.StartsWith("EMU supply ") && line.Contains(" rate=0 "))
+            .Select(Unlabelled)
+            .ToArray()
+            .Should()
+            .Equal(Recorded(376));
 
     // A command that restores the cached map generation after an earlier command restored it and ran passes on it: the first
     // command generates the map, the second restores it and runs 400 passes, the third restores it again. The third prints the
@@ -110,9 +109,9 @@ public sealed class EmulatorLaunchTests
     {
         var run = Launch(null, ["rng:0000,0000,0000", "nosuchverb:1", "rng:0001,0000,0000"]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        Assert.AreEqual("", run.Stdout);
-        StringAssert.Contains(run.Stderr, "command 2 (nosuchverb:1) did not end");
+        run.Exit.Should().NotBe(0);
+        run.Stdout.Should().Be("");
+        run.Stderr.Should().Contain("command 2 (nosuchverb:1) did not end");
     }
 
     // The carrier game of DrawVerbTests: a goods: game whose carrier is on its road at pass 100.
@@ -131,12 +130,12 @@ public sealed class EmulatorLaunchTests
         for (var command = 1; command <= 3; command++)
         {
             var start = Array.IndexOf(batch, $"EMU draw command={command} ended");
-            Assert.IsTrue(start > 0, $"command {command} ended");
-            CollectionAssert.AreEqual(
-                single[1..],
-                batch[(start + 1)..].TakeWhile(line => !line.StartsWith("EMU draw command=")).ToArray(),
-                $"command {command}"
-            );
+            (start > 0).Should().BeTrue(because: $"command {command} ended");
+            batch[(start + 1)..]
+                .TakeWhile(line => !line.StartsWith("EMU draw command="))
+                .ToArray()
+                .Should()
+                .Equal(single[1..], because: $"command {command}");
         }
     }
 
@@ -162,11 +161,11 @@ public sealed class EmulatorLaunchTests
 
             var bounded = Launch(project, ["--timeout", timeout, $"gen:3:{Seed}"], TimeSpan.FromMinutes(3));
 
-            Assert.AreNotEqual(0, bounded.Exit, bounded.Stderr);
-            Assert.AreEqual("", bounded.Stdout);
-            StringAssert.Contains(bounded.Stderr, $"emulate.py: {what} ran past the bound of {timeout} s");
+            bounded.Exit.Should().NotBe(0, because: bounded.Stderr);
+            bounded.Stdout.Should().Be("");
+            bounded.Stderr.Should().Contain($"emulate.py: {what} ran past the bound of {timeout} s");
             AssertNoProcessNames(project);
-            CollectionAssert.AreEqual(Emulate(Supply), EmulateIn(project, Supply));
+            EmulateIn(project, Supply).Should().Equal(Emulate(Supply));
         }
         finally
         {
@@ -194,7 +193,7 @@ public sealed class EmulatorLaunchTests
         var lines = process.StandardOutput.ReadToEnd().Split('\n');
         process.WaitForExit();
         var left = lines.Where(line => line.Contains(folder, StringComparison.Ordinal)).ToArray();
-        Assert.AreEqual(0, left.Length, string.Join('\n', left));
+        left.Length.Should().Be(0, because: string.Join('\n', left));
     }
 
     // A kept project (--project) after an earlier launch ran passes against it: the second launch runs the script against the

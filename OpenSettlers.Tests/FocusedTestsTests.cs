@@ -53,7 +53,7 @@ public sealed class FocusedTestsTests
     string[] List(params string[] paths)
     {
         var run = Run(["--list", .. paths]);
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
 
         return run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
@@ -62,32 +62,32 @@ public sealed class FocusedTestsTests
 
     [TestMethod]
     public void AChangedTestFileSelectsItsOwnClass() =>
-        CollectionAssert.AreEqual(Classes("HutSiteTests"), List("src/Domain.Tests/HutSiteTests.cs"));
+        List("src/Domain.Tests/HutSiteTests.cs").Should().Equal(Classes("HutSiteTests"));
 
     [TestMethod]
     public void ASourceFileSelectsTheClassesNamingItsTypesAsAWholeWord() =>
-        CollectionAssert.AreEqual(Classes("HutSiteTests"), List("src/Domain/HutSite.cs"));
+        List("src/Domain/HutSite.cs").Should().Equal(Classes("HutSiteTests"));
 
     // Hut.cs names HutSite after the word class in a comment, which declares nothing.
     [TestMethod]
     public void AHelperOfTheTestProjectThatNamesATypeAddsTheClassesUsingTheHelper() =>
-        CollectionAssert.AreEqual(Classes("HelperTests", "HutTests"), List("./src/Domain/Hut.cs"));
+        List("./src/Domain/Hut.cs").Should().Equal(Classes("HelperTests", "HutTests"));
 
     [TestMethod]
     public void ADeletedSourceFileStandsForTheTypeNamedAsTheFile()
     {
         File.Delete(Path.Combine(_folder, "src", "Domain", "HutSite.cs"));
 
-        CollectionAssert.AreEqual(Classes("HutSiteTests"), List("src/Domain/HutSite.cs"));
+        List("src/Domain/HutSite.cs").Should().Equal(Classes("HutSiteTests"));
     }
 
     [TestMethod]
     public void AnotherFileSelectsTheClassesNamingItsPath() =>
-        CollectionAssert.AreEqual(Classes("WrapperTests"), List("tools/play-run.sh"));
+        List("tools/play-run.sh").Should().Equal(Classes("WrapperTests"));
 
     [TestMethod]
     public void AFileNoClassNamesSelectsTheClassesNamingItsFolderAsQuotedSegments() =>
-        CollectionAssert.AreEqual(Classes("ContentTests"), List("content/open-settlers/manifest.json"));
+        List("content/open-settlers/manifest.json").Should().Equal(Classes("ContentTests"));
 
     [TestMethod]
     [DataRow("mise.toml")]
@@ -96,31 +96,28 @@ public sealed class FocusedTestsTests
     [DataRow("src/Generators/Place.cs")]
     [DataRow("src/Domain.Tests/Needs.cs")]
     [DataRow("Directory.Packages.props")]
-    public void ASharedFileSelectsTheWholeSuite(string path) =>
-        CollectionAssert.AreEqual(new[] { "all" }, List("docs/notes.md", path));
+    public void ASharedFileSelectsTheWholeSuite(string path) => List("docs/notes.md", path).Should().Equal(["all"]);
 
     [TestMethod]
     [DataRow("src/Domain/Mill.cs")]
     [DataRow("./src/Domain/Mill.cs")]
-    public void ASourceFileNoTestNamesSelectsTheWholeSuite(string path) =>
-        CollectionAssert.AreEqual(new[] { "all" }, List(path));
+    public void ASourceFileNoTestNamesSelectsTheWholeSuite(string path) => List(path).Should().Equal(["all"]);
 
     [TestMethod]
     public void ASourceFileNoTestNamesSelectsTheWholeSuiteByItsAbsolutePath() =>
-        CollectionAssert.AreEqual(new[] { "all" }, List(Path.Combine(_folder, "src", "Domain", "Mill.cs")));
+        List(Path.Combine(_folder, "src", "Domain", "Mill.cs")).Should().Equal(["all"]);
 
     [TestMethod]
     public void ADeletedSourceFileNoTestNamesSelectsTheWholeSuite()
     {
         File.Delete(Path.Combine(_folder, "src", "Domain", "Mill.cs"));
 
-        CollectionAssert.AreEqual(new[] { "all" }, List("src/Domain/Mill.cs"));
+        List("src/Domain/Mill.cs").Should().Equal(["all"]);
     }
 
     // The test project does not compile src/Viewer/.
     [TestMethod]
-    public void AGodotOnlySourceFileNoTestNamesSelectsNothing() =>
-        CollectionAssert.AreEqual(Array.Empty<string>(), List("src/Viewer/Panel.cs"));
+    public void AGodotOnlySourceFileNoTestNamesSelectsNothing() => List("src/Viewer/Panel.cs").Should().Equal([]);
 
     [TestMethod]
     [DataRow("docs/rules/notes.md")]
@@ -130,7 +127,7 @@ public sealed class FocusedTestsTests
         Write(path, "# Notes\n");
         Test("RulesTests", "Path.Combine(root, \"docs\", \"rules\"); Path.Combine(root, \"docs/\");");
 
-        CollectionAssert.AreEqual(Array.Empty<string>(), List(path));
+        List(path).Should().Equal([]);
     }
 
     [TestMethod]
@@ -138,7 +135,7 @@ public sealed class FocusedTestsTests
     {
         Test("RulesTests", "Path.Combine(root, \"docs\", \"rules\", \"map-form.md\");");
 
-        CollectionAssert.AreEqual(Classes("RulesTests"), List("docs/rules/map-form.md"));
+        List("docs/rules/map-form.md").Should().Equal(Classes("RulesTests"));
     }
 
     [TestMethod]
@@ -148,7 +145,7 @@ public sealed class FocusedTestsTests
     {
         Test("ReadsEveryFileTests", $"Path.Combine(root, \"{folder}\");");
 
-        CollectionAssert.AreEqual(Classes("ReadsEveryFileTests"), List(path));
+        List(path).Should().Equal(Classes("ReadsEveryFileTests"));
     }
 
     [TestMethod]
@@ -158,9 +155,9 @@ public sealed class FocusedTestsTests
     {
         var run = Run(arguments);
 
-        Assert.AreEqual(2, run.Exit);
-        Assert.AreEqual("", run.Stdout);
-        StringAssert.StartsWith(run.Stderr, "usage: ");
+        run.Exit.Should().Be(2);
+        run.Stdout.Should().Be("");
+        run.Stderr.Should().StartWith("usage: ");
     }
 
     // Every test project of the repository takes part in the selection: a *.Tests folder at any depth.
@@ -173,8 +170,8 @@ public sealed class FocusedTestsTests
     {
         Test("ElsewhereTests", "new Hut();", project);
 
-        CollectionAssert.AreEqual(Classes("ElsewhereTests"), List($"{project}/ElsewhereTests.cs"));
-        CollectionAssert.AreEqual(Classes("ElsewhereTests", "HelperTests", "HutTests"), List("src/Domain/Hut.cs"));
+        List($"{project}/ElsewhereTests.cs").Should().Equal(Classes("ElsewhereTests"));
+        List("src/Domain/Hut.cs").Should().Equal(Classes("ElsewhereTests", "HelperTests", "HutTests"));
     }
 
     [TestMethod]
@@ -184,7 +181,7 @@ public sealed class FocusedTestsTests
         Write("src/Testing/Rigs.cs", "namespace OpenSettlers.Testing;\npublic static class Rigs { Hut A; }\n");
         Test("RigTests", "Rigs.A;");
 
-        CollectionAssert.AreEqual(Classes("HelperTests", "HutTests", "RigTests"), List("src/Domain/Hut.cs"));
+        List("src/Domain/Hut.cs").Should().Equal(Classes("HelperTests", "HutTests", "RigTests"));
     }
 
     [TestMethod]
@@ -193,8 +190,8 @@ public sealed class FocusedTestsTests
         Test("ElsewhereTests", "new Hut();", "OpenSettlers.Tests");
         var run = Run("--classes", "OpenSettlers.Tests");
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual("OpenSettlers.Tests.ElsewhereTests\n", run.Stdout);
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Should().Be("OpenSettlers.Tests.ElsewhereTests\n");
     }
 
     // Run with a stand-in dotnet that prints its arguments: a selection runs each test project that holds a selected
@@ -217,17 +214,15 @@ public sealed class FocusedTestsTests
         Test("ElsewhereTests", "new Hut();", "OpenSettlers.Tests");
         var run = RunWithStandInDotnet("src/Domain/HutSite.cs", "OpenSettlers.Tests/ElsewhereTests.cs");
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Should()
+            .Equal([
                 "dotnet test --project OpenSettlers.Tests --filter "
                     + "(ClassName=OpenSettlers.Tests.ElsewhereTests)&TestCategory!=Install&TestCategory!=Ghidra --ignore-exit-code 8",
                 "dotnet test --project src/Domain.Tests --filter "
                     + "(ClassName=OpenSettlers.Tests.HutSiteTests)&TestCategory!=Install&TestCategory!=Ghidra --ignore-exit-code 8",
-            },
-            run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-        );
+            ]);
     }
 
     // A class may be split across two test projects under one full name, as JobCatalogTests is.
@@ -238,20 +233,22 @@ public sealed class FocusedTestsTests
         Test("SplitTests", "new Hut();", "src/Import.Tests");
         var run = RunWithStandInDotnet("src/Domain/Hut.cs");
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
         var commands = run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        Assert.Contains(
-            "dotnet test --project src/Domain.Tests --filter "
-                + "(ClassName=OpenSettlers.Tests.HelperTests|ClassName=OpenSettlers.Tests.HutTests|ClassName=OpenSettlers.Tests.SplitTests)"
-                + "&TestCategory!=Install&TestCategory!=Ghidra --ignore-exit-code 8",
-            commands
-        );
-        Assert.Contains(
-            "dotnet test --project src/Import.Tests --filter "
-                + "(ClassName=OpenSettlers.Tests.SplitTests)&TestCategory!=Install&TestCategory!=Ghidra --ignore-exit-code 8",
-            commands
-        );
-        CollectionAssert.AreEqual(Classes("HelperTests", "HutTests", "SplitTests"), List("src/Domain/Hut.cs"));
+        commands
+            .Should()
+            .Contain(
+                "dotnet test --project src/Domain.Tests --filter "
+                    + "(ClassName=OpenSettlers.Tests.HelperTests|ClassName=OpenSettlers.Tests.HutTests|ClassName=OpenSettlers.Tests.SplitTests)"
+                    + "&TestCategory!=Install&TestCategory!=Ghidra --ignore-exit-code 8"
+            );
+        commands
+            .Should()
+            .Contain(
+                "dotnet test --project src/Import.Tests --filter "
+                    + "(ClassName=OpenSettlers.Tests.SplitTests)&TestCategory!=Install&TestCategory!=Ghidra --ignore-exit-code 8"
+            );
+        List("src/Domain/Hut.cs").Should().Equal(Classes("HelperTests", "HutTests", "SplitTests"));
     }
 
     [TestMethod]
@@ -261,17 +258,15 @@ public sealed class FocusedTestsTests
         Test("SplitTests", "new Hut();", "src/Import.Tests");
         var run = RunWithStandInDotnet("src/Import.Tests/SplitTests.cs");
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Should()
+            .Equal([
                 "dotnet test --project src/Domain.Tests --filter "
                     + "(ClassName=OpenSettlers.Tests.SplitTests)&TestCategory!=Install&TestCategory!=Ghidra --ignore-exit-code 8",
                 "dotnet test --project src/Import.Tests --filter "
                     + "(ClassName=OpenSettlers.Tests.SplitTests)&TestCategory!=Install&TestCategory!=Ghidra --ignore-exit-code 8",
-            },
-            run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-        );
+            ]);
     }
 
     // A failing project does not stop the later projects: every selected project runs, and the run fails.
@@ -289,8 +284,8 @@ public sealed class FocusedTestsTests
             null
         );
 
-        Assert.AreEqual(1, run.Exit);
-        Assert.AreEqual(2, run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
+        run.Exit.Should().Be(1);
+        run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.Should().Be(2);
     }
 
     [TestMethod]
@@ -298,11 +293,11 @@ public sealed class FocusedTestsTests
     {
         var run = RunWithStandInDotnet("mise.toml");
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual(
-            "dotnet test --solution OpenSettlers.slnx --filter TestCategory!=Install&TestCategory!=Ghidra --ignore-exit-code 8\n",
-            run.Stdout
-        );
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Should()
+            .Be(
+                "dotnet test --solution OpenSettlers.slnx --filter TestCategory!=Install&TestCategory!=Ghidra --ignore-exit-code 8\n"
+            );
     }
 
     // The selector run on this repository knows exactly the test classes of this assembly, by the names the test
@@ -314,7 +309,7 @@ public sealed class FocusedTestsTests
             PythonTool.RepoRoot(),
             [PythonTool.InRepo("tools", "focused-tests.py"), "--classes", "OpenSettlers.Tests"]
         );
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
         var expected = typeof(FocusedTestsTests)
             .Assembly.GetTypes()
             .Where(type => type.GetCustomAttribute<TestClassAttribute>() is not null)
@@ -322,10 +317,11 @@ public sealed class FocusedTestsTests
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        CollectionAssert.AreEqual(
-            expected,
-            run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal).ToArray()
-        );
+        run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Order(StringComparer.Ordinal)
+            .ToArray()
+            .Should()
+            .Equal(expected);
     }
 
     [TestMethod]
@@ -336,7 +332,7 @@ public sealed class FocusedTestsTests
 
         var run = Run("docs/notes.md", "src/Viewer/Panel.cs");
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual("focused-tests: no unit-test class names a changed path; nothing to run\n", run.Stdout);
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Should().Be("focused-tests: no unit-test class names a changed path; nothing to run\n");
     }
 }
