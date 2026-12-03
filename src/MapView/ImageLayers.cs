@@ -13,7 +13,7 @@ public sealed class ImageLayers
     // The step a layer's width and height grow by.
     const int SizeStep = 32;
 
-    readonly Dictionary<ObjectImage, int> _layers = new(ReferenceEqualityComparer.Instance);
+    readonly Dictionary<ObjectImage, int> _layers = [with(ReferenceEqualityComparer.Instance)];
     readonly List<ObjectImage> _images = [];
     int _width;
     int _height;

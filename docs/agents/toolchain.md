@@ -5,8 +5,9 @@
 - Tools: `mise.toml` pins every development tool, and `mise install` installs them on macOS, Linux, and
   Windows. Run each command through its mise task (`mise run <task>`; `mise tasks` lists them), so the
   pinned tools and `SIEDLER_DIR` are on hand. Nothing comes from Homebrew.
-- SDK: .NET SDK `10.0.402`, pinned in `global.json` (`rollForward: latestFeature`) and `mise.toml`.
-  Projects target `net8.0`, so `mise.toml` also installs the .NET 8 SDK for its runtime.
+- SDK: .NET SDK `11.0.100`, pinned in `global.json` (`rollForward: latestFeature`) and `mise.toml`.
+  Projects target `net11.0`. Godot 4.7.2 starts the runtime the game's `runtimeconfig.json` names, so it runs
+  the game on .NET 11 although GodotSharp is built for `net8.0`.
 - Engine: Godot 4.7.2 .NET build, from the official release through mise. The SDK version in
   `OpenSettlers.csproj` (`Godot.NET.Sdk/4.7.2`) must match it. The executable name differs per platform;
   the `GODOT` variable in `mise.toml` holds it, and the tasks call `{{ env.GODOT }}`.

@@ -21,7 +21,7 @@ public sealed class CommandQueue
     public CommandQueue(ContentCatalog catalog)
     {
         _catalog = catalog;
-        _queue = new(Comparer<Command>.Create(Compare));
+        _queue = [with(Comparer<Command>.Create(Compare))];
     }
 
     /// <summary>The number of commands waiting.</summary>
