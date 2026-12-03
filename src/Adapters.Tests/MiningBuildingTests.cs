@@ -64,7 +64,7 @@ public sealed class MiningBuildingTests
     {
         foreach (var type in ConstructionTables.MiningTypes)
         {
-            CollectionAssert.Contains(BuildingPlacement.Types.ToList(), type, type.Name);
+            BuildingPlacement.Types.ToList().Should().Contain(type, because: type.Name);
         }
     }
 
@@ -74,27 +74,33 @@ public sealed class MiningBuildingTests
         foreach (var type in ConstructionTables.MiningTypes.Where(IsMine))
         {
             var plain = World(false);
-            Assert.IsFalse(plain.PlaceFinishedBuilding(type, HutX, HutY), $"{type.Name} is refused on plain land");
+            plain
+                .PlaceFinishedBuilding(type, HutX, HutY)
+                .Should()
+                .BeFalse(because: $"{type.Name} is refused on plain land");
 
             var mountain = World(true);
-            Assert.IsTrue(mountain.PlaceFinishedBuilding(type, HutX, HutY), $"{type.Name} stands on the mountain site");
+            mountain
+                .PlaceFinishedBuilding(type, HutX, HutY)
+                .Should()
+                .BeTrue(because: $"{type.Name} stands on the mountain site");
         }
 
         foreach (var other in new[] { BuildingType.Woodcutter, BuildingType.GuardHut, BuildingType.Sawmill })
         {
-            Assert.IsFalse(
-                World(true).PlaceFinishedBuilding(other, HutX, HutY),
-                $"{other.Name} is refused on the mountain site"
-            );
+            World(true)
+                .PlaceFinishedBuilding(other, HutX, HutY)
+                .Should()
+                .BeFalse(because: $"{other.Name} is refused on the mountain site");
         }
 
         foreach (var type in ConstructionTables.MiningTypes.Where(type => !IsMine(type)))
         {
-            Assert.IsFalse(World(true).PlaceFinishedBuilding(type, HutX, HutY), $"{type.Name} is large");
-            Assert.IsTrue(
-                World(false).PlaceFinishedBuilding(type, LargeX, LargeY),
-                $"{type.Name} stands on the large site"
-            );
+            World(true).PlaceFinishedBuilding(type, HutX, HutY).Should().BeFalse(because: $"{type.Name} is large");
+            World(false)
+                .PlaceFinishedBuilding(type, LargeX, LargeY)
+                .Should()
+                .BeTrue(because: $"{type.Name} stands on the large site");
         }
     }
 
@@ -111,18 +117,18 @@ public sealed class MiningBuildingTests
             ConstructionWorld.Site(game, type, HutX, HutY);
 
             var site = Placed(game, type);
-            Assert.IsTrue(site.Constructing, type.Name);
-            Assert.AreEqual((ushort)1, site.Progress, $"{type.Name}: a mine site starts as an object code 2 site");
-            Assert.AreEqual(2, game.Map.At(HutX, HutY).Object.Code, type.Name);
-            Assert.AreEqual(2, site.Site?.Planks, type.Name);
+            site.Constructing.Should().BeTrue(because: type.Name);
+            site.Progress.Should().Be((ushort)1, because: $"{type.Name}: a mine site starts as an object code 2 site");
+            ((int)game.Map.At(HutX, HutY).Object.Code).Should().Be(2, because: type.Name);
+            (site.Site?.Planks).Should().Be(2, because: type.Name);
 
             ConstructionWorld.Run(game, 30000);
 
-            Assert.IsFalse(
-                site.Constructing,
-                $"{type.Name} is built with no digger: progress {site.Progress} worker {site.WorkerInside}/{site.WorkerOnTheWay} failed {site.RequestFailed} planks {site.Site?.Planks}"
-            );
-            Assert.IsEmpty(ConstructionWorld.OfJob(game, new Digger()), type.Name);
+            site.Constructing.Should()
+                .BeFalse(
+                    because: $"{type.Name} is built with no digger: progress {site.Progress} worker {site.WorkerInside}/{site.WorkerOnTheWay} failed {site.RequestFailed} planks {site.Site?.Planks}"
+                );
+            ConstructionWorld.OfJob(game, new Digger()).Should().BeEmpty(because: type.Name);
         }
     }
 
@@ -136,8 +142,8 @@ public sealed class MiningBuildingTests
             ConstructionWorld.Site(game, type, LargeX, LargeY);
 
             var site = Placed(game, type);
-            Assert.AreEqual((ushort)0, site.Progress, type.Name);
-            Assert.AreEqual(3, game.Map.At(LargeX, LargeY).Object.Code, type.Name);
+            site.Progress.Should().Be((ushort)0, because: type.Name);
+            ((int)game.Map.At(LargeX, LargeY).Object.Code).Should().Be(3, because: type.Name);
         }
     }
 
@@ -146,13 +152,13 @@ public sealed class MiningBuildingTests
     {
         var game = World(false);
 
-        Assert.AreEqual(2, ConstructionWorld.OfJob(game, new Miner()).Length);
-        Assert.AreEqual(1, ConstructionWorld.OfJob(game, new Toolmaker()).Length);
-        Assert.AreEqual(2, ConstructionWorld.OfJob(game, new Geologist()).Length);
-        Assert.IsEmpty(
-            ConstructionWorld.OfJob(game, new SmelterWorker()),
-            "the castle starts with no settler of the job 10"
-        );
+        ConstructionWorld.OfJob(game, new Miner()).Length.Should().Be(2);
+        ConstructionWorld.OfJob(game, new Toolmaker()).Length.Should().Be(1);
+        ConstructionWorld.OfJob(game, new Geologist()).Length.Should().Be(2);
+        ConstructionWorld
+            .OfJob(game, new SmelterWorker())
+            .Should()
+            .BeEmpty(because: "the castle starts with no settler of the job 10");
     }
 
     [TestMethod]
@@ -176,7 +182,7 @@ public sealed class MiningBuildingTests
             game.CastleStock.Add(ConstructionTables.WeaponsmithTool);
             game.CastleStock.Add(ConstructionTables.WeaponsmithSecondTool);
             var (x, y) = NodeOf(type);
-            Assert.IsTrue(game.PlaceFinishedBuilding(type, x, y), type.Name);
+            game.PlaceFinishedBuilding(type, x, y).Should().BeTrue(because: type.Name);
 
             ConstructionWorld.Run(game, 2500);
 
@@ -184,9 +190,9 @@ public sealed class MiningBuildingTests
                 .OfJob(game, job)
                 .Where(settler => settler.Activity is Mines or Smelts or MakesTools or MakesWeapons)
                 .ToArray();
-            Assert.HasCount(1, worker, $"{type.Name}: his worker walked in");
-            Assert.AreEqual(state, worker[0].Activity.Code, type.Name);
-            Assert.IsTrue(Placed(game, type).WorkerInside, type.Name);
+            worker.Should().HaveCount(1, because: $"{type.Name}: his worker walked in");
+            worker[0].Activity.Code.Should().Be(state, because: type.Name);
+            Placed(game, type).WorkerInside.Should().BeTrue(because: type.Name);
         }
     }
 
@@ -219,7 +225,7 @@ public sealed class MiningBuildingTests
 
             game.CastleStock.Add(first);
             var (x, y) = NodeOf(type);
-            Assert.IsTrue(game.PlaceFinishedBuilding(type, x, y), type.Name);
+            game.PlaceFinishedBuilding(type, x, y).Should().BeTrue(because: type.Name);
             var building = Placed(game, type);
 
             var failed = false;
@@ -229,19 +235,19 @@ public sealed class MiningBuildingTests
                 failed |= building.RequestFailed;
             }
 
-            Assert.IsTrue(failed, $"{type.Name}: the request found no worker and set the request-failed bit");
-            Assert.IsEmpty(
-                ConstructionWorld.OfJob(game, job),
-                $"{type.Name}: with one tool missing nobody took the job"
-            );
-            Assert.AreEqual(1, game.CastleStock.Count(first), $"{type.Name}: and no tool was taken");
+            failed.Should().BeTrue(because: $"{type.Name}: the request found no worker and set the request-failed bit");
+            ConstructionWorld
+                .OfJob(game, job)
+                .Should()
+                .BeEmpty(because: $"{type.Name}: with one tool missing nobody took the job");
+            game.CastleStock.Count(first).Should().Be(1, because: $"{type.Name}: and no tool was taken");
 
             game.CastleStock.Add(second);
             ConstructionWorld.Run(game, 3000);
 
-            Assert.AreEqual(1, ConstructionWorld.OfJob(game, job).Length, $"{type.Name}: the building asked again");
-            Assert.AreEqual(0, game.CastleStock.Count(first), $"{type.Name}: the first tool is taken");
-            Assert.AreEqual(0, game.CastleStock.Count(second), $"{type.Name}: and the second");
+            ConstructionWorld.OfJob(game, job).Length.Should().Be(1, because: $"{type.Name}: the building asked again");
+            game.CastleStock.Count(first).Should().Be(0, because: $"{type.Name}: the first tool is taken");
+            game.CastleStock.Count(second).Should().Be(0, because: $"{type.Name}: and the second");
         }
     }
 
@@ -249,17 +255,19 @@ public sealed class MiningBuildingTests
     public void AWaitingSmelterWorkerIsNotInTheCastlesListOfWaitingSettlers()
     {
         var game = World(false);
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.IronSmelter, LargeX, LargeY));
+        game.PlaceFinishedBuilding(BuildingType.IronSmelter, LargeX, LargeY).Should().BeTrue();
         ConstructionWorld.Run(game, 2500);
         var worker = ConstructionWorld.OfJob(game, new SmelterWorker()).Single();
-        Assert.IsInstanceOfType<Smelts>(worker.Activity);
+        worker.Activity.Should().BeAssignableTo<Smelts>();
 
         Remove(game, BuildingType.IronSmelter);
         ConstructionWorld.Run(game, 4000);
 
-        Assert.IsInstanceOfType<WaitsInCastle>(worker.Activity, "he is home again");
-        Assert.AreEqual(0, game.CastleWaitingSlot(new SmelterWorker()), "no list names him (0x43910a returns at once)");
-        Assert.AreNotEqual(0, game.CastleWaitingSlot(new Miner()), "a miner waiting in the castle is listed");
+        worker.Activity.Should().BeAssignableTo<WaitsInCastle>(because: "he is home again");
+        game.CastleWaitingSlot(new SmelterWorker())
+            .Should()
+            .Be(0, because: "no list names him (0x43910a returns at once)");
+        game.CastleWaitingSlot(new Miner()).Should().NotBe(0, because: "a miner waiting in the castle is listed");
     }
 
     [TestMethod]
@@ -271,10 +279,10 @@ public sealed class MiningBuildingTests
             game.CastleStock.Add(ConstructionTables.WeaponsmithTool);
             game.CastleStock.Add(ConstructionTables.WeaponsmithSecondTool);
             var (x, y) = NodeOf(type);
-            Assert.IsTrue(game.PlaceFinishedBuilding(type, x, y), type.Name);
+            game.PlaceFinishedBuilding(type, x, y).Should().BeTrue(because: type.Name);
             ConstructionWorld.Run(game, 2500);
             var building = Placed(game, type);
-            Assert.IsTrue(building.WorkerInside, $"{type.Name}: his worker is inside");
+            building.WorkerInside.Should().BeTrue(because: $"{type.Name}: his worker is inside");
             var flag = game.Flags[building.Flag];
             var job = ConstructionTables.Workers()[TestCatalog.CodeOf(type)]!.Job;
             var worker = ConstructionWorld
@@ -283,18 +291,19 @@ public sealed class MiningBuildingTests
 
             Remove(game, type);
 
-            Assert.IsTrue(building.IsDemolishing, $"{type.Name} owner {game.Map.At(x, y).Owner}");
-            Assert.IsFalse(building.WorkerInside, type.Name);
-            Assert.IsFalse(
-                game.Map.At(flag.X, flag.Y).Roads.Has(4),
-                $"{type.Name}: the flag's mark for the building is gone"
-            );
-            Assert.IsFalse(game.Map.At(x, y).Roads.Has(1), $"{type.Name}: and the building's own");
-            Assert.AreEqual(job, worker.Job, $"{type.Name}: the settler who was inside is of the building's job");
-            Assert.IsTrue(
-                worker.Activity is SearchesHome or ClaimsHomeNode,
-                $"{type.Name}: the settler who was inside is on his way home: {worker.Activity.GetType().Name}"
-            );
+            building.IsDemolishing.Should().BeTrue(because: $"{type.Name} owner {game.Map.At(x, y).Owner}");
+            building.WorkerInside.Should().BeFalse(because: type.Name);
+            game.Map.At(flag.X, flag.Y)
+                .Roads.Has(4)
+                .Should()
+                .BeFalse(because: $"{type.Name}: the flag's mark for the building is gone");
+            game.Map.At(x, y).Roads.Has(1).Should().BeFalse(because: $"{type.Name}: and the building's own");
+            worker.Job.Should().Be(job, because: $"{type.Name}: the settler who was inside is of the building's job");
+            (worker.Activity is SearchesHome or ClaimsHomeNode)
+                .Should()
+                .BeTrue(
+                    because: $"{type.Name}: the settler who was inside is on his way home: {worker.Activity.GetType().Name}"
+                );
         }
     }
 
@@ -302,7 +311,7 @@ public sealed class MiningBuildingTests
     public void RemovingAMineLosesTheFoodItHoldsAndTakesBackTheFoodOnItsWay()
     {
         var game = World(true);
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.CoalMine, HutX, HutY));
+        game.PlaceFinishedBuilding(BuildingType.CoalMine, HutX, HutY).Should().BeTrue();
         ConstructionWorld.Run(game, 2500);
         var mine = Placed(game, BuildingType.CoalMine);
         var fish = game.CastleStock.Count(Good.Fish);
@@ -311,12 +320,12 @@ public sealed class MiningBuildingTests
 
         Remove(game, BuildingType.CoalMine);
 
-        Assert.AreEqual(0, mine.FillLow, "the food on site is lost with the mine");
-        Assert.AreEqual(fish, game.CastleStock.Count(Good.Fish), "and is not given back to the castle");
-        Assert.IsNull(
-            game.Flags[0].Places[0].Destination,
-            "the good on its way to the mine's flag loses its destination"
-        );
+        mine.FillLow.Should().Be(0, because: "the food on site is lost with the mine");
+        game.CastleStock.Count(Good.Fish).Should().Be(fish, because: "and is not given back to the castle");
+        game.Flags[0]
+            .Places[0]
+            .Destination.Should()
+            .BeNull(because: "the good on its way to the mine's flag loses its destination");
     }
 
     [TestMethod]
@@ -326,7 +335,7 @@ public sealed class MiningBuildingTests
         {
             var game = ConstructionWorld.Create(ConstructionTables.Tables(largeBuildingClass: 5), handsOutGoods: true);
             var castleNodes = Owned(game);
-            Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.LargeCastle, HutX, HutY));
+            game.PlaceFinishedBuilding(BuildingType.LargeCastle, HutX, HutY).Should().BeTrue();
             for (var tick = 0; tick < 3000 && game.Buildings[1].Knights.Count < 3; tick++)
             {
                 game.Tick();
@@ -360,11 +369,11 @@ public sealed class MiningBuildingTests
                 }
             }
 
-            Assert.IsNotNull(stands, $"{type.Name} stands on a node only the large castle claims");
+            stands.Should().NotBeNull(because: $"{type.Name} stands on a node only the large castle claims");
 
             ConstructionWorld.Do(game, CommandKind.RemoveBuilding, HutX, HutY);
 
-            Assert.IsTrue(stands.IsDemolishing, $"{type.Name} is taken down with its lost node");
+            stands.IsDemolishing.Should().BeTrue(because: $"{type.Name} is taken down with its lost node");
         }
     }
 

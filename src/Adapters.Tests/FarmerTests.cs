@@ -160,11 +160,10 @@ public sealed class FarmerTests
         }
 
         game.ApplyCommands();
-        Assert.AreEqual(TestCatalog.CodeOf(BuildingType.Farm), farm[2], "the fixture's building is a farm");
-        Assert.IsTrue(
-            Huts.Place(game, farm[0] - 1, farm[1] - 1, BuildingType.Farm),
-            "the fixture's building has its site"
-        );
+        farm[2].Should().Be(TestCatalog.CodeOf(BuildingType.Farm), because: "the fixture's building is a farm");
+        Huts.Place(game, farm[0] - 1, farm[1] - 1, BuildingType.Farm)
+            .Should()
+            .BeTrue(because: "the fixture's building has its site");
 
         return game;
     }
@@ -196,11 +195,9 @@ public sealed class FarmerTests
             var line = scenario.Lines.SingleOrDefault(candidate =>
                 candidate["pass"] == pass.ToString(CultureInfo.InvariantCulture)
             );
-            Assert.AreEqual(
-                line?.GetValueOrDefault("o") ?? "",
-                Changes(before, map),
-                $"{name}: the objects that changed at pass {pass}"
-            );
+            Changes(before, map)
+                .Should()
+                .Be(line?.GetValueOrDefault("o") ?? "", because: $"{name}: the objects that changed at pass {pass}");
             if (line is null)
             {
                 continue;
@@ -209,21 +206,26 @@ public sealed class FarmerTests
             if (line.TryGetValue("sf", out var worker))
             {
                 var slot = Enumerable.Range(0, game.Settlers.Count).Single(at => game.Settlers[at].Job is Farmer);
-                Assert.AreEqual(WorkerSlot, slot, $"{name}: the castle makes its slot {WorkerSlot} settler the farmer");
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
-                    WorkerBytes.Hex(game.Settlers[slot], width),
-                    $"{name}: the farmer after pass {pass}"
-                );
+                slot.Should()
+                    .Be(WorkerSlot, because: $"{name}: the castle makes its slot {WorkerSlot} settler the farmer");
+                WorkerBytes
+                    .Hex(game.Settlers[slot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
+                        because: $"{name}: the farmer after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("b", out var farmBytes))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(farmBytes, 12, game.Flags.Count),
-                    WorkerBytes.Hex(game.Buildings[HutSlot], width),
-                    $"{name}: the farm after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Buildings[HutSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(farmBytes, 12, game.Flags.Count),
+                        because: $"{name}: the farm after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("g", out var goods))
@@ -232,21 +234,24 @@ public sealed class FarmerTests
                     game.Flags[HutFlag]
                         .Places.Select(place => FlagEncoder.GoodWord(place, game.Tables.Catalog).ToString("X2"))
                 );
-                Assert.AreEqual(goods.Split('/')[1], bytes, $"{name}: the goods on the farm's flag after pass {pass}");
+                bytes
+                    .Should()
+                    .Be(goods.Split('/')[1], because: $"{name}: the goods on the farm's flag after pass {pass}");
             }
 
             if (line.TryGetValue("grain", out var grain))
             {
-                Assert.AreEqual(
-                    int.Parse(grain, CultureInfo.InvariantCulture),
-                    game.CastleStock.FoodCounts[GrainGood - 1],
-                    $"{name}: the castle's grain after pass {pass}"
-                );
+                game.CastleStock.FoodCounts[GrainGood - 1]
+                    .Should()
+                    .Be(
+                        int.Parse(grain, CultureInfo.InvariantCulture),
+                        because: $"{name}: the castle's grain after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("rng", out var rng))
             {
-                Assert.AreEqual(rng, Words(game.RandomState), $"{name}: the random generator after pass {pass}");
+                Words(game.RandomState).Should().Be(rng, because: $"{name}: the random generator after pass {pass}");
             }
         }
     }

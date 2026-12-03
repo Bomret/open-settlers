@@ -123,9 +123,9 @@ public sealed class SettlerSupplyRecordingTests
 
         var start = scenario.Lines[0];
         var supply = game.SupplyState!;
-        Assert.AreEqual(start["period"], $"{supply.Period:X4}", $"{name}: the period");
-        Assert.AreEqual(start["timer"], Timer(supply), $"{name}: the timer at the start");
-        Assert.AreEqual(start["goods"], Goods(game), $"{name}: the stock at the start");
+        $"{supply.Period:X4}".Should().Be(start["period"], because: $"{name}: the period");
+        Timer(supply).Should().Be(start["timer"], because: $"{name}: the timer at the start");
+        Goods(game).Should().Be(start["goods"], because: $"{name}: the stock at the start");
 
         var lines = scenario.Lines.Skip(1).ToDictionary(line => int.Parse(line["pass"], CultureInfo.InvariantCulture));
         var passes = int.Parse(parts[6], CultureInfo.InvariantCulture);
@@ -137,32 +137,29 @@ public sealed class SettlerSupplyRecordingTests
             game.Tick();
             if (!lines.TryGetValue(pass, out var line))
             {
-                Assert.AreEqual(count, game.Settlers.Count, $"{name}: no settler in pass {pass}");
-                Assert.AreEqual(knights, Timer(game.SupplyState!)[5..], $"{name}: the knights after pass {pass}");
-                Assert.AreEqual(goods, Goods(game), $"{name}: the stock after pass {pass}");
+                game.Settlers.Count.Should().Be(count, because: $"{name}: no settler in pass {pass}");
+                Timer(game.SupplyState!)[5..].Should().Be(knights, because: $"{name}: the knights after pass {pass}");
+                Goods(game).Should().Be(goods, because: $"{name}: the stock after pass {pass}");
                 continue;
             }
 
             var made = line.Keys.Where(key => key.StartsWith('s')).ToList();
-            Assert.AreEqual(count + made.Count, game.Settlers.Count, $"{name}: the settlers made in pass {pass}");
+            game.Settlers.Count.Should().Be(count + made.Count, because: $"{name}: the settlers made in pass {pass}");
             foreach (var key in made)
             {
                 var slot = int.Parse(key[1..], CultureInfo.InvariantCulture);
-                Assert.AreEqual(
-                    line[key],
-                    WorkerBytes.Hex(game.Settlers[slot], map.Size.Width),
-                    $"{name}: the new settler {slot} after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Settlers[slot], map.Size.Width)
+                    .Should()
+                    .Be(line[key], because: $"{name}: the new settler {slot} after pass {pass}");
             }
 
-            Assert.AreEqual(line["timer"], Timer(game.SupplyState!), $"{name}: the timer after pass {pass}");
-            Assert.AreEqual(line["goods"], Goods(game), $"{name}: the stock after pass {pass}");
+            Timer(game.SupplyState!).Should().Be(line["timer"], because: $"{name}: the timer after pass {pass}");
+            Goods(game).Should().Be(line["goods"], because: $"{name}: the stock after pass {pass}");
             var words = game.RandomState;
-            Assert.AreEqual(
-                line["rng"],
-                $"{words.W0:X4},{words.W1:X4},{words.W2:X4}",
-                $"{name}: the generator after pass {pass}"
-            );
+            $"{words.W0:X4},{words.W1:X4},{words.W2:X4}"
+                .Should()
+                .Be(line["rng"], because: $"{name}: the generator after pass {pass}");
             knights = line["timer"][5..];
             goods = line["goods"];
         }

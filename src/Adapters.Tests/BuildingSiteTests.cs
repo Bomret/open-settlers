@@ -139,15 +139,15 @@ public sealed class BuildingSiteTests
         var game = World();
         var (x, y, site) = Find(game, 4);
 
-        Assert.IsTrue(Place(game, type, x, y));
+        Place(game, type, x, y).Should().BeTrue();
 
         var placed = game.Buildings[1];
-        Assert.AreEqual(type, placed.Type);
-        Assert.IsTrue(placed.Constructing, "a placed building is a building site, never a finished building");
-        Assert.AreEqual(planks, placed.Site?.Planks);
-        Assert.AreEqual(stones, placed.Site?.Stones);
-        Assert.AreEqual(site.Height, placed.Site?.TargetHeight);
-        Assert.IsFalse(placed.WorkerInside || placed.WorkerOnTheWay);
+        placed.Type.Should().Be(type);
+        placed.Constructing.Should().BeTrue(because: "a placed building is a building site, never a finished building");
+        (placed.Site?.Planks).Should().Be(planks);
+        (placed.Site?.Stones).Should().Be(stones);
+        (placed.Site?.TargetHeight).Should().Be(site.Height);
+        (placed.WorkerInside || placed.WorkerOnTheWay).Should().BeFalse();
     }
 
     [TestMethod]
@@ -158,20 +158,20 @@ public sealed class BuildingSiteTests
             var game = World();
             var (x, y, site) = Find(game, 4);
 
-            Assert.IsTrue(Place(game, TestCatalog.BuildingOf(code), x, y), $"type {code:x}");
+            Place(game, TestCatalog.BuildingOf(code), x, y).Should().BeTrue(because: $"type {code:x}");
 
             var placed = game.Buildings[1];
-            Assert.AreEqual(TestCatalog.BuildingOf(code), placed.Type);
-            Assert.IsTrue(placed.Constructing, $"type {code:x} is a building site");
-            Assert.AreEqual(code % 4 + 1, placed.Site?.Planks, $"type {code:x} planks");
-            Assert.AreEqual(code % 3, placed.Site?.Stones, $"type {code:x} stones");
-            Assert.AreEqual(site.Height, placed.Site?.TargetHeight);
-            Assert.AreEqual(
-                large ? 0 : 1,
-                placed.Progress,
-                $"type {code:x}: a large site waits for its ground, a small one starts"
-            );
-            Assert.AreEqual(large ? 3 : 2, game.Map.At(x, y).Object.Code, $"type {code:x} object code by size");
+            placed.Type.Should().Be(TestCatalog.BuildingOf(code));
+            placed.Constructing.Should().BeTrue(because: $"type {code:x} is a building site");
+            (placed.Site?.Planks).Should().Be(code % 4 + 1, because: $"type {code:x} planks");
+            (placed.Site?.Stones).Should().Be(code % 3, because: $"type {code:x} stones");
+            (placed.Site?.TargetHeight).Should().Be(site.Height);
+            ((int)placed.Progress)
+                .Should()
+                .Be(large ? 0 : 1, because: $"type {code:x}: a large site waits for its ground, a small one starts");
+            ((int)game.Map.At(x, y).Object.Code)
+                .Should()
+                .Be(large ? 3 : 2, because: $"type {code:x} object code by size");
         }
     }
 
@@ -183,7 +183,9 @@ public sealed class BuildingSiteTests
             var game = World();
             var (x, y, _) = Find(game, 3);
 
-            Assert.AreEqual(!large, Place(game, TestCatalog.BuildingOf(code), x, y), $"type {code:x} on a site of 3");
+            Place(game, TestCatalog.BuildingOf(code), x, y)
+                .Should()
+                .Be(!large, because: $"type {code:x} on a site of 3");
         }
     }
 
@@ -197,16 +199,20 @@ public sealed class BuildingSiteTests
         var (x, y, _) = Find(game, 4);
         Place(game, BuildingType.Woodcutter, x, y);
         var (hutX, hutY, _) = Find(game, 4);
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Woodcutter, hutX, hutY));
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, hutX, hutY).Should().BeTrue();
 
         for (var tick = 0; tick < 300; tick++)
         {
             game.Tick();
         }
 
-        Assert.IsTrue(game.Buildings[2].RequestFailed, "a finished hut with no road to it asked and found no worker");
-        Assert.IsTrue(game.Buildings[1].RequestFailed, "a building site with no road to it asked and found no builder");
-        Assert.IsFalse(game.Buildings[1].WorkerOnTheWay);
+        game.Buildings[2]
+            .RequestFailed.Should()
+            .BeTrue(because: "a finished hut with no road to it asked and found no worker");
+        game.Buildings[1]
+            .RequestFailed.Should()
+            .BeTrue(because: "a building site with no road to it asked and found no builder");
+        game.Buildings[1].WorkerOnTheWay.Should().BeFalse();
     }
 
     [TestMethod]
@@ -219,8 +225,8 @@ public sealed class BuildingSiteTests
 
         Place(game, BuildingType.Woodcutter, smallX, smallY);
 
-        Assert.AreEqual(0, game.Buildings[1].Progress);
-        Assert.AreEqual(1, game.Buildings[2].Progress);
+        ((int)game.Buildings[1].Progress).Should().Be(0);
+        ((int)game.Buildings[2].Progress).Should().Be(1);
     }
 
     [TestMethod]
@@ -233,8 +239,8 @@ public sealed class BuildingSiteTests
 
         Place(game, BuildingType.Forester, smallX, smallY);
 
-        Assert.AreEqual(3, game.Map.At(x, y).Object.Code);
-        Assert.AreEqual(2, game.Map.At(smallX, smallY).Object.Code);
+        ((int)game.Map.At(x, y).Object.Code).Should().Be(3);
+        ((int)game.Map.At(smallX, smallY).Object.Code).Should().Be(2);
     }
 
     [TestMethod]
@@ -246,7 +252,7 @@ public sealed class BuildingSiteTests
         Place(game, BuildingType.Stonecutter, x, y);
 
         var flag = game.Flags[game.Buildings[1].Flag];
-        Assert.AreEqual((x + 1, y + 1), (flag.X, flag.Y));
+        (((int, int))((flag.X, flag.Y))).Should().Be((x + 1, y + 1));
     }
 
     // The node state 5 is a flag with no building standing south-east of the node: the building takes that flag, as the
@@ -268,13 +274,13 @@ public sealed class BuildingSiteTests
         );
         game.Tick();
         var flags = game.Flags.Count;
-        Assert.AreEqual(5, BuildSite.Evaluate(game.Tables, game.Map, x, y, 0, hasCastle: true).Node);
+        BuildSite.Evaluate(game.Tables, game.Map, x, y, 0, hasCastle: true).Node.Should().Be(5);
 
-        Assert.IsTrue(Place(game, BuildingType.Sawmill, x, y));
+        Place(game, BuildingType.Sawmill, x, y).Should().BeTrue();
 
-        Assert.AreEqual(flags, game.Flags.Count);
+        game.Flags.Count.Should().Be(flags);
         var flag = game.Flags[game.Buildings[1].Flag];
-        Assert.AreEqual((x + 1, y + 1), (flag.X, flag.Y));
+        (((int, int))((flag.X, flag.Y))).Should().Be((x + 1, y + 1));
     }
 
     [TestMethod]
@@ -283,8 +289,10 @@ public sealed class BuildingSiteTests
         var game = World();
         var (x, y, _) = Find(game, 3);
 
-        Assert.IsTrue(Place(game, BuildingType.Woodcutter, x, y));
-        Assert.AreEqual(0, game.Buildings[1].Site?.TargetHeight, "the evaluator leaves the height at 0 for the site 3");
+        Place(game, BuildingType.Woodcutter, x, y).Should().BeTrue();
+        (game.Buildings[1].Site?.TargetHeight)
+            .Should()
+            .Be(0, because: "the evaluator leaves the height at 0 for the site 3");
     }
 
     [TestMethod]
@@ -297,10 +305,10 @@ public sealed class BuildingSiteTests
         var placed = Place(refused, BuildingType.Sawmill, x, y);
         control.Tick();
 
-        Assert.IsFalse(placed);
-        Assert.AreEqual(1, refused.Buildings.Count);
-        Assert.AreEqual(control.Digest(), refused.Digest());
-        Assert.AreEqual(0, refused.History.Events.All.Count(e => e.Type == EventType.PlaceBuilding));
+        placed.Should().BeFalse();
+        refused.Buildings.Count.Should().Be(1);
+        refused.Digest().Should().Be(control.Digest());
+        refused.History.Events.All.Count(e => e.Type == EventType.PlaceBuilding).Should().Be(0);
     }
 
     [TestMethod]
@@ -315,9 +323,9 @@ public sealed class BuildingSiteTests
         var placed = Place(game, BuildingType.Forester, x, y);
         control.Tick();
 
-        Assert.IsFalse(placed);
-        Assert.AreEqual(2, game.Buildings.Count);
-        Assert.AreEqual(control.Digest(), game.Digest());
+        placed.Should().BeFalse();
+        game.Buildings.Count.Should().Be(2);
+        game.Digest().Should().Be(control.Digest());
     }
 
     [TestMethod]
@@ -330,8 +338,8 @@ public sealed class BuildingSiteTests
         var placed = Place(refused, BuildingType.Woodcutter, 2, 2);
         control.Tick();
 
-        Assert.IsFalse(placed);
-        Assert.AreEqual(control.Digest(), refused.Digest());
+        placed.Should().BeFalse();
+        refused.Digest().Should().Be(control.Digest());
     }
 
     [TestMethod]
@@ -344,8 +352,8 @@ public sealed class BuildingSiteTests
         var placed = Place(refused, BuildingType.Woodcutter, 16, 5);
         control.Tick();
 
-        Assert.IsFalse(placed);
-        Assert.AreEqual(control.Digest(), refused.Digest());
+        placed.Should().BeFalse();
+        refused.Digest().Should().Be(control.Digest());
     }
 
     [TestMethod]
@@ -355,15 +363,15 @@ public sealed class BuildingSiteTests
         var control = World();
         var (x, y, _) = Find(game, 4);
 
-        Assert.IsFalse(Place(game, null, x, y));
-        Assert.IsFalse(Place(game, BuildingType.Storehouse, x, y));
-        Assert.IsFalse(Place(game, BuildingType.Castle, x, y));
+        Place(game, null, x, y).Should().BeFalse();
+        Place(game, BuildingType.Storehouse, x, y).Should().BeFalse();
+        Place(game, BuildingType.Castle, x, y).Should().BeFalse();
         control.Tick();
         control.Tick();
         control.Tick();
 
-        Assert.AreEqual(1, game.Buildings.Count);
-        Assert.AreEqual(control.Digest(), game.Digest());
+        game.Buildings.Count.Should().Be(1);
+        game.Digest().Should().Be(control.Digest());
     }
 
     [TestMethod]
@@ -380,9 +388,9 @@ public sealed class BuildingSiteTests
         };
         var stone = wood with { Building = BuildingType.Stonecutter };
 
-        Assert.AreNotEqual(wood, stone);
-        Assert.AreEqual(wood, wood with { });
-        Assert.AreEqual(wood.GetHashCode(), (wood with { }).GetHashCode());
+        stone.Should().NotBe(wood);
+        (wood with { }).Should().Be(wood);
+        (wood with { }).GetHashCode().Should().Be(wood.GetHashCode());
     }
 
     [TestMethod]
@@ -395,7 +403,7 @@ public sealed class BuildingSiteTests
         Place(wood, BuildingType.Woodcutter, x, y);
         Place(stone, BuildingType.Sawmill, x, y);
 
-        Assert.AreNotEqual(wood.Digest(), stone.Digest());
+        stone.Digest().Should().NotBe(wood.Digest());
     }
 
     [TestMethod]
@@ -422,6 +430,6 @@ public sealed class BuildingSiteTests
         forward.Tick();
         backward.Tick();
 
-        Assert.AreEqual(forward.Digest(), backward.Digest());
+        backward.Digest().Should().Be(forward.Digest());
     }
 }

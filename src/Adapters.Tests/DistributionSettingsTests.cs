@@ -45,13 +45,11 @@ public sealed class DistributionSettingsTests
     {
         var game = NewGame();
 
-        Assert.AreEqual((ushort)0x7f00, game.Settings.Word(DistributionSetting.MillGrain), "the made-up mill word");
-        Assert.AreEqual((byte)0x7f, game.Settings.Rank(DistributionSetting.MillGrain), "its rank, the high byte");
-        Assert.AreEqual(
-            0,
-            game.Settings.Word(DistributionSetting.CoalMineFood),
-            "a setting the tables do not name starts at 0"
-        );
+        game.Settings.Word(DistributionSetting.MillGrain).Should().Be((ushort)0x7f00, because: "the made-up mill word");
+        game.Settings.Rank(DistributionSetting.MillGrain).Should().Be((byte)0x7f, because: "its rank, the high byte");
+        ((int)game.Settings.Word(DistributionSetting.CoalMineFood))
+            .Should()
+            .Be(0, because: "a setting the tables do not name starts at 0");
     }
 
     [TestMethod]
@@ -63,10 +61,10 @@ public sealed class DistributionSettingsTests
         game.Enqueue(Set(game, DistributionSetting.CoalMineFood, 10));
         game.Tick();
 
-        Assert.AreEqual((ushort)13100, game.Settings.Word(DistributionSetting.CoalMineFood), "10 steps of 1310");
+        game.Settings.Word(DistributionSetting.CoalMineFood).Should().Be((ushort)13100, because: "10 steps of 1310");
         var after = DistributionSetting.All.Select(entry => game.Settings.Word(entry.Setting)).ToArray();
-        Assert.AreEqual(1, after.Where((word, index) => word != before[index]).Count(), "no other setting changed");
-        Assert.AreEqual(1, game.Revision, "the command counts among those applied");
+        after.Where((word, index) => word != before[index]).Count().Should().Be(1, because: "no other setting changed");
+        game.Revision.Should().Be(1, because: "the command counts among those applied");
     }
 
     [TestMethod]
@@ -77,7 +75,7 @@ public sealed class DistributionSettingsTests
         game.Enqueue(Set(game, DistributionSetting.GoldMineFood, 3, x: -5, y: 9999));
         game.Tick();
 
-        Assert.AreEqual((ushort)3930, game.Settings.Word(DistributionSetting.GoldMineFood));
+        game.Settings.Word(DistributionSetting.GoldMineFood).Should().Be((ushort)3930);
     }
 
     [TestMethod]
@@ -95,9 +93,9 @@ public sealed class DistributionSettingsTests
         game.Enqueue(Set(game, setting, value));
         game.ApplyCommands();
 
-        Assert.AreEqual(0, game.Settings.Word(DistributionSetting.CoalMineFood), why);
-        Assert.AreEqual(0, game.Revision, $"{why}: the command is not logged as applied");
-        Assert.AreEqual(digest, game.Digest(), $"{why}: the digest");
+        ((int)game.Settings.Word(DistributionSetting.CoalMineFood)).Should().Be(0, because: why);
+        game.Revision.Should().Be(0, because: $"{why}: the command is not logged as applied");
+        game.Digest().Should().Be(digest, because: $"{why}: the digest");
     }
 
     [TestMethod]
@@ -109,12 +107,10 @@ public sealed class DistributionSettingsTests
         game.Enqueue(Set(game, DistributionSetting.IronMineFood, 50));
         game.Tick();
 
-        Assert.AreEqual((ushort)0, game.Settings.Word(DistributionSetting.CoalMineFood));
-        Assert.AreEqual(
-            (ushort)0xffdc,
-            game.Settings.Word(DistributionSetting.IronMineFood),
-            "50 steps are the original's 0xffdc"
-        );
+        game.Settings.Word(DistributionSetting.CoalMineFood).Should().Be((ushort)0);
+        game.Settings.Word(DistributionSetting.IronMineFood)
+            .Should()
+            .Be((ushort)0xffdc, because: "50 steps are the original's 0xffdc");
     }
 
     [TestMethod]
@@ -139,18 +135,16 @@ public sealed class DistributionSettingsTests
         first.Tick();
         second.Tick();
 
-        Assert.AreEqual(3, first.AppliedCommands.Count, "both commands of the same setting apply, and the third");
-        CollectionAssert.AreEqual(
-            first.AppliedCommands.ToArray(),
-            second.AppliedCommands.ToArray(),
-            "the order does not depend on the queueing"
-        );
-        Assert.AreEqual(
-            (ushort)26200,
-            first.Settings.Word(DistributionSetting.CoalMineFood),
-            "the larger value, applied last, stands"
-        );
-        Assert.AreEqual(first.Digest(), second.Digest());
+        first.AppliedCommands.Count.Should().Be(3, because: "both commands of the same setting apply, and the third");
+        second
+            .AppliedCommands.ToArray()
+            .Should()
+            .Equal(first.AppliedCommands.ToArray(), because: "the order does not depend on the queueing");
+        first
+            .Settings.Word(DistributionSetting.CoalMineFood)
+            .Should()
+            .Be((ushort)26200, because: "the larger value, applied last, stands");
+        second.Digest().Should().Be(first.Digest());
     }
 
     [TestMethod]
@@ -158,15 +152,9 @@ public sealed class DistributionSettingsTests
     {
         var game = NewGame();
 
-        Assert.AreNotEqual(
-            Set(game, DistributionSetting.CoalMineFood, 5),
-            Set(game, DistributionSetting.CoalMineFood, 6)
-        );
-        Assert.AreNotEqual(
-            Set(game, DistributionSetting.CoalMineFood, 5),
-            Set(game, DistributionSetting.IronMineFood, 5)
-        );
-        Assert.AreEqual(Set(game, DistributionSetting.CoalMineFood, 5), Set(game, DistributionSetting.CoalMineFood, 5));
+        Set(game, DistributionSetting.CoalMineFood, 6).Should().NotBe(Set(game, DistributionSetting.CoalMineFood, 5));
+        Set(game, DistributionSetting.IronMineFood, 5).Should().NotBe(Set(game, DistributionSetting.CoalMineFood, 5));
+        Set(game, DistributionSetting.CoalMineFood, 5).Should().Be(Set(game, DistributionSetting.CoalMineFood, 5));
     }
 
     [TestMethod]
@@ -186,9 +174,9 @@ public sealed class DistributionSettingsTests
             return game.Digest();
         }
 
-        Assert.AreEqual(Run(12), Run(12), "the same commands, twice");
-        Assert.AreNotEqual(Run(12), Run(13), "another value");
-        Assert.AreNotEqual(Run(null), Run(12), "no command");
+        Run(12).Should().Be(Run(12), because: "the same commands, twice");
+        Run(13).Should().NotBe(Run(12), because: "another value");
+        Run(12).Should().NotBe(Run(null), because: "no command");
     }
 
     [TestMethod]
@@ -202,11 +190,12 @@ public sealed class DistributionSettingsTests
         game.Tick();
         fresh.Tick();
 
-        Assert.AreNotEqual(fresh.Digest(), game.Digest());
-        CollectionAssert.AreEqual(
-            new[] { DistributionSetting.MillGrain },
-            game.Settings.Changed().Select(entry => entry.Setting).ToArray()
-        );
+        game.Digest().Should().NotBe(fresh.Digest());
+        game.Settings.Changed()
+            .Select(entry => entry.Setting)
+            .ToArray()
+            .Should()
+            .Equal([DistributionSetting.MillGrain]);
     }
 
     [TestMethod]
@@ -229,17 +218,17 @@ public sealed class DistributionSettingsTests
         game.Tick();
 
         var events = game.History.EventsOf(game.History.BuildingId(0));
-        Assert.AreEqual("weaponsmith-coal=52400", events.Last(e => e.Type == EventType.SettingSet).Other);
+        events.Last(e => e.Type == EventType.SettingSet).Other.Should().Be("weaponsmith-coal=52400");
     }
 
     [TestMethod]
     public void EverySettingHasAStableNameAndAnOffsetOfTheOriginalsPlayerBlock()
     {
-        Assert.AreEqual(23, DistributionSetting.All.Count, "twelve words, the two grain words, and nine weights");
-        Assert.AreEqual(23, DistributionSetting.All.Select(entry => entry.Setting.Name).Distinct().Count());
-        Assert.AreEqual(DistributionSetting.ConstructionPlanks, DistributionSetting.AtOffset(0x148));
-        Assert.AreEqual(DistributionSetting.HatchetWeight, DistributionSetting.AtOffset(-0x76));
-        Assert.AreEqual(DistributionSetting.CoalMineFood, DistributionSetting.Named("coal-mine-food"));
-        Assert.IsNull(DistributionSetting.Named("coal"));
+        DistributionSetting.All.Count.Should().Be(23, because: "twelve words, the two grain words, and nine weights");
+        DistributionSetting.All.Select(entry => entry.Setting.Name).Distinct().Count().Should().Be(23);
+        DistributionSetting.AtOffset(0x148).Should().Be(DistributionSetting.ConstructionPlanks);
+        DistributionSetting.AtOffset(-0x76).Should().Be(DistributionSetting.HatchetWeight);
+        DistributionSetting.Named("coal-mine-food").Should().Be(DistributionSetting.CoalMineFood);
+        DistributionSetting.Named("coal").Should().BeNull();
     }
 }

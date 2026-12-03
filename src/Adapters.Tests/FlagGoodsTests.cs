@@ -192,7 +192,7 @@ public sealed class FlagGoodsTests
         }
 
         game.ApplyCommands();
-        Assert.IsTrue(Huts.Place(game, hut[0] - 1, hut[1] - 1), "the fixture's hut has its site");
+        Huts.Place(game, hut[0] - 1, hut[1] - 1).Should().BeTrue(because: "the fixture's hut has its site");
         var known = new Dictionary<string, string>();
         for (var pass = 0; pass < passes; pass++)
         {
@@ -214,7 +214,7 @@ public sealed class FlagGoodsTests
             foreach (var (key, value) in known)
             {
                 var flag = int.Parse(key[1..], CultureInfo.InvariantCulture) - 1;
-                Assert.AreEqual(Expected(value), Fields(game, flag), $"{name}: flag {flag} after pass {pass}");
+                Fields(game, flag).Should().Be(Expected(value), because: $"{name}: flag {flag} after pass {pass}");
             }
 
             // The carriers (s), the castle's log count (l), and the castle's bytes 8 and 9 (c) are checked at the passes a line
@@ -225,25 +225,22 @@ public sealed class FlagGoodsTests
                 {
                     case 's':
                         var settler = game.Settlers[int.Parse(key[1..], CultureInfo.InvariantCulture)];
-                        Assert.AreEqual(
-                            Masked(value, value),
-                            Masked(value, Carrier(settler, map.Size.Width)),
-                            $"{name}: the carrier {key} after pass {pass}"
-                        );
+                        Masked(value, Carrier(settler, map.Size.Width))
+                            .Should()
+                            .Be(Masked(value, value), because: $"{name}: the carrier {key} after pass {pass}");
                         break;
                     case 'l':
-                        Assert.AreEqual(
-                            int.Parse(value, CultureInfo.InvariantCulture),
-                            game.CastleStock.Logs,
-                            $"{name}: the logs in the castle after pass {pass}"
-                        );
+                        game.CastleStock.Logs.Should()
+                            .Be(
+                                int.Parse(value, CultureInfo.InvariantCulture),
+                                because: $"{name}: the logs in the castle after pass {pass}"
+                            );
                         break;
                     case 'c':
-                        Assert.AreEqual(
-                            value,
-                            Convert.ToHexString(BitConverter.GetBytes((ushort)BuildingEncoder.Fill(game.Buildings[0]))),
-                            $"{name}: bytes 8 and 9 of the castle after pass {pass}"
-                        );
+                        Convert
+                            .ToHexString(BitConverter.GetBytes((ushort)BuildingEncoder.Fill(game.Buildings[0])))
+                            .Should()
+                            .Be(value, because: $"{name}: bytes 8 and 9 of the castle after pass {pass}");
                         break;
                 }
             }
@@ -310,10 +307,10 @@ public sealed class FlagGoodsTests
             game.Tick();
         }
 
-        Assert.AreEqual(Good.Log, game.Flags[1].Places[0].Good);
-        Assert.IsNull(game.Flags[1].Places[0].Way, "the good has no direction");
-        Assert.IsTrue(game.Flags[1].NeedsGoodsTurn, "the flag asks again at its next turn");
-        Assert.IsNull(game.Flags[1].Places[0].Destination);
-        Assert.AreNotEqual(before, game.Digest(), "the digest holds the new fields");
+        game.Flags[1].Places[0].Good.Should().Be(Good.Log);
+        game.Flags[1].Places[0].Way.Should().BeNull(because: "the good has no direction");
+        game.Flags[1].NeedsGoodsTurn.Should().BeTrue(because: "the flag asks again at its next turn");
+        game.Flags[1].Places[0].Destination.Should().BeNull();
+        game.Digest().Should().NotBe(before, because: "the digest holds the new fields");
     }
 }

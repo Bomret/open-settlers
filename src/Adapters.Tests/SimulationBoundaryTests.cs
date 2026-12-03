@@ -60,7 +60,7 @@ public sealed class SimulationBoundaryTests
         }
 
         // 6 entries, window 4: 0 to 4, then min(6 - 4, 4) = 2 entries to 6 (not 8), then the cursor at the count resets.
-        CollectionAssert.AreEqual(new[] { 4, 6, 4 }, cursors);
+        cursors.Should().Equal([4, 6, 4]);
     }
 
     [TestMethod]
@@ -76,7 +76,7 @@ public sealed class SimulationBoundaryTests
         game.Tick();
 
         // The cursor, 6, lies past the 4 entries left: the scan starts at 0 and takes the 4 (a cursor not reset would take none).
-        Assert.AreEqual(4, game.PassScanCursor);
+        game.PassScanCursor.Should().Be(4);
     }
 
     [TestMethod]
@@ -91,10 +91,13 @@ public sealed class SimulationBoundaryTests
         game.Tick();
 
         // Ten flagged entries (0 to 9) are cleared and the cursor stays on the tenth; the pass after clears the other 5.
-        Assert.AreEqual(
-            ((9, 5), (15, 0)),
-            (afterFirst, (game.PassScanCursor, table.Count(building => building.RequestFailed)))
-        );
+        (
+            (((int, int), (int, int)))(
+                (afterFirst, (game.PassScanCursor, table.Count(building => building.RequestFailed)))
+            )
+        )
+            .Should()
+            .Be(((9, 5), (15, 0)));
     }
 
     static void WithFlags(Game game, int count, bool failed = false)
@@ -119,7 +122,7 @@ public sealed class SimulationBoundaryTests
             cursors[scan] = game.CarrierFlagCursor;
         }
 
-        CollectionAssert.AreEqual(new[] { 4, 6, 4 }, cursors);
+        cursors.Should().Equal([4, 6, 4]);
     }
 
     [TestMethod]
@@ -134,7 +137,7 @@ public sealed class SimulationBoundaryTests
 
         game.Tick();
 
-        Assert.AreEqual(4, game.CarrierFlagCursor);
+        game.CarrierFlagCursor.Should().Be(4);
     }
 
     [TestMethod]
@@ -148,9 +151,12 @@ public sealed class SimulationBoundaryTests
         var afterFirst = (game.CarrierFlagCursor, game.Flags.Count(flag => flag.CarrierRequestFailed));
         game.Tick();
 
-        Assert.AreEqual(
-            ((9, 5), (15, 0)),
-            (afterFirst, (game.CarrierFlagCursor, game.Flags.Count(flag => flag.CarrierRequestFailed)))
-        );
+        (
+            (((int, int), (int, int)))(
+                (afterFirst, (game.CarrierFlagCursor, game.Flags.Count(flag => flag.CarrierRequestFailed)))
+            )
+        )
+            .Should()
+            .Be(((9, 5), (15, 0)));
     }
 }

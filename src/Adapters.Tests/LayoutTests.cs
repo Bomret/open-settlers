@@ -11,7 +11,7 @@ public sealed class LayoutTests
     static Map Built(string text)
     {
         var read = Layout.Read(text, "test.jsonc");
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
 
         return read.Layout!.BuildMap();
     }
@@ -30,18 +30,16 @@ public sealed class LayoutTests
             )
         );
 
-        Assert.AreEqual(32, map.Size.Width);
-        Assert.AreEqual(9, map.At(5, 4).Height);
-        Assert.AreEqual(0, map.At(3, 10).Height);
-        Assert.AreEqual((new Terrain { Code = 5 }, new Terrain { Code = 5 }), (map.At(0, 0).Upper, map.At(0, 0).Lower));
-        Assert.AreEqual(
-            (new Terrain { Code = 0 }, new Terrain { Code = 1 }),
-            (map.At(3, 10).Upper, map.At(3, 10).Lower)
-        );
-        CollectionAssert.AreEqual(
-            new[] { (7, 2, 8), (8, 2, 9) },
-            map.Objects.Select(o => (o.X, o.Y, (int)o.Code)).ToArray()
-        );
+        map.Size.Width.Should().Be(32);
+        map.At(5, 4).Height.Should().Be(9);
+        map.At(3, 10).Height.Should().Be(0);
+        (((Terrain, Terrain))((map.At(0, 0).Upper, map.At(0, 0).Lower)))
+            .Should()
+            .Be((new Terrain { Code = 5 }, new Terrain { Code = 5 }));
+        (((Terrain, Terrain))((map.At(3, 10).Upper, map.At(3, 10).Lower)))
+            .Should()
+            .Be((new Terrain { Code = 0 }, new Terrain { Code = 1 }));
+        map.Objects.Select(o => (o.X, o.Y, (int)o.Code)).ToArray().Should().Equal([(7, 2, 8), (8, 2, 9)]);
     }
 
     [TestMethod]
@@ -49,10 +47,9 @@ public sealed class LayoutTests
     {
         var map = Built(Text(terrain: Grid('g', (0, Row('g', 0, 'm')))));
 
-        Assert.AreEqual(
-            (new Terrain { Code = 11 }, new Terrain { Code = 11 }),
-            (map.At(0, 0).Upper, map.At(0, 0).Lower)
-        );
+        (((Terrain, Terrain))((map.At(0, 0).Upper, map.At(0, 0).Lower)))
+            .Should()
+            .Be((new Terrain { Code = 11 }, new Terrain { Code = 11 }));
     }
 
     // The letters of docs/rules/map-form.md, in the order of the terrain codes 0 to 15.
@@ -126,12 +123,10 @@ public sealed class LayoutTests
             }
         }
 
-        Assert.IsTrue(lakes > 0, "the generated maps hold lakes");
-        Assert.AreEqual(
-            0,
-            missed.Count,
-            "generated lake tiles the drawn map does not mark: " + string.Join(" ", missed)
-        );
+        (lakes > 0).Should().BeTrue(because: "the generated maps hold lakes");
+        missed
+            .Count.Should()
+            .Be(0, because: "generated lake tiles the drawn map does not mark: " + string.Join(" ", missed));
     }
 
     [TestMethod]
@@ -154,8 +149,8 @@ public sealed class LayoutTests
             }
         }
 
-        Assert.IsTrue(marked > 0, "the generated maps hold marked tiles");
-        Assert.AreEqual(0, wrong.Count, "tiles whose Flags bit 6 differs: " + string.Join(" ", wrong));
+        (marked > 0).Should().BeTrue(because: "the generated maps hold marked tiles");
+        wrong.Count.Should().Be(0, because: "tiles whose Flags bit 6 differs: " + string.Join(" ", wrong));
     }
 
     [TestMethod]
@@ -168,9 +163,9 @@ public sealed class LayoutTests
         var drawn = Built(Text(height: flat, terrain: water, lakes: lakes));
         var derived = Built(Text(height: flat, terrain: water));
 
-        Assert.IsTrue(drawn.At(3, 12).LakeMark);
-        Assert.IsFalse(drawn.At(12, 12).LakeMark);
-        Assert.IsTrue(derived.At(12, 12).LakeMark);
+        drawn.At(3, 12).LakeMark.Should().BeTrue();
+        drawn.At(12, 12).LakeMark.Should().BeFalse();
+        derived.At(12, 12).LakeMark.Should().BeTrue();
     }
 
     [TestMethod]
@@ -178,15 +173,13 @@ public sealed class LayoutTests
     {
         var read = Layout.Read(Text(lakes: Grid('.', (3, "..."), (4, Row('.', 5, 'x')))), "test.jsonc");
 
-        Assert.IsNull(read.Layout);
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        read.Layout.Should().BeNull();
+        read.Problems.ToArray()
+            .Should()
+            .Equal([
                 "test.jsonc: lakes[3]: has 3 characters, the map is 32 wide",
                 "test.jsonc: lakes[4]: column 5: 'x' is not a lake character, . or L",
-            },
-            read.Problems.ToArray()
-        );
+            ]);
     }
 
     [TestMethod]
@@ -200,11 +193,10 @@ public sealed class LayoutTests
 
         var read = Layout.Read(Text(lakes: Grid('.', (4, row))), "test.jsonc");
 
-        Assert.IsNull(read.Layout);
-        CollectionAssert.AreEqual(
-            new[] { $"test.jsonc: lakes[4]: column {column}: '\0' is not a lake character, . or L" },
-            read.Problems.ToArray()
-        );
+        read.Layout.Should().BeNull();
+        read.Problems.ToArray()
+            .Should()
+            .Equal([$"test.jsonc: lakes[4]: column {column}: '\0' is not a lake character, . or L"]);
     }
 
     [TestMethod]
@@ -216,11 +208,13 @@ public sealed class LayoutTests
         var map = Redrawn(generated);
 
         var water = Enumerable.Range(0, 1024).Count(tile => generated.At(tile).WaterTriangle);
-        Assert.IsTrue(water > 0 && water < 1024, "the generated map holds water and land");
-        CollectionAssert.AreEqual(
-            Enumerable.Range(0, 1024).Select(tile => generated.At(tile).WaterTriangle).ToArray(),
-            Enumerable.Range(0, 1024).Select(tile => map.At(tile).WaterTriangle).ToArray()
-        );
+        (water > 0 && water < 1024).Should().BeTrue(because: "the generated map holds water and land");
+        Enumerable
+            .Range(0, 1024)
+            .Select(tile => map.At(tile).WaterTriangle)
+            .ToArray()
+            .Should()
+            .Equal([.. Enumerable.Range(0, 1024).Select(tile => generated.At(tile).WaterTriangle)]);
     }
 
     [TestMethod]
@@ -228,8 +222,8 @@ public sealed class LayoutTests
     {
         var map = Built(Text(terrain: Grid('g', (2, Row('g', 2, 'z'))), objects: """[{"x": 2, "y": 2, "code": 8}]"""));
 
-        Assert.AreEqual(8, map.At(2, 2).Object.Code);
-        Assert.IsTrue(map.At(2, 2).WaterTriangle);
+        ((int)map.At(2, 2).Object.Code).Should().Be(8);
+        map.At(2, 2).WaterTriangle.Should().BeTrue();
     }
 
     [TestMethod]
@@ -250,9 +244,9 @@ public sealed class LayoutTests
 
         var map = Built(Text(height: Json(lakeHeights), terrain: Json(water)));
 
-        Assert.IsTrue(map.At(12, 12).LakeMark);
-        Assert.IsFalse(map.At(10, 12).LakeMark);
-        Assert.IsFalse(map.At(12, 10).LakeMark);
+        map.At(12, 12).LakeMark.Should().BeTrue();
+        map.At(10, 12).LakeMark.Should().BeFalse();
+        map.At(12, 10).LakeMark.Should().BeFalse();
     }
 
     static Game Played(string text, int ticks)
@@ -271,7 +265,7 @@ public sealed class LayoutTests
     {
         var text = Text(objects: """[{"x": 7, "y": 2, "code": 8}]""");
 
-        Assert.AreEqual(Played(text, 25).Digest(), Played(text, 25).Digest());
+        Played(text, 25).Digest().Should().Be(Played(text, 25).Digest());
     }
 
     [TestMethod]
@@ -280,8 +274,8 @@ public sealed class LayoutTests
         var first = Played(Text(), 5);
         var second = Played(Text(seed: "\"8765432187654321\""), 5);
 
-        Assert.AreNotEqual(first.Digest(), second.Digest());
-        Assert.AreNotEqual(first.RandomState, second.RandomState);
+        second.Digest().Should().NotBe(first.Digest());
+        second.RandomState.Should().NotBe(first.RandomState);
     }
 
     [TestMethod]
@@ -292,17 +286,17 @@ public sealed class LayoutTests
 
         var game = GameFactory.Create(MadeProgram.Made(), Built(Text()));
 
-        Assert.AreEqual(
-            new RandomGenerator
-            {
-                W0 = words.W0,
-                W1 = words.W1,
-                W2 = words.W2,
-            }
-                .Step()
-                .Step(),
-            game.RandomState
-        );
+        game.RandomState.Should()
+            .Be(
+                new RandomGenerator
+                {
+                    W0 = words.W0,
+                    W1 = words.W1,
+                    W2 = words.W2,
+                }
+                    .Step()
+                    .Step()
+            );
     }
 
     [TestMethod]
@@ -312,9 +306,9 @@ public sealed class LayoutTests
 
         var read = Layout.ReadFile(path);
 
-        Assert.IsNull(read.Layout);
-        Assert.HasCount(1, read.Problems);
-        StringAssert.StartsWith(read.Problems[0], path + ": ");
+        read.Layout.Should().BeNull();
+        read.Problems.Should().HaveCount(1);
+        read.Problems[0].Should().StartWith(path + ": ");
     }
 
     [TestMethod]
@@ -322,8 +316,8 @@ public sealed class LayoutTests
     {
         var read = Layout.ReadFile("");
 
-        Assert.IsNull(read.Layout);
-        CollectionAssert.AreEqual(new[] { "'': file: the path is empty" }, read.Problems.ToArray());
+        read.Layout.Should().BeNull();
+        read.Problems.ToArray().Should().Equal(["'': file: the path is empty"]);
     }
 
     [TestMethod]
@@ -332,9 +326,9 @@ public sealed class LayoutTests
         // The file system refuses a path with a NUL character (an ArgumentException), not an IOException.
         var read = Layout.ReadFile("a\0b");
 
-        Assert.IsNull(read.Layout);
-        Assert.HasCount(1, read.Problems);
-        StringAssert.StartsWith(read.Problems[0], "a\0b: file: cannot be read: ");
+        read.Layout.Should().BeNull();
+        read.Problems.Should().HaveCount(1);
+        read.Problems[0].Should().StartWith("a\0b: file: cannot be read: ");
     }
 
     [TestMethod]
@@ -346,9 +340,9 @@ public sealed class LayoutTests
         {
             var read = Layout.ReadFile(folder);
 
-            Assert.IsNull(read.Layout);
-            Assert.HasCount(1, read.Problems);
-            StringAssert.StartsWith(read.Problems[0], folder + ": ");
+            read.Layout.Should().BeNull();
+            read.Problems.Should().HaveCount(1);
+            read.Problems[0].Should().StartWith(folder + ": ");
         }
         finally
         {
@@ -367,8 +361,8 @@ public sealed class LayoutTests
             System.IO.File.WriteAllText(good, Text());
             System.IO.File.WriteAllText(bad, Text(size: "9"));
 
-            Assert.IsNotNull(Layout.ReadFile(good).Layout);
-            StringAssert.StartsWith(Layout.ReadFile(bad).Problems[0], bad + ": size: ");
+            Layout.ReadFile(good).Layout.Should().NotBeNull();
+            Layout.ReadFile(bad).Problems[0].Should().StartWith(bad + ": size: ");
         }
         finally
         {
@@ -385,7 +379,7 @@ public sealed class LayoutTests
         // Text starts with a comment and ends its last entry with a comma.
         var read = Layout.Read(Text(), "x.jsonc");
 
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
     }
 
     [TestMethod]
@@ -401,11 +395,10 @@ public sealed class LayoutTests
     {
         var read = Layout.Read(text, "layouts/broken.jsonc");
 
-        Assert.IsNull(read.Layout);
-        Assert.IsTrue(
-            read.Problems.Any(p => p.StartsWith("layouts/broken.jsonc: ") && p.Contains(entry)),
-            string.Join("; ", read.Problems)
-        );
+        read.Layout.Should().BeNull();
+        read.Problems.Any(p => p.StartsWith("layouts/broken.jsonc: ") && p.Contains(entry))
+            .Should()
+            .BeTrue(because: string.Join("; ", read.Problems));
     }
 
     [TestMethod]
@@ -413,7 +406,7 @@ public sealed class LayoutTests
     {
         var read = Layout.Read(Text().Replace("\"objects\": [],", ""), "x.jsonc");
 
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
     }
 
     public static System.Collections.Generic.IEnumerable<object[]> BrokenEntries =>
@@ -456,12 +449,11 @@ public sealed class LayoutTests
     {
         var read = Layout.Read(text, "layouts/broken.jsonc");
 
-        Assert.IsNull(read.Layout, name);
-        Assert.IsTrue(
-            read.Problems.Any(p =>
+        read.Layout.Should().BeNull(because: name);
+        read.Problems.Any(p =>
                 p.StartsWith("layouts/broken.jsonc: " + entry) || p.StartsWith("layouts/broken.jsonc: " + entry + ":")
-            ),
-            name + ": " + string.Join("; ", read.Problems)
-        );
+            )
+            .Should()
+            .BeTrue(because: name + ": " + string.Join("; ", read.Problems));
     }
 }

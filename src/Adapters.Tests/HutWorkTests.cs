@@ -26,7 +26,7 @@ public sealed class HutWorkTests
         }
 
         // The pass stamps the clock when it runs, and the clock moves on in every pass: a pass that skipped it leaves the stamp.
-        Assert.AreEqual(Passes, runs);
+        runs.Should().Be(Passes);
     }
 
     [TestMethod]
@@ -40,6 +40,8 @@ public sealed class HutWorkTests
             game.Tick();
         }
 
-        Assert.AreNotEqual(MapObjectKind.FallingTree, map.At(9, 20).Object.Kind, "the pass reached the falling tree");
+        map.At(9, 20)
+            .Object.Kind.Should()
+            .NotBe(MapObjectKind.FallingTree, because: "the pass reached the falling tree");
     }
 }

@@ -15,7 +15,7 @@ public sealed class BuildingEncoderTests
     [TestMethod]
     public void ABuildingWithNoFlagSetHasStatusZero()
     {
-        Assert.AreEqual(0, BuildingEncoder.Status(Hut()));
+        BuildingEncoder.Status(Hut()).Should().Be(0);
     }
 
     [TestMethod]
@@ -24,7 +24,7 @@ public sealed class BuildingEncoderTests
         var hut = Hut();
         hut.RequestFailed = true;
 
-        Assert.AreEqual(0x04, BuildingEncoder.Status(hut));
+        BuildingEncoder.Status(hut).Should().Be(0x04);
     }
 
     [TestMethod]
@@ -33,7 +33,7 @@ public sealed class BuildingEncoderTests
         var hut = Hut();
         hut.IsDemolishing = true;
 
-        Assert.AreEqual(0x20, BuildingEncoder.Status(hut));
+        BuildingEncoder.Status(hut).Should().Be(0x20);
     }
 
     [TestMethod]
@@ -42,7 +42,7 @@ public sealed class BuildingEncoderTests
         var hut = Hut();
         hut.WorkerInside = true;
 
-        Assert.AreEqual(0x40, BuildingEncoder.Status(hut));
+        BuildingEncoder.Status(hut).Should().Be(0x40);
     }
 
     [TestMethod]
@@ -51,7 +51,7 @@ public sealed class BuildingEncoderTests
         var hut = Hut();
         hut.WorkerOnTheWay = true;
 
-        Assert.AreEqual(0x80, BuildingEncoder.Status(hut));
+        BuildingEncoder.Status(hut).Should().Be(0x80);
     }
 
     [TestMethod]
@@ -64,7 +64,7 @@ public sealed class BuildingEncoderTests
         hut.WorkerOnTheWay = true;
         hut.OtherStatus = 0x13;
 
-        Assert.AreEqual(0xF7, BuildingEncoder.Status(hut));
+        BuildingEncoder.Status(hut).Should().Be(0xF7);
     }
 
     [TestMethod]
@@ -79,9 +79,9 @@ public sealed class BuildingEncoderTests
 
         var state = game.History.Events.Of(game.History.BuildingId(1)).Last().State;
 
-        Assert.AreEqual(ConstructionTables.ForesterPlanks, state.Get("planks"));
-        Assert.AreEqual(Stones, state.Get("stones"));
-        Assert.AreEqual(site.TargetHeight, state.Get("height"));
+        state.Get("planks").Should().Be(ConstructionTables.ForesterPlanks);
+        state.Get("stones").Should().Be(Stones);
+        state.Get("height").Should().Be(site.TargetHeight);
     }
 
     [TestMethod]
@@ -91,7 +91,7 @@ public sealed class BuildingEncoderTests
 
         var state = game.History.Events.Of(game.History.BuildingId(0)).Last().State;
 
-        Assert.IsNull(state.Get("planks"));
-        Assert.IsNull(state.Get("height"));
+        state.Get("planks").Should().BeNull();
+        state.Get("height").Should().BeNull();
     }
 }

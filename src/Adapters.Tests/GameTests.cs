@@ -52,13 +52,13 @@ public sealed class GameTests
     {
         var commands = new[] { Place(3, 17, 0), Place(10, 18, 0) };
 
-        Assert.AreEqual(Run(commands).Digest(), Run(commands).Digest());
+        Run(commands).Digest().Should().Be(Run(commands).Digest());
     }
 
     [TestMethod]
     public void ACommandAtAnotherTickGivesAnotherDigest()
     {
-        Assert.AreNotEqual(Run(Place(3, 17, 0)).Digest(), Run(Place(4, 17, 0)).Digest());
+        Run(Place(4, 17, 0)).Digest().Should().NotBe(Run(Place(3, 17, 0)).Digest());
     }
 
     [TestMethod]
@@ -67,7 +67,7 @@ public sealed class GameTests
         var a = Place(5, 17, 0);
         var b = Place(5, 18, 0);
 
-        Assert.AreEqual(Run(a, b).Digest(), Run(b, a).Digest());
+        Run(b, a).Digest().Should().Be(Run(a, b).Digest());
     }
 
     [TestMethod]
@@ -91,7 +91,7 @@ public sealed class GameTests
         directions[0] = 5;
         game.Tick();
 
-        Assert.AreEqual(Run(Place(0, 17, 0) with { Directions = new[] { 1, 2 } }).Digest(), RunOn(game).Digest());
+        RunOn(game).Digest().Should().Be(Run(Place(0, 17, 0) with { Directions = new[] { 1, 2 } }).Digest());
     }
 
     static Game RunOn(Game game)
@@ -107,7 +107,7 @@ public sealed class GameTests
     [TestMethod]
     public void EachTickAdvancesTheTickCountByOne()
     {
-        Assert.AreEqual(Ticks, Run().TickCount);
+        Run().TickCount.Should().Be(Ticks);
     }
 
     [TestMethod]
@@ -115,12 +115,15 @@ public sealed class GameTests
     {
         var game = Run();
 
-        Assert.ThrowsExactly<System.ArgumentOutOfRangeException>(() => game.Enqueue(Place(0, 17, 0)));
+        FluentActions
+            .Invoking(() => game.Enqueue(Place(0, 17, 0)))
+            .Should()
+            .ThrowExactly<System.ArgumentOutOfRangeException>();
     }
 
     [TestMethod]
     public void ACommandBeyondTheRunIsNotApplied()
     {
-        Assert.AreEqual(Run().Digest(), Run(Place(Ticks, 17, 0)).Digest());
+        Run(Place(Ticks, 17, 0)).Digest().Should().Be(Run().Digest());
     }
 }

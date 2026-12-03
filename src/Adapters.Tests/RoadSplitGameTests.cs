@@ -43,7 +43,7 @@ public sealed class RoadSplitGameTests
             }
         );
         game.Tick();
-        Assert.AreEqual(1, game.Network.Roads.Count, "the road is built");
+        game.Network.Roads.Count.Should().Be(1, because: "the road is built");
 
         return game;
     }
@@ -83,10 +83,14 @@ public sealed class RoadSplitGameTests
 
         Apply(game, CommandKind.PlaceFlag, 18, 6);
 
-        Assert.AreEqual(2, game.Network.Roads.Count);
-        Assert.AreEqual("0.0>2.3 00 False", Show(game.Network.Roads.Single(road => road.FromSlot == 0)), "castle half");
-        Assert.AreEqual("2.0>1.3 00 False", Show(game.Network.Roads.Single(road => road.FromSlot == 2)), "far half");
-        CollectionAssert.AreEqual(new[] { 0, 0, 0, 0 }, Path(game));
+        game.Network.Roads.Count.Should().Be(2);
+        Show(game.Network.Roads.Single(road => road.FromSlot == 0))
+            .Should()
+            .Be("0.0>2.3 00 False", because: "castle half");
+        Show(game.Network.Roads.Single(road => road.FromSlot == 2))
+            .Should()
+            .Be("2.0>1.3 00 False", because: "far half");
+        Path(game).Should().Equal([0, 0, 0, 0]);
     }
 
     [TestMethod]
@@ -97,11 +101,26 @@ public sealed class RoadSplitGameTests
         Apply(game, CommandKind.PlaceFlag, 18, 6);
 
         // The direction byte holds the direction the road leaves the far end by in bits 3 to 5; the road byte the length class.
-        Assert.AreEqual(new Direction { Value = 3 }, game.Flags[0].Side(0).FarDirection, "castle flag to the new flag");
-        Assert.AreEqual(new Direction { Value = 0 }, game.Flags[2].Side(3).FarDirection, "new flag to the castle flag");
-        Assert.AreEqual(new Direction { Value = 3 }, game.Flags[2].Side(0).FarDirection, "new flag to the far flag");
-        Assert.AreEqual(new Direction { Value = 0 }, game.Flags[1].Side(3).FarDirection, "far flag to the new flag");
-        Assert.AreEqual(new LengthClass { Value = 0 }, game.Flags[2].Side(0).Length, "a half of 2 steps is class 0");
+        game.Flags[0]
+            .Side(0)
+            .FarDirection.Should()
+            .Be(new Direction { Value = 3 }, because: "castle flag to the new flag");
+        game.Flags[2]
+            .Side(3)
+            .FarDirection.Should()
+            .Be(new Direction { Value = 0 }, because: "new flag to the castle flag");
+        game.Flags[2]
+            .Side(0)
+            .FarDirection.Should()
+            .Be(new Direction { Value = 3 }, because: "new flag to the far flag");
+        game.Flags[1]
+            .Side(3)
+            .FarDirection.Should()
+            .Be(new Direction { Value = 0 }, because: "far flag to the new flag");
+        game.Flags[2]
+            .Side(0)
+            .Length.Should()
+            .Be(new LengthClass { Value = 0 }, because: "a half of 2 steps is class 0");
     }
 
     [TestMethod]
@@ -112,9 +131,9 @@ public sealed class RoadSplitGameTests
 
         Apply(game, CommandKind.PlaceFlag, 0, 9);
 
-        Assert.AreEqual(2, game.Network.Roads.Count);
-        Assert.AreEqual("0.3>2.0 33 False", Show(game.Network.Roads.Single(road => road.FromSlot == 0)));
-        Assert.AreEqual("2.3>1.0 33 False", Show(game.Network.Roads.Single(road => road.FromSlot == 2)));
+        game.Network.Roads.Count.Should().Be(2);
+        Show(game.Network.Roads.Single(road => road.FromSlot == 0)).Should().Be("0.3>2.0 33 False");
+        Show(game.Network.Roads.Single(road => road.FromSlot == 2)).Should().Be("2.3>1.0 33 False");
     }
 
     // The triangles beside the steps from 16,6 to 20,6 are water (the lower triangle of a node and the upper of its north node,
@@ -152,12 +171,12 @@ public sealed class RoadSplitGameTests
     public void AWaterRoadSplitsIntoTwoWaterRoads()
     {
         var game = WaterRoad();
-        Assert.IsTrue(game.Network.Roads.Single().Water, "the road is a water road");
+        game.Network.Roads.Single().Water.Should().BeTrue(because: "the road is a water road");
 
         Apply(game, CommandKind.PlaceFlag, 18, 6);
 
-        Assert.AreEqual(2, game.Network.Roads.Count);
-        Assert.IsTrue(game.Network.Roads.All(road => road.Water));
+        game.Network.Roads.Count.Should().Be(2);
+        game.Network.Roads.All(road => road.Water).Should().BeTrue();
     }
 
     [TestMethod]
@@ -170,11 +189,8 @@ public sealed class RoadSplitGameTests
 
         Apply(game, CommandKind.RemoveFlag, 18, 6);
 
-        Assert.AreEqual(Describe(before), Describe(game.Network.Roads.Single()));
-        Assert.AreEqual(
-            bytes,
-            (FlagEncoder.RoadByte(game.Flags[0].Side(0)), FlagEncoder.RoadByte(game.Flags[1].Side(3)))
-        );
+        Describe(game.Network.Roads.Single()).Should().Be(Describe(before));
+        ((FlagEncoder.RoadByte(game.Flags[0].Side(0)), FlagEncoder.RoadByte(game.Flags[1].Side(3)))).Should().Be(bytes);
     }
 
     // Two water roads joining into a water road is in the class of the same name in src/Application.Tests: the original's click
@@ -198,8 +214,8 @@ public sealed class RoadSplitGameTests
         );
         game.ApplyCommands();
 
-        Assert.AreEqual(digest, game.Digest());
-        Assert.AreEqual(1, game.Network.Roads.Count);
+        game.Digest().Should().Be(digest);
+        game.Network.Roads.Count.Should().Be(1);
     }
 
     // The road node 18,6 holds one road direction only: the split it asks for fails naming the node before the flag is put down.
@@ -221,10 +237,14 @@ public sealed class RoadSplitGameTests
         );
         var digest = game.Digest();
 
-        var failure = Assert.ThrowsExactly<InvalidOperationException>(game.ApplyCommands);
+        var failure = FluentActions
+            .Invoking(game.ApplyCommands)
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, node.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        Assert.AreEqual(digest, game.Digest(), "no flag and no event is left behind");
+        failure.Message.Should().Contain(node.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        game.Digest().Should().Be(digest, because: "no flag and no event is left behind");
     }
 
     [TestMethod]
@@ -232,23 +252,19 @@ public sealed class RoadSplitGameTests
     {
         var game = EastRoad();
         Run(game, 600);
-        Assert.AreEqual(1, game.Flags[0].Side(0).Carriers, "the road holds its carrier");
+        game.Flags[0].Side(0).Carriers.Should().Be(1, because: "the road holds its carrier");
         Apply(game, CommandKind.PlaceFlag, 18, 6);
-        Assert.AreEqual(
-            1,
-            game.Flags[2].Side(3).Carriers + game.Flags[2].Side(0).Carriers,
-            "one half holds the carrier"
-        );
+        (game.Flags[2].Side(3).Carriers + game.Flags[2].Side(0).Carriers)
+            .Should()
+            .Be(1, because: "one half holds the carrier");
 
         Run(game, 600);
 
-        Assert.AreEqual(1, game.Flags[2].Side(0).Carriers, "the far half has a carrier");
-        Assert.AreEqual(1, game.Flags[2].Side(3).Carriers, "the castle half has a carrier");
-        Assert.AreEqual(
-            2,
-            game.Settlers.Count(settler => settler is { Job: Carrier, Activity: WalksRoad or WaitsAtFlag }),
-            "two carriers work the two roads"
-        );
+        game.Flags[2].Side(0).Carriers.Should().Be(1, because: "the far half has a carrier");
+        game.Flags[2].Side(3).Carriers.Should().Be(1, because: "the castle half has a carrier");
+        game.Settlers.Count(settler => settler is { Job: Carrier, Activity: WalksRoad or WaitsAtFlag })
+            .Should()
+            .Be(2, because: "two carriers work the two roads");
     }
 
     [TestMethod]
@@ -265,19 +281,16 @@ public sealed class RoadSplitGameTests
             game.Tick();
         }
 
-        Assert.IsTrue(
-            game.Settlers.Any(settler => settler is { Activity: WalksRoad { Load.Good.Name: "log" } }),
-            "the carrier carries the good"
-        );
+        game.Settlers.Any(settler => settler is { Activity: WalksRoad { Load.Good.Name: "log" } })
+            .Should()
+            .BeTrue(because: "the carrier carries the good");
         var total = game.Map.Resource1Total;
         Apply(game, CommandKind.PlaceFlag, 18, 6);
 
-        Assert.AreEqual(
-            1,
-            game.Settlers.Count(settler => settler is { Activity: WalksRoad { Load.Good.Name: "log" } }),
-            "still carried once"
-        );
-        Assert.AreEqual(total, game.Map.Resource1Total);
+        game.Settlers.Count(settler => settler is { Activity: WalksRoad { Load.Good.Name: "log" } })
+            .Should()
+            .Be(1, because: "still carried once");
+        game.Map.Resource1Total.Should().Be(total);
     }
 
     [TestMethod]
@@ -291,23 +304,24 @@ public sealed class RoadSplitGameTests
         Run(game, 600);
 
         var split = game.History.EventsOf(game.History.FlagId(2)).Single(e => e.Type == EventType.SplitRoads);
-        Assert.AreEqual(cause, split.Cause);
-        Assert.AreEqual(
-            $"{game.History.FlagId(1)} {game.History.FlagId(0)}",
-            split.Other,
-            "the far flags, the lower direction first"
-        );
-        Assert.IsTrue(
-            game.History.EventsOf(game.History.FlagId(1))
-                .Any(e => e.Type == EventType.SplitRoads && e.Other == game.History.FlagId(2).ToString())
-        );
+        split.Cause.Should().Be(cause);
+        split
+            .Other.Should()
+            .Be(
+                $"{game.History.FlagId(1)} {game.History.FlagId(0)}",
+                because: "the far flags, the lower direction first"
+            );
+        game.History.EventsOf(game.History.FlagId(1))
+            .Any(e => e.Type == EventType.SplitRoads && e.Other == game.History.FlagId(2).ToString())
+            .Should()
+            .BeTrue();
         var requested = game
             .History.Events.All.Where(e =>
                 e.Type == EventType.CarrierRequested && e.Thing.Kind == ThingId.SettlerKind && e.Tick > split.Tick
             )
             .ToList();
-        Assert.AreEqual(1, requested.Count, "one carrier is asked for the half without one");
-        Assert.AreEqual(cause, requested[0].Cause);
+        requested.Count.Should().Be(1, because: "one carrier is asked for the half without one");
+        requested[0].Cause.Should().Be(cause);
     }
 
     // The hut at 17,5 has its flag on the road node 18,6 (node state 6).
@@ -318,13 +332,13 @@ public sealed class RoadSplitGameTests
 
         Huts.PlaceAndTick(game, 17, 5);
 
-        Assert.AreEqual(2, game.Buildings.Count(building => !building.IsFree), "the castle and the hut");
-        Assert.AreEqual(3, game.Flags.Count);
-        Assert.AreEqual("0.0>2.3 00 False", Show(game.Network.Roads.Single(road => road.FromSlot == 0)));
-        Assert.AreEqual("2.0>1.3 00 False", Show(game.Network.Roads.Single(road => road.FromSlot == 2)));
-        Assert.AreEqual(2, game.Buildings[1].Flag, "the hut is tied to the flag that split the road");
+        game.Buildings.Count(building => !building.IsFree).Should().Be(2, because: "the castle and the hut");
+        game.Flags.Count.Should().Be(3);
+        Show(game.Network.Roads.Single(road => road.FromSlot == 0)).Should().Be("0.0>2.3 00 False");
+        Show(game.Network.Roads.Single(road => road.FromSlot == 2)).Should().Be("2.0>1.3 00 False");
+        game.Buildings[1].Flag.Should().Be(2, because: "the hut is tied to the flag that split the road");
         var split = game.History.EventsOf(game.History.FlagId(2)).Single(e => e.Type == EventType.SplitRoads);
-        Assert.AreEqual(Cause.Placed(game.History.FlagId(2)), split.Cause);
+        split.Cause.Should().Be(Cause.Placed(game.History.FlagId(2)));
     }
 
     [TestMethod]
@@ -336,11 +350,11 @@ public sealed class RoadSplitGameTests
 
         Huts.PlaceAndTick(byHut, 17, 5);
 
-        Assert.AreEqual(Describe(byButton.Network.Roads[0]), Describe(byHut.Network.Roads[0]));
-        Assert.AreEqual(Describe(byButton.Network.Roads[1]), Describe(byHut.Network.Roads[1]));
+        Describe(byHut.Network.Roads[0]).Should().Be(Describe(byButton.Network.Roads[0]));
+        Describe(byHut.Network.Roads[1]).Should().Be(Describe(byButton.Network.Roads[1]));
         var roads = byHut.Map.At(18, 6).Roads;
-        Assert.IsTrue(roads.Has(4), "the hut's mark at its flag");
-        Assert.AreEqual(RoadSet.Of(0).With(3), roads.Without(4), "the road bits of the two halves");
+        roads.Has(4).Should().BeTrue(because: "the hut's mark at its flag");
+        roads.Without(4).Should().Be(RoadSet.Of(0).With(3), because: "the road bits of the two halves");
     }
 
     [TestMethod]
@@ -350,10 +364,10 @@ public sealed class RoadSplitGameTests
         var digest = game.Digest();
 
         // The flag node 17,6 is beside the castle's flag at 16,6.
-        Assert.IsFalse(Huts.Place(game, 16, 5));
+        Huts.Place(game, 16, 5).Should().BeFalse();
 
-        Assert.AreEqual(digest, game.Digest());
-        Assert.AreEqual(1, game.Network.Roads.Count);
+        game.Digest().Should().Be(digest);
+        game.Network.Roads.Count.Should().Be(1);
     }
 
     // The hut's flag node 18,6 holds a road (node state 6), but the hut's own node 17,5 is a site for a flag only (site 1).
@@ -364,14 +378,16 @@ public sealed class RoadSplitGameTests
         game.Map.At(17, 5).Upper = new Terrain { Code = 0 };
         game.Map.At(17, 5).Lower = new Terrain { Code = 0 };
         var site = BuildSite.Evaluate(MadeProgram.Made(), game.Map, 17, 5, 0, hasCastle: true);
-        Assert.AreEqual((6, 1), (site.Node, site.Site), "a road on the flag node, a site for a flag only");
+        (((int, int))((site.Node, site.Site)))
+            .Should()
+            .Be((6, 1), because: "a road on the flag node, a site for a flag only");
         var digest = game.Digest();
 
-        Assert.IsFalse(Huts.Place(game, 17, 5));
+        Huts.Place(game, 17, 5).Should().BeFalse();
 
-        Assert.AreEqual(digest, game.Digest());
-        Assert.AreEqual(1, game.Network.Roads.Count);
-        Assert.AreEqual(2, game.Flags.Count);
+        game.Digest().Should().Be(digest);
+        game.Network.Roads.Count.Should().Be(1);
+        game.Flags.Count.Should().Be(2);
     }
 
     // The hut at 17,5 has its flag on the road node 18,6, which holds one road direction only.
@@ -383,10 +399,14 @@ public sealed class RoadSplitGameTests
         game.Map.At(node).Roads = new RoadSet { Bits = 0b0000_0001 };
         var digest = game.Digest();
 
-        var failure = Assert.ThrowsExactly<InvalidOperationException>(() => Huts.Place(game, 17, 5));
+        var failure = FluentActions
+            .Invoking(() => Huts.Place(game, 17, 5))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, node.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        Assert.AreEqual(digest, game.Digest(), "no flag, no building, and no event is left behind");
+        failure.Message.Should().Contain(node.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        game.Digest().Should().Be(digest, because: "no flag, no building, and no event is left behind");
     }
 
     [TestMethod]
@@ -409,12 +429,9 @@ public sealed class RoadSplitGameTests
         );
         game.Tick();
 
-        Assert.AreEqual(
-            3,
-            game.Network.Roads.Count,
-            "a road leaves the hut's flag along a direction the mark does not take"
-        );
-        Assert.IsTrue(game.Map.At(18, 6).Roads.Has(4), "the mark stays");
+        game.Network.Roads.Count.Should()
+            .Be(3, because: "a road leaves the hut's flag along a direction the mark does not take");
+        game.Map.At(18, 6).Roads.Has(4).Should().BeTrue(because: "the mark stays");
     }
 
     [TestMethod]
@@ -427,7 +444,7 @@ public sealed class RoadSplitGameTests
 
         Apply(game, CommandKind.RemoveFlag, 18, 6);
 
-        Assert.AreEqual(Describe(before), Describe(game.Network.Roads.Single()));
+        Describe(game.Network.Roads.Single()).Should().Be(Describe(before));
     }
 
     // The mark of a standing hut at its flag is in the class of the same name in src/Application.Tests: the click refuses the flag
@@ -442,8 +459,8 @@ public sealed class RoadSplitGameTests
 
         Run(game, 900);
 
-        Assert.AreEqual(1, game.Flags[2].Side(0).Carriers, "the far half has a carrier");
-        Assert.AreEqual(1, game.Flags[2].Side(3).Carriers, "the castle half has a carrier");
+        game.Flags[2].Side(0).Carriers.Should().Be(1, because: "the far half has a carrier");
+        game.Flags[2].Side(3).Carriers.Should().Be(1, because: "the castle half has a carrier");
     }
 
     [TestMethod]
@@ -459,6 +476,6 @@ public sealed class RoadSplitGameTests
             return game;
         }
 
-        Assert.AreEqual(Play().Digest(), Play().Digest());
+        Play().Digest().Should().Be(Play().Digest());
     }
 }

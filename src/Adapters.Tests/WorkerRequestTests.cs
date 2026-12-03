@@ -17,7 +17,7 @@ public sealed class WorkerRequestTests
 
     static Building PlaceForester(Game game)
     {
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Forester, 17, 5));
+        game.PlaceFinishedBuilding(BuildingType.Forester, 17, 5).Should().BeTrue();
 
         return game.Buildings[1];
     }
@@ -33,9 +33,11 @@ public sealed class WorkerRequestTests
         ConstructionWorld.Run(game, 100);
 
         var worker = ConstructionWorld.OfJob(game, ForesterJob).Single();
-        Assert.IsTrue(forester.WorkerOnTheWay || forester.WorkerInside, "the forester's hut has its worker coming");
-        Assert.AreEqual(tools - 1, game.CastleStock.Count(Tool), "the tool left the stock");
-        Assert.IsFalse(worker.Activity is WaitsInCastle, "the settler left the castle");
+        (forester.WorkerOnTheWay || forester.WorkerInside)
+            .Should()
+            .BeTrue(because: "the forester's hut has its worker coming");
+        game.CastleStock.Count(Tool).Should().Be(tools - 1, because: "the tool left the stock");
+        (worker.Activity is WaitsInCastle).Should().BeFalse(because: "the settler left the castle");
     }
 
     [TestMethod]
@@ -46,13 +48,13 @@ public sealed class WorkerRequestTests
         ConstructionWorld.Run(game, 100);
         var tools = game.CastleStock.Count(Tool);
         var jobless = ConstructionWorld.OfJob(game, new Jobless()).Length;
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Woodcutter, 17, 5));
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 17, 5).Should().BeTrue();
 
         ConstructionWorld.Run(game, 600);
 
-        Assert.AreEqual(tools, game.CastleStock.Count(Tool));
-        Assert.AreEqual(jobless, ConstructionWorld.OfJob(game, new Jobless()).Length);
-        Assert.AreEqual(new Woodcutter(), game.Settlers[game.Buildings[1].Worker].Job);
+        game.CastleStock.Count(Tool).Should().Be(tools);
+        ConstructionWorld.OfJob(game, new Jobless()).Length.Should().Be(jobless);
+        game.Settlers[game.Buildings[1].Worker].Job.Should().Be(new Woodcutter());
     }
 
     [TestMethod]
@@ -69,14 +71,14 @@ public sealed class WorkerRequestTests
             failed |= forester.RequestFailed;
         }
 
-        Assert.IsTrue(failed, "the request found no tool and set the request-failed bit");
-        Assert.IsEmpty(ConstructionWorld.OfJob(game, ForesterJob), "no settler took the job");
+        failed.Should().BeTrue(because: "the request found no tool and set the request-failed bit");
+        ConstructionWorld.OfJob(game, ForesterJob).Should().BeEmpty(because: "no settler took the job");
         game.CastleStock.Add(Tool);
 
         ConstructionWorld.Run(game, 100);
 
-        Assert.HasCount(1, ConstructionWorld.OfJob(game, ForesterJob));
-        Assert.AreEqual(0, game.CastleStock.Count(Tool));
+        ConstructionWorld.OfJob(game, ForesterJob).Should().HaveCount(1);
+        game.CastleStock.Count(Tool).Should().Be(0);
     }
 
     [TestMethod]
@@ -94,7 +96,7 @@ public sealed class WorkerRequestTests
             failed |= forester.RequestFailed;
         }
 
-        Assert.IsTrue(failed);
-        Assert.IsEmpty(ConstructionWorld.OfJob(game, ForesterJob));
+        failed.Should().BeTrue();
+        ConstructionWorld.OfJob(game, ForesterJob).Should().BeEmpty();
     }
 }

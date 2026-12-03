@@ -17,7 +17,7 @@ public sealed class LayoutCastleContentsTests
     static Layout Read(string extra)
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + extra), "t.jsonc");
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
 
         return read.Layout!;
     }
@@ -39,7 +39,7 @@ public sealed class LayoutCastleContentsTests
     {
         var layout = Read(extra);
         var game = NewGame(layout, stockLevel);
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         return game;
     }
@@ -63,7 +63,7 @@ public sealed class LayoutCastleContentsTests
                 _ => 0,
             }
         );
-        CollectionAssert.AreEqual(expected.ToArray(), game.CastleStock.Stock.ToArray());
+        game.CastleStock.Stock.ToArray().Should().Equal([.. expected]);
     }
 
     [TestMethod]
@@ -71,7 +71,7 @@ public sealed class LayoutCastleContentsTests
     {
         var game = Applied(""" "castle": {"x": 10, "y": 10, "stock": {}} """, 40);
 
-        CollectionAssert.AreEqual(new int[game.CastleStock.Catalog.Goods.Length], game.CastleStock.Stock.ToArray());
+        game.CastleStock.Stock.ToArray().Should().Equal(new int[game.CastleStock.Catalog.Goods.Length]);
     }
 
     [TestMethod]
@@ -82,9 +82,9 @@ public sealed class LayoutCastleContentsTests
         game.CastleStock.Add(Good.Log);
         game.CastleStock.Add(Good.Log);
 
-        Assert.AreEqual(2, game.CastleStock.Logs);
-        Assert.IsTrue(game.CastleStock.Take(Good.Grain));
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Grain));
+        game.CastleStock.Logs.Should().Be(2);
+        game.CastleStock.Take(Good.Grain).Should().BeTrue();
+        game.CastleStock.Count(Good.Grain).Should().Be(0);
     }
 
     [TestMethod]
@@ -93,11 +93,12 @@ public sealed class LayoutCastleContentsTests
         var named = Applied(""" "castle": {"x": 10, "y": 10, "stock": {}} """);
         var plain = Applied(""" "castle": {"x": 10, "y": 10} """);
 
-        CollectionAssert.AreEqual(
-            plain.Settlers.Select(settler => settler.Job).ToArray(),
-            named.Settlers.Select(settler => settler.Job).ToArray()
-        );
-        Assert.AreEqual(20, named.Settlers.Count);
+        named
+            .Settlers.Select(settler => settler.Job)
+            .ToArray()
+            .Should()
+            .Equal([.. plain.Settlers.Select(settler => settler.Job)]);
+        named.Settlers.Count.Should().Be(20);
     }
 
     [TestMethod]
@@ -105,7 +106,7 @@ public sealed class LayoutCastleContentsTests
     {
         var layout = Read(""" "castle": {"x": 10, "y": 10} """);
         var byLayout = NewGame(layout, 40);
-        Assert.IsNull(layout.Apply(byLayout));
+        layout.Apply(byLayout).Should().BeNull();
         var byClick = NewGame(layout, 40);
         byClick.Enqueue(
             new Command
@@ -123,21 +124,20 @@ public sealed class LayoutCastleContentsTests
         {
             byLayout.Tick();
             byClick.Tick();
-            Assert.AreEqual(byClick.Digest(), byLayout.Digest(), $"tick {tick}");
+            byLayout.Digest().Should().Be(byClick.Digest(), because: $"tick {tick}");
         }
 
-        CollectionAssert.AreEqual(byClick.CastleStock.Stock.ToArray(), byLayout.CastleStock.Stock.ToArray());
+        byLayout.CastleStock.Stock.ToArray().Should().Equal([.. byClick.CastleStock.Stock]);
     }
 
     [TestMethod]
     public void AStockKeyOnAFlagEntryIsAnUnknownKey()
     {
-        CollectionAssert.AreEqual(
-            new[] { "t.jsonc: flags[0]: unknown key stock, an entry is {\"x\", \"y\"}" },
-            Layout
-                .Read(LayoutText.Text(extra: "\n\"flags\": [{\"x\": 1, \"y\": 1, \"stock\": {}}]"), "t.jsonc")
-                .Problems.ToArray()
-        );
+        Layout
+            .Read(LayoutText.Text(extra: "\n\"flags\": [{\"x\": 1, \"y\": 1, \"stock\": {}}]"), "t.jsonc")
+            .Problems.ToArray()
+            .Should()
+            .Equal(["t.jsonc: flags[0]: unknown key stock, an entry is {\"x\", \"y\"}"]);
     }
 
     [TestMethod]
@@ -152,10 +152,7 @@ public sealed class LayoutCastleContentsTests
     [DataRow("{\"grain\": 1e10}", "castle: stock: grain: the count must be a whole number from 0 to 50000")]
     public void ABadStockIsOneProblem(string stock, string problem)
     {
-        CollectionAssert.AreEqual(
-            new[] { "t.jsonc: " + problem },
-            Problems("{\"x\": 10, \"y\": 10, \"stock\": " + stock + "}")
-        );
+        Problems("{\"x\": 10, \"y\": 10, \"stock\": " + stock + "}").Should().Equal(["t.jsonc: " + problem]);
     }
 
     [TestMethod]
@@ -168,11 +165,13 @@ public sealed class LayoutCastleContentsTests
         var layout = Read("\"castle\": {\"x\": 10, \"y\": 10, \"stock\": {\"grain\": 1, \"" + name + "\": 1}}");
         var game = NewGame(layout);
 
-        Assert.AreEqual(
-            $"t.jsonc: castle: stock: the good {name} is no stable name of a good of this content set, use "
-                + string.Join(", ", game.Tables.Catalog.Goods.Select(entry => entry.Name)),
-            layout.Apply(game)
-        );
+        layout
+            .Apply(game)
+            .Should()
+            .Be(
+                $"t.jsonc: castle: stock: the good {name} is no stable name of a good of this content set, use "
+                    + string.Join(", ", game.Tables.Catalog.Goods.Select(entry => entry.Name))
+            );
     }
 
     [TestMethod]
@@ -180,8 +179,8 @@ public sealed class LayoutCastleContentsTests
     {
         var game = Applied(""" "castle": {"x": 10, "y": 10, "stock": {"log": 0, "plank": 50000}} """);
 
-        Assert.AreEqual(0, game.CastleStock.Logs);
-        Assert.AreEqual(50000, game.CastleStock.Planks);
+        game.CastleStock.Logs.Should().Be(0);
+        game.CastleStock.Planks.Should().Be(50000);
     }
 
     static Job[] Jobs(Game game) => [.. game.Settlers.Select(settler => settler.Job)];
@@ -193,12 +192,9 @@ public sealed class LayoutCastleContentsTests
             """ "castle": {"x": 10, "y": 10, "settlers": {"woodcutter": 1, "jobless": 2, "carrier": 1}} """
         );
 
-        CollectionAssert.AreEqual(
-            new Job[] { new CastleSettler(), new Woodcutter(), new Jobless(), new Jobless(), new Carrier() },
-            Jobs(game)
-        );
-        Assert.IsInstanceOfType<BuildsCastle>(game.Settlers[0].Activity);
-        Assert.IsTrue(game.Settlers.Skip(1).All(settler => settler.Activity is WaitsInCastle));
+        Jobs(game).Should().Equal([new CastleSettler(), new Woodcutter(), new Jobless(), new Jobless(), new Carrier()]);
+        game.Settlers[0].Activity.Should().BeAssignableTo<BuildsCastle>();
+        game.Settlers.Skip(1).All(settler => settler.Activity is WaitsInCastle).Should().BeTrue();
     }
 
     [TestMethod]
@@ -206,8 +202,8 @@ public sealed class LayoutCastleContentsTests
     {
         var game = Applied(""" "castle": {"x": 10, "y": 10, "settlers": {"knight-level-2": 1}} """);
 
-        CollectionAssert.AreEqual(new Job[] { new CastleSettler(), new Knight(2) }, Jobs(game));
-        Assert.IsInstanceOfType<WaitsInCastle>(game.Settlers[1].Activity);
+        Jobs(game).Should().Equal([new CastleSettler(), new Knight(2)]);
+        game.Settlers[1].Activity.Should().BeAssignableTo<WaitsInCastle>();
     }
 
     [TestMethod]
@@ -215,13 +211,13 @@ public sealed class LayoutCastleContentsTests
     {
         var game = Applied(""" "castle": {"x": 10, "y": 10, "settlers": {}} """);
 
-        CollectionAssert.AreEqual(new Job[] { new CastleSettler() }, Jobs(game));
+        Jobs(game).Should().Equal([new CastleSettler()]);
         for (var tick = 0; tick < 20000 && game.Buildings[0].Constructing; tick++)
         {
             game.Tick();
         }
 
-        Assert.IsFalse(game.Buildings[0].Constructing, "the castle settler builds the castle");
+        game.Buildings[0].Constructing.Should().BeFalse(because: "the castle settler builds the castle");
     }
 
     [TestMethod]
@@ -230,7 +226,7 @@ public sealed class LayoutCastleContentsTests
         var named = Applied(""" "castle": {"x": 10, "y": 10, "settlers": {"jobless": 1}} """, 25);
         var plain = Applied(""" "castle": {"x": 10, "y": 10} """, 25);
 
-        CollectionAssert.AreEqual(plain.CastleStock.Stock.ToArray(), named.CastleStock.Stock.ToArray());
+        named.CastleStock.Stock.ToArray().Should().Equal([.. plain.CastleStock.Stock]);
     }
 
     const string Woodcutter = """ "buildings": [{"type": "woodcutter-hut", "x": 13, "y": 10}] """;
@@ -243,9 +239,11 @@ public sealed class LayoutCastleContentsTests
                 + Woodcutter
         );
 
-        Assert.AreEqual(1, game.CastleStock.Count(Good.Fish), "no tool was taken");
-        Assert.IsInstanceOfType<WaitsInCastle>(game.Settlers[1].Activity, "the settler without a job still waits");
-        Assert.IsNotInstanceOfType<WaitsInCastle>(game.Settlers[2].Activity, "the woodcutter went to his hut");
+        game.CastleStock.Count(Good.Fish).Should().Be(1, because: "no tool was taken");
+        game.Settlers[1]
+            .Activity.Should()
+            .BeAssignableTo<WaitsInCastle>(because: "the settler without a job still waits");
+        game.Settlers[2].Activity.Should().NotBeAssignableTo<WaitsInCastle>(because: "the woodcutter went to his hut");
     }
 
     [TestMethod]
@@ -255,9 +253,9 @@ public sealed class LayoutCastleContentsTests
             """ "castle": {"x": 10, "y": 10, "settlers": {"jobless": 1}, "stock": {"fish": 1}}, """ + Woodcutter
         );
 
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Fish), "the castle gave up the tool");
-        Assert.AreEqual(new Woodcutter(), game.Settlers[1].Job);
-        Assert.IsNotInstanceOfType<WaitsInCastle>(game.Settlers[1].Activity);
+        game.CastleStock.Count(Good.Fish).Should().Be(0, because: "the castle gave up the tool");
+        game.Settlers[1].Job.Should().Be(new Woodcutter());
+        game.Settlers[1].Activity.Should().NotBeAssignableTo<WaitsInCastle>();
     }
 
     [TestMethod]
@@ -268,10 +266,10 @@ public sealed class LayoutCastleContentsTests
     {
         var layout = Read(""" "castle": {"x": 10, "y": 10, """ + contents + "}, " + Woodcutter);
 
-        Assert.AreEqual(
-            "t.jsonc: buildings[0]: the castle holds no woodcutter for the building",
-            layout.Apply(NewGame(layout))
-        );
+        layout
+            .Apply(NewGame(layout))
+            .Should()
+            .Be("t.jsonc: buildings[0]: the castle holds no woodcutter for the building");
     }
 
     const string RoadWithItsCarrier = """
@@ -287,8 +285,10 @@ public sealed class LayoutCastleContentsTests
             """ "castle": {"x": 10, "y": 10, "settlers": {"jobless": 1, "carrier": 1}}, """ + RoadWithItsCarrier
         );
 
-        Assert.IsInstanceOfType<WaitsInCastle>(game.Settlers[1].Activity, "the settler without a job still waits");
-        Assert.IsNotInstanceOfType<WaitsInCastle>(game.Settlers[2].Activity, "the carrier is on the road");
+        game.Settlers[1]
+            .Activity.Should()
+            .BeAssignableTo<WaitsInCastle>(because: "the settler without a job still waits");
+        game.Settlers[2].Activity.Should().NotBeAssignableTo<WaitsInCastle>(because: "the carrier is on the road");
     }
 
     [TestMethod]
@@ -296,19 +296,18 @@ public sealed class LayoutCastleContentsTests
     {
         var game = Applied(""" "castle": {"x": 10, "y": 10, "settlers": {"jobless": 1}}, """ + RoadWithItsCarrier);
 
-        Assert.AreEqual(new Carrier(), game.Settlers[1].Job);
-        Assert.IsNotInstanceOfType<WaitsInCastle>(game.Settlers[1].Activity);
+        game.Settlers[1].Job.Should().Be(new Carrier());
+        game.Settlers[1].Activity.Should().NotBeAssignableTo<WaitsInCastle>();
     }
 
     [TestMethod]
     public void ASettlersKeyOnAFlagEntryIsAnUnknownKey()
     {
-        CollectionAssert.AreEqual(
-            new[] { "t.jsonc: flags[0]: unknown key settlers, an entry is {\"x\", \"y\"}" },
-            Layout
-                .Read(LayoutText.Text(extra: "\n\"flags\": [{\"x\": 1, \"y\": 1, \"settlers\": {}}]"), "t.jsonc")
-                .Problems.ToArray()
-        );
+        Layout
+            .Read(LayoutText.Text(extra: "\n\"flags\": [{\"x\": 1, \"y\": 1, \"settlers\": {}}]"), "t.jsonc")
+            .Problems.ToArray()
+            .Should()
+            .Equal(["t.jsonc: flags[0]: unknown key settlers, an entry is {\"x\", \"y\"}"]);
     }
 
     const string NoJob =
@@ -334,10 +333,7 @@ public sealed class LayoutCastleContentsTests
     [DataRow("{\"jobless\": \"1\"}", "castle: settlers: jobless" + BadCount)]
     public void BadSettlersAreOneProblem(string settlers, string problem)
     {
-        CollectionAssert.AreEqual(
-            new[] { "t.jsonc: " + problem },
-            Problems("{\"x\": 10, \"y\": 10, \"settlers\": " + settlers + "}")
-        );
+        Problems("{\"x\": 10, \"y\": 10, \"settlers\": " + settlers + "}").Should().Equal(["t.jsonc: " + problem]);
     }
 
     [TestMethod]
@@ -346,16 +342,14 @@ public sealed class LayoutCastleContentsTests
         // The map of size 1 holds a table of 2000 settlers, the game one less (SettlerTable.IsFull); the castle settler is one.
         var most = SettlerTable.SizeOf(Layout.Read(LayoutText.Text()).Layout!.Size) - 2;
 
-        Assert.IsEmpty(
-            Problems("{\"x\": 10, \"y\": 10, \"settlers\": {\"jobless\": " + (most - 1) + ", \"carrier\": 1}}")
-        );
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        Problems("{\"x\": 10, \"y\": 10, \"settlers\": {\"jobless\": " + (most - 1) + ", \"carrier\": 1}}")
+            .Should()
+            .BeEmpty();
+        Problems("{\"x\": 10, \"y\": 10, \"settlers\": {\"jobless\": " + most + ", \"carrier\": 1}}")
+            .Should()
+            .Equal([
                 $"t.jsonc: castle: settlers: {most + 1} settlers and the castle settler are more than the {most + 1} the settler table holds",
-            },
-            Problems("{\"x\": 10, \"y\": 10, \"settlers\": {\"jobless\": " + most + ", \"carrier\": 1}}")
-        );
+            ]);
     }
 
     [TestMethod]
@@ -366,6 +360,6 @@ public sealed class LayoutCastleContentsTests
             .Text(extra: "\n\"castle\": {\"x\": 10, \"y\": 10, \"settlers\": {\"jobless\": 2147483647}}")
             .Replace("\"size\": 1,", "");
 
-        CollectionAssert.AreEqual(new[] { "t.jsonc: size: missing" }, Layout.Read(text, "t.jsonc").Problems.ToArray());
+        Layout.Read(text, "t.jsonc").Problems.ToArray().Should().Equal(["t.jsonc: size: missing"]);
     }
 }

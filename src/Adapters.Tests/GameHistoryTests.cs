@@ -37,10 +37,10 @@ public sealed class GameHistoryTests
 
         var state = exporter.Settler(0);
 
-        Assert.AreEqual(
-            "job=5 state=66 player=0 mode=254 target=300 next=15 heading=3 frame=6 timer=65535 stamp=11 x=7 y=9",
-            state.ToString()
-        );
+        state
+            .ToString()
+            .Should()
+            .Be("job=5 state=66 player=0 mode=254 target=300 next=15 heading=3 frame=6 timer=65535 stamp=11 x=7 y=9");
     }
 
     [TestMethod]
@@ -61,10 +61,12 @@ public sealed class GameHistoryTests
 
         var state = exporter.Flag(0);
 
-        Assert.AreEqual(
-            "x=4 y=5 status=129 road0=1 road1=2 road2=3 road3=4 road4=5 road5=6 good0=9 good1=0 good2=0 good3=0 good4=0 good5=0 good6=0 good7=33",
-            state.ToString()
-        );
+        state
+            .ToString()
+            .Should()
+            .Be(
+                "x=4 y=5 status=129 road0=1 road1=2 road2=3 road3=4 road4=5 road5=6 good0=9 good1=0 good2=0 good3=0 good4=0 good5=0 good6=0 good7=33"
+            );
     }
 
     [TestMethod]
@@ -83,6 +85,6 @@ public sealed class GameHistoryTests
         );
         game.Tick();
 
-        Assert.IsNotEmpty(game.History.EventsOf(game.History.BuildingId(0)));
+        game.History.EventsOf(game.History.BuildingId(0)).Should().NotBeEmpty();
     }
 }

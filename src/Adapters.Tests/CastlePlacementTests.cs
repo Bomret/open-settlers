@@ -65,7 +65,7 @@ public sealed class CastlePlacementTests
             + $"evaluator={site.Node}.{site.Site}.{site.Height} stock={string.Join(',', StockInCodeOrder(game))} "
             + $"layers={Digests(map)} changes={Changes(before, Snapshot(map))}";
 
-        Assert.AreEqual(expected, actual);
+        actual.Should().Be(expected);
     }
 
     // The emulator's stock list is by the original's codes; the castle keys its stock by catalog entry.
@@ -108,16 +108,16 @@ public sealed class CastlePlacementTests
         );
         game.Tick();
 
-        Assert.IsNull(game.CastleStock.Castle);
-        Assert.IsEmpty(game.CastleStock.Stock);
-        Assert.AreEqual(before, tick);
+        game.CastleStock.Castle.Should().BeNull();
+        game.CastleStock.Stock.Should().BeEmpty();
+        tick.Should().Be(before);
         var fresh = GameFactory.Create(
             MadeProgram.Made(),
             MapGenerator.Generate(MadeProgram.Made(), ParseSeed("1234,5678,9ABC"), MapSize.Offered[0])
         );
         fresh.Tick();
         fresh.Tick();
-        Assert.AreEqual(fresh.Digest(), game.Digest());
+        game.Digest().Should().Be(fresh.Digest());
     }
 
     [TestMethod]
@@ -155,7 +155,7 @@ public sealed class CastlePlacementTests
         game.Tick();
         fresh.Tick();
 
-        Assert.AreEqual(fresh.Digest(), game.Digest());
+        game.Digest().Should().Be(fresh.Digest());
     }
 
     [TestMethod]
@@ -198,7 +198,7 @@ public sealed class CastlePlacementTests
         );
         game.Tick();
 
-        Assert.IsNull(game.CastleStock.Castle);
+        game.CastleStock.Castle.Should().BeNull();
     }
 
     [TestMethod]
@@ -232,15 +232,15 @@ public sealed class CastlePlacementTests
         game.Tick();
         game.Tick();
 
-        Assert.AreEqual(
-            new Castle
-            {
-                X = 15,
-                Y = 5,
-                Height = 15,
-            },
-            game.CastleStock.Castle
-        );
+        game.CastleStock.Castle.Should()
+            .Be(
+                new Castle
+                {
+                    X = 15,
+                    Y = 5,
+                    Height = 15,
+                }
+            );
     }
 
     [TestMethod]
@@ -275,8 +275,8 @@ public sealed class CastlePlacementTests
         );
         fresh.Tick();
 
-        Assert.AreEqual(Run().Digest(), Run().Digest());
-        Assert.AreNotEqual(fresh.Digest(), Run().Digest());
+        Run().Digest().Should().Be(Run().Digest());
+        Run().Digest().Should().NotBe(fresh.Digest());
     }
 
     // Emulator: opponents:S0,S1,S2 (FreeGame_RandomizeOpponents at 0x4692d4) wrote the setting byte at +0x37a, the
@@ -289,9 +289,8 @@ public sealed class CastlePlacementTests
     {
         var map = ParseSeed(words);
 
-        Assert.AreEqual(
-            expected,
-            StartStock.LevelOf(
+        StartStock
+            .LevelOf(
                 new Seed
                 {
                     W0 = map.W0,
@@ -299,7 +298,8 @@ public sealed class CastlePlacementTests
                     W2 = map.W2,
                 }
             )
-        );
+            .Should()
+            .Be(expected);
     }
 
     // Emulator: opponents:S0,S1,S2 wrote the setting byte at +0x37c, the human player's settler rate, as the 19th value of each
@@ -313,9 +313,8 @@ public sealed class CastlePlacementTests
     {
         var map = ParseSeed(words);
 
-        Assert.AreEqual(
-            expected,
-            StartStock.SettlerRateOf(
+        StartStock
+            .SettlerRateOf(
                 new Seed
                 {
                     W0 = map.W0,
@@ -323,7 +322,8 @@ public sealed class CastlePlacementTests
                     W2 = map.W2,
                 }
             )
-        );
+            .Should()
+            .Be(expected);
     }
 
     // The fields of a line: a word with an equals sign starts a field, and the words after it, up to the next such

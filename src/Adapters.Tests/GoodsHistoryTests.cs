@@ -25,9 +25,9 @@ public sealed class GoodsHistoryTests
     static Game Carried()
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + Carry), "test.jsonc");
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         var game = LayoutGames.NewGame(read.Layout!);
-        Assert.IsNull(read.Layout!.Apply(game));
+        read.Layout!.Apply(game).Should().BeNull();
         for (var i = 0; i < 4000 && game.History.Events.All.All(e => e.Type != EventType.Handover); i++)
         {
             game.Tick();
@@ -50,21 +50,16 @@ public sealed class GoodsHistoryTests
         var events = game.History.EventsOf(Carrier(game));
         var types = events.Select(e => e.Type).ToHashSet();
 
-        Assert.IsTrue(
-            types.IsSupersetOf([
-                EventType.Fetch,
-                EventType.Claim,
-                EventType.Exchange,
-                EventType.Deliver,
-                EventType.Handover,
-            ])
-        );
+        types
+            .IsSupersetOf([EventType.Fetch, EventType.Claim, EventType.Exchange, EventType.Deliver, EventType.Handover])
+            .Should()
+            .BeTrue();
         var picked = events.First(e => e.Type == EventType.Exchange);
-        StringAssert.StartsWith(picked.Other, game.History.FlagId(1).ToString());
-        Assert.AreEqual(7, picked.State.Get("mode"), "the log is in the carrier's hands");
+        picked.Other.Should().StartWith(game.History.FlagId(1).ToString());
+        picked.State.Get("mode").Should().Be(7, because: "the log is in the carrier's hands");
         var castle = game.History.EventsOf(game.History.BuildingId(0)).Single(e => e.Type == EventType.Handover);
-        StringAssert.Contains(castle.Other!, Carrier(game).ToString());
-        StringAssert.Contains(castle.Other!, "good 7");
+        castle.Other!.Should().Contain(Carrier(game).ToString());
+        castle.Other!.Should().Contain("good 7");
     }
 
     [TestMethod]
@@ -80,7 +75,7 @@ public sealed class GoodsHistoryTests
             EventType.Handover,
         };
 
-        Assert.IsTrue(game.History.Events.All.Where(e => ours.Contains(e.Type)).All(e => e.Cause == Cause.Goods));
+        game.History.Events.All.Where(e => ours.Contains(e.Type)).All(e => e.Cause == Cause.Goods).Should().BeTrue();
     }
 
     static readonly string[] Fields =
@@ -104,7 +99,7 @@ public sealed class GoodsHistoryTests
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + Carry), "test.jsonc");
         var game = LayoutGames.NewGame(read.Layout!);
-        Assert.IsNull(read.Layout!.Apply(game));
+        read.Layout!.Apply(game).Should().BeNull();
         var id = Carrier(game);
         var ticks = 0;
         for (var i = 0; i < 4000 && game.History.Events.All.All(e => e.Type != EventType.Handover); i++)
@@ -128,20 +123,20 @@ public sealed class GoodsHistoryTests
                 s.Y,
             ];
             var (state, refusal) = game.History.StateAt(id, game.TickCount - 1);
-            Assert.IsNotNull(state, refusal);
-            CollectionAssert.AreEqual(
-                engine,
-                Fields.Select(f => state.Get(f)!.Value).ToArray(),
-                $"tick {game.TickCount - 1}"
-            );
+            state.Should().NotBeNull(because: refusal);
+            Fields
+                .Select(f => state.Get(f)!.Value)
+                .ToArray()
+                .Should()
+                .Equal(engine, because: $"tick {game.TickCount - 1}");
             ticks++;
         }
 
-        Assert.IsTrue(
-            game.History.EventsOf(id).Any(e => e.Type == EventType.Handover),
-            "the carry ended in a delivery"
-        );
-        Assert.IsGreaterThan(50, ticks, "the carry spans many ticks");
+        game.History.EventsOf(id)
+            .Any(e => e.Type == EventType.Handover)
+            .Should()
+            .BeTrue(because: "the carry ended in a delivery");
+        ticks.Should().BeGreaterThan(50, because: "the carry spans many ticks");
     }
 
     [TestMethod]
@@ -156,8 +151,8 @@ public sealed class GoodsHistoryTests
 
         var handovers = game.History.EventsOf(id).Where(e => e.Type == EventType.Handover).ToList();
 
-        Assert.IsGreaterThanOrEqualTo(2, handovers.Count);
-        Assert.IsNotNull(handovers[0].Other, "the first names the building and the good");
-        Assert.IsNull(handovers[1].Other, "the second, with Next set, names none");
+        handovers.Count.Should().BeGreaterThanOrEqualTo(2);
+        handovers[0].Other.Should().NotBeNull(because: "the first names the building and the good");
+        handovers[1].Other.Should().BeNull(because: "the second, with Next set, names none");
     }
 }

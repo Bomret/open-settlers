@@ -78,7 +78,7 @@ public sealed class FlagPlacementTests
             var expected =
                 $"outcome={fields["outcome"]} link={fields["link"]} resource1={fields["resource1"]} changes={line[(line.IndexOf(" changes=", StringComparison.Ordinal) + " changes=".Length)..]}";
 
-            Assert.AreEqual(expected, actual, $"{run} tile {fields["tile"]}");
+            actual.Should().Be(expected, because: $"{run} tile {fields["tile"]}");
         }
     }
 
@@ -100,10 +100,10 @@ public sealed class FlagPlacementTests
         );
         game.Tick();
 
-        Assert.AreEqual((16, 6), (game.Flags[0].X, game.Flags[0].Y));
-        Assert.AreEqual((x, y), (game.Flags[1].X, game.Flags[1].Y));
-        Assert.AreEqual(1, game.Map.At(x, y).Link);
-        Assert.AreEqual(MapObjectKind.Flag, game.Map.At(x, y).Object.Kind);
+        (((int, int))((game.Flags[0].X, game.Flags[0].Y))).Should().Be((16, 6));
+        (((int, int))((game.Flags[1].X, game.Flags[1].Y))).Should().Be((x, y));
+        game.Map.At(x, y).Link.Should().Be(1);
+        game.Map.At(x, y).Object.Kind.Should().Be(MapObjectKind.Flag);
     }
 
     [TestMethod]
@@ -136,8 +136,8 @@ public sealed class FlagPlacementTests
         game.Tick();
         same.Tick();
 
-        Assert.AreEqual(1, game.Flags.Count);
-        Assert.AreEqual(same.Digest(), game.Digest());
+        game.Flags.Count.Should().Be(1);
+        game.Digest().Should().Be(same.Digest());
     }
 
     [TestMethod]
@@ -163,7 +163,7 @@ public sealed class FlagPlacementTests
         );
         game.Tick();
         fresh.Tick();
-        Assert.AreEqual(fresh.Digest(), game.Digest());
+        game.Digest().Should().Be(fresh.Digest());
 
         game = GameWithCastle();
         fresh = GameWithCastle();
@@ -201,7 +201,7 @@ public sealed class FlagPlacementTests
         game.Tick();
         fresh.Tick();
 
-        Assert.AreEqual(fresh.Digest(), game.Digest());
+        game.Digest().Should().Be(fresh.Digest());
     }
 
     [TestMethod]
@@ -223,7 +223,7 @@ public sealed class FlagPlacementTests
         two.Tick();
         one.Tick();
 
-        Assert.AreNotEqual(one.Digest(), two.Digest());
+        two.Digest().Should().NotBe(one.Digest());
     }
 
     [TestMethod]
@@ -248,9 +248,9 @@ public sealed class FlagPlacementTests
         );
         game.Tick();
 
-        Assert.AreEqual(2, game.Flags.Count);
-        Assert.AreEqual((x, y), (game.Flags[1].X, game.Flags[1].Y));
-        Assert.AreEqual(MapObjectKind.Flag, game.Map.At(x, y).Object.Kind);
+        game.Flags.Count.Should().Be(2);
+        (((int, int))((game.Flags[1].X, game.Flags[1].Y))).Should().Be((x, y));
+        game.Map.At(x, y).Object.Kind.Should().Be(MapObjectKind.Flag);
     }
 
     [TestMethod]
@@ -290,7 +290,7 @@ public sealed class FlagPlacementTests
         );
         game.Tick();
 
-        Assert.AreEqual(256, game.Flags.Count);
+        game.Flags.Count.Should().Be(256);
     }
 
     static Game GameWithCastle(int x = 15, int y = 5, string seed = "1234,5678,9ABC")

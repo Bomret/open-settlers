@@ -35,9 +35,12 @@ public sealed class WoodcuttingTests
             game.Tick();
         }
 
-        Assert.AreEqual(Good.Log, game.Flags[HutFlag].Places[0].Good, "the log lies on the first place of the flag");
-        Assert.AreEqual(8, game.Flags[HutFlag].Places.Count);
-        Assert.AreEqual(before - 1, reach.Count(node => IsTree(map, node)), "one tree is felled");
+        game.Flags[HutFlag]
+            .Places[0]
+            .Good.Should()
+            .Be(Good.Log, because: "the log lies on the first place of the flag");
+        game.Flags[HutFlag].Places.Count.Should().Be(8);
+        reach.Count(node => IsTree(map, node)).Should().Be(before - 1, because: "one tree is felled");
     }
 
     [TestMethod]
@@ -77,16 +80,19 @@ public sealed class WoodcuttingTests
         var ticks = game.TickCount;
         game.Tick();
 
-        Assert.IsInstanceOfType<LooksForTree>(game.Settlers[10].Activity, "the worker looks for a tree inside the hut");
-        Assert.AreEqual((16, 2), (game.Settlers[10].X, game.Settlers[10].Y));
-        Assert.IsTrue(game.Flags[HutFlag].Places.All(place => place.IsEmpty));
-        Assert.AreEqual(ticks + 1, game.TickCount);
-        Assert.AreNotEqual(digest, game.Digest(), "the game state moves on");
+        game.Settlers[10]
+            .Activity.Should()
+            .BeAssignableTo<LooksForTree>(because: "the worker looks for a tree inside the hut");
+        (((int, int))((game.Settlers[10].X, game.Settlers[10].Y))).Should().Be((16, 2));
+        game.Flags[HutFlag].Places.All(place => place.IsEmpty).Should().BeTrue();
+        game.TickCount.Should().Be(ticks + 1);
+        game.Digest().Should().NotBe(digest, because: "the game state moves on");
         var after = TestMaps.Objects(map);
-        Assert.IsTrue(
-            objects.Zip(after).All(pair => pair.First == pair.Second || pair.First.Kind == MapObjectKind.Stump),
-            "the object pass changes only stumps"
-        );
+        objects
+            .Zip(after)
+            .All(pair => pair.First == pair.Second || pair.First.Kind == MapObjectKind.Stump)
+            .Should()
+            .BeTrue(because: "the object pass changes only stumps");
     }
 
     [TestMethod]
@@ -103,11 +109,8 @@ public sealed class WoodcuttingTests
             MapSize.Offered[0]
         );
         var game = GameFactory.Create(MadeProgram.WoodcuttingTables(), map);
-        Assert.AreEqual(
-            map.Generator,
-            game.RandomState,
-            "the game's generator starts where the map's generation ended"
-        );
+        game.RandomState.Should()
+            .Be(map.Generator, because: "the game's generator starts where the map's generation ended");
         var same = GameFactory.Create(
             MadeProgram.WoodcuttingTables(),
             MapGenerator.Generate(
@@ -121,7 +124,7 @@ public sealed class WoodcuttingTests
                 MapSize.Offered[0]
             )
         );
-        Assert.AreEqual(game.Digest(), same.Digest());
+        same.Digest().Should().Be(game.Digest());
 
         var other = MapGenerator.Generate(
             MadeProgram.Made(),
@@ -135,7 +138,7 @@ public sealed class WoodcuttingTests
         );
         other.Generator = other.Generator.Step();
 
-        Assert.AreNotEqual(game.Digest(), GameFactory.Create(MadeProgram.WoodcuttingTables(), other).Digest());
+        GameFactory.Create(MadeProgram.WoodcuttingTables(), other).Digest().Should().NotBe(game.Digest());
     }
 
     [TestMethod]
@@ -150,7 +153,7 @@ public sealed class WoodcuttingTests
             second.Tick();
         }
 
-        Assert.AreEqual(first.Digest(), second.Digest());
-        CollectionAssert.AreEqual(TestMaps.Objects(firstMap), TestMaps.Objects(secondMap));
+        second.Digest().Should().Be(first.Digest());
+        TestMaps.Objects(secondMap).Should().Equal(TestMaps.Objects(firstMap));
     }
 }

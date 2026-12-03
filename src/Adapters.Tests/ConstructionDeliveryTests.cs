@@ -25,9 +25,9 @@ public sealed class ConstructionDeliveryTests
             LayoutText.Text(extra: "\n" + Layout + (carrier ? $"\"settlers\": [{Carrier}]," : "")),
             "test.jsonc"
         );
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         var game = GameFactory.Create(ConstructionTables.Tables(), read.Layout!.BuildMap(), handsOutGoods: true);
-        Assert.IsNull(read.Layout.Apply(game));
+        read.Layout.Apply(game).Should().BeNull();
 
         return game;
     }
@@ -82,16 +82,16 @@ public sealed class ConstructionDeliveryTests
 
         var site = game.Buildings.Single(building => building.Type == BuildingType.Forester);
         // The builder takes the planks from the site's fill as they arrive, so none is on the way and none is left over.
-        Assert.AreEqual(0, site.FillLow & 0x0f, "none on the way");
-        Assert.AreEqual(0x00, site.FillHigh, "no stone");
-        Assert.AreEqual(planks - 2, game.CastleStock.Planks);
-        Assert.AreEqual(stones, game.CastleStock.Stones);
-        Assert.AreEqual(
-            0,
-            game.Flags[site.Flag].RequestOf(RequestWord.First).Rank,
-            "a site that holds what it needs asks for no more"
-        );
-        Assert.AreEqual(0, GoodsOnFlags(game), "nothing is left on the flags");
+        (site.FillLow & 0x0f)
+            .Should()
+            .Be(0, because: "none on the way");
+        site.FillHigh.Should().Be(0x00, because: "no stone");
+        game.CastleStock.Planks.Should().Be(planks - 2);
+        game.CastleStock.Stones.Should().Be(stones);
+        ((int)game.Flags[site.Flag].RequestOf(RequestWord.First).Rank)
+            .Should()
+            .Be(0, because: "a site that holds what it needs asks for no more");
+        GoodsOnFlags(game).Should().Be(0, because: "nothing is left on the flags");
     }
 
     [TestMethod]
@@ -101,10 +101,9 @@ public sealed class ConstructionDeliveryTests
         Drain(game, Good.Plank);
         Place(game, BuildingType.Forester);
         Run(game, 80);
-        Assert.IsTrue(
-            game.Flags[1].RequestOf(RequestWord.First).Rank > 0xf,
-            "the site asks for planks at a rank the hand-out serves"
-        );
+        (game.Flags[1].RequestOf(RequestWord.First).Rank > 0xf)
+            .Should()
+            .BeTrue(because: "the site asks for planks at a rank the hand-out serves");
 
         game.Enqueue(
             new Command
@@ -120,12 +119,9 @@ public sealed class ConstructionDeliveryTests
         game.CastleStock.Add(Good.Plank);
         Run(game, 400);
 
-        Assert.AreEqual(
-            1,
-            game.CastleStock.Planks,
-            "the plank that entered the stock is not handed to a flag with no building"
-        );
-        Assert.AreEqual(0, GoodsOnFlags(game));
+        game.CastleStock.Planks.Should()
+            .Be(1, because: "the plank that entered the stock is not handed to a flag with no building");
+        GoodsOnFlags(game).Should().Be(0);
     }
 
     // A site whose flag no road joins to the castle: the request search and the hand-out travel only over roads, and the request for
@@ -156,10 +152,12 @@ public sealed class ConstructionDeliveryTests
             builderSent |= site.WorkerOnTheWay || site.WorkerInside;
         }
 
-        Assert.IsTrue(failed, "the request for the builder fails");
-        Assert.IsFalse(builderSent, "no builder sets out");
-        Assert.AreEqual((planks, stones), (game.CastleStock.Planks, game.CastleStock.Stones), "the stock stays");
-        Assert.AreEqual(0, GoodsOnFlags(game), "no good is handed out");
-        Assert.AreEqual(start + 3000, game.TickCount);
+        failed.Should().BeTrue(because: "the request for the builder fails");
+        builderSent.Should().BeFalse(because: "no builder sets out");
+        (((int, int))((game.CastleStock.Planks, game.CastleStock.Stones)))
+            .Should()
+            .Be((planks, stones), because: "the stock stays");
+        GoodsOnFlags(game).Should().Be(0, because: "no good is handed out");
+        game.TickCount.Should().Be(start + 3000);
     }
 }

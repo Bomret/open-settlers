@@ -21,10 +21,10 @@ public sealed class MilitaryRemovalLogicTests
     static Game Occupied(BuildingType type, int knights)
     {
         var game = ConstructionWorld.Create(handsOutGoods: true);
-        Assert.IsTrue(game.PlaceFinishedBuilding(type, HutX, HutY), "the building stands");
+        game.PlaceFinishedBuilding(type, HutX, HutY).Should().BeTrue(because: "the building stands");
         Until(game, () => game.Buildings[1].Knights.Count == knights);
         ConstructionWorld.Run(game, 600);
-        Assert.AreEqual(knights, game.Buildings[1].Knights.Count, "the knights are inside");
+        game.Buildings[1].Knights.Count.Should().Be(knights, because: "the knights are inside");
 
         return game;
     }
@@ -67,25 +67,24 @@ public sealed class MilitaryRemovalLogicTests
         };
         var game = ConstructionWorld.Create(handsOutGoods: true);
         var castleNodes = Owned(game);
-        Assert.IsTrue(game.PlaceFinishedBuilding(type, HutX, HutY));
+        game.PlaceFinishedBuilding(type, HutX, HutY).Should().BeTrue();
         Until(game, () => game.Buildings[1].Knights.Count == knights);
         ConstructionWorld.Run(game, 600);
 
         Remove(game);
 
-        CollectionAssert.AreEquivalent(
-            castleNodes.ToList(),
-            Owned(game).ToList(),
-            "the castle's nodes stay the player's, the building's go"
-        );
-        Assert.AreEqual(castleNodes.Count, game.OwnedNodes(0), "the count follows");
-        Assert.IsFalse(game.Buildings[1].Occupied);
+        Owned(game)
+            .ToList()
+            .Should()
+            .BeEquivalentTo(castleNodes.ToList(), because: "the castle's nodes stay the player's, the building's go");
+        game.OwnedNodes(0).Should().Be(castleNodes.Count, because: "the count follows");
+        game.Buildings[1].Occupied.Should().BeFalse();
         ConstructionWorld.Run(game, 3000);
-        Assert.AreEqual(3, Knights(game).Length);
-        Assert.IsTrue(
-            Knights(game).All(knight => knight.Activity is WaitsInCastle),
-            string.Join(", ", Knights(game).Select(knight => knight.Activity.GetType().Name))
-        );
+        Knights(game).Length.Should().Be(3);
+        Knights(game)
+            .All(knight => knight.Activity is WaitsInCastle)
+            .Should()
+            .BeTrue(because: string.Join(", ", Knights(game).Select(knight => knight.Activity.GetType().Name)));
     }
 
     [TestMethod]
@@ -93,16 +92,16 @@ public sealed class MilitaryRemovalLogicTests
     {
         var game = ConstructionWorld.Create(handsOutGoods: true);
         var castleNodes = Owned(game);
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Watchtower, HutX, HutY));
+        game.PlaceFinishedBuilding(BuildingType.Watchtower, HutX, HutY).Should().BeTrue();
         Until(game, () => game.Buildings[1].KnightsComing > 0, 200);
-        Assert.IsFalse(game.Buildings[1].Occupied, "no knight has arrived");
+        game.Buildings[1].Occupied.Should().BeFalse(because: "no knight has arrived");
 
         Remove(game);
 
-        Assert.AreEqual(0, game.Buildings[1].KnightsComing);
+        game.Buildings[1].KnightsComing.Should().Be(0);
         ConstructionWorld.Run(game, 3000);
-        CollectionAssert.AreEquivalent(castleNodes.ToList(), Owned(game).ToList(), "no owner changed");
-        Assert.IsTrue(Knights(game).All(knight => knight.Activity is WaitsInCastle));
+        Owned(game).ToList().Should().BeEquivalentTo(castleNodes.ToList(), because: "no owner changed");
+        Knights(game).All(knight => knight.Activity is WaitsInCastle).Should().BeTrue();
     }
 
     // The nodes of the large castle's claim past the castle's own, where a flag, a road, and a building can stand once the knights are in.
@@ -110,7 +109,7 @@ public sealed class MilitaryRemovalLogicTests
     {
         var game = ConstructionWorld.Create(handsOutGoods: true);
         var castleNodes = Owned(game);
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.LargeCastle, HutX, HutY));
+        game.PlaceFinishedBuilding(BuildingType.LargeCastle, HutX, HutY).Should().BeTrue();
         Until(game, () => game.Buildings[1].Knights.Count == 3);
         ConstructionWorld.Run(game, 600);
         var extra = Owned(game)
@@ -155,10 +154,11 @@ public sealed class MilitaryRemovalLogicTests
             }
         }
 
-        Assert.IsNotNull(
-            start,
-            $"a flag, a road, and a flag stand on the large castle's nodes ({extra.Count} extra, {extra.FirstOrDefault()})"
-        );
+        start
+            .Should()
+            .NotBeNull(
+                because: $"a flag, a road, and a flag stand on the large castle's nodes ({extra.Count} extra, {extra.FirstOrDefault()})"
+            );
         var (x, y) = start.Value;
         (int X, int Y)? site = null;
         foreach (var node in extra.Where(node => Math.Abs(node.Y - y) > 3 || Math.Abs(node.X - x) > 3))
@@ -171,24 +171,24 @@ public sealed class MilitaryRemovalLogicTests
             }
         }
 
-        Assert.IsNotNull(site, "a building site stands on the large castle's nodes");
+        site.Should().NotBeNull(because: "a building site stands on the large castle's nodes");
 
         Remove(game);
 
         var (stepX, stepY) = Direction.Steps[way];
-        Assert.IsFalse(game.Map.At(x, y).FlagMark, "the first flag is taken down");
-        Assert.IsFalse(game.Map.At(x + 2 * stepX, y + 2 * stepY).FlagMark, "the second flag is taken down");
-        Assert.IsTrue(game.Map.At(x + stepX, y + stepY).Roads.IsEmpty, "the road is taken down");
+        game.Map.At(x, y).FlagMark.Should().BeFalse(because: "the first flag is taken down");
+        game.Map.At(x + 2 * stepX, y + 2 * stepY).FlagMark.Should().BeFalse(because: "the second flag is taken down");
+        game.Map.At(x + stepX, y + stepY).Roads.IsEmpty.Should().BeTrue(because: "the road is taken down");
         var (siteX, siteY) = site.Value;
-        Assert.IsTrue(
-            game.Buildings.Any(building =>
-                building.IsDemolishing && building.X == siteX - 1 && building.Y == siteY - 1
-            ),
-            "the site is taken down"
-        );
-        Assert.IsFalse(game.Map.At(siteX, siteY).FlagMark, "the site's flag goes with it");
-        Assert.IsTrue(extra.All(node => game.Map.At(node.X, node.Y).Owner.IsNobody), "the nodes are nobody's");
-        CollectionAssert.AreEquivalent(castleNodes, Owned(game).ToList(), "the castle's nodes stay");
+        game.Buildings.Any(building => building.IsDemolishing && building.X == siteX - 1 && building.Y == siteY - 1)
+            .Should()
+            .BeTrue(because: "the site is taken down");
+        game.Map.At(siteX, siteY).FlagMark.Should().BeFalse(because: "the site's flag goes with it");
+        extra
+            .All(node => game.Map.At(node.X, node.Y).Owner.IsNobody)
+            .Should()
+            .BeTrue(because: "the nodes are nobody's");
+        Owned(game).ToList().Should().BeEquivalentTo(castleNodes, because: "the castle's nodes stay");
     }
 
     static bool TrySite(Game game, int x, int y)
@@ -203,24 +203,26 @@ public sealed class MilitaryRemovalLogicTests
     public void NodesAnotherOccupiedBuildingStillClaimsStayThePlayersWhenABuildingGoesAndTheRestGo()
     {
         var both = ConstructionWorld.Create(handsOutGoods: true);
-        Assert.IsTrue(both.PlaceFinishedBuilding(BuildingType.Watchtower, HutX, HutY));
+        both.PlaceFinishedBuilding(BuildingType.Watchtower, HutX, HutY).Should().BeTrue();
         var second = new[] { (18, 3), (16, 2) }.First(spot =>
             both.PlaceFinishedBuilding(BuildingType.GuardHut, spot.Item1, spot.Item2)
         );
         Until(both, () => both.Buildings[1].Knights.Count == 2 && both.Buildings[2].Knights.Count == 1);
         ConstructionWorld.Run(both, 600);
         var alone = ConstructionWorld.Create(handsOutGoods: true);
-        Assert.IsTrue(alone.PlaceFinishedBuilding(BuildingType.GuardHut, second.Item1, second.Item2));
+        alone.PlaceFinishedBuilding(BuildingType.GuardHut, second.Item1, second.Item2).Should().BeTrue();
         Until(alone, () => alone.Buildings[1].Knights.Count == 1);
         ConstructionWorld.Run(alone, 600);
 
         Remove(both);
 
-        CollectionAssert.AreEquivalent(
-            Owned(alone).ToList(),
-            Owned(both).ToList(),
-            "the castle's and the guard hut's nodes stay, the watchtower's alone go"
-        );
+        Owned(both)
+            .ToList()
+            .Should()
+            .BeEquivalentTo(
+                Owned(alone).ToList(),
+                because: "the castle's and the guard hut's nodes stay, the watchtower's alone go"
+            );
     }
 
     [TestMethod]
@@ -229,22 +231,18 @@ public sealed class MilitaryRemovalLogicTests
         var (extra, game) = WorldWithLargeCastle();
         var reach = extra.First(node => node.Y == 6 && node.X > 18);
         var steps = Enumerable.Repeat(0, reach.X - 18).ToList();
-        Assert.AreEqual(
-            RoadStatus.Open,
-            game.RoadPlanner.Check(18, 6, steps),
-            "the road is still open while the large castle's nodes are the player's"
-        );
+        game.RoadPlanner.Check(18, 6, steps)
+            .Should()
+            .Be(RoadStatus.Open, because: "the road is still open while the large castle's nodes are the player's");
         var spot = extra.Last(node => game.Map.At(node.X, node.Y).Object.Kind == MapObjectKind.None);
 
         Remove(game);
 
-        Assert.AreEqual(
-            RoadStatus.Refused,
-            game.RoadPlanner.Check(18, 6, steps),
-            "a road step on a lost node is refused"
-        );
-        Assert.IsFalse(Flag(game, spot.X, spot.Y), "a flag on a lost node is refused");
-        Assert.IsFalse(TrySite(game, spot.X - 1, spot.Y - 1), "a building on a lost node is refused");
+        game.RoadPlanner.Check(18, 6, steps)
+            .Should()
+            .Be(RoadStatus.Refused, because: "a road step on a lost node is refused");
+        Flag(game, spot.X, spot.Y).Should().BeFalse(because: "a flag on a lost node is refused");
+        TrySite(game, spot.X - 1, spot.Y - 1).Should().BeFalse(because: "a building on a lost node is refused");
     }
 
     // A node with nothing standing on it or on any of the nodes round it: a settler's walk from there meets no obstacle.
@@ -267,10 +265,11 @@ public sealed class MilitaryRemovalLogicTests
         Remove(game);
         ConstructionWorld.Run(game, 4000);
 
-        Assert.IsInstanceOfType<WaitsInCastle>(
-            woodcutter.Activity,
-            $"from {node} at {woodcutter.X},{woodcutter.Y} in {woodcutter.Activity.GetType().Name}"
-        );
+        woodcutter
+            .Activity.Should()
+            .BeAssignableTo<WaitsInCastle>(
+                because: $"from {node} at {woodcutter.X},{woodcutter.Y} in {woodcutter.Activity.GetType().Name}"
+            );
     }
 
     // A watchtower at 14,8 on the flag 15,9 (a road of four steps from the castle's flag), and a guard hut at 14,14 on the flag 15,15, at the
@@ -279,17 +278,19 @@ public sealed class MilitaryRemovalLogicTests
     static Game WorldWithAGuardHutInAWatchtowersClaim()
     {
         var game = ConstructionWorld.Create(handsOutGoods: true);
-        Assert.IsTrue(Flag(game, 15, 9));
+        Flag(game, 15, 9).Should().BeTrue();
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Watchtower, 14, 8));
+        game.PlaceFinishedBuilding(BuildingType.Watchtower, 14, 8).Should().BeTrue();
         Until(game, () => game.Buildings[1].Knights.Count == 2, 6000);
         ConstructionWorld.Run(game, 600);
-        Assert.IsTrue(Flag(game, 15, 15), "the watchtower's claim reaches the guard hut's flag");
+        Flag(game, 15, 15).Should().BeTrue(because: "the watchtower's claim reaches the guard hut's flag");
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 15, 9, [2, 2, 2, 2, 2, 2]);
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.GuardHut, 14, 14), "the guard hut has its site");
+        game.PlaceFinishedBuilding(BuildingType.GuardHut, 14, 14)
+            .Should()
+            .BeTrue(because: "the guard hut has its site");
         Until(game, () => game.Buildings[2].Knights.Count == 1, 6000);
         ConstructionWorld.Run(game, 600);
-        Assert.AreEqual(1, game.Buildings[2].Knights.Count, "the guard hut's knight is inside");
+        game.Buildings[2].Knights.Count.Should().Be(1, because: "the guard hut's knight is inside");
 
         return game;
     }
@@ -302,25 +303,26 @@ public sealed class MilitaryRemovalLogicTests
         var flag = (X: 15, Y: 15);
         var castleNodes = Owned(ConstructionWorld.Create(handsOutGoods: true));
         Remove(game, 14, 8);
-        Assert.IsTrue(
-            game.Map.At(hut.X, hut.Y).Owner == Owner.Player(0) && game.Map.At(flag.X, flag.Y).Owner == Owner.Player(0),
-            "the guard hut's own claim keeps its node and its flag the player's once the watchtower is gone"
-        );
+        (game.Map.At(hut.X, hut.Y).Owner == Owner.Player(0) && game.Map.At(flag.X, flag.Y).Owner == Owner.Player(0))
+            .Should()
+            .BeTrue(
+                because: "the guard hut's own claim keeps its node and its flag the player's once the watchtower is gone"
+            );
 
         Remove(game, hut.X, hut.Y);
 
-        Assert.IsTrue(game.Map.At(hut.X, hut.Y).Owner.IsNobody, "the hut's node loses its owner");
-        Assert.IsTrue(game.Map.At(flag.X, flag.Y).Owner.IsNobody, "the hut's flag node loses its owner");
-        Assert.IsFalse(game.Map.At(flag.X, flag.Y).FlagMark, "the flag is taken down with the nodes");
-        Assert.IsTrue(game.Buildings[2].IsDemolishing);
-        Assert.AreEqual(0, game.Buildings[2].Knights.Count);
-        CollectionAssert.AreEquivalent(castleNodes.ToList(), Owned(game).ToList(), "only the castle's nodes stay");
+        game.Map.At(hut.X, hut.Y).Owner.IsNobody.Should().BeTrue(because: "the hut's node loses its owner");
+        game.Map.At(flag.X, flag.Y).Owner.IsNobody.Should().BeTrue(because: "the hut's flag node loses its owner");
+        game.Map.At(flag.X, flag.Y).FlagMark.Should().BeFalse(because: "the flag is taken down with the nodes");
+        game.Buildings[2].IsDemolishing.Should().BeTrue();
+        game.Buildings[2].Knights.Count.Should().Be(0);
+        Owned(game).ToList().Should().BeEquivalentTo(castleNodes.ToList(), because: "only the castle's nodes stay");
         ConstructionWorld.Run(game, 4000);
-        Assert.IsTrue(
-            Knights(game).All(knight => knight.Activity is WaitsInCastle),
-            string.Join(", ", Knights(game).Select(knight => knight.Activity.GetType().Name))
-        );
-        Assert.IsTrue(Gone(game, 2), "the burnt hut's slot is free");
+        Knights(game)
+            .All(knight => knight.Activity is WaitsInCastle)
+            .Should()
+            .BeTrue(because: string.Join(", ", Knights(game).Select(knight => knight.Activity.GetType().Name)));
+        Gone(game, 2).Should().BeTrue(because: "the burnt hut's slot is free");
     }
 
     [TestMethod]
@@ -328,23 +330,27 @@ public sealed class MilitaryRemovalLogicTests
     {
         var game = ConstructionWorld.Create(handsOutGoods: true);
         var castleNodes = Owned(game);
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Watchtower, HutX, HutY));
-        Assert.IsNull(game.StandKnightsInBuilding(HutX, HutY, [new Knight(0), new Knight(0)]));
-        Assert.AreEqual(2, game.Buildings[1].Knights.Count, "the layout's knights stand inside");
-        Assert.IsFalse(game.Buildings[1].WorkerInside, "a layout's garrison leaves no worker mark (status bit 6)");
+        game.PlaceFinishedBuilding(BuildingType.Watchtower, HutX, HutY).Should().BeTrue();
+        game.StandKnightsInBuilding(HutX, HutY, [new Knight(0), new Knight(0)]).Should().BeNull();
+        game.Buildings[1].Knights.Count.Should().Be(2, because: "the layout's knights stand inside");
+        game.Buildings[1]
+            .WorkerInside.Should()
+            .BeFalse(because: "a layout's garrison leaves no worker mark (status bit 6)");
 
         Remove(game);
         Until(game, () => Gone(game, 1));
         ConstructionWorld.Run(game, 3000);
 
-        Assert.IsTrue(Gone(game, 1), "the burn frees the building's slot");
-        CollectionAssert.AreEquivalent(castleNodes.ToList(), Owned(game).ToList(), "the territory goes");
+        Gone(game, 1).Should().BeTrue(because: "the burn frees the building's slot");
+        Owned(game).ToList().Should().BeEquivalentTo(castleNodes.ToList(), because: "the territory goes");
         var knights = Knights(game).Where(knight => knight.Activity is not WaitsInCastle).ToArray();
-        Assert.AreEqual(2, knights.Length);
-        Assert.IsTrue(
-            knights.All(knight => knight.Activity is KnightInside && (knight.X, knight.Y) == (HutX, HutY)),
-            "the knights stay inside, on the node of the building that is gone: "
-                + string.Join(", ", knights.Select(knight => knight.Activity.GetType().Name))
-        );
+        knights.Length.Should().Be(2);
+        knights
+            .All(knight => knight.Activity is KnightInside && (knight.X, knight.Y) == (HutX, HutY))
+            .Should()
+            .BeTrue(
+                because: "the knights stay inside, on the node of the building that is gone: "
+                    + string.Join(", ", knights.Select(knight => knight.Activity.GetType().Name))
+            );
     }
 }

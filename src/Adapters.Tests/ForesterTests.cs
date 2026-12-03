@@ -158,11 +158,12 @@ public sealed class ForesterTests
         }
 
         game.ApplyCommands();
-        Assert.AreEqual(TestCatalog.CodeOf(BuildingType.Forester), hut[2], "the fixture's building is a forester's");
-        Assert.IsTrue(
-            Huts.Place(game, hut[0] - 1, hut[1] - 1, BuildingType.Forester),
-            "the fixture's building has its site"
-        );
+        hut[2]
+            .Should()
+            .Be(TestCatalog.CodeOf(BuildingType.Forester), because: "the fixture's building is a forester's");
+        Huts.Place(game, hut[0] - 1, hut[1] - 1, BuildingType.Forester)
+            .Should()
+            .BeTrue(because: "the fixture's building has its site");
 
         return game;
     }
@@ -194,11 +195,9 @@ public sealed class ForesterTests
             var line = scenario.Lines.SingleOrDefault(candidate =>
                 candidate["pass"] == pass.ToString(CultureInfo.InvariantCulture)
             );
-            Assert.AreEqual(
-                line?.GetValueOrDefault("o") ?? "",
-                Changes(before, map),
-                $"{name}: the objects that changed at pass {pass}"
-            );
+            Changes(before, map)
+                .Should()
+                .Be(line?.GetValueOrDefault("o") ?? "", because: $"{name}: the objects that changed at pass {pass}");
             if (line is null)
             {
                 continue;
@@ -206,25 +205,29 @@ public sealed class ForesterTests
 
             if (line.TryGetValue("s4", out var worker))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
-                    WorkerBytes.Hex(game.Settlers[WorkerSlot], width),
-                    $"{name}: the forester after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Settlers[WorkerSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
+                        because: $"{name}: the forester after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("b", out var hutBytes))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
-                    WorkerBytes.Hex(game.Buildings[HutSlot], width),
-                    $"{name}: the building after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Buildings[HutSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
+                        because: $"{name}: the building after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("rng", out var rng))
             {
-                Assert.AreEqual(rng, Words(game.RandomState), $"{name}: the random generator after pass {pass}");
+                Words(game.RandomState).Should().Be(rng, because: $"{name}: the random generator after pass {pass}");
             }
         }
     }

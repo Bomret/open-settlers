@@ -39,7 +39,7 @@ public sealed class LayoutSettlersTests
     static Layout Read(string extra, string objects = "[]")
     {
         var read = Layout.Read(LayoutText.Text(objects: objects, extra: "\n" + extra), "test.jsonc");
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
 
         return read.Layout!;
     }
@@ -51,7 +51,7 @@ public sealed class LayoutSettlersTests
     {
         var layout = Read(extra, objects);
         var game = NewGame(layout);
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         return game;
     }
@@ -81,11 +81,11 @@ public sealed class LayoutSettlersTests
         var game = Applied(Built);
 
         var worker = game.Settlers.Single(settler => settler.Job == new Woodcutter());
-        Assert.IsInstanceOfType<Door>(worker.Activity);
-        Assert.AreEqual((13, 10), (worker.X, worker.Y));
-        Assert.IsTrue(game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay);
-        Assert.AreEqual(game.Settlers.ToList().IndexOf(worker), game.Buildings[1].Worker);
-        Assert.AreEqual(0, game.CastleWaitingSlot(new Woodcutter()));
+        worker.Activity.Should().BeAssignableTo<Door>();
+        (((int, int))((worker.X, worker.Y))).Should().Be((13, 10));
+        (game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay).Should().BeTrue();
+        game.Buildings[1].Worker.Should().Be(game.Settlers.ToList().IndexOf(worker));
+        game.CastleWaitingSlot(new Woodcutter()).Should().Be(0);
     }
 
     [TestMethod]
@@ -101,17 +101,17 @@ public sealed class LayoutSettlersTests
             layout.BuildMap()
         );
 
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         var miller = game.Settlers.Single(settler => settler.Job == new Miller());
-        Assert.IsInstanceOfType<Door>(miller.Activity);
-        Assert.AreEqual((13, 10), (miller.X, miller.Y));
-        Assert.IsTrue(game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay);
-        Assert.IsTrue(StandsWorker(game, BuildingType.Mill));
+        miller.Activity.Should().BeAssignableTo<Door>();
+        (((int, int))((miller.X, miller.Y))).Should().Be((13, 10));
+        (game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay).Should().BeTrue();
+        StandsWorker(game, BuildingType.Mill).Should().BeTrue();
         Run(game, 200);
-        Assert.AreEqual(new Grinds { Phase = 0 }.Code, miller.Activity.Code, "he waits for grain in the mill");
-        Assert.AreEqual(ConstructionTables.GrainClass, game.Flags[1].RequestOf(RequestWord.First).Asks);
-        Assert.AreEqual(ConstructionTables.MillRankBase, game.Flags[1].RequestOf(RequestWord.First).Rank);
+        miller.Activity.Code.Should().Be(new Grinds { Phase = 0 }.Code, because: "he waits for grain in the mill");
+        game.Flags[1].RequestOf(RequestWord.First).Asks.Should().Be(ConstructionTables.GrainClass);
+        game.Flags[1].RequestOf(RequestWord.First).Rank.Should().Be(ConstructionTables.MillRankBase);
     }
 
     [TestMethod]
@@ -120,13 +120,13 @@ public sealed class LayoutSettlersTests
         var game = Applied(Built.Replace("woodcutter-hut", "fisher-hut"));
 
         var worker = game.Settlers.Single(settler => settler.Job == new Fisher() && settler.Activity is Door);
-        Assert.AreEqual((13, 10), (worker.X, worker.Y));
-        Assert.IsTrue(game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay);
-        Assert.AreEqual(game.Settlers.ToList().IndexOf(worker), game.Buildings[1].Worker);
+        (((int, int))((worker.X, worker.Y))).Should().Be((13, 10));
+        (game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay).Should().BeTrue();
+        game.Buildings[1].Worker.Should().Be(game.Settlers.ToList().IndexOf(worker));
 
         Run(game, 200);
 
-        Assert.IsInstanceOfType<LooksForWater>(worker.Activity);
+        worker.Activity.Should().BeAssignableTo<LooksForWater>();
     }
 
     [TestMethod]
@@ -138,17 +138,17 @@ public sealed class LayoutSettlersTests
             layout.BuildMap()
         );
 
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         var baker = game.Settlers.Single(settler => settler.Job == new Baker());
-        Assert.IsInstanceOfType<Door>(baker.Activity);
-        Assert.AreEqual((13, 10), (baker.X, baker.Y));
-        Assert.IsTrue(game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay);
-        Assert.IsTrue(StandsWorker(game, BuildingType.Baker));
+        baker.Activity.Should().BeAssignableTo<Door>();
+        (((int, int))((baker.X, baker.Y))).Should().Be((13, 10));
+        (game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay).Should().BeTrue();
+        StandsWorker(game, BuildingType.Baker).Should().BeTrue();
         Run(game, 200);
-        Assert.AreEqual(new Bakes { Phase = 0 }.Code, baker.Activity.Code, "he waits for flour in the bakery");
-        Assert.AreEqual(ConstructionTables.FlourClass, game.Flags[1].RequestOf(RequestWord.First).Asks);
-        Assert.AreEqual(0xff, game.Flags[1].RequestOf(RequestWord.First).Rank);
+        baker.Activity.Code.Should().Be(new Bakes { Phase = 0 }.Code, because: "he waits for flour in the bakery");
+        game.Flags[1].RequestOf(RequestWord.First).Asks.Should().Be(ConstructionTables.FlourClass);
+        ((int)game.Flags[1].RequestOf(RequestWord.First).Rank).Should().Be(0xff);
     }
 
     [TestMethod]
@@ -167,24 +167,24 @@ public sealed class LayoutSettlersTests
             MadeTables(workers: MadeProgram.MadeWorkers(), goodClasses: ConstructionTables.Classes()),
             layout.BuildMap()
         );
-        Assert.IsNull(layout.Apply(control));
+        layout.Apply(control).Should().BeNull();
 
-        Assert.IsNull(layout.Apply(game));
-        Assert.AreEqual(
-            control.CastleStock.Count(knife) - 1,
-            game.CastleStock.Count(knife),
-            "the castle gave up one knife for the butcher"
-        );
+        layout.Apply(game).Should().BeNull();
+        game.CastleStock.Count(knife)
+            .Should()
+            .Be(control.CastleStock.Count(knife) - 1, because: "the castle gave up one knife for the butcher");
 
         var butcher = game.Settlers.Single(settler => settler.Job == new Butcher());
-        Assert.IsInstanceOfType<Door>(butcher.Activity);
-        Assert.AreEqual((13, 10), (butcher.X, butcher.Y));
-        Assert.IsTrue(game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay);
-        Assert.IsTrue(StandsWorker(game, BuildingType.Butcher));
+        butcher.Activity.Should().BeAssignableTo<Door>();
+        (((int, int))((butcher.X, butcher.Y))).Should().Be((13, 10));
+        (game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay).Should().BeTrue();
+        StandsWorker(game, BuildingType.Butcher).Should().BeTrue();
         Run(game, 200);
-        Assert.AreEqual(new Butchers { Working = false }.Code, butcher.Activity.Code, "he waits for a pig in the shop");
-        Assert.AreEqual(ConstructionTables.PigClass, game.Flags[1].RequestOf(RequestWord.First).Asks);
-        Assert.AreEqual(0xff, game.Flags[1].RequestOf(RequestWord.First).Rank);
+        butcher
+            .Activity.Code.Should()
+            .Be(new Butchers { Working = false }.Code, because: "he waits for a pig in the shop");
+        game.Flags[1].RequestOf(RequestWord.First).Asks.Should().Be(ConstructionTables.PigClass);
+        ((int)game.Flags[1].RequestOf(RequestWord.First).Rank).Should().Be(0xff);
     }
 
     [TestMethod]
@@ -201,18 +201,20 @@ public sealed class LayoutSettlersTests
             layout.BuildMap()
         );
 
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         var farmer = game.Settlers.Single(settler => settler.Job == new PigFarmer());
-        Assert.IsInstanceOfType<Door>(farmer.Activity);
-        Assert.AreEqual((13, 10), (farmer.X, farmer.Y));
-        Assert.IsTrue(game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay);
-        Assert.IsTrue(StandsWorker(game, BuildingType.PigFarm));
+        farmer.Activity.Should().BeAssignableTo<Door>();
+        (((int, int))((farmer.X, farmer.Y))).Should().Be((13, 10));
+        (game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay).Should().BeTrue();
+        StandsWorker(game, BuildingType.PigFarm).Should().BeTrue();
         Run(game, 200);
-        Assert.AreEqual(new TendsPigs { Phase = 0 }.Code, farmer.Activity.Code, "he waits for grain in the pig farm");
-        Assert.AreEqual(1, game.Buildings[1].FillHigh, "the farm holds one pig");
-        Assert.AreEqual(ConstructionTables.GrainClass, game.Flags[1].RequestOf(RequestWord.First).Asks);
-        Assert.AreEqual(ConstructionTables.PigRankBase, game.Flags[1].RequestOf(RequestWord.First).Rank);
+        farmer
+            .Activity.Code.Should()
+            .Be(new TendsPigs { Phase = 0 }.Code, because: "he waits for grain in the pig farm");
+        game.Buildings[1].FillHigh.Should().Be(1, because: "the farm holds one pig");
+        game.Flags[1].RequestOf(RequestWord.First).Asks.Should().Be(ConstructionTables.GrainClass);
+        game.Flags[1].RequestOf(RequestWord.First).Rank.Should().Be(ConstructionTables.PigRankBase);
     }
 
     [TestMethod]
@@ -220,21 +222,20 @@ public sealed class LayoutSettlersTests
     {
         var game = Applied(Built);
 
-        CollectionAssert.AreEqual(
-            new[] { true, true, true, true, false, false, false },
-            new[]
-            {
-                BuildingType.Woodcutter,
-                BuildingType.Stonecutter,
-                BuildingType.Forester,
-                BuildingType.Fisher,
-                BuildingType.Sawmill,
-                BuildingType.Castle,
-                BuildingType.Storehouse,
-            }
-                .Select(type => StandsWorker(game, type))
-                .ToArray()
-        );
+        new[]
+        {
+            BuildingType.Woodcutter,
+            BuildingType.Stonecutter,
+            BuildingType.Forester,
+            BuildingType.Fisher,
+            BuildingType.Sawmill,
+            BuildingType.Castle,
+            BuildingType.Storehouse,
+        }
+            .Select(type => StandsWorker(game, type))
+            .ToArray()
+            .Should()
+            .Equal([true, true, true, true, false, false, false]);
     }
 
     [TestMethod]
@@ -269,15 +270,14 @@ public sealed class LayoutSettlersTests
         var lowest = game
             .Settlers.ToList()
             .FindIndex(settler => settler.Job == jobless && settler.Activity is WaitsInCastle);
-        Assert.IsTrue(
-            waiting > lowest && lowest > 0,
-            $"the list names {waiting}, the lowest waiting settler is {lowest}"
-        );
+        (waiting > lowest && lowest > 0)
+            .Should()
+            .BeTrue(because: $"the list names {waiting}, the lowest waiting settler is {lowest}");
 
-        Assert.IsNull(game.PlaceCarrierOnRoad(11, 11, 0));
+        game.PlaceCarrierOnRoad(11, 11, 0).Should().BeNull();
 
-        Assert.IsInstanceOfType<WaitsAtFlag>(game.Settlers[waiting].Activity);
-        Assert.IsInstanceOfType<WaitsInCastle>(game.Settlers[lowest].Activity);
+        game.Settlers[waiting].Activity.Should().BeAssignableTo<WaitsAtFlag>();
+        game.Settlers[lowest].Activity.Should().BeAssignableTo<WaitsInCastle>();
     }
 
     [TestMethod]
@@ -293,10 +293,10 @@ public sealed class LayoutSettlersTests
             leftTheCastle |= game.Settlers.Any(settler => settler.Activity is Leaving { Errand: ToBuilding });
         }
 
-        Assert.IsFalse(leftTheCastle);
-        Assert.IsTrue(Trees.Any(tree => game.Map.At(tree.X, tree.Y).Object.Code != 8));
-        Assert.IsFalse(game.Buildings[1].WorkerOnTheWay);
-        Assert.AreEqual(1, game.Settlers.Count(settler => settler.Job == new Woodcutter()));
+        leftTheCastle.Should().BeFalse();
+        Trees.Any(tree => game.Map.At(tree.X, tree.Y).Object.Code != 8).Should().BeTrue();
+        game.Buildings[1].WorkerOnTheWay.Should().BeFalse();
+        game.Settlers.Count(settler => settler.Job == new Woodcutter()).Should().Be(1);
     }
 
     [TestMethod]
@@ -306,11 +306,11 @@ public sealed class LayoutSettlersTests
 
         var carrier = game.Settlers.Single(settler => settler.Job == new Carrier());
         var waiting = (WaitsAtFlag)carrier.Activity;
-        Assert.AreEqual((13, 11), (carrier.X, carrier.Y));
-        Assert.AreEqual((1, new Direction { Value = 3 }), (waiting.Flag, waiting.Direction));
-        Assert.AreEqual(1, game.Flags[0].Side(0).Carriers);
-        Assert.AreEqual(1, game.Flags[1].Side(3).Carriers);
-        Assert.IsFalse(game.Flags[0].Side(0).CarrierOnTheWay);
+        (((int, int))((carrier.X, carrier.Y))).Should().Be((13, 11));
+        (((int, Direction))((waiting.Flag, waiting.Direction))).Should().Be((1, new Direction { Value = 3 }));
+        game.Flags[0].Side(0).Carriers.Should().Be(1);
+        game.Flags[1].Side(3).Carriers.Should().Be(1);
+        game.Flags[0].Side(0).CarrierOnTheWay.Should().BeFalse();
     }
 
     [TestMethod]
@@ -323,7 +323,7 @@ public sealed class LayoutSettlersTests
 
         Run(game, 20000);
 
-        Assert.AreEqual(before + 1, game.CastleStock.Logs);
+        game.CastleStock.Logs.Should().Be(before + 1);
     }
 
     [TestMethod]
@@ -331,9 +331,9 @@ public sealed class LayoutSettlersTests
     {
         var game = Applied(Built + "\"goods\": [{\"x\": 14, \"y\": 11, \"place\": 2, \"good\": \"log\"}]");
 
-        Assert.AreEqual(Good.Log, game.Flags[1].Places[2].Good);
-        Assert.IsTrue(game.Flags[1].Places[0].IsEmpty);
-        Assert.IsTrue(game.Flags[1].NeedsGoodsTurn);
+        game.Flags[1].Places[2].Good.Should().Be(Good.Log);
+        game.Flags[1].Places[0].IsEmpty.Should().BeTrue();
+        game.Flags[1].NeedsGoodsTurn.Should().BeTrue();
     }
 
     static string CarrierAt(int x, int direction, int y = 11) =>
@@ -349,7 +349,7 @@ public sealed class LayoutSettlersTests
             )
         );
 
-        Assert.AreEqual("test.jsonc: buildings[1]: the castle holds no woodcutter for the building", problem);
+        problem.Should().Be("test.jsonc: buildings[1]: the castle holds no woodcutter for the building");
     }
 
     // A woodcutter entry for a hut with a settler on its door or flag is in the class of the same name in src/Application.Tests: it
@@ -366,8 +366,8 @@ public sealed class LayoutSettlersTests
             )
         );
 
-        Assert.IsFalse(game.Buildings[1].WorkerInside || game.Buildings[1].WorkerOnTheWay);
-        Assert.AreEqual(1, game.Settlers.Count(s => s.Job == new Woodcutter() && s.Activity is WaitsInCastle));
+        (game.Buildings[1].WorkerInside || game.Buildings[1].WorkerOnTheWay).Should().BeFalse();
+        game.Settlers.Count(s => s.Job == new Woodcutter() && s.Activity is WaitsInCastle).Should().Be(1);
     }
 
     [TestMethod]
@@ -386,10 +386,11 @@ public sealed class LayoutSettlersTests
             )
         );
 
-        Assert.AreEqual(
-            "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, or baker's building stands on the node",
-            game.StandWorkerInFinishedHut(BuildingType.Woodcutter, x, y)
-        );
+        game.StandWorkerInFinishedHut(BuildingType.Woodcutter, x, y)
+            .Should()
+            .Be(
+                "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, or baker's building stands on the node"
+            );
     }
 
     [TestMethod]
@@ -408,12 +409,13 @@ public sealed class LayoutSettlersTests
             }
         );
         game.Tick();
-        Assert.IsTrue(game.Buildings[1].Constructing);
+        game.Buildings[1].Constructing.Should().BeTrue();
 
-        Assert.AreEqual(
-            "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, or baker's building stands on the node",
-            game.StandWorkerInFinishedHut(BuildingType.Woodcutter, 13, 10)
-        );
+        game.StandWorkerInFinishedHut(BuildingType.Woodcutter, 13, 10)
+            .Should()
+            .Be(
+                "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, or baker's building stands on the node"
+            );
     }
 
     [TestMethod]
@@ -421,10 +423,9 @@ public sealed class LayoutSettlersTests
     {
         var roadless = Built.Replace("\"roads\": [{\"x\": 11, \"y\": 11, \"directions\": [0, 0, 0]}],", "");
 
-        Assert.AreEqual(
-            "test.jsonc: settlers[0]: no land road leaves a flag there in that direction",
-            Refused(roadless + $"\"settlers\": [{Carrier}]")
-        );
+        Refused(roadless + $"\"settlers\": [{Carrier}]")
+            .Should()
+            .Be("test.jsonc: settlers[0]: no land road leaves a flag there in that direction");
     }
 
     [TestMethod]
@@ -434,7 +435,7 @@ public sealed class LayoutSettlersTests
     {
         var problem = Refused(Built + $"\"settlers\": [{CarrierAt(x, direction)}]");
 
-        Assert.AreEqual("test.jsonc: settlers[0]: no land road leaves a flag there in that direction", problem);
+        problem.Should().Be("test.jsonc: settlers[0]: no land road leaves a flag there in that direction");
     }
 
     [TestMethod]
@@ -444,7 +445,7 @@ public sealed class LayoutSettlersTests
     {
         var problem = Refused(Built + $"\"settlers\": [{Carrier}, {CarrierAt(x, direction)}]");
 
-        Assert.AreEqual("test.jsonc: settlers[1]: the road has its carrier already", problem);
+        problem.Should().Be("test.jsonc: settlers[1]: the road has its carrier already");
     }
 
     [TestMethod]
@@ -462,7 +463,7 @@ public sealed class LayoutSettlersTests
 
         var problem = Refused(apart + $"\"settlers\": [{CarrierAt(13, 0, 15)}]");
 
-        Assert.AreEqual("test.jsonc: settlers[0]: no land road leads from the road to the castle", problem);
+        problem.Should().Be("test.jsonc: settlers[0]: no land road leads from the road to the castle");
     }
 
     [TestMethod]
@@ -490,7 +491,7 @@ public sealed class LayoutSettlersTests
 
         var problem = Refused(SixRoads + $"\"settlers\": [{carriers}]");
 
-        Assert.AreEqual("test.jsonc: settlers[5]: the castle holds no carrier", problem);
+        problem.Should().Be("test.jsonc: settlers[5]: the castle holds no carrier");
     }
 
     [TestMethod]
@@ -498,14 +499,14 @@ public sealed class LayoutSettlersTests
     {
         var before = Applied(Built);
         var jobless = before.Settlers.Count(s => s.Job == new Jobless() && s.Activity is WaitsInCastle);
-        Assert.AreEqual(0, before.Settlers.Count(settler => settler.Job == new Carrier()));
+        before.Settlers.Count(settler => settler.Job == new Carrier()).Should().Be(0);
 
         var game = Applied(Built + $"\"settlers\": [{Carrier}]");
 
         var carrier = game.Settlers.ToList().FindIndex(settler => settler.Job == new Carrier());
-        Assert.IsInstanceOfType<WaitsAtFlag>(game.Settlers[carrier].Activity);
-        Assert.AreEqual(jobless - 1, game.Settlers.Count(s => s.Job == new Jobless() && s.Activity is WaitsInCastle));
-        Assert.AreEqual(before.Settlers.Count, game.Settlers.Count);
+        game.Settlers[carrier].Activity.Should().BeAssignableTo<WaitsAtFlag>();
+        game.Settlers.Count(s => s.Job == new Jobless() && s.Activity is WaitsInCastle).Should().Be(jobless - 1);
+        game.Settlers.Count.Should().Be(before.Settlers.Count);
     }
 
     [TestMethod]
@@ -525,11 +526,10 @@ public sealed class LayoutSettlersTests
             }
         )
         {
-            Assert.IsTrue(
-                Problems(Built + $"\"settlers\": [{entry}]")
-                    .Any(problem => problem.StartsWith("test.jsonc: settlers[0]: ")),
-                entry
-            );
+            Problems(Built + $"\"settlers\": [{entry}]")
+                .Any(problem => problem.StartsWith("test.jsonc: settlers[0]: "))
+                .Should()
+                .BeTrue(because: entry);
         }
     }
 
@@ -538,10 +538,10 @@ public sealed class LayoutSettlersTests
     {
         foreach (var place in new[] { 8, -1 })
         {
-            Assert.IsTrue(
-                Problems(Built + $"\"goods\": [{{\"x\": 14, \"y\": 11, \"place\": {place}, \"good\": \"log\"}}]")
-                    .Any(problem => problem.StartsWith("test.jsonc: goods[0]: "))
-            );
+            Problems(Built + $"\"goods\": [{{\"x\": 14, \"y\": 11, \"place\": {place}, \"good\": \"log\"}}]")
+                .Any(problem => problem.StartsWith("test.jsonc: goods[0]: "))
+                .Should()
+                .BeTrue();
         }
 
         var taken =
@@ -549,8 +549,8 @@ public sealed class LayoutSettlersTests
             + "\"goods\": [{\"x\": 14, \"y\": 11, \"place\": 3, \"good\": \"log\"}, {\"x\": 14, \"y\": 11, \"place\": 3, \"good\": \"boat\"}]";
         var none = Built + "\"goods\": [{\"x\": 20, \"y\": 20, \"place\": 0, \"good\": \"log\"}]";
 
-        Assert.IsTrue(Refused(taken)!.StartsWith("test.jsonc: goods[1]: "));
-        Assert.IsTrue(Refused(none)!.StartsWith("test.jsonc: goods[0]: "));
+        Refused(taken)!.StartsWith("test.jsonc: goods[1]: ").Should().BeTrue();
+        Refused(none)!.StartsWith("test.jsonc: goods[0]: ").Should().BeTrue();
     }
 
     [TestMethod]
@@ -560,11 +560,11 @@ public sealed class LayoutSettlersTests
         {
             var refusal = Refused(Built + $"\"goods\": [{{\"x\": 14, \"y\": 11, \"place\": 0, \"good\": {good}}}]");
 
-            Assert.IsNotNull(refusal, good);
-            StringAssert.StartsWith(refusal, "test.jsonc: goods[0]: ", good);
-            StringAssert.Contains(refusal, $"the good {good} is no stable name", good);
-            StringAssert.Contains(refusal, "use boat, bread, butcher-knife, coal,", good);
-            StringAssert.EndsWith(refusal, "shield, shovel, stone, sword", good);
+            refusal.Should().NotBeNull(because: good);
+            refusal.Should().StartWith("test.jsonc: goods[0]: ", because: good);
+            refusal.Should().Contain($"the good {good} is no stable name", because: good);
+            refusal.Should().Contain("use boat, bread, butcher-knife, coal,", because: good);
+            refusal.Should().EndWith("shield, shovel, stone, sword", because: good);
         }
     }
 
@@ -575,7 +575,7 @@ public sealed class LayoutSettlersTests
         {
             var game = Applied(Built + $"\"goods\": [{{\"x\": 14, \"y\": 11, \"place\": 0, \"good\": \"{name}\"}}]");
 
-            Assert.AreEqual(name, game.Flags[1].Places[0].Good.Name, name);
+            game.Flags[1].Places[0].Good.Name.Should().Be(name, because: name);
         }
     }
 
@@ -590,6 +590,6 @@ public sealed class LayoutSettlersTests
         Run(first, 500);
         Run(second, 500);
 
-        Assert.AreEqual(first.Digest(), second.Digest());
+        second.Digest().Should().Be(first.Digest());
     }
 }

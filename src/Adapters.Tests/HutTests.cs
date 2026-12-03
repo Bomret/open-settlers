@@ -115,12 +115,13 @@ public sealed class HutTests
     {
         var game = World();
 
-        Assert.AreEqual(1, game.Buildings.Count);
-        Assert.AreEqual(20, game.Settlers.Count);
-        Assert.AreEqual(new Woodcutter(), game.Settlers[10].Job);
-        Assert.IsTrue(
-            game.Settlers.Skip(1).All(settler => settler.Activity is WaitsInCastle && settler.X == 15 && settler.Y == 5)
-        );
+        game.Buildings.Count.Should().Be(1);
+        game.Settlers.Count.Should().Be(20);
+        game.Settlers[10].Job.Should().Be(new Woodcutter());
+        game.Settlers.Skip(1)
+            .All(settler => settler.Activity is WaitsInCastle && settler.X == 15 && settler.Y == 5)
+            .Should()
+            .BeTrue();
     }
 
     [TestMethod]
@@ -131,12 +132,12 @@ public sealed class HutTests
         PlaceHut(game);
 
         var hut = game.Buildings[1];
-        Assert.AreEqual(BuildingType.Woodcutter, hut.Type);
-        Assert.AreEqual((16, 2), (hut.X, hut.Y));
-        Assert.AreEqual(3, hut.Flag);
-        Assert.IsFalse(hut.Constructing);
-        Assert.IsFalse(hut.WorkerInside);
-        Assert.AreEqual(MapObjectKind.Hut, game.Map.At(16, 2).Object.Kind);
+        hut.Type.Should().Be(BuildingType.Woodcutter);
+        (((int, int))((hut.X, hut.Y))).Should().Be((16, 2));
+        hut.Flag.Should().Be(3);
+        hut.Constructing.Should().BeFalse();
+        hut.WorkerInside.Should().BeFalse();
+        game.Map.At(16, 2).Object.Kind.Should().Be(MapObjectKind.Hut);
     }
 
     // The original's placement (0x449a63) puts the building's flag on the south-east node where none stands there (node
@@ -149,12 +150,12 @@ public sealed class HutTests
 
         Huts.PlaceAndTick(game, x, y);
 
-        Assert.AreEqual(2, game.Buildings.Count);
+        game.Buildings.Count.Should().Be(2);
         var hut = game.Buildings[1];
-        Assert.AreEqual((x, y), (hut.X, hut.Y));
-        Assert.AreEqual((x + 1, y + 1), (game.Flags[hut.Flag].X, game.Flags[hut.Flag].Y));
-        Assert.AreEqual(Flags.Length + 1, hut.Flag);
-        Assert.AreEqual(MapObjectKind.Flag, game.Map.At(x + 1, y + 1).Object.Kind);
+        (((int, int))((hut.X, hut.Y))).Should().Be((x, y));
+        (((int, int))((game.Flags[hut.Flag].X, game.Flags[hut.Flag].Y))).Should().Be((x + 1, y + 1));
+        hut.Flag.Should().Be(Flags.Length + 1);
+        game.Map.At(x + 1, y + 1).Object.Kind.Should().Be(MapObjectKind.Flag);
     }
 
     [TestMethod]
@@ -164,11 +165,11 @@ public sealed class HutTests
         var control = World();
 
         // 17,2 has the flag at 17,3 as its south neighbour, which leaves it no site for a building.
-        Assert.IsFalse(Huts.PlaceAndTick(refused, 17, 2));
+        Huts.PlaceAndTick(refused, 17, 2).Should().BeFalse();
         control.Tick();
 
-        Assert.AreEqual(1, refused.Buildings.Count);
-        Assert.AreEqual(control.Digest(), refused.Digest(), "a refused placement changes no state");
+        refused.Buildings.Count.Should().Be(1);
+        refused.Digest().Should().Be(control.Digest(), because: "a refused placement changes no state");
     }
 
     // A node of the castle's land with a site for a building and nothing on or around its south-east node (node state 7).
@@ -198,7 +199,7 @@ public sealed class HutTests
 
         PlaceHut(game);
 
-        Assert.AreEqual(2, game.Buildings.Count);
+        game.Buildings.Count.Should().Be(2);
     }
 
     [TestMethod]
@@ -220,7 +221,7 @@ public sealed class HutTests
 
         PlaceHut(game);
 
-        Assert.AreEqual(0, game.Buildings.Count);
+        game.Buildings.Count.Should().Be(0);
     }
 
     [TestMethod]
@@ -229,14 +230,12 @@ public sealed class HutTests
         var game = World();
         Build(game, 17, 3, 0, 1);
 
-        Assert.AreEqual(0, game.Network.Route(game.Flags.Count, 0, 1));
-        Assert.AreEqual(0, game.Network.Route(game.Flags.Count, 0, 3), "the castle's flag leads on only east");
-        Assert.AreEqual(
-            3,
-            game.Network.Route(game.Flags.Count, 1, 0),
-            "from the flag at 18,6 the road to the castle leaves west"
-        );
-        Assert.AreEqual(5, game.Network.Route(game.Flags.Count, 1, 2), "the road to 19,4 leaves north");
+        game.Network.Route(game.Flags.Count, 0, 1).Should().Be(0);
+        game.Network.Route(game.Flags.Count, 0, 3).Should().Be(0, because: "the castle's flag leads on only east");
+        game.Network.Route(game.Flags.Count, 1, 0)
+            .Should()
+            .Be(3, because: "from the flag at 18,6 the road to the castle leaves west");
+        game.Network.Route(game.Flags.Count, 1, 2).Should().Be(5, because: "the road to 19,4 leaves north");
     }
 
     [TestMethod]
@@ -244,9 +243,9 @@ public sealed class HutTests
     {
         var game = World();
 
-        Assert.AreEqual(-1, game.Network.Route(game.Flags.Count, 0, 3), "the flag at 17,3 has no road yet");
-        Assert.AreEqual(-1, game.Network.Route(game.Flags.Count, 1, 1));
-        Assert.AreEqual(-1, game.Network.Route(game.Flags.Count, 0, 9));
+        game.Network.Route(game.Flags.Count, 0, 3).Should().Be(-1, because: "the flag at 17,3 has no road yet");
+        game.Network.Route(game.Flags.Count, 1, 1).Should().Be(-1);
+        game.Network.Route(game.Flags.Count, 0, 9).Should().Be(-1);
     }
 
     [TestMethod]
@@ -259,13 +258,12 @@ public sealed class HutTests
         Run(game, 1200);
 
         var worker = game.Settlers[10];
-        Assert.IsInstanceOfType<LooksForTree>(worker.Activity, "inside the hut, looking for a tree");
-        Assert.AreEqual((16, 2), (worker.X, worker.Y));
-        Assert.AreEqual(10, game.Buildings[1].Worker);
-        Assert.IsTrue(
-            game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay,
-            "the worker is inside, and no longer on the way"
-        );
+        worker.Activity.Should().BeAssignableTo<LooksForTree>(because: "inside the hut, looking for a tree");
+        (((int, int))((worker.X, worker.Y))).Should().Be((16, 2));
+        game.Buildings[1].Worker.Should().Be(10);
+        (game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay)
+            .Should()
+            .BeTrue(because: "the worker is inside, and no longer on the way");
     }
 
     [TestMethod]
@@ -276,14 +274,14 @@ public sealed class HutTests
 
         Run(game, 300);
         var idle = game.Settlers[10];
-        Assert.IsInstanceOfType<WaitsInCastle>(idle.Activity, "the worker waits in the castle");
-        Assert.IsFalse(game.Buildings[1].WorkerOnTheWay);
+        idle.Activity.Should().BeAssignableTo<WaitsInCastle>(because: "the worker waits in the castle");
+        game.Buildings[1].WorkerOnTheWay.Should().BeFalse();
 
         Build(game, 17, 3, 0, 1);
         Run(game, 1200);
 
-        Assert.IsInstanceOfType<LooksForTree>(game.Settlers[10].Activity);
-        Assert.AreEqual(10, game.Buildings[1].Worker);
+        game.Settlers[10].Activity.Should().BeAssignableTo<LooksForTree>();
+        game.Buildings[1].Worker.Should().Be(10);
     }
 
     [TestMethod]
@@ -299,7 +297,7 @@ public sealed class HutTests
             return game;
         }
 
-        Assert.AreEqual(Walk().Digest(), Walk().Digest());
+        Walk().Digest().Should().Be(Walk().Digest());
     }
 
     [TestMethod]
@@ -313,10 +311,10 @@ public sealed class HutTests
         Build(other, 17, 3, 0, 1);
         PlaceHut(other);
         Run(other, 100);
-        Assert.AreEqual(game.Digest(), other.Digest());
+        other.Digest().Should().Be(game.Digest());
 
         other.Settlers[10].X++;
 
-        Assert.AreNotEqual(game.Digest(), other.Digest());
+        other.Digest().Should().NotBe(game.Digest());
     }
 }

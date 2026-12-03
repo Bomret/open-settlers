@@ -134,7 +134,7 @@ public sealed class WorkerWalkTests
         }
 
         game.ApplyCommands();
-        Assert.IsTrue(Huts.Place(game, hut[0] - 1, hut[1] - 1), "the fixture's hut has its site");
+        Huts.Place(game, hut[0] - 1, hut[1] - 1).Should().BeTrue(because: "the fixture's hut has its site");
         if (late.Length > 0)
         {
             foreach (var road in late.Split(';').Select(text => text.Split(',')))
@@ -166,16 +166,12 @@ public sealed class WorkerWalkTests
                 building = line.Hut ?? building;
             }
 
-            Assert.AreEqual(
-                worker,
-                Hex(game.Settlers[WorkerSlot], map.Size.Width),
-                $"{name}: the worker after pass {pass}"
-            );
-            Assert.AreEqual(
-                building,
-                Hex(game.Buildings[HutSlot], map.Size.Width),
-                $"{name}: the hut after pass {pass}"
-            );
+            Hex(game.Settlers[WorkerSlot], map.Size.Width)
+                .Should()
+                .Be(worker, because: $"{name}: the worker after pass {pass}");
+            Hex(game.Buildings[HutSlot], map.Size.Width)
+                .Should()
+                .Be(building, because: $"{name}: the hut after pass {pass}");
         }
     }
 }

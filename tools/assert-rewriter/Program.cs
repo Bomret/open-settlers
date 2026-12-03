@@ -263,6 +263,36 @@ sealed class Rewriter(SemanticModel model, string path) : CSharpSyntaxRewriter
 
         string Arg(string parameter) => arguments[parameter].Expression.ToString();
 
+        // An expected value the generic call sent through a user-defined conversion (an int constant to a Direction) keeps
+        // that conversion through a cast, so the check compares the converted values as the old call did.
+        string Expected(string parameter)
+        {
+            var argument = arguments[parameter];
+            var userDefined = argument.Operation.InConversion.IsUserDefined;
+            for (
+                var value = argument.Operation.Value;
+                value is IConversionOperation { IsImplicit: true } step;
+                value = step.Operand
+            )
+            {
+                userDefined |= step.Conversion.IsUserDefined;
+            }
+
+            if (!userDefined)
+            {
+                return Arg(parameter);
+            }
+
+            var expression = argument.Expression;
+            var text = NeedsParentheses(expression) ? $"({expression})" : expression.ToString();
+            var display = argument.Operation.Parameter!.Type.ToMinimalDisplayString(model, node.SpanStart);
+            var line = node.GetLocation().GetLineSpan();
+            Console.Error.WriteLine(
+                $"{line.Path}:{line.StartLinePosition.Line + 1}: user-defined conversion to {display}"
+            );
+            return $"(({display}){text})";
+        }
+
         bool Has(string parameter) => arguments.ContainsKey(parameter);
 
         var which = !method.ReturnsVoid && ValueUsed(node) ? ".Which" : "";
@@ -315,7 +345,7 @@ sealed class Rewriter(SemanticModel model, string path) : CSharpSyntaxRewriter
                     return ($"{Subject(expected)}.Should().{nullCheck}({Because()})", "");
                 }
 
-                return ($"{Subject("actual", byEquals: true)}.Should().{be}({With(Arg(expected))})", "");
+                return ($"{Subject("actual", byEquals: true)}.Should().{be}({With(Expected(expected))})", "");
             }
             case "Assert.IsTrue":
                 return ($"{Subject("condition")}.Should().BeTrue({Because()})", "");

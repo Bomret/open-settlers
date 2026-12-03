@@ -17,7 +17,7 @@ public sealed class LayoutKnightsTests
     static Game Apply(string castle, string building, out string? problem)
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + castle + building), "test.jsonc");
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         var classes = new ObjectClass[RuleTables.ClassCount];
         classes[MapObject.Flag.Code] = 3;
         var tables = new RuleTables(
@@ -42,12 +42,11 @@ public sealed class LayoutKnightsTests
     {
         var game = Apply(Castle, Hut("guard-hut", """{"knight-level-0": 2}"""), out var problem);
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(
-            (1, true, 2),
-            (KnightsInCastle(game), game.Buildings[1].Occupied, game.Buildings[1].Knights.Count)
-        );
-        Assert.IsTrue(game.OwnedNodes(0) > 217);
+        problem.Should().BeNull();
+        (((int, bool, int))((KnightsInCastle(game), game.Buildings[1].Occupied, game.Buildings[1].Knights.Count)))
+            .Should()
+            .Be((1, true, 2));
+        (game.OwnedNodes(0) > 217).Should().BeTrue();
     }
 
     [TestMethod]
@@ -57,7 +56,7 @@ public sealed class LayoutKnightsTests
 
         var inside = game.Buildings[1].Knights.Select(slot => game.Settlers[slot].Activity).ToList();
 
-        Assert.IsTrue(inside.All(activity => activity is KnightInside { StateCode: 0x46 }));
+        inside.All(activity => activity is KnightInside { StateCode: 0x46 }).Should().BeTrue();
     }
 
     [TestMethod]
@@ -65,7 +64,7 @@ public sealed class LayoutKnightsTests
     {
         var game = Apply(Castle, """ "buildings": [{"type": "guard-hut", "x": 13, "y": 10}] """, out _);
 
-        Assert.AreEqual(217, game.OwnedNodes(0));
+        game.OwnedNodes(0).Should().Be(217);
     }
 
     [TestMethod]
@@ -73,7 +72,7 @@ public sealed class LayoutKnightsTests
     {
         _ = Apply(Castle, Hut("guard-hut", """{"knight-level-0": 4}"""), out var problem);
 
-        StringAssert.Contains(problem, "more than the 3 that the guard-hut has room for");
+        problem.Should().Contain("more than the 3 that the guard-hut has room for");
     }
 
     [TestMethod]
@@ -85,7 +84,7 @@ public sealed class LayoutKnightsTests
             out var problem
         );
 
-        StringAssert.Contains(problem, "more than the 1 that the castle holds");
+        problem.Should().Contain("more than the 1 that the castle holds");
     }
 
     [TestMethod]
@@ -93,7 +92,7 @@ public sealed class LayoutKnightsTests
     {
         _ = Apply(Castle, Hut("woodcutter-hut", """{"knight-level-0": 1}"""), out var problem);
 
-        StringAssert.Contains(problem, "has room for no knights");
+        problem.Should().Contain("has room for no knights");
     }
 
     [TestMethod]
@@ -102,7 +101,7 @@ public sealed class LayoutKnightsTests
         var first = Apply(Castle, Hut("guard-hut", """{"knight-level-0": 2}"""), out _).Digest();
         var second = Apply(Castle, Hut("guard-hut", """{"knight-level-0": 2}"""), out _).Digest();
 
-        Assert.AreEqual(first, second);
+        second.Should().Be(first);
     }
 
     [TestMethod]
@@ -123,7 +122,7 @@ public sealed class LayoutKnightsTests
         );
         game.ApplyCommands();
 
-        Assert.AreEqual(flags + 1, game.Flags.Count);
+        game.Flags.Count.Should().Be(flags + 1);
     }
 
     [TestMethod]
@@ -134,8 +133,8 @@ public sealed class LayoutKnightsTests
             "test.jsonc"
         );
 
-        Assert.IsNull(read.Layout);
-        StringAssert.Contains(string.Join("; ", read.Problems), "1000 knights are more than the 15");
+        read.Layout.Should().BeNull();
+        string.Join("; ", read.Problems).Should().Contain("1000 knights are more than the 15");
     }
 
     // The guard hut at 17,10 (the castle's own claim ends at 18,10) claims the nodes to 23,10; 19,10 to 21,10 are only its.
@@ -145,11 +144,11 @@ public sealed class LayoutKnightsTests
         var unoccupied = Apply(Castle, """ "buildings": [{"type": "guard-hut", "x": 17, "y": 10}] """, out _);
         var game = Apply(Castle, Hut("guard-hut", """{"knight-level-0": 1}""", x: 17), out _);
 
-        Assert.AreEqual(
-            0,
-            BuildSite.Evaluate(unoccupied.Tables, unoccupied.Map, 21, 10, 0, true, unoccupied.Buildings).Site
-        );
-        Assert.IsTrue(BuildSite.Evaluate(game.Tables, game.Map, 21, 10, 0, true, game.Buildings).Site >= 3);
+        BuildSite
+            .Evaluate(unoccupied.Tables, unoccupied.Map, 21, 10, 0, true, unoccupied.Buildings)
+            .Site.Should()
+            .Be(0);
+        (BuildSite.Evaluate(game.Tables, game.Map, 21, 10, 0, true, game.Buildings).Site >= 3).Should().BeTrue();
 
         var buildings = game.Buildings.Count;
         game.Enqueue(
@@ -164,7 +163,7 @@ public sealed class LayoutKnightsTests
             }
         );
         game.ApplyCommands();
-        Assert.AreEqual(buildings + 1, game.Buildings.Count);
+        game.Buildings.Count.Should().Be(buildings + 1);
     }
 
     [TestMethod]
@@ -200,7 +199,7 @@ public sealed class LayoutKnightsTests
         );
         game.ApplyCommands();
 
-        Assert.AreEqual(roads + 1, game.Network.Roads.Count);
+        game.Network.Roads.Count.Should().Be(roads + 1);
     }
 
     // The exporter's words for a guard hut with two knights inside: bit 4 of the status, the count in the high nibble of the fill, the
@@ -214,11 +213,11 @@ public sealed class LayoutKnightsTests
         var lastWord = SettlerEncoder.Fields(game.Settlers[last], game.Tables.Catalog);
         var firstWord = SettlerEncoder.Fields(game.Settlers[first], game.Tables.Catalog);
 
-        Assert.AreEqual(0x10, BuildingEncoder.Status(hut) & 0x10);
-        Assert.AreEqual(0x20, BuildingEncoder.Fill(hut) & 0xf0);
-        Assert.AreEqual(last, BuildingEncoder.Worker(hut));
-        Assert.AreEqual(first, lastWord.Heading | (lastWord.Next << 8));
-        Assert.AreEqual(0, firstWord.Heading | (firstWord.Next << 8));
+        (BuildingEncoder.Status(hut) & 0x10).Should().Be(0x10);
+        (BuildingEncoder.Fill(hut) & 0xf0).Should().Be(0x20);
+        BuildingEncoder.Worker(hut).Should().Be(last);
+        (lastWord.Heading | (lastWord.Next << 8)).Should().Be(first);
+        (firstWord.Heading | (firstWord.Next << 8)).Should().Be(0);
     }
 
     [TestMethod]
@@ -229,7 +228,7 @@ public sealed class LayoutKnightsTests
 
         game.Buildings[1].Knights.Clear();
 
-        Assert.AreNotEqual(inside, game.Digest());
+        game.Digest().Should().NotBe(inside);
     }
 
     [TestMethod]
@@ -238,7 +237,7 @@ public sealed class LayoutKnightsTests
         var with = Apply(Castle, Hut("guard-hut", """{"knight-level-0": 2}"""), out _).Digest();
         var without = Apply(Castle, """ "buildings": [{"type": "guard-hut", "x": 13, "y": 10}] """, out _).Digest();
 
-        Assert.AreNotEqual(with, without);
+        without.Should().NotBe(with);
     }
 
     // Where the count of a player's owned nodes differs from the nodes the map holds for him, the term mixes the count in; where it agrees,
@@ -254,8 +253,8 @@ public sealed class LayoutKnightsTests
         var stale = 0UL;
         GameDigest.MixOwnedNodes(game, ref stale);
 
-        Assert.AreEqual(0UL, agreeing);
-        Assert.AreNotEqual(0UL, stale);
+        agreeing.Should().Be(0UL);
+        stale.Should().NotBe(0UL);
     }
 
     // The emulator case of the castle at 15,5 and then a guard hut at 19,8, a watchtower at 12,8, and a large castle at 17,12 (each on a
@@ -291,10 +290,10 @@ public sealed class LayoutKnightsTests
             ),
             "test.jsonc"
         );
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         var game = GameFactory.Create(TestProgram.Tables(), read.Layout!.BuildMap());
 
-        Assert.IsNull(read.Layout.Apply(game));
+        read.Layout.Apply(game).Should().BeNull();
 
         var owners = new Dictionary<int, int>();
         foreach (
@@ -310,10 +309,12 @@ public sealed class LayoutKnightsTests
         }
 
         var counts = expected[buildings].Split("counts=")[1].Split(' ')[0].Split(',').Select(int.Parse).ToArray();
-        CollectionAssert.AreEqual(
-            Enumerable.Range(0, 32 * 32).Select(index => owners.GetValueOrDefault(index)).ToArray(),
-            Enumerable.Range(0, 32 * 32).Select(index => game.Map.At(index).Owner.Code).ToArray()
-        );
-        Assert.AreEqual(counts[0], game.OwnedNodes(0));
+        Enumerable
+            .Range(0, 32 * 32)
+            .Select(index => game.Map.At(index).Owner.Code)
+            .ToArray()
+            .Should()
+            .Equal([.. Enumerable.Range(0, 32 * 32).Select(index => owners.GetValueOrDefault(index))]);
+        game.OwnedNodes(0).Should().Be(counts[0]);
     }
 }

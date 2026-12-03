@@ -20,7 +20,7 @@ public sealed class KnightOccupationTests
     static Game World(BuildingType type, bool handOut = true)
     {
         var game = ConstructionWorld.Create(handsOutGoods: handOut);
-        Assert.IsTrue(game.PlaceFinishedBuilding(type, HutX, HutY), "the building stands");
+        game.PlaceFinishedBuilding(type, HutX, HutY).Should().BeTrue(because: "the building stands");
 
         return game;
     }
@@ -41,8 +41,8 @@ public sealed class KnightOccupationTests
 
         Until(game, () => hut.Occupied);
 
-        Assert.AreEqual(1, hut.Knights.Count);
-        Assert.IsInstanceOfType<Knight>(game.Settlers[hut.Knights[0]].Job);
+        hut.Knights.Count.Should().Be(1);
+        game.Settlers[hut.Knights[0]].Job.Should().BeAssignableTo<Knight>();
     }
 
     [TestMethod]
@@ -63,11 +63,13 @@ public sealed class KnightOccupationTests
             Until(game, () => game.Buildings[1].Knights.Count == wanted);
             ConstructionWorld.Run(game, 600);
 
-            Assert.AreEqual(wanted, game.Buildings[1].Knights.Count, type.Name);
-            Assert.AreEqual(0, game.Buildings[1].KnightsComing, type.Name);
+            game.Buildings[1].Knights.Count.Should().Be(wanted, because: type.Name);
+            game.Buildings[1].KnightsComing.Should().Be(0, because: type.Name);
 
             // The guard hut's claim lies within the castle's at this node, so only the larger types add nodes.
-            Assert.AreEqual(type != BuildingType.GuardHut, game.OwnedNodes(0) > castleNodes, type.Name);
+            (game.OwnedNodes(0) > castleNodes)
+                .Should()
+                .Be(type != BuildingType.GuardHut, because: type.Name);
         }
     }
 
@@ -79,18 +81,18 @@ public sealed class KnightOccupationTests
             castleSettlers: ConstructionWorld.CastleJobsWithout(new Knight(0))
         );
         while (game.CastleStock.Take(Good.Sword)) { }
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.GuardHut, HutX, HutY));
+        game.PlaceFinishedBuilding(BuildingType.GuardHut, HutX, HutY).Should().BeTrue();
         var hut = game.Buildings[1];
 
         ConstructionWorld.Run(game, 600);
-        Assert.IsFalse(hut.Occupied, "no knight and no sword: the building waits");
-        Assert.AreEqual(0, hut.KnightsComing);
+        hut.Occupied.Should().BeFalse(because: "no knight and no sword: the building waits");
+        hut.KnightsComing.Should().Be(0);
 
         game.CastleStock.Add(Good.Sword);
         game.CastleStock.Add(Good.Shield);
         Until(game, () => hut.Occupied, 4000);
 
-        Assert.IsTrue(hut.Occupied, "the request asked again and a settler became its knight");
+        hut.Occupied.Should().BeTrue(because: "the request asked again and a settler became its knight");
     }
 
     [TestMethod]
@@ -104,30 +106,29 @@ public sealed class KnightOccupationTests
             settlerRate: 40,
             castleSettlers: ConstructionWorld.CastleJobsWithout(new Jobless(), new Knight(0))
         );
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.GuardHut, HutX, HutY));
+        game.PlaceFinishedBuilding(BuildingType.GuardHut, HutX, HutY).Should().BeTrue();
         var hut = game.Buildings[1];
 
         Until(game, () => hut.RequestFailed, 600);
-        Assert.IsTrue(hut.RequestFailed, "no knight in the castle: the request failed");
-        Assert.AreEqual(0, hut.KnightsComing);
-        Assert.AreEqual(0, ConstructionWorld.OfJob(game, new Knight(0)).Length);
+        hut.RequestFailed.Should().BeTrue(because: "no knight in the castle: the request failed");
+        hut.KnightsComing.Should().Be(0);
+        ConstructionWorld.OfJob(game, new Knight(0)).Length.Should().Be(0);
 
         Until(game, () => ConstructionWorld.OfJob(game, new Knight(0)).Length > 0, 20000);
         var made = ConstructionWorld.OfJob(game, new Knight(0)).Single();
         var madeSlot = game.Settlers.ToList().IndexOf(made);
-        Assert.IsGreaterThan(
-            0,
-            madeSlot,
-            "the supply made a knight in the castle, with settlers without a job beside it"
-        );
+        madeSlot
+            .Should()
+            .BeGreaterThan(0, because: "the supply made a knight in the castle, with settlers without a job beside it");
 
         Until(game, () => hut.Occupied, 4000);
 
-        Assert.AreEqual(
-            madeSlot,
-            hut.Knights.Single(),
-            "the waiting knight the supply made came, and no settler without a job was made one"
-        );
+        hut.Knights.Single()
+            .Should()
+            .Be(
+                madeSlot,
+                because: "the waiting knight the supply made came, and no settler without a job was made one"
+            );
     }
 
     [TestMethod]
@@ -142,12 +143,12 @@ public sealed class KnightOccupationTests
         var knight = game.History.SettlerId(hut.Knights.Single());
         var events = game.History.EventsOf(knight);
         var request = events.Single(e => e.Type == EventType.KnightRequested);
-        Assert.AreEqual($"placed {hutId}", request.Cause.ToString());
+        request.Cause.ToString().Should().Be($"placed {hutId}");
         var steps = events.Where(e => e.Type == EventType.Stepped).ToList();
-        Assert.IsNotEmpty(steps);
-        Assert.IsTrue(
-            steps.All(e => e.Cause.Equals(request.Cause)),
-            "every step of the walk carries the request's cause"
-        );
+        steps.Should().NotBeEmpty();
+        steps
+            .All(e => e.Cause.Equals(request.Cause))
+            .Should()
+            .BeTrue(because: "every step of the walk carries the request's cause");
     }
 }

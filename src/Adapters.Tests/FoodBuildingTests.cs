@@ -66,7 +66,7 @@ public sealed class FoodBuildingTests
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
         ConstructionWorld.Site(game, type, SiteX, SiteY);
         var site = game.Buildings[1];
-        Assert.IsTrue(site.Constructing, "the site stands");
+        site.Constructing.Should().BeTrue(because: "the site stands");
         if (large)
         {
             // The ground is uneven: the node lies two below the site's height, so the digger has work.
@@ -101,18 +101,15 @@ public sealed class FoodBuildingTests
                 game.Tick();
                 if (large && site.Constructing && site.Progress == 0)
                 {
-                    Assert.AreEqual(
-                        planks,
-                        game.CastleStock.Planks,
-                        $"type {type}: a large site not yet level asks for no plank"
-                    );
+                    game.CastleStock.Planks.Should()
+                        .Be(planks, because: $"type {type}: a large site not yet level asks for no plank");
                 }
             }
 
-            Assert.AreEqual(large ? 0 : 1, started, $"type {type}: progress at the start");
-            Assert.IsFalse(site.Constructing, $"type {type} is built");
-            Assert.AreEqual(planks - Planks, game.CastleStock.Planks, $"type {type}: the planks that went out");
-            Assert.AreEqual(stones - Stones, game.CastleStock.Stones, $"type {type}: the stones that went out");
+            ((int)started).Should().Be(large ? 0 : 1, because: $"type {type}: progress at the start");
+            site.Constructing.Should().BeFalse(because: $"type {type} is built");
+            game.CastleStock.Planks.Should().Be(planks - Planks, because: $"type {type}: the planks that went out");
+            game.CastleStock.Stones.Should().Be(stones - Stones, because: $"type {type}: the stones that went out");
         }
     }
 
@@ -135,16 +132,15 @@ public sealed class FoodBuildingTests
             }
 
             var asked = Request(type);
-            Assert.IsTrue(site.WorkerOnTheWay || site.WorkerInside, $"type {type}: the worker is on the way");
-            Assert.IsTrue(
-                game.Settlers.Any(settler => settler.Job == asked.Job),
-                $"type {type}: a settler took the job {asked.Job}"
-            );
-            Assert.AreEqual(
-                asked.Tool.IsNone ? tools : tools - 1,
-                game.CastleStock.Count(FoodTool),
-                $"type {type}: the tool left the stock"
-            );
+            (site.WorkerOnTheWay || site.WorkerInside)
+                .Should()
+                .BeTrue(because: $"type {type}: the worker is on the way");
+            game.Settlers.Any(settler => settler.Job == asked.Job)
+                .Should()
+                .BeTrue(because: $"type {type}: a settler took the job {asked.Job}");
+            game.CastleStock.Count(FoodTool)
+                .Should()
+                .Be(asked.Tool.IsNone ? tools : tools - 1, because: $"type {type}: the tool left the stock");
         }
     }
 
@@ -171,8 +167,8 @@ public sealed class FoodBuildingTests
             failed = site.RequestFailed;
         }
 
-        Assert.IsFalse(site.WorkerOnTheWay || site.WorkerInside, "no tool, no worker");
-        Assert.IsGreaterThan(1, failures, "the building asked again after each failure");
+        (site.WorkerOnTheWay || site.WorkerInside).Should().BeFalse(because: "no tool, no worker");
+        failures.Should().BeGreaterThan(1, because: "the building asked again after each failure");
 
         game.CastleStock.Add(FoodTool);
         for (var tick = 0; tick < 3000 && !site.WorkerOnTheWay; tick++)
@@ -180,6 +176,6 @@ public sealed class FoodBuildingTests
             game.Tick();
         }
 
-        Assert.IsTrue(site.WorkerOnTheWay, "with the tool in stock the next request is served");
+        site.WorkerOnTheWay.Should().BeTrue(because: "with the tool in stock the next request is served");
     }
 }

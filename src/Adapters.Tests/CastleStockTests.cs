@@ -25,9 +25,9 @@ public sealed class CastleStockTests
     {
         var castle = Stocked((1, 11), (2, 12), (3, 13), (4, 14), (5, 15), (6, 16), (7, 17));
 
-        CollectionAssert.AreEqual(new[] { 11, 12, 13, 14, 15, 16 }, castle.FoodCounts.ToArray());
-        CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 0, 0 }, new CastleStock(Catalog).FoodCounts.ToArray());
-        Assert.AreEqual(14, castle.Count(Good.Grain));
+        castle.FoodCounts.ToArray().Should().Equal([11, 12, 13, 14, 15, 16]);
+        new CastleStock(Catalog).FoodCounts.ToArray().Should().Equal([0, 0, 0, 0, 0, 0]);
+        castle.Count(Good.Grain).Should().Be(14);
     }
 
     static CastleStock Stocked(params (int Good, int Count)[] counts)
@@ -45,9 +45,9 @@ public sealed class CastleStockTests
 
         castle.Add(Good.Log);
 
-        Assert.AreEqual(1, castle.Count(Good.Log));
-        Assert.AreEqual(1, castle.Logs);
-        Assert.AreEqual(0, castle.Planks);
+        castle.Count(Good.Log).Should().Be(1);
+        castle.Logs.Should().Be(1);
+        castle.Planks.Should().Be(0);
     }
 
     [TestMethod]
@@ -55,9 +55,9 @@ public sealed class CastleStockTests
     {
         var castle = Stocked((8, 53), (10, 28));
 
-        Assert.AreEqual(53, castle.Planks);
-        Assert.AreEqual(28, castle.Stones);
-        Assert.AreEqual(53, castle.Count(new Good { Name = "plank" }));
+        castle.Planks.Should().Be(53);
+        castle.Stones.Should().Be(28);
+        castle.Count(new Good { Name = "plank" }).Should().Be(53);
     }
 
     [TestMethod]
@@ -65,10 +65,10 @@ public sealed class CastleStockTests
     {
         var castle = Stocked((8, 1));
 
-        Assert.IsTrue(castle.Take(Good.Plank));
-        Assert.AreEqual(0, castle.Planks);
-        Assert.IsFalse(castle.Take(Good.Plank), "no plank is left to take");
-        Assert.AreEqual(0, castle.Planks);
+        castle.Take(Good.Plank).Should().BeTrue();
+        castle.Planks.Should().Be(0);
+        castle.Take(Good.Plank).Should().BeFalse(because: "no plank is left to take");
+        castle.Planks.Should().Be(0);
     }
 
     [TestMethod]
@@ -78,7 +78,7 @@ public sealed class CastleStockTests
 
         castle.Add(Good.Plank);
 
-        Assert.AreEqual(50000, castle.Planks);
+        castle.Planks.Should().Be(50000);
     }
 
     [TestMethod]
@@ -87,9 +87,9 @@ public sealed class CastleStockTests
         var castle = Stocked((8, 49999));
 
         castle.Add(Good.Plank);
-        Assert.AreEqual(50000, castle.Planks);
+        castle.Planks.Should().Be(50000);
         castle.Add(Good.Plank);
-        Assert.AreEqual(50000, castle.Planks);
+        castle.Planks.Should().Be(50000);
     }
 
     [TestMethod]
@@ -97,10 +97,10 @@ public sealed class CastleStockTests
     {
         var castle = Stocked();
 
-        Assert.AreEqual(Catalog.Goods.Length, castle.Stock.Count);
+        castle.Stock.Count.Should().Be(Catalog.Goods.Length);
         foreach (var entry in Catalog.Goods)
         {
-            Assert.AreEqual(0, castle.Count(new Good { Name = entry.Name }), entry.Name);
+            castle.Count(new Good { Name = entry.Name }).Should().Be(0, because: entry.Name);
         }
     }
 
@@ -112,15 +112,15 @@ public sealed class CastleStockTests
         castle.Add(TestCatalog.AiToken);
         castle.Add(TestCatalog.AiToken);
 
-        Assert.AreEqual(2, castle.Count(TestCatalog.AiToken));
-        Assert.IsTrue(castle.Take(TestCatalog.AiToken));
-        Assert.AreEqual(1, castle.Count(TestCatalog.AiToken));
-        Assert.AreEqual(0, castle.Count(Good.Log), "no other good moved");
+        castle.Count(TestCatalog.AiToken).Should().Be(2);
+        castle.Take(TestCatalog.AiToken).Should().BeTrue();
+        castle.Count(TestCatalog.AiToken).Should().Be(1);
+        castle.Count(Good.Log).Should().Be(0, because: "no other good moved");
 
         var full = new CastleStock(Catalog);
         full.Place(Where, new Dictionary<Good, int> { [TestCatalog.AiToken] = 50000 });
         full.Add(TestCatalog.AiToken);
-        Assert.AreEqual(50000, full.Count(TestCatalog.AiToken));
+        full.Count(TestCatalog.AiToken).Should().Be(50000);
     }
 
     [TestMethod]
@@ -138,8 +138,8 @@ public sealed class CastleStockTests
             }
         )
         {
-            var error = Assert.ThrowsExactly<InvalidOperationException>(action);
-            StringAssert.Contains(error.Message, "unobtainium");
+            var error = FluentActions.Invoking(action).Should().ThrowExactly<InvalidOperationException>().Which;
+            error.Message.Should().Contain("unobtainium");
         }
     }
 
@@ -148,11 +148,13 @@ public sealed class CastleStockTests
     {
         var castle = new CastleStock(Catalog);
 
-        var error = Assert.ThrowsExactly<InvalidOperationException>(() =>
-            castle.Place(Where, new Dictionary<Good, int> { [new Good { Name = "unobtainium" }] = 1 })
-        );
+        var error = FluentActions
+            .Invoking(() => castle.Place(Where, new Dictionary<Good, int> { [new Good { Name = "unobtainium" }] = 1 }))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "unobtainium");
+        error.Message.Should().Contain("unobtainium");
     }
 
     [TestMethod]
@@ -162,7 +164,7 @@ public sealed class CastleStockTests
 
         castle.Add(Good.None);
 
-        Assert.AreEqual(0, castle.Count(Good.None));
-        Assert.IsFalse(castle.Take(Good.None));
+        castle.Count(Good.None).Should().Be(0);
+        castle.Take(Good.None).Should().BeFalse();
     }
 }

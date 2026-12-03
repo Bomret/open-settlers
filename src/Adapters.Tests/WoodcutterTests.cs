@@ -153,7 +153,7 @@ public sealed class WoodcutterTests
         }
 
         game.ApplyCommands();
-        Assert.IsTrue(Huts.Place(game, hut[0] - 1, hut[1] - 1), "the fixture's hut has its site");
+        Huts.Place(game, hut[0] - 1, hut[1] - 1).Should().BeTrue(because: "the fixture's hut has its site");
         hutFlag = flags.FindIndex(flag => flag[0] == hut[0] && flag[1] == hut[1]) + 1;
 
         return game;
@@ -181,11 +181,9 @@ public sealed class WoodcutterTests
             var line = scenario.Lines.SingleOrDefault(candidate =>
                 candidate["pass"] == pass.ToString(CultureInfo.InvariantCulture)
             );
-            Assert.AreEqual(
-                line?.GetValueOrDefault("o") ?? "",
-                Changes(before, map),
-                $"{name}: the objects that changed at pass {pass}"
-            );
+            Changes(before, map)
+                .Should()
+                .Be(line?.GetValueOrDefault("o") ?? "", because: $"{name}: the objects that changed at pass {pass}");
             if (line is null)
             {
                 continue;
@@ -194,20 +192,21 @@ public sealed class WoodcutterTests
             if (line.TryGetValue("s10", out var worker))
             {
                 // The word at 12 holds the hut's flag while the worker walks to it or from it.
-                Assert.AreEqual(
-                    InEngineNumbers(worker, 24, game.Flags.Count),
-                    WorkerBytes.Hex(game.Settlers[WorkerSlot], width),
-                    $"{name}: the worker after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Settlers[WorkerSlot], width)
+                    .Should()
+                    .Be(
+                        InEngineNumbers(worker, 24, game.Flags.Count),
+                        because: $"{name}: the worker after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("b", out var hut))
             {
-                Assert.AreEqual(
-                    InEngineNumbers(hut, 12, game.Flags.Count),
-                    WorkerBytes.Hex(game.Buildings[HutSlot], width),
-                    $"{name}: the hut after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Buildings[HutSlot], width)
+                    .Should()
+                    .Be(InEngineNumbers(hut, 12, game.Flags.Count), because: $"{name}: the hut after pass {pass}");
             }
 
             if (line.TryGetValue("g", out var goods))
@@ -216,12 +215,15 @@ public sealed class WoodcutterTests
                 var bytes = string.Concat(
                     places.Select(place => FlagEncoder.GoodWord(place, game.Tables.Catalog).ToString("X2"))
                 );
-                Assert.AreEqual(goods.Split('/')[1], bytes, $"{name}: the goods on the hut's flag after pass {pass}");
-                Assert.AreEqual(
-                    Convert.ToInt32(goods.Split('/')[0], 16) >> 7,
-                    game.Flags[hutFlag].NeedsGoodsTurn ? 1 : 0,
-                    $"{name}: the flag's goods bit after pass {pass}"
-                );
+                bytes
+                    .Should()
+                    .Be(goods.Split('/')[1], because: $"{name}: the goods on the hut's flag after pass {pass}");
+                (game.Flags[hutFlag].NeedsGoodsTurn ? 1 : 0)
+                    .Should()
+                    .Be(
+                        Convert.ToInt32(goods.Split('/')[0], 16) >> 7,
+                        because: $"{name}: the flag's goods bit after pass {pass}"
+                    );
             }
 
             // A knight of the castle (slots 6 to 8) where it was promoted: the bytes after its job went up by one.
@@ -229,17 +231,16 @@ public sealed class WoodcutterTests
             {
                 if (line.TryGetValue($"s{knight}", out var bytes))
                 {
-                    Assert.AreEqual(
-                        bytes,
-                        WorkerBytes.Hex(game.Settlers[knight], width),
-                        $"{name}: the knight of slot {knight} after pass {pass}"
-                    );
+                    WorkerBytes
+                        .Hex(game.Settlers[knight], width)
+                        .Should()
+                        .Be(bytes, because: $"{name}: the knight of slot {knight} after pass {pass}");
                 }
             }
 
             if (line.TryGetValue("rng", out var rng))
             {
-                Assert.AreEqual(rng, Words(game.RandomState), $"{name}: the random generator after pass {pass}");
+                Words(game.RandomState).Should().Be(rng, because: $"{name}: the random generator after pass {pass}");
             }
         }
     }

@@ -21,9 +21,9 @@ public sealed class WoodcuttingHistoryTests
 
         var path = Path.Combine(folder!.FullName, "layouts", "woodcutter.jsonc");
         var read = Layout.Read(File.ReadAllText(path), "woodcutter.jsonc");
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         var game = LayoutGames.NewGame(read.Layout!);
-        Assert.IsNull(read.Layout!.Apply(game));
+        read.Layout!.Apply(game).Should().BeNull();
 
         return game;
     }
@@ -48,14 +48,12 @@ public sealed class WoodcuttingHistoryTests
         RunTrip(game);
 
         var cuts = game.History.Events.All.Where(e => e.Type == EventType.CutTree).ToList();
-        Assert.IsTrue(cuts.Count > 0);
-        Assert.IsTrue(cuts.All(e => e.Cause == Cause.Woodcutting));
+        (cuts.Count > 0).Should().BeTrue();
+        cuts.All(e => e.Cause == Cause.Woodcutting).Should().BeTrue();
         var cut = cuts.First(e => e.State.Get("state") == 0x11 && e.State.Get("heading") == 1);
-        Assert.AreEqual(
-            ThingId.OfObject("tree", cut.State.Get("x")!.Value, cut.State.Get("y")!.Value).ToString(),
-            cut.Other
-        );
-        Assert.IsTrue(cut.Other!.StartsWith("tree@", StringComparison.Ordinal));
+        cut.Other.Should()
+            .Be(ThingId.OfObject("tree", cut.State.Get("x")!.Value, cut.State.Get("y")!.Value).ToString());
+        cut.Other!.StartsWith("tree@", StringComparison.Ordinal).Should().BeTrue();
     }
 
     [TestMethod]
@@ -66,9 +64,9 @@ public sealed class WoodcuttingHistoryTests
 
         var flag = game.History.FlagId(game.Flags.ToList().FindIndex(f => (f.X, f.Y) == (14, 11)));
         var put = game.History.Events.All.Where(e => e.Type == EventType.PutGood).ToList();
-        Assert.IsFalse(put.Any(e => e.Thing.Kind == ThingId.SettlerKind));
+        put.Any(e => e.Thing.Kind == ThingId.SettlerKind).Should().BeFalse();
         var onFlag = put.Single(e => e.Thing == flag);
-        Assert.AreEqual(GameGoodLog, onFlag.State.Get("good0") & 0x1f);
+        (onFlag.State.Get("good0") & 0x1f).Should().Be(GameGoodLog);
     }
 
     const int GameGoodLog = 7;
@@ -82,7 +80,7 @@ public sealed class WoodcuttingHistoryTests
 
         // The layout's own setup (the settler entering its hut) comes before the first door turn.
         var events = game.History.EventsOf(id).SkipWhile(e => e.Type != EventType.Door).ToList();
-        Assert.IsFalse(events.Any(e => e.Type == "moved"));
+        events.Any(e => e.Type == "moved").Should().BeFalse();
         string[] own =
         [
             EventType.Door,
@@ -93,9 +91,9 @@ public sealed class WoodcuttingHistoryTests
             EventType.CutTree,
             EventType.EnterHut,
         ];
-        Assert.IsTrue(events.Where(e => own.Contains(e.Type)).All(e => e.Cause == Cause.Woodcutting));
-        Assert.IsTrue(events.Any(e => e.Type == EventType.StepOut));
-        Assert.IsTrue(events.Any(e => e.Type == EventType.EnterHut));
+        events.Where(e => own.Contains(e.Type)).All(e => e.Cause == Cause.Woodcutting).Should().BeTrue();
+        events.Any(e => e.Type == EventType.StepOut).Should().BeTrue();
+        events.Any(e => e.Type == EventType.EnterHut).Should().BeTrue();
     }
 
     [TestMethod]
@@ -111,7 +109,7 @@ public sealed class WoodcuttingHistoryTests
             .Where(g => g.Count() > 1)
             .Select(g => $"tick {g.Key.Tick} {g.Key.Type} x{g.Count()}")
             .ToList();
-        Assert.AreEqual("", string.Join("\n", twice.Take(5)));
+        string.Join("\n", twice.Take(5)).Should().Be("");
     }
 
     [TestMethod]
@@ -125,7 +123,7 @@ public sealed class WoodcuttingHistoryTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<Door>(Woodcutter(game).Activity);
+        Woodcutter(game).Activity.Should().BeAssignableTo<Door>();
         Woodcutter(game).TakeUp(new Carrier());
         var before = game.History.EventsOf(id).Count;
         for (var i = 0; i < 50 && !game.History.EventsOf(id).Skip(before).Any(e => e.Type == EventType.Door); i++)
@@ -134,7 +132,7 @@ public sealed class WoodcuttingHistoryTests
         }
 
         var door = game.History.EventsOf(id).Skip(before).First(e => e.Type == EventType.Door);
-        Assert.AreNotEqual(Cause.Woodcutting, door.Cause);
+        door.Cause.Should().NotBe(Cause.Woodcutting);
     }
 
     [TestMethod]
@@ -180,8 +178,8 @@ public sealed class WoodcuttingHistoryTests
             }
         );
 
-        Assert.AreEqual("", string.Join("\n", wrong.Take(5)));
-        CollectionAssert.IsSubsetOf(new[] { 4, 5, 0x10, 0x11, 0x12 }, seen.ToArray());
+        string.Join("\n", wrong.Take(5)).Should().Be("");
+        (new[] { 4, 5, 0x10, 0x11, 0x12 }).Should().BeSubsetOf(seen.ToArray());
     }
 
     // The woodcutter on the walk home and the woodcutter carrying a command cause are in the class of the same name in

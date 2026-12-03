@@ -313,35 +313,31 @@ static class RemovalReplay
 
         void Check(string when, Dictionary<string, string> line, byte[][] before)
         {
-            Assert.AreEqual(
-                WithoutOccupancy(line.GetValueOrDefault("m") ?? ""),
-                MapChanges(before, map),
-                $"{name}: the map bytes that changed {when}"
-            );
-            Assert.AreEqual(
-                line.GetValueOrDefault("o") ?? "",
-                OwnerChanges(owners, map),
-                $"{name}: the nodes whose owner changed {when}"
-            );
+            MapChanges(before, map)
+                .Should()
+                .Be(
+                    WithoutOccupancy(line.GetValueOrDefault("m") ?? ""),
+                    because: $"{name}: the map bytes that changed {when}"
+                );
+            OwnerChanges(owners, map)
+                .Should()
+                .Be(line.GetValueOrDefault("o") ?? "", because: $"{name}: the nodes whose owner changed {when}");
             owners = Owners(map);
             if (own is not null)
             {
-                Assert.AreEqual(
-                    own,
-                    game.OwnedNodes(0).ToString("x", CultureInfo.InvariantCulture),
-                    $"{name}: the nodes the player owns {when}"
-                );
+                game.OwnedNodes(0)
+                    .ToString("x", CultureInfo.InvariantCulture)
+                    .Should()
+                    .Be(own, because: $"{name}: the nodes the player owns {when}");
             }
 
             foreach (var (slot, expected) in settlers)
             {
                 if (slot < game.Settlers.Count)
                 {
-                    Assert.AreEqual(
-                        Masked(expected, expected),
-                        Masked(expected, (hexOf ?? WorkerBytes.Hex)(game.Settlers[slot], width)),
-                        $"{name}: settler {slot} {when}"
-                    );
+                    Masked(expected, (hexOf ?? WorkerBytes.Hex)(game.Settlers[slot], width))
+                        .Should()
+                        .Be(Masked(expected, expected), because: $"{name}: settler {slot} {when}");
                 }
             }
 
@@ -349,7 +345,7 @@ static class RemovalReplay
             {
                 if (slot - 1 < game.Flags.Count)
                 {
-                    Assert.AreEqual(Fields(expected), FlagFields(game, slot - 1), $"{name}: flag {slot} {when}");
+                    FlagFields(game, slot - 1).Should().Be(Fields(expected), because: $"{name}: flag {slot} {when}");
                 }
             }
 
@@ -359,28 +355,27 @@ static class RemovalReplay
                 if (slot > 0 && slot - 1 < game.Buildings.Count && !game.Buildings[slot - 1].IsFree)
                 {
                     var length = CompareLength(game.Buildings[slot - 1]);
-                    Assert.AreEqual(
-                        expected[..length],
-                        BuildingBytes(game.Buildings[slot - 1], width)[..length],
-                        $"{name}: building {slot} {when}"
-                    );
+                    BuildingBytes(game.Buildings[slot - 1], width)[..length]
+                        .Should()
+                        .Be(expected[..length], because: $"{name}: building {slot} {when}");
                 }
             }
 
             if (rng is not null)
             {
                 var words = game.RandomState;
-                Assert.AreEqual(rng, $"{words.W0:X4},{words.W1:X4},{words.W2:X4}", $"{name}: the generator {when}");
+                $"{words.W0:X4},{words.W1:X4},{words.W2:X4}".Should().Be(rng, because: $"{name}: the generator {when}");
             }
 
             if (counts is not null)
             {
                 var items = counts.Split(',');
-                Assert.AreEqual(
-                    $"{game.Flags.Count + 1:X4},{game.Buildings.Count + 1:X4},{game.Settlers.Count:X4},{game.Map.Resource1Total:x}",
-                    $"{items[0]},{items[1]},{items[2]},{items[3]}",
-                    $"{name}: the counts of the tables {when}"
-                );
+                $"{items[0]},{items[1]},{items[2]},{items[3]}"
+                    .Should()
+                    .Be(
+                        $"{game.Flags.Count + 1:X4},{game.Buildings.Count + 1:X4},{game.Settlers.Count:X4},{game.Map.Resource1Total:x}",
+                        because: $"{name}: the counts of the tables {when}"
+                    );
             }
         }
 
@@ -438,19 +433,19 @@ static class RemovalReplay
                     if (click.Kind == 'h')
                     {
                         // A finished building north-west of the flag, as the setup's HUTS stand: no command gives one.
-                        Assert.IsTrue(
-                            game.PlaceFinishedBuilding(TestCatalog.BuildingOf(node[2]), node[0] - 1, node[1] - 1),
-                            $"{name}: the hut at the flag {node[0]},{node[1]} has its site"
-                        );
+                        game.PlaceFinishedBuilding(TestCatalog.BuildingOf(node[2]), node[0] - 1, node[1] - 1)
+                            .Should()
+                            .BeTrue(because: $"{name}: the hut at the flag {node[0]},{node[1]} has its site");
                     }
 
                     if (click.Kind is not ('d' or 'h' or 'g'))
                     {
-                        Assert.AreEqual(
-                            CommandOfClass(expectedClass),
-                            game.RemovalCommandAt(node[0], node[1]),
-                            $"{name}: the class of the click on {node[0]},{node[1]}"
-                        );
+                        game.RemovalCommandAt(node[0], node[1])
+                            .Should()
+                            .Be(
+                                CommandOfClass(expectedClass),
+                                because: $"{name}: the class of the click on {node[0]},{node[1]}"
+                            );
                     }
 
                     var digest = game.Digest();
@@ -482,15 +477,16 @@ static class RemovalReplay
                     game.ApplyCommands();
                     if (isRefused(line))
                     {
-                        Assert.AreEqual(digest, game.Digest(), $"{name}: a refused click changes nothing");
+                        game.Digest().Should().Be(digest, because: $"{name}: a refused click changes nothing");
                     }
                     else if (click.Kind != 'h')
                     {
-                        Assert.AreNotEqual(
-                            digest,
-                            game.Digest(),
-                            $"{name}: the click {click.Kind}@{node[0]},{node[1]} changes the game"
-                        );
+                        game.Digest()
+                            .Should()
+                            .NotBe(
+                                digest,
+                                because: $"{name}: the click {click.Kind}@{node[0]},{node[1]} changes the game"
+                            );
                     }
 
                     Take(line);

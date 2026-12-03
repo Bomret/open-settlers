@@ -89,11 +89,9 @@ public sealed class BuildingSitePlacementTests
             {
                 var judged = BuildSite.Evaluate(game.Tables, game.Map, node.At[0], node.At[1], 0, hasCastle: true);
                 var where = $"{type.Name} on {node.At[0]},{node.At[1]}";
-                Assert.AreEqual(
-                    (node.Judged[0], node.Judged[1]),
-                    (judged.Node, judged.Site),
-                    $"{where}: the evaluator's judgment"
-                );
+                (((int, int))((judged.Node, judged.Site)))
+                    .Should()
+                    .Be((node.Judged[0], node.Judged[1]), because: $"{where}: the evaluator's judgment");
                 var digest = game.Digest();
                 game.Enqueue(
                     new Command
@@ -109,16 +107,14 @@ public sealed class BuildingSitePlacementTests
                 game.ApplyCommands();
                 if (node.Judged[1] < needed)
                 {
-                    Assert.AreEqual(digest, game.Digest(), $"{where}: a refused placement changes nothing");
+                    game.Digest().Should().Be(digest, because: $"{where}: a refused placement changes nothing");
                 }
                 else
                 {
-                    Assert.AreNotEqual(digest, game.Digest(), $"{where}: the site fits the type");
-                    Assert.AreEqual(
-                        needed,
-                        node.Judged[1],
-                        $"{where}: the type is placed on the smallest site that fits"
-                    );
+                    game.Digest().Should().NotBe(digest, because: $"{where}: the site fits the type");
+                    node.Judged[1]
+                        .Should()
+                        .Be(needed, because: $"{where}: the type is placed on the smallest site that fits");
                     break;
                 }
             }

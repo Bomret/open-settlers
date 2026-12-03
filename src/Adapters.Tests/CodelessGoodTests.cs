@@ -18,7 +18,7 @@ public sealed class CodelessGoodTests
         var layout = Layout.Read(LayoutText.Text(extra: CastleOnly), "t.jsonc").Layout!;
         var tables = MadeProgram.MadeTables(catalog: withAiToken ? TestCatalog.WithAiToken() : TestCatalog.Of());
         var game = GameFactory.Create(tables, layout.BuildMap());
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         return game;
     }
@@ -29,8 +29,8 @@ public sealed class CodelessGoodTests
         var without = Started(withAiToken: false);
         var with = Started(withAiToken: true);
 
-        Assert.AreEqual(0, with.CastleStock.Count(TestCatalog.AiToken));
-        Assert.AreEqual(without.Digest(), with.Digest());
+        with.CastleStock.Count(TestCatalog.AiToken).Should().Be(0);
+        with.Digest().Should().Be(without.Digest());
     }
 
     [TestMethod]
@@ -46,9 +46,9 @@ public sealed class CodelessGoodTests
         game.CastleStock.Take(TestCatalog.AiToken);
         game.CastleStock.Take(TestCatalog.AiToken);
 
-        Assert.AreNotEqual(none, one);
-        Assert.AreNotEqual(one, two);
-        Assert.AreEqual(none, game.Digest(), "the stock back at zero is the digest it was");
+        one.Should().NotBe(none);
+        two.Should().NotBe(one);
+        game.Digest().Should().Be(none, because: "the stock back at zero is the digest it was");
     }
 
     [TestMethod]
@@ -59,7 +59,7 @@ public sealed class CodelessGoodTests
 
         game.LayGood(0, 2, TestCatalog.AiToken);
 
-        Assert.AreNotEqual(before, game.Digest());
+        game.Digest().Should().NotBe(before);
     }
 
     [TestMethod]
@@ -74,9 +74,9 @@ public sealed class CodelessGoodTests
         var plain = state.Get("good2")!.Value;
         var directed = state.Get("good3")!.Value;
 
-        Assert.AreEqual(GoodWords.Of(catalog, TestCatalog.AiToken), plain);
-        Assert.IsGreaterThan(0xff, plain, "no original good has that number");
-        Assert.AreEqual(plain | 3 << 5, directed, "the direction plus one sits in bits 5 to 7 beside the word");
+        plain.Should().Be(GoodWords.Of(catalog, TestCatalog.AiToken));
+        plain.Should().BeGreaterThan(0xff, because: "no original good has that number");
+        directed.Should().Be(plain | 3 << 5, because: "the direction plus one sits in bits 5 to 7 beside the word");
     }
 
     [TestMethod]
@@ -84,10 +84,10 @@ public sealed class CodelessGoodTests
     {
         var exporter = new SnapshotExporter([], [], [], TestCatalog.WithAiToken());
 
-        Assert.AreEqual("7", exporter.GoodText(Good.Log));
-        Assert.AreEqual("26", exporter.GoodText(new Good { Name = "shield" }));
-        Assert.AreEqual("0", exporter.GoodText(Good.None));
-        Assert.AreEqual("ai-token", exporter.GoodText(TestCatalog.AiToken));
+        exporter.GoodText(Good.Log).Should().Be("7");
+        exporter.GoodText(new Good { Name = "shield" }).Should().Be("26");
+        exporter.GoodText(Good.None).Should().Be("0");
+        exporter.GoodText(TestCatalog.AiToken).Should().Be("ai-token");
     }
 
     [TestMethod]
@@ -110,8 +110,8 @@ public sealed class CodelessGoodTests
             new Good { Name = "wine-skin" },
         }.Select(good => GoodWords.Of(catalog, good)).ToArray();
 
-        Assert.AreNotEqual(words[0], words[1]);
-        Assert.IsTrue(words.All(word => word > 0xff && (word & 0xff) == 0));
+        words[1].Should().NotBe(words[0]);
+        words.All(word => word > 0xff && (word & 0xff) == 0).Should().BeTrue();
     }
 
     [TestMethod]
@@ -120,16 +120,20 @@ public sealed class CodelessGoodTests
         var game = Started(withAiToken: false);
         game.LayGood(0, 0, TestCatalog.AiToken);
 
-        var error = Assert.ThrowsExactly<InvalidOperationException>(() =>
-        {
-            // The flag's turn comes in the passes of the flag scan.
-            for (var tick = 0; tick < 200; tick++)
+        var error = FluentActions
+            .Invoking(() =>
             {
-                game.Tick();
-            }
-        });
+                // The flag's turn comes in the passes of the flag scan.
+                for (var tick = 0; tick < 200; tick++)
+                {
+                    game.Tick();
+                }
+            })
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "ai-token");
+        error.Message.Should().Contain("ai-token");
     }
 
     // Both names share the exporter word: the hash's low 31 bits, low byte cleared (found by search).
@@ -138,12 +142,14 @@ public sealed class CodelessGoodTests
     {
         var catalog = new ContentCatalog([CodelessEntry("g5258", 1), CodelessEntry("g7361", 2)]);
 
-        var error = Assert.ThrowsExactly<ArgumentException>(() =>
-            ExporterWords.CheckCodeless("goods", catalog.Goods.Select(entry => entry.Name), "catalog")
-        );
+        var error = FluentActions
+            .Invoking(() => ExporterWords.CheckCodeless("goods", catalog.Goods.Select(entry => entry.Name), "catalog"))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "g5258");
-        StringAssert.Contains(error.Message, "g7361");
+        error.Message.Should().Contain("g5258");
+        error.Message.Should().Contain("g7361");
     }
 
     [TestMethod]
@@ -154,11 +160,15 @@ public sealed class CodelessGoodTests
             catalog: new ContentCatalog([CodelessEntry("g5258", 1), CodelessEntry("g7361", 2)])
         );
 
-        var error = Assert.ThrowsExactly<ArgumentException>(() => GameFactory.Create(tables, layout.BuildMap()));
+        var error = FluentActions
+            .Invoking(() => GameFactory.Create(tables, layout.BuildMap()))
+            .Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "g5258");
-        StringAssert.Contains(error.Message, "g7361");
-        Assert.AreEqual("tables", error.ParamName);
+        error.Message.Should().Contain("g5258");
+        error.Message.Should().Contain("g7361");
+        error.ParamName.Should().Be("tables");
     }
 
     static GoodEntry CodelessEntry(string name, int rank) =>

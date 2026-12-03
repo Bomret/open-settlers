@@ -26,15 +26,16 @@ public sealed class ConverterWorkerTests
 
         var worker = WorkerInside(game);
 
-        Assert.AreEqual(0, Work(worker).Phase, "no log is on site: he waits");
-        Assert.IsTrue(converter.WorkerInside);
-        Assert.AreEqual(ConstructionTables.LogClass, LogRequest(game).Asks, "the flag asks for logs");
-        Assert.AreEqual(
-            0xff,
-            LogRequest(game).Rank,
-            "the first request has the recipe's rank base: the converter holds no log"
-        );
-        Assert.IsNull(game.Flags[ConverterFlag].RequestOf(RequestWord.First).Asks, "and for nothing in the other word");
+        Work(worker).Phase.Should().Be(0, because: "no log is on site: he waits");
+        converter.WorkerInside.Should().BeTrue();
+        LogRequest(game).Asks.Should().Be(ConstructionTables.LogClass, because: "the flag asks for logs");
+        ((int)LogRequest(game).Rank)
+            .Should()
+            .Be(0xff, because: "the first request has the recipe's rank base: the converter holds no log");
+        game.Flags[ConverterFlag]
+            .RequestOf(RequestWord.First)
+            .Asks.Should()
+            .BeNull(because: "and for nothing in the other word");
     }
 
     [TestMethod]
@@ -49,9 +50,9 @@ public sealed class ConverterWorkerTests
 
         ConstructionWorld.Run(game, 12000);
 
-        Assert.AreEqual(logs, game.CastleStock.Logs, "the log went to the converter, not to the castle's stock");
-        Assert.AreEqual(planks, game.CastleStock.Planks, "the converter makes no plank");
-        Assert.AreEqual(stones + 1, game.CastleStock.Count(Good.Stone), "one log made one stone");
+        game.CastleStock.Logs.Should().Be(logs, because: "the log went to the converter, not to the castle's stock");
+        game.CastleStock.Planks.Should().Be(planks, because: "the converter makes no plank");
+        game.CastleStock.Count(Good.Stone).Should().Be(stones + 1, because: "one log made one stone");
     }
 
     [TestMethod]
@@ -68,27 +69,25 @@ public sealed class ConverterWorkerTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<Converts>(worker.Activity, "he has started the first stretch");
-        Assert.AreEqual(
-            0,
-            converter.FillHigh,
-            "the log was taken out of the high byte, where the log's handover counted it"
-        );
-        Assert.AreEqual(0, converter.FillLow, "and nothing came from the low byte");
-        Assert.IsTrue(worker.Activity.IsDrawn, "the first stretch holds the node: he is drawn at his work");
-        Assert.AreEqual(ConverterTables.WorkFrame, worker.Frame);
-        Assert.IsTrue(converter.AtWork, "the first stretch marks the building as working");
-        Assert.IsTrue(game.OccupiedMovementSlots.Any(held => held.Index == node), "the node is held");
+        worker.Activity.Should().BeAssignableTo<Converts>(because: "he has started the first stretch");
+        converter
+            .FillHigh.Should()
+            .Be(0, because: "the log was taken out of the high byte, where the log's handover counted it");
+        converter.FillLow.Should().Be(0, because: "and nothing came from the low byte");
+        worker.Activity.IsDrawn.Should().BeTrue(because: "the first stretch holds the node: he is drawn at his work");
+        worker.Frame.Should().Be(ConverterTables.WorkFrame);
+        converter.AtWork.Should().BeTrue(because: "the first stretch marks the building as working");
+        game.OccupiedMovementSlots.Any(held => held.Index == node).Should().BeTrue(because: "the node is held");
 
         while (!(worker.Activity is Converts { Phase: 2 }) && tick++ < 12000)
         {
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<Converts>(worker.Activity, "the second stretch follows");
-        Assert.IsFalse(worker.Activity.IsDrawn, "the second stretch lets the node go: he is not drawn");
-        Assert.IsFalse(game.OccupiedMovementSlots.Any(held => held.Index == node), "the node is free");
-        Assert.IsTrue(converter.AtWork);
+        worker.Activity.Should().BeAssignableTo<Converts>(because: "the second stretch follows");
+        worker.Activity.IsDrawn.Should().BeFalse(because: "the second stretch lets the node go: he is not drawn");
+        game.OccupiedMovementSlots.Any(held => held.Index == node).Should().BeFalse(because: "the node is free");
+        converter.AtWork.Should().BeTrue();
 
         while (worker.Activity is Converts && tick++ < 12000)
         {
@@ -101,9 +100,9 @@ public sealed class ConverterWorkerTests
             WaitsOutStep { Then: PutsDownGood onFlag } => onFlag.Good,
             _ => Good.None,
         };
-        Assert.AreEqual(Good.Stone, carried, "he steps out with the recipe's output");
-        Assert.IsFalse(converter.AtWork, "the building is no longer working");
-        Assert.IsFalse(game.OccupiedMovementSlots.Any(held => held.Index == node), "the node is free");
+        carried.Should().Be(Good.Stone, because: "he steps out with the recipe's output");
+        converter.AtWork.Should().BeFalse(because: "the building is no longer working");
+        game.OccupiedMovementSlots.Any(held => held.Index == node).Should().BeFalse(because: "the node is free");
     }
 
     [TestMethod]
@@ -118,18 +117,18 @@ public sealed class ConverterWorkerTests
 
         ConstructionWorld.Run(game, 80);
 
-        Assert.AreEqual(
-            8,
-            (converter.FillHigh >> 4) + (converter.FillHigh & 0xf),
-            "all eight are served to the converter"
-        );
-        Assert.AreEqual(0, LogRequest(game).Rank, "eight logs on the way fill the store: the request ranks 0");
+        ((converter.FillHigh >> 4) + (converter.FillHigh & 0xf))
+            .Should()
+            .Be(8, because: "all eight are served to the converter");
+        ((int)LogRequest(game).Rank)
+            .Should()
+            .Be(0, because: "eight logs on the way fill the store: the request ranks 0");
         var logs = game.CastleStock.Logs;
         game.LayGood(ConverterFlag, 5, Good.Log);
 
         ConstructionWorld.Run(game, 8000);
 
-        Assert.AreEqual(logs + 1, game.CastleStock.Logs, "the log that no request takes goes to the castle");
+        game.CastleStock.Logs.Should().Be(logs + 1, because: "the log that no request takes goes to the castle");
     }
 
     [TestMethod]
@@ -141,11 +140,10 @@ public sealed class ConverterWorkerTests
 
         ConstructionWorld.Run(game, 12000);
 
-        Assert.Contains(EventType.Converts, EventType.All);
-        Assert.IsTrue(
-            game.History.Events.All.Any(e => e.Type == EventType.Converts),
-            "the worker's turns are recorded"
-        );
+        EventType.All.Should().Contain(EventType.Converts);
+        game.History.Events.All.Any(e => e.Type == EventType.Converts)
+            .Should()
+            .BeTrue(because: "the worker's turns are recorded");
     }
 
     [TestMethod]
@@ -165,11 +163,13 @@ public sealed class ConverterWorkerTests
             _ = read.History.Events.All.Count(e => e.Type == EventType.Converts);
             if (tick % 500 == 0)
             {
-                Assert.AreEqual(unread.Digest(), read.Digest(), $"the digests after tick {tick}");
+                read.Digest().Should().Be(unread.Digest(), because: $"the digests after tick {tick}");
             }
         }
 
-        Assert.IsTrue(read.History.Events.All.Any(e => e.Type == EventType.Converts), "the work was recorded");
+        read.History.Events.All.Any(e => e.Type == EventType.Converts)
+            .Should()
+            .BeTrue(because: "the work was recorded");
     }
 
     static (Game Game, Building Converter) TwoInputWorld() =>
@@ -182,10 +182,10 @@ public sealed class ConverterWorkerTests
 
         var worker = WorkerInside(game);
 
-        Assert.AreEqual(0, Work(worker).Phase, "neither input is on site: he waits");
+        Work(worker).Phase.Should().Be(0, because: "neither input is on site: he waits");
         var flag = game.Flags[ConverterFlag];
-        Assert.AreEqual(ConstructionTables.GrainClass, flag.RequestOf(ConstructionTables.GrainClass.Word).Asks);
-        Assert.AreEqual(ConstructionTables.LogClass, flag.RequestOf(ConstructionTables.LogClass.Word).Asks);
+        flag.RequestOf(ConstructionTables.GrainClass.Word).Asks.Should().Be(ConstructionTables.GrainClass);
+        flag.RequestOf(ConstructionTables.LogClass.Word).Asks.Should().Be(ConstructionTables.LogClass);
     }
 
     [TestMethod]
@@ -205,15 +205,17 @@ public sealed class ConverterWorkerTests
             game.Tick();
         }
 
-        Assert.IsTrue(worker.Activity is Converts { Phase: 1 }, "with both on site he starts the work");
-        Assert.AreEqual(0, converter.FillLow, "the grain was taken");
-        Assert.AreEqual(0, converter.FillHigh, "the log was taken");
+        (worker.Activity is Converts { Phase: 1 }).Should().BeTrue(because: "with both on site he starts the work");
+        converter.FillLow.Should().Be(0, because: "the grain was taken");
+        converter.FillHigh.Should().Be(0, because: "the log was taken");
 
         ConstructionWorld.Run(game, 12000);
 
-        Assert.AreEqual(stones + 1, game.CastleStock.Count(Good.Stone), "one of each made one stone");
-        Assert.AreEqual(logs, game.CastleStock.Logs, "the log went to the converter, not to the castle's stock");
-        Assert.AreEqual(grain, game.CastleStock.Count(Good.Grain), "the grain went to the converter, not to the stock");
+        game.CastleStock.Count(Good.Stone).Should().Be(stones + 1, because: "one of each made one stone");
+        game.CastleStock.Logs.Should().Be(logs, because: "the log went to the converter, not to the castle's stock");
+        game.CastleStock.Count(Good.Grain)
+            .Should()
+            .Be(grain, because: "the grain went to the converter, not to the stock");
     }
 
     [TestMethod]
@@ -228,8 +230,8 @@ public sealed class ConverterWorkerTests
             game.Tick();
         }
 
-        Assert.AreNotEqual(0, converter.FillHigh & 0xf0, "the log is on site");
-        Assert.AreEqual(0, converter.FillLow & 0xf0, "the grain is not");
+        (converter.FillHigh & 0xf0).Should().NotBe(0, because: "the log is on site");
+        (converter.FillLow & 0xf0).Should().Be(0, because: "the grain is not");
         var flag = game.Flags[ConverterFlag];
         (int, int, bool, Request, Request, string) Snapshot() =>
             (
@@ -249,9 +251,9 @@ public sealed class ConverterWorkerTests
         for (var pass = 0; pass < 200; pass++)
         {
             game.Tick();
-            Assert.AreEqual(0, Work(worker).Phase, "he still waits for the grain");
+            Work(worker).Phase.Should().Be(0, because: "he still waits for the grain");
             var now = game.History.Events.All.Count(e => e.Type == EventType.Converts);
-            Assert.IsLessThanOrEqualTo(1, now - events, "a pass holds one turn at most");
+            (now - events).Should().BeLessThanOrEqualTo(1, because: "a pass holds one turn at most");
             if (now > events)
             {
                 recordedAt.Add(pass);
@@ -260,12 +262,13 @@ public sealed class ConverterWorkerTests
             events = now;
         }
 
-        Assert.AreEqual(before, Snapshot(), "no building, flag, or settler value changed");
-        Assert.IsGreaterThanOrEqualTo(11, recordedAt.Count, "the turns of 200 passes are recorded");
-        Assert.IsTrue(
-            recordedAt.Zip(recordedAt.Skip(1), (first, second) => second - first).All(gap => gap is 16 or 17),
-            "each waiting turn records its event"
-        );
+        Snapshot().Should().Be(before, because: "no building, flag, or settler value changed");
+        recordedAt.Count.Should().BeGreaterThanOrEqualTo(11, because: "the turns of 200 passes are recorded");
+        recordedAt
+            .Zip(recordedAt.Skip(1), (first, second) => second - first)
+            .All(gap => gap is 16 or 17)
+            .Should()
+            .BeTrue(because: "each waiting turn records its event");
     }
 
     // Lays a plank on every empty place of the converter's flag and returns how many it laid.
@@ -300,22 +303,22 @@ public sealed class ConverterWorkerTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<StepsOutWithGood>(worker.Activity, "the stone is out of the converter");
-        Assert.AreEqual(0x52, worker.Frame, "the flag has no free place: he waits in the door");
-        Assert.IsTrue(
-            game.Flags[ConverterFlag].Places.All(place => place.Good == Good.Plank),
-            "no stone lies on the full flag"
-        );
+        worker.Activity.Should().BeAssignableTo<StepsOutWithGood>(because: "the stone is out of the converter");
+        worker.Frame.Should().Be(0x52, because: "the flag has no free place: he waits in the door");
+        game.Flags[ConverterFlag]
+            .Places.All(place => place.Good == Good.Plank)
+            .Should()
+            .BeTrue(because: "no stone lies on the full flag");
 
         for (var i = 0; i < 12000 && worker.Activity is StepsOutWithGood; i++)
         {
             game.Tick();
         }
 
-        Assert.IsNotInstanceOfType<StepsOutWithGood>(worker.Activity, "a place freed and he stepped out");
+        worker.Activity.Should().NotBeAssignableTo<StepsOutWithGood>(because: "a place freed and he stepped out");
         ConstructionWorld.Run(game, 3000);
-        Assert.AreEqual(laid, game.CastleStock.Planks - planks, "every good laid on the flag reached the castle");
-        Assert.AreEqual(stones + 1, game.CastleStock.Count(Good.Stone), "and so did the stone");
+        (game.CastleStock.Planks - planks).Should().Be(laid, because: "every good laid on the flag reached the castle");
+        game.CastleStock.Count(Good.Stone).Should().Be(stones + 1, because: "and so did the stone");
     }
 
     [TestMethod]
@@ -330,12 +333,12 @@ public sealed class ConverterWorkerTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<Converts>(worker.Activity, "he works the first stretch");
+        worker.Activity.Should().BeAssignableTo<Converts>(because: "he works the first stretch");
         ConstructionWorld.Do(game, CommandKind.RemoveBuilding, converter.X, converter.Y);
         ConstructionWorld.Run(game, 6000);
 
-        Assert.IsNotInstanceOfType<Converts>(worker.Activity, "the work ended with the building");
-        Assert.IsFalse(game.OccupiedMovementSlots.Any(held => held.Index == node), "the node is free");
-        Assert.IsTrue(converter.IsDemolishing || converter.IsFree, "the building is taken down");
+        worker.Activity.Should().NotBeAssignableTo<Converts>(because: "the work ended with the building");
+        game.OccupiedMovementSlots.Any(held => held.Index == node).Should().BeFalse(because: "the node is free");
+        (converter.IsDemolishing || converter.IsFree).Should().BeTrue(because: "the building is taken down");
     }
 }

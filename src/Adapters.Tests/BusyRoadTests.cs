@@ -93,11 +93,13 @@ public sealed class BusyRoadTests
                 if (line.TryGetValue($"s{slot}", out var carrier))
                 {
                     var expected = FlagWords.InEngineNumbers(carrier, 24, game.Flags.Count);
-                    Assert.AreEqual(
-                        FlagGoodsTests.Masked(expected, expected),
-                        FlagGoodsTests.Masked(expected, FlagGoodsTests.Carrier(game.Settlers[slot], width)),
-                        $"{name}: the carrier of slot {slot} after pass {pass}"
-                    );
+                    FlagGoodsTests
+                        .Masked(expected, FlagGoodsTests.Carrier(game.Settlers[slot], width))
+                        .Should()
+                        .Be(
+                            FlagGoodsTests.Masked(expected, expected),
+                            because: $"{name}: the carrier of slot {slot} after pass {pass}"
+                        );
                 }
             }
 
@@ -105,24 +107,20 @@ public sealed class BusyRoadTests
             {
                 if (line.TryGetValue($"f{flag}", out var bytes))
                 {
-                    Assert.AreEqual(
-                        bytes,
-                        FlagHex(game, flag - 1),
-                        $"{name}: the flag {flag}'s status and roads after pass {pass}"
-                    );
+                    FlagHex(game, flag - 1)
+                        .Should()
+                        .Be(bytes, because: $"{name}: the flag {flag}'s status and roads after pass {pass}");
                 }
             }
 
-            Assert.AreEqual(
-                line["rng"],
-                string.Join(
+            string.Join(
                     ',',
                     new[] { game.RandomState.W0, game.RandomState.W1, game.RandomState.W2 }.Select(word =>
                         word.ToString("X4")
                     )
-                ),
-                $"{name}: the random generator after pass {pass}"
-            );
+                )
+                .Should()
+                .Be(line["rng"], because: $"{name}: the random generator after pass {pass}");
         }
     }
 }

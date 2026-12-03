@@ -88,9 +88,9 @@ public sealed class SettlerSupplyTests
         var game = Town(supply: false);
         var count = game.Settlers.Count;
 
-        Assert.AreEqual(0, Growth(game, 10000).Count);
-        Assert.AreEqual(count, game.Settlers.Count);
-        Assert.IsNull(game.SupplyState);
+        Growth(game, 10000).Count.Should().Be(0);
+        game.Settlers.Count.Should().Be(count);
+        game.SupplyState.Should().BeNull();
     }
 
     [TestMethod]
@@ -107,9 +107,9 @@ public sealed class SettlerSupplyTests
 
         var start = Timer();
 
-        Assert.AreEqual(0, Growth(game, 1000).Count);
-        Assert.AreEqual(start, Timer());
-        Assert.AreEqual(1000, game.SupplyState!.Countdown);
+        Growth(game, 1000).Count.Should().Be(0);
+        Timer().Should().Be(start);
+        ((int)game.SupplyState!.Countdown).Should().Be(1000);
     }
 
     [TestMethod]
@@ -126,13 +126,11 @@ public sealed class SettlerSupplyTests
         var grown = Growth(game, 3 * PeriodForty);
 
         // The countdown goes below zero in the pass after the one that moves the clock a full period past the placement.
-        Assert.AreEqual(
-            2001 + PeriodForty,
-            grown[0],
-            "one full period after the placement, no burst for the passes before it"
-        );
-        Assert.AreEqual(3, grown.Count);
-        Assert.AreEqual(PeriodForty, grown[1] - grown[0]);
+        grown[0]
+            .Should()
+            .Be(2001 + PeriodForty, because: "one full period after the placement, no burst for the passes before it");
+        grown.Count.Should().Be(3);
+        (grown[1] - grown[0]).Should().Be(PeriodForty);
     }
 
     [TestMethod]
@@ -141,9 +139,9 @@ public sealed class SettlerSupplyTests
         var game = Town(rate: 0);
         var grown = Growth(game, 1200);
 
-        Assert.AreEqual(3, grown.Count);
-        Assert.AreEqual(1 + 375, grown[0]);
-        Assert.AreEqual(375, grown[1] - grown[0]);
+        grown.Count.Should().Be(3);
+        grown[0].Should().Be(1 + 375);
+        (grown[1] - grown[0]).Should().Be(375);
     }
 
     [TestMethod]
@@ -153,11 +151,12 @@ public sealed class SettlerSupplyTests
         // The 16-bit clock wraps every 8192 passes.
         var grown = Growth(game, 8192 + 4 * PeriodForty);
 
-        Assert.IsTrue(grown[^1] > 8192);
-        CollectionAssert.AreEqual(
-            Enumerable.Repeat(PeriodForty, grown.Count - 1).ToList(),
-            grown.Zip(grown.Skip(1), (a, b) => (int)(b - a)).ToList()
-        );
+        (grown[^1] > 8192).Should().BeTrue();
+        grown
+            .Zip(grown.Skip(1), (a, b) => (int)(b - a))
+            .ToList()
+            .Should()
+            .Equal(Enumerable.Repeat(PeriodForty, grown.Count - 1).ToList());
     }
 
     [TestMethod]
@@ -168,10 +167,10 @@ public sealed class SettlerSupplyTests
         Growth(game, PeriodForty + 1);
 
         var settler = game.Settlers[count];
-        Assert.AreEqual(new Jobless(), settler.Job);
-        Assert.AreEqual((15, 5), (settler.X, settler.Y), "on the castle's node");
-        Assert.IsInstanceOfType<WaitsInCastle>(settler.Activity);
-        Assert.AreNotEqual(default, game.History.SettlerId(count), "the history knows the settler");
+        settler.Job.Should().Be(new Jobless());
+        (((int, int))((settler.X, settler.Y))).Should().Be((15, 5), because: "on the castle's node");
+        settler.Activity.Should().BeAssignableTo<WaitsInCastle>();
+        game.History.SettlerId(count).Should().NotBe(default, because: "the history knows the settler");
     }
 
     [TestMethod]
@@ -187,11 +186,11 @@ public sealed class SettlerSupplyTests
         // From 0x8000, the second try carries: it owes a knight.
         Growth(game, 2 * PeriodForty + 1);
 
-        Assert.AreEqual(new Jobless(), game.Settlers[count].Job);
-        Assert.AreEqual(new Knight(0), game.Settlers[count + 1].Job);
-        Assert.AreEqual(swords - 1, game.CastleStock.Count(Good.Sword));
-        Assert.AreEqual(shields - 1, game.CastleStock.Count(Good.Shield));
-        Assert.AreEqual(0, game.SupplyState!.KnightsOwed);
+        game.Settlers[count].Job.Should().Be(new Jobless());
+        game.Settlers[count + 1].Job.Should().Be(new Knight(0));
+        game.CastleStock.Count(Good.Sword).Should().Be(swords - 1);
+        game.CastleStock.Count(Good.Shield).Should().Be(shields - 1);
+        game.SupplyState!.KnightsOwed.Should().Be(0);
     }
 
     [TestMethod]
@@ -204,9 +203,9 @@ public sealed class SettlerSupplyTests
         // The second, the fifth, and the eighth try carry.
         Growth(game, 8 * PeriodForty + 1);
 
-        Assert.AreEqual(count + 8, game.Settlers.Count);
-        Assert.IsTrue(game.Settlers.Skip(count).All(settler => settler.Job == new Jobless()));
-        Assert.AreEqual(2, game.SupplyState!.KnightsOwed);
+        game.Settlers.Count.Should().Be(count + 8);
+        game.Settlers.Skip(count).All(settler => settler.Job == new Jobless()).Should().BeTrue();
+        game.SupplyState!.KnightsOwed.Should().Be(2);
     }
 
     // The castle holds two settlers without a job (its castle command names its settlers), which ConstructionWorld's two roads take;
@@ -221,19 +220,22 @@ public sealed class SettlerSupplyTests
         );
         // The two carriers have left for their roads.
         ConstructionWorld.Run(game, 60);
-        Assert.AreEqual(2, ConstructionWorld.OfJob(game, new Carrier()).Length);
-        Assert.IsEmpty(ConstructionWorld.OfJob(game, new Jobless()), "the castle holds no settler without a job");
+        ConstructionWorld.OfJob(game, new Carrier()).Length.Should().Be(2);
+        ConstructionWorld
+            .OfJob(game, new Jobless())
+            .Should()
+            .BeEmpty(because: "the castle holds no settler without a job");
 
         var count = game.Settlers.Count;
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 17, 3, [0, 1]);
         ConstructionWorld.Run(game, 40);
 
-        Assert.AreEqual(2, ConstructionWorld.OfJob(game, new Carrier()).Length, "no carrier for the third road");
+        ConstructionWorld.OfJob(game, new Carrier()).Length.Should().Be(2, because: "no carrier for the third road");
 
         ConstructionWorld.Run(game, PeriodForty + 120);
 
         var carrier = game.Settlers.Skip(count).Single(settler => settler.Job == new Carrier());
-        Assert.IsNotInstanceOfType<WaitsInCastle>(carrier.Activity, "it has left the castle");
+        carrier.Activity.Should().NotBeAssignableTo<WaitsInCastle>(because: "it has left the castle");
     }
 
     [TestMethod]
@@ -242,17 +244,19 @@ public sealed class SettlerSupplyTests
         var game = ConstructionWorld.Create(settlerSupply: true, settlerRate: RateForty);
         var count = game.Settlers.Count;
         ConstructionWorld.Run(game, PeriodForty + 20);
-        Assert.IsInstanceOfType<WaitsInCastle>(game.Settlers[count].Activity, "a new settler waits in the castle");
+        game.Settlers[count]
+            .Activity.Should()
+            .BeAssignableTo<WaitsInCastle>(because: "a new settler waits in the castle");
 
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 17, 3, [0, 1]);
         ConstructionWorld.Run(game, 120);
 
         var carriers = ConstructionWorld.OfJob(game, new Carrier());
-        Assert.AreEqual(3, carriers.Length, "the third road has its carrier");
-        Assert.IsTrue(
-            carriers.All(carrier => carrier.Activity is not WaitsInCastle),
-            "every carrier has left the castle"
-        );
+        carriers.Length.Should().Be(3, because: "the third road has its carrier");
+        carriers
+            .All(carrier => carrier.Activity is not WaitsInCastle)
+            .Should()
+            .BeTrue(because: "every carrier has left the castle");
     }
 
     // Map_SetGeometry (0x42195c): (width / 32) * (height / 32) * 500 for the 32 x 32, 64 x 32, and 64 x 64 maps.
@@ -264,7 +268,7 @@ public sealed class SettlerSupplyTests
     {
         MapSize.TryFromValue(value, out var mapSize, out _);
 
-        Assert.AreEqual(size, SettlerTable.SizeOf(mapSize!));
+        SettlerTable.SizeOf(mapSize!).Should().Be(size);
     }
 
     // The original's slot 0 is a dummy that MapGen_InitParams takes from the table's free count, so a game holds one settler less
@@ -283,33 +287,31 @@ public sealed class SettlerSupplyTests
     {
         var game = Town();
         var held = ((SettlerTable)game.Settlers).Capacity - 1;
-        Assert.AreEqual(499, held);
+        held.Should().Be(499);
         FillTo(game, held - 1);
 
         var grown = Growth(game, 3 * PeriodForty);
 
-        Assert.AreEqual(1, grown.Count, "one settler fills the table");
-        Assert.AreEqual(held, game.Settlers.Count);
-        Assert.AreEqual(
-            0x6A60, // 0x8000 and three tries of 20000, in 16 bits
-            game.SupplyState!.KnightAccumulator,
-            "the periods pass and feed the knight accumulator all the same"
-        );
+        grown.Count.Should().Be(1, because: "one settler fills the table");
+        game.Settlers.Count.Should().Be(held);
+        ((int)game.SupplyState!.KnightAccumulator)
+            .Should()
+            .Be(0x6A60, because: "the periods pass and feed the knight accumulator all the same");
     }
 
     [TestMethod]
     public void TheCapIsWorkedOutAtPhase32WithoutTheGoodsHandOut()
     {
         var game = Town();
-        Assert.AreEqual(0, game.SupplyState!.Cap, "no cap is worked out before the first phase 32");
+        game.SupplyState!.Cap.Should().Be(0, because: "no cap is worked out before the first phase 32");
 
         while (game.PassPhase != 32)
         {
             game.Tick();
         }
 
-        Assert.AreEqual(500, game.SupplyState!.Cap, "one player's cap is the table's size");
-        Assert.IsTrue(game.SupplyState.MayMake);
+        game.SupplyState!.Cap.Should().Be(500, because: "one player's cap is the table's size");
+        game.SupplyState.MayMake.Should().BeTrue();
     }
 
     [TestMethod]
@@ -317,13 +319,16 @@ public sealed class SettlerSupplyTests
     [DataRow(41)]
     public void ARateOutside0To40IsRefused(int rate)
     {
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Town(rate: rate, castle: false));
+        FluentActions
+            .Invoking(() => Town(rate: rate, castle: false))
+            .Should()
+            .ThrowExactly<ArgumentOutOfRangeException>();
     }
 
     [TestMethod]
     public void WithTheSupplyOffTheRateIsNotRead()
     {
-        Assert.IsNull(Town(supply: false, rate: 41, castle: false).SupplyState);
+        Town(supply: false, rate: 41, castle: false).SupplyState.Should().BeNull();
     }
 
     [TestMethod]
@@ -332,6 +337,6 @@ public sealed class SettlerSupplyTests
         var a = Town(rate: 40);
         var b = Town(rate: 39);
 
-        Assert.AreNotEqual(a.Digest(), b.Digest());
+        b.Digest().Should().NotBe(a.Digest());
     }
 }

@@ -26,19 +26,18 @@ public sealed class ImportPortBoundaryTests
             .Select(name => name.Name)
             .ToList();
 
-        Assert.IsFalse(
-            referenced.Contains(HistoryEdition) || referenced.Contains(ContentSet),
-            string.Join(", ", referenced)
-        );
+        (referenced.Contains(HistoryEdition) || referenced.Contains(ContentSet))
+            .Should()
+            .BeFalse(because: string.Join(", ", referenced));
     }
 
     [TestMethod]
     public void TheAdapterAssemblyNamesNoHistoryEditionTypeButTheJobTableNames()
     {
-        CollectionAssert.AreEqual(
-            new[] { $"{HistoryEdition}.JobTableNames" },
-            TypesNamed(typeof(NameTable).Assembly, HistoryEdition).ToList()
-        );
+        TypesNamed(typeof(NameTable).Assembly, HistoryEdition)
+            .ToList()
+            .Should()
+            .Equal([$"{HistoryEdition}.JobTableNames"]);
     }
 
     // The positive control: the scan finds the History Edition types an assembly does name, such as the use of Install by the
@@ -46,10 +45,7 @@ public sealed class ImportPortBoundaryTests
     [TestMethod]
     public void TheScanFindsTheHistoryEditionTypesAnAssemblyNames()
     {
-        CollectionAssert.Contains(
-            TypesNamed(typeof(TestProgram).Assembly, HistoryEdition).ToList(),
-            $"{HistoryEdition}.Install"
-        );
+        TypesNamed(typeof(TestProgram).Assembly, HistoryEdition).ToList().Should().Contain($"{HistoryEdition}.Install");
     }
 
     // The full names of the types of the assembly <paramref name="source"/> that <paramref name="assembly"/> refers to in its

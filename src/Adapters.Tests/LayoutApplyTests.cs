@@ -26,7 +26,7 @@ public sealed class LayoutApplyTests
     static Layout Read(string extra)
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + extra), "test.jsonc");
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
 
         return read.Layout!;
     }
@@ -79,19 +79,19 @@ public sealed class LayoutApplyTests
             byHand.ApplyCommands();
         }
 
-        Assert.IsTrue(byHand.PlaceFinishedBuilding(BuildingType.Woodcutter, 13, 10));
-        Assert.IsNull(
-            byHand.StandWorkerInFinishedHut(BuildingType.Woodcutter, 13, 10),
-            "the hut's entry stands the worker in it"
-        );
+        byHand.PlaceFinishedBuilding(BuildingType.Woodcutter, 13, 10).Should().BeTrue();
+        byHand
+            .StandWorkerInFinishedHut(BuildingType.Woodcutter, 13, 10)
+            .Should()
+            .BeNull(because: "the hut's entry stands the worker in it");
 
-        Assert.IsNull(problem);
-        Assert.AreEqual(0, game.TickCount);
-        Assert.AreEqual((10, 10), (game.CastleStock.Castle!.Value.X, game.CastleStock.Castle.Value.Y));
-        Assert.AreEqual(2, game.Flags.Count);
-        Assert.AreEqual(1, game.Network.Roads.Count);
-        Assert.AreEqual(2, game.Buildings.Count(building => !building.IsFree));
-        Assert.AreEqual(byHand.Digest(), game.Digest());
+        problem.Should().BeNull();
+        game.TickCount.Should().Be(0);
+        (((int, int))((game.CastleStock.Castle!.Value.X, game.CastleStock.Castle.Value.Y))).Should().Be((10, 10));
+        game.Flags.Count.Should().Be(2);
+        game.Network.Roads.Count.Should().Be(1);
+        game.Buildings.Count(building => !building.IsFree).Should().Be(2);
+        game.Digest().Should().Be(byHand.Digest());
     }
 
     [TestMethod]
@@ -100,11 +100,11 @@ public sealed class LayoutApplyTests
         var layout = Read(Castle + Flag + Road + Hut.Replace("woodcutter", "stonecutter"));
         var game = NewGame(layout);
 
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         var worker = game.Settlers.Single(settler => settler.Job == new Stonecutter() && settler.Activity is Door);
-        Assert.AreEqual((13, 10), (worker.X, worker.Y), "he stands in the doorway of his building");
-        Assert.IsTrue(game.Buildings.Single(building => building.Type == BuildingType.Stonecutter).WorkerInside);
+        (((int, int))((worker.X, worker.Y))).Should().Be((13, 10), because: "he stands in the doorway of his building");
+        game.Buildings.Single(building => building.Type == BuildingType.Stonecutter).WorkerInside.Should().BeTrue();
     }
 
     [TestMethod]
@@ -113,16 +113,16 @@ public sealed class LayoutApplyTests
         var layout = Read(Castle + Flag + Road + Hut.Replace("woodcutter", "forester"));
         var game = NewGame(layout);
         var without = NewGame(Read(Castle + Flag + Road));
-        Assert.IsNull(Read(Castle + Flag + Road).Apply(without));
+        Read(Castle + Flag + Road).Apply(without).Should().BeNull();
         var jobless = without.Settlers.Count(settler => settler.Job == new Jobless());
 
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         var worker = game.Settlers.Single(settler => settler.Job == new Forester());
-        Assert.IsInstanceOfType<Door>(worker.Activity, "he stands in the doorway of his building");
-        Assert.AreEqual((13, 10), (worker.X, worker.Y));
-        Assert.IsTrue(game.Buildings.Single(building => building.Type == BuildingType.Forester).WorkerInside);
-        Assert.AreEqual(jobless - 1, game.Settlers.Count(settler => settler.Job == new Jobless()));
+        worker.Activity.Should().BeAssignableTo<Door>(because: "he stands in the doorway of his building");
+        (((int, int))((worker.X, worker.Y))).Should().Be((13, 10));
+        game.Buildings.Single(building => building.Type == BuildingType.Forester).WorkerInside.Should().BeTrue();
+        game.Settlers.Count(settler => settler.Job == new Jobless()).Should().Be(jobless - 1);
     }
 
     // The made tables of the layout tests with the sawmill large, as the original's size table makes it.
@@ -177,12 +177,12 @@ public sealed class LayoutApplyTests
         var layout = Read(Castle + $$""" "buildings": [{"type": "{{name}}", "x": 13, "y": 10}] """);
         var game = NewGameWithALargeSawmill(layout);
 
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         var building = game.Buildings.Single(b => b.Type.Name == name);
-        Assert.IsFalse(building.Constructing, "a layout's building stands finished");
-        Assert.IsNull(building.Site);
-        Assert.AreEqual((14, 11), (game.Flags[building.Flag].X, game.Flags[building.Flag].Y));
+        building.Constructing.Should().BeFalse(because: "a layout's building stands finished");
+        building.Site.Should().BeNull();
+        (((int, int))((game.Flags[building.Flag].X, game.Flags[building.Flag].Y))).Should().Be((14, 11));
     }
 
     [TestMethod]
@@ -208,19 +208,17 @@ public sealed class LayoutApplyTests
             );
         var game = Made(layout);
         var without = Made(Read(Castle + Flag + Road));
-        Assert.IsNull(Read(Castle + Flag + Road).Apply(without));
+        Read(Castle + Flag + Road).Apply(without).Should().BeNull();
 
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
-        Assert.AreEqual(
-            without.CastleStock.Count(scythe) - 1,
-            game.CastleStock.Count(scythe),
-            "the castle gives up the scythe the farmer takes"
-        );
+        game.CastleStock.Count(scythe)
+            .Should()
+            .Be(without.CastleStock.Count(scythe) - 1, because: "the castle gives up the scythe the farmer takes");
         var worker = game.Settlers.Single(settler => settler.Job == new Farmer());
-        Assert.IsInstanceOfType<Door>(worker.Activity, "he stands in the doorway of his farm");
-        Assert.AreEqual((13, 10), (worker.X, worker.Y));
-        Assert.IsTrue(game.Buildings.Single(building => building.Type == BuildingType.Farm).WorkerInside);
+        worker.Activity.Should().BeAssignableTo<Door>(because: "he stands in the doorway of his farm");
+        (((int, int))((worker.X, worker.Y))).Should().Be((13, 10));
+        game.Buildings.Single(building => building.Type == BuildingType.Farm).WorkerInside.Should().BeTrue();
     }
 
     [TestMethod]
@@ -232,16 +230,14 @@ public sealed class LayoutApplyTests
         var layout = Read(Castle + $$""" "buildings": [{"type": "{{name}}", "x": 13, "y": 10}] """);
         var game = NewGameWithALargeSawmill(layout);
 
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         var building = game.Buildings.Single(b => b.Type.Name == name);
-        Assert.IsFalse(building.WorkerInside || building.WorkerOnTheWay, "no knight stands in it");
-        Assert.IsFalse(game.Tables.IsStorage(building.Type));
-        Assert.AreEqual(
-            1,
-            game.Buildings.Count(b => b.Type == BuildingType.Castle),
-            "the first castle is still the one castle"
-        );
+        (building.WorkerInside || building.WorkerOnTheWay).Should().BeFalse(because: "no knight stands in it");
+        game.Tables.IsStorage(building.Type).Should().BeFalse();
+        game.Buildings.Count(b => b.Type == BuildingType.Castle)
+            .Should()
+            .Be(1, because: "the first castle is still the one castle");
     }
 
     [TestMethod]
@@ -250,9 +246,9 @@ public sealed class LayoutApplyTests
         var layout = Read(Castle + """ "buildings": [{"type": "sawmill", "x": 13, "y": 10}] """);
         var game = NewGameWithALargeSawmill(layout);
 
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
-        Assert.AreEqual(3, game.Map.At(13, 10).Object.Code);
+        ((int)game.Map.At(13, 10).Object.Code).Should().Be(3);
     }
 
     [TestMethod]
@@ -271,12 +267,13 @@ public sealed class LayoutApplyTests
 
         var problem = layout.Apply(game);
 
-        Assert.AreEqual(
-            $"test.jsonc: buildings[0]: the building type \"{name}\" is no stable name of a building type of this content set, use "
-                + "baker, butcher, coal-mine, farm, fisher-hut, forester-hut, gold-mine, gold-smelter, granite-mine, guard-hut, iron-mine, iron-smelter, large-castle, mill, pig-farm, sawmill, stonecutter-hut, toolmaker, watchtower, weaponsmith, woodcutter-hut",
-            problem
-        );
-        Assert.AreEqual(0, game.Buildings.Count(building => !building.IsFree && building.Type != BuildingType.Castle));
+        problem
+            .Should()
+            .Be(
+                $"test.jsonc: buildings[0]: the building type \"{name}\" is no stable name of a building type of this content set, use "
+                    + "baker, butcher, coal-mine, farm, fisher-hut, forester-hut, gold-mine, gold-smelter, granite-mine, guard-hut, iron-mine, iron-smelter, large-castle, mill, pig-farm, sawmill, stonecutter-hut, toolmaker, watchtower, weaponsmith, woodcutter-hut"
+            );
+        game.Buildings.Count(building => !building.IsFree && building.Type != BuildingType.Castle).Should().Be(0);
     }
 
     [TestMethod]
@@ -286,8 +283,8 @@ public sealed class LayoutApplyTests
 
         var problem = layout.Apply(NewGameWithALargeSawmill(layout));
 
-        StringAssert.StartsWith(problem, "test.jsonc: buildings[0]: ");
-        StringAssert.Contains(problem, "use baker, butcher");
+        problem.Should().StartWith("test.jsonc: buildings[0]: ");
+        problem.Should().Contain("use baker, butcher");
     }
 
     [TestMethod]
@@ -295,12 +292,9 @@ public sealed class LayoutApplyTests
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + """ "buildings": [{"x": 13, "y": 10}] """), "test.jsonc");
 
-        Assert.IsTrue(
-            read.Problems.Any(problem =>
-                problem.StartsWith("test.jsonc: buildings[0]: ") && problem.Contains("\"type\"")
-            ),
-            string.Join("; ", read.Problems)
-        );
+        read.Problems.Any(problem => problem.StartsWith("test.jsonc: buildings[0]: ") && problem.Contains("\"type\""))
+            .Should()
+            .BeTrue(because: string.Join("; ", read.Problems));
     }
 
     [TestMethod]
@@ -312,7 +306,7 @@ public sealed class LayoutApplyTests
 
         var problem = layout.Apply(NewGameWithALargeSawmill(layout));
 
-        Assert.IsTrue(problem?.StartsWith("test.jsonc: buildings[0]: "), problem);
+        (problem?.StartsWith("test.jsonc: buildings[0]: ")).Should().BeTrue(because: problem);
     }
 
     [TestMethod]
@@ -323,8 +317,8 @@ public sealed class LayoutApplyTests
 
         var problem = before.Apply(NewGame(before));
 
-        Assert.AreEqual("test.jsonc: roads[0]: " + RoadRefusal, problem);
-        Assert.IsNull(after.Apply(NewGame(after)));
+        problem.Should().Be("test.jsonc: roads[0]: " + RoadRefusal);
+        after.Apply(NewGame(after)).Should().BeNull();
     }
 
     [TestMethod]
@@ -334,7 +328,7 @@ public sealed class LayoutApplyTests
         var flags = """ "flags": [{"x": 14, "y": 11}, {"x": 11, "y": 11}] """;
         var layout = Read(Castle + flags);
 
-        Assert.AreEqual("test.jsonc: flags[1]: " + FlagRefusal, layout.Apply(NewGame(layout)));
+        layout.Apply(NewGame(layout)).Should().Be("test.jsonc: flags[1]: " + FlagRefusal);
     }
 
     [TestMethod]
@@ -343,8 +337,8 @@ public sealed class LayoutApplyTests
         var layout = Read(""" "castle": {"x": 40, "y": 0} """);
         var game = NewGame(layout);
 
-        Assert.AreEqual("test.jsonc: castle: " + CastleRefusal, layout.Apply(game));
-        Assert.IsNull(game.CastleStock.Castle);
+        layout.Apply(game).Should().Be("test.jsonc: castle: " + CastleRefusal);
+        game.CastleStock.Castle.Should().BeNull();
     }
 
     [TestMethod]
@@ -353,8 +347,8 @@ public sealed class LayoutApplyTests
         var layout = Read(Castle + Hut);
         var game = NewGame(layout);
 
-        Assert.IsNull(layout.Apply(game));
-        Assert.IsTrue(game.Flags.Any(flag => (flag.X, flag.Y) == (14, 11)));
+        layout.Apply(game).Should().BeNull();
+        game.Flags.Any(flag => (flag.X, flag.Y) == (14, 11)).Should().BeTrue();
     }
 
     [TestMethod]
@@ -366,7 +360,7 @@ public sealed class LayoutApplyTests
             """ "roads": [{"x": 11, "y": 11, "directions": [0, 0, 0]}, {"x": 14, "y": 11, "directions": [3, 3, 3]}] """;
         var layout = Read(Castle + Flag + reversed);
 
-        Assert.AreEqual("test.jsonc: roads[1]: " + RoadRefusal, layout.Apply(NewGame(layout)));
+        layout.Apply(NewGame(layout)).Should().Be("test.jsonc: roads[1]: " + RoadRefusal);
     }
 
     [TestMethod]
@@ -382,12 +376,11 @@ public sealed class LayoutApplyTests
         {
             var read = Layout.Read(LayoutText.Text(extra: "\n" + extra), "test.jsonc");
 
-            Assert.IsTrue(
-                read.Problems.Any(problem =>
+            read.Problems.Any(problem =>
                     problem.StartsWith($"test.jsonc: {entry}[1]: ") && problem.Contains($"{entry}[0]")
-                ),
-                string.Join("; ", read.Problems)
-            );
+                )
+                .Should()
+                .BeTrue(because: string.Join("; ", read.Problems));
         }
     }
 
@@ -396,6 +389,6 @@ public sealed class LayoutApplyTests
     {
         var read = Layout.Read(LayoutText.Text(extra: """ "roads": [{"x": 1, "y": 2}] """), "test.jsonc");
 
-        Assert.IsTrue(read.Problems.Any(problem => problem.StartsWith("test.jsonc: roads[0]: ")));
+        read.Problems.Any(problem => problem.StartsWith("test.jsonc: roads[0]: ")).Should().BeTrue();
     }
 }

@@ -26,7 +26,7 @@ public sealed class FieldBlockingTests
     {
         var objectClass = TestProgram.Tables().ClassOf(new MapObject { Code = (byte)code });
 
-        Assert.AreEqual(StoneClass, objectClass.Value);
+        objectClass.Value.Should().Be(StoneClass);
     }
 
     [TestMethod]
@@ -34,9 +34,9 @@ public sealed class FieldBlockingTests
     {
         var tables = TestProgram.Tables();
 
-        Assert.AreEqual(EmptyClass, tables.ClassOf(new MapObject { Code = MapObject.HarvestedFieldCode }).Value);
-        Assert.AreEqual(EmptyClass, tables.ClassOf(new MapObject { Code = 0x70 }).Value);
-        Assert.AreEqual(EmptyClass, tables.ClassOf(new MapObject { Code = 0x78 }).Value);
+        tables.ClassOf(new MapObject { Code = MapObject.HarvestedFieldCode }).Value.Should().Be(EmptyClass);
+        tables.ClassOf(new MapObject { Code = 0x70 }).Value.Should().Be(EmptyClass);
+        tables.ClassOf(new MapObject { Code = 0x78 }).Value.Should().Be(EmptyClass);
     }
 
     [TestMethod]
@@ -51,7 +51,7 @@ public sealed class FieldBlockingTests
 
         var status = RoadFromTheFlagEast(map);
 
-        Assert.AreEqual(RoadStatus.Refused, status);
+        status.Should().Be(RoadStatus.Refused);
     }
 
     [TestMethod]
@@ -62,7 +62,7 @@ public sealed class FieldBlockingTests
 
         var status = RoadFromTheFlagEast(map);
 
-        Assert.AreEqual(RoadStatus.Complete, status);
+        status.Should().Be(RoadStatus.Complete);
     }
 
     [TestMethod]
@@ -77,8 +77,8 @@ public sealed class FieldBlockingTests
 
         var site = BuildSite.Evaluate(TestProgram.Tables(), map, 20, 20, 0, hasCastle: true);
 
-        Assert.AreEqual(0, site.Site);
-        Assert.IsFalse(site.AllowsFlag);
+        site.Site.Should().Be(0);
+        site.AllowsFlag.Should().BeFalse();
     }
 
     [TestMethod]
@@ -89,8 +89,8 @@ public sealed class FieldBlockingTests
 
         var site = BuildSite.Evaluate(TestProgram.Tables(), map, 20, 20, 0, hasCastle: true);
 
-        Assert.AreNotEqual(0, site.Site);
-        Assert.IsTrue(site.AllowsFlag);
+        site.Site.Should().NotBe(0);
+        site.AllowsFlag.Should().BeTrue();
     }
 
     // The click's judgment of the road drawn from the flag at 10,10 two steps east, through the road planner: it judges a road

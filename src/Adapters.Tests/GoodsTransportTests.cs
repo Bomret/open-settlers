@@ -35,13 +35,13 @@ public sealed class GoodsTransportTests
 
         goods.Turn(1);
 
-        Assert.AreEqual(0, bench.Flags[1].Places[3].Destination, "the castle's flag is its destination");
-        Assert.IsNull(bench.Flags[1].Places[3].Way);
+        bench.Flags[1].Places[3].Destination.Should().Be(0, because: "the castle's flag is its destination");
+        bench.Flags[1].Places[3].Way.Should().BeNull();
 
         goods.Turn(1);
 
-        Assert.AreEqual(West, bench.Flags[1].Places[3].Way, "the road toward the castle");
-        Assert.AreEqual(3, bench.Flags[1].Side(West).WaitingPlace, "the good waits for that road");
+        bench.Flags[1].Places[3].Way.Should().Be(((Direction?)West), because: "the road toward the castle");
+        bench.Flags[1].Side(West).WaitingPlace.Should().Be(3, because: "the good waits for that road");
     }
 
     [TestMethod]
@@ -52,8 +52,8 @@ public sealed class GoodsTransportTests
 
         goods.Turn(1);
 
-        Assert.IsNull(bench.Flags[1].Places[0].Destination);
-        Assert.IsTrue(bench.Flags[1].NeedsGoodsTurn, "the flag is asked again at its next turn");
+        bench.Flags[1].Places[0].Destination.Should().BeNull();
+        bench.Flags[1].NeedsGoodsTurn.Should().BeTrue(because: "the flag is asked again at its next turn");
     }
 
     // A flag 2 east of flag 1 whose only road holds a carrier, while the road from flag 1 to the castle's flag holds none: the storage
@@ -78,10 +78,10 @@ public sealed class GoodsTransportTests
 
         goods.Turn(2);
 
-        Assert.IsNull(bench.Flags[2].Places[4].Destination, "no storage is reached");
-        Assert.AreEqual(West, bench.Flags[2].Places[4].Way, "the road with a carrier");
-        Assert.AreEqual(4, bench.Flags[2].Side(West).WaitingPlace, "the good waits for the free road");
-        Assert.IsFalse(bench.Flags[2].NeedsGoodsTurn, "the flag is not asked again");
+        bench.Flags[2].Places[4].Destination.Should().BeNull(because: "no storage is reached");
+        bench.Flags[2].Places[4].Way.Should().Be(((Direction?)West), because: "the road with a carrier");
+        bench.Flags[2].Side(West).WaitingPlace.Should().Be(4, because: "the good waits for the free road");
+        bench.Flags[2].NeedsGoodsTurn.Should().BeFalse(because: "the flag is not asked again");
     }
 
     [TestMethod]
@@ -94,9 +94,9 @@ public sealed class GoodsTransportTests
         goods.Turn(2);
 
         // The places are visited from the last to the first: the good at place 4 takes the road first.
-        Assert.AreEqual(4, bench.Flags[2].Side(West).WaitingPlace);
-        Assert.AreEqual(West, bench.Flags[2].Places[1].Way, "the second good takes the direction");
-        Assert.IsNull(bench.Flags[2].Places[1].Destination);
+        bench.Flags[2].Side(West).WaitingPlace.Should().Be(4);
+        bench.Flags[2].Places[1].Way.Should().Be(((Direction?)West), because: "the second good takes the direction");
+        bench.Flags[2].Places[1].Destination.Should().BeNull();
     }
 
     // Flag 2 of a chain cut off from the castle's flag, with a road that holds a carrier to the west (flag 1) and to the east (flag 3).
@@ -125,11 +125,14 @@ public sealed class GoodsTransportTests
 
         goods.Turn(2);
 
-        Assert.AreEqual(
-            West,
-            bench.Flags[2].Places[4].Way,
-            "place 0 holds no direction: the register's low bits are 7, which the choice reads as 3 (0x464561)"
-        );
+        bench
+            .Flags[2]
+            .Places[4]
+            .Way.Should()
+            .Be(
+                ((Direction?)West),
+                because: "place 0 holds no direction: the register's low bits are 7, which the choice reads as 3 (0x464561)"
+            );
     }
 
     [TestMethod]
@@ -141,11 +144,11 @@ public sealed class GoodsTransportTests
 
         goods.Turn(2);
 
-        Assert.AreEqual(
-            East,
-            bench.Flags[2].Places[4].Way,
-            "the count of the load leaves the first place's direction, east"
-        );
+        bench
+            .Flags[2]
+            .Places[4]
+            .Way.Should()
+            .Be(((Direction?)East), because: "the count of the load leaves the first place's direction, east");
     }
 
     [TestMethod]
@@ -157,8 +160,12 @@ public sealed class GoodsTransportTests
 
         goods.Turn(2);
 
-        Assert.AreEqual(West, bench.Flags[2].Places[4].Way, "the empty first place starts the first choice at west");
-        Assert.AreEqual(East, bench.Flags[2].Places[1].Way, "a chosen road leaves 0, east");
+        bench
+            .Flags[2]
+            .Places[4]
+            .Way.Should()
+            .Be(((Direction?)West), because: "the empty first place starts the first choice at west");
+        bench.Flags[2].Places[1].Way.Should().Be(((Direction?)East), because: "a chosen road leaves 0, east");
     }
 
     [TestMethod]
@@ -171,11 +178,11 @@ public sealed class GoodsTransportTests
 
         goods.Turn(2);
 
-        Assert.AreEqual(
-            East,
-            bench.Flags[2].Places[4].Way,
-            "the request search that found nothing leaves the low bits at 0"
-        );
+        bench
+            .Flags[2]
+            .Places[4]
+            .Way.Should()
+            .Be(((Direction?)East), because: "the request search that found nothing leaves the low bits at 0");
     }
 
     // The log's class, whose request a flag down the eastern chain asks for.
@@ -217,12 +224,19 @@ public sealed class GoodsTransportTests
 
         goods.Turn(2);
 
-        Assert.AreEqual(asking, bench.Flags[2].Places[5].Destination, "the log is sent to the flag that asks for it");
-        Assert.AreEqual(
-            expected,
-            bench.Flags[2].Places[1].Way,
-            "the found request leaves the flag's number, the slot plus one (0x4649e0)"
-        );
+        bench
+            .Flags[2]
+            .Places[5]
+            .Destination.Should()
+            .Be(asking, because: "the log is sent to the flag that asks for it");
+        bench
+            .Flags[2]
+            .Places[1]
+            .Way.Should()
+            .Be(
+                ((Direction?)expected),
+                because: "the found request leaves the flag's number, the slot plus one (0x4649e0)"
+            );
     }
 
     [TestMethod]
@@ -234,17 +248,17 @@ public sealed class GoodsTransportTests
         var (bench, goods) = Chain(ranks);
         goods.LayGood(1, 6, Log, destination: 0);
         goods.Turn(1);
-        Assert.AreEqual(6, bench.Flags[1].Side(West).WaitingPlace, "the log waits for the road");
+        bench.Flags[1].Side(West).WaitingPlace.Should().Be(6, because: "the log waits for the road");
         goods.LayGood(1, 2, Ninth, destination: 0);
 
         goods.Turn(1);
 
-        Assert.AreEqual(
-            2,
-            bench.Flags[1].Side(West).WaitingPlace,
-            "the ninth good has the higher rank and takes the place"
-        );
-        Assert.AreEqual(West, bench.Flags[1].Places[6].Way, "the log keeps its direction and waits");
+        bench
+            .Flags[1]
+            .Side(West)
+            .WaitingPlace.Should()
+            .Be(2, because: "the ninth good has the higher rank and takes the place");
+        bench.Flags[1].Places[6].Way.Should().Be(((Direction?)West), because: "the log keeps its direction and waits");
     }
 
     [TestMethod]
@@ -260,7 +274,7 @@ public sealed class GoodsTransportTests
 
         goods.Turn(1);
 
-        Assert.AreEqual(6, bench.Flags[1].Side(West).WaitingPlace);
+        bench.Flags[1].Side(West).WaitingPlace.Should().Be(6);
     }
 
     // The bread waits for the road east, the grain arrives for it, and the ninth good, of no class, takes a road after them.
@@ -303,22 +317,25 @@ public sealed class GoodsTransportTests
         var (bench, goods) = CutOffWithResidues(grainFirst);
         goods.LayGood(2, 6, Bread, destination: 3);
         goods.Turn(2);
-        Assert.AreEqual(6, bench.Flags[2].Side(East).WaitingPlace, "the bread waits for the road east");
+        bench.Flags[2].Side(East).WaitingPlace.Should().Be(6, because: "the bread waits for the road east");
         goods.LayGood(2, 5, Grain, destination: 3);
         goods.LayGood(2, 1, Ninth);
 
         goods.Turn(2);
 
-        Assert.AreEqual(
-            waitsForEast,
-            bench.Flags[2].Side(East).WaitingPlace,
-            "the good of the higher priority waits for the road"
-        );
-        Assert.AreEqual(
-            West,
-            bench.Flags[2].Places[1].Way,
-            "the grain's residue 4 reaches west; 0 and the bread's 6 would reach east (0x46505a)"
-        );
+        bench
+            .Flags[2]
+            .Side(East)
+            .WaitingPlace.Should()
+            .Be(waitsForEast, because: "the good of the higher priority waits for the road");
+        bench
+            .Flags[2]
+            .Places[1]
+            .Way.Should()
+            .Be(
+                ((Direction?)West),
+                because: "the grain's residue 4 reaches west; 0 and the bread's 6 would reach east (0x46505a)"
+            );
     }
 
     [TestMethod]
@@ -330,7 +347,7 @@ public sealed class GoodsTransportTests
 
         goods.Turn(1);
 
-        Assert.IsNull(bench.Flags[1].Places[0].Destination);
+        bench.Flags[1].Places[0].Destination.Should().BeNull();
     }
 
     [TestMethod]
@@ -338,9 +355,9 @@ public sealed class GoodsTransportTests
     {
         var (bench, goods) = Chain();
 
-        Assert.IsNotNull(goods.PlaceGood(9, 9, 0, Log), "no flag stands on the node");
-        Assert.IsNull(goods.PlaceGood(6, 4, 0, Log));
-        Assert.AreEqual(Log, bench.Flags[1].Places[0].Good);
-        Assert.IsNotNull(goods.PlaceGood(6, 4, 0, Ninth), "the place holds a good already");
+        goods.PlaceGood(9, 9, 0, Log).Should().NotBeNull(because: "no flag stands on the node");
+        goods.PlaceGood(6, 4, 0, Log).Should().BeNull();
+        bench.Flags[1].Places[0].Good.Should().Be(Log);
+        goods.PlaceGood(6, 4, 0, Ninth).Should().NotBeNull(because: "the place holds a good already");
     }
 }

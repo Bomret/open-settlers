@@ -26,29 +26,27 @@ public sealed class SettlerEncoderTests
     {
         var word = GoodWords.Of(Catalog, TestCatalog.AiToken);
 
-        Assert.AreEqual(
-            word,
-            Fields(
-                new WalksRoad
-                {
-                    Load = new Load { Good = TestCatalog.AiToken, Destination = null },
-                    Heading = new Heading { Value = 1 },
-                }
-            ).Mode
-        );
-        Assert.AreEqual(
-            word,
-            Fields(
-                new HandsOver
-                {
-                    Load = new Load { Good = TestCatalog.AiToken, Destination = null },
-                    Heading = new Heading { Value = 1 },
-                }
-            ).Mode
-        );
-        Assert.AreEqual(word, Fields(new PutsDownGood { Good = TestCatalog.AiToken }).Mode);
-        Assert.AreEqual(word, Fields(new StepsOutWithGood { Good = TestCatalog.AiToken }).Mode);
-        Assert.IsGreaterThan(0xff, word, "no original good, no storage or building mode has that number");
+        Fields(
+            new WalksRoad
+            {
+                Load = new Load { Good = TestCatalog.AiToken, Destination = null },
+                Heading = new Heading { Value = 1 },
+            }
+        )
+            .Mode.Should()
+            .Be(word);
+        Fields(
+            new HandsOver
+            {
+                Load = new Load { Good = TestCatalog.AiToken, Destination = null },
+                Heading = new Heading { Value = 1 },
+            }
+        )
+            .Mode.Should()
+            .Be(word);
+        Fields(new PutsDownGood { Good = TestCatalog.AiToken }).Mode.Should().Be(word);
+        Fields(new StepsOutWithGood { Good = TestCatalog.AiToken }).Mode.Should().Be(word);
+        word.Should().BeGreaterThan(0xff, because: "no original good, no storage or building mode has that number");
     }
 
     static Settler Of(Activity activity, ushort stamp = 0) => new(new Carrier(), 0, 4, 3, stamp, activity);
@@ -68,8 +66,8 @@ public sealed class SettlerEncoderTests
             Encoding = new RecipeEncoding { State = 0x18, Mode = RecipeMode.Working },
         };
 
-        Assert.AreEqual((0x18, 0xff, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 1 }));
-        Assert.AreEqual((0x18, 0, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 0 }));
+        Fields(new Converts { Recipe = recipe, Phase = 1 }).Should().Be((0x18, 0xff, 0, 0, 0));
+        Fields(new Converts { Recipe = recipe, Phase = 0 }).Should().Be((0x18, 0, 0, 0, 0));
     }
 
     [TestMethod]
@@ -80,7 +78,7 @@ public sealed class SettlerEncoderTests
             Encoding = new RecipeEncoding { State = 0x23, Mode = RecipeMode.Stretch },
         };
 
-        Assert.AreEqual((0x23, 2, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 2 }));
+        Fields(new Converts { Recipe = recipe, Phase = 2 }).Should().Be((0x23, 2, 0, 0, 0));
     }
 
     [TestMethod]
@@ -92,9 +90,9 @@ public sealed class SettlerEncoderTests
         };
 
         // Two stretches: the first leaves 1 left, the last 0; waiting, the target is left as it is.
-        Assert.AreEqual((0x1e, 0xff, 1, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 1 }));
-        Assert.AreEqual((0x1e, 0xff, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 2 }));
-        Assert.AreEqual((0x1e, 0, 0, 0, 0), Fields(new Converts { Recipe = recipe, Phase = 0 }));
+        Fields(new Converts { Recipe = recipe, Phase = 1 }).Should().Be((0x1e, 0xff, 1, 0, 0));
+        Fields(new Converts { Recipe = recipe, Phase = 2 }).Should().Be((0x1e, 0xff, 0, 0, 0));
+        Fields(new Converts { Recipe = recipe, Phase = 0 }).Should().Be((0x1e, 0, 0, 0, 0));
     }
 
     [TestMethod]
@@ -102,50 +100,48 @@ public sealed class SettlerEncoderTests
     {
         var fields = Fields(new Converts { Recipe = ConverterTables.Recipe(), Phase = 1 });
 
-        Assert.AreEqual(SettlerEncoder.ConvertsState, fields.State);
-        Assert.AreEqual(1, fields.Mode);
-        Assert.IsGreaterThan(0xff, fields.State);
+        fields.State.Should().Be(SettlerEncoder.ConvertsState);
+        fields.Mode.Should().Be(1);
+        fields.State.Should().BeGreaterThan(0xff);
     }
 
     [TestMethod]
     public void ASettlerWaitingInTheCastleHoldsItsStorageAsTheHeading()
     {
-        Assert.AreEqual((1, 0, 0, 3, 0), Fields(new WaitsInCastle { Storage = 3 }));
+        Fields(new WaitsInCastle { Storage = 3 }).Should().Be((1, 0, 0, 3, 0));
     }
 
     [TestMethod]
     public void ASettlerLeavingTheCastleForABuildingHoldsMode255AndTheFlagAsTheTarget()
     {
-        Assert.AreEqual((0xf, 0xff, 4, 0, 0), Fields(new Leaving { Errand = new ToBuilding { At = 4 } }));
+        Fields(new Leaving { Errand = new ToBuilding { At = 4 } }).Should().Be((0xf, 0xff, 4, 0, 0));
     }
 
     [TestMethod]
     public void ACarrierLeavingForARoadHoldsTheDirectionAsTheModeAndTheFlagAsTheTarget()
     {
-        Assert.AreEqual(
-            (0xf, 3, 2, 0, 0),
-            Fields(
+        Fields(
                 new Leaving
                 {
                     Errand = new ToRoad { At = 2, Direction = 3 },
                 }
             )
-        );
+            .Should()
+            .Be((0xf, 3, 2, 0, 0));
     }
 
     [TestMethod]
     public void TheWalkHomeHoldsMode254AndTargetZero()
     {
-        Assert.AreEqual(
-            (2, 0xfe, 0, 0, 0),
-            Fields(
+        Fields(
                 new Walks
                 {
                     Errand = new ToStorage(),
                     Heading = new Heading { Value = 0 },
                 }
             )
-        );
+            .Should()
+            .Be((2, 0xfe, 0, 0, 0));
     }
 
     [TestMethod]
@@ -158,7 +154,7 @@ public sealed class SettlerEncoderTests
             Tries = 7,
         };
 
-        Assert.AreEqual((2, 0xff, 1, -2, 7), Fields(walks));
+        Fields(walks).Should().Be((2, 0xff, 1, -2, 7));
     }
 
     [TestMethod]
@@ -173,7 +169,7 @@ public sealed class SettlerEncoderTests
             },
         };
 
-        Assert.AreEqual((5, 0xff, 1, 0, 2), Fields(wait));
+        Fields(wait).Should().Be((5, 0xff, 1, 0, 2));
     }
 
     [TestMethod]
@@ -186,15 +182,13 @@ public sealed class SettlerEncoderTests
             Waits = 3,
         };
 
-        Assert.AreEqual((3, 7, 3, 1, 3), Fields(walks));
+        Fields(walks).Should().Be((3, 7, 3, 1, 3));
     }
 
     [TestMethod]
     public void ACarrierMarkedToGoHoldsNext255()
     {
-        Assert.AreEqual(
-            (3, 0, 5, 1, 0xff),
-            Fields(
+        Fields(
                 new WalksRoad
                 {
                     Load = null,
@@ -203,15 +197,14 @@ public sealed class SettlerEncoderTests
                     Residue = new() { Target = 5 },
                 }
             )
-        );
+            .Should()
+            .Be((3, 0, 5, 1, 0xff));
     }
 
     [TestMethod]
     public void ACarrierWithNoGoodKeepsTheTargetOfItsLastGood()
     {
-        Assert.AreEqual(
-            (3, 0, 9, 2, 0),
-            Fields(
+        Fields(
                 new WalksRoad
                 {
                     Load = null,
@@ -219,7 +212,8 @@ public sealed class SettlerEncoderTests
                     Residue = new() { Target = 9 },
                 }
             )
-        );
+            .Should()
+            .Be((3, 0, 9, 2, 0));
     }
 
     [TestMethod]
@@ -233,8 +227,10 @@ public sealed class SettlerEncoderTests
         };
         var raw = SettlerEncoder.Fields(Of(waiting, 0x1200), Catalog);
 
-        Assert.AreEqual((0x42, 3, 1, 0, 0), (raw.State, raw.Mode, raw.Target, raw.Heading, raw.Next));
-        Assert.AreEqual((ushort)0x12fc, raw.Stamp);
+        (((int, int, int, int, int))((raw.State, raw.Mode, raw.Target, raw.Heading, raw.Next)))
+            .Should()
+            .Be((0x42, 3, 1, 0, 0));
+        raw.Stamp.Should().Be((ushort)0x12fc);
     }
 
     [TestMethod]
@@ -250,7 +246,7 @@ public sealed class SettlerEncoderTests
             },
         };
 
-        Assert.AreEqual((0x10, 0xfe, 0x0203, -3, 0x10), Fields(toTree));
+        Fields(toTree).Should().Be((0x10, 0xfe, 0x0203, -3, 0x10));
     }
 
     [TestMethod]
@@ -265,7 +261,7 @@ public sealed class SettlerEncoderTests
             },
         };
 
-        Assert.AreEqual((0x10, 1, 0x8001, 1, 0), Fields(back));
+        Fields(back).Should().Be((0x10, 1, 0x8001, 1, 0));
     }
 
     [TestMethod]
@@ -281,7 +277,7 @@ public sealed class SettlerEncoderTests
             },
         };
 
-        Assert.AreEqual((0x10, 0, 0x8000, -1, 8), Fields(home));
+        Fields(home).Should().Be((0x10, 0, 0x8000, -1, 8));
     }
 
     [TestMethod]
@@ -295,7 +291,7 @@ public sealed class SettlerEncoderTests
             Memory = 8,
         };
 
-        Assert.AreEqual((0x11, 2, 0xffFd, 4, 8), Fields(cut));
+        Fields(cut).Should().Be((0x11, 2, 0xffFd, 4, 8));
     }
 
     // fishing.md, state 0x20: bytes 11 and 12 the way back, byte 13 the turns, byte 14 the catch, byte 15 the casts. The way back (2, -3)
@@ -311,8 +307,8 @@ public sealed class SettlerEncoderTests
             Casts = 3,
         };
 
-        Assert.AreEqual((0x20, 2, 0x05fd, 1, 3), Fields(cast));
-        Assert.AreEqual((0x20, 2, 0x05fd, 0, 3), Fields(cast with { Caught = false }));
+        Fields(cast).Should().Be((0x20, 2, 0x05fd, 1, 3));
+        Fields(cast with { Caught = false }).Should().Be((0x20, 2, 0x05fd, 0, 3));
     }
 
     // fishing.md: the walk out to the node holds the vector in bytes 11 and 12 and the way back in bytes 13 and 14, as the woodcutter's.
@@ -328,28 +324,26 @@ public sealed class SettlerEncoderTests
             },
         };
 
-        Assert.AreEqual((0x10, 2, 0xfefd, 3, 0), Fields(walk));
+        Fields(walk).Should().Be((0x10, 2, 0xfefd, 3, 0));
     }
 
     [TestMethod]
     public void TheDoorHoldsTheTimeItLeavesAsTheTarget()
     {
-        Assert.AreEqual((4, 0xfe, 0x1b, 0, 0), Fields(new Door { TimeLeft = 0x1b, EnteringStorage = true }));
+        Fields(new Door { TimeLeft = 0x1b, EnteringStorage = true }).Should().Be((4, 0xfe, 0x1b, 0, 0));
     }
 
     [TestMethod]
     public void TheSearchForAFlagHomeHoldsMode1WhereItStartsAtTheFarEnd()
     {
-        Assert.AreEqual((0x19, 1, 0, 0, 0), Fields(new SearchesHome { FarEndFirst = true }));
-        Assert.AreEqual((0x19, 0, 0, 0, 0), Fields(new SearchesHome()));
+        Fields(new SearchesHome { FarEndFirst = true }).Should().Be((0x19, 1, 0, 0, 0));
+        Fields(new SearchesHome()).Should().Be((0x19, 0, 0, 0, 0));
     }
 
     [TestMethod]
     public void TheSearchForAFlagHomeHoldsTheModeByteTheWalkLeftNotTheResidue()
     {
-        Assert.AreEqual(
-            (0x19, 0xfe, 0, 0, 0),
-            Fields(
+        Fields(
                 new SearchesHome
                 {
                     FarEndFirst = true,
@@ -357,18 +351,18 @@ public sealed class SettlerEncoderTests
                     Residue = new() { Mode = 9 },
                 }
             )
-        );
-        Assert.AreEqual(
-            (0x19, 1, 0, 0, 0),
-            Fields(
+            .Should()
+            .Be((0x19, 0xfe, 0, 0, 0));
+        Fields(
                 new SearchesHome
                 {
                     FarEndFirst = true,
                     Residue = new() { Mode = 0 },
                 }
             )
-        );
-        Assert.AreEqual((0x19, 0, 0, 0, 0), Fields(new SearchesHome() { Residue = new() { Mode = 7 } }));
+            .Should()
+            .Be((0x19, 1, 0, 0, 0));
+        Fields(new SearchesHome() { Residue = new() { Mode = 7 } }).Should().Be((0x19, 0, 0, 0, 0));
     }
 
     [TestMethod]
@@ -383,7 +377,7 @@ public sealed class SettlerEncoderTests
             }
         );
 
-        Assert.AreEqual((0x19, 0xff, 1, 4, 2), Fields(search));
+        Fields(search).Should().Be((0x19, 0xff, 1, 4, 2));
     }
 
     [TestMethod]
@@ -398,14 +392,16 @@ public sealed class SettlerEncoderTests
             }
         );
 
-        Assert.AreEqual((0x19, 0xff, 1, 4, 0), Fields(search));
+        Fields(search).Should().Be((0x19, 0xff, 1, 4, 0));
     }
 
     [TestMethod]
     public void AStateTheEngineHasNoNameForIsKeptAsItsCode()
     {
-        Assert.AreEqual((0x4a, 0, 0, 0, 0), Fields(new RawState { StateCode = 0x4a }));
-        Assert.AreEqual(0x49, new RawState { StateCode = 0x49 }.Code);
+        Fields(new RawState { StateCode = 0x4a }).Should().Be((0x4a, 0, 0, 0, 0));
+        new RawState { StateCode = 0x49 }
+            .Code.Should()
+            .Be(0x49);
     }
 
     [TestMethod]
@@ -421,36 +417,36 @@ public sealed class SettlerEncoderTests
             0x1234
         );
 
-        Assert.AreEqual((ushort)0x12fa, SettlerEncoder.Fields(settler, Catalog).Stamp);
+        SettlerEncoder.Fields(settler, Catalog).Stamp.Should().Be((ushort)0x12fa);
     }
 
     [TestMethod]
     public void AHeadingKeptRetriedTwiceTurnsBackByByteArithmetic()
     {
-        Assert.AreEqual(new Heading { Value = 0xfa + 6 & 0xff }, new Heading { Value = -6 }.Unmarked);
+        new Heading { Value = -6 }
+            .Unmarked.Should()
+            .Be(new Heading { Value = 0xfa + 6 & 0xff });
     }
 
     [TestMethod]
     public void TheCodeOfEachActivityIsTheOriginalsStateCode()
     {
-        Assert.AreEqual(
-            0x42,
-            new WaitsAtFlag
-            {
-                Flag = 0,
-                Direction = 0,
-                Approach = new Heading { Value = 0 },
-            }.Code
-        );
-        Assert.AreEqual(0x12, new LooksForTree().Code);
-        Assert.AreEqual(0x1f, new LooksForWater().Code);
-        Assert.AreEqual(
-            0x35,
-            new KnightWalks
-            {
-                Trip = new Trip { Remaining = new Vector(0, 0), Purpose = new Home() },
-            }.Code
-        );
+        new WaitsAtFlag
+        {
+            Flag = 0,
+            Direction = 0,
+            Approach = new Heading { Value = 0 },
+        }
+            .Code.Should()
+            .Be(0x42);
+        new LooksForTree().Code.Should().Be(0x12);
+        new LooksForWater().Code.Should().Be(0x1f);
+        new KnightWalks
+        {
+            Trip = new Trip { Remaining = new Vector(0, 0), Purpose = new Home() },
+        }
+            .Code.Should()
+            .Be(0x35);
     }
 
     // The arms below take their expected bytes from docs/rules/ (the file named at each) and hand arithmetic for the words: the word
@@ -463,9 +459,7 @@ public sealed class SettlerEncoderTests
     [TestMethod]
     public void TheBuilderHoldsTheBlowModeTheMaterialsAndTheSecondFigureInByte14()
     {
-        Assert.AreEqual(
-            (9, 0xff, 5, 0x83, 6),
-            Fields(
+        Fields(
                 new Builds
                 {
                     Site = 5,
@@ -475,10 +469,9 @@ public sealed class SettlerEncoderTests
                     Blows = 6,
                 }
             )
-        );
-        Assert.AreEqual(
-            (9, 1, 5, 3, 8),
-            Fields(
+            .Should()
+            .Be((9, 0xff, 5, 0x83, 6));
+        Fields(
                 new Builds
                 {
                     Site = 5,
@@ -488,14 +481,15 @@ public sealed class SettlerEncoderTests
                     Blows = 8,
                 }
             )
-        );
+            .Should()
+            .Be((9, 1, 5, 3, 8));
     }
 
     // construction.md, "the builder's byte 11 becomes 0xfe. Bytes 14 and 15 become 0 and 2", state 0x4a; digging.md: bytes 12 to 14 are 0.
     [TestMethod]
     public void TheBuilderLeavingTheSiteHoldsTheStorageModeAndTheStateOfTheWalkInNext()
     {
-        Assert.AreEqual((0x4a, 0xfe, 0, 0, 2), Fields(new LeavesSite()));
+        Fields(new LeavesSite()).Should().Be((0x4a, 0xfe, 0, 0, 2));
     }
 
     // digging.md, state 8: byte 11 the pass, byte 12 the site's height, byte 13 the node of the pass, byte 14 the phase. Pass 15, height
@@ -503,9 +497,7 @@ public sealed class SettlerEncoderTests
     [TestMethod]
     public void TheDiggerHoldsThePassTheHeightAndNodeWordAndThePhase()
     {
-        Assert.AreEqual(
-            (8, 15, 0x0607, 1, 0),
-            Fields(
+        Fields(
                 new Digs
                 {
                     Pass = 15,
@@ -514,30 +506,31 @@ public sealed class SettlerEncoderTests
                     Phase = 1,
                 }
             )
-        );
+            .Should()
+            .Be((8, 15, 0x0607, 1, 0));
     }
 
     // sawmilling.md: state 0x18 holds byte 11 at 0xff while he saws and at 0 while he waits for a log.
     [TestMethod]
     public void TheSawmillerHoldsMode0xffWhileSawingAndZeroWhileWaitingForALog()
     {
-        Assert.AreEqual((0x18, 0xff, 0, 0, 0), Fields(new Saws { Sawing = true }));
-        Assert.AreEqual((0x18, 0, 0, 0, 0), Fields(new Saws { Sawing = false }));
+        Fields(new Saws { Sawing = true }).Should().Be((0x18, 0xff, 0, 0, 0));
+        Fields(new Saws { Sawing = false }).Should().Be((0x18, 0, 0, 0, 0));
     }
 
     // butchering.md: state 0x26 holds byte 11 at 0xff while he works on a pig (0x4332a8 inverts the 0) and at 0 while he waits for one.
     [TestMethod]
     public void TheButcherHoldsMode0xffWhileWorkingAndZeroWhileWaitingForAPig()
     {
-        Assert.AreEqual((0x26, 0xff, 0, 0, 0), Fields(new Butchers { Working = true }));
-        Assert.AreEqual((0x26, 0, 0, 0, 0), Fields(new Butchers { Working = false }));
+        Fields(new Butchers { Working = true }).Should().Be((0x26, 0xff, 0, 0, 0));
+        Fields(new Butchers { Working = false }).Should().Be((0x26, 0, 0, 0, 0));
     }
 
     // sawmilling.md: with the plank out, "byte 11 is 8 (the plank), the word at 12 is 0, and byte 15 is 0xd" in state 0xb.
     [TestMethod]
     public void TheSawmillerAtTheDoorWithAPlankHoldsTheGoodAndTheStateHeLaysItDownIn()
     {
-        Assert.AreEqual((0xb, 8, 0, 0, 0xd), Fields(new StepsOutWithGood { Good = Good.Plank }));
+        Fields(new StepsOutWithGood { Good = Good.Plank }).Should().Be((0xb, 8, 0, 0, 0xd));
     }
 
     // sawmilling.md: state 0xd "puts the good of byte 11" on the flag.
@@ -546,7 +539,7 @@ public sealed class SettlerEncoderTests
     {
         var raw = SettlerEncoder.Fields(Of(new PutsDownGood { Good = Good.Plank }), Catalog);
 
-        Assert.AreEqual((0xd, 8, 0), (raw.State, raw.Mode, raw.Target));
+        (((int, int, int))((raw.State, raw.Mode, raw.Target))).Should().Be((0xd, 8, 0));
     }
 
     // goods.md, state 0xe: byte 11 the good, the word at 12 the destination flag's slot plus one, byte 14 the heading, byte 15 0 in the
@@ -556,19 +549,16 @@ public sealed class SettlerEncoderTests
     {
         var load = new Load { Good = Good.Log, Destination = 2 };
 
-        Assert.AreEqual(
-            (0xe, 7, 3, 3, 0),
-            Fields(
+        Fields(
                 new HandsOver
                 {
                     Load = load,
                     Heading = new Heading { Value = 3 },
                 }
             )
-        );
-        Assert.AreEqual(
-            (0xe, 7, 3, 3, 0xff),
-            Fields(
+            .Should()
+            .Be((0xe, 7, 3, 3, 0));
+        Fields(
                 new HandsOver
                 {
                     Load = load,
@@ -576,7 +566,8 @@ public sealed class SettlerEncoderTests
                     Marked = true,
                 }
             )
-        );
+            .Should()
+            .Be((0xe, 7, 3, 3, 0xff));
     }
 
     // goods.md: a carrier in state 0x43 holds "byte 14 is the heading and byte 15 is 0".
@@ -594,7 +585,7 @@ public sealed class SettlerEncoderTests
             Catalog
         );
 
-        Assert.AreEqual((0x43, 4, 0), (raw.State, raw.Heading, raw.Next));
+        (((int, int, int))((raw.State, raw.Heading, raw.Next))).Should().Be((0x43, 4, 0));
     }
 
     // settlers.md and sawmilling.md: state 6 on the flag of a building; a mode of 0xfe sends the settler into a storage, any other mode
@@ -602,8 +593,8 @@ public sealed class SettlerEncoderTests
     [TestMethod]
     public void TheSettlerEnteringABuildingHoldsMode0xfeOnlyForAStorage()
     {
-        Assert.AreEqual((6, 0xfe, 0, 0, 0), Fields(new EntersBuilding { Storage = true }));
-        Assert.AreEqual((6, 0, 0, 0, 0), Fields(new EntersBuilding()));
+        Fields(new EntersBuilding { Storage = true }).Should().Be((6, 0xfe, 0, 0, 0));
+        Fields(new EntersBuilding()).Should().Be((6, 0, 0, 0, 0));
     }
 
     // forestry.md: the free walk after the step onto the flag holds its vector in bytes 11 and 12 and the negated vector in bytes 13 and 14,
@@ -621,7 +612,7 @@ public sealed class SettlerEncoderTests
             },
         };
 
-        Assert.AreEqual((7, 2, 0xfefd, 3, 0x10), Fields(new StepsOntoFlag { Then = walk }));
+        Fields(new StepsOntoFlag { Then = walk }).Should().Be((7, 2, 0xfefd, 3, 0x10));
     }
 
     // stonecutting.md, state 0x17: bytes 11 and 12 the way back, byte 13 the part of the cut, the word at 14 the quarter. The way back
@@ -630,9 +621,7 @@ public sealed class SettlerEncoderTests
     [TestMethod]
     public void TheStonecutterHoldsTheWayBackThePhaseAndTheQuarter()
     {
-        Assert.AreEqual(
-            (0x17, 0xff, 0x0102, 0x23, 0x01),
-            Fields(
+        Fields(
                 new CutsStone
                 {
                     Back = new Vector(-1, 2),
@@ -640,7 +629,8 @@ public sealed class SettlerEncoderTests
                     Quarter = 0x0123,
                 }
             )
-        );
+            .Should()
+            .Be((0x17, 0xff, 0x0102, 0x23, 0x01));
     }
 
     // forestry.md, state 0x14: bytes 11 and 12 the way back, byte 13 the east way back again, byte 14 0xff once the sapling is down and
@@ -649,9 +639,7 @@ public sealed class SettlerEncoderTests
     [TestMethod]
     public void TheForesterHoldsTheWayBackTwiceAndByte14ForTheSapling()
     {
-        Assert.AreEqual(
-            (0x14, 2, 0x02fd, 0xff, 8),
-            Fields(
+        Fields(
                 new Plants
                 {
                     Back = new Vector(2, -3),
@@ -659,10 +647,9 @@ public sealed class SettlerEncoderTests
                     Memory = 8,
                 }
             )
-        );
-        Assert.AreEqual(
-            (0x14, 2, 0x02fd, 0, 8),
-            Fields(
+            .Should()
+            .Be((0x14, 2, 0x02fd, 0xff, 8));
+        Fields(
                 new Plants
                 {
                     Back = new Vector(2, -3),
@@ -670,7 +657,8 @@ public sealed class SettlerEncoderTests
                     Memory = 8,
                 }
             )
-        );
+            .Should()
+            .Be((0x14, 2, 0x02fd, 0, 8));
     }
 
     [TestMethod]
@@ -687,15 +675,16 @@ public sealed class SettlerEncoderTests
 
         var residue = SettlerEncoder.ResidueOf(settler, Catalog);
 
-        Assert.AreEqual(
-            new Residue
-            {
-                Mode = 0xff,
-                Target = 1,
-                Heading = 4,
-                Next = 2,
-            },
-            residue
-        );
+        residue
+            .Should()
+            .Be(
+                new Residue
+                {
+                    Mode = 0xff,
+                    Target = 1,
+                    Heading = 4,
+                    Next = 2,
+                }
+            );
     }
 }

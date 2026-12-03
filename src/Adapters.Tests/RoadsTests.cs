@@ -34,14 +34,14 @@ public sealed class RoadsTests
         Build(game, 0, 0);
 
         var road = game.Network.Roads.Single();
-        Assert.AreEqual(0, road.FromSlot);
-        Assert.AreEqual(new Direction { Value = 0 }, road.FromDirection);
-        Assert.AreEqual(1, road.ToSlot);
-        Assert.AreEqual(new Direction { Value = 3 }, road.ToDirection);
-        CollectionAssert.AreEqual(new Direction[] { 0, 0 }, road.Directions.ToArray());
-        Assert.IsTrue(game.Map.At(16, 6).Roads.Has(0));
-        Assert.AreEqual(RoadSet.Of(0).With(3), game.Map.At(17, 6).Roads);
-        Assert.IsTrue(game.Map.At(18, 6).Roads.IsOnly(3));
+        road.FromSlot.Should().Be(0);
+        road.FromDirection.Should().Be(new Direction { Value = 0 });
+        road.ToSlot.Should().Be(1);
+        road.ToDirection.Should().Be(new Direction { Value = 3 });
+        road.Directions.ToArray().Should().Equal([0, 0]);
+        game.Map.At(16, 6).Roads.Has(0).Should().BeTrue();
+        game.Map.At(17, 6).Roads.Should().Be(RoadSet.Of(0).With(3));
+        game.Map.At(18, 6).Roads.IsOnly(3).Should().BeTrue();
     }
 
     [TestMethod]
@@ -53,9 +53,9 @@ public sealed class RoadsTests
         Build(game, 0);
         same.Tick();
 
-        Assert.AreEqual(RoadStatus.Open, game.RoadPlanner.Check(16, 6, [0]));
-        Assert.AreEqual(0, game.Network.Roads.Count);
-        Assert.AreEqual(same.Digest(), game.Digest());
+        game.RoadPlanner.Check(16, 6, [0]).Should().Be(RoadStatus.Open);
+        game.Network.Roads.Count.Should().Be(0);
+        game.Digest().Should().Be(same.Digest());
     }
 
     [TestMethod]
@@ -65,12 +65,12 @@ public sealed class RoadsTests
         var game = TwoFlags();
         var same = TwoFlags();
 
-        Assert.AreEqual(RoadStatus.Open, game.RoadPlanner.Check(16, 6, [0]));
-        Assert.AreEqual(RoadStatus.Complete, game.RoadPlanner.Check(16, 6, [0, 0]));
+        game.RoadPlanner.Check(16, 6, [0]).Should().Be(RoadStatus.Open);
+        game.RoadPlanner.Check(16, 6, [0, 0]).Should().Be(RoadStatus.Complete);
         game.Tick();
         same.Tick();
 
-        Assert.AreEqual(same.Digest(), game.Digest());
+        game.Digest().Should().Be(same.Digest());
     }
 
     [TestMethod]
@@ -82,12 +82,9 @@ public sealed class RoadsTests
         Build(direct, 0, 0);
         Build(detour, 0, 3, 0, 0);
 
-        Assert.AreEqual(1, detour.Network.Roads.Count);
-        CollectionAssert.AreEqual(
-            direct.Network.Roads[0].Directions.ToArray(),
-            detour.Network.Roads[0].Directions.ToArray()
-        );
-        CollectionAssert.AreEqual(TestMaps.Roads(direct.Map), TestMaps.Roads(detour.Map));
+        detour.Network.Roads.Count.Should().Be(1);
+        detour.Network.Roads[0].Directions.ToArray().Should().Equal([.. direct.Network.Roads[0].Directions]);
+        TestMaps.Roads(detour.Map).Should().Equal(TestMaps.Roads(direct.Map));
     }
 
     [TestMethod]
@@ -95,9 +92,9 @@ public sealed class RoadsTests
     {
         var game = TwoFlags();
 
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(16, 6, [0, 0, 0]));
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(16, 6, [6]));
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(16, 6, [-1]));
+        game.RoadPlanner.Check(16, 6, [0, 0, 0]).Should().Be(RoadStatus.Refused);
+        game.RoadPlanner.Check(16, 6, [6]).Should().Be(RoadStatus.Refused);
+        game.RoadPlanner.Check(16, 6, [-1]).Should().Be(RoadStatus.Refused);
     }
 
     [TestMethod]
@@ -105,8 +102,8 @@ public sealed class RoadsTests
     {
         var game = TwoFlags();
 
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(17, 6, [0]));
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(CastleX, CastleY, [1]));
+        game.RoadPlanner.Check(17, 6, [0]).Should().Be(RoadStatus.Refused);
+        game.RoadPlanner.Check(CastleX, CastleY, [1]).Should().Be(RoadStatus.Refused);
     }
 
     [TestMethod]
@@ -116,11 +113,11 @@ public sealed class RoadsTests
         Build(game, 0, 0);
 
         // The node 17,6 holds the road now: a second road may not step onto it, from the flag or from the side.
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(16, 6, [0]));
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(16, 6, [1, 5]));
+        game.RoadPlanner.Check(16, 6, [0]).Should().Be(RoadStatus.Refused);
+        game.RoadPlanner.Check(16, 6, [1, 5]).Should().Be(RoadStatus.Refused);
         // Round a loop back onto a node of the road being drawn: south, south, east, north, west is 16,7 again.
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(16, 6, [2, 2, 0, 5, 3]));
-        Assert.AreEqual(RoadStatus.Open, game.RoadPlanner.Check(16, 6, [2, 2, 0, 5]));
+        game.RoadPlanner.Check(16, 6, [2, 2, 0, 5, 3]).Should().Be(RoadStatus.Refused);
+        game.RoadPlanner.Check(16, 6, [2, 2, 0, 5]).Should().Be(RoadStatus.Open);
     }
 
     [TestMethod]
@@ -203,8 +200,8 @@ public sealed class RoadsTests
         );
         freshSame.Tick();
 
-        Assert.AreEqual(same.Digest(), game.Digest());
-        Assert.AreEqual(freshSame.Digest(), fresh.Digest());
+        game.Digest().Should().Be(same.Digest());
+        fresh.Digest().Should().Be(freshSame.Digest());
     }
 
     [TestMethod]
@@ -216,7 +213,7 @@ public sealed class RoadsTests
         Build(built, 0, 0);
         none.Tick();
 
-        Assert.AreNotEqual(none.Digest(), built.Digest());
+        built.Digest().Should().NotBe(none.Digest());
     }
 
     [TestMethod]
@@ -250,10 +247,10 @@ public sealed class RoadsTests
             Directions = new[] { 0, 1 },
         };
 
-        Assert.AreEqual(a, b);
-        Assert.AreEqual(a.GetHashCode(), b.GetHashCode());
-        Assert.AreNotEqual(a, c);
-        Assert.AreNotEqual(a, a with { Directions = null });
+        b.Should().Be(a);
+        b.GetHashCode().Should().Be(a.GetHashCode());
+        c.Should().NotBe(a);
+        (a with { Directions = null }).Should().NotBe(a);
 
         var one = TwoFlags();
         var two = TwoFlags();
@@ -269,6 +266,6 @@ public sealed class RoadsTests
         two.Tick();
         two.Tick();
 
-        Assert.AreEqual(one.Digest(), two.Digest());
+        two.Digest().Should().Be(one.Digest());
     }
 }
