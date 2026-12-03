@@ -46,7 +46,7 @@ public sealed class EntryMapTests
     [TestMethod]
     public void TheRuleDataKindClaimsEntryTwoOnly()
     {
-        CollectionAssert.AreEqual(new[] { 2 }, Claimed<RuleDataKind>().ToList());
+        Claimed<RuleDataKind>().ToList().Should().Equal([2]);
     }
 
     [TestMethod]
@@ -56,27 +56,27 @@ public sealed class EntryMapTests
 
         var asset = List<RuleDataKind>(fake).First(a => a.File == Files[1]);
 
-        Assert.AreEqual("rule data", asset.Kind);
-        StringAssert.Contains(asset.Name, "entry 2");
-        StringAssert.Contains(asset.Name, "size 12");
-        StringAssert.Contains(asset.Name, "offset 32000");
-        StringAssert.Contains(asset.Name, "meaning pending");
+        asset.Kind.Should().Be("rule data");
+        asset.Name.Should().Contain("entry 2");
+        asset.Name.Should().Contain("size 12");
+        asset.Name.Should().Contain("offset 32000");
+        asset.Name.Should().Contain("meaning pending");
         var preview = asset.Load();
-        var located = Assert.IsInstanceOfType<LocatedEntryPreview>(preview);
-        Assert.AreEqual(2, located.Number);
-        Assert.AreEqual(32000u, located.Offset);
-        Assert.AreEqual(12u, located.Size);
-        StringAssert.Contains(preview.Summary, "meaning pending");
-        StringAssert.Contains(preview.Summary, "size 12");
+        var located = preview.Should().BeAssignableTo<LocatedEntryPreview>().Which;
+        located.Number.Should().Be(2);
+        located.Offset.Should().Be(32000u);
+        located.Size.Should().Be(12u);
+        preview.Summary.Should().Contain("meaning pending");
+        preview.Summary.Should().Contain("size 12");
     }
 
     [TestMethod]
     public void TheUnreadKindClaimsTheEntriesNoRoutineReads()
     {
-        CollectionAssert.AreEqual(
-            new[] { 494 }.Concat(Enumerable.Range(3900, 95)).Concat([3999]).ToList(),
-            Claimed<UnreadEntryKind>().ToList()
-        );
+        Claimed<UnreadEntryKind>()
+            .ToList()
+            .Should()
+            .Equal(new[] { 494 }.Concat(Enumerable.Range(3900, 95)).Concat([3999]).ToList());
     }
 
     [TestMethod]
@@ -86,20 +86,20 @@ public sealed class EntryMapTests
 
         var assets = List<UnreadEntryKind>(fake).Where(a => a.File == Files[2]).ToList();
 
-        CollectionAssert.AreEqual(new[] { "3990", "3999" }, assets.Select(a => a.Entry).ToList());
-        StringAssert.Contains(assets[0].Name, "offset 32000");
-        StringAssert.Contains(assets[0].Name, "size 5");
-        StringAssert.Contains(assets[0].Name, "not read by the program");
+        assets.Select(a => a.Entry).ToList().Should().Equal(["3990", "3999"]);
+        assets[0].Name.Should().Contain("offset 32000");
+        assets[0].Name.Should().Contain("size 5");
+        assets[0].Name.Should().Contain("not read by the program");
         var preview = assets[1].Load();
-        Assert.IsInstanceOfType<LocatedEntryPreview>(preview);
-        StringAssert.Contains(preview.Summary, "not read by the program");
-        StringAssert.Contains(preview.Summary, "size 2");
+        preview.Should().BeAssignableTo<LocatedEntryPreview>();
+        preview.Summary.Should().Contain("not read by the program");
+        preview.Summary.Should().Contain("size 2");
     }
 
     [TestMethod]
     public void TheOverColor8SpriteKindClaimsTheSixteenEntriesFrom630()
     {
-        CollectionAssert.AreEqual(Enumerable.Range(630, 16).ToList(), Claimed<SpriteOverColor8Kind>().ToList());
+        Claimed<SpriteOverColor8Kind>().ToList().Should().Equal(Enumerable.Range(630, 16).ToList());
     }
 
     [TestMethod]
@@ -113,10 +113,10 @@ public sealed class EntryMapTests
 
         var preview = (SpritePreview)List<SpriteOverColor8Kind>(fake).First(a => a.File == Files[0]).Load();
 
-        Assert.AreEqual(2, preview.Width);
-        CollectionAssert.AreEqual(new byte[] { 0xFC, 0, 0, 255 }, preview.Rgba.Skip(4).Take(4).ToArray());
-        Assert.AreEqual(0, preview.Rgba[3]);
-        StringAssert.Contains(preview.Summary, "color 8");
+        preview.Width.Should().Be(2);
+        preview.Rgba.Skip(4).Take(4).ToArray().Should().Equal([0xFC, 0, 0, 255]);
+        ((int)preview.Rgba[3]).Should().Be(0);
+        preview.Summary.Should().Contain("color 8");
     }
 
     [TestMethod]
@@ -126,7 +126,7 @@ public sealed class EntryMapTests
 
         var asset = List<SpriteOverColor8Kind>(fake).First(a => a.File == Files[0]);
 
-        Assert.ThrowsExactly<InvalidDataException>(() => asset.Load());
+        FluentActions.Invoking(() => asset.Load()).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
@@ -150,6 +150,6 @@ public sealed class EntryMapTests
     {
         var all = AssetKind.Discover().OfType<ArchiveEntryKind>().ToList();
 
-        CollectionAssert.AreEqual(new[] { kind }, ArchiveEntryKind.ClaimedBy(entry, all).ToArray());
+        ArchiveEntryKind.ClaimedBy(entry, all).ToArray().Should().Equal([kind]);
     }
 }

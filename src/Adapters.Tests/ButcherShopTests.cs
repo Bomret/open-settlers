@@ -22,9 +22,11 @@ public sealed class ButcherShopTests
         var game = ConstructionWorld.Create(tables, handsOutGoods);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
-        Assert.IsTrue(Huts.PlaceAndTick(game, ShopX, ShopY, BuildingType.Butcher), "the butcher's shop stands");
+        Huts.PlaceAndTick(game, ShopX, ShopY, BuildingType.Butcher)
+            .Should()
+            .BeTrue(because: "the butcher's shop stands");
         var shop = game.Buildings.Single(building => building.Type == BuildingType.Butcher);
-        Assert.AreEqual(ShopFlag, shop.Flag, "the shop's flag is the flag at 15,9");
+        shop.Flag.Should().Be(ShopFlag, because: "the shop's flag is the flag at 15,9");
 
         return (game, shop);
     }
@@ -46,11 +48,14 @@ public sealed class ButcherShopTests
 
         var butcher = ButcherInside(game);
 
-        Assert.IsFalse(((Butchers)butcher.Activity).Working, "no pig is on site: he waits");
-        Assert.IsTrue(shop.WorkerInside);
-        Assert.AreEqual(ConstructionTables.PigClass, PigRequest(game).Asks, "the flag asks for pigs");
-        Assert.AreEqual(0xff, PigRequest(game).Rank, "the shop holds no pig: the rank is 0xff");
-        Assert.IsNull(game.Flags[ShopFlag].RequestOf(RequestWord.Second).Asks, "and the other word asks for nothing");
+        ((Butchers)butcher.Activity).Working.Should().BeFalse(because: "no pig is on site: he waits");
+        shop.WorkerInside.Should().BeTrue();
+        PigRequest(game).Asks.Should().Be(ConstructionTables.PigClass, because: "the flag asks for pigs");
+        ((int)PigRequest(game).Rank).Should().Be(0xff, because: "the shop holds no pig: the rank is 0xff");
+        game.Flags[ShopFlag]
+            .RequestOf(RequestWord.Second)
+            .Asks.Should()
+            .BeNull(because: "and the other word asks for nothing");
     }
 
     [TestMethod]
@@ -64,9 +69,11 @@ public sealed class ButcherShopTests
 
         ConstructionWorld.Run(game, 12000);
 
-        Assert.AreEqual(pigs, game.CastleStock.Count(Good.Pig), "the pig went to the shop, not to the castle's stock");
-        Assert.AreEqual(meat + 1, game.CastleStock.Count(Good.Meat), "one pig made one meat");
-        Assert.AreEqual(0, shop.FillLow, "no pig stays counted, on site or on the way");
+        game.CastleStock.Count(Good.Pig)
+            .Should()
+            .Be(pigs, because: "the pig went to the shop, not to the castle's stock");
+        game.CastleStock.Count(Good.Meat).Should().Be(meat + 1, because: "one pig made one meat");
+        shop.FillLow.Should().Be(0, because: "no pig stays counted, on site or on the way");
     }
 
     [TestMethod]
@@ -83,13 +90,15 @@ public sealed class ButcherShopTests
 
         ConstructionWorld.Run(game, 100);
 
-        Assert.AreEqual(8, (shop.FillLow >> 4) + (shop.FillLow & 0xf), "eight are served to the shop");
-        Assert.AreEqual(0, PigRequest(game).Rank, "eight pigs held make the request rank 0: the flag stops asking");
+        ((shop.FillLow >> 4) + (shop.FillLow & 0xf)).Should().Be(8, because: "eight are served to the shop");
+        ((int)PigRequest(game).Rank)
+            .Should()
+            .Be(0, because: "eight pigs held make the request rank 0: the flag stops asking");
         var pigs = game.CastleStock.Count(Good.Pig);
 
         ConstructionWorld.Run(game, 9000);
 
-        Assert.AreEqual(pigs + 1, game.CastleStock.Count(Good.Pig), "the pig no request takes goes to the castle");
+        game.CastleStock.Count(Good.Pig).Should().Be(pigs + 1, because: "the pig no request takes goes to the castle");
     }
 
     [TestMethod]
@@ -101,9 +110,9 @@ public sealed class ButcherShopTests
 
         ConstructionWorld.Run(game, 4000);
 
-        Assert.AreEqual(meat, game.CastleStock.Count(Good.Meat), "no meat without a pig");
-        Assert.IsFalse(((Butchers)butcher.Activity).Working, "he still waits for a pig");
-        Assert.AreEqual(0, shop.FillLow);
+        game.CastleStock.Count(Good.Meat).Should().Be(meat, because: "no meat without a pig");
+        ((Butchers)butcher.Activity).Working.Should().BeFalse(because: "he still waits for a pig");
+        shop.FillLow.Should().Be(0);
     }
 
     [TestMethod]
@@ -118,9 +127,9 @@ public sealed class ButcherShopTests
 
         ConstructionWorld.Run(game, 14000);
 
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Pig), "the castle handed its pig out");
-        Assert.AreEqual(meat + 1, game.CastleStock.Count(Good.Meat), "the shop made one meat of it");
-        Assert.AreEqual(0, shop.FillLow, "no pig stays counted on its way or on site");
+        game.CastleStock.Count(Good.Pig).Should().Be(0, because: "the castle handed its pig out");
+        game.CastleStock.Count(Good.Meat).Should().Be(meat + 1, because: "the shop made one meat of it");
+        shop.FillLow.Should().Be(0, because: "no pig stays counted on its way or on site");
     }
 
     [TestMethod]
@@ -147,21 +156,19 @@ public sealed class ButcherShopTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<StepsOutWithGood>(butcher.Activity, "the meat is out of the shop");
-        Assert.AreEqual(0x52, butcher.Frame, "the flag has no free place: he waits in the door");
+        butcher.Activity.Should().BeAssignableTo<StepsOutWithGood>(because: "the meat is out of the shop");
+        butcher.Frame.Should().Be(0x52, because: "the flag has no free place: he waits in the door");
 
         for (var i = 0; i < 12000 && butcher.Activity is StepsOutWithGood; i++)
         {
             game.Tick();
         }
 
-        Assert.IsNotInstanceOfType<StepsOutWithGood>(butcher.Activity, "a place freed and he stepped out");
+        butcher.Activity.Should().NotBeAssignableTo<StepsOutWithGood>(because: "a place freed and he stepped out");
         ConstructionWorld.Run(game, 3000);
-        Assert.AreEqual(
-            laid,
-            game.CastleStock.Count(Good.Stone) - stones,
-            "every good laid on the flag reached the castle"
-        );
-        Assert.AreEqual(meat + 1, game.CastleStock.Count(Good.Meat), "and so did the meat");
+        (game.CastleStock.Count(Good.Stone) - stones)
+            .Should()
+            .Be(laid, because: "every good laid on the flag reached the castle");
+        game.CastleStock.Count(Good.Meat).Should().Be(meat + 1, because: "and so did the meat");
     }
 }

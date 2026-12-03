@@ -154,23 +154,19 @@ public sealed class HomeWalkTests
             if (game.Settlers[12].Activity is not ClaimsHomeNode && !firstClaimed)
             {
                 firstClaimed = true;
-                Assert.IsInstanceOfType<ClaimsHomeNode>(
-                    game.Settlers[13].Activity,
-                    "the node is taken while the first stands on it"
-                );
+                game.Settlers[13]
+                    .Activity.Should()
+                    .BeAssignableTo<ClaimsHomeNode>(because: "the node is taken while the first stands on it");
             }
         }
 
-        Assert.IsTrue(firstClaimed);
-        Assert.IsNotInstanceOfType<ClaimsHomeNode>(
-            game.Settlers[13].Activity,
-            "the second claims the node once it is free"
-        );
-        Assert.AreNotEqual(
-            (game.Settlers[12].X, game.Settlers[12].Y),
-            (game.Settlers[13].X, game.Settlers[13].Y),
-            "the first has left the node"
-        );
+        firstClaimed.Should().BeTrue();
+        game.Settlers[13]
+            .Activity.Should()
+            .NotBeAssignableTo<ClaimsHomeNode>(because: "the second claims the node once it is free");
+        ((game.Settlers[13].X, game.Settlers[13].Y))
+            .Should()
+            .NotBe((game.Settlers[12].X, game.Settlers[12].Y), because: "the first has left the node");
     }
 
     // The jobs 22 to 26 (the knights) take state 0x35 where the others take the free walk (0x435821); the state walks as the free walk does
@@ -191,17 +187,16 @@ public sealed class HomeWalkTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<KnightWalks>(knight.Activity);
-        Assert.IsInstanceOfType<Home>(
-            ((KnightWalks)knight.Activity).Trip.Purpose,
-            "the vector of the walk home is set as for the others"
-        );
+        knight.Activity.Should().BeAssignableTo<KnightWalks>();
+        ((KnightWalks)knight.Activity)
+            .Trip.Purpose.Should()
+            .BeAssignableTo<Home>(because: "the vector of the walk home is set as for the others");
         for (var pass = 0; pass < 600 && knight.Activity is not WaitsInCastle; pass++)
         {
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<WaitsInCastle>(knight.Activity, "the knight reached the castle");
+        knight.Activity.Should().BeAssignableTo<WaitsInCastle>(because: "the knight reached the castle");
     }
 
     [TestMethod]
@@ -314,46 +309,37 @@ public sealed class HomeWalkTests
             }
 
             var words = game.RandomState;
-            Assert.AreEqual(
-                rng,
-                $"{words.W0:X4},{words.W1:X4},{words.W2:X4}",
-                $"{name}: the generator after pass {pass}"
-            );
-            Assert.AreEqual(
-                settler,
-                WorkerBytes.Hex(game.Settlers[slot], map.Size.Width),
-                $"{name}: the settler after pass {pass}"
-            );
+            $"{words.W0:X4},{words.W1:X4},{words.W2:X4}"
+                .Should()
+                .Be(rng, because: $"{name}: the generator after pass {pass}");
+            WorkerBytes
+                .Hex(game.Settlers[slot], map.Size.Width)
+                .Should()
+                .Be(settler, because: $"{name}: the settler after pass {pass}");
             // A carrier in state 0x42 holds a pointer to the flag's item in its last four bytes, where the engine keeps the slot.
             if (watched >= 0 && other![20..22] != "42")
             {
-                Assert.AreEqual(
-                    other,
-                    WorkerBytes.Hex(game.Settlers[watched], map.Size.Width),
-                    $"{name}: the settler it meets after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Settlers[watched], map.Size.Width)
+                    .Should()
+                    .Be(other, because: $"{name}: the settler it meets after pass {pass}");
             }
 
             var listed = game.CastleWaitingSlot(game.Settlers[slot].Job);
-            Assert.AreEqual(
-                $"{listed & 0xff:X2}{listed >> 8:X2}",
-                waiting,
-                $"{name}: the castle's list after pass {pass}"
-            );
+            waiting
+                .Should()
+                .Be($"{listed & 0xff:X2}{listed >> 8:X2}", because: $"{name}: the castle's list after pass {pass}");
         }
 
         // The settler has walked into the castle and is in its list; the settler that finds no road to a storage does not.
         if (name != NoStorage)
         {
-            Assert.IsInstanceOfType<WaitsInCastle>(
-                game.Settlers[slot].Activity,
-                $"{name}: the settler waits in the castle"
-            );
-            Assert.AreEqual(
-                slot,
-                game.CastleWaitingSlot(game.Settlers[slot].Job),
-                $"{name}: the settler is in the castle's list"
-            );
+            game.Settlers[slot]
+                .Activity.Should()
+                .BeAssignableTo<WaitsInCastle>(because: $"{name}: the settler waits in the castle");
+            game.CastleWaitingSlot(game.Settlers[slot].Job)
+                .Should()
+                .Be(slot, because: $"{name}: the settler is in the castle's list");
         }
     }
 }

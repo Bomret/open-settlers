@@ -27,7 +27,7 @@ public sealed class ActivityRegistryTests
 
         var unhandled = ActivityTypes().Except(registered).Select(type => type.Name).ToList();
 
-        Assert.AreEqual(0, unhandled.Count, $"no behaviour for: {string.Join(", ", unhandled)}");
+        unhandled.Count.Should().Be(0, because: $"no behaviour for: {string.Join(", ", unhandled)}");
     }
 
     [TestMethod]
@@ -35,7 +35,7 @@ public sealed class ActivityRegistryTests
     {
         var registered = NewGame().Behaviours.Registered;
 
-        Assert.AreEqual(0, registered.Except(ActivityTypes()).Count());
+        registered.Except(ActivityTypes()).Count().Should().Be(0);
     }
 
     [TestMethod]
@@ -44,7 +44,10 @@ public sealed class ActivityRegistryTests
         var registry = new ActivityRegistry();
         registry.Register<WaitsInCastle>((_, _, _) => { });
 
-        Assert.ThrowsExactly<InvalidOperationException>(() => registry.Register<WaitsInCastle>((_, _, _) => { }));
+        FluentActions
+            .Invoking(() => registry.Register<WaitsInCastle>((_, _, _) => { }))
+            .Should()
+            .ThrowExactly<InvalidOperationException>();
     }
 
     [TestMethod]
@@ -58,7 +61,7 @@ public sealed class ActivityRegistryTests
         registry.Handle(5, new Settler(new Carrier(), 0, 0, 0, 0, new WaitsInCastle { Storage = 2 }));
         registry.Handle(6, new Settler(new CastleSettler(), 0, 0, 0, 0, new BuildsCastle()));
 
-        CollectionAssert.AreEqual(new[] { "castle 5 2", "builds 6" }, seen);
+        seen.Should().Equal(["castle 5 2", "builds 6"]);
     }
 
     [TestMethod]
@@ -66,8 +69,9 @@ public sealed class ActivityRegistryTests
     {
         var registry = new ActivityRegistry();
 
-        Assert.ThrowsExactly<InvalidOperationException>(() =>
-            registry.Handle(0, new Settler(new Carrier(), 0, 0, 0, 0, new BuildsCastle()))
-        );
+        FluentActions
+            .Invoking(() => registry.Handle(0, new Settler(new Carrier(), 0, 0, 0, 0, new BuildsCastle())))
+            .Should()
+            .ThrowExactly<InvalidOperationException>();
     }
 }

@@ -110,30 +110,30 @@ public sealed class RemovalLogicTests
         var game = World();
         foreach (var (x, y) in new[] { (13, 4), (13, 7), (14, 8) })
         {
-            Assert.IsTrue(Applied(game, CommandKind.PlaceFlag, x, y));
+            Applied(game, CommandKind.PlaceFlag, x, y).Should().BeTrue();
             game.LayGood(game.Flags.Count - 1, 0, Good.Log);
         }
 
-        Assert.IsTrue(Applied(game, CommandKind.RemoveFlag, 13, 4));
-        Assert.IsTrue(Applied(game, CommandKind.RemoveFlag, 13, 7));
+        Applied(game, CommandKind.RemoveFlag, 13, 4).Should().BeTrue();
+        Applied(game, CommandKind.RemoveFlag, 13, 7).Should().BeTrue();
 
         var goods = OpenSettlers.MapView.ObjectDraws.FlagGoodsOf(game);
-        CollectionAssert.AreEqual(new[] { (14, 8) }, goods.Keys.ToArray());
+        goods.Keys.ToArray().Should().Equal([(14, 8)]);
 
         int Huts() =>
             OpenSettlers
                 .MapView.ObjectDraws.Of(game.Map, game.CastleStock.Castle, game.Buildings, clock: game.Clock.Now)
                 .OfType<OpenSettlers.Import.BuildingDraw>()
                 .Count(draw => draw.Type == BuildingType.Woodcutter);
-        Assert.AreEqual(1, Huts());
-        Assert.IsTrue(Applied(game, CommandKind.RemoveBuilding, 16, 2));
-        Assert.AreEqual(1, Huts(), "the hut burns");
+        Huts().Should().Be(1);
+        Applied(game, CommandKind.RemoveBuilding, 16, 2).Should().BeTrue();
+        Huts().Should().Be(1, because: "the hut burns");
         for (var tick = 0; tick < 2000 && game.Buildings.Any(building => building.IsDemolishing); tick++)
         {
             game.Tick();
         }
 
-        Assert.IsFalse(game.Buildings.Any(building => building.IsDemolishing), "the burn freed the slot");
-        Assert.AreEqual(0, Huts());
+        game.Buildings.Any(building => building.IsDemolishing).Should().BeFalse(because: "the burn freed the slot");
+        Huts().Should().Be(0);
     }
 }

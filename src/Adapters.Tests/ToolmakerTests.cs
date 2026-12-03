@@ -25,12 +25,11 @@ public sealed class ToolmakerTests
         var game = ConstructionWorld.Create(tables);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
-        Assert.IsTrue(
-            Huts.PlaceAndTick(game, ToolmakerX, ToolmakerY, BuildingType.Toolmaker),
-            "the toolmaker's building stands"
-        );
+        Huts.PlaceAndTick(game, ToolmakerX, ToolmakerY, BuildingType.Toolmaker)
+            .Should()
+            .BeTrue(because: "the toolmaker's building stands");
         var toolmaker = game.Buildings.Single(building => building.Type == BuildingType.Toolmaker);
-        Assert.AreEqual(ToolmakerFlag, toolmaker.Flag, "the toolmaker's flag is the flag at 15,9");
+        toolmaker.Flag.Should().Be(ToolmakerFlag, because: "the toolmaker's flag is the flag at 15,9");
 
         return (game, toolmaker);
     }
@@ -47,7 +46,7 @@ public sealed class ToolmakerTests
     {
         foreach (var (weight, step) in steps)
         {
-            Assert.IsTrue(game.Settings.TrySet(weight, step));
+            game.Settings.TrySet(weight, step).Should().BeTrue();
         }
     }
 
@@ -68,22 +67,20 @@ public sealed class ToolmakerTests
 
         var worker = WorkerInside(game);
 
-        Assert.AreEqual(0, ((MakesTools)worker.Activity).Stroke, "neither is on site: he waits");
-        Assert.IsTrue(toolmaker.WorkerInside);
+        ((MakesTools)worker.Activity).Stroke.Should().Be(0, because: "neither is on site: he waits");
+        toolmaker.WorkerInside.Should().BeTrue();
         var planks = game.Flags[ToolmakerFlag].RequestOf(ConstructionTables.PlankClass.Word);
-        Assert.AreEqual(ConstructionTables.PlankClass, planks.Asks, "the first word asks for planks");
-        Assert.AreEqual(
-            ConstructionTables.ToolmakerPlanksRankBase,
-            planks.Rank,
-            "from the player's rank for the toolmaker's planks"
-        );
+        planks.Asks.Should().Be(ConstructionTables.PlankClass, because: "the first word asks for planks");
+        planks
+            .Rank.Should()
+            .Be(
+                ConstructionTables.ToolmakerPlanksRankBase,
+                because: "from the player's rank for the toolmaker's planks"
+            );
         var iron = game.Flags[ToolmakerFlag].RequestOf(ConstructionTables.IronClass.Word);
-        Assert.AreEqual(ConstructionTables.IronClass, iron.Asks, "the second word asks for iron");
-        Assert.AreEqual(
-            ConstructionTables.ToolmakerIronRankBase,
-            iron.Rank,
-            "from the player's rank for the toolmaker's iron"
-        );
+        iron.Asks.Should().Be(ConstructionTables.IronClass, because: "the second word asks for iron");
+        iron.Rank.Should()
+            .Be(ConstructionTables.ToolmakerIronRankBase, because: "from the player's rank for the toolmaker's iron");
     }
 
     [TestMethod]
@@ -101,15 +98,13 @@ public sealed class ToolmakerTests
 
         var expected = before.ToArray();
         expected[^1]++;
-        CollectionAssert.AreEqual(expected, Counts(game), "one plank and one iron made one pair of pliers");
-        Assert.AreEqual(
-            planks,
-            game.CastleStock.Count(Good.Plank),
-            "the plank went to the toolmaker, not to the stock"
-        );
-        Assert.AreEqual(iron, game.CastleStock.Count(Good.Iron), "so did the iron");
-        Assert.AreEqual(0, toolmaker.FillLow, "no plank stays counted");
-        Assert.AreEqual(0, toolmaker.FillHigh, "no iron stays counted");
+        Counts(game).Should().Equal(expected, because: "one plank and one iron made one pair of pliers");
+        game.CastleStock.Count(Good.Plank)
+            .Should()
+            .Be(planks, because: "the plank went to the toolmaker, not to the stock");
+        game.CastleStock.Count(Good.Iron).Should().Be(iron, because: "so did the iron");
+        toolmaker.FillLow.Should().Be(0, because: "no plank stays counted");
+        toolmaker.FillHigh.Should().Be(0, because: "no iron stays counted");
     }
 
     [TestMethod]
@@ -124,8 +119,8 @@ public sealed class ToolmakerTests
         ConstructionWorld.Run(game, 40000);
 
         var made = Counts(game).Zip(before, (now, was) => now - was).ToArray();
-        Assert.AreEqual(3, made.Sum(), "three tools were made");
-        Assert.AreEqual(3, made[5] + made[7], "all of them are hatchets or pickaxes: the only weights above 0");
+        made.Sum().Should().Be(3, because: "three tools were made");
+        (made[5] + made[7]).Should().Be(3, because: "all of them are hatchets or pickaxes: the only weights above 0");
     }
 
     [TestMethod]
@@ -138,11 +133,11 @@ public sealed class ToolmakerTests
 
         ConstructionWorld.Run(game, 12000);
 
-        Assert.AreEqual(
-            1,
-            Counts(game).Zip(before, (now, was) => now - was).Sum(),
-            "the draw alone picked one of the nine tools"
-        );
+        Counts(game)
+            .Zip(before, (now, was) => now - was)
+            .Sum()
+            .Should()
+            .Be(1, because: "the draw alone picked one of the nine tools");
     }
 
     [TestMethod]
@@ -158,10 +153,10 @@ public sealed class ToolmakerTests
 
         ConstructionWorld.Run(game, 6000);
 
-        Assert.AreEqual(plank ? 0x10 : 0, toolmaker.FillLow, "the plank is on site or there is none");
-        Assert.AreEqual(plank ? 0 : 0x10, toolmaker.FillHigh, "the iron is on site or there is none");
-        Assert.AreEqual(0, ((MakesTools)worker.Activity).Stroke, "he waits");
-        CollectionAssert.AreEqual(before, Counts(game), "no tool");
+        toolmaker.FillLow.Should().Be(plank ? 0x10 : 0, because: "the plank is on site or there is none");
+        toolmaker.FillHigh.Should().Be(plank ? 0 : 0x10, because: "the iron is on site or there is none");
+        ((MakesTools)worker.Activity).Stroke.Should().Be(0, because: "he waits");
+        Counts(game).Should().Equal(before, because: "no tool");
     }
 
     [TestMethod]
@@ -171,7 +166,7 @@ public sealed class ToolmakerTests
         // The forester's worker needs the made-up tool good 17, the hammer, of which the castle holds none.
         while (game.CastleStock.Take(ConstructionTables.ForesterTool)) { }
 
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Forester, 17, 5));
+        game.PlaceFinishedBuilding(BuildingType.Forester, 17, 5).Should().BeTrue();
         var forester = game.Buildings.Single(building => building.Type == BuildingType.Forester);
         var failed = false;
         for (var tick = 0; tick < 1500; tick++)
@@ -180,24 +175,21 @@ public sealed class ToolmakerTests
             failed |= forester.RequestFailed;
         }
 
-        Assert.IsTrue(failed, "the forester's building waits: the castle has no hammer");
-        Assert.IsEmpty(ConstructionWorld.OfJob(game, Job.Of(8)), "nobody took the job");
+        failed.Should().BeTrue(because: "the forester's building waits: the castle has no hammer");
+        ConstructionWorld.OfJob(game, Job.Of(8)).Should().BeEmpty(because: "nobody took the job");
         SetWeights(game, (DistributionSetting.HammerWeight, 25));
         Lay(game, Good.Plank, Good.Iron);
 
         ConstructionWorld.Run(game, 20000);
 
-        Assert.HasCount(
-            1,
-            ConstructionWorld.OfJob(game, Job.Of(8)),
-            "the toolmaker's hammer let the castle make the forester"
-        );
-        Assert.IsTrue(forester.WorkerOnTheWay || forester.WorkerInside);
-        Assert.AreEqual(
-            0,
-            game.CastleStock.Count(ConstructionTables.ForesterTool),
-            "the hammer left the stock with him"
-        );
+        ConstructionWorld
+            .OfJob(game, Job.Of(8))
+            .Should()
+            .HaveCount(1, because: "the toolmaker's hammer let the castle make the forester");
+        (forester.WorkerOnTheWay || forester.WorkerInside).Should().BeTrue();
+        game.CastleStock.Count(ConstructionTables.ForesterTool)
+            .Should()
+            .Be(0, because: "the hammer left the stock with him");
     }
 
     [TestMethod]
@@ -207,13 +199,15 @@ public sealed class ToolmakerTests
         for (var draw = 0; draw <= ushort.MaxValue; draw += 7)
         {
             var picked = ToolmakerRules.Pick(words, (ushort)draw);
-            Assert.AreNotEqual(0, words[picked], $"the draw {draw} picked the index {picked}, a weight of 0");
+            ((int)words[picked])
+                .Should()
+                .NotBe(0, because: $"the draw {draw} picked the index {picked}, a weight of 0");
         }
 
         ushort[] alone = [0, 0, 0, 0, 0, 0x7fee, 0, 0, 0];
         for (var draw = 0; draw <= ushort.MaxValue; draw += 11)
         {
-            Assert.AreEqual(5, ToolmakerRules.Pick(alone, (ushort)draw), $"the draw {draw}");
+            ToolmakerRules.Pick(alone, (ushort)draw).Should().Be(5, because: $"the draw {draw}");
         }
     }
 
@@ -233,7 +227,7 @@ public sealed class ToolmakerTests
     [DataRow(58255, 8)]
     [DataRow(65535, 8)]
     public void WithEveryWeight0ThePickIsTheDrawTimesNineOver65536(int draw, int expected) =>
-        Assert.AreEqual(expected, ToolmakerRules.Pick(new ushort[9], (ushort)draw), $"the draw {draw}");
+        ToolmakerRules.Pick(new ushort[9], (ushort)draw).Should().Be(expected, because: $"the draw {draw}");
 
     // The weights 32 at the index 2 and 48 at the index 5 sum to 80, which is 5 after the shift by 4; the point is 5 * draw >> 16, and the
     // running sums are 2 (index 2) and 5 (index 5) after the shift. A point below 2 stops at the index 2, a point of 2 to 4 at the index 5.
@@ -251,7 +245,7 @@ public sealed class ToolmakerTests
 
         var picked = ToolmakerRules.Pick(words, (ushort)draw);
 
-        Assert.AreEqual(expected, picked, $"the draw {draw}");
-        Assert.AreNotEqual(0, words[picked], "a tool of weight 0 is never picked");
+        picked.Should().Be(expected, because: $"the draw {draw}");
+        ((int)words[picked]).Should().NotBe(0, because: "a tool of weight 0 is never picked");
     }
 }

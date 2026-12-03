@@ -58,21 +58,21 @@ public sealed class RoadDrawsTests
         var first = new[] { 230, 239, 248 }[direction];
         if (mask < first || mask > first + 8)
         {
-            Assert.IsNull(draw);
+            draw.Should().BeNull();
             return;
         }
 
-        Assert.AreEqual(mask, draw!.Value.Mask);
-        Assert.AreEqual(int.Parse(fields["texture"], CultureInfo.InvariantCulture), draw.Value.Texture);
+        draw!.Value.Mask.Should().Be(mask);
+        draw.Value.Texture.Should().Be(int.Parse(fields["texture"], CultureInfo.InvariantCulture));
     }
 
     [TestMethod]
     public void AWaterRoadTakesTheWaterTextureAndMountainAndSnowStepTheTexture()
     {
         // A level strip (difference 0, slope 0) over water, over mountain, and over snow.
-        Assert.AreEqual(309, RoadRules.Of(Level(0))!.Value.Texture);
-        Assert.AreEqual(304, RoadRules.Of(Level(9))!.Value.Texture);
-        Assert.AreEqual(307, RoadRules.Of(Level(15))!.Value.Texture);
+        RoadRules.Of(Level(0))!.Value.Texture.Should().Be(309);
+        RoadRules.Of(Level(9))!.Value.Texture.Should().Be(304);
+        RoadRules.Of(Level(15))!.Value.Texture.Should().Be(307);
     }
 
     static RoadStrip Level(int ground) =>

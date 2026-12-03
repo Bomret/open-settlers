@@ -76,8 +76,11 @@ public sealed class SettlerFiguresTests
             Stamp = 0,
         };
 
-        Assert.IsNotEmpty(Figures().Draws(Map(), [walker], 0), "a woodcutter in the same walk is drawn");
-        Assert.HasCount(3, Figures().Draws(Map(), [other], 0), "the source answers for the job, not the placement");
+        Figures().Draws(Map(), [walker], 0).Should().NotBeEmpty(because: "a woodcutter in the same walk is drawn");
+        Figures()
+            .Draws(Map(), [other], 0)
+            .Should()
+            .HaveCount(3, because: "the source answers for the job, not the placement");
     }
 
     [TestMethod]
@@ -85,7 +88,7 @@ public sealed class SettlerFiguresTests
     {
         var terms = Figures().Draws(Map(), [Walker(7, 0)], 0);
 
-        CollectionAssert.AreEqual(ThreeParts, terms.Select(term => term.Part).ToArray());
+        terms.Select(term => term.Part).ToArray().Should().Equal(ThreeParts);
     }
 
     [TestMethod]
@@ -95,7 +98,7 @@ public sealed class SettlerFiguresTests
 
         var steps = new[] { 0, 8, 16 }.Select(timer => figures.Draws(Map(), [Walker(7, timer)], 0)[0].Step).ToArray();
 
-        CollectionAssert.AreEqual(new[] { 0, 8, 16 }, steps);
+        steps.Should().Equal([0, 8, 16]);
     }
 
     [TestMethod]
@@ -106,8 +109,8 @@ public sealed class SettlerFiguresTests
         var first = figures.Draws(Map(), [Walker(7, 0)], 0)[0];
         var second = figures.Draws(Map(), [Walker(7, 8)], 0)[0];
 
-        Assert.AreEqual(-2, second.X - first.X, "the dx of the triples are 1 and -1");
-        Assert.AreEqual(-2, second.Y - first.Y);
+        (second.X - first.X).Should().Be(-2, because: "the dx of the triples are 1 and -1");
+        (second.Y - first.Y).Should().Be(-2);
     }
 
     [TestMethod]
@@ -115,7 +118,8 @@ public sealed class SettlerFiguresTests
     {
         var term = Figures().Draws(Map(), [Walker(7, 16)], 8)[0];
 
-        Assert.AreEqual(8, term.Step, "16 units left at the settler's turn, 8 gone since: 8 left, the second triple");
+        term.Step.Should()
+            .Be(8, because: "16 units left at the settler's turn, 8 gone since: 8 left, the second triple");
     }
 
     [TestMethod]
@@ -123,8 +127,8 @@ public sealed class SettlerFiguresTests
     {
         var figures = Figures();
 
-        Assert.IsEmpty(figures.Draws(Map(), [Walker(7, 0, state: 1), Walker(7, 0, state: 0x12)], 0));
-        Assert.HasCount(3, figures.Draws(Map(), [Walker(7, 0, state: 5)], 0));
+        figures.Draws(Map(), [Walker(7, 0, state: 1), Walker(7, 0, state: 0x12)], 0).Should().BeEmpty();
+        figures.Draws(Map(), [Walker(7, 0, state: 5)], 0).Should().HaveCount(3);
     }
 
     [TestMethod]
@@ -133,7 +137,7 @@ public sealed class SettlerFiguresTests
     [DataRow(0x11)]
     public void AWoodcutterStepsThroughItsDoorWalksFreeAndCutsDrawnAsAWalkingSettlerIs(int state)
     {
-        Assert.HasCount(3, Figures().Draws(Map(), [Walker(7, 0, state: state)], 0));
+        Figures().Draws(Map(), [Walker(7, 0, state: state)], 0).Should().HaveCount(3);
     }
 
     // Confirmed (draw runs walk-home, dismissed, dismissed-with-log): a settler that searches for the nearest flag (0x19) on its
@@ -141,7 +145,7 @@ public sealed class SettlerFiguresTests
     [TestMethod]
     public void ASettlerSearchingForAFlagOnItsWayHomeIsDrawnAsAWalkingSettlerIs()
     {
-        Assert.HasCount(3, Figures().Draws(Map(), [Walker(7, 0, state: 0x19)], 0));
+        Figures().Draws(Map(), [Walker(7, 0, state: 0x19)], 0).Should().HaveCount(3);
     }
 
     // Confirmed (the same runs): a settler that claims its node (0x1c) on its way home, and a settler in the states 0x44 and
@@ -153,7 +157,7 @@ public sealed class SettlerFiguresTests
     [DataRow(0x45)]
     public void ASettlerThatClaimsItsNodeOrWaitsToGoHomeIsNotDrawn(int state)
     {
-        Assert.IsEmpty(Figures().Draws(Map(), [Walker(7, 0, state: state)], 0));
+        Figures().Draws(Map(), [Walker(7, 0, state: state)], 0).Should().BeEmpty();
     }
 
     // Confirmed (the draw runs of the carried goods): the carrier that hands a good over (state 0xe) is drawn as one on its
@@ -163,8 +167,8 @@ public sealed class SettlerFiguresTests
     {
         var terms = Figures().Draws(Map(), [Carrier(mode: 7, state: 0xe)], 0);
 
-        Assert.HasCount(3, terms);
-        Assert.IsTrue(terms.All(term => term.Carried == TestCatalog.GoodOf(7)));
+        terms.Should().HaveCount(3);
+        terms.All(term => term.Carried == TestCatalog.GoodOf(7)).Should().BeTrue();
     }
 
     [TestMethod]
@@ -172,8 +176,8 @@ public sealed class SettlerFiguresTests
     {
         var figures = Figures();
 
-        Assert.HasCount(3, figures.Draws(Map(), [Walker(7, 0, state: 3)], 0));
-        Assert.AreEqual(8, figures.Draws(Map(), [Walker(7, 16, state: 3)], 8)[0].Step);
+        figures.Draws(Map(), [Walker(7, 0, state: 3)], 0).Should().HaveCount(3);
+        figures.Draws(Map(), [Walker(7, 16, state: 3)], 8)[0].Step.Should().Be(8);
     }
 
     // Confirmed by the draw run (settler-draws.txt): the settler's draw path has no record for a settler in state 0x42 (the
@@ -181,7 +185,7 @@ public sealed class SettlerFiguresTests
     [TestMethod]
     public void ASettlerOfAnotherJobInTheWaitingStateIsNotDrawn()
     {
-        Assert.IsEmpty(Figures().Draws(Map(), [Walker(7, 8, state: 0x42)], 800));
+        Figures().Draws(Map(), [Walker(7, 8, state: 0x42)], 800).Should().BeEmpty();
     }
 
     // A carrier that waits off its node (states 0x42 to 0x45) leaves a mark on the node (0x43bc52), and the tile pass draws it
@@ -200,9 +204,9 @@ public sealed class SettlerFiguresTests
 
         var terms = Figures().Draws(map, [Carrier(mode: 7, state: state)], 40);
 
-        Assert.HasCount(3, terms);
-        Assert.IsTrue(terms.All(term => term.Node is not null && term.Step == 40));
-        Assert.AreEqual((nodeX, nodeY - 4 * height), (terms[0].X, terms[0].Y));
+        terms.Should().HaveCount(3);
+        terms.All(term => term.Node is not null && term.Step == 40).Should().BeTrue();
+        (((int, int))((terms[0].X, terms[0].Y))).Should().Be((nodeX, nodeY - 4 * height));
     }
 
     // The phase is the node's column's (stand-in for the address of the node's record): the term holds the column 13.
@@ -214,7 +218,7 @@ public sealed class SettlerFiguresTests
         var carrier = Carrier(mode: 7, state: 0x42);
         carrier.X = 13;
 
-        Assert.AreEqual(13, Figures().Draws(map, [carrier], 40)[0].Node!.Column);
+        Figures().Draws(map, [carrier], 40)[0].Node!.Column.Should().Be(13);
     }
 
     // A node with the lake mark draws the fixed figure word 0x203 with no offsets (0x44d77e): the term says so and the position
@@ -228,8 +232,8 @@ public sealed class SettlerFiguresTests
 
         var term = Figures().Draws(map, [Carrier(mode: 7, state: 0x42)], 40)[0];
 
-        Assert.IsTrue(term.Node!.LakeMark);
-        Assert.AreEqual((nodeX, nodeY - 4 * height), (term.X, term.Y));
+        term.Node!.LakeMark.Should().BeTrue();
+        (((int, int))((term.X, term.Y))).Should().Be((nodeX, nodeY - 4 * height));
     }
 
     // 0x44d3ae draws a row's settler records, then the tile pass's records of that row.
@@ -241,9 +245,9 @@ public sealed class SettlerFiguresTests
 
         var terms = Figures().Draws(MapWithRoad(RoadSet.Of(0).With(3)), [Carrier(mode: 7, state: 0x42), walker], 40);
 
-        Assert.HasCount(6, terms);
-        Assert.IsTrue(terms.Take(3).All(term => term.Node is null && term.Job is Woodcutter));
-        Assert.IsTrue(terms.Skip(3).All(term => term.Node is not null && term.Job is Carrier));
+        terms.Should().HaveCount(6);
+        terms.Take(3).All(term => term.Node is null && term.Job is Woodcutter).Should().BeTrue();
+        terms.Skip(3).All(term => term.Node is not null && term.Job is Carrier).Should().BeTrue();
     }
 
     // The row of a record is the settler's row plus the byte of its frame's row (0x43f537); a list holds its records in the order
@@ -260,9 +264,9 @@ public sealed class SettlerFiguresTests
 
         var terms = Figures(rows).Draws(Map(), [Walker(7, 0), felling], 0);
 
-        Assert.AreEqual(8, terms[0].Frame, "the felling");
-        Assert.AreEqual(2, terms[0].Row);
-        Assert.AreEqual(3, terms[^1].Row);
+        terms[0].Frame.Should().Be(8, because: "the felling");
+        terms[0].Row.Should().Be(2);
+        terms[^1].Row.Should().Be(3);
     }
 
     [TestMethod]
@@ -275,7 +279,7 @@ public sealed class SettlerFiguresTests
 
         var terms = Figures().Draws(Map(), [east, west], 0);
 
-        Assert.IsLessThan(terms[3].X, terms[0].X, "the settler at column 2 first");
+        terms[0].X.Should().BeLessThan(terms[3].X, because: "the settler at column 2 first");
     }
 
     // 0x43f537: the figure is 4 times the node's height and 2 more pixels above the node, plus the triple's offsets.
@@ -289,8 +293,8 @@ public sealed class SettlerFiguresTests
 
         var term = Figures().Draws(map, [settler], 0)[0];
 
-        Assert.AreEqual(nodeX + 1, term.X, "the triple's dx is 1");
-        Assert.AreEqual(nodeY + 2 - 4 * height - 2, term.Y, "the triple's dy is 2");
+        term.X.Should().Be(nodeX + 1, because: "the triple's dx is 1");
+        term.Y.Should().Be(nodeY + 2 - 4 * height - 2, because: "the triple's dy is 2");
     }
 
     [TestMethod]
@@ -301,8 +305,8 @@ public sealed class SettlerFiguresTests
 
         var terms = Figures().Draws(Map(), [home], 0);
 
-        Assert.HasCount(3, terms);
-        Assert.IsTrue(terms.All(term => term.Activity == home.Activity));
+        terms.Should().HaveCount(3);
+        terms.All(term => term.Activity == home.Activity).Should().BeTrue();
     }
 
     [TestMethod]
@@ -311,13 +315,13 @@ public sealed class SettlerFiguresTests
         var home = Walker(7, 0);
         home.Activity = WayBack(false);
 
-        Assert.HasCount(3, Figures().Draws(Map(), [home], 0));
+        Figures().Draws(Map(), [home], 0).Should().HaveCount(3);
     }
 
     [TestMethod]
     public void AWoodcutterWithTheLogOutsideTheFreeWalkIsDrawnInTheRowOfTheWalk()
     {
-        Assert.HasCount(3, Figures().Draws(Map(), [Walker(7, 0, state: 4)], 0));
+        Figures().Draws(Map(), [Walker(7, 0, state: 4)], 0).Should().HaveCount(3);
     }
 
     [TestMethod]
@@ -346,9 +350,9 @@ public sealed class SettlerFiguresTests
             0
         );
 
-        Assert.HasCount(3, figures.Draws(map, [Builder(7, ActivityOf(2))], 0));
-        Assert.HasCount(3, work);
-        Assert.IsTrue(work.All(term => term.Job is Builder && term.Frame == 8));
+        figures.Draws(map, [Builder(7, ActivityOf(2))], 0).Should().HaveCount(3);
+        work.Should().HaveCount(3);
+        work.All(term => term.Job is Builder && term.Frame == 8).Should().BeTrue();
     }
 
     [TestMethod]
@@ -376,9 +380,9 @@ public sealed class SettlerFiguresTests
             0
         );
 
-        Assert.HasCount(3, figures.Draws(map, [Digger(7, ActivityOf(2))], 0));
-        Assert.HasCount(3, work);
-        Assert.IsTrue(work.All(term => term.Job is Digger && term.Frame == 8));
+        figures.Draws(map, [Digger(7, ActivityOf(2))], 0).Should().HaveCount(3);
+        work.Should().HaveCount(3);
+        work.All(term => term.Job is Digger && term.Frame == 8).Should().BeTrue();
     }
 
     [TestMethod]
@@ -389,13 +393,13 @@ public sealed class SettlerFiguresTests
         Settler Sawmiller(int frame, Activity activity) =>
             new(new Sawmiller(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
 
-        Assert.HasCount(3, figures.Draws(map, [Sawmiller(7, ActivityOf(2))], 0));
-        Assert.HasCount(3, figures.Draws(map, [Sawmiller(8, new Saws { Sawing = true })], 0));
-        Assert.HasCount(
-            3,
-            figures.Draws(map, [Sawmiller(7, new WaitsOutStep { Then = new PutsDownGood { Good = Good.Plank } })], 0)
-        );
-        Assert.IsEmpty(figures.Draws(map, [Sawmiller(8, new Saws { Sawing = false })], 0));
+        figures.Draws(map, [Sawmiller(7, ActivityOf(2))], 0).Should().HaveCount(3);
+        figures.Draws(map, [Sawmiller(8, new Saws { Sawing = true })], 0).Should().HaveCount(3);
+        figures
+            .Draws(map, [Sawmiller(7, new WaitsOutStep { Then = new PutsDownGood { Good = Good.Plank } })], 0)
+            .Should()
+            .HaveCount(3);
+        figures.Draws(map, [Sawmiller(8, new Saws { Sawing = false })], 0).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -406,16 +410,16 @@ public sealed class SettlerFiguresTests
         Settler Miller(int frame, Activity activity) =>
             new(new Miller(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
 
-        Assert.HasCount(3, figures.Draws(map, [Miller(7, ActivityOf(2))], 0));
-        Assert.HasCount(3, figures.Draws(map, [Miller(8, new Grinds { Phase = 1 })], 0));
-        Assert.HasCount(
-            3,
-            figures.Draws(map, [Miller(7, new WaitsOutStep { Then = new PutsDownGood { Good = Good.Flour } })], 0)
-        );
-        Assert.IsEmpty(figures.Draws(map, [Miller(8, new Grinds { Phase = 0 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [Miller(8, new Grinds { Phase = 2 })], 0));
-        Assert.HasCount(3, figures.Draws(map, [Miller(8, new Grinds { Phase = 3 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [Miller(8, new Grinds { Phase = 4 })], 0));
+        figures.Draws(map, [Miller(7, ActivityOf(2))], 0).Should().HaveCount(3);
+        figures.Draws(map, [Miller(8, new Grinds { Phase = 1 })], 0).Should().HaveCount(3);
+        figures
+            .Draws(map, [Miller(7, new WaitsOutStep { Then = new PutsDownGood { Good = Good.Flour } })], 0)
+            .Should()
+            .HaveCount(3);
+        figures.Draws(map, [Miller(8, new Grinds { Phase = 0 })], 0).Should().BeEmpty();
+        figures.Draws(map, [Miller(8, new Grinds { Phase = 2 })], 0).Should().BeEmpty();
+        figures.Draws(map, [Miller(8, new Grinds { Phase = 3 })], 0).Should().HaveCount(3);
+        figures.Draws(map, [Miller(8, new Grinds { Phase = 4 })], 0).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -426,10 +430,10 @@ public sealed class SettlerFiguresTests
         Settler Worker(int frame, Activity activity) =>
             new(new SmelterWorker(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
 
-        Assert.HasCount(3, figures.Draws(map, [Worker(7, ActivityOf(2))], 0));
-        Assert.HasCount(3, figures.Draws(map, [Worker(8, new Smelts { Phase = 1, Remaining = 5 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [Worker(8, new Smelts { Phase = 0 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [Worker(8, new Smelts { Phase = 2 })], 0));
+        figures.Draws(map, [Worker(7, ActivityOf(2))], 0).Should().HaveCount(3);
+        figures.Draws(map, [Worker(8, new Smelts { Phase = 1, Remaining = 5 })], 0).Should().HaveCount(3);
+        figures.Draws(map, [Worker(8, new Smelts { Phase = 0 })], 0).Should().BeEmpty();
+        figures.Draws(map, [Worker(8, new Smelts { Phase = 2 })], 0).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -440,10 +444,10 @@ public sealed class SettlerFiguresTests
         Settler Worker(int frame, Activity activity) =>
             new(new Toolmaker(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
 
-        Assert.HasCount(3, figures.Draws(map, [Worker(7, ActivityOf(2))], 0));
-        Assert.HasCount(3, figures.Draws(map, [Worker(8, new MakesTools { Stroke = 1 })], 0));
-        Assert.HasCount(3, figures.Draws(map, [Worker(8, new MakesTools { Stroke = 3 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [Worker(8, new MakesTools { Stroke = 0 })], 0));
+        figures.Draws(map, [Worker(7, ActivityOf(2))], 0).Should().HaveCount(3);
+        figures.Draws(map, [Worker(8, new MakesTools { Stroke = 1 })], 0).Should().HaveCount(3);
+        figures.Draws(map, [Worker(8, new MakesTools { Stroke = 3 })], 0).Should().HaveCount(3);
+        figures.Draws(map, [Worker(8, new MakesTools { Stroke = 0 })], 0).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -454,10 +458,10 @@ public sealed class SettlerFiguresTests
         Settler Worker(int frame, Activity activity) =>
             new(new Weaponsmith(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
 
-        Assert.HasCount(3, figures.Draws(map, [Worker(7, ActivityOf(2))], 0));
-        Assert.HasCount(3, figures.Draws(map, [Worker(8, new MakesWeapons { Stroke = 1 })], 0));
-        Assert.HasCount(3, figures.Draws(map, [Worker(8, new MakesWeapons { Stroke = 6 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [Worker(8, new MakesWeapons { Stroke = 0 })], 0));
+        figures.Draws(map, [Worker(7, ActivityOf(2))], 0).Should().HaveCount(3);
+        figures.Draws(map, [Worker(8, new MakesWeapons { Stroke = 1 })], 0).Should().HaveCount(3);
+        figures.Draws(map, [Worker(8, new MakesWeapons { Stroke = 6 })], 0).Should().HaveCount(3);
+        figures.Draws(map, [Worker(8, new MakesWeapons { Stroke = 0 })], 0).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -468,14 +472,14 @@ public sealed class SettlerFiguresTests
         Settler Baker(int frame, Activity activity) =>
             new(new Baker(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
 
-        Assert.HasCount(3, figures.Draws(map, [Baker(7, ActivityOf(2))], 0));
-        Assert.HasCount(3, figures.Draws(map, [Baker(8, new Bakes { Phase = 1 })], 0));
-        Assert.HasCount(
-            3,
-            figures.Draws(map, [Baker(7, new WaitsOutStep { Then = new PutsDownGood { Good = Good.Bread } })], 0)
-        );
-        Assert.IsEmpty(figures.Draws(map, [Baker(8, new Bakes { Phase = 0 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [Baker(8, new Bakes { Phase = 2 })], 0));
+        figures.Draws(map, [Baker(7, ActivityOf(2))], 0).Should().HaveCount(3);
+        figures.Draws(map, [Baker(8, new Bakes { Phase = 1 })], 0).Should().HaveCount(3);
+        figures
+            .Draws(map, [Baker(7, new WaitsOutStep { Then = new PutsDownGood { Good = Good.Bread } })], 0)
+            .Should()
+            .HaveCount(3);
+        figures.Draws(map, [Baker(8, new Bakes { Phase = 0 })], 0).Should().BeEmpty();
+        figures.Draws(map, [Baker(8, new Bakes { Phase = 2 })], 0).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -486,13 +490,13 @@ public sealed class SettlerFiguresTests
         Settler Butcher(int frame, Activity activity) =>
             new(new Butcher(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
 
-        Assert.HasCount(3, figures.Draws(map, [Butcher(7, ActivityOf(2))], 0));
-        Assert.HasCount(3, figures.Draws(map, [Butcher(8, new Butchers { Working = true })], 0));
-        Assert.HasCount(
-            3,
-            figures.Draws(map, [Butcher(7, new WaitsOutStep { Then = new PutsDownGood { Good = Good.Meat } })], 0)
-        );
-        Assert.IsEmpty(figures.Draws(map, [Butcher(8, new Butchers { Working = false })], 0));
+        figures.Draws(map, [Butcher(7, ActivityOf(2))], 0).Should().HaveCount(3);
+        figures.Draws(map, [Butcher(8, new Butchers { Working = true })], 0).Should().HaveCount(3);
+        figures
+            .Draws(map, [Butcher(7, new WaitsOutStep { Then = new PutsDownGood { Good = Good.Meat } })], 0)
+            .Should()
+            .HaveCount(3);
+        figures.Draws(map, [Butcher(8, new Butchers { Working = false })], 0).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -503,19 +507,19 @@ public sealed class SettlerFiguresTests
         Settler PigFarmer(int frame, Activity activity) =>
             new(new PigFarmer(), 0, 4, 3, 0, activity) { Frame = frame, Timer = 0 };
 
-        Assert.HasCount(3, figures.Draws(map, [PigFarmer(7, ActivityOf(2))], 0));
-        Assert.HasCount(3, figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 1 })], 0));
-        Assert.HasCount(
-            3,
-            figures.Draws(map, [PigFarmer(7, new WaitsOutStep { Then = new PutsDownGood { Good = Good.Pig } })], 0)
-        );
+        figures.Draws(map, [PigFarmer(7, ActivityOf(2))], 0).Should().HaveCount(3);
+        figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 1 })], 0).Should().HaveCount(3);
+        figures
+            .Draws(map, [PigFarmer(7, new WaitsOutStep { Then = new PutsDownGood { Good = Good.Pig } })], 0)
+            .Should()
+            .HaveCount(3);
         // He is drawn in each stretch that works (1, 3, and 5) and in no other.
-        Assert.IsEmpty(figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 0 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 2 })], 0));
-        Assert.HasCount(3, figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 3 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 4 })], 0));
-        Assert.HasCount(3, figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 5 })], 0));
-        Assert.IsEmpty(figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 6 })], 0));
+        figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 0 })], 0).Should().BeEmpty();
+        figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 2 })], 0).Should().BeEmpty();
+        figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 3 })], 0).Should().HaveCount(3);
+        figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 4 })], 0).Should().BeEmpty();
+        figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 5 })], 0).Should().HaveCount(3);
+        figures.Draws(map, [PigFarmer(8, new TendsPigs { Phase = 6 })], 0).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -523,8 +527,8 @@ public sealed class SettlerFiguresTests
     {
         var terms = Figures().Draws(Map(), [Walker(8, 0, state: 0x11)], 0);
 
-        Assert.HasCount(3, terms);
-        Assert.IsTrue(terms.All(term => term.Frame == 8));
+        terms.Should().HaveCount(3);
+        terms.All(term => term.Frame == 8).Should().BeTrue();
     }
 
     [TestMethod]
@@ -533,13 +537,13 @@ public sealed class SettlerFiguresTests
         var jobless = new Settler(new Jobless(), 0, 4, 3, 0, ActivityOf(2)) { Frame = 7 };
 
         // The placement makes the terms of any job; the tables pick no sprite for a settler without a job.
-        Assert.HasCount(3, Figures().Draws(Map(), [jobless], 0));
+        Figures().Draws(Map(), [jobless], 0).Should().HaveCount(3);
     }
 
     [TestMethod]
     public void AFrameWithNoSequenceDrawsNothing()
     {
-        Assert.IsEmpty(Figures().Draws(Map(), [Walker(9, 0)], 0));
+        Figures().Draws(Map(), [Walker(9, 0)], 0).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -547,8 +551,8 @@ public sealed class SettlerFiguresTests
     {
         var terms = Figures().Draws(Map(), [Carrier(mode: 7)], 0);
 
-        Assert.HasCount(3, terms);
-        Assert.IsTrue(terms.All(term => term.Carried == TestCatalog.GoodOf(7)));
+        terms.Should().HaveCount(3);
+        terms.All(term => term.Carried == TestCatalog.GoodOf(7)).Should().BeTrue();
     }
 
     [TestMethod]
@@ -556,8 +560,8 @@ public sealed class SettlerFiguresTests
     {
         var terms = Figures().Draws(Map(), [Carrier(mode: 0)], 0);
 
-        Assert.HasCount(3, terms);
-        Assert.IsTrue(terms.All(term => term.Carried == Good.None));
+        terms.Should().HaveCount(3);
+        terms.All(term => term.Carried == Good.None).Should().BeTrue();
     }
 
     // 0x406610 draws the figure, then the overlay over it, then the second figure over both; the row order of the settlers
@@ -569,7 +573,7 @@ public sealed class SettlerFiguresTests
 
         var parts = Figures().Draws(Map(), settlers, 0).Select(term => term.Part).ToArray();
 
-        CollectionAssert.AreEqual(Enumerable.Range(0, 40).SelectMany(_ => ThreeParts).ToArray(), parts);
+        parts.Should().Equal([.. Enumerable.Range(0, 40).SelectMany(_ => ThreeParts)]);
     }
 
     [TestMethod]
@@ -578,7 +582,7 @@ public sealed class SettlerFiguresTests
         // The carrier's terms are the three parts too: the source answers the second figure with nothing where its row has none.
         var terms = Figures().Draws(Map(), [Carrier(mode: 0)], 0);
 
-        CollectionAssert.AreEqual(ThreeParts, terms.Select(term => term.Part).ToArray());
+        terms.Select(term => term.Part).ToArray().Should().Equal(ThreeParts);
     }
 
     // The settler's term names the settler in game terms: job, activity, heading, animation step (the time left, in clock
@@ -606,10 +610,10 @@ public sealed class SettlerFiguresTests
 
         var terms = Figures().Draws(Map(), [carrier], 8);
 
-        Assert.HasCount(3, terms);
-        CollectionAssert.AreEqual(ThreeParts, terms.Select(term => term.Part).ToArray());
-        Assert.IsTrue(
-            terms.All(term =>
+        terms.Should().HaveCount(3);
+        terms.Select(term => term.Part).ToArray().Should().Equal(ThreeParts);
+        terms
+            .All(term =>
                 term.Job == new Carrier()
                 && term.Activity == carrier.Activity
                 && term.Heading == new Heading { Value = 2 }
@@ -619,7 +623,8 @@ public sealed class SettlerFiguresTests
                 && term.Carried == Good.Log
                 && term.Row == 3
             )
-        );
+            .Should()
+            .BeTrue();
     }
 
     [TestMethod]
@@ -627,9 +632,9 @@ public sealed class SettlerFiguresTests
     {
         var term = Figures().Draws(Map(), [Walker(7, 0, state: 0x11)], 0)[0];
 
-        Assert.IsNull(term.Heading);
-        Assert.AreEqual(Good.None, term.Carried);
-        Assert.IsNull(term.Node);
+        term.Heading.Should().BeNull();
+        term.Carried.Should().Be(Good.None);
+        term.Node.Should().BeNull();
     }
 
     // The step offsets come from the walk steps: the second triple of the frame 7 moves the figure by (-1, 0) where the first
@@ -643,8 +648,8 @@ public sealed class SettlerFiguresTests
 
         var second = Figures().Draws(map, [Walker(7, 8)], 0)[0];
 
-        Assert.AreEqual((nodeX - 1, nodeY - 4 * height - 2), (second.X, second.Y));
-        Assert.AreEqual(8, second.Step);
+        (((int, int))((second.X, second.Y))).Should().Be((nodeX - 1, nodeY - 4 * height - 2));
+        second.Step.Should().Be(8);
     }
 
     // The waiting carrier's term holds the node facts the source picks its figure and offsets by.
@@ -654,16 +659,16 @@ public sealed class SettlerFiguresTests
         var roads = RoadSet.Of(0).With(3);
         var term = Figures().Draws(MapWithRoad(roads, lakeMark: true), [Carrier(mode: 7, state: 0x42)], 40)[0];
 
-        Assert.AreEqual(
-            new WaitingNode
-            {
-                Column = 4,
-                LakeMark = true,
-                Roads = roads,
-            },
-            term.Node
-        );
-        Assert.AreEqual(40, term.Step, "the game's clock");
+        term.Node.Should()
+            .Be(
+                new WaitingNode
+                {
+                    Column = 4,
+                    LakeMark = true,
+                    Roads = roads,
+                }
+            );
+        term.Step.Should().Be(40, because: "the game's clock");
     }
 
     // INV-0010: a settler term holds no entry number, archive, mask, texture, or palette index.
@@ -676,10 +681,10 @@ public sealed class SettlerFiguresTests
             var forbidden in new[] { "Entry", "Colour", "Color", "Palette", "Mask", "Texture", "Archive", "Layer" }
         )
         {
-            Assert.IsFalse(
-                names.Any(name => name.Contains(forbidden, System.StringComparison.Ordinal)),
-                $"SettlerDraw has a property naming {forbidden}"
-            );
+            names
+                .Any(name => name.Contains(forbidden, System.StringComparison.Ordinal))
+                .Should()
+                .BeFalse(because: $"SettlerDraw has a property naming {forbidden}");
         }
     }
 }

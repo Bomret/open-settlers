@@ -94,10 +94,10 @@ public sealed class ObjectQuadsTests
     {
         var quad = ObjectRuns([FlagAt(0, 100, 50)], new FakeSource(), new ImageLayers(), 1)[0].Quads[1];
 
-        Assert.AreEqual(99, quad.X);
-        Assert.AreEqual(48, quad.Y);
-        Assert.AreEqual(3, quad.Width);
-        Assert.AreEqual(1, quad.Height);
+        quad.X.Should().Be(99);
+        quad.Y.Should().Be(48);
+        quad.Width.Should().Be(3);
+        quad.Height.Should().Be(1);
     }
 
     [TestMethod]
@@ -107,9 +107,9 @@ public sealed class ObjectQuadsTests
 
         var runs = ObjectRuns([FlagAt(0, 100, 50), FlagAt(0, 200, 50)], new FakeSource(), layers, 1);
 
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        runs.Single()
+            .Quads.Should()
+            .Equal([
                 new ObjectQuad
                 {
                     X = 101,
@@ -142,10 +142,8 @@ public sealed class ObjectQuadsTests
                     Height = 1,
                     Layer = 1,
                 },
-            },
-            runs.Single().Quads
-        );
-        Assert.HasCount(2, layers.Images);
+            ]);
+        layers.Images.Should().HaveCount(2);
     }
 
     [TestMethod]
@@ -166,8 +164,8 @@ public sealed class ObjectQuadsTests
 
         var runs = ObjectRuns(terms, new FakeSource(), layers, 1);
 
-        Assert.IsEmpty(runs);
-        Assert.IsEmpty(layers.Images);
+        runs.Should().BeEmpty();
+        layers.Images.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -202,8 +200,8 @@ public sealed class ObjectQuadsTests
             1
         );
 
-        Assert.IsEmpty(runs);
-        Assert.IsEmpty(layers.Images);
+        runs.Should().BeEmpty();
+        layers.Images.Should().BeEmpty();
     }
 
     sealed class EmptySource(ObjectDrawing answer) : IGraphicsSource
@@ -254,9 +252,9 @@ public sealed class ObjectQuadsTests
         // Rows 0 to 15, 16 to 31, and 32 to 39: the middle band holds no term.
         var runs = ObjectRuns(terms, new FakeSource(), new ImageLayers(), 40);
 
-        Assert.HasCount(2, runs);
-        Assert.HasCount(3, runs[0].Quads);
-        Assert.AreEqual(448, runs[1].Quads[1].Y);
+        runs.Should().HaveCount(2);
+        runs[0].Quads.Should().HaveCount(3);
+        runs[1].Quads[1].Y.Should().Be(448);
     }
 
     [TestMethod]
@@ -283,7 +281,7 @@ public sealed class ObjectQuadsTests
 
         var runs = ObjectRuns(terms, new FakeSource(), new ImageLayers(), 1);
 
-        CollectionAssert.AreEqual(new[] { 13, 101, 99, 23 }, runs.Single().Quads.Select(q => q.X).ToList());
+        runs.Single().Quads.Select(q => q.X).ToList().Should().Equal([13, 101, 99, 23]);
     }
 
     [TestMethod]
@@ -322,9 +320,9 @@ public sealed class ObjectQuadsTests
             layers
         );
 
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        quads
+            .Should()
+            .Equal([
                 new ObjectQuad
                 {
                     X = 99,
@@ -341,11 +339,9 @@ public sealed class ObjectQuadsTests
                     Height = 1,
                     Layer = 0,
                 },
-            },
-            quads
-        );
-        CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 255 }, surface);
-        Assert.HasCount(1, layers.Images);
+            ]);
+        surface.Should().Equal([1, 2, 3, 255]);
+        layers.Images.Should().HaveCount(1);
     }
 
     static SettlerDraw SettlerAt(SettlerPart part, int row, int x, int y) =>
@@ -386,9 +382,9 @@ public sealed class ObjectQuadsTests
             layers
         );
 
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        quads
+            .Should()
+            .Equal([
                 new ObjectQuad
                 {
                     X = 101,
@@ -429,9 +425,7 @@ public sealed class ObjectQuadsTests
                     Height = 1,
                     Layer = 1,
                 },
-            },
-            quads
-        );
+            ]);
     }
 
     [TestMethod]
@@ -441,8 +435,8 @@ public sealed class ObjectQuadsTests
 
         var quads = ObjectQuads.Flat([SettlerAt(SettlerPart.SecondFigure, 0, 0, 0)], new FakeSource(), layers);
 
-        Assert.IsEmpty(quads);
-        Assert.IsEmpty(layers.Images);
+        quads.Should().BeEmpty();
+        layers.Images.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -465,9 +459,9 @@ public sealed class ObjectQuadsTests
             layers
         );
 
-        Assert.IsEmpty(quads);
-        Assert.IsNull(surface);
-        Assert.IsEmpty(layers.Images);
+        quads.Should().BeEmpty();
+        surface.Should().BeNull();
+        layers.Images.Should().BeEmpty();
     }
 
     static BuildingDraw HutAt(int row, int x) =>
@@ -497,10 +491,10 @@ public sealed class ObjectQuadsTests
             8
         );
 
-        Assert.HasCount(3, runs);
-        Assert.AreEqual((RunKind.Settlers, 303), (runs[0].Kind, runs[0].Xs.Single()));
-        Assert.AreEqual((RunKind.Objects, 131), (runs[1].Kind, runs[1].Xs.Single()));
-        Assert.AreEqual((RunKind.Settlers, 403), (runs[2].Kind, runs[2].Xs.Single()));
+        runs.Should().HaveCount(3);
+        (((RunKind, int))((runs[0].Kind, runs[0].Xs.Single()))).Should().Be((RunKind.Settlers, 303));
+        (((RunKind, int))((runs[1].Kind, runs[1].Xs.Single()))).Should().Be((RunKind.Objects, 131));
+        (((RunKind, int))((runs[2].Kind, runs[2].Xs.Single()))).Should().Be((RunKind.Settlers, 403));
     }
 
     [TestMethod]
@@ -508,10 +502,10 @@ public sealed class ObjectQuadsTests
     {
         var runs = Runs([HutAt(0, 10), HutAt(1, 20), HutAt(20, 30)], [], 21);
 
-        Assert.HasCount(2, runs);
-        CollectionAssert.AreEqual(new[] { 9, 19 }, runs[0].Xs);
-        CollectionAssert.AreEqual(new[] { 29 }, runs[1].Xs);
-        Assert.IsTrue(runs.All(run => run.Kind == RunKind.Objects));
+        runs.Should().HaveCount(2);
+        runs[0].Xs.Should().Equal([9, 19]);
+        runs[1].Xs.Should().Equal([29]);
+        runs.All(run => run.Kind == RunKind.Objects).Should().BeTrue();
     }
 
     // A frame that moves a settler's record up a row (0x43f402) can put a settler of row 0 in row -1.
@@ -520,7 +514,7 @@ public sealed class ObjectQuadsTests
     {
         var runs = Runs([HutAt(0, 10)], [SettlerAt(SettlerPart.Overlay, -1, 300, 0)], 4);
 
-        CollectionAssert.AreEqual(new[] { RunKind.Settlers, RunKind.Objects }, runs.Select(r => r.Kind).ToList());
+        runs.Select(r => r.Kind).ToList().Should().Equal([RunKind.Settlers, RunKind.Objects]);
     }
 
     [TestMethod]
@@ -528,7 +522,7 @@ public sealed class ObjectQuadsTests
     {
         var runs = Runs([HutAt(0, 10), HutAt(0, 20)], [SettlerAt(SettlerPart.SecondFigure, 0, 300, 0)], 1);
 
-        Assert.HasCount(1, runs);
+        runs.Should().HaveCount(1);
     }
 
     [TestMethod]
@@ -547,9 +541,9 @@ public sealed class ObjectQuadsTests
             16
         );
 
-        CollectionAssert.AreEqual(new[] { 0, 1 }, runs[0].Quads.Select(q => q.Layer).ToList());
-        Assert.AreEqual(0, runs[1].Quads.Single().Layer);
-        CollectionAssert.AreEqual(new[] { FlagShadow, Flag }, objectLayers.Images.ToList());
-        CollectionAssert.AreEqual(new[] { GoodImage }, settlerLayers.Images.ToList());
+        runs[0].Quads.Select(q => q.Layer).ToList().Should().Equal([0, 1]);
+        runs[1].Quads.Single().Layer.Should().Be(0);
+        objectLayers.Images.ToList().Should().Equal([FlagShadow, Flag]);
+        settlerLayers.Images.ToList().Should().Equal([GoodImage]);
     }
 }

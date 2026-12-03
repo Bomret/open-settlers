@@ -70,7 +70,7 @@ public sealed class RoadOnRoadTests
                 Directions = [0, 0, 0, 0],
             }
         );
-        Assert.AreEqual(1, game.Network.Roads.Count, "the east road is built");
+        game.Network.Roads.Count.Should().Be(1, because: "the east road is built");
 
         return game;
     }
@@ -89,8 +89,8 @@ public sealed class RoadOnRoadTests
     {
         var game = Started();
 
-        Assert.AreEqual(RoadStatus.Open, game.RoadPlanner.Check(18, 8, [5]));
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(18, 8, OntoTheRoad));
+        game.RoadPlanner.Check(18, 8, [5]).Should().Be(RoadStatus.Open);
+        game.RoadPlanner.Check(18, 8, OntoTheRoad).Should().Be(RoadStatus.Refused);
     }
 
     [TestMethod]
@@ -113,10 +113,10 @@ public sealed class RoadOnRoadTests
             }
         );
 
-        Assert.AreEqual(1, game.Network.Roads.Count);
-        Assert.AreEqual(road, game.Network.Roads.Single());
-        CollectionAssert.AreEqual(roads, TestMaps.Roads(game.Map));
-        Assert.IsFalse(game.History.Events.All.Any(e => e.Type == EventType.SplitRoads), "no split");
+        game.Network.Roads.Count.Should().Be(1);
+        game.Network.Roads.Single().Should().Be(road);
+        TestMaps.Roads(game.Map).Should().Equal(roads);
+        game.History.Events.All.Any(e => e.Type == EventType.SplitRoads).Should().BeFalse(because: "no split");
     }
 
     [TestMethod]
@@ -127,10 +127,10 @@ public sealed class RoadOnRoadTests
         drawing.Click(18, 8);
         drawing.Click(18, 7);
 
-        Assert.IsNull(drawing.Click(18, 6));
+        drawing.Click(18, 6).Should().BeNull();
 
-        CollectionAssert.AreEqual(new[] { (18, 8), (18, 7) }, drawing.Nodes.ToArray());
-        Assert.AreEqual(1, game.Network.Roads.Count);
+        drawing.Nodes.ToArray().Should().Equal([(18, 8), (18, 7)]);
+        game.Network.Roads.Count.Should().Be(1);
     }
 
     [TestMethod]
@@ -145,9 +145,9 @@ public sealed class RoadOnRoadTests
         drawing.Click(18, 7);
         drawing.Click(18, 6);
 
-        Assert.IsNull(drawing.Click(18, 8));
+        drawing.Click(18, 8).Should().BeNull();
 
-        CollectionAssert.AreEqual(new[] { (18, 8) }, drawing.Nodes.ToArray());
+        drawing.Nodes.ToArray().Should().Equal([(18, 8)]);
         AssertUnchanged(game, road, roads, events);
     }
 
@@ -165,16 +165,16 @@ public sealed class RoadOnRoadTests
 
         drawing.Cancel();
 
-        Assert.IsFalse(drawing.Active);
+        drawing.Active.Should().BeFalse();
         AssertUnchanged(game, road, roads, events);
     }
 
     static void AssertUnchanged(Game game, Road road, RoadSet[] roads, int events)
     {
-        Assert.AreEqual(1, game.Network.Roads.Count);
-        Assert.AreEqual(road, game.Network.Roads.Single());
-        CollectionAssert.AreEqual(roads, TestMaps.Roads(game.Map));
-        Assert.AreEqual(events, game.History.Events.All.Count());
+        game.Network.Roads.Count.Should().Be(1);
+        game.Network.Roads.Single().Should().Be(road);
+        TestMaps.Roads(game.Map).Should().Equal(roads);
+        game.History.Events.All.Count().Should().Be(events);
     }
 
     [TestMethod]
@@ -183,8 +183,8 @@ public sealed class RoadOnRoadTests
         var game = Started();
 
         // From 18,8 north, east, south: the next step north-west lands on the road's own earlier node 18,7.
-        Assert.AreEqual(RoadStatus.Open, game.RoadPlanner.Check(18, 8, [5, 0, 2]));
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(18, 8, [5, 0, 2, 4]), "its own earlier node");
-        Assert.AreEqual(RoadStatus.Refused, game.RoadPlanner.Check(18, 8, [5, 5, 5]), "across the east road");
+        game.RoadPlanner.Check(18, 8, [5, 0, 2]).Should().Be(RoadStatus.Open);
+        game.RoadPlanner.Check(18, 8, [5, 0, 2, 4]).Should().Be(RoadStatus.Refused, because: "its own earlier node");
+        game.RoadPlanner.Check(18, 8, [5, 5, 5]).Should().Be(RoadStatus.Refused, because: "across the east road");
     }
 }

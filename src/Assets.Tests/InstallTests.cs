@@ -37,7 +37,7 @@ public sealed class InstallTests
             }
         }
 
-        CollectionAssert.AreEqual(before, Snapshot(fake.Root));
+        Snapshot(fake.Root).Should().Equal(before);
     }
 
     // Each file under the root with its size and modification time, in path order.

@@ -87,13 +87,13 @@ public sealed class AiTokenTests
     {
         var game = Delivered();
 
-        Assert.AreEqual(1, game.CastleStock.Count(new Good { Name = "ai-token" }));
+        game.CastleStock.Count(new Good { Name = "ai-token" }).Should().Be(1);
     }
 
     [TestMethod]
     public void TwoRunsOfTheSameGameGiveTheSameDigest()
     {
-        Assert.AreEqual(Delivered().Digest(), Delivered().Digest());
+        Delivered().Digest().Should().Be(Delivered().Digest());
     }
 
     [TestMethod]
@@ -106,8 +106,8 @@ public sealed class AiTokenTests
             without.Tick();
         }
 
-        Assert.AreEqual(1, with.CastleStock.Count(TestCatalog.AiToken), "the token reached the castle");
-        Assert.AreNotEqual(without.Digest(), with.Digest());
+        with.CastleStock.Count(TestCatalog.AiToken).Should().Be(1, because: "the token reached the castle");
+        with.Digest().Should().NotBe(without.Digest());
     }
 
     // After the delivery no flag and no carrier holds the token, so only the stock's name hash (GameDigest) tells the games apart.
@@ -117,8 +117,8 @@ public sealed class AiTokenTests
         var game = Delivered();
         var before = game.Digest();
 
-        Assert.IsTrue(game.CastleStock.Take(TestCatalog.AiToken), "the token was in the castle");
-        Assert.AreNotEqual(before, game.Digest());
+        game.CastleStock.Take(TestCatalog.AiToken).Should().BeTrue(because: "the token was in the castle");
+        game.Digest().Should().NotBe(before);
     }
 
     [TestMethod]
@@ -134,11 +134,11 @@ public sealed class AiTokenTests
             CastleReadout.AddedGoods(game.CastleStock, game.Tables.StartStock)
         );
 
-        Assert.AreEqual(
-            "Logs 6  Planks 0  Stones 7  Fish 0  Pigs 1  Meat 2  Grain 3  Flour 4  Bread 5  ai-token 1",
-            text,
-            "the name and the count, no raw value"
-        );
+        text.Should()
+            .Be(
+                "Logs 6  Planks 0  Stones 7  Fish 0  Pigs 1  Meat 2  Grain 3  Flour 4  Bread 5  ai-token 1",
+                because: "the name and the count, no raw value"
+            );
     }
 
     [TestMethod]
@@ -146,6 +146,6 @@ public sealed class AiTokenTests
     {
         var game = NewGame(withAiToken: false);
 
-        Assert.IsEmpty(CastleReadout.AddedGoods(game.CastleStock, game.Tables.StartStock));
+        CastleReadout.AddedGoods(game.CastleStock, game.Tables.StartStock).Should().BeEmpty();
     }
 }

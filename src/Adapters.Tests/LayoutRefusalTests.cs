@@ -37,16 +37,13 @@ public sealed class LayoutRefusalTests
     [DataRow("\"0\"")]
     public void ARoadWithBadDirectionsIsOneProblem(string directions)
     {
-        CollectionAssert.AreEqual(new[] { $"t.jsonc: roads[0]: {Directions}" }, Extra(Road(directions)));
+        Extra(Road(directions)).Should().Equal([$"t.jsonc: roads[0]: {Directions}"]);
     }
 
     [TestMethod]
     public void ARoadWithNoDirectionsKeyIsOneProblem()
     {
-        CollectionAssert.AreEqual(
-            new[] { $"t.jsonc: roads[0]: {Directions}" },
-            Extra(""" "roads": [{"x": 11, "y": 11}] """)
-        );
+        Extra(""" "roads": [{"x": 11, "y": 11}] """).Should().Equal([$"t.jsonc: roads[0]: {Directions}"]);
     }
 
     [TestMethod]
@@ -54,7 +51,7 @@ public sealed class LayoutRefusalTests
     [DataRow("5")]
     public void ARoadDirectionOfZeroOrFiveIsRead(string direction)
     {
-        Assert.IsEmpty(Extra(Road($"[{direction}]")));
+        Extra(Road($"[{direction}]")).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -78,7 +75,7 @@ public sealed class LayoutRefusalTests
     [DataRow("\"castle\": {\"x\": 10, \"y\": 10, \"z\": 1}", "castle: unknown key z, an entry is " + Shape)]
     public void AnEntryOrListOfTheWrongKindIsOneProblem(string extra, string problem)
     {
-        CollectionAssert.AreEqual(new[] { "t.jsonc: " + problem }, Extra(extra));
+        Extra(extra).Should().Equal(["t.jsonc: " + problem]);
     }
 
     [TestMethod]
@@ -89,7 +86,7 @@ public sealed class LayoutRefusalTests
     [DataRow("\"roads\": [{\"x\": 1.5, \"y\": 1, \"directions\": [0]}]", "roads[0]")]
     public void AnEntryWithANonWholeXOrYIsOneProblem(string extra, string entry)
     {
-        CollectionAssert.AreEqual(new[] { $"t.jsonc: {entry}: x and y must each be a whole number" }, Extra(extra));
+        Extra(extra).Should().Equal([$"t.jsonc: {entry}: x and y must each be a whole number"]);
     }
 
     [TestMethod]
@@ -110,7 +107,7 @@ public sealed class LayoutRefusalTests
     [DataRow("\"buildings\": [{\"type\": \"sawmill\", \"x\": 1}]", "buildings[0]: x and y must each be a whole number")]
     public void ABuildingEntryOfTheWrongKindIsOneProblem(string extra, string problem)
     {
-        CollectionAssert.AreEqual(new[] { "t.jsonc: " + problem }, Extra(extra));
+        Extra(extra).Should().Equal(["t.jsonc: " + problem]);
     }
 
     [TestMethod]
@@ -152,7 +149,7 @@ public sealed class LayoutRefusalTests
     )]
     public void ASettlerOrGoodEntryOfTheWrongKindIsOneProblem(string extra, string problem)
     {
-        CollectionAssert.AreEqual(new[] { "t.jsonc: " + problem }, Extra(extra));
+        Extra(extra).Should().Equal(["t.jsonc: " + problem]);
     }
 
     [TestMethod]
@@ -165,7 +162,7 @@ public sealed class LayoutRefusalTests
     [DataRow("[{\"x\": \"1\", \"y\": 1, \"code\": 8}]", "objects[0]: x, y, and code must each be a whole number")]
     public void AnObjectsEntryOfTheWrongKindIsOneProblem(string objects, string problem)
     {
-        CollectionAssert.AreEqual(new[] { "t.jsonc: " + problem }, Problems(LayoutText.Text(objects: objects)));
+        Problems(LayoutText.Text(objects: objects)).Should().Equal(["t.jsonc: " + problem]);
     }
 
     [TestMethod]
@@ -173,11 +170,11 @@ public sealed class LayoutRefusalTests
     {
         const string Reason = "must be a list of strings, one for each row";
 
-        CollectionAssert.AreEqual(new[] { $"t.jsonc: terrain: {Reason}" }, Problems(LayoutText.Text(terrain: "\"g\"")));
-        CollectionAssert.AreEqual(new[] { $"t.jsonc: terrain: {Reason}" }, Problems(LayoutText.Text(terrain: "[3]")));
-        CollectionAssert.AreEqual(new[] { $"t.jsonc: terrainLower: {Reason}" }, Problems(LayoutText.Text(lower: "{}")));
-        CollectionAssert.AreEqual(new[] { $"t.jsonc: lakes: {Reason}" }, Problems(LayoutText.Text(lakes: "3")));
-        CollectionAssert.AreEqual(new[] { $"t.jsonc: lakes: {Reason}" }, Problems(LayoutText.Text(lakes: "[null]")));
+        Problems(LayoutText.Text(terrain: "\"g\"")).Should().Equal([$"t.jsonc: terrain: {Reason}"]);
+        Problems(LayoutText.Text(terrain: "[3]")).Should().Equal([$"t.jsonc: terrain: {Reason}"]);
+        Problems(LayoutText.Text(lower: "{}")).Should().Equal([$"t.jsonc: terrainLower: {Reason}"]);
+        Problems(LayoutText.Text(lakes: "3")).Should().Equal([$"t.jsonc: lakes: {Reason}"]);
+        Problems(LayoutText.Text(lakes: "[null]")).Should().Equal([$"t.jsonc: lakes: {Reason}"]);
     }
 
     // The whole-number spellings: the readers take a number as whole when System.Text.Json reads it as an int, so only the
@@ -189,7 +186,7 @@ public sealed class LayoutRefusalTests
     [DataRow("-0")]
     public void AWholeNumberSpellingIsRead(string x)
     {
-        Assert.IsEmpty(Problems(LayoutText.Text(objects: $$"""[{"x": {{x}}, "y": 1, "code": 8}]""")));
+        Problems(LayoutText.Text(objects: $$"""[{"x": {{x}}, "y": 1, "code": 8}]""")).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -202,9 +199,8 @@ public sealed class LayoutRefusalTests
     [DataRow("1e10")]
     public void ANumberThatIsNoIntIsRefused(string x)
     {
-        CollectionAssert.AreEqual(
-            new[] { "t.jsonc: objects[0]: x, y, and code must each be a whole number" },
-            Problems(LayoutText.Text(objects: $$"""[{"x": {{x}}, "y": 1, "code": 8}]"""))
-        );
+        Problems(LayoutText.Text(objects: $$"""[{"x": {{x}}, "y": 1, "code": 8}]"""))
+            .Should()
+            .Equal(["t.jsonc: objects[0]: x, y, and code must each be a whole number"]);
     }
 }

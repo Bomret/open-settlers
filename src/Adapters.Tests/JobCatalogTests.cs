@@ -32,7 +32,7 @@ public sealed class JobCatalogTests
             ),
             layout.BuildMap()
         );
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         return game;
     }
@@ -52,12 +52,10 @@ public sealed class JobCatalogTests
         // The list of waiting settlers of a set whose jobs have no codes holds no fixed place for them: each waiting one adds its own part.
         var woodcutter = Started("woodcutter");
         var forester = Started("forester");
-        Assert.AreEqual(0, woodcutter.CastleWaitingSlot(new Woodcutter()), "no woodcutter waits before his turn");
-        Assert.AreEqual(
-            WaitingPart(woodcutter),
-            WaitingPart(forester),
-            "a job with no settler waiting adds nothing, whatever its name"
-        );
+        woodcutter.CastleWaitingSlot(new Woodcutter()).Should().Be(0, because: "no woodcutter waits before his turn");
+        WaitingPart(forester)
+            .Should()
+            .Be(WaitingPart(woodcutter), because: "a job with no settler waiting adds nothing, whatever its name");
 
         for (
             var tick = 0;
@@ -73,17 +71,14 @@ public sealed class JobCatalogTests
             forester.Tick();
         }
 
-        Assert.AreNotEqual(0, woodcutter.CastleWaitingSlot(new Woodcutter()), "a woodcutter waits in the castle");
-        Assert.AreEqual(
-            woodcutter.CastleWaitingSlot(new Woodcutter()),
-            forester.CastleWaitingSlot(new Forester()),
-            "the forester waits in the same slot"
-        );
-        Assert.AreEqual(WaitingPart(woodcutter), WaitingPart(woodcutter), "the same list gives the same part");
-        Assert.AreNotEqual(
-            WaitingPart(woodcutter),
-            WaitingPart(forester),
-            "the same slot under another job's name gives another part"
-        );
+        woodcutter.CastleWaitingSlot(new Woodcutter()).Should().NotBe(0, because: "a woodcutter waits in the castle");
+        forester
+            .CastleWaitingSlot(new Forester())
+            .Should()
+            .Be(woodcutter.CastleWaitingSlot(new Woodcutter()), because: "the forester waits in the same slot");
+        WaitingPart(woodcutter).Should().Be(WaitingPart(woodcutter), because: "the same list gives the same part");
+        WaitingPart(forester)
+            .Should()
+            .NotBe(WaitingPart(woodcutter), because: "the same slot under another job's name gives another part");
     }
 }

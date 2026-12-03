@@ -110,7 +110,7 @@ public sealed class AddedBuildingPlacementTests
         // The entries are given out of order, and neither has an original code.
         var placeable = BuildingPlacement.PlaceableOf(Catalog(Added("charcoal-burner", 100), Added("alchemist", 101)));
 
-        CollectionAssert.AreEqual(BuildingPlacement.Types.Concat([Alchemist, Charcoal]).ToList(), placeable.ToList());
+        placeable.ToList().Should().Equal(BuildingPlacement.Types.Concat([Alchemist, Charcoal]).ToList());
     }
 
     [TestMethod]
@@ -118,15 +118,15 @@ public sealed class AddedBuildingPlacementTests
     {
         var placeable = BuildingPlacement.PlaceableOf(Catalog(Added("charcoal-burner", 100)));
 
-        CollectionAssert.DoesNotContain(placeable.ToList(), BuildingType.Castle);
-        CollectionAssert.DoesNotContain(placeable.ToList(), BuildingType.Storehouse);
+        placeable.ToList().Should().NotContain(BuildingType.Castle);
+        placeable.ToList().Should().NotContain(BuildingType.Storehouse);
     }
 
     [TestMethod]
     public void TheOriginalsOfACatalogWithNoAddedTypeAreThe21InTheirOrder()
     {
-        CollectionAssert.AreEqual(BuildingPlacement.Types.ToList(), BuildingPlacement.PlaceableOf(Catalog()).ToList());
-        Assert.AreEqual(21, BuildingPlacement.Types.Count);
+        BuildingPlacement.PlaceableOf(Catalog()).ToList().Should().Equal(BuildingPlacement.Types.ToList());
+        BuildingPlacement.Types.Count.Should().Be(21);
     }
 
     [TestMethod]
@@ -136,17 +136,15 @@ public sealed class AddedBuildingPlacementTests
         var game = World(catalog);
         var (x, y) = Find(game);
 
-        Assert.IsTrue(Apply(game, CommandKind.PlaceBuilding, x, y, Charcoal));
+        Apply(game, CommandKind.PlaceBuilding, x, y, Charcoal).Should().BeTrue();
 
-        Assert.AreEqual(Charcoal, game.Buildings[1].Type);
-        Assert.AreEqual(
-            Charcoal,
-            ObjectDraws
-                .Of(game.Map, game.CastleStock.Castle, game.Buildings, catalog: catalog)
-                .OfType<BuildingDraw>()
-                .Single(draw => draw.Type != BuildingType.Castle)
-                .Type
-        );
+        game.Buildings[1].Type.Should().Be(Charcoal);
+        ObjectDraws
+            .Of(game.Map, game.CastleStock.Castle, game.Buildings, catalog: catalog)
+            .OfType<BuildingDraw>()
+            .Single(draw => draw.Type != BuildingType.Castle)
+            .Type.Should()
+            .Be(Charcoal);
     }
 
     [TestMethod]
@@ -156,10 +154,10 @@ public sealed class AddedBuildingPlacementTests
         var (x, y) = Find(game);
         var events = game.History.Events.Count;
 
-        Assert.IsFalse(Apply(game, CommandKind.PlaceBuilding, x, y, Charcoal));
+        Apply(game, CommandKind.PlaceBuilding, x, y, Charcoal).Should().BeFalse();
 
-        Assert.AreEqual(1, game.Buildings.Count, "only the castle");
-        Assert.AreEqual(events, game.History.Events.Count);
+        game.Buildings.Count.Should().Be(1, because: "only the castle");
+        game.History.Events.Count.Should().Be(events);
     }
 
     [TestMethod]
@@ -171,12 +169,12 @@ public sealed class AddedBuildingPlacementTests
 
         foreach (var type in new[] { BuildingType.Castle, BuildingType.Storehouse })
         {
-            Assert.IsFalse(Apply(game, CommandKind.PlaceBuilding, x, y, type), type.Name);
-            Assert.IsFalse(game.PlaceFinishedBuilding(type, x, y), type.Name);
+            Apply(game, CommandKind.PlaceBuilding, x, y, type).Should().BeFalse(because: type.Name);
+            game.PlaceFinishedBuilding(type, x, y).Should().BeFalse(because: type.Name);
         }
 
-        Assert.AreEqual(1, game.Buildings.Count, "only the castle");
-        Assert.AreEqual(events, game.History.Events.Count);
+        game.Buildings.Count.Should().Be(1, because: "only the castle");
+        game.History.Events.Count.Should().Be(events);
     }
 
     // The game view's play state over the game: its things and the game, whose catalog names the building types.
@@ -201,8 +199,8 @@ public sealed class AddedBuildingPlacementTests
         Apply(game, CommandKind.PlaceBuilding, x, y, Charcoal);
         var script = PlayScript.Parse($"expect-at {x} {y} charcoal-burner", "play/t.play");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.IsNull(StateOf(game).Check((ExpectAtStep)script.Steps.Single()));
+        script.Problems.Should().BeEmpty();
+        StateOf(game).Check((ExpectAtStep)script.Steps.Single()).Should().BeNull();
     }
 
     [TestMethod]
@@ -211,7 +209,7 @@ public sealed class AddedBuildingPlacementTests
         var game = World(Catalog(Added("charcoal-burner", 100)));
         var step = (ExpectCountStep)PlayScript.Parse("expect-count alchemist = 0", "play/t.play").Steps.Single();
 
-        StringAssert.Contains(StateOf(game).Check(step), "unknown name 'alchemist'");
+        StateOf(game).Check(step).Should().Contain("unknown name 'alchemist'");
     }
 
     [TestMethod]
@@ -224,8 +222,8 @@ public sealed class AddedBuildingPlacementTests
 
         var problem = step.Run(game, _ => StateOf(game));
 
-        StringAssert.Contains(problem, "unknown name 'alchemist'");
-        Assert.AreEqual(ticks, game.TickCount, "no tick ran");
+        problem.Should().Contain("unknown name 'alchemist'");
+        game.TickCount.Should().Be(ticks, because: "no tick ran");
     }
 
     [TestMethod]
@@ -235,12 +233,11 @@ public sealed class AddedBuildingPlacementTests
         var (x, y) = Find(game);
         Apply(game, CommandKind.PlaceBuilding, x, y, Charcoal);
 
-        Assert.AreEqual(
-            0,
-            ObjectDraws
-                .Of(game.Map, game.CastleStock.Castle, game.Buildings)
-                .OfType<BuildingDraw>()
-                .Count(draw => draw.Type == Charcoal)
-        );
+        ObjectDraws
+            .Of(game.Map, game.CastleStock.Castle, game.Buildings)
+            .OfType<BuildingDraw>()
+            .Count(draw => draw.Type == Charcoal)
+            .Should()
+            .Be(0);
     }
 }

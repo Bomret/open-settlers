@@ -32,9 +32,11 @@ public static class SawmillWorld
         var game = ConstructionWorld.Create(ConstructionTables.Tables(), handsOutGoods);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
-        Assert.IsTrue(Huts.PlaceAndTick(game, SawmillX, SawmillY, BuildingType.Sawmill), "the sawmill stands");
+        Huts.PlaceAndTick(game, SawmillX, SawmillY, BuildingType.Sawmill)
+            .Should()
+            .BeTrue(because: "the sawmill stands");
         var sawmill = game.Buildings.Single(building => building.Type == BuildingType.Sawmill);
-        Assert.AreEqual(SawmillFlag, sawmill.Flag, "the sawmill's flag is the flag at 15,9");
+        sawmill.Flag.Should().Be(SawmillFlag, because: "the sawmill's flag is the flag at 15,9");
 
         return (game, sawmill);
     }

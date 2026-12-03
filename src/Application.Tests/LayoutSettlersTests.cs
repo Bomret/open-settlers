@@ -22,10 +22,10 @@ public sealed class LayoutSettlersTests
         GameBench.Do(game, CommandKind.BuildRoad, 11, 11, [0, 0, 0]);
         game.Movement.Occupy(game.Map.Index(x, y), 1);
 
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Woodcutter, 13, 10));
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 13, 10).Should().BeTrue();
         var problem = game.StandWorkerInFinishedHut(BuildingType.Woodcutter, 13, 10);
 
-        Assert.AreEqual("a settler stands on the hut's door or on its flag", problem);
+        problem.Should().Be("a settler stands on the hut's door or on its flag");
     }
 
     sealed class StandingRules<TJob>(bool stands) : JobRules<TJob>(null!)
@@ -42,14 +42,7 @@ public sealed class LayoutSettlersTests
         var stonecutter = new StandingRules<Stonecutter>(true);
         var carrier = new StandingRules<Carrier>(false);
 
-        CollectionAssert.AreEqual(
-            new[]
-            {
-                "no finished building stands on the node",
-                "no finished woodcutter's building stands on the node",
-                "no finished woodcutter's or forester's building stands on the node",
-                "no finished woodcutter's, stonecutter's, or forester's building stands on the node",
-            },
+        (
             new[]
             {
                 WalkBehavior.NoHutRefusal([carrier]),
@@ -57,6 +50,13 @@ public sealed class LayoutSettlersTests
                 WalkBehavior.NoHutRefusal([forester, carrier, woodcutter]),
                 WalkBehavior.NoHutRefusal([forester, stonecutter, woodcutter]),
             }
-        );
+        )
+            .Should()
+            .Equal([
+                "no finished building stands on the node",
+                "no finished woodcutter's building stands on the node",
+                "no finished woodcutter's or forester's building stands on the node",
+                "no finished woodcutter's, stonecutter's, or forester's building stands on the node",
+            ]);
     }
 }

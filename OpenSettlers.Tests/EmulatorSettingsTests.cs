@@ -24,7 +24,7 @@ public sealed class EmulatorSettingsTests
         var source = File.ReadAllText(PythonTool.InRepo("tools", "GhidraDump", "EmulateMapStart.java"))
             .Replace("\r", "");
         var start = source.IndexOf("void defaultSettings() {", StringComparison.Ordinal);
-        Assert.IsTrue(start >= 0, "EmulateMapStart.java declares defaultSettings");
+        (start >= 0).Should().BeTrue(because: "EmulateMapStart.java declares defaultSettings");
         var body = source[start..source.IndexOf("\n    }", start, StringComparison.Ordinal)];
 
         // A command can change a field that is not final, and the contents of a final field that holds an object it made, such
@@ -41,12 +41,12 @@ public sealed class EmulatorSettingsTests
             .Select(found => found.Groups["name"].Value)
             .Where(name => name != "emu")
             .ToArray();
-        Assert.IsTrue(fields.Length > 0, "the script declares fields a command can change");
+        (fields.Length > 0).Should().BeTrue(because: "the script declares fields a command can change");
 
         // defaultSettings sets a field, clears its collection, or fills its array.
         var unset = fields
             .Where(name => !Regex.IsMatch(body, $@"\b{name}\s*=[^=]|\b{name}\.clear\(\)|Arrays\.fill\(\s*{name}\b"))
             .ToArray();
-        Assert.AreEqual(0, unset.Length, "defaultSettings does not set " + string.Join(", ", unset));
+        unset.Length.Should().Be(0, because: "defaultSettings does not set " + string.Join(", ", unset));
     }
 }

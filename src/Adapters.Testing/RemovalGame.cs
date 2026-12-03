@@ -79,10 +79,9 @@ public static class RemovalGame
         game.ApplyCommands();
         foreach (var hut in Points(parts[7]))
         {
-            Assert.IsTrue(
-                Huts.Place(game, hut[0] - 1, hut[1] - 1, TestCatalog.BuildingOf(hut[2])),
-                "the fixture's hut has its site"
-            );
+            Huts.Place(game, hut[0] - 1, hut[1] - 1, TestCatalog.BuildingOf(hut[2]))
+                .Should()
+                .BeTrue(because: "the fixture's hut has its site");
         }
 
         return game;

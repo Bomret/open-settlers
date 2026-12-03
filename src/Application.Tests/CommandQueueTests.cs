@@ -25,7 +25,10 @@ public sealed class CommandQueueTests
     {
         var queue = new CommandQueue(TestCatalog.Default);
 
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => queue.Add(At(2), tickCount: 3));
+        FluentActions
+            .Invoking(() => queue.Add(At(2), tickCount: 3))
+            .Should()
+            .ThrowExactly<ArgumentOutOfRangeException>();
     }
 
     [TestMethod]
@@ -34,8 +37,8 @@ public sealed class CommandQueueTests
         var queue = new CommandQueue(TestCatalog.Default);
         queue.Add(At(3), tickCount: 3);
 
-        Assert.IsTrue(queue.TryTakeDue(3, out var command));
-        Assert.AreEqual(At(3), command);
+        queue.TryTakeDue(3, out var command).Should().BeTrue();
+        command.Should().Be(At(3));
     }
 
     [TestMethod]
@@ -44,7 +47,7 @@ public sealed class CommandQueueTests
         var queue = new CommandQueue(TestCatalog.Default);
         queue.Add(At(5), tickCount: 0);
 
-        Assert.IsFalse(queue.TryTakeDue(4, out _));
+        queue.TryTakeDue(4, out _).Should().BeFalse();
     }
 
     [TestMethod]
@@ -61,7 +64,7 @@ public sealed class CommandQueueTests
             taken.Add(command);
         }
 
-        CollectionAssert.AreEqual(new[] { At(1, x: 5), At(1, x: 9), At(1, x: 2, player: 1) }, taken);
+        taken.Should().Equal([At(1, x: 5), At(1, x: 9), At(1, x: 2, player: 1)]);
     }
 
     [TestMethod]
@@ -71,8 +74,8 @@ public sealed class CommandQueueTests
         queue.Add(At(1), 0);
         queue.Add(At(1), 0);
 
-        Assert.IsTrue(queue.TryTakeDue(1, out _));
-        Assert.IsFalse(queue.TryTakeDue(1, out _));
+        queue.TryTakeDue(1, out _).Should().BeTrue();
+        queue.TryTakeDue(1, out _).Should().BeFalse();
     }
 
     [TestMethod]
@@ -116,7 +119,7 @@ public sealed class CommandQueueTests
             order.Add(command);
         }
 
-        CollectionAssert.AreEqual(new[] { other, shorter, longer }, order);
+        order.Should().Equal([other, shorter, longer]);
     }
 
     [TestMethod]
@@ -138,8 +141,8 @@ public sealed class CommandQueueTests
         );
         directions[0] = 5;
 
-        Assert.IsTrue(queue.TryTakeDue(0, out var command));
-        CollectionAssert.AreEqual(new[] { 1, 2 }, (System.Collections.ICollection)command.Directions!);
+        queue.TryTakeDue(0, out var command).Should().BeTrue();
+        command.Directions.Should().Equal([1, 2]);
     }
 
     static Command Place(BuildingType? building) =>
@@ -155,7 +158,7 @@ public sealed class CommandQueueTests
 
     static Command Taken(CommandQueue queue)
     {
-        Assert.IsTrue(queue.TryTakeDue(1, out var command));
+        queue.TryTakeDue(1, out var command).Should().BeTrue();
         return command;
     }
 
@@ -179,10 +182,10 @@ public sealed class CommandQueueTests
             backward.Add(Place(second), 0);
             backward.Add(Place(first), 0);
 
-            Assert.AreEqual(2, forward.Count);
-            Assert.AreEqual(2, backward.Count);
-            Assert.AreEqual(Place(first), Taken(forward), $"{first} before {second}");
-            Assert.AreEqual(Place(first), Taken(backward), $"{first} before {second}, added last");
+            forward.Count.Should().Be(2);
+            backward.Count.Should().Be(2);
+            Taken(forward).Should().Be(Place(first), because: $"{first} before {second}");
+            Taken(backward).Should().Be(Place(first), because: $"{first} before {second}, added last");
         }
     }
 
@@ -206,8 +209,8 @@ public sealed class CommandQueueTests
         backward.Add(Place(BuildingType.Stonecutter), 0);
         backward.Add(Place(tannery), 0);
 
-        Assert.AreEqual(Place(tannery), Taken(forward));
-        Assert.AreEqual(Place(tannery), Taken(backward), "added last");
+        Taken(forward).Should().Be(Place(tannery));
+        Taken(backward).Should().Be(Place(tannery), because: "added last");
     }
 
     [TestMethod]
@@ -222,9 +225,9 @@ public sealed class CommandQueueTests
         backward.Add(built, 0);
         backward.Add(none, 0);
 
-        Assert.AreEqual(2, forward.Count);
-        Assert.AreEqual(2, backward.Count);
-        Assert.AreEqual(Taken(forward), Taken(backward));
+        forward.Count.Should().Be(2);
+        backward.Count.Should().Be(2);
+        Taken(backward).Should().Be(Taken(forward));
     }
 
     // A good the stock does not name counts 0, so a stock that names a good with 0 is the stock that leaves it out.
@@ -244,9 +247,9 @@ public sealed class CommandQueueTests
         var named = Castle(new() { [Good.Grain] = 0, [Good.Log] = 3 });
         var left = Castle(new() { [Good.Log] = 3 });
 
-        Assert.AreEqual(named, left);
-        Assert.AreEqual(left, named);
-        Assert.AreNotEqual(Castle(new() { [Good.Log] = 3 }), Castle(new() { [Good.Log] = 3, [Good.Grain] = 1 }));
+        left.Should().Be(named);
+        named.Should().Be(left);
+        Castle(new() { [Good.Log] = 3, [Good.Grain] = 1 }).Should().NotBe(Castle(new() { [Good.Log] = 3 }));
     }
 
     [TestMethod]
@@ -256,6 +259,6 @@ public sealed class CommandQueueTests
         queue.Add(Place(BuildingType.Sawmill), 0);
         queue.Add(Place(BuildingType.Sawmill), 0);
 
-        Assert.AreEqual(1, queue.Count);
+        queue.Count.Should().Be(1);
     }
 }

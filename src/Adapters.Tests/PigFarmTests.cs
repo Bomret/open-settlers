@@ -26,9 +26,9 @@ public sealed class PigFarmTests
         var game = ConstructionWorld.Create(tables, handsOutGoods);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
-        Assert.IsTrue(Huts.PlaceAndTick(game, FarmX, FarmY, BuildingType.PigFarm), "the pig farm stands");
+        Huts.PlaceAndTick(game, FarmX, FarmY, BuildingType.PigFarm).Should().BeTrue(because: "the pig farm stands");
         var farm = game.Buildings.Single(building => building.Type == BuildingType.PigFarm);
-        Assert.AreEqual(FarmFlag, farm.Flag, "the pig farm's flag is the flag at 15,9");
+        farm.Flag.Should().Be(FarmFlag, because: "the pig farm's flag is the flag at 15,9");
 
         return (game, farm);
     }
@@ -79,19 +79,20 @@ public sealed class PigFarmTests
 
         var farmer = FarmerInside(game);
 
-        Assert.AreEqual(0, ((TendsPigs)farmer.Activity).Phase, "no grain is on site: he waits");
-        Assert.IsTrue(farm.WorkerInside);
-        Assert.AreEqual(1, farm.FillHigh, "his start routine sets the pigs the farm holds to one");
-        Assert.AreEqual(ConstructionTables.GrainClass, GrainRequest(game).Asks, "the flag asks for grain");
-        Assert.AreEqual(
-            ConstructionTables.PigRankBase,
-            GrainRequest(game).Rank,
-            "the request starts from the player's rank: the farm holds no grain"
-        );
-        Assert.IsNull(
-            game.Flags[FarmFlag].RequestOf(RequestWord.Second).Asks,
-            "and asks for nothing in the other word"
-        );
+        ((TendsPigs)farmer.Activity).Phase.Should().Be(0, because: "no grain is on site: he waits");
+        farm.WorkerInside.Should().BeTrue();
+        farm.FillHigh.Should().Be(1, because: "his start routine sets the pigs the farm holds to one");
+        GrainRequest(game).Asks.Should().Be(ConstructionTables.GrainClass, because: "the flag asks for grain");
+        GrainRequest(game)
+            .Rank.Should()
+            .Be(
+                ConstructionTables.PigRankBase,
+                because: "the request starts from the player's rank: the farm holds no grain"
+            );
+        game.Flags[FarmFlag]
+            .RequestOf(RequestWord.Second)
+            .Asks.Should()
+            .BeNull(because: "and asks for nothing in the other word");
     }
 
     [TestMethod]
@@ -103,10 +104,10 @@ public sealed class PigFarmTests
 
         ConstructionWorld.Run(game, 6000);
 
-        Assert.AreEqual(pigs, game.CastleStock.Count(Good.Pig), "no pig without grain");
-        Assert.AreEqual(0, ((TendsPigs)farmer.Activity).Phase, "he still waits for grain");
-        Assert.AreEqual(0, farm.FillLow);
-        Assert.AreEqual(1, farm.FillHigh, "no pig grew while he waited");
+        game.CastleStock.Count(Good.Pig).Should().Be(pigs, because: "no pig without grain");
+        ((TendsPigs)farmer.Activity).Phase.Should().Be(0, because: "he still waits for grain");
+        farm.FillLow.Should().Be(0);
+        farm.FillHigh.Should().Be(1, because: "no pig grew while he waited");
     }
 
     [TestMethod]
@@ -120,15 +121,13 @@ public sealed class PigFarmTests
 
         var reached = RunUntilAPigReachesTheCastle(game, pigs, 60000);
 
-        Assert.IsTrue(reached, "a pig reached the castle");
-        Assert.AreEqual(pigs + 1, game.CastleStock.Count(Good.Pig), "the castle's count rose by one");
-        Assert.AreEqual(
-            grain,
-            game.CastleStock.Count(Good.Grain),
-            "the grain went to the pig farm, not to the castle's stock"
-        );
-        Assert.AreEqual(0, farm.FillLow >> 4, "the grain was taken out of the fill");
-        Assert.AreEqual(0, farm.FillLow & 0xf, "no grain stays counted on its way");
+        reached.Should().BeTrue(because: "a pig reached the castle");
+        game.CastleStock.Count(Good.Pig).Should().Be(pigs + 1, because: "the castle's count rose by one");
+        game.CastleStock.Count(Good.Grain)
+            .Should()
+            .Be(grain, because: "the grain went to the pig farm, not to the castle's stock");
+        (farm.FillLow >> 4).Should().Be(0, because: "the grain was taken out of the fill");
+        (farm.FillLow & 0xf).Should().Be(0, because: "no grain stays counted on its way");
     }
 
     [TestMethod]
@@ -139,13 +138,17 @@ public sealed class PigFarmTests
         farm.FillHigh = 8;
         var pigs = game.CastleStock.Count(Good.Pig);
         game.LayGood(CastleFlag, 0, Good.Grain);
-        Assert.IsTrue(RunUntil(game, () => farmer.Activity.Carries, 20000), "he carries something out");
+        RunUntil(game, () => farmer.Activity.Carries, 20000).Should().BeTrue(because: "he carries something out");
 
-        Assert.IsInstanceOfType<PutsDownGood>(((WaitsOutStep)farmer.Activity).Then, "he is about to lay it down");
-        Assert.AreEqual(Good.Pig, ((PutsDownGood)((WaitsOutStep)farmer.Activity).Then).Good, "he carries a pig out");
-        Assert.AreEqual(7, farm.FillHigh, "the farm holds one pig fewer");
+        ((WaitsOutStep)farmer.Activity)
+            .Then.Should()
+            .BeAssignableTo<PutsDownGood>(because: "he is about to lay it down");
+        ((PutsDownGood)((WaitsOutStep)farmer.Activity).Then)
+            .Good.Should()
+            .Be(Good.Pig, because: "he carries a pig out");
+        farm.FillHigh.Should().Be(7, because: "the farm holds one pig fewer");
         ConstructionWorld.Run(game, 3000);
-        Assert.IsTrue(game.CastleStock.Count(Good.Pig) > pigs, "the pig reached the castle");
+        (game.CastleStock.Count(Good.Pig) > pigs).Should().BeTrue(because: "the pig reached the castle");
     }
 
     [TestMethod]
@@ -159,9 +162,9 @@ public sealed class PigFarmTests
 
         ConstructionWorld.Run(game, 30000);
 
-        Assert.AreEqual(pigs, game.CastleStock.Count(Good.Pig), "no pig below four held");
-        Assert.AreEqual(3, farm.FillHigh, "none grew where the table's draw is 0");
-        Assert.IsNotInstanceOfType<StepsOutWithGood>(farmer.Activity);
+        game.CastleStock.Count(Good.Pig).Should().Be(pigs, because: "no pig below four held");
+        farm.FillHigh.Should().Be(3, because: "none grew where the table's draw is 0");
+        farmer.Activity.Should().NotBeAssignableTo<StepsOutWithGood>();
     }
 
     [TestMethod]
@@ -175,25 +178,25 @@ public sealed class PigFarmTests
         }
 
         // The pig farmer takes one of the seven out of the fill into his work, so the farm holds six.
-        Assert.IsTrue(RunUntil(game, () => Held(farm) == 6, 6000), "six grains are held");
+        RunUntil(game, () => Held(farm) == 6, 6000).Should().BeTrue(because: "six grains are held");
         ConstructionWorld.Run(game, 100);
-        Assert.AreEqual(3, GrainRequest(game).Rank, "the rank 0xff shifted by six is 3: the request still asks");
+        ((int)GrainRequest(game).Rank)
+            .Should()
+            .Be(3, because: "the rank 0xff shifted by six is 3: the request still asks");
         game.LayGood(1, 0, Good.Grain);
         game.LayGood(1, 1, Good.Grain);
 
-        Assert.IsTrue(RunUntil(game, () => Held(farm) == 8, 6000), "two more are served");
+        RunUntil(game, () => Held(farm) == 8, 6000).Should().BeTrue(because: "two more are served");
         ConstructionWorld.Run(game, 100);
-        Assert.AreEqual(0, GrainRequest(game).Rank, "eight grains held: the request ranks 0");
+        ((int)GrainRequest(game).Rank).Should().Be(0, because: "eight grains held: the request ranks 0");
         var grain = game.CastleStock.Count(Good.Grain);
         game.LayGood(CastleFlag, 0, Good.Grain);
 
         ConstructionWorld.Run(game, 8000);
 
-        Assert.AreEqual(
-            grain + 1,
-            game.CastleStock.Count(Good.Grain),
-            "the grain that no request takes goes to the castle"
-        );
+        game.CastleStock.Count(Good.Grain)
+            .Should()
+            .Be(grain + 1, because: "the grain that no request takes goes to the castle");
     }
 
     [TestMethod]
@@ -207,12 +210,10 @@ public sealed class PigFarmTests
 
         ConstructionWorld.Run(game, 4000);
 
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Grain), "the castle handed its grain out");
-        Assert.AreEqual(
-            1,
-            (farm.FillLow >> 4) + (farm.FillLow & 0xf) + (((TendsPigs)farmer.Activity).Phase == 0 ? 0 : 1),
-            "the pig farm counts it on its way or on site, or the pig farmer took it"
-        );
+        game.CastleStock.Count(Good.Grain).Should().Be(0, because: "the castle handed its grain out");
+        ((farm.FillLow >> 4) + (farm.FillLow & 0xf) + (((TendsPigs)farmer.Activity).Phase == 0 ? 0 : 1))
+            .Should()
+            .Be(1, because: "the pig farm counts it on its way or on site, or the pig farmer took it");
     }
 
     [TestMethod]
@@ -224,13 +225,11 @@ public sealed class PigFarmTests
         var farmer = FarmerInside(game);
         ConstructionWorld.Run(game, 4000);
 
-        Assert.AreEqual(0, ((TendsPigs)farmer.Activity).Phase, "the pig farmer waits for grain");
-        Assert.AreEqual(0, farm.FillLow, "nothing was counted on its way");
-        Assert.AreEqual(
-            ConstructionTables.PigRankBase,
-            GrainRequest(game).Rank,
-            "the request keeps asking at the start rank"
-        );
+        ((TendsPigs)farmer.Activity).Phase.Should().Be(0, because: "the pig farmer waits for grain");
+        farm.FillLow.Should().Be(0, because: "nothing was counted on its way");
+        GrainRequest(game)
+            .Rank.Should()
+            .Be(ConstructionTables.PigRankBase, because: "the request keeps asking at the start rank");
     }
 
     // Lays a stone on every empty place of the pig farm's flag and returns how many it laid.
@@ -266,25 +265,23 @@ public sealed class PigFarmTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<StepsOutWithGood>(farmer.Activity, "the pig is out of the pig farm");
-        Assert.AreEqual(0x52, farmer.Frame, "the flag has no free place: he waits in the door");
-        Assert.IsTrue(
-            game.Flags[FarmFlag].Places.All(place => place.Good == Good.Stone),
-            "no pig lies on the full flag"
-        );
+        farmer.Activity.Should().BeAssignableTo<StepsOutWithGood>(because: "the pig is out of the pig farm");
+        farmer.Frame.Should().Be(0x52, because: "the flag has no free place: he waits in the door");
+        game.Flags[FarmFlag]
+            .Places.All(place => place.Good == Good.Stone)
+            .Should()
+            .BeTrue(because: "no pig lies on the full flag");
 
         for (var i = 0; i < 12000 && farmer.Activity is StepsOutWithGood; i++)
         {
             game.Tick();
         }
 
-        Assert.IsNotInstanceOfType<StepsOutWithGood>(farmer.Activity, "a place freed and he stepped out");
+        farmer.Activity.Should().NotBeAssignableTo<StepsOutWithGood>(because: "a place freed and he stepped out");
         ConstructionWorld.Run(game, 3000);
-        Assert.AreEqual(
-            laid,
-            game.CastleStock.Count(Good.Stone) - stones,
-            "every good laid on the flag reached the castle"
-        );
-        Assert.IsTrue(game.CastleStock.Count(Good.Pig) > pigs, "and so did the pig");
+        (game.CastleStock.Count(Good.Stone) - stones)
+            .Should()
+            .Be(laid, because: "every good laid on the flag reached the castle");
+        (game.CastleStock.Count(Good.Pig) > pigs).Should().BeTrue(because: "and so did the pig");
     }
 }

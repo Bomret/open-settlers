@@ -21,10 +21,10 @@ public sealed class ArchiveFileTests
     {
         var archive = Read(4, new Dictionary<int, byte[]> { [3] = new byte[768] });
 
-        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, archive.Entries.Select(e => e.Number).ToList());
-        Assert.AreEqual(4, archive.RowCount);
-        Assert.AreEqual(768u, archive[3].Size);
-        Assert.AreEqual(4u * 8, archive[3].Offset);
+        archive.Entries.Select(e => e.Number).ToList().Should().Equal([1, 2, 3]);
+        archive.RowCount.Should().Be(4);
+        archive[3].Size.Should().Be(768u);
+        archive[3].Offset.Should().Be(4u * 8);
     }
 
     [TestMethod]
@@ -32,8 +32,8 @@ public sealed class ArchiveFileTests
     {
         var archive = Read(4, new Dictionary<int, byte[]> { [2] = [1] });
 
-        Assert.AreEqual(EntryState.Absent, archive[1].State);
-        Assert.AreEqual(EntryState.Present, archive[2].State);
+        archive[1].State.Should().Be(EntryState.Absent);
+        archive[2].State.Should().Be(EntryState.Present);
     }
 
     [TestMethod]
@@ -41,8 +41,8 @@ public sealed class ArchiveFileTests
     {
         var archive = Read(4, new Dictionary<int, byte[]> { [1] = [7, 8], [3] = [9] });
 
-        CollectionAssert.AreEqual(new byte[] { 7, 8 }, archive.Data(archive[1]).ToArray());
-        CollectionAssert.AreEqual(new byte[] { 9 }, archive.Data(archive[3]).ToArray());
+        archive.Data(archive[1]).ToArray().Should().Equal([7, 8]);
+        archive.Data(archive[3]).ToArray().Should().Equal([9]);
     }
 
     [TestMethod]
@@ -51,11 +51,11 @@ public sealed class ArchiveFileTests
         var archive = Read(Rows, new Dictionary<int, byte[]> { [1352] = [5, 6] });
 
         var alias = archive[1363];
-        Assert.AreEqual(EntryState.Alias, alias.State);
-        Assert.AreEqual(1352, alias.AliasOf);
-        Assert.AreEqual(archive[1352].Offset, alias.Offset);
-        Assert.AreEqual(archive[1352].Size, alias.Size);
-        CollectionAssert.AreEqual(new byte[] { 5, 6 }, archive.Data(alias).ToArray());
+        alias.State.Should().Be(EntryState.Alias);
+        alias.AliasOf.Should().Be(1352);
+        alias.Offset.Should().Be(archive[1352].Offset);
+        alias.Size.Should().Be(archive[1352].Size);
+        archive.Data(alias).ToArray().Should().Equal([5, 6]);
     }
 
     [TestMethod]
@@ -70,7 +70,7 @@ public sealed class ArchiveFileTests
 
         for (var slot = first; slot <= last; slot++)
         {
-            Assert.AreEqual(source, archive[slot].AliasOf, $"slot {slot}");
+            archive[slot].AliasOf.Should().Be(source, because: $"slot {slot}");
         }
     }
 
@@ -87,9 +87,9 @@ public sealed class ArchiveFileTests
             }
         );
 
-        Assert.AreEqual(3762, archive[3765].AliasOf);
-        Assert.AreEqual(3763, archive[3766].AliasOf);
-        Assert.AreEqual(3764, archive[3767].AliasOf);
+        archive[3765].AliasOf.Should().Be(3762);
+        archive[3766].AliasOf.Should().Be(3763);
+        archive[3767].AliasOf.Should().Be(3764);
     }
 
     [TestMethod]
@@ -97,8 +97,8 @@ public sealed class ArchiveFileTests
     {
         var archive = Read(Rows, new Dictionary<int, byte[]> { [1352] = [1], [3762] = [1] });
 
-        Assert.AreEqual(EntryState.Absent, archive[1369].State);
-        Assert.AreEqual(EntryState.Absent, archive[3738].State);
+        archive[1369].State.Should().Be(EntryState.Absent);
+        archive[3738].State.Should().Be(EntryState.Absent);
     }
 
     [TestMethod]
@@ -106,8 +106,8 @@ public sealed class ArchiveFileTests
     {
         var archive = Read(Rows);
 
-        Assert.AreEqual(EntryState.Absent, archive[1363].State);
-        Assert.IsNull(archive[1363].AliasOf);
+        archive[1363].State.Should().Be(EntryState.Absent);
+        archive[1363].AliasOf.Should().BeNull();
     }
 
     [TestMethod]
@@ -115,8 +115,8 @@ public sealed class ArchiveFileTests
     {
         var archive = Read(Rows, new Dictionary<int, byte[]> { [1352] = [1], [1363] = [2, 2] });
 
-        Assert.AreEqual(EntryState.Alias, archive[1363].State);
-        Assert.AreEqual(archive[1352].Offset, archive[1363].Offset);
+        archive[1363].State.Should().Be(EntryState.Alias);
+        archive[1363].Offset.Should().Be(archive[1352].Offset);
     }
 
     [TestMethod]
@@ -133,11 +133,11 @@ public sealed class ArchiveFileTests
             }
         );
 
-        Assert.IsTrue(
-            archive
-                .Entries.Where(e => e.State == EntryState.Alias)
-                .All(e => archive[e.AliasOf!.Value].State == EntryState.Present)
-        );
+        archive
+            .Entries.Where(e => e.State == EntryState.Alias)
+            .All(e => archive[e.AliasOf!.Value].State == EntryState.Present)
+            .Should()
+            .BeTrue();
     }
 
     [TestMethod]
@@ -145,17 +145,21 @@ public sealed class ArchiveFileTests
     {
         var archive = Read(1400, new Dictionary<int, byte[]> { [1352] = [1] });
 
-        Assert.AreEqual(1352, archive[1368].AliasOf);
-        Assert.AreEqual(1399, archive.Entries.Last().Number);
+        archive[1368].AliasOf.Should().Be(1352);
+        archive.Entries.Last().Number.Should().Be(1399);
     }
 
     [TestMethod]
     public void AFileShorterThanItsHeaderIsCorruptAndTheMessageNamesTheOffset()
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => ArchiveFile.Read([1, 2, 3]));
+        var failure = FluentActions
+            .Invoking(() => ArchiveFile.Read([1, 2, 3]))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "header");
-        StringAssert.Contains(failure.Message, "offset 8");
+        failure.Message.Should().Contain("header");
+        failure.Message.Should().Contain("offset 8");
     }
 
     [TestMethod]
@@ -163,10 +167,14 @@ public sealed class ArchiveFileTests
     {
         var bytes = ArchiveBytes.Build(10);
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => ArchiveFile.Read(bytes[..40]));
+        var failure = FluentActions
+            .Invoking(() => ArchiveFile.Read(bytes[..40]))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "table");
-        StringAssert.Contains(failure.Message, "offset 80");
+        failure.Message.Should().Contain("table");
+        failure.Message.Should().Contain("offset 80");
     }
 
     [TestMethod]
@@ -175,11 +183,15 @@ public sealed class ArchiveFileTests
         var bytes = ArchiveBytes.Build(4, new Dictionary<int, byte[]> { [1] = [1, 2, 3] });
         ArchiveBytes.Put(bytes, 0, (uint)bytes.Length + 5);
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => ArchiveFile.Read(bytes));
+        var failure = FluentActions
+            .Invoking(() => ArchiveFile.Read(bytes))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, $"{bytes.Length + 5}");
-        StringAssert.Contains(failure.Message, $"{bytes.Length}");
-        StringAssert.Contains(failure.Message, "offset 0");
+        failure.Message.Should().Contain($"{bytes.Length + 5}");
+        failure.Message.Should().Contain($"{bytes.Length}");
+        failure.Message.Should().Contain("offset 0");
     }
 
     [TestMethod]
@@ -187,8 +199,8 @@ public sealed class ArchiveFileTests
     {
         var archive = Read(4);
 
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => archive[0]);
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => archive[4]);
+        FluentActions.Invoking(() => archive[0]).Should().ThrowExactly<ArgumentOutOfRangeException>();
+        FluentActions.Invoking(() => archive[4]).Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 
     [TestMethod]
@@ -198,11 +210,15 @@ public sealed class ArchiveFileTests
         ArchiveBytes.Put(bytes, 2 * 8, 500);
         var archive = ArchiveFile.Read(bytes);
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => archive.Data(archive[2]));
+        var failure = FluentActions
+            .Invoking(() => archive.Data(archive[2]))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "entry 2");
-        StringAssert.Contains(failure.Message, $"offset {archive[2].Offset}");
-        CollectionAssert.AreEqual(new byte[] { 1 }, archive.Data(archive[1]).ToArray());
+        failure.Message.Should().Contain("entry 2");
+        failure.Message.Should().Contain($"offset {archive[2].Offset}");
+        archive.Data(archive[1]).ToArray().Should().Equal([1]);
     }
 
     // Source: graphics-archives.md, "The header and the table": the row count includes the header's own row, so a
@@ -215,9 +231,9 @@ public sealed class ArchiveFileTests
 
         var archive = ArchiveFile.Read(bytes);
 
-        Assert.AreEqual(0, archive.RowCount);
-        Assert.AreEqual(0, archive.Entries.Count);
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => archive[1]);
+        archive.RowCount.Should().Be(0);
+        archive.Entries.Count.Should().Be(0);
+        FluentActions.Invoking(() => archive[1]).Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 
     [TestMethod]
@@ -225,9 +241,9 @@ public sealed class ArchiveFileTests
     {
         var archive = Read(1);
 
-        Assert.AreEqual(1, archive.RowCount);
-        Assert.AreEqual(0, archive.Entries.Count);
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => archive[1]);
+        archive.RowCount.Should().Be(1);
+        archive.Entries.Count.Should().Be(0);
+        FluentActions.Invoking(() => archive[1]).Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 
     // Source: graphics-archives.md, "Corrupt archives" (an entry beyond the end of the file is reported on its
@@ -240,10 +256,14 @@ public sealed class ArchiveFileTests
         ArchiveBytes.Put(bytes, 1352 * 8 + 4, (uint)bytes.Length - 10);
         var archive = ArchiveFile.Read(bytes);
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => archive.Data(archive[1363]));
+        var failure = FluentActions
+            .Invoking(() => archive.Data(archive[1363]))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        Assert.AreEqual(EntryState.Alias, archive[1363].State);
-        StringAssert.Contains(failure.Message, "entry 1363");
+        archive[1363].State.Should().Be(EntryState.Alias);
+        failure.Message.Should().Contain("entry 1363");
     }
 
     [TestMethod]
@@ -251,6 +271,6 @@ public sealed class ArchiveFileTests
     {
         var archive = Read(4);
 
-        Assert.ThrowsExactly<InvalidOperationException>(() => archive.Data(archive[1]));
+        FluentActions.Invoking(() => archive.Data(archive[1])).Should().ThrowExactly<InvalidOperationException>();
     }
 }

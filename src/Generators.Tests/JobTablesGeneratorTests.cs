@@ -93,23 +93,23 @@ public sealed class JobTablesGeneratorTests
     {
         var (diagnostics, text, output) = Run(WellFormed);
 
-        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
-        Assert.AreEqual(
-            0,
-            output.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error),
-            string.Join("; ", output.GetDiagnostics())
-        );
-        StringAssert.Contains(text, "new global::OpenSettlers.Import.HistoryEdition.AlphaTables()");
-        StringAssert.Contains(text, "new global::OpenSettlers.Import.HistoryEdition.BetaTables()");
-        Assert.IsFalse(text.Contains("JobNames"), "the registry lists no job names: the job types hold them");
-        StringAssert.Contains(text, "(17, \"acts\", \"why acts\")");
-        StringAssert.Contains(text, "(18, \"rests\", \"why rests\")");
+        diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
+        output
+            .GetDiagnostics()
+            .Count(d => d.Severity == DiagnosticSeverity.Error)
+            .Should()
+            .Be(0, because: string.Join("; ", output.GetDiagnostics()));
+        text.Should().Contain("new global::OpenSettlers.Import.HistoryEdition.AlphaTables()");
+        text.Should().Contain("new global::OpenSettlers.Import.HistoryEdition.BetaTables()");
+        text.Contains("JobNames").Should().BeFalse(because: "the registry lists no job names: the job types hold them");
+        text.Should().Contain("(17, \"acts\", \"why acts\")");
+        text.Should().Contain("(18, \"rests\", \"why rests\")");
     }
 
     [TestMethod]
     public void TheGeneratedTextIsTheSameWhateverTheOrderOfTheSources()
     {
-        Assert.AreEqual(Run(WellFormed).Text, Run([.. WellFormed.Reverse()]).Text);
+        Run([.. WellFormed.Reverse()]).Text.Should().Be(Run(WellFormed).Text);
     }
 
     [TestMethod]
@@ -118,8 +118,8 @@ public sealed class JobTablesGeneratorTests
         var (diagnostics, _, _) = Run(Module("AlphaTables", "Alpha", body: "private AlphaTables() { }"));
 
         var error = diagnostics.Single(d => d.Id == "TAB001");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "AlphaTables");
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("AlphaTables");
     }
 
     [TestMethod]
@@ -127,7 +127,7 @@ public sealed class JobTablesGeneratorTests
     {
         var (diagnostics, _, _) = Run(Module("AlphaTables", "Alpha", body: "public AlphaTables(int arg) { }"));
 
-        StringAssert.Contains(diagnostics.Single(d => d.Id == "TAB001").GetMessage(), "AlphaTables");
+        diagnostics.Single(d => d.Id == "TAB001").GetMessage().Should().Contain("AlphaTables");
     }
 
     [TestMethod]
@@ -136,9 +136,9 @@ public sealed class JobTablesGeneratorTests
         var (diagnostics, _, _) = Run(Module("FirstTables", "Alpha"), Module("SecondTables", "Alpha"));
 
         var error = diagnostics.Single(d => d.Id == "TAB002");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "FirstTables");
-        StringAssert.Contains(error.GetMessage(), "SecondTables");
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("FirstTables");
+        error.GetMessage().Should().Contain("SecondTables");
     }
 
     [TestMethod]
@@ -150,9 +150,9 @@ public sealed class JobTablesGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "TAB004");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "AlphaTables");
-        StringAssert.Contains(error.GetMessage(), "BetaTables");
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("AlphaTables");
+        error.GetMessage().Should().Contain("BetaTables");
     }
 
     [TestMethod]
@@ -161,8 +161,8 @@ public sealed class JobTablesGeneratorTests
         var (diagnostics, _, _) = Run(Module("AlphaTables", "Alpha", "[StateName(2, \"walks\", \"e\")]"));
 
         var error = diagnostics.Single(d => d.Id == "TAB006");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "AlphaTables");
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("AlphaTables");
     }
 
     [TestMethod]
@@ -180,7 +180,7 @@ public sealed class JobTablesGeneratorTests
             Module("AlphaTables", "Alpha", "[StateName(5, \"walks\", \"e\")]")
         );
 
-        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
+        diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
     }
 
     [TestMethod]
@@ -191,8 +191,8 @@ public sealed class JobTablesGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "TAB005");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "AlphaTables");
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("AlphaTables");
     }
 
     [TestMethod]
@@ -206,9 +206,9 @@ public sealed class JobTablesGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "TAB007");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "GenericTables");
-        Assert.IsFalse(text.Contains("GenericTables"));
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("GenericTables");
+        text.Contains("GenericTables").Should().BeFalse();
     }
 
     [TestMethod]
@@ -232,10 +232,10 @@ public sealed class JobTablesGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "TAB008");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "HiddenTables");
-        Assert.IsFalse(text.Contains("HiddenTables"));
-        Assert.AreEqual(0, output.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error));
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("HiddenTables");
+        text.Contains("HiddenTables").Should().BeFalse();
+        output.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error).Should().Be(0);
     }
 
     [TestMethod]
@@ -243,8 +243,8 @@ public sealed class JobTablesGeneratorTests
     {
         var (diagnostics, text, _) = Run();
 
-        Assert.AreEqual(0, diagnostics.Length);
-        Assert.AreEqual(string.Empty, text);
+        diagnostics.Length.Should().Be(0);
+        text.Should().Be(string.Empty);
     }
 
     [TestMethod]
@@ -252,8 +252,8 @@ public sealed class JobTablesGeneratorTests
     {
         var (diagnostics, text, _) = Run([Module("AlphaTables", "Alpha")], References);
 
-        Assert.AreEqual(0, diagnostics.Count(d => d.Id.StartsWith("TAB")));
-        Assert.AreEqual(string.Empty, text);
+        diagnostics.Count(d => d.Id.StartsWith("TAB")).Should().Be(0);
+        text.Should().Be(string.Empty);
     }
 
     [TestMethod]
@@ -266,14 +266,14 @@ public sealed class JobTablesGeneratorTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         );
         using var stream = new MemoryStream();
-        Assert.IsTrue(library.Emit(stream).Success);
+        library.Emit(stream).Success.Should().BeTrue();
         stream.Position = 0;
         MetadataReference[] references = [.. References, MetadataReference.CreateFromStream(stream)];
 
         var (diagnostics, text, _) = Run([Module("AlphaTables", "Alpha")], references);
 
-        Assert.AreEqual(0, diagnostics.Count(d => d.Id.StartsWith("TAB")));
-        Assert.AreEqual(string.Empty, text);
+        diagnostics.Count(d => d.Id.StartsWith("TAB")).Should().Be(0);
+        text.Should().Be(string.Empty);
     }
 
     [TestMethod]
@@ -286,8 +286,8 @@ public sealed class JobTablesGeneratorTests
             """
         );
 
-        Assert.AreEqual(0, diagnostics.Length, string.Join("; ", diagnostics));
-        Assert.AreEqual("", text);
+        diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
+        text.Should().Be("");
     }
 
     [TestMethod]
@@ -304,8 +304,8 @@ public sealed class JobTablesGeneratorTests
         );
 
         var error = diagnostics.Single(d => d.Id == "TAB007");
-        Assert.AreEqual(DiagnosticSeverity.Error, error.Severity);
-        StringAssert.Contains(error.GetMessage(), "InnerTables");
-        Assert.IsFalse(text.Contains("InnerTables"));
+        error.Severity.Should().Be(DiagnosticSeverity.Error);
+        error.GetMessage().Should().Contain("InnerTables");
+        text.Contains("InnerTables").Should().BeFalse();
     }
 }

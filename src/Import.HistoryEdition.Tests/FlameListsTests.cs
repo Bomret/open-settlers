@@ -34,16 +34,14 @@ public sealed class FlameListsTests
     {
         var lists = FlameLists.Read(Executable(Lists));
 
-        CollectionAssert.AreEqual(
-            new[] { Small(-3, 5), Large(4, -12) },
-            lists.Of(BuildingType.Woodcutter, earlySite: false).ToArray()
-        );
-        CollectionAssert.AreEqual(new[] { Small(0, 0) }, lists.Of(BuildingType.Fisher, earlySite: false).ToArray());
-        CollectionAssert.AreEqual(new[] { Large(2, 3) }, lists.Of(BuildingType.Farm, earlySite: false).ToArray());
-        CollectionAssert.AreEqual(
-            lists.Of(BuildingType.Farm, earlySite: false).ToArray(),
-            lists.Of(BuildingType.Butcher, earlySite: false).ToArray()
-        );
+        lists.Of(BuildingType.Woodcutter, earlySite: false).ToArray().Should().Equal([Small(-3, 5), Large(4, -12)]);
+        lists.Of(BuildingType.Fisher, earlySite: false).ToArray().Should().Equal([Small(0, 0)]);
+        lists.Of(BuildingType.Farm, earlySite: false).ToArray().Should().Equal([Large(2, 3)]);
+        lists
+            .Of(BuildingType.Butcher, earlySite: false)
+            .ToArray()
+            .Should()
+            .Equal([.. lists.Of(BuildingType.Farm, earlySite: false)]);
     }
 
     [TestMethod]
@@ -51,8 +49,8 @@ public sealed class FlameListsTests
     {
         var lists = FlameLists.Read(Executable(Lists));
 
-        CollectionAssert.AreEqual(new[] { Large(1, -2) }, lists.Of(BuildingType.Woodcutter, earlySite: true).ToArray());
-        CollectionAssert.AreEqual(new[] { Large(1, -2) }, lists.Of(BuildingType.Sawmill, earlySite: true).ToArray());
+        lists.Of(BuildingType.Woodcutter, earlySite: true).ToArray().Should().Equal([Large(1, -2)]);
+        lists.Of(BuildingType.Sawmill, earlySite: true).ToArray().Should().Equal([Large(1, -2)]);
     }
 
     [TestMethod]
@@ -62,7 +60,7 @@ public sealed class FlameListsTests
     {
         var lists = FlameLists.Read(Executable(Lists));
 
-        Assert.IsEmpty(lists.Of(new BuildingType { Name = name }, earlySite: false));
+        lists.Of(new BuildingType { Name = name }, earlySite: false).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -74,7 +72,7 @@ public sealed class FlameListsTests
             BitConverter.GetBytes((short)0x7000).CopyTo(exe, At(FlameLists.Address) + 2 * 3);
         });
 
-        Assert.Throws<InvalidDataException>(() => FlameLists.Read(exe));
+        FluentActions.Invoking(() => FlameLists.Read(exe)).Should().Throw<InvalidDataException>();
     }
 
     [TestMethod]
@@ -91,7 +89,7 @@ public sealed class FlameListsTests
             size
         );
 
-        Assert.Throws<InvalidDataException>(() => FlameLists.Read(exe));
+        FluentActions.Invoking(() => FlameLists.Read(exe)).Should().Throw<InvalidDataException>();
     }
 
     [TestMethod]
@@ -105,7 +103,7 @@ public sealed class FlameListsTests
             exe[At(FlameLists.Address) + 70] = size;
         });
 
-        Assert.Throws<InvalidDataException>(() => FlameLists.Read(exe));
+        FluentActions.Invoking(() => FlameLists.Read(exe)).Should().Throw<InvalidDataException>();
     }
 
     [TestMethod]
@@ -115,6 +113,6 @@ public sealed class FlameListsTests
     [DataRow(FlameSize.Large, 7, 471)]
     public void AFlameDrawsTheEntryOf136PlusItsSizeAndPhasePlus320(FlameSize size, int phase, int entry)
     {
-        Assert.AreEqual(entry, FlameLists.Entry(size, phase));
+        FlameLists.Entry(size, phase).Should().Be(entry);
     }
 }

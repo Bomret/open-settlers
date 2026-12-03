@@ -46,7 +46,7 @@ public sealed class GrainSplitTests
             game.Tick();
         }
 
-        Assert.AreEqual(5, game.CastleStock.Count(Good.Grain), "the castle's grain after 300 passes with no asker");
+        game.CastleStock.Count(Good.Grain).Should().Be(5, because: "the castle's grain after 300 passes with no asker");
     }
 
     [TestMethod]
@@ -66,11 +66,9 @@ public sealed class GrainSplitTests
 
         foreach (var slot in new[] { MillFlag, PigFarmFlag })
         {
-            Assert.AreEqual(
-                0,
-                game.Flags[slot].RequestOf(RequestWord.First).Rank,
-                $"the request rank of the flag {slot} while its building is full"
-            );
+            ((int)game.Flags[slot].RequestOf(RequestWord.First).Rank)
+                .Should()
+                .Be(0, because: $"the request rank of the flag {slot} while its building is full");
         }
 
         while (game.CastleStock.Count(Good.Grain) < 5)
@@ -83,11 +81,9 @@ public sealed class GrainSplitTests
             game.Tick();
         }
 
-        Assert.AreEqual(
-            5,
-            game.CastleStock.Count(Good.Grain),
-            "the castle's grain after 150 passes with both buildings full"
-        );
+        game.CastleStock.Count(Good.Grain)
+            .Should()
+            .Be(5, because: "the castle's grain after 150 passes with both buildings full");
     }
 
     // The split's state is the fills, the request ranks, and the castle's stock, and the digest holds all three: the same seed and
@@ -95,12 +91,12 @@ public sealed class GrainSplitTests
     [TestMethod]
     public void TheSameRunTwiceGivesTheSameDigestWithBothBuildingsAsking()
     {
-        Assert.AreEqual(
-            CastleRunDigest(null),
-            CastleRunDigest(null),
-            "the digest of the castle's grain split, run twice"
-        );
-        Assert.AreEqual(FarmRunDigest(false), FarmRunDigest(false), "the digest of the farm's grain split, run twice");
+        CastleRunDigest(null)
+            .Should()
+            .Be(CastleRunDigest(null), because: "the digest of the castle's grain split, run twice");
+        FarmRunDigest(false)
+            .Should()
+            .Be(FarmRunDigest(false), because: "the digest of the farm's grain split, run twice");
     }
 
     // A digest that left a building's fill, or the castle's stock, out of the split's state would not tell these runs apart: the runs
@@ -109,17 +105,13 @@ public sealed class GrainSplitTests
     public void TheDigestDiffersWhereTheSplitsStateDiffers()
     {
         var plain = CastleRunDigest(null);
-        Assert.AreNotEqual(
-            plain,
-            CastleRunDigest(game => game.Buildings[Mill].SetFill(FillCounter.Low, game.Buildings[Mill].FillLow + 1)),
-            "one fill byte of the mill"
-        );
-        Assert.AreNotEqual(
-            plain,
-            CastleRunDigest(game => game.CastleStock.Add(Good.Grain)),
-            "one more grain in the castle's stock"
-        );
-        Assert.AreNotEqual(FarmRunDigest(false), FarmRunDigest(true), "the farm's grain on its flag or not");
+        CastleRunDigest(game => game.Buildings[Mill].SetFill(FillCounter.Low, game.Buildings[Mill].FillLow + 1))
+            .Should()
+            .NotBe(plain, because: "one fill byte of the mill");
+        CastleRunDigest(game => game.CastleStock.Add(Good.Grain))
+            .Should()
+            .NotBe(plain, because: "one more grain in the castle's stock");
+        FarmRunDigest(true).Should().NotBe(FarmRunDigest(false), because: "the farm's grain on its flag or not");
     }
 
     static ulong CastleRunDigest(Action<Game>? change)
@@ -301,16 +293,15 @@ public sealed class GrainSplitTests
                 {
                     var asked = game.Flags[slot].RequestOf(RequestWord.First);
                     var second = game.Flags[slot].RequestOf(RequestWord.Second);
-                    Assert.AreEqual(
-                        request,
-                        Convert.ToHexString([
+                    Convert
+                        .ToHexString([
                             asked.Asks is { } a ? (byte)(1 << a.Class) : (byte)0,
                             asked.Rank,
                             second.Asks is { } b ? (byte)(1 << b.Class) : (byte)0,
                             second.Rank,
-                        ]),
-                        $"the request words of the flag {key} after pass {pass}"
-                    );
+                        ])
+                        .Should()
+                        .Be(request, because: $"the request words of the flag {key} after pass {pass}");
                 }
             }
 
@@ -320,31 +311,33 @@ public sealed class GrainSplitTests
                 {
                     var building = game.Buildings[slot];
                     var bytes = Convert.FromHexString(text);
-                    Assert.AreEqual(
-                        Convert.ToHexString(bytes[5..6]) + Convert.ToHexString(bytes[8..10]),
-                        Convert.ToHexString([
+                    Convert
+                        .ToHexString([
                             (byte)BuildingEncoder.Status(building),
                             (byte)building.FillLow,
                             (byte)building.FillHigh,
-                        ]),
-                        $"the status and fill bytes of the building {key} after pass {pass}"
-                    );
+                        ])
+                        .Should()
+                        .Be(
+                            Convert.ToHexString(bytes[5..6]) + Convert.ToHexString(bytes[8..10]),
+                            because: $"the status and fill bytes of the building {key} after pass {pass}"
+                        );
                 }
             }
 
             if (grains is not null && pigs is not null)
             {
-                Assert.AreEqual(
-                    $"grain={grains} pig={pigs}",
-                    $"grain={game.CastleStock.Count(Good.Grain)} pig={game.CastleStock.Count(Good.Pig)}",
-                    $"the castle's grain and pigs after pass {pass}"
-                );
+                $"grain={game.CastleStock.Count(Good.Grain)} pig={game.CastleStock.Count(Good.Pig)}"
+                    .Should()
+                    .Be($"grain={grains} pig={pigs}", because: $"the castle's grain and pigs after pass {pass}");
             }
 
             if (rng is not null)
             {
                 var words = game.RandomState;
-                Assert.AreEqual(rng, $"{words.W0:X4},{words.W1:X4},{words.W2:X4}", $"the generator after pass {pass}");
+                $"{words.W0:X4},{words.W1:X4},{words.W2:X4}"
+                    .Should()
+                    .Be(rng, because: $"the generator after pass {pass}");
             }
         }
     }

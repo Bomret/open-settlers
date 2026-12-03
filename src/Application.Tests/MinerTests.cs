@@ -139,25 +139,23 @@ public sealed class MinerTests
 
         Run(rig, 1);
 
-        Assert.AreEqual(
-            (3, 0, true),
-            (Work(rig).Phase, rig.Mine.FillLow, Work(rig).Held),
-            "the food is eaten and he stands"
-        );
+        (((int, int, bool))((Work(rig).Phase, rig.Mine.FillLow, Work(rig).Held)))
+            .Should()
+            .Be((3, 0, true), because: "the food is eaten and he stands");
 
         Run(rig, 1);
         var (x, y) = NodeOfEntry(rig, 1);
 
-        Assert.AreEqual(1, rig.Bench.Map.At(x, y).DepositAmount, "the try took one unit off the deposit");
-        Assert.AreEqual(CoalGood(rig), Work(rig).Dug, "the good of the mine is his load");
-        Assert.AreEqual(9, Work(rig).Phase, "he has come up");
+        rig.Bench.Map.At(x, y).DepositAmount.Should().Be(1, because: "the try took one unit off the deposit");
+        Work(rig).Dug.Should().Be(CoalGood(rig), because: "the good of the mine is his load");
+        Work(rig).Phase.Should().Be(9, because: "he has come up");
 
         Run(rig, 1);
 
         var step = (WaitsOutStep)rig.Miner.Activity;
-        Assert.AreEqual(CoalGood(rig), ((PutsDownGood)step.Then).Good, "he steps out with the good");
-        Assert.AreEqual((HutX + 1, HutY + 1), (rig.Miner.X, rig.Miner.Y), "onto the mine's flag");
-        Assert.AreEqual((ushort)1, rig.Mine.Progress, "the cycle that brought a good puts a 1 in the history word");
+        ((PutsDownGood)step.Then).Good.Should().Be(CoalGood(rig), because: "he steps out with the good");
+        (((int, int))((rig.Miner.X, rig.Miner.Y))).Should().Be((HutX + 1, HutY + 1), because: "onto the mine's flag");
+        rig.Mine.Progress.Should().Be((ushort)1, because: "the cycle that brought a good puts a 1 in the history word");
     }
 
     [TestMethod]
@@ -168,7 +166,7 @@ public sealed class MinerTests
 
         Run(rig, 1);
 
-        Assert.AreEqual((3, 0x10), (Work(rig).Phase, rig.Mine.FillLow), "he stands without eating");
+        (((int, int))((Work(rig).Phase, rig.Mine.FillLow))).Should().Be((3, 0x10), because: "he stands without eating");
     }
 
     [TestMethod]
@@ -178,17 +176,17 @@ public sealed class MinerTests
 
         Run(rig, 3);
 
-        Assert.AreEqual(
-            (1, true, 1),
-            (Work(rig).Phase, Work(rig).Held, rig.Bench.Draws.Taken),
-            "he waits, holding his node"
-        );
-        Assert.AreEqual(0x62, rig.Miner.Frame, "in the frame of the hungry wait");
+        (((int, bool, int))((Work(rig).Phase, Work(rig).Held, rig.Bench.Draws.Taken)))
+            .Should()
+            .Be((1, true, 1), because: "he waits, holding his node");
+        rig.Miner.Frame.Should().Be(0x62, because: "in the frame of the hungry wait");
 
         rig.Mine.SetFill(FillCounter.Low, 0x10);
         Run(rig, 1);
 
-        Assert.AreEqual((3, 0), (Work(rig).Phase, rig.Mine.FillLow), "the food that comes is eaten");
+        (((int, int))((Work(rig).Phase, rig.Mine.FillLow)))
+            .Should()
+            .Be((3, 0), because: "the food that comes is eaten");
     }
 
     [TestMethod]
@@ -199,13 +197,17 @@ public sealed class MinerTests
 
         Run(rig, 2);
 
-        Assert.AreEqual(4, rig.Bench.Draws.Taken, "the wait and the three tries each drew once");
-        Assert.AreEqual((9, true), (Work(rig).Phase, Work(rig).Dug.IsNone), "a deposit of another type is no hit");
+        rig.Bench.Draws.Taken.Should().Be(4, because: "the wait and the three tries each drew once");
+        (((int, bool))((Work(rig).Phase, Work(rig).Dug.IsNone)))
+            .Should()
+            .Be((9, true), because: "a deposit of another type is no hit");
 
         Run(rig, 1);
 
-        Assert.AreEqual((0, false), (Work(rig).Phase, Work(rig).Held), "he waits again at once, with nothing to carry");
-        Assert.AreEqual((ushort)0, rig.Mine.Progress, "the history word takes a 0");
+        (((int, bool))((Work(rig).Phase, Work(rig).Held)))
+            .Should()
+            .Be((0, false), because: "he waits again at once, with nothing to carry");
+        rig.Mine.Progress.Should().Be((ushort)0, because: "the history word takes a 0");
     }
 
     [TestMethod]
@@ -217,13 +219,11 @@ public sealed class MinerTests
         Run(rig, 2);
 
         var (x, y) = NodeOfEntry(rig, 2);
-        Assert.AreEqual(3, rig.Bench.Draws.Taken, "the third try is not made");
-        Assert.AreEqual(
-            (0, 0),
-            (rig.Bench.Map.At(x, y).DepositAmount, rig.Bench.Map.At(x, y).DepositType),
-            "no type stays"
-        );
-        Assert.AreEqual(CoalGood(rig), Work(rig).Dug);
+        rig.Bench.Draws.Taken.Should().Be(3, because: "the third try is not made");
+        (((int, int))((rig.Bench.Map.At(x, y).DepositAmount, rig.Bench.Map.At(x, y).DepositType)))
+            .Should()
+            .Be((0, 0), because: "no type stays");
+        Work(rig).Dug.Should().Be(CoalGood(rig));
     }
 
     [TestMethod]
@@ -236,7 +236,7 @@ public sealed class MinerTests
 
         Run(rig, 2);
 
-        Assert.AreEqual((3, true), (rig.Bench.Map.At(x, y).DepositAmount, Work(rig).Dug.IsNone));
+        (((int, bool))((rig.Bench.Map.At(x, y).DepositAmount, Work(rig).Dug.IsNone))).Should().Be((3, true));
     }
 
     [TestMethod]
@@ -257,11 +257,13 @@ public sealed class MinerTests
 
         Run(rig, 3);
 
-        Assert.AreEqual((1, (ushort)0), (Reports(rig), rig.Mine.Progress), "the word held only the bit 15 cycles back");
+        (((int, ushort))((Reports(rig), rig.Mine.Progress)))
+            .Should()
+            .Be((1, (ushort)0), because: "the word held only the bit 15 cycles back");
 
         Run(rig, 3);
 
-        Assert.AreEqual(1, Reports(rig), "the next empty cycle reports nothing: the bit is gone");
+        Reports(rig).Should().Be(1, because: "the next empty cycle reports nothing: the bit is gone");
     }
 
     [TestMethod]
@@ -273,19 +275,19 @@ public sealed class MinerTests
             var flag = rig.Bench.Flags[rig.Mine.Flag];
 
             rig.Rules.Turn(rig.Mine);
-            Assert.AreEqual(rank, flag.RequestOf(RequestWord.First).Rank, $"{type.Name}: no food held");
+            flag.RequestOf(RequestWord.First).Rank.Should().Be(rank, because: $"{type.Name}: no food held");
 
             rig.Mine.SetFill(FillCounter.Low, 0x11);
             rig.Rules.Turn(rig.Mine);
-            Assert.AreEqual(
-                rank >> 2,
-                flag.RequestOf(RequestWord.First).Rank,
-                $"{type.Name}: one on site, one on the way"
-            );
+            ((int)flag.RequestOf(RequestWord.First).Rank)
+                .Should()
+                .Be(rank >> 2, because: $"{type.Name}: one on site, one on the way");
 
             rig.Mine.SetFill(FillCounter.Low, 0x44);
             rig.Rules.Turn(rig.Mine);
-            Assert.AreEqual(0, flag.RequestOf(RequestWord.First).Rank, $"{type.Name}: eight held ask for no more");
+            ((int)flag.RequestOf(RequestWord.First).Rank)
+                .Should()
+                .Be(0, because: $"{type.Name}: eight held ask for no more");
         }
     }
 
@@ -297,7 +299,7 @@ public sealed class MinerTests
 
         rig.Rules.Turn(rig.Mine);
 
-        Assert.AreEqual(0, rig.Bench.Flags[rig.Mine.Flag].RequestOf(RequestWord.First).Rank);
+        ((int)rig.Bench.Flags[rig.Mine.Flag].RequestOf(RequestWord.First).Rank).Should().Be(0);
     }
 
     [TestMethod]
@@ -311,6 +313,6 @@ public sealed class MinerTests
         Run(rig, 3);
 
         var (x, y) = NodeOfEntry(rig, 1);
-        Assert.AreEqual((2, 956), (rig.Bench.Map.At(x, y).DepositAmount, rig.Bench.Map.Resource1Total));
+        (((int, int))((rig.Bench.Map.At(x, y).DepositAmount, rig.Bench.Map.Resource1Total))).Should().Be((2, 956));
     }
 }

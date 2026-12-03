@@ -131,7 +131,7 @@ public sealed class MineWorkTests
             // The map's gold count does not follow a dig (docs/rules/mining.md, "The count of gold"): no routine of the miner writes it.
             if (pass >= at)
             {
-                Assert.AreEqual(resource1, map.Resource1Total, $"{name}: the gold count after pass {pass}");
+                map.Resource1Total.Should().Be(resource1, because: $"{name}: the gold count after pass {pass}");
             }
         }
     }
@@ -144,34 +144,30 @@ public sealed class MineWorkTests
             {
                 case ('s', true):
                     var slot = int.Parse(key[1..], CultureInfo.InvariantCulture);
-                    Assert.AreEqual(
-                        value,
-                        WorkerBytes.BuilderHex(game.Settlers[slot], width),
-                        $"{when}: the settler {slot}"
-                    );
+                    WorkerBytes
+                        .BuilderHex(game.Settlers[slot], width)
+                        .Should()
+                        .Be(value, because: $"{when}: the settler {slot}");
                     break;
                 case ('b', true):
-                    Assert.AreEqual(
-                        value,
-                        RemovalGame.BuildingBytes(
-                            game.Buildings[int.Parse(key[1..], CultureInfo.InvariantCulture) - 1],
-                            width
-                        )[..value.Length],
-                        $"{when}: the mine {key[1..]}"
-                    );
+                    RemovalGame
+                        .BuildingBytes(game.Buildings[int.Parse(key[1..], CultureInfo.InvariantCulture) - 1], width)[
+                            ..value.Length
+                        ]
+                        .Should()
+                        .Be(value, because: $"{when}: the mine {key[1..]}");
                     break;
                 case ('f', true):
                     var flag = game.Flags[int.Parse(key[1..], CultureInfo.InvariantCulture) - 1];
-                    Assert.AreEqual(
-                        value,
-                        Convert.ToHexString([
+                    Convert
+                        .ToHexString([
                             ClassByte(flag.RequestOf(RequestWord.First)),
                             flag.RequestOf(RequestWord.First).Rank,
                             ClassByte(flag.RequestOf(RequestWord.Second)),
                             flag.RequestOf(RequestWord.Second).Rank,
-                        ]),
-                        $"{when}: the request words of flag {key[1..]}"
-                    );
+                        ])
+                        .Should()
+                        .Be(value, because: $"{when}: the request words of flag {key[1..]}");
                     break;
                 case ('d', false) when key == "dep":
                     foreach (var deposit in value.Split(';'))
@@ -181,26 +177,23 @@ public sealed class MineWorkTests
                             .Split(',')
                             .Select(number => int.Parse(number, CultureInfo.InvariantCulture))
                             .ToArray();
-                        Assert.AreEqual(
-                            at[1],
-                            map.At(xy[0], xy[1]).LakeDetail.ToString("X2", CultureInfo.InvariantCulture),
-                            $"{when}: the deposit at {at[0]}"
-                        );
+                        map.At(xy[0], xy[1])
+                            .LakeDetail.ToString("X2", CultureInfo.InvariantCulture)
+                            .Should()
+                            .Be(at[1], because: $"{when}: the deposit at {at[0]}");
                     }
 
                     break;
                 case ('e', false) when key == "empty":
                     var mine = game.Buildings.Single(building => building.Type == BuildingType.GraniteMine);
-                    Assert.AreEqual(
-                        int.Parse(value, CultureInfo.InvariantCulture),
-                        game.History.EventsOf(game.History.BuildingId(game.Buildings.ToList().IndexOf(mine)))
-                            .Count(candidate => candidate.Type == EventType.MineEmpty),
-                        $"{when}: the mine's reports"
-                    );
+                    game.History.EventsOf(game.History.BuildingId(game.Buildings.ToList().IndexOf(mine)))
+                        .Count(candidate => candidate.Type == EventType.MineEmpty)
+                        .Should()
+                        .Be(int.Parse(value, CultureInfo.InvariantCulture), because: $"{when}: the mine's reports");
                     break;
                 case ('r', false) when key == "rng":
                     var words = game.RandomState;
-                    Assert.AreEqual(value, $"{words.W0:X4},{words.W1:X4},{words.W2:X4}", $"{when}: the generator");
+                    $"{words.W0:X4},{words.W1:X4},{words.W2:X4}".Should().Be(value, because: $"{when}: the generator");
                     break;
             }
         }

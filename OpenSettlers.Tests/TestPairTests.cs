@@ -107,7 +107,7 @@ public sealed class TestPairTests
             .Project("Domain", grants: ["OpenSettlers.Domain.Tests"])
             .Project("Domain.Tests", ["Domain"], assembly: "OpenSettlers.Domain.Tests");
 
-        CollectionAssert.AreEqual(Array.Empty<string>(), TestPairs.Problems(tree.Root));
+        TestPairs.Problems(tree.Root).Should().Equal([]);
     }
 
     [TestMethod]
@@ -117,9 +117,9 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Domain");
-        StringAssert.Contains(problems[0], "Domain.Tests");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Domain");
+        problems[0].Should().Contain("Domain.Tests");
     }
 
     [TestMethod]
@@ -131,7 +131,7 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.IsTrue(problems.Any(problem => problem.Contains("Domain.Tests")), string.Join("\n", problems));
+        problems.Any(problem => problem.Contains("Domain.Tests")).Should().BeTrue(because: string.Join("\n", problems));
     }
 
     // Domain <- Import <- Launch <- Assets, each with its test project and helper project, and the shared helpers.
@@ -160,7 +160,7 @@ public sealed class TestPairTests
     {
         using var tree = Chain();
 
-        CollectionAssert.AreEqual(Array.Empty<string>(), TestPairs.Problems(tree.Root));
+        TestPairs.Problems(tree.Root).Should().Equal([]);
     }
 
     [TestMethod]
@@ -175,9 +175,9 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Domain.Tests");
-        StringAssert.Contains(problems[0], "Import");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Domain.Tests");
+        problems[0].Should().Contain("Import");
     }
 
     [TestMethod]
@@ -192,9 +192,12 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.IsTrue(problems.Any(problem => problem.Contains("Import.Tests")), string.Join("\n", problems));
-        Assert.IsTrue(problems.Any(problem => problem.Contains("Import.Testing")), string.Join("\n", problems));
-        Assert.IsTrue(problems.All(problem => problem.Contains("Domain.Tests")), string.Join("\n", problems));
+        problems.Any(problem => problem.Contains("Import.Tests")).Should().BeTrue(because: string.Join("\n", problems));
+        problems
+            .Any(problem => problem.Contains("Import.Testing"))
+            .Should()
+            .BeTrue(because: string.Join("\n", problems));
+        problems.All(problem => problem.Contains("Domain.Tests")).Should().BeTrue(because: string.Join("\n", problems));
     }
 
     [TestMethod]
@@ -204,10 +207,10 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.IsTrue(
-            problems.Any(problem => problem.Contains("Domain.Testing") && problem.Contains("Import")),
-            string.Join("\n", problems)
-        );
+        problems
+            .Any(problem => problem.Contains("Domain.Testing") && problem.Contains("Import"))
+            .Should()
+            .BeTrue(because: string.Join("\n", problems));
     }
 
     // A test project reaches what its helper references, so a helper that leaves its library's reach breaks the pair
@@ -219,10 +222,10 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.IsTrue(
-            problems.Any(problem => problem.Contains("Domain.Tests") && problem.Contains("Import")),
-            string.Join("\n", problems)
-        );
+        problems
+            .Any(problem => problem.Contains("Domain.Tests") && problem.Contains("Import"))
+            .Should()
+            .BeTrue(because: string.Join("\n", problems));
     }
 
     [TestMethod]
@@ -238,8 +241,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Host");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Host");
     }
 
     // A library ships, so a reference to test helpers or tests would pull them into production.
@@ -261,10 +264,10 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.IsTrue(
-            problems.Any(problem => problem.StartsWith("Adapters ") && problem.Contains(reference)),
-            string.Join("\n", problems)
-        );
+        problems
+            .Any(problem => problem.StartsWith("Adapters ") && problem.Contains(reference))
+            .Should()
+            .BeTrue(because: string.Join("\n", problems));
     }
 
     [TestMethod]
@@ -278,9 +281,9 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.StartsWith(problems[0], "OpenSettlers.csproj ");
-        StringAssert.Contains(problems[0], reference);
+        problems.Should().HaveCount(1);
+        problems[0].Should().StartWith("OpenSettlers.csproj ");
+        problems[0].Should().Contain(reference);
     }
 
     [TestMethod]
@@ -292,7 +295,7 @@ public sealed class TestPairTests
                 "<ItemGroup><ProjectReference Include=\"../src/Testing/OpenSettlers.Testing.csproj\" /></ItemGroup>"
             );
 
-        CollectionAssert.AreEqual(Array.Empty<string>(), TestPairs.Problems(tree.Root));
+        TestPairs.Problems(tree.Root).Should().Equal([]);
     }
 
     // The scan never enters a hidden folder or build output, so an unreadable folder there breaks nothing.
@@ -323,7 +326,7 @@ public sealed class TestPairTests
                 File.SetUnixFileMode(folder, UnixFileMode.None);
             }
 
-            CollectionAssert.AreEqual(Array.Empty<string>(), TestPairs.Problems(tree.Root));
+            TestPairs.Problems(tree.Root).Should().Equal([]);
         }
         finally
         {
@@ -341,9 +344,9 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Testing");
-        StringAssert.Contains(problems[0], "Domain");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Testing");
+        problems[0].Should().Contain("Domain");
     }
 
     [TestMethod]
@@ -353,10 +356,10 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.IsTrue(
-            problems.Any(problem => problem.StartsWith("Testing ") && problem.Contains("Domain")),
-            string.Join("\n", problems)
-        );
+        problems
+            .Any(problem => problem.StartsWith("Testing ") && problem.Contains("Domain"))
+            .Should()
+            .BeTrue(because: string.Join("\n", problems));
     }
 
     [TestMethod]
@@ -366,9 +369,9 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Domain");
-        StringAssert.Contains(problems[0], "OpenSettlers.Tests");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Domain");
+        problems[0].Should().Contain("OpenSettlers.Tests");
     }
 
     [TestMethod]
@@ -379,8 +382,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "OpenSettlers.Domain.Tests");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("OpenSettlers.Domain.Tests");
     }
 
     // The forms of a grant: an item, an assembly attribute item in its two names, and an attribute in a source file in its
@@ -403,8 +406,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "OpenSettlers.Viewer");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("OpenSettlers.Viewer");
     }
 
     [TestMethod]
@@ -427,8 +430,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "OpenSettlers.Viewer");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("OpenSettlers.Viewer");
     }
 
     [TestMethod]
@@ -440,8 +443,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Domain");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Domain");
     }
 
     [TestMethod]
@@ -455,8 +458,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "$(AssemblyName).Tests");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("$(AssemblyName).Tests");
     }
 
     [TestMethod]
@@ -468,7 +471,7 @@ public sealed class TestPairTests
                 "[assembly: System.Runtime.CompilerServices.InternalsVisible~To(\"OpenSettlers.Import.Tests\")]"
             );
 
-        CollectionAssert.AreEqual(Array.Empty<string>(), TestPairs.Problems(tree.Root));
+        TestPairs.Problems(tree.Root).Should().Equal([]);
     }
 
     [TestMethod]
@@ -480,7 +483,7 @@ public sealed class TestPairTests
                 "[assembly: System.Runtime.CompilerServices.InternalsVisible~To(\"OpenSettlers.Viewer\")]"
             );
 
-        CollectionAssert.AreEqual(Array.Empty<string>(), TestPairs.Problems(tree.Root));
+        TestPairs.Problems(tree.Root).Should().Equal([]);
     }
 
     [TestMethod]
@@ -492,9 +495,12 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(2, problems);
-        Assert.IsTrue(problems.Any(problem => problem.Contains("Domain.Testing")), string.Join("\n", problems));
-        Assert.IsTrue(problems.Any(problem => problem.Contains("Import.Tests")), string.Join("\n", problems));
+        problems.Should().HaveCount(2);
+        problems
+            .Any(problem => problem.Contains("Domain.Testing"))
+            .Should()
+            .BeTrue(because: string.Join("\n", problems));
+        problems.Any(problem => problem.Contains("Import.Tests")).Should().BeTrue(because: string.Join("\n", problems));
     }
 
     [TestMethod]
@@ -508,8 +514,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Viewer");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Viewer");
     }
 
     // Reflection reaches internals with no grant when the runtime skips the access check of an assembly.
@@ -522,8 +528,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "IgnoresAccessChecksTo");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("IgnoresAccessChecksTo");
     }
 
     [TestMethod]
@@ -538,8 +544,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "IgnoresAccessChecksTo");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("IgnoresAccessChecksTo");
     }
 
     // A build file shared by several projects grants its internals to the assembly it names from each of them.
@@ -574,8 +580,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], Path.GetFileName(path));
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain(Path.GetFileName(path));
     }
 
     [TestMethod]
@@ -585,7 +591,7 @@ public sealed class TestPairTests
             .Build("Directory.Build.props", "<PropertyGroup><Nullable>enable</Nullable></PropertyGroup>")
             .Build("src/Directory.Build.targets", "<Target Name=\"Nothing\" />");
 
-        CollectionAssert.AreEqual(Array.Empty<string>(), TestPairs.Problems(tree.Root));
+        TestPairs.Problems(tree.Root).Should().Equal([]);
     }
 
     [TestMethod]
@@ -598,7 +604,7 @@ public sealed class TestPairTests
                 "<ItemGroup><InternalsVisibleTo Include=\"X\" /></ItemGroup>"
             );
 
-        CollectionAssert.AreEqual(Array.Empty<string>(), TestPairs.Problems(tree.Root));
+        TestPairs.Problems(tree.Root).Should().Equal([]);
     }
 
     [TestMethod]
@@ -613,10 +619,10 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.IsTrue(
-            problems.Any(problem => problem.Contains("Launch.Tests") && problem.Contains("OpenSettlers.Import.Tests")),
-            string.Join("\n", problems)
-        );
+        problems
+            .Any(problem => problem.Contains("Launch.Tests") && problem.Contains("OpenSettlers.Import.Tests"))
+            .Should()
+            .BeTrue(because: string.Join("\n", problems));
     }
 
     [TestMethod]
@@ -631,10 +637,10 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.IsTrue(
-            problems.Any(problem => problem.Contains("Launch.Tests") && problem.Contains("Import.Tests")),
-            string.Join("\n", problems)
-        );
+        problems
+            .Any(problem => problem.Contains("Launch.Tests") && problem.Contains("Import.Tests"))
+            .Should()
+            .BeTrue(because: string.Join("\n", problems));
     }
 
     // The project file may be called anything: the folder says what the project is, and <AssemblyName> what it builds.
@@ -650,7 +656,7 @@ public sealed class TestPairTests
                 assembly: "OpenSettlers.Launch.Tests"
             );
 
-        CollectionAssert.AreEqual(Array.Empty<string>(), TestPairs.Problems(tree.Root));
+        TestPairs.Problems(tree.Root).Should().Equal([]);
     }
 
     [TestMethod]
@@ -660,8 +666,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Assets.Tests");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Assets.Tests");
     }
 
     [TestMethod]
@@ -677,8 +683,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Import");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Import");
     }
 
     [TestMethod]
@@ -689,8 +695,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "OpenSettlers.Viewer");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("OpenSettlers.Viewer");
     }
 
     // The assembly a library grants its internals to is its test project's alone: no other project builds it, whether a
@@ -702,9 +708,9 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Domain.Testing");
-        StringAssert.Contains(problems[0], "OpenSettlers.Domain.Tests");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Domain.Testing");
+        problems[0].Should().Contain("OpenSettlers.Domain.Tests");
     }
 
     [TestMethod]
@@ -717,9 +723,9 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], path);
-        StringAssert.Contains(problems[0], "OpenSettlers.Domain.Tests");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain(path);
+        problems[0].Should().Contain("OpenSettlers.Domain.Tests");
     }
 
     [TestMethod]
@@ -731,7 +737,7 @@ public sealed class TestPairTests
                 "<PropertyGroup><AssemblyName>OpenSettlers.Repository.Tests</AssemblyName></PropertyGroup>"
             );
 
-        CollectionAssert.AreEqual(Array.Empty<string>(), TestPairs.Problems(tree.Root));
+        TestPairs.Problems(tree.Root).Should().Equal([]);
     }
 
     [TestMethod]
@@ -753,8 +759,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], path);
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain(path);
     }
 
     [TestMethod]
@@ -766,8 +772,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "OpenSettlers.Tests");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("OpenSettlers.Tests");
     }
 
     // An alias hides the attribute's name at the place it is used, so the alias itself is the problem.
@@ -790,9 +796,9 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Domain");
-        StringAssert.Contains(problems[0], "using");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Domain");
+        problems[0].Should().Contain("using");
     }
 
     // MSBuild item types are case-insensitive.
@@ -807,8 +813,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "OpenSettlers.Viewer");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("OpenSettlers.Viewer");
     }
 
     [TestMethod]
@@ -823,8 +829,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "IgnoresAccessChecksTo");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("IgnoresAccessChecksTo");
     }
 
     // The scan reads the files of OpenSettlers.Tests like any others: a real grant in TestPairs.cs or TestPairTests.cs is
@@ -842,8 +848,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "OpenSettlers.Tests");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("OpenSettlers.Tests");
     }
 
     // MSBuild element names are case-insensitive, and a project file may declare the old MSBuild namespace.
@@ -860,8 +866,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Import");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Import");
     }
 
     [TestMethod]
@@ -884,7 +890,7 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.IsTrue(problems.Any(problem => problem.Contains(named)), string.Join("\n", problems));
+        problems.Any(problem => problem.Contains(named)).Should().BeTrue(because: string.Join("\n", problems));
     }
 
     // An AssemblyName in a build file applies to every project below it, so no build file may set one.
@@ -898,10 +904,10 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.IsTrue(
-            problems.Any(problem => problem.Contains(Path.GetFileName(path)) && problem.Contains("AssemblyName")),
-            string.Join("\n", problems)
-        );
+        problems
+            .Any(problem => problem.Contains(Path.GetFileName(path)) && problem.Contains("AssemblyName"))
+            .Should()
+            .BeTrue(because: string.Join("\n", problems));
     }
 
     [TestMethod]
@@ -916,8 +922,8 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "IgnoresAccessChecksTo");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("IgnoresAccessChecksTo");
     }
 
     [TestMethod]
@@ -929,9 +935,9 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], name);
-        StringAssert.Contains(problems[0], "Foo");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain(name);
+        problems[0].Should().Contain("Foo");
     }
 
     [TestMethod]
@@ -947,9 +953,9 @@ public sealed class TestPairTests
 
         var problems = TestPairs.Problems(tree.Root);
 
-        Assert.HasCount(1, problems);
-        StringAssert.Contains(problems[0], "Domain.Tests");
-        StringAssert.Contains(problems[0], "Testing");
+        problems.Should().HaveCount(1);
+        problems[0].Should().Contain("Domain.Tests");
+        problems[0].Should().Contain("Testing");
     }
 
     [TestMethod]
@@ -957,6 +963,6 @@ public sealed class TestPairTests
     {
         var problems = TestPairs.Problems(RepositoryRoot());
 
-        Assert.IsEmpty(problems, string.Join("\n", problems));
+        problems.Should().BeEmpty(because: string.Join("\n", problems));
     }
 }

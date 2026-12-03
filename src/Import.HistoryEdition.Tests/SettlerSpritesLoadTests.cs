@@ -15,9 +15,9 @@ public sealed class SettlerSpritesLoadTests
 
     static Install Open(FakeInstall fake)
     {
-        Assert.IsTrue(Install.TryOpen(fake.Root, out var install, out _));
+        Install.TryOpen(fake.Root, out var install, out _).Should().BeTrue();
 
-        return install;
+        return install!;
     }
 
     // A player color outside the palette is refused with its value, whether or not the overlay has a covered pixel.
@@ -36,11 +36,13 @@ public sealed class SettlerSpritesLoadTests
             Rgba = covered ? [1, 2, 3, 255] : [0, 0, 0, 0],
         };
 
-        var failure = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
-            SettlerSprites.Fill(overlay, OpenSettlers.Formats.PaletteFile.Read(new byte[768]), colour)
-        );
+        var failure = FluentActions
+            .Invoking(() => SettlerSprites.Fill(overlay, OpenSettlers.Formats.PaletteFile.Read(new byte[768]), colour))
+            .Should()
+            .ThrowExactly<ArgumentOutOfRangeException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, colour.ToString());
+        failure.Message.Should().Contain(colour.ToString());
     }
 
     // The rule tables are read only after the three entries, so a load that fails on an entry never reaches them.
@@ -50,7 +52,11 @@ public sealed class SettlerSpritesLoadTests
     {
         using var fake = new FakeInstall().Put(Archive, ArchiveBytes.Build(5, payloads));
 
-        return Assert.ThrowsExactly<InvalidDataException>(() => SettlerSprites.Load(Open(fake), Tables()));
+        return FluentActions
+            .Invoking(() => SettlerSprites.Load(Open(fake), Tables()))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
     }
 
     [TestMethod]
@@ -58,7 +64,7 @@ public sealed class SettlerSpritesLoadTests
     {
         var failure = Refused(new Dictionary<int, byte[]> { [2] = GraphicEntries.Sequences() });
 
-        StringAssert.Contains(failure.Message, "the palette (entry 3) of loca/SPAD.PA is unreadable");
+        failure.Message.Should().Contain("the palette (entry 3) of loca/SPAD.PA is unreadable");
     }
 
     [TestMethod]
@@ -66,7 +72,7 @@ public sealed class SettlerSpritesLoadTests
     {
         var failure = Refused(new Dictionary<int, byte[]> { [3] = new byte[768] });
 
-        StringAssert.Contains(failure.Message, "the walk sequences (entry 2) of loca/SPAD.PA is unreadable");
+        failure.Message.Should().Contain("the walk sequences (entry 2) of loca/SPAD.PA is unreadable");
     }
 
     [TestMethod]
@@ -81,6 +87,6 @@ public sealed class SettlerSpritesLoadTests
             }
         );
 
-        StringAssert.Contains(failure.Message, "the shadow mask (entry 4) of loca/SPAD.PA is unreadable");
+        failure.Message.Should().Contain("the shadow mask (entry 4) of loca/SPAD.PA is unreadable");
     }
 }

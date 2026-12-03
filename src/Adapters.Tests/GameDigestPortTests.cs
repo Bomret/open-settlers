@@ -36,8 +36,8 @@ public sealed class GameDigestPortTests
         var port = new FixedDigest(42);
         var game = GameFactory.Create(tables, map, digest: port);
 
-        Assert.AreEqual(42UL, game.Digest());
-        Assert.AreSame(game, port.Asked);
+        game.Digest().Should().Be(42UL);
+        port.Asked.Should().BeSameAs(game);
     }
 
     [TestMethod]
@@ -83,6 +83,6 @@ public sealed class GameDigestPortTests
         a.Tick();
         b.Tick();
 
-        Assert.AreNotEqual(a.Digest(), b.Digest());
+        b.Digest().Should().NotBe(a.Digest());
     }
 }

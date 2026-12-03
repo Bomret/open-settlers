@@ -12,7 +12,7 @@ public sealed class ThingStateTests
     {
         var state = new ThingState { Fields = [("x", 4)] };
 
-        Assert.IsNull(state.Get("y"));
+        state.Get("y").Should().BeNull();
     }
 
     [TestMethod]
@@ -20,7 +20,7 @@ public sealed class ThingStateTests
     {
         var state = new ThingState { Fields = [("x", 4), ("y", 1), ("x", 9)] };
 
-        Assert.AreEqual(4, state.Get("x"));
+        state.Get("x").Should().Be(4);
     }
 
     [TestMethod]
@@ -29,25 +29,23 @@ public sealed class ThingStateTests
         var one = new ThingState { Fields = [("x", 4), ("y", 1)] };
         var other = new ThingState { Fields = [("x", 4), ("y", 1)] };
 
-        Assert.AreEqual(one, other);
-        Assert.AreEqual(one.GetHashCode(), other.GetHashCode());
+        other.Should().Be(one);
+        other.GetHashCode().Should().Be(one.GetHashCode());
     }
 
     [TestMethod]
     public void StatesDifferWhereAValueDiffers()
     {
-        Assert.AreNotEqual(
-            new ThingState { Fields = [("x", 4), ("y", 1)] },
-            new ThingState { Fields = [("x", 4), ("y", 2)] }
-        );
+        new ThingState { Fields = [("x", 4), ("y", 2)] }
+            .Should()
+            .NotBe(new ThingState { Fields = [("x", 4), ("y", 1)] });
     }
 
     [TestMethod]
     public void StatesDifferWhereTheOrderDiffers()
     {
-        Assert.AreNotEqual(
-            new ThingState { Fields = [("x", 4), ("y", 1)] },
-            new ThingState { Fields = [("y", 1), ("x", 4)] }
-        );
+        new ThingState { Fields = [("y", 1), ("x", 4)] }
+            .Should()
+            .NotBe(new ThingState { Fields = [("x", 4), ("y", 1)] });
     }
 }

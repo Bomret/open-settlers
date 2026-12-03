@@ -77,7 +77,7 @@ public sealed class TerritoryUpdateTests
             );
         }
 
-        Assert.AreEqual(expected, string.Join('\n', actual));
+        string.Join('\n', actual).Should().Be(expected);
     }
 
     // The emulator's building: the type's number, the player, and the status byte (0x10 occupied, 0x20 burning), with a sixth field for a site.

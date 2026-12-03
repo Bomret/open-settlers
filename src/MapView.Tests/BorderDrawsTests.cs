@@ -35,7 +35,7 @@ public sealed class BorderDrawsTests
 
         territory.Update(14, 10);
 
-        Assert.IsTrue(EdgeTerms.Posts(map).Max(post => post.Column) > before);
+        (EdgeTerms.Posts(map).Max(post => post.Column) > before).Should().BeTrue();
     }
 
     [TestMethod]
@@ -51,15 +51,22 @@ public sealed class BorderDrawsTests
         hut.Knights.Add(1);
         buildings.Add(hut);
         territory.Update(14, 10);
-        Assert.AreNotEqual(castleOnly.Count, EdgeTerms.Posts(map).Count(), "the occupied building moved the border");
+        EdgeTerms
+            .Posts(map)
+            .Count()
+            .Should()
+            .NotBe(castleOnly.Count, because: "the occupied building moved the border");
 
         hut.IsDemolishing = true;
         territory.Update(14, 10);
 
-        CollectionAssert.AreEqual(
-            castleOnly,
-            EdgeTerms.Posts(map).Select(post => (post.Column, post.Row, post.Direction)).Order().ToList()
-        );
+        EdgeTerms
+            .Posts(map)
+            .Select(post => (post.Column, post.Row, post.Direction))
+            .Order()
+            .ToList()
+            .Should()
+            .Equal(castleOnly);
     }
 
     // The layout's castle at 10,10 alone, then with a guard hut at 13,10 whose knights come from the castle: the posts reach farther east.
@@ -72,10 +79,10 @@ public sealed class BorderDrawsTests
                 LayoutText.Text(extra: "\n\"castle\": {\"x\": 10, \"y\": 10}," + buildings),
                 "test.jsonc"
             );
-            Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+            read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
             var tables = MadeProgram.MadeTables(catalog: TestCatalog.StandIn(TestCatalog.Buildings()));
             var game = GameFactory.Create(tables, read.Layout!.BuildMap());
-            Assert.IsNull(read.Layout.Apply(game));
+            read.Layout.Apply(game).Should().BeNull();
 
             return game;
         }
@@ -85,10 +92,12 @@ public sealed class BorderDrawsTests
             """ "buildings": [{"type": "guard-hut", "x": 13, "y": 10, "knights": {"knight-level-0": 1}}] """
         );
 
-        Assert.IsTrue(
+        (
             EdgeTerms.Posts(occupied.Map).Max(post => post.Column)
-                > EdgeTerms.Posts(castleOnly.Map).Max(post => post.Column)
-        );
+            > EdgeTerms.Posts(castleOnly.Map).Max(post => post.Column)
+        )
+            .Should()
+            .BeTrue();
     }
 
     [TestMethod]
@@ -98,18 +107,19 @@ public sealed class BorderDrawsTests
         map.At(10, 10).Owner = Owner.Player(0);
 
         // The node draws its east, south-east, and south edges; its other three neighbors draw theirs toward it.
-        CollectionAssert.AreEquivalent(
-            new[]
-            {
-                (10, 10, RoadDirection.East),
-                (10, 10, RoadDirection.SouthEast),
-                (10, 10, RoadDirection.South),
-                (9, 10, RoadDirection.East),
-                (9, 9, RoadDirection.SouthEast),
-                (10, 9, RoadDirection.South),
-            },
-            Edges(map)
-        );
+        Edges(map)
+            .Should()
+            .BeEquivalentTo(
+                new[]
+                {
+                    (10, 10, RoadDirection.East),
+                    (10, 10, RoadDirection.SouthEast),
+                    (10, 10, RoadDirection.South),
+                    (9, 10, RoadDirection.East),
+                    (9, 9, RoadDirection.SouthEast),
+                    (10, 9, RoadDirection.South),
+                }
+            );
     }
 
     [TestMethod]
@@ -121,11 +131,11 @@ public sealed class BorderDrawsTests
             map.At(index).Owner = Owner.Player(0);
         }
 
-        Assert.IsEmpty(EdgeTerms.Posts(map));
+        EdgeTerms.Posts(map).Should().BeEmpty();
 
         map.At(10, 10).Owner = Owner.Player(1);
 
-        Assert.HasCount(6, EdgeTerms.Posts(map));
+        EdgeTerms.Posts(map).Should().HaveCount(6);
     }
 
     [TestMethod]
@@ -137,9 +147,9 @@ public sealed class BorderDrawsTests
         // A height difference of 5: the archive holds no mask for the strip.
         map.At(10, 10).Height = 5;
 
-        Assert.DoesNotContain((10, 10, RoadDirection.East), Edges(map));
-        Assert.HasCount(5, EdgeTerms.Posts(map));
-        Assert.AreEqual(5, EdgeTerms.Strips(map).Single().Difference);
+        Edges(map).Should().NotContain((10, 10, RoadDirection.East));
+        EdgeTerms.Posts(map).Should().HaveCount(5);
+        EdgeTerms.Strips(map).Single().Difference.Should().Be(5);
     }
 
     [TestMethod]
@@ -153,11 +163,11 @@ public sealed class BorderDrawsTests
         var edges = Edges(map);
 
         // The edge between the two owned nodes crosses the seam and carries none; the edges around them carry one each.
-        Assert.DoesNotContain((last, 10, RoadDirection.East), edges);
-        Assert.HasCount(edges.Distinct().Count(), edges);
-        Assert.HasCount(10, edges);
-        Assert.Contains((0, 10, RoadDirection.East), edges);
-        Assert.Contains((last - 1, 10, RoadDirection.East), edges);
+        edges.Should().NotContain((last, 10, RoadDirection.East));
+        edges.Should().HaveCount(edges.Distinct().Count());
+        edges.Should().HaveCount(10);
+        edges.Should().Contain((0, 10, RoadDirection.East));
+        edges.Should().Contain((last - 1, 10, RoadDirection.East));
     }
 
     [TestMethod]
@@ -171,9 +181,9 @@ public sealed class BorderDrawsTests
         var edges = Edges(map);
 
         // The south edge of 10,last reaches 10,0 across the seam and carries none; the edges around them carry one each.
-        Assert.DoesNotContain((10, last, RoadDirection.South), edges);
-        Assert.HasCount(edges.Distinct().Count(), edges);
-        Assert.HasCount(10, edges);
+        edges.Should().NotContain((10, last, RoadDirection.South));
+        edges.Should().HaveCount(edges.Distinct().Count());
+        edges.Should().HaveCount(10);
     }
 
     [TestMethod]
@@ -187,8 +197,8 @@ public sealed class BorderDrawsTests
         var edges = Edges(map);
 
         // The south edge of 10,last is the only edge between the two nodes; 10,0 draws none toward the north.
-        Assert.HasCount(1, edges.Where(edge => edge == (10, last, RoadDirection.South)));
-        Assert.HasCount(11, edges);
+        edges.Where(edge => edge == (10, last, RoadDirection.South)).Should().HaveCount(1);
+        edges.Should().HaveCount(11);
     }
 
     [TestMethod]
@@ -216,10 +226,10 @@ public sealed class BorderDrawsTests
 
         var edges = Edges(map);
 
-        Assert.IsNotEmpty(expected);
-        CollectionAssert.AreEquivalent(expected, edges);
+        expected.Should().NotBeEmpty();
+        edges.Should().BeEquivalentTo(expected);
         // The castle-to-flag road lies inside the territory.
-        Assert.DoesNotContain((20, 20, RoadDirection.SouthEast), edges);
+        edges.Should().NotContain((20, 20, RoadDirection.SouthEast));
     }
 
     [TestMethod]
@@ -236,11 +246,11 @@ public sealed class BorderDrawsTests
         var post = EdgeTerms.Posts(map).Single(post => post is { Column: 10, Row: 10, Direction: RoadDirection.East });
 
         // East: three times the east node's height less the node's, plus the north node's, less the south-east node's.
-        Assert.AreEqual(3 * (1 - 3) + 2 - 0, post.Slope);
-        Assert.AreEqual(12, post.Ground.Code);
+        post.Slope.Should().Be(3 * (1 - 3) + 2 - 0);
+        post.Ground.Code.Should().Be(12);
         // The anchor is one pixel left of the middle of the edge and 4 above it, at the edge's mean height.
         var (x, y) = Camera.NodePosition(10, 10);
-        Assert.AreEqual(x + Camera.NodeSpacing / 2 - 1, post.X);
-        Assert.AreEqual(y - 4 - 2 * (3 + 1), post.Y);
+        post.X.Should().Be(x + Camera.NodeSpacing / 2 - 1);
+        post.Y.Should().Be(y - 4 - 2 * (3 + 1));
     }
 }

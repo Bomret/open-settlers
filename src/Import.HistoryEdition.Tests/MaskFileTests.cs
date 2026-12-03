@@ -27,7 +27,7 @@ public sealed class MaskFileTests
     {
         var mask = MaskFile.Read(MaskEntry(6, 1, 1, 2, 1, 1, 0, 0));
 
-        Assert.AreEqual(".##.#.", Rows(mask));
+        Rows(mask).Should().Be(".##.#.");
     }
 
     [TestMethod]
@@ -35,7 +35,7 @@ public sealed class MaskFileTests
     {
         var mask = MaskFile.Read(MaskEntry(7, 1, 0, 1, 2, 1, 1, 2, 9, 0));
 
-        Assert.AreEqual("#..#.##", Rows(mask));
+        Rows(mask).Should().Be("#..#.##");
     }
 
     [TestMethod]
@@ -43,7 +43,7 @@ public sealed class MaskFileTests
     {
         var mask = MaskFile.Read(MaskEntry(3, 1, 0, 1, 200, 0));
 
-        Assert.AreEqual("#..", Rows(mask));
+        Rows(mask).Should().Be("#..");
     }
 
     [TestMethod]
@@ -51,7 +51,7 @@ public sealed class MaskFileTests
     {
         var mask = MaskFile.Read(MaskEntry(2, 2, 2, 0, 0, 2, 0, 0));
 
-        Assert.AreEqual("../##", Rows(mask));
+        Rows(mask).Should().Be("../##");
     }
 
     [TestMethod]
@@ -59,11 +59,11 @@ public sealed class MaskFileTests
     {
         var mask = MaskFile.Read(MaskEntry(3, 2, 0, 3, 0, 0, 0, 0));
 
-        Assert.AreEqual(3, mask.Width);
-        Assert.AreEqual(2, mask.Height);
-        Assert.AreEqual(-1, mask.Header.OffsetX);
-        Assert.AreEqual(-2, mask.Header.OffsetY);
-        Assert.AreEqual(6, mask.Covered.Length);
+        mask.Width.Should().Be(3);
+        mask.Height.Should().Be(2);
+        ((int)mask.Header.OffsetX).Should().Be(-1);
+        ((int)mask.Header.OffsetY).Should().Be(-2);
+        mask.Covered.Length.Should().Be(6);
     }
 
     [TestMethod]
@@ -71,61 +71,80 @@ public sealed class MaskFileTests
     {
         var mask = MaskFile.Read(MaskEntry(4, 1, 1, 3, 0, 0));
 
-        Assert.AreEqual(".###", Rows(mask));
+        Rows(mask).Should().Be(".###");
     }
 
     [TestMethod]
     public void ARunThatOverrunsTheWidthIsUnreadableWithItsRowAndColumn()
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MaskFile.Read(MaskEntry(4, 2, 0, 4, 0, 0, 2, 3, 0, 0))
-        );
+        var failure = FluentActions
+            .Invoking(() => MaskFile.Read(MaskEntry(4, 2, 0, 4, 0, 0, 2, 3, 0, 0)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "row 1");
-        StringAssert.Contains(failure.Message, "width 4");
+        failure.Message.Should().Contain("row 1");
+        failure.Message.Should().Contain("width 4");
     }
 
     [TestMethod]
     public void ARunWhoseSkipPushesItPastTheWidthIsUnreadable()
     {
-        Assert.ThrowsExactly<InvalidDataException>(() => MaskFile.Read(MaskEntry(4, 1, 255, 1, 0, 0)));
+        FluentActions
+            .Invoking(() => MaskFile.Read(MaskEntry(4, 1, 255, 1, 0, 0)))
+            .Should()
+            .ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
     public void ARowWithNoEndPairBeforeTheEntryEndsIsAStreamPastTheEnd()
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => MaskFile.Read(MaskEntry(4, 1, 0, 2)));
+        var failure = FluentActions
+            .Invoking(() => MaskFile.Read(MaskEntry(4, 1, 0, 2)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "row 0");
-        StringAssert.Contains(failure.Message, "past the end");
+        failure.Message.Should().Contain("row 0");
+        failure.Message.Should().Contain("past the end");
     }
 
     [TestMethod]
     public void FewerRowsThanTheHeightIsAStreamPastTheEnd()
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => MaskFile.Read(MaskEntry(4, 2, 0, 1, 0, 0)));
+        var failure = FluentActions
+            .Invoking(() => MaskFile.Read(MaskEntry(4, 2, 0, 1, 0, 0)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "row 1");
-        StringAssert.Contains(failure.Message, "past the end");
+        failure.Message.Should().Contain("row 1");
+        failure.Message.Should().Contain("past the end");
     }
 
     [TestMethod]
     public void AHalfPairAtTheEndOfTheEntryIsAStreamPastTheEnd()
     {
-        Assert.ThrowsExactly<InvalidDataException>(() => MaskFile.Read(MaskEntry(4, 1, 0, 1, 0)));
+        FluentActions
+            .Invoking(() => MaskFile.Read(MaskEntry(4, 1, 0, 1, 0)))
+            .Should()
+            .ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
     public void AnEntryShorterThanItsHeaderIsUnreadable()
     {
-        Assert.ThrowsExactly<InvalidDataException>(() => MaskFile.Read(new byte[9]));
+        FluentActions.Invoking(() => MaskFile.Read(new byte[9])).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
     public void AWidthOrHeightOfZeroIsUnreadable()
     {
-        Assert.ThrowsExactly<InvalidDataException>(() => MaskFile.Read(MaskEntry(0, 1, 0, 0)));
-        Assert.ThrowsExactly<InvalidDataException>(() => MaskFile.Read(MaskEntry(1, 0)));
+        FluentActions
+            .Invoking(() => MaskFile.Read(MaskEntry(0, 1, 0, 0)))
+            .Should()
+            .ThrowExactly<InvalidDataException>();
+        FluentActions.Invoking(() => MaskFile.Read(MaskEntry(1, 0))).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
@@ -133,12 +152,14 @@ public sealed class MaskFileTests
     [DataRow(40000, 40000)]
     public void AHeightThatNeedsMoreRowsThanTheEntryHoldsIsUnreadableBeforeAnythingIsAllocated(int width, int height)
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MaskFile.Read(MaskEntry((ushort)width, (ushort)height, 0, 0))
-        );
+        var failure = FluentActions
+            .Invoking(() => MaskFile.Read(MaskEntry((ushort)width, (ushort)height, 0, 0)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, $"{width} x {height}");
-        StringAssert.Contains(failure.Message, "too few bytes");
+        failure.Message.Should().Contain($"{width} x {height}");
+        failure.Message.Should().Contain("too few bytes");
     }
 
     // Every row an end pair, so the entry holds exactly the rows the height needs and only the side bound can refuse it.
@@ -149,12 +170,14 @@ public sealed class MaskFileTests
     [DataRow(1, 2049)]
     public void AMaskWiderOrTallerThanAnImageSideHoldsIsUnreadableBeforeAnythingIsAllocated(int width, int height)
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MaskFile.Read(MaskEntry((ushort)width, (ushort)height, new byte[height * 2]))
-        );
+        var failure = FluentActions
+            .Invoking(() => MaskFile.Read(MaskEntry((ushort)width, (ushort)height, new byte[height * 2])))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, $"{width} x {height}");
-        StringAssert.Contains(failure.Message, "an image holds");
+        failure.Message.Should().Contain($"{width} x {height}");
+        failure.Message.Should().Contain("an image holds");
     }
 
     [TestMethod]
@@ -162,7 +185,7 @@ public sealed class MaskFileTests
     {
         var mask = MaskFile.Read(MaskEntry(2, 1, 0, 2, 0, 0, 7, 7, 7));
 
-        Assert.AreEqual("##", Rows(mask));
+        Rows(mask).Should().Be("##");
     }
 
     // Color 5 is (63, 0, 0) at 6 bits.
@@ -179,7 +202,7 @@ public sealed class MaskFileTests
     {
         var mask = MaskFile.Read(MaskEntry(2, 1, 1, 1, 0, 0));
 
-        CollectionAssert.AreEqual(new byte[] { 252, 0, 0, 0, 252, 0, 0, 255 }, mask.ToRgba(Palette(), 5));
+        mask.ToRgba(Palette(), 5).Should().Equal([252, 0, 0, 0, 252, 0, 0, 255]);
     }
 
     // Source: graphics-images.md, "The palette": the palette holds 256 colors (0 to 255) and color 0 is
@@ -195,7 +218,7 @@ public sealed class MaskFileTests
         var mask = MaskFile.Read(MaskEntry(1, 1, 0, 1, 0, 0));
         var rgba = mask.ToRgba(PaletteFile.Read(bytes), color);
 
-        CollectionAssert.AreEqual(new byte[] { (byte)red, 0, 0, 255 }, rgba);
+        rgba.Should().Equal([(byte)red, 0, 0, 255]);
     }
 
     // Source: #268. A color cast to byte would wrap: 256 to color 0, -1 to color 255.
@@ -206,11 +229,13 @@ public sealed class MaskFileTests
     {
         var mask = MaskFile.Read(MaskEntry(1, 1, 0, 1, 0, 0));
 
-        var failure = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
-            mask.ToRgba(PaletteFile.Read(new byte[768]), color)
-        );
+        var failure = FluentActions
+            .Invoking(() => mask.ToRgba(PaletteFile.Read(new byte[768]), color))
+            .Should()
+            .ThrowExactly<ArgumentOutOfRangeException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, color.ToString());
+        failure.Message.Should().Contain(color.ToString());
     }
 
     // The side bound is inclusive: a graphic exactly 2048 wide or tall reads.
@@ -221,6 +246,6 @@ public sealed class MaskFileTests
     {
         var read = MaskFile.Read(MaskEntry((ushort)width, (ushort)height, new byte[height * 2]));
 
-        Assert.AreEqual(width * height, read.Covered.Length);
+        read.Covered.Length.Should().Be(width * height);
     }
 }

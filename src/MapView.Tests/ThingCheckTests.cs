@@ -54,10 +54,10 @@ public sealed class ThingCheckTests
     {
         var script = Parse("expect-at 12 4 tree\nexpect-count carrier >= 0\nexpect-count object:0x0a = 1");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.IsInstanceOfType<ExpectAtStep>(script.Steps[0]);
-        Assert.IsInstanceOfType<ExpectCountStep>(script.Steps[1]);
-        Assert.AreEqual(3, script.Steps[2].Line);
+        script.Problems.Should().BeEmpty();
+        script.Steps[0].Should().BeAssignableTo<ExpectAtStep>();
+        script.Steps[1].Should().BeAssignableTo<ExpectCountStep>();
+        script.Steps[2].Line.Should().Be(3);
     }
 
     [TestMethod]
@@ -78,10 +78,10 @@ public sealed class ThingCheckTests
     {
         var script = Parse("wait 1\n" + line);
 
-        Assert.HasCount(1, script.Problems);
-        StringAssert.StartsWith(script.Problems[0], "play/t.play line 2: ");
-        StringAssert.Contains(script.Problems[0], reason);
-        Assert.HasCount(1, script.Steps);
+        script.Problems.Should().HaveCount(1);
+        script.Problems[0].Should().StartWith("play/t.play line 2: ");
+        script.Problems[0].Should().Contain(reason);
+        script.Steps.Should().HaveCount(1);
     }
 
     [TestMethod]
@@ -89,19 +89,19 @@ public sealed class ThingCheckTests
     {
         var script = Parse("expect-count carrier = 0\nexpect-count woodcutter = 0\nexpect-count tree = 1");
 
-        Assert.IsEmpty(script.Problems);
+        script.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
     public void AnExpectAtPassesOnAMatchingNode()
     {
-        Assert.IsEmpty(Problems("expect-at 12 4 tree"));
+        Problems("expect-at 12 4 tree").Should().BeEmpty();
     }
 
     [TestMethod]
     public void AnExpectAtOnARawCodeMatchesTheCode()
     {
-        Assert.IsEmpty(Problems("expect-at 12 4 object:0x0a\nexpect-at 13 4 object:0x31"));
+        Problems("expect-at 12 4 object:0x0a\nexpect-at 13 4 object:0x31").Should().BeEmpty();
     }
 
     [TestMethod]
@@ -109,7 +109,7 @@ public sealed class ThingCheckTests
     {
         var problems = Problems("expect-at 5 5 tree");
 
-        Assert.AreEqual("play/t.play line 1: expect-at 5 5 tree failed: the node holds nothing", problems[0]);
+        problems[0].Should().Be("play/t.play line 1: expect-at 5 5 tree failed: the node holds nothing");
     }
 
     [TestMethod]
@@ -117,10 +117,9 @@ public sealed class ThingCheckTests
     {
         var problems = Problems("expect-at 12 4 object:0x31");
 
-        Assert.AreEqual(
-            "play/t.play line 1: expect-at 12 4 object:0x31 failed: the node holds object 12,4 code=0x0a tree",
-            problems[0]
-        );
+        problems[0]
+            .Should()
+            .Be("play/t.play line 1: expect-at 12 4 object:0x31 failed: the node holds object 12,4 code=0x0a tree");
     }
 
     [TestMethod]
@@ -141,7 +140,7 @@ public sealed class ThingCheckTests
             ],
         };
 
-        Assert.IsEmpty(Problems("expect-at 1 1 tree"));
+        Problems("expect-at 1 1 tree").Should().BeEmpty();
     }
 
     [TestMethod]
@@ -149,8 +148,8 @@ public sealed class ThingCheckTests
     {
         var problems = Problems("expect-at 32 4 tree");
 
-        StringAssert.Contains(problems[0], "line 1: ");
-        StringAssert.Contains(problems[0], "outside the 32 by 32 map");
+        problems[0].Should().Contain("line 1: ");
+        problems[0].Should().Contain("outside the 32 by 32 map");
     }
 
     [TestMethod]
@@ -158,15 +157,15 @@ public sealed class ThingCheckTests
     {
         var problems = Problems("expect-at 31 31 tree");
 
-        StringAssert.Contains(problems[0], "the node holds nothing");
+        problems[0].Should().Contain("the node holds nothing");
     }
 
     [TestMethod]
     public void AnExpectCountCountsTheMatchingThings()
     {
-        Assert.IsEmpty(Problems("expect-count tree = 1\nexpect-count object = 2\nexpect-count stone = 0"));
-        Assert.IsEmpty(Problems("expect-count tree >= 1\nexpect-count tree > 0\nexpect-count tree < 2"));
-        Assert.IsEmpty(Problems("expect-count tree <= 1\nexpect-count object:0x31 = 1"));
+        Problems("expect-count tree = 1\nexpect-count object = 2\nexpect-count stone = 0").Should().BeEmpty();
+        Problems("expect-count tree >= 1\nexpect-count tree > 0\nexpect-count tree < 2").Should().BeEmpty();
+        Problems("expect-count tree <= 1\nexpect-count object:0x31 = 1").Should().BeEmpty();
     }
 
     [TestMethod]
@@ -174,7 +173,7 @@ public sealed class ThingCheckTests
     {
         var problems = Problems("expect-count tree >= 30");
 
-        Assert.AreEqual("play/t.play line 1: expect-count tree >= 30 failed: actual 1", problems[0]);
+        problems[0].Should().Be("play/t.play line 1: expect-count tree >= 30 failed: actual 1");
     }
 
     [TestMethod]
@@ -182,8 +181,8 @@ public sealed class ThingCheckTests
     {
         var problems = Problems("expect-count settler = 0");
 
-        StringAssert.Contains(problems[0], "line 1: ");
-        StringAssert.Contains(problems[0], "the map view cannot list settler");
+        problems[0].Should().Contain("line 1: ");
+        problems[0].Should().Contain("the map view cannot list settler");
     }
 
     [TestMethod]
@@ -194,7 +193,7 @@ public sealed class ThingCheckTests
     {
         var problems = Problems($"expect-at 12 4 {kind}");
 
-        StringAssert.Contains(problems[0], $"the map view cannot list {kind}");
+        problems[0].Should().Contain($"the map view cannot list {kind}");
     }
 
     [TestMethod]
@@ -204,14 +203,14 @@ public sealed class ThingCheckTests
     [DataRow("castle")]
     public void AJobStateOrBuildingTypeNameTheMapViewCannotListFails(string name)
     {
-        Assert.Contains($"the map view cannot list {name}", Problems($"expect-count {name} = 0")[0]);
-        Assert.Contains($"the map view cannot list {name}", Problems($"expect-at 12 4 {name}")[0]);
+        Problems($"expect-count {name} = 0")[0].Should().Contain($"the map view cannot list {name}");
+        Problems($"expect-at 12 4 {name}")[0].Should().Contain($"the map view cannot list {name}");
     }
 
     [TestMethod]
     public void AMapViewCheckOfANameNoTableHoldsNamesItAsUnknown()
     {
-        StringAssert.Contains(Problems("expect-count oak = 1")[0], "unknown name or building type 'oak'");
+        Problems("expect-count oak = 1")[0].Should().Contain("unknown name or building type 'oak'");
     }
 
     [TestMethod]
@@ -232,7 +231,7 @@ public sealed class ThingCheckTests
             ],
         };
 
-        StringAssert.Contains(Problems("expect-at 1 1 object:0x0a")[0], "the node holds object 1,1 code=a");
+        Problems("expect-at 1 1 object:0x0a")[0].Should().Contain("the node holds object 1,1 code=a");
     }
 
     [TestMethod]
@@ -248,7 +247,7 @@ public sealed class ThingCheckTests
         };
         _state = _state with { Ticks = 0, Things = [Tree, settler] };
 
-        Assert.IsEmpty(Problems("expect-count settler = 1\nexpect-at 3 3 settler"));
+        Problems("expect-count settler = 1\nexpect-at 3 3 settler").Should().BeEmpty();
     }
 
     [TestMethod]
@@ -271,7 +270,7 @@ public sealed class ThingCheckTests
             ],
         };
 
-        StringAssert.Contains(Problems($"expect-count {word} = 1")[0], $"the map view cannot list {word}");
-        Assert.IsEmpty(Problems("expect-at 5 5 object:0x01"));
+        Problems($"expect-count {word} = 1")[0].Should().Contain($"the map view cannot list {word}");
+        Problems("expect-at 5 5 object:0x01").Should().BeEmpty();
     }
 }

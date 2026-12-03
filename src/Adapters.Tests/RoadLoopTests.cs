@@ -69,20 +69,20 @@ public sealed class RoadLoopTests
         var game = WithLoop();
 
         var road = game.Network.Roads.Single();
-        Assert.AreEqual((0, 0, 0, 2), (road.FromSlot, road.FromDirection.Value, road.ToSlot, road.ToDirection.Value));
-        CollectionAssert.AreEqual(Loop, road.Directions.Select(step => step.Value).ToArray());
-        Assert.AreEqual(
-            new LengthClass { Value = 2 },
-            game.Flags[0].Side(0).Length,
-            "class 2 for six steps at the start end"
-        );
-        Assert.AreEqual(new LengthClass { Value = 2 }, game.Flags[0].Side(2).Length, "and at the other end");
-        Assert.AreEqual(
-            new Direction { Value = 2 },
-            game.Flags[0].Side(0).FarDirection,
-            "each end names the direction of the other"
-        );
-        Assert.AreEqual(new Direction { Value = 0 }, game.Flags[0].Side(2).FarDirection);
+        (((int, int, int, int))((road.FromSlot, road.FromDirection.Value, road.ToSlot, road.ToDirection.Value)))
+            .Should()
+            .Be((0, 0, 0, 2));
+        road.Directions.Select(step => step.Value).ToArray().Should().Equal(Loop);
+        game.Flags[0]
+            .Side(0)
+            .Length.Should()
+            .Be(new LengthClass { Value = 2 }, because: "class 2 for six steps at the start end");
+        game.Flags[0].Side(2).Length.Should().Be(new LengthClass { Value = 2 }, because: "and at the other end");
+        game.Flags[0]
+            .Side(0)
+            .FarDirection.Should()
+            .Be(new Direction { Value = 2 }, because: "each end names the direction of the other");
+        game.Flags[0].Side(2).FarDirection.Should().Be(new Direction { Value = 0 });
     }
 
     [TestMethod]
@@ -92,9 +92,9 @@ public sealed class RoadLoopTests
 
         Run(game, 1500);
 
-        Assert.AreEqual(1, game.Flags[0].Side(0).Carriers, "one carrier at the start end");
-        Assert.AreEqual(1, game.Flags[0].Side(2).Carriers, "and at the other end");
-        Assert.AreEqual(1, game.Settlers.Count(s => s is { Job: Carrier, Activity: WalksRoad or WaitsAtFlag }));
+        game.Flags[0].Side(0).Carriers.Should().Be(1, because: "one carrier at the start end");
+        game.Flags[0].Side(2).Carriers.Should().Be(1, because: "and at the other end");
+        game.Settlers.Count(s => s is { Job: Carrier, Activity: WalksRoad or WaitsAtFlag }).Should().Be(1);
     }
 
     [TestMethod]
@@ -106,16 +106,16 @@ public sealed class RoadLoopTests
         Apply(game, CommandKind.PlaceFlag, 18, 8);
         Run(game, 1500);
 
-        Assert.AreEqual(2, game.Network.Roads.Count);
-        Assert.IsTrue(
-            game.Network.Roads.All(r => (r.FromSlot == 0 && r.ToSlot == 1) || (r.FromSlot == 1 && r.ToSlot == 0))
-        );
-        Assert.AreEqual(Loop.Length, game.Network.Roads.Sum(r => r.Directions.Count));
-        Assert.AreEqual(1, game.Flags[0].Side(0).Carriers, "the first half");
-        Assert.AreEqual(1, game.Flags[1].Side(5).Carriers, "the first half at the new flag");
-        Assert.AreEqual(1, game.Flags[1].Side(3).Carriers, "the second half");
-        Assert.AreEqual(1, game.Flags[0].Side(2).Carriers, "the second half at the castle flag");
-        Assert.AreEqual(2, game.Settlers.Count(s => s is { Job: Carrier, Activity: WalksRoad or WaitsAtFlag }));
+        game.Network.Roads.Count.Should().Be(2);
+        game.Network.Roads.All(r => (r.FromSlot == 0 && r.ToSlot == 1) || (r.FromSlot == 1 && r.ToSlot == 0))
+            .Should()
+            .BeTrue();
+        game.Network.Roads.Sum(r => r.Directions.Count).Should().Be(Loop.Length);
+        game.Flags[0].Side(0).Carriers.Should().Be(1, because: "the first half");
+        game.Flags[1].Side(5).Carriers.Should().Be(1, because: "the first half at the new flag");
+        game.Flags[1].Side(3).Carriers.Should().Be(1, because: "the second half");
+        game.Flags[0].Side(2).Carriers.Should().Be(1, because: "the second half at the castle flag");
+        game.Settlers.Count(s => s is { Job: Carrier, Activity: WalksRoad or WaitsAtFlag }).Should().Be(2);
     }
 
     [TestMethod]
@@ -128,15 +128,13 @@ public sealed class RoadLoopTests
         Apply(game, CommandKind.RemoveRoad, 18, 8);
         Run(game, 1500);
 
-        Assert.AreEqual(0, game.Network.Roads.Count);
-        Assert.IsFalse(game.Flags[0].Side(0).CarrierOnTheWay, "no carrier is on the way to the road");
-        Assert.IsFalse(game.Flags[0].Side(2).CarrierOnTheWay);
-        Assert.AreEqual(
-            0,
-            game.Settlers.Count(s => s is { Job: Carrier, Activity: WalksRoad or WaitsAtFlag }),
-            "no carrier at work"
-        );
-        CollectionAssert.AreEqual(TestMaps.Roads(bare.Map), TestMaps.Roads(game.Map));
+        game.Network.Roads.Count.Should().Be(0);
+        game.Flags[0].Side(0).CarrierOnTheWay.Should().BeFalse(because: "no carrier is on the way to the road");
+        game.Flags[0].Side(2).CarrierOnTheWay.Should().BeFalse();
+        game.Settlers.Count(s => s is { Job: Carrier, Activity: WalksRoad or WaitsAtFlag })
+            .Should()
+            .Be(0, because: "no carrier at work");
+        TestMaps.Roads(game.Map).Should().Equal(TestMaps.Roads(bare.Map));
     }
 
     [TestMethod]
@@ -151,10 +149,12 @@ public sealed class RoadLoopTests
 
         // Direction 4 is left out: at the castle's flag 16,6 it is the mark of the castle at its north-west, which the
         // take-down keeps, and no road of this test uses it.
-        CollectionAssert.AreEqual(
-            new[] { RoadSet.Empty, RoadSet.Empty, RoadSet.Empty, RoadSet.Empty, RoadSet.Empty },
-            Enumerable.Range(16, 5).Select(x => map.At(x, 6).Roads.Without(4)).ToArray()
-        );
+        Enumerable
+            .Range(16, 5)
+            .Select(x => map.At(x, 6).Roads.Without(4))
+            .ToArray()
+            .Should()
+            .Equal([RoadSet.Empty, RoadSet.Empty, RoadSet.Empty, RoadSet.Empty, RoadSet.Empty]);
     }
 
     [TestMethod]
@@ -166,8 +166,8 @@ public sealed class RoadLoopTests
 
         Apply(game, CommandKind.RemoveFlag, 18, 8);
 
-        Assert.IsNull(game.RemovalCommandAt(18, 8));
-        CollectionAssert.AreEquivalent(roads, game.Network.Roads.ToList());
+        game.RemovalCommandAt(18, 8).Should().BeNull();
+        game.Network.Roads.ToList().Should().BeEquivalentTo(roads);
     }
 
     // Taking down the flag that split the loop is in the class of the same name in src/Application.Tests: the original's click refuses
@@ -182,7 +182,7 @@ public sealed class RoadLoopTests
 
         Apply(game, CommandKind.BuildRoad, 16, 6, [0, 3]);
 
-        Assert.AreEqual(0, game.Network.Roads.Count);
-        CollectionAssert.AreEqual(roads, TestMaps.Roads(game.Map));
+        game.Network.Roads.Count.Should().Be(0);
+        TestMaps.Roads(game.Map).Should().Equal(roads);
     }
 }

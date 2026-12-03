@@ -46,10 +46,10 @@ public sealed partial class ToolOutputTests
 
         var run = PythonTool.Run(_folder, [PythonTool.InRepo("tools", "GhidraDump", "program_index.py"), copy]);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
         var generated = File.ReadAllText(copy);
-        Assert.AreEqual(Section(checkedIn, "by-address"), Section(generated, "by-address"));
-        Assert.AreEqual(DumpCount().Replace(Section(checkedIn, "coverage"), ""), Section(generated, "coverage"));
+        Section(generated, "by-address").Should().Be(Section(checkedIn, "by-address"));
+        Section(generated, "coverage").Should().Be(DumpCount().Replace(Section(checkedIn, "coverage"), ""));
     }
 
     [TestMethod]
@@ -63,10 +63,10 @@ public sealed partial class ToolOutputTests
 
         var run = PythonTool.Run(_folder, [PythonTool.InRepo("tools", "GhidraDump", "program_index.py"), copy]);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
         var generated = File.ReadAllText(copy);
-        StringAssert.Contains(Section(generated, "coverage"), "the index names 0 routines and lists 0 more");
-        Assert.IsFalse(Section(generated, "coverage").Contains("functions in the dump"));
+        Section(generated, "coverage").Should().Contain("the index names 0 routines and lists 0 more");
+        Section(generated, "coverage").Contains("functions in the dump").Should().BeFalse();
     }
 
     const string EmptyIndex =
@@ -104,10 +104,10 @@ public sealed partial class ToolOutputTests
 
         var run = PythonTool.Run(worktree, [IndexTool(), "docs/rules/program-index.md", "re-local/dump"]);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
         var generated = File.ReadAllText(Path.Combine(worktree, "docs", "rules", "program-index.md"));
-        StringAssert.Contains(Section(generated, "coverage"), " of the 2 functions in the dump's game code band");
-        Assert.IsFalse(Directory.Exists(Path.Combine(worktree, "re-local")));
+        Section(generated, "coverage").Should().Contain(" of the 2 functions in the dump's game code band");
+        Directory.Exists(Path.Combine(worktree, "re-local")).Should().BeFalse();
     }
 
     [TestMethod]
@@ -118,9 +118,9 @@ public sealed partial class ToolOutputTests
 
         var run = PythonTool.Run(worktree, [IndexTool(), "docs/rules/program-index.md", dump]);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
         var generated = File.ReadAllText(Path.Combine(worktree, "docs", "rules", "program-index.md"));
-        StringAssert.Contains(Section(generated, "coverage"), " of the 2 functions in the dump's game code band");
+        Section(generated, "coverage").Should().Contain(" of the 2 functions in the dump's game code band");
     }
 
     // A bare repository's common dir is repo.git, whose parent is no checkout. The stand-in git prints it and exits 0.
@@ -137,9 +137,9 @@ public sealed partial class ToolOutputTests
 
         var run = PythonTool.Run(_folder, [IndexTool(), "program-index.md", "re-local/dump"], prependPath: git);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
         var generated = File.ReadAllText(Path.Combine(_folder, "program-index.md"));
-        StringAssert.Contains(Section(generated, "coverage"), " of the 2 functions in the dump's game code band");
+        Section(generated, "coverage").Should().Contain(" of the 2 functions in the dump's game code band");
     }
 
     // A failed ghidra:dump leaves an empty dump folder: headless.py creates it before Ghidra runs.
@@ -156,12 +156,12 @@ public sealed partial class ToolOutputTests
 
         var run = PythonTool.Run(worktree, [IndexTool(), "docs/rules/program-index.md", "re-local/dump"]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
         var message = run.Stderr.TrimEnd('\n');
-        Assert.IsFalse(message.Contains('\n'), run.Stderr);
-        StringAssert.Contains(message, Path.Combine("main", "re-local", "dump"));
-        Assert.AreEqual(EmptyIndex, File.ReadAllText(Path.Combine(worktree, "docs", "rules", "program-index.md")));
+        message.Contains('\n').Should().BeFalse(because: run.Stderr);
+        message.Should().Contain(Path.Combine("main", "re-local", "dump"));
+        File.ReadAllText(Path.Combine(worktree, "docs", "rules", "program-index.md")).Should().Be(EmptyIndex);
     }
 
     [TestMethod]
@@ -175,11 +175,11 @@ public sealed partial class ToolOutputTests
 
         var run = PythonTool.Run(_folder, [IndexTool(), .. arguments]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, "Usage: python3 -I program_index.py <program-index.md> [<dump directory>]");
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
-        Assert.AreEqual(EmptyIndex, File.ReadAllText(copy));
-        CollectionAssert.AreEqual(new[] { copy }, Directory.GetFileSystemEntries(_folder));
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain("Usage: python3 -I program_index.py <program-index.md> [<dump directory>]");
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
+        File.ReadAllText(copy).Should().Be(EmptyIndex);
+        Directory.GetFileSystemEntries(_folder).Should().Equal([copy]);
     }
 
     // The docstring of tools/basic-art.py: "It writes into content/basic, or into <folder> where given",
@@ -189,19 +189,16 @@ public sealed partial class ToolOutputTests
     {
         var run = PythonTool.Run(_folder, [PythonTool.InRepo("tools", "basic-art.py")]);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
         var set = Path.Combine(_folder, "content", "basic");
-        Assert.IsTrue(File.Exists(Path.Combine(set, "manifest.json")), "manifest.json");
-        Assert.IsTrue(File.Exists(Path.Combine(set, "building", "castle.png")), "building/castle.png");
-        Assert.AreEqual(
-            "content",
-            string.Join("|", Directory.GetFileSystemEntries(_folder).Select(Path.GetFileName)),
-            "nothing is written outside content/basic"
-        );
-        Assert.AreEqual(
-            "basic",
-            string.Join("|", Directory.GetFileSystemEntries(Path.Combine(_folder, "content")).Select(Path.GetFileName))
-        );
+        File.Exists(Path.Combine(set, "manifest.json")).Should().BeTrue(because: "manifest.json");
+        File.Exists(Path.Combine(set, "building", "castle.png")).Should().BeTrue(because: "building/castle.png");
+        string.Join("|", Directory.GetFileSystemEntries(_folder).Select(Path.GetFileName))
+            .Should()
+            .Be("content", because: "nothing is written outside content/basic");
+        string.Join("|", Directory.GetFileSystemEntries(Path.Combine(_folder, "content")).Select(Path.GetFileName))
+            .Should()
+            .Be("basic");
     }
 
     [TestMethod]
@@ -211,8 +208,8 @@ public sealed partial class ToolOutputTests
 
         var run = PythonTool.Run(_folder, [PythonTool.InRepo("tools", "basic-art.py"), target]);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.IsTrue(File.Exists(Path.Combine(target, "manifest.json")));
-        Assert.IsFalse(Directory.Exists(Path.Combine(_folder, "content")));
+        run.Exit.Should().Be(0, because: run.Stderr);
+        File.Exists(Path.Combine(target, "manifest.json")).Should().BeTrue();
+        Directory.Exists(Path.Combine(_folder, "content")).Should().BeFalse();
     }
 }

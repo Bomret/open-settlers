@@ -16,12 +16,11 @@ public sealed class LaunchInstallTests
 
         var report = AssetCheck.Run(args, LaunchInstall.Assets(args));
 
-        Assert.AreEqual(
-            (2, $"ERROR no install given: {LaunchInstall.HowToGive}"),
-            (report.ExitCode, string.Join("\n", report.Lines))
-        );
-        StringAssert.Contains(LaunchInstall.HowToGive, "pass --game <dir> or set SIEDLER_DIR");
-        StringAssert.Contains(LaunchInstall.HowToGive, "--content-set basic");
+        (((int, string))((report.ExitCode, string.Join("\n", report.Lines))))
+            .Should()
+            .Be((2, $"ERROR no install given: {LaunchInstall.HowToGive}"));
+        LaunchInstall.HowToGive.Should().Contain("pass --game <dir> or set SIEDLER_DIR");
+        LaunchInstall.HowToGive.Should().Contain("--content-set basic");
     }
 
     [TestMethod]
@@ -31,6 +30,6 @@ public sealed class LaunchInstallTests
 
         var report = AssetCheck.Run(args, LaunchInstall.Assets(args));
 
-        Assert.AreEqual(LaunchArgs.BadArgumentExitCode, report.ExitCode);
+        report.ExitCode.Should().Be(LaunchArgs.BadArgumentExitCode);
     }
 }

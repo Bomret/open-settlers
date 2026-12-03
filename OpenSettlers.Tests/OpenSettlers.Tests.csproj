@@ -11,7 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- InstallInitializerTests and PositionalRecordTests parse sources with it. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../src/Testing/OpenSettlers.Testing.csproj" />

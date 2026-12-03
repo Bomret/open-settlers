@@ -21,7 +21,7 @@ public sealed class RoadSplitGameTests
         GameBench.Do(game, CommandKind.PlaceFlag, 20, 6);
         beforeRoad?.Invoke(map);
         GameBench.Do(game, CommandKind.BuildRoad, 16, 6, [0, 0, 0, 0]);
-        Assert.AreEqual(1, game.Network.Roads.Count, "the road is built");
+        game.Network.Roads.Count.Should().Be(1, because: "the road is built");
 
         return game;
     }
@@ -50,7 +50,7 @@ public sealed class RoadSplitGameTests
 
         game.Removal.TakeFlagDown(game.Map.Index(18, 6));
 
-        Assert.AreEqual("0.0>1.3 0000 True", Describe(game.Network.Roads.Single()));
+        Describe(game.Network.Roads.Single()).Should().Be("0.0>1.3 0000 True");
     }
 
     // The click refuses the flag while the hut stands (ClickClass), so the join is reached through the take-down itself.
@@ -61,10 +61,10 @@ public sealed class RoadSplitGameTests
         var before = game.Network.Roads.Single();
         Huts.PlaceAndTick(game, 17, 5);
         var node = game.Map.Index(18, 6);
-        Assert.IsTrue(game.Map.At(node).Roads.Has(4), "the hut's mark is set");
+        game.Map.At(node).Roads.Has(4).Should().BeTrue(because: "the hut's mark is set");
 
         game.Removal.TakeFlagDown(node);
 
-        Assert.AreEqual(Describe(before), Describe(game.Network.Roads.Single()));
+        Describe(game.Network.Roads.Single()).Should().Be(Describe(before));
     }
 }

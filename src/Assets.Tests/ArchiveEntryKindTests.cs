@@ -47,10 +47,10 @@ public sealed class ArchiveEntryKindTests
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "unrecovered"));
 
-        Assert.AreEqual(1, report.ExitCode);
+        report.ExitCode.Should().Be(1);
         var line = report.Lines.Single(l => l.StartsWith("FAIL loca/SPAF.PA entry 12:"));
-        StringAssert.Contains(line, "no kind claims entry 12");
-        Assert.AreEqual(3, report.Lines.Count(l => l.StartsWith("FAIL ") && l.Contains("entry 12:")));
+        line.Should().Contain("no kind claims entry 12");
+        report.Lines.Count(l => l.StartsWith("FAIL ") && l.Contains("entry 12:")).Should().Be(3);
     }
 
     [TestMethod]
@@ -61,8 +61,8 @@ public sealed class ArchiveEntryKindTests
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "palette", "unrecovered"));
 
-        Assert.AreEqual(1, report.Lines.Count(l => l.StartsWith($"FAIL {Files[1]}:")));
-        Assert.AreEqual(1, report.Lines.Count(l => l.StartsWith($"FAIL {Files[2]}:")));
+        report.Lines.Count(l => l.StartsWith($"FAIL {Files[1]}:")).Should().Be(1);
+        report.Lines.Count(l => l.StartsWith($"FAIL {Files[2]}:")).Should().Be(1);
     }
 
     [TestMethod]
@@ -85,10 +85,7 @@ public sealed class ArchiveEntryKindTests
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "palette", "sprite", "rule data", "unrecovered"));
 
-        Assert.AreEqual(0, report.ExitCode);
-        CollectionAssert.Contains(
-            report.Lines.ToList(),
-            "loca/SPAD.PA: 3 entries, 6 aliases (palette, sprite, rule data)"
-        );
+        report.ExitCode.Should().Be(0);
+        report.Lines.ToList().Should().Contain("loca/SPAD.PA: 3 entries, 6 aliases (palette, sprite, rule data)");
     }
 }

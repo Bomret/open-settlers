@@ -86,7 +86,7 @@ public sealed class BasicContentSetPlayTests
     {
         digest = 0;
         var tables = new OpenSettlersRuleTables(folder).Read();
-        Assert.IsTrue(Seed.TryParse(LoopSeed, out var seed, out var problem), problem);
+        Seed.TryParse(LoopSeed, out var seed, out var problem).Should().BeTrue(because: problem);
         var map = MapGenerator.Generate(tables, seed.ToMapSeed(), MapSize.Offered[0]);
         var game = GameFactory.Create(tables, map, everyPassTurns: true, handsOutGoods: true);
 
@@ -189,7 +189,7 @@ public sealed class BasicContentSetPlayTests
             + $"\"settlers\":[{string.Join(",", roads.Select(r => $"{{\"job\":\"carrier\",\"state\":\"waiting-on-road\",\"x\":{r.X},\"y\":{r.Y},\"direction\":{r.Directions[0]}}}"))}],"
             + $"\"buildings\":[{string.Join(",", buildings.Select(b => $"{{\"type\":\"{b.Type}\",\"x\":{b.X},\"y\":{b.Y}}}"))}]}}";
         var read = Layout.Read(json, "basic-chain");
-        Assert.IsNotNull(read.Layout, string.Join("; ", read.Problems));
+        read.Layout.Should().NotBeNull(because: string.Join("; ", read.Problems));
         var map = read.Layout.BuildMap();
         for (var y = 0; y < 32; y++)
         {
@@ -209,7 +209,7 @@ public sealed class BasicContentSetPlayTests
             everyPassTurns: true,
             handsOutGoods: true
         );
-        Assert.IsNull(read.Layout.Apply(game));
+        read.Layout.Apply(game).Should().BeNull();
 
         return game;
     }
@@ -330,7 +330,7 @@ public sealed class BasicContentSetPlayTests
         {
             var path = Path.Combine(Root, file);
             var text = File.ReadAllText(path);
-            Assert.Contains(find, text, $"the fixture edit {find} is not in {file}");
+            text.Should().Contain(find, because: $"the fixture edit {find} is not in {file}");
             File.WriteAllText(path, text.Replace(find, replacement));
         }
 
@@ -339,7 +339,7 @@ public sealed class BasicContentSetPlayTests
             var path = Path.Combine(Root, file);
             var text = File.ReadAllText(path);
             var edited = Regex.Replace(text, pattern, replacement, RegexOptions.Singleline);
-            Assert.AreNotEqual(text, edited, $"the pattern {pattern} is not in {file}");
+            edited.Should().NotBe(text, because: $"the pattern {pattern} is not in {file}");
             File.WriteAllText(path, edited);
         }
 
@@ -362,16 +362,16 @@ public sealed class BasicContentSetPlayTests
             ),
             "good.jsonc"
         );
-        Assert.IsNotNull(read.Layout, string.Join("; ", read.Problems));
+        read.Layout.Should().NotBeNull(because: string.Join("; ", read.Problems));
         var tables = new OpenSettlersRuleTables(CheckedIn()).Read();
         var game = GameFactory.Create(tables, read.Layout.BuildMap(), 0);
-        Assert.IsNull(read.Layout.Apply(game));
+        read.Layout.Apply(game).Should().BeNull();
 
         var placed = game.Flags[game.Flags.SlotAt(14, 11)].Places[0].Good;
 
-        Assert.AreEqual(tables.TransportPriority(Good.Log), tables.TransportPriority(placed));
-        Assert.AreNotEqual(0, tables.TransportPriority(placed), "the log is lined up");
-        Assert.IsNotNull(tables.ClassOfGood(placed), "the log has a request class");
+        tables.TransportPriority(placed).Should().Be(tables.TransportPriority(Good.Log));
+        tables.TransportPriority(placed).Should().NotBe(0, because: "the log is lined up");
+        tables.ClassOfGood(placed).Should().NotBeNull(because: "the log has a request class");
     }
 
     [TestMethod]
@@ -388,22 +388,22 @@ public sealed class BasicContentSetPlayTests
             ),
             "both.jsonc"
         );
-        Assert.IsNotNull(read.Layout, string.Join("; ", read.Problems));
+        read.Layout.Should().NotBeNull(because: string.Join("; ", read.Problems));
 
         foreach (var tables in new[] { new OpenSettlersRuleTables(CheckedIn()).Read(), MadeProgram.Made() })
         {
             var game = GameFactory.Create(tables, read.Layout.BuildMap(), 0);
 
-            Assert.IsNull(read.Layout.Apply(game));
+            read.Layout.Apply(game).Should().BeNull();
             var places = game.Flags[game.Flags.SlotAt(14, 11)].Places;
-            Assert.AreEqual((new Good { Name = "shield" }, Good.Plank), (places[0].Good, places[1].Good));
+            ((places[0].Good, places[1].Good)).Should().Be((new Good { Name = "shield" }, Good.Plank));
         }
     }
 
     [TestMethod]
     public void TheConstructionLoopPlaysOnTheCheckedInFilesUntilASiteIsPaidWithTheSawmillsPlanks()
     {
-        Assert.IsNull(ConstructionLoop(CheckedIn(), out _));
+        ConstructionLoop(CheckedIn(), out _).Should().BeNull();
     }
 
     // The cheapest food building (the fisher's hut: 2 planks, no stone) placed as a site by command on the loop's map, with the
@@ -412,7 +412,7 @@ public sealed class BasicContentSetPlayTests
     public void AFoodBuildingBuiltByCommandIsFinishedFromTheBasicStock()
     {
         var tables = new OpenSettlersRuleTables(CheckedIn()).Read();
-        Assert.IsTrue(Seed.TryParse(LoopSeed, out var seed, out var problem), problem);
+        Seed.TryParse(LoopSeed, out var seed, out var problem).Should().BeTrue(because: problem);
         var game = GameFactory.Create(
             tables,
             MapGenerator.Generate(tables, seed.ToMapSeed(), MapSize.Offered[0]),
@@ -425,9 +425,9 @@ public sealed class BasicContentSetPlayTests
         Do(game, CommandKind.BuildRoad, 25, 4, [1, 0]);
         var fisher = game.Buildings[1];
 
-        Assert.AreEqual(BuildingType.Fisher, fisher.Type);
-        Assert.IsTrue(fisher.Constructing, "the site starts unfinished");
-        Assert.IsTrue(Until(game, LoopCap, () => !fisher.Constructing), "the fisher's site never finished");
+        fisher.Type.Should().Be(BuildingType.Fisher);
+        fisher.Constructing.Should().BeTrue(because: "the site starts unfinished");
+        Until(game, LoopCap, () => !fisher.Constructing).Should().BeTrue(because: "the fisher's site never finished");
     }
 
     // Each military type built by command on the loop's map from the basic stock: the guard hut at the woodcutter's spot (a small site, no
@@ -447,7 +447,7 @@ public sealed class BasicContentSetPlayTests
     {
         var tables = new OpenSettlersRuleTables(CheckedIn()).Read();
         var type = tables.Catalog.Buildings.Single(entry => entry.Name == name).Name;
-        Assert.IsTrue(Seed.TryParse(LoopSeed, out var seed, out var problem), problem);
+        Seed.TryParse(LoopSeed, out var seed, out var problem).Should().BeTrue(because: problem);
         var game = GameFactory.Create(
             tables,
             MapGenerator.Generate(tables, seed.ToMapSeed(), MapSize.Offered[0]),
@@ -460,39 +460,33 @@ public sealed class BasicContentSetPlayTests
         var building = new BuildingType { Name = type };
 
         Do(game, CommandKind.PlaceBuilding, x, y, building: building);
-        Assert.AreEqual(2, game.Buildings.Count, "the site stands with the castle");
+        game.Buildings.Count.Should().Be(2, because: "the site stands with the castle");
         var site = game.Buildings[1];
         var large = tables.SizeOf(building) == BuildingSize.Large;
-        Assert.AreEqual(large ? 0 : 1, site.Progress, "only a large site waits for its digger");
+        ((int)site.Progress).Should().Be(large ? 0 : 1, because: "only a large site waits for its digger");
         Do(game, CommandKind.BuildRoad, 25, 4, large ? [5, 0, 5] : [1, 0]);
         var target = site.Site!.TargetHeight;
         if (large)
         {
-            Assert.AreNotEqual(target, game.Map.At(x, y).Height, "the ground is not level before the digger comes");
+            game.Map.At(x, y).Height.Should().NotBe(target, because: "the ground is not level before the digger comes");
         }
 
-        Assert.IsTrue(Until(game, LoopCap, () => !site.Constructing), $"the {name} site never finished");
+        Until(game, LoopCap, () => !site.Constructing).Should().BeTrue(because: $"the {name} site never finished");
 
-        Assert.AreEqual(
-            planks - tables.NeedsOf(building).Planks,
-            game.CastleStock.Planks,
-            "the castle paid the planks"
-        );
-        Assert.AreEqual(
-            stones - tables.NeedsOf(building).Stones,
-            game.CastleStock.Stones,
-            "the castle paid the stones"
-        );
+        game.CastleStock.Planks.Should()
+            .Be(planks - tables.NeedsOf(building).Planks, because: "the castle paid the planks");
+        game.CastleStock.Stones.Should()
+            .Be(stones - tables.NeedsOf(building).Stones, because: "the castle paid the stones");
         if (large)
         {
-            Assert.AreEqual(target, game.Map.At(x, y).Height, "the digger levelled the ground");
+            game.Map.At(x, y).Height.Should().Be(target, because: "the digger levelled the ground");
         }
 
-        Assert.IsFalse(site.WorkerInside, "a finished military building holds no knight yet");
-        Assert.AreEqual(BuildingType.Castle, game.Buildings[0].Type);
-        Assert.AreEqual(1, game.Buildings.Count(candidate => candidate.Type == BuildingType.Castle));
-        Assert.AreEqual(flagX, game.Flags[site.Flag].X);
-        Assert.AreEqual(flagY, game.Flags[site.Flag].Y);
+        site.WorkerInside.Should().BeFalse(because: "a finished military building holds no knight yet");
+        game.Buildings[0].Type.Should().Be(BuildingType.Castle);
+        game.Buildings.Count(candidate => candidate.Type == BuildingType.Castle).Should().Be(1);
+        game.Flags[site.Flag].X.Should().Be(flagX);
+        game.Flags[site.Flag].Y.Should().Be(flagY);
     }
 
     // The settler supply at rate 40, a period of 125 passes, on the loop's map: the castle's first settlers take every sword and
@@ -501,7 +495,7 @@ public sealed class BasicContentSetPlayTests
     public void TheSettlerSupplyMakesSettlersWithoutAJobAndNoKnightOnTheBasicSet()
     {
         var tables = new OpenSettlersRuleTables(CheckedIn()).Read();
-        Assert.IsTrue(Seed.TryParse(LoopSeed, out var seed, out var problem), problem);
+        Seed.TryParse(LoopSeed, out var seed, out var problem).Should().BeTrue(because: problem);
         var game = GameFactory.Create(
             tables,
             MapGenerator.Generate(tables, seed.ToMapSeed(), MapSize.Offered[0]),
@@ -516,26 +510,25 @@ public sealed class BasicContentSetPlayTests
             game.Tick();
         }
 
-        CollectionAssert.AreEqual(
-            new Job[] { new Jobless(), new Jobless() },
-            game.Settlers.Skip(count).Select(settler => settler.Job).ToArray()
-        );
-        Assert.AreEqual(1, game.SupplyState!.KnightsOwed, "the knight the second try owes stays owed");
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Sword), "the castle stock holds no sword");
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Shield), "the castle stock holds no shield");
+        game.Settlers.Skip(count)
+            .Select(settler => settler.Job)
+            .ToArray()
+            .Should()
+            .Equal([new Jobless(), new Jobless()]);
+        game.SupplyState!.KnightsOwed.Should().Be(1, because: "the knight the second try owes stays owed");
+        game.CastleStock.Count(Good.Sword).Should().Be(0, because: "the castle stock holds no sword");
+        game.CastleStock.Count(Good.Shield).Should().Be(0, because: "the castle stock holds no shield");
     }
 
     [TestMethod]
     public void FarmMillAndBakerGiveBreadFromTheFarmsGrainInOneGame()
     {
         var start = ChainGame(CheckedIn(), 0, BreadBuildings, BreadRoads, lake: false, jobless: 6).CastleStock;
-        Assert.AreEqual(
-            (0, 0, 0),
-            (start.Count(Good.Grain), start.Count(Good.Flour), start.Count(Good.Bread)),
-            "the castle starts with no grain, flour, or bread"
-        );
+        ((start.Count(Good.Grain), start.Count(Good.Flour), start.Count(Good.Bread)))
+            .Should()
+            .Be((0, 0, 0), because: "the castle starts with no grain, flour, or bread");
 
-        Assert.IsNull(Bread(CheckedIn(), out _));
+        Bread(CheckedIn(), out _).Should().BeNull();
     }
 
     [TestMethod]
@@ -544,7 +537,7 @@ public sealed class BasicContentSetPlayTests
     [DataRow("baker", "farm+mill")]
     public void TheBreadChainWithALinkMissingGivesNoBread(string missing, string left)
     {
-        Assert.AreEqual($"{left}: 0 of good bread after {ChainCap} ticks", Bread(CheckedIn(), out _, missing));
+        Bread(CheckedIn(), out _, missing).Should().Be($"{left}: 0 of good bread after {ChainCap} ticks");
     }
 
     // INV-0001: a castle whose layout names no settlers holds the recovered 20 first settlers, the road's carrier among them.
@@ -553,13 +546,13 @@ public sealed class BasicContentSetPlayTests
     {
         var game = ChainGame(CheckedIn(), 0, [("fisher-hut", 18, 10)], [CastleEast], lake: true);
 
-        Assert.AreEqual(20, game.Settlers.Count);
+        game.Settlers.Count.Should().Be(20);
     }
 
     [TestMethod]
     public void PigFarmAndButcherGiveMeatToTheCastle()
     {
-        Assert.IsNull(PigFarmAndButcher(CheckedIn(), out _));
+        PigFarmAndButcher(CheckedIn(), out _).Should().BeNull();
     }
 
     // A charcoal burner: the castle starts with no coal, so the only coal in the game is the burner's.
@@ -569,10 +562,14 @@ public sealed class BasicContentSetPlayTests
         var game = ChainGame(CheckedIn(), 0, [("charcoal-burner", 18, 10)], [CastleEast], lake: false, jobless: 3);
         var logs = game.CastleStock.Count(Good.Log);
 
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Coal), "the castle starts with no coal");
-        Assert.IsTrue(Until(game, ChainCap, () => game.CastleStock.Count(Good.Coal) >= 1), "coal reaches the castle");
-        Assert.IsLessThan(logs, game.CastleStock.Count(Good.Log), "the burner took logs from the castle");
-        Assert.IsTrue(game.Settlers.Any(settler => settler.Job is ConverterWorker), "a jobless settler took the job");
+        game.CastleStock.Count(Good.Coal).Should().Be(0, because: "the castle starts with no coal");
+        Until(game, ChainCap, () => game.CastleStock.Count(Good.Coal) >= 1)
+            .Should()
+            .BeTrue(because: "coal reaches the castle");
+        game.CastleStock.Count(Good.Log).Should().BeLessThan(logs, because: "the burner took logs from the castle");
+        game.Settlers.Any(settler => settler.Job is ConverterWorker)
+            .Should()
+            .BeTrue(because: "a jobless settler took the job");
     }
 
     // A charcoal burner and the smelter beside it.
@@ -590,17 +587,16 @@ public sealed class BasicContentSetPlayTests
         var smelter = game.Buildings.Single(building => building.Type == BuildingType.IronSmelter);
         var counter = game.Tables.FillCounterOf(Good.Coal);
 
-        Assert.IsTrue(
-            Until(game, ChainCap, () => smelter.FillOf(counter) >= 1),
-            "the burner's coal is delivered to the smelter"
-        );
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Coal), "the coal did not stay in the castle");
+        Until(game, ChainCap, () => smelter.FillOf(counter) >= 1)
+            .Should()
+            .BeTrue(because: "the burner's coal is delivered to the smelter");
+        game.CastleStock.Count(Good.Coal).Should().Be(0, because: "the coal did not stay in the castle");
     }
 
     [TestMethod]
     public void TheFisherGivesFishToTheCastle()
     {
-        Assert.IsNull(Fisher(CheckedIn(), out _));
+        Fisher(CheckedIn(), out _).Should().BeNull();
     }
 
     [TestMethod]
@@ -610,14 +606,14 @@ public sealed class BasicContentSetPlayTests
         var second = new List<ulong>();
         foreach (var digests in new[] { first, second })
         {
-            Assert.IsNull(ConstructionLoop(CheckedIn(), out var loop));
-            Assert.IsNull(Bread(CheckedIn(), out var bread));
-            Assert.IsNull(PigFarmAndButcher(CheckedIn(), out var meat));
-            Assert.IsNull(Fisher(CheckedIn(), out var fish));
+            ConstructionLoop(CheckedIn(), out var loop).Should().BeNull();
+            Bread(CheckedIn(), out var bread).Should().BeNull();
+            PigFarmAndButcher(CheckedIn(), out var meat).Should().BeNull();
+            Fisher(CheckedIn(), out var fish).Should().BeNull();
             digests.AddRange([loop, bread, meat, fish]);
         }
 
-        CollectionAssert.AreEqual(first, second);
+        second.Should().Equal(first);
     }
 
     [TestMethod]
@@ -625,7 +621,7 @@ public sealed class BasicContentSetPlayTests
     {
         using var folder = new RuleFolder();
 
-        Assert.IsNull(Failure(folder.Root));
+        Failure(folder.Root).Should().BeNull();
     }
 
     [TestMethod]
@@ -634,7 +630,7 @@ public sealed class BasicContentSetPlayTests
         using var folder = new RuleFolder();
         folder.Replace(OpenSettlersRuleTables.WorldFile, "\"0\": 64,", "\"0\": 0,");
 
-        Assert.StartsWith("refused: rules/world.jsonc: stepTimes.0: ", Failure(folder.Root));
+        Failure(folder.Root).Should().StartWith("refused: rules/world.jsonc: stepTimes.0: ");
     }
 
     [TestMethod]
@@ -643,7 +639,7 @@ public sealed class BasicContentSetPlayTests
         using var folder = new RuleFolder();
         folder.Replace(OpenSettlersRuleTables.WorldFile, "    1, // A short road", "    0, // A short road");
 
-        Assert.StartsWith("refused: rules/world.jsonc: roadCapacities[0]: ", Failure(folder.Root));
+        Failure(folder.Root).Should().StartWith("refused: rules/world.jsonc: roadCapacities[0]: ");
     }
 
     [TestMethod]
@@ -652,7 +648,7 @@ public sealed class BasicContentSetPlayTests
         using var folder = new RuleFolder();
         folder.ReplacePattern(OpenSettlersRuleTables.BuildingsFile, "(\"sawmill\".*?\"firstHalf\": )20", "${1}0");
 
-        Assert.StartsWith("refused: rules/buildings.jsonc: buildings.sawmill.blows.firstHalf: ", Failure(folder.Root));
+        Failure(folder.Root).Should().StartWith("refused: rules/buildings.jsonc: buildings.sawmill.blows.firstHalf: ");
     }
 
     [TestMethod]
@@ -665,6 +661,6 @@ public sealed class BasicContentSetPlayTests
             "\"distribution\": [[], [], []],"
         );
 
-        Assert.AreEqual("the castle's planks never left it for the sites", Failure(folder.Root));
+        Failure(folder.Root).Should().Be("the castle's planks never left it for the sites");
     }
 }

@@ -39,9 +39,11 @@ public sealed class WeaponsmithTests
         );
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
-        Assert.IsTrue(Huts.PlaceAndTick(game, SmithX, SmithY, BuildingType.Weaponsmith), "the weaponsmith stands");
+        Huts.PlaceAndTick(game, SmithX, SmithY, BuildingType.Weaponsmith)
+            .Should()
+            .BeTrue(because: "the weaponsmith stands");
         var smith = game.Buildings.Single(building => building.Type == BuildingType.Weaponsmith);
-        Assert.AreEqual(SmithFlag, smith.Flag, "the weaponsmith's flag is the flag at 15,9");
+        smith.Flag.Should().Be(SmithFlag, because: "the weaponsmith's flag is the flag at 15,9");
 
         return (game, smith);
     }
@@ -73,20 +75,22 @@ public sealed class WeaponsmithTests
 
         var worker = WorkerInside(game);
 
-        Assert.AreEqual(0, ((MakesWeapons)worker.Activity).Stroke, "neither is on site: he waits");
-        Assert.IsTrue(smith.WorkerInside);
-        Assert.AreEqual(ConstructionTables.CoalClass, CoalRequest(game).Asks, "the first word asks for coal");
-        Assert.AreEqual(
-            ConstructionTables.WeaponCoalRankBase,
-            CoalRequest(game).Rank,
-            "the coal starts from the player's rank for the weaponsmith's coal"
-        );
-        Assert.AreEqual(ConstructionTables.IronClass, IronRequest(game).Asks, "the second word asks for iron");
-        Assert.AreEqual(
-            ConstructionTables.WeaponIronRankBase,
-            IronRequest(game).Rank,
-            "the iron starts from the player's rank for the weaponsmith's iron"
-        );
+        ((MakesWeapons)worker.Activity).Stroke.Should().Be(0, because: "neither is on site: he waits");
+        smith.WorkerInside.Should().BeTrue();
+        CoalRequest(game).Asks.Should().Be(ConstructionTables.CoalClass, because: "the first word asks for coal");
+        CoalRequest(game)
+            .Rank.Should()
+            .Be(
+                ConstructionTables.WeaponCoalRankBase,
+                because: "the coal starts from the player's rank for the weaponsmith's coal"
+            );
+        IronRequest(game).Asks.Should().Be(ConstructionTables.IronClass, because: "the second word asks for iron");
+        IronRequest(game)
+            .Rank.Should()
+            .Be(
+                ConstructionTables.WeaponIronRankBase,
+                because: "the iron starts from the player's rank for the weaponsmith's iron"
+            );
     }
 
     [TestMethod]
@@ -113,15 +117,15 @@ public sealed class WeaponsmithTests
             madeShield |= game.CastleStock.Count(Good.Shield) == shields + 1;
         }
 
-        Assert.IsTrue(madeSword, "the sword reached the castle first");
-        Assert.IsTrue(madeShield, "then the shield");
-        Assert.AreEqual(swords + 1, game.CastleStock.Count(Good.Sword), "one sword");
-        Assert.AreEqual(shields + 1, game.CastleStock.Count(Good.Shield), "one shield");
-        CollectionAssert.AreEqual(new[] { false, true, false }, alternation, "the alternation flips after each weapon");
-        Assert.AreEqual(0, smith.FillLow, "the coal went into the work");
-        Assert.AreEqual(0, smith.FillHigh, "so did the iron");
-        Assert.IsFalse(smith.AtWork);
-        Assert.AreEqual(0, ((MakesWeapons)worker.Activity).Stroke, "he waits again");
+        madeSword.Should().BeTrue(because: "the sword reached the castle first");
+        madeShield.Should().BeTrue(because: "then the shield");
+        game.CastleStock.Count(Good.Sword).Should().Be(swords + 1, because: "one sword");
+        game.CastleStock.Count(Good.Shield).Should().Be(shields + 1, because: "one shield");
+        alternation.Should().Equal(new[] { false, true, false }, because: "the alternation flips after each weapon");
+        smith.FillLow.Should().Be(0, because: "the coal went into the work");
+        smith.FillHigh.Should().Be(0, because: "so did the iron");
+        smith.AtWork.Should().BeFalse();
+        ((MakesWeapons)worker.Activity).Stroke.Should().Be(0, because: "he waits again");
     }
 
     [TestMethod]
@@ -136,11 +140,11 @@ public sealed class WeaponsmithTests
 
         ConstructionWorld.Run(game, 6000);
 
-        Assert.AreEqual(coal ? 0x10 : 0, smith.FillLow, "the coal is on site, or none is");
-        Assert.AreEqual(coal ? 0 : 0x10, smith.FillHigh, "the iron is on site, or none is");
-        Assert.AreEqual(0, ((MakesWeapons)worker.Activity).Stroke, "he waits");
-        Assert.IsFalse(smith.AtWork);
-        Assert.AreEqual(swords, game.CastleStock.Count(Good.Sword), "no sword");
+        smith.FillLow.Should().Be(coal ? 0x10 : 0, because: "the coal is on site, or none is");
+        smith.FillHigh.Should().Be(coal ? 0 : 0x10, because: "the iron is on site, or none is");
+        ((MakesWeapons)worker.Activity).Stroke.Should().Be(0, because: "he waits");
+        smith.AtWork.Should().BeFalse();
+        game.CastleStock.Count(Good.Sword).Should().Be(swords, because: "no sword");
     }
 
     [TestMethod]
@@ -148,16 +152,15 @@ public sealed class WeaponsmithTests
     {
         var (first, firstSmith) = World();
         var (second, secondSmith) = World();
-        Assert.AreEqual(first.Digest(), second.Digest(), "the worlds are alike");
+        second.Digest().Should().Be(first.Digest(), because: "the worlds are alike");
 
         secondSmith.SecondOfPair = true;
 
-        Assert.AreNotEqual(first.Digest(), second.Digest(), "the alternation is in the digest");
-        Assert.AreEqual(
-            BuildingEncoder.Status(firstSmith) | AlternationBit,
-            BuildingEncoder.Status(secondSmith),
-            "and it is bit 3 of the status byte"
-        );
+        second.Digest().Should().NotBe(first.Digest(), because: "the alternation is in the digest");
+        BuildingEncoder
+            .Status(secondSmith)
+            .Should()
+            .Be(BuildingEncoder.Status(firstSmith) | AlternationBit, because: "and it is bit 3 of the status byte");
     }
 
     [TestMethod]
@@ -165,22 +168,24 @@ public sealed class WeaponsmithTests
     {
         var (game, _) = World();
         WorkerInside(game);
-        Assert.IsTrue(game.Settings.TrySet(DistributionSetting.WeaponsmithCoal, 20));
-        Assert.IsTrue(game.Settings.TrySet(DistributionSetting.WeaponsmithIron, 30));
+        game.Settings.TrySet(DistributionSetting.WeaponsmithCoal, 20).Should().BeTrue();
+        game.Settings.TrySet(DistributionSetting.WeaponsmithIron, 30).Should().BeTrue();
         game.LayGood(CastleFlag, 0, Good.Coal);
 
         ConstructionWorld.Run(game, 80);
 
-        Assert.AreEqual(
-            game.Settings.Rank(DistributionSetting.WeaponsmithCoal) >> 1,
-            CoalRequest(game).Rank,
-            "the coal rank is the setting's, shifted by the coal held"
-        );
-        Assert.AreEqual(
-            game.Settings.Rank(DistributionSetting.WeaponsmithIron),
-            IronRequest(game).Rank,
-            "the iron rank is the setting's, no iron held"
-        );
+        ((int)CoalRequest(game).Rank)
+            .Should()
+            .Be(
+                game.Settings.Rank(DistributionSetting.WeaponsmithCoal) >> 1,
+                because: "the coal rank is the setting's, shifted by the coal held"
+            );
+        IronRequest(game)
+            .Rank.Should()
+            .Be(
+                game.Settings.Rank(DistributionSetting.WeaponsmithIron),
+                because: "the iron rank is the setting's, no iron held"
+            );
     }
 
     [TestMethod]
@@ -191,10 +196,10 @@ public sealed class WeaponsmithTests
 
         while (game.CastleStock.Take(Good.Shield)) { }
 
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.GuardHut, 17, 5), "the guard hut stands");
+        game.PlaceFinishedBuilding(BuildingType.GuardHut, 17, 5).Should().BeTrue(because: "the guard hut stands");
         var hut = game.Buildings.Single(building => building.Type == BuildingType.GuardHut);
         WorkerInside(game);
-        Assert.IsFalse(hut.Occupied, "no knight and no weapons: it waits");
+        hut.Occupied.Should().BeFalse(because: "no knight and no weapons: it waits");
 
         Lay(game, Good.Coal, Good.Iron);
         for (var tick = 0; tick < 20000 && !hut.Occupied; tick++)
@@ -202,9 +207,9 @@ public sealed class WeaponsmithTests
             game.Tick();
         }
 
-        Assert.IsTrue(hut.Occupied, "the sword and the shield became its knight");
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Sword), "the knight took the sword");
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Shield), "and the shield");
+        hut.Occupied.Should().BeTrue(because: "the sword and the shield became its knight");
+        game.CastleStock.Count(Good.Sword).Should().Be(0, because: "the knight took the sword");
+        game.CastleStock.Count(Good.Shield).Should().Be(0, because: "and the shield");
     }
 
     [TestMethod]
@@ -218,23 +223,23 @@ public sealed class WeaponsmithTests
             game.Tick();
         }
 
-        Assert.AreEqual(0x10, smith.FillLow, "the coal is held on site");
+        smith.FillLow.Should().Be(0x10, because: "the coal is held on site");
         game.LayGood(CastleFlag, 1, Good.Iron);
         for (var tick = 0; tick < 4000 && smith.FillHigh != 0x01; tick++)
         {
             game.Tick();
         }
 
-        Assert.AreEqual(0x01, smith.FillHigh, "the iron is on its way");
+        smith.FillHigh.Should().Be(0x01, because: "the iron is on its way");
         var coal = game.CastleStock.Count(Good.Coal);
         var iron = game.CastleStock.Count(Good.Iron);
 
         ConstructionWorld.Do(game, CommandKind.RemoveBuilding, SmithX, SmithY);
         ConstructionWorld.Run(game, 6000);
 
-        Assert.IsTrue(smith.IsDemolishing);
-        Assert.AreEqual(iron + 1, game.CastleStock.Count(Good.Iron), "the iron on its way came back to the castle");
-        Assert.AreEqual(coal, game.CastleStock.Count(Good.Coal), "the coal the building held went with it");
-        Assert.IsInstanceOfType<WaitsInCastle>(worker.Activity, "the worker is home");
+        smith.IsDemolishing.Should().BeTrue();
+        game.CastleStock.Count(Good.Iron).Should().Be(iron + 1, because: "the iron on its way came back to the castle");
+        game.CastleStock.Count(Good.Coal).Should().Be(coal, because: "the coal the building held went with it");
+        worker.Activity.Should().BeAssignableTo<WaitsInCastle>(because: "the worker is home");
     }
 }

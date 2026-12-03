@@ -14,10 +14,10 @@ public sealed class LayoutLoadTests
 
         var code = LayoutLoad.Run(path, out var layout, out var message);
 
-        Assert.AreEqual(LaunchArgs.BadArgumentExitCode, code);
-        Assert.AreEqual(4, code);
-        Assert.IsNull(layout);
-        StringAssert.StartsWith(message, "ERROR " + path + ": ");
+        code.Should().Be(LaunchArgs.BadArgumentExitCode);
+        code.Should().Be(4);
+        layout.Should().BeNull();
+        message.Should().StartWith("ERROR " + path + ": ");
     }
 
     [TestMethod]
@@ -31,9 +31,9 @@ public sealed class LayoutLoadTests
 
             var code = LayoutLoad.Run(bad, out var layout, out var message);
 
-            Assert.AreEqual(4, code);
-            Assert.IsNull(layout);
-            StringAssert.StartsWith(message, "ERROR " + bad + ": size: ");
+            code.Should().Be(4);
+            layout.Should().BeNull();
+            message.Should().StartWith("ERROR " + bad + ": size: ");
         }
         finally
         {
@@ -52,9 +52,9 @@ public sealed class LayoutLoadTests
 
             var code = LayoutLoad.Run(good, out var layout, out var message);
 
-            Assert.AreEqual(0, code);
-            Assert.IsNotNull(layout);
-            Assert.IsNull(message);
+            code.Should().Be(0);
+            layout.Should().NotBeNull();
+            message.Should().BeNull();
         }
         finally
         {
@@ -67,9 +67,9 @@ public sealed class LayoutLoadTests
     {
         var code = LayoutLoad.Run("", out var layout, out var message);
 
-        Assert.AreEqual(4, code);
-        Assert.IsNull(layout);
-        Assert.AreEqual("ERROR '': file: the path is empty", message);
+        code.Should().Be(4);
+        layout.Should().BeNull();
+        message.Should().Be("ERROR '': file: the path is empty");
     }
 
     [TestMethod]
@@ -81,10 +81,10 @@ public sealed class LayoutLoadTests
         {
             var code = LayoutLoad.Run(folder, out var layout, out var message);
 
-            Assert.AreEqual(4, code);
-            Assert.IsNull(layout);
-            StringAssert.StartsWith(message, "ERROR " + folder + ": ");
-            Assert.DoesNotContain("; ", message);
+            code.Should().Be(4);
+            layout.Should().BeNull();
+            message.Should().StartWith("ERROR " + folder + ": ");
+            message.Should().NotContain("; ");
         }
         finally
         {
@@ -103,10 +103,10 @@ public sealed class LayoutLoadTests
 
             var code = LayoutLoad.Run(bad, out _, out var message);
 
-            Assert.AreEqual(4, code);
-            StringAssert.StartsWith(message, "ERROR " + bad + ": size: ");
-            StringAssert.Contains(message, "; " + bad + ": seed: ");
-            Assert.AreEqual(2, message!.Split("; ").Length);
+            code.Should().Be(4);
+            message.Should().StartWith("ERROR " + bad + ": size: ");
+            message.Should().Contain("; " + bad + ": seed: ");
+            message!.Split("; ").Length.Should().Be(2);
         }
         finally
         {
@@ -123,13 +123,14 @@ public sealed class LayoutLoadTests
 
         var code = LayoutLoad.Start(layout, NewGame(layout), out var game, out var message);
 
-        Assert.AreEqual(4, code);
-        Assert.IsNull(game);
-        Assert.AreEqual(
-            "ERROR test.jsonc: flags[0]: the original's flag button does not allow a flag on the node: the castle must stand, "
-                + "and the node must hold no flag, no building, and no object that blocks it",
-            message
-        );
+        code.Should().Be(4);
+        game.Should().BeNull();
+        message
+            .Should()
+            .Be(
+                "ERROR test.jsonc: flags[0]: the original's flag button does not allow a flag on the node: the castle must stand, "
+                    + "and the node must hold no flag, no building, and no object that blocks it"
+            );
     }
 
     [TestMethod]
@@ -140,10 +141,10 @@ public sealed class LayoutLoadTests
 
         var code = LayoutLoad.Start(layout, made, out var game, out var message);
 
-        Assert.AreEqual(0, code);
-        Assert.AreSame(made, game);
-        Assert.IsNull(message);
-        Assert.IsNotNull(game!.CastleStock.Castle);
+        code.Should().Be(0);
+        game.Should().BeSameAs(made);
+        message.Should().BeNull();
+        game!.CastleStock.Castle.Should().NotBeNull();
     }
 
     [TestMethod]
@@ -153,7 +154,7 @@ public sealed class LayoutLoadTests
 
         var code = LayoutLoad.Start(null, made, out var game, out _);
 
-        Assert.AreEqual(0, code);
-        Assert.AreSame(made, game);
+        code.Should().Be(0);
+        game.Should().BeSameAs(made);
     }
 }

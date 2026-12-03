@@ -57,7 +57,7 @@ public sealed class ThingHistoryTests
     {
         // The digest takes each flag's two request words (FlagEncoder.Requests) and the object pass's decay counter; the value was
         // regenerated for them.
-        Assert.AreEqual(15019566634781816344UL, World().Digest());
+        World().Digest().Should().Be(15019566634781816344UL);
     }
 
     static Game Castle()
@@ -75,19 +75,19 @@ public sealed class ThingHistoryTests
         Do(game, CommandKind.PlaceFlag, 18, 6);
         Do(game, CommandKind.PlaceFlag, 19, 4);
 
-        Assert.AreEqual("flag#2.1", game.History.FlagId(2).ToString());
+        game.History.FlagId(2).ToString().Should().Be("flag#2.1");
 
         // The last slot: the list is trimmed at its end, and the count stays.
         Do(game, CommandKind.RemoveFlag, 19, 4);
-        Assert.HasCount(2, game.Flags);
+        game.Flags.Should().HaveCount(2);
         Do(game, CommandKind.PlaceFlag, 19, 4);
-        Assert.AreEqual("flag#2.2", game.History.FlagId(2).ToString());
+        game.History.FlagId(2).ToString().Should().Be("flag#2.2");
 
         // A slot in the middle of the list.
         Do(game, CommandKind.RemoveFlag, 18, 6);
         Do(game, CommandKind.PlaceFlag, 18, 6);
-        Assert.AreEqual("flag#1.2", game.History.FlagId(1).ToString());
-        Assert.AreEqual("flag#2.2", game.History.FlagId(2).ToString());
+        game.History.FlagId(1).ToString().Should().Be("flag#1.2");
+        game.History.FlagId(2).ToString().Should().Be("flag#2.2");
     }
 
     [TestMethod]
@@ -96,8 +96,8 @@ public sealed class ThingHistoryTests
         var game = Castle();
         Do(game, CommandKind.PlaceFlag, 17, 3);
         Huts.PlaceAndTick(game, 16, 2);
-        Assert.AreEqual("building#0.1", game.History.BuildingId(0).ToString());
-        Assert.AreEqual("building#1.1", game.History.BuildingId(1).ToString());
+        game.History.BuildingId(0).ToString().Should().Be("building#0.1");
+        game.History.BuildingId(1).ToString().Should().Be("building#1.1");
 
         Do(game, CommandKind.RemoveBuilding, 16, 2);
         for (var i = 0; i < 3000 && game.Buildings.Count > 1; i++)
@@ -105,10 +105,10 @@ public sealed class ThingHistoryTests
             game.Tick();
         }
 
-        Assert.HasCount(1, game.Buildings);
+        game.Buildings.Should().HaveCount(1);
         Do(game, CommandKind.PlaceFlag, 17, 3);
         Huts.PlaceAndTick(game, 16, 2);
-        Assert.AreEqual("building#1.2", game.History.BuildingId(1).ToString());
+        game.History.BuildingId(1).ToString().Should().Be("building#1.2");
     }
 
     [TestMethod]
@@ -116,8 +116,8 @@ public sealed class ThingHistoryTests
     {
         var game = Castle();
 
-        Assert.AreEqual("settler#0.1", game.History.SettlerId(0).ToString());
-        Assert.AreEqual("settler#19.1", game.History.SettlerId(19).ToString());
+        game.History.SettlerId(0).ToString().Should().Be("settler#0.1");
+        game.History.SettlerId(19).ToString().Should().Be("settler#19.1");
     }
 
     [TestMethod]
@@ -128,15 +128,15 @@ public sealed class ThingHistoryTests
 
         var events = game.History.EventsOf(castle);
 
-        Assert.HasCount(1, events);
-        Assert.AreEqual(EventType.PlaceCastle, events[0].Type);
-        Assert.AreEqual(0L, events[0].Tick);
-        Assert.AreEqual(Cause.Placed(castle), events[0].Cause);
-        Assert.AreEqual(game.History.FlagId(0).ToString(), events[0].Other);
-        Assert.AreEqual(15, events[0].State.Get("x"));
-        Assert.AreEqual(Cause.Placed(castle), game.History.EventsOf(game.History.FlagId(0)).Single().Cause);
-        Assert.AreEqual(Cause.Placed(castle), game.History.EventsOf(game.History.SettlerId(19)).Single().Cause);
-        Assert.AreEqual(22, game.History.Events.Count);
+        events.Should().HaveCount(1);
+        events[0].Type.Should().Be(EventType.PlaceCastle);
+        events[0].Tick.Should().Be(0L);
+        events[0].Cause.Should().Be(Cause.Placed(castle));
+        events[0].Other.Should().Be(game.History.FlagId(0).ToString());
+        events[0].State.Get("x").Should().Be(15);
+        game.History.EventsOf(game.History.FlagId(0)).Single().Cause.Should().Be(Cause.Placed(castle));
+        game.History.EventsOf(game.History.SettlerId(19)).Single().Cause.Should().Be(Cause.Placed(castle));
+        game.History.Events.Count.Should().Be(22);
     }
 
     [TestMethod]
@@ -149,14 +149,14 @@ public sealed class ThingHistoryTests
         var flag = game.History.EventsOf(game.History.FlagId(1)).Single();
         var hut = game.History.EventsOf(game.History.BuildingId(1)).Single();
 
-        Assert.AreEqual(EventType.PlaceFlag, flag.Type);
-        Assert.AreEqual(1L, flag.Tick);
-        Assert.AreEqual(Cause.Placed(game.History.FlagId(1)), flag.Cause);
-        Assert.AreEqual(EventType.PlaceBuilding, hut.Type);
-        Assert.AreEqual(2L, hut.Tick);
-        Assert.AreEqual(Cause.Placed(game.History.BuildingId(1)), hut.Cause);
-        Assert.AreEqual("flag#1.1", hut.Other, "the hut names its flag by the ID the flag has now");
-        Assert.AreEqual(2, hut.State.Get("type"));
+        flag.Type.Should().Be(EventType.PlaceFlag);
+        flag.Tick.Should().Be(1L);
+        flag.Cause.Should().Be(Cause.Placed(game.History.FlagId(1)));
+        hut.Type.Should().Be(EventType.PlaceBuilding);
+        hut.Tick.Should().Be(2L);
+        hut.Cause.Should().Be(Cause.Placed(game.History.BuildingId(1)));
+        hut.Other.Should().Be("flag#1.1", because: "the hut names its flag by the ID the flag has now");
+        hut.State.Get("type").Should().Be(2);
     }
 
     [TestMethod]
@@ -169,17 +169,14 @@ public sealed class ThingHistoryTests
         var from = game.History.EventsOf(game.History.FlagId(0)).Last();
         var to = game.History.EventsOf(game.History.FlagId(1)).Last();
 
-        Assert.AreEqual(EventType.BuildRoad, from.Type);
-        Assert.AreEqual(EventType.BuildRoad, to.Type);
-        Assert.AreEqual(
-            Cause.Placed(game.History.FlagId(0)),
-            from.Cause,
-            "the command's node is the road's first flag"
-        );
-        Assert.AreEqual(Cause.Placed(game.History.FlagId(0)), to.Cause);
-        Assert.AreEqual("flag#1.1", from.Other);
-        Assert.AreEqual("flag#0.1", to.Other);
-        Assert.AreEqual(FlagEncoder.RoadByte(game.Flags[1].Side(3)), to.State.Get("road3"));
+        from.Type.Should().Be(EventType.BuildRoad);
+        to.Type.Should().Be(EventType.BuildRoad);
+        from.Cause.Should()
+            .Be(Cause.Placed(game.History.FlagId(0)), because: "the command's node is the road's first flag");
+        to.Cause.Should().Be(Cause.Placed(game.History.FlagId(0)));
+        from.Other.Should().Be("flag#1.1");
+        to.Other.Should().Be("flag#0.1");
+        to.State.Get("road3").Should().Be(FlagEncoder.RoadByte(game.Flags[1].Side(3)));
     }
 
     [TestMethod]
@@ -191,8 +188,8 @@ public sealed class ThingHistoryTests
 
         var (state, refusal) = game.History.StateAt(flag, placedAt);
 
-        Assert.IsNull(refusal);
-        Assert.AreEqual(game.History.EventsOf(flag).First().State, state);
+        refusal.Should().BeNull();
+        state.Should().Be(game.History.EventsOf(flag).First().State);
     }
 
     [TestMethod]
@@ -235,9 +232,9 @@ public sealed class ThingHistoryTests
 
         var (state, _) = game.History.StateAt(flag, 1);
 
-        Assert.HasCount(2, game.History.EventsOf(flag));
-        Assert.AreEqual(game.History.EventsOf(flag)[1].State, state);
-        Assert.AreEqual(FlagEncoder.RoadByte(game.Flags[1].Side(5)), state!.Get("road5"));
+        game.History.EventsOf(flag).Should().HaveCount(2);
+        state.Should().Be(game.History.EventsOf(flag)[1].State);
+        state!.Get("road5").Should().Be(FlagEncoder.RoadByte(game.Flags[1].Side(5)));
     }
 
     [TestMethod]
@@ -250,10 +247,10 @@ public sealed class ThingHistoryTests
         var (early, earlyReason) = game.History.StateAt(game.History.FlagId(1), 0);
         var (late, lateReason) = game.History.StateAt(game.History.FlagId(1), 9);
 
-        Assert.IsNull(early);
-        StringAssert.Contains(earlyReason, "flag#1.1");
-        Assert.IsNull(late);
-        StringAssert.Contains(lateReason, "9");
+        early.Should().BeNull();
+        earlyReason.Should().Contain("flag#1.1");
+        late.Should().BeNull();
+        lateReason.Should().Contain("9");
     }
 
     static string Text(Game game) =>
@@ -267,32 +264,31 @@ public sealed class ThingHistoryTests
     {
         var game = Laid();
 
-        Assert.IsTrue(game.History.Events.All.All(e => e.Cause == Cause.Layout), Text(game));
+        game.History.Events.All.All(e => e.Cause == Cause.Layout).Should().BeTrue(because: Text(game));
         var inHut = game.History.Events.All.Single(e =>
             e.Type == EventType.LayoutInHut && e.Thing.Kind == ThingId.SettlerKind
         );
         var hut = game.History.Events.All.Single(e =>
             e.Type == EventType.LayoutInHut && e.Thing.Kind == ThingId.BuildingKind
         );
-        Assert.AreEqual(hut.Thing.ToString(), inHut.Other);
-        Assert.AreEqual(inHut.Thing.ToString(), hut.Other);
-        Assert.AreEqual(game.Settlers[inHut.Thing.Slot].Activity.Code, inHut.State.Get("state"));
+        inHut.Other.Should().Be(hut.Thing.ToString());
+        hut.Other.Should().Be(inHut.Thing.ToString());
+        inHut.State.Get("state").Should().Be(game.Settlers[inHut.Thing.Slot].Activity.Code);
         var onRoad = game.History.Events.All.Where(e => e.Type == EventType.LayoutWaitingOnRoad).ToList();
-        Assert.AreEqual(3, onRoad.Count, "the carrier and the flags at the two ends of its road");
-        Assert.IsTrue(
-            onRoad.Any(e =>
-                e.Thing.Kind == ThingId.SettlerKind && e.Other!.StartsWith("flag#", StringComparison.Ordinal)
-            )
-        );
+        onRoad.Count.Should().Be(3, because: "the carrier and the flags at the two ends of its road");
+        onRoad
+            .Any(e => e.Thing.Kind == ThingId.SettlerKind && e.Other!.StartsWith("flag#", StringComparison.Ordinal))
+            .Should()
+            .BeTrue();
         var good = game.History.Events.All.Single(e => e.Type == EventType.LayoutGood);
-        Assert.AreEqual(7, good.State.Get("good0"));
+        good.State.Get("good0").Should().Be(7);
     }
 
     [TestMethod]
     public void TwoRunsOfTheSameLayoutAndOfTheSameCommandsGiveTheSameEvents()
     {
-        Assert.AreEqual(Text(Laid()), Text(Laid()));
-        Assert.AreEqual(Text(World()), Text(World()));
+        Text(Laid()).Should().Be(Text(Laid()));
+        Text(World()).Should().Be(Text(World()));
     }
 
     static List<string> Lines(Game game) =>
@@ -303,16 +299,14 @@ public sealed class ThingHistoryTests
     {
         var lines = Lines(World()).Where(line => line.StartsWith("flag ", StringComparison.Ordinal)).ToList();
 
-        CollectionAssert.AreEquivalent(
-            new[]
-            {
+        lines
+            .Should()
+            .BeEquivalentTo([
                 "flag 16,6 slot=0 id=flag#0.1",
                 "flag 18,6 slot=1 id=flag#1.1",
                 "flag 19,4 slot=2 id=flag#2.1",
                 "flag 17,3 slot=3 id=flag#3.1",
-            },
-            lines
-        );
+            ]);
     }
 
     [TestMethod]
@@ -324,11 +318,11 @@ public sealed class ThingHistoryTests
 
         var line = Lines(game).Single(l => l.StartsWith("building 16,2 ", StringComparison.Ordinal));
 
-        Assert.AreEqual(
-            $"building 16,2 type=0x02 constructing=false status=0x{BuildingEncoder.Status(hut):x2} flag=3 worker={hut.Worker} "
-                + $"id=building#1.1 flag-id=flag#3.1 worker-id={game.History.SettlerId(hut.Worker)} woodcutter-hut",
-            line
-        );
+        line.Should()
+            .Be(
+                $"building 16,2 type=0x02 constructing=false status=0x{BuildingEncoder.Status(hut):x2} flag=3 worker={hut.Worker} "
+                    + $"id=building#1.1 flag-id=flag#3.1 worker-id={game.History.SettlerId(hut.Worker)} woodcutter-hut"
+            );
     }
 
     [TestMethod]
@@ -339,8 +333,8 @@ public sealed class ThingHistoryTests
 
         var line = Lines(game).Single(l => l.StartsWith("building 16,2 ", StringComparison.Ordinal));
 
-        StringAssert.Contains(line, " id=building#1.1 flag-id=flag#3.1 woodcutter-hut");
-        Assert.IsFalse(line.Contains("worker-id", StringComparison.Ordinal));
+        line.Should().Contain(" id=building#1.1 flag-id=flag#3.1 woodcutter-hut");
+        line.Contains("worker-id", StringComparison.Ordinal).Should().BeFalse();
     }
 
     [TestMethod]
@@ -351,15 +345,15 @@ public sealed class ThingHistoryTests
         var line = Lines(game)
             .Single(l => l.Contains($" id={game.History.SettlerId(carrier.slot)}", StringComparison.Ordinal));
 
-        StringAssert.StartsWith(line, $"settler {carrier.s.X},{carrier.s.Y} job=0 ");
-        StringAssert.Contains(
-            line,
-            $"stamp={SettlerEncoder.Fields(carrier.s, game.Tables.Catalog).Stamp} id=settler#{carrier.slot}.1 flag-id={game.History.FlagId(((WaitsAtFlag)carrier.s.Activity).Flag)} "
-        );
+        line.Should().StartWith($"settler {carrier.s.X},{carrier.s.Y} job=0 ");
+        line.Should()
+            .Contain(
+                $"stamp={SettlerEncoder.Fields(carrier.s, game.Tables.Catalog).Stamp} id=settler#{carrier.slot}.1 flag-id={game.History.FlagId(((WaitsAtFlag)carrier.s.Activity).Flag)} "
+            );
         var waiting = Lines(game)
             .Count(l =>
                 l.StartsWith("settler ", StringComparison.Ordinal) && l.Contains("flag-id=", StringComparison.Ordinal)
             );
-        Assert.AreEqual(1, waiting, "a settler in the castle has no flag target");
+        waiting.Should().Be(1, because: "a settler in the castle has no flag target");
     }
 }

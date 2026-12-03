@@ -32,9 +32,9 @@ public sealed class BakeryTests
         var game = ConstructionWorld.Create(tables, handsOutGoods);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
-        Assert.IsTrue(Huts.PlaceAndTick(game, BakeryX, BakeryY, BuildingType.Baker), "the bakery stands");
+        Huts.PlaceAndTick(game, BakeryX, BakeryY, BuildingType.Baker).Should().BeTrue(because: "the bakery stands");
         var bakery = game.Buildings.Single(building => building.Type == BuildingType.Baker);
-        Assert.AreEqual(BakeryFlag, bakery.Flag, "the bakery's flag is the flag at 15,9");
+        bakery.Flag.Should().Be(BakeryFlag, because: "the bakery's flag is the flag at 15,9");
 
         return (game, bakery);
     }
@@ -56,14 +56,16 @@ public sealed class BakeryTests
 
         var baker = BakerInside(game);
 
-        Assert.AreEqual(0, ((Bakes)baker.Activity).Phase, "no flour is on site: he waits");
-        Assert.IsTrue(bakery.WorkerInside);
-        Assert.AreEqual(ConstructionTables.FlourClass, FlourRequest(game).Asks, "the flag asks for flour");
-        Assert.AreEqual(RankBase, FlourRequest(game).Rank, "the request starts from 0xff: the bakery holds no flour");
-        Assert.IsNull(
-            game.Flags[BakeryFlag].RequestOf(RequestWord.Second).Asks,
-            "and asks for nothing in the other word"
-        );
+        ((Bakes)baker.Activity).Phase.Should().Be(0, because: "no flour is on site: he waits");
+        bakery.WorkerInside.Should().BeTrue();
+        FlourRequest(game).Asks.Should().Be(ConstructionTables.FlourClass, because: "the flag asks for flour");
+        FlourRequest(game)
+            .Rank.Should()
+            .Be(RankBase, because: "the request starts from 0xff: the bakery holds no flour");
+        game.Flags[BakeryFlag]
+            .RequestOf(RequestWord.Second)
+            .Asks.Should()
+            .BeNull(because: "and asks for nothing in the other word");
     }
 
     [TestMethod]
@@ -77,14 +79,12 @@ public sealed class BakeryTests
 
         ConstructionWorld.Run(game, 12000);
 
-        Assert.AreEqual(
-            flour,
-            game.CastleStock.Count(Good.Flour),
-            "the flour went to the bakery, not to the castle's stock"
-        );
-        Assert.AreEqual(bread + 1, game.CastleStock.Count(Good.Bread), "one flour made one bread");
-        Assert.AreEqual(0, bakery.FillLow, "no flour stays counted, on site or on the way");
-        Assert.IsFalse(bakery.AtWork, "the bakery is no longer at work");
+        game.CastleStock.Count(Good.Flour)
+            .Should()
+            .Be(flour, because: "the flour went to the bakery, not to the castle's stock");
+        game.CastleStock.Count(Good.Bread).Should().Be(bread + 1, because: "one flour made one bread");
+        bakery.FillLow.Should().Be(0, because: "no flour stays counted, on site or on the way");
+        bakery.AtWork.Should().BeFalse(because: "the bakery is no longer at work");
     }
 
     [TestMethod]
@@ -109,13 +109,11 @@ public sealed class BakeryTests
                 baker.Activity is WaitsOutStep { Then: PutsDownGood { Good: var good } } && good == Good.Bread;
         }
 
-        CollectionAssert.AreEqual(new[] { 0, 1, 2, 0 }, phases, "waiting, baking, pausing, waiting for flour again");
-        CollectionAssert.AreEqual(
-            new[] { false, false, true, false },
-            marked,
-            "the building is marked as working in the pause only"
-        );
-        Assert.IsTrue(carriedOut, "he carried the bread out between the pause and the wait");
+        phases.Should().Equal(new[] { 0, 1, 2, 0 }, because: "waiting, baking, pausing, waiting for flour again");
+        marked
+            .Should()
+            .Equal(new[] { false, false, true, false }, because: "the building is marked as working in the pause only");
+        carriedOut.Should().BeTrue(because: "he carried the bread out between the pause and the wait");
     }
 
     [TestMethod]
@@ -130,22 +128,20 @@ public sealed class BakeryTests
 
         ConstructionWorld.Run(game, 80);
 
-        Assert.AreEqual(
-            8,
-            (bakery.FillLow >> 4) + (bakery.FillLow & 0xf),
-            "eight are served to the bakery, whose rank 0xff is then shifted to 0"
-        );
-        Assert.AreEqual(0, FlourRequest(game).Rank, "eight flours on the way fill the store: the request ranks 0");
+        ((bakery.FillLow >> 4) + (bakery.FillLow & 0xf))
+            .Should()
+            .Be(8, because: "eight are served to the bakery, whose rank 0xff is then shifted to 0");
+        ((int)FlourRequest(game).Rank)
+            .Should()
+            .Be(0, because: "eight flours on the way fill the store: the request ranks 0");
         game.LayGood(CastleFlag, 0, Good.Flour);
         var flour = game.CastleStock.Count(Good.Flour);
 
         ConstructionWorld.Run(game, 8000);
 
-        Assert.AreEqual(
-            flour + 1,
-            game.CastleStock.Count(Good.Flour),
-            "the flour that no request takes goes to the castle"
-        );
+        game.CastleStock.Count(Good.Flour)
+            .Should()
+            .Be(flour + 1, because: "the flour that no request takes goes to the castle");
     }
 
     [TestMethod]
@@ -163,12 +159,12 @@ public sealed class BakeryTests
             game.Tick();
         }
 
-        Assert.AreEqual(1, bakery.FillLow + bakery.FillHigh, "the flour on its way is counted once");
+        (bakery.FillLow + bakery.FillHigh).Should().Be(1, because: "the flour on its way is counted once");
 
         ConstructionWorld.Do(game, CommandKind.RemoveFlag, 18, 6);
 
-        Assert.AreEqual(0, bakery.FillLow, "no flour stays counted as on its way in the low byte");
-        Assert.AreEqual(0, bakery.FillHigh, "and none was counted back out of the high byte");
+        bakery.FillLow.Should().Be(0, because: "no flour stays counted as on its way in the low byte");
+        bakery.FillHigh.Should().Be(0, because: "and none was counted back out of the high byte");
     }
 
     [TestMethod]
@@ -180,10 +176,10 @@ public sealed class BakeryTests
 
         ConstructionWorld.Run(game, 4000);
 
-        Assert.AreEqual(bread, game.CastleStock.Count(Good.Bread), "no bread without flour");
-        Assert.AreEqual(0, ((Bakes)baker.Activity).Phase, "he still waits for flour");
-        Assert.IsFalse(bakery.AtWork);
-        Assert.AreEqual(0, bakery.FillLow);
+        game.CastleStock.Count(Good.Bread).Should().Be(bread, because: "no bread without flour");
+        ((Bakes)baker.Activity).Phase.Should().Be(0, because: "he still waits for flour");
+        bakery.AtWork.Should().BeFalse();
+        bakery.FillLow.Should().Be(0);
     }
 
     [TestMethod]
@@ -198,13 +194,11 @@ public sealed class BakeryTests
 
         ConstructionWorld.Run(game, 14000);
 
-        Assert.AreEqual(0, game.CastleStock.Count(Good.Flour), "the castle handed its flour out");
-        Assert.AreEqual(
-            bread + 1,
-            game.CastleStock.Count(Good.Bread),
-            "the bakery made one bread of it and the castle holds it"
-        );
-        Assert.AreEqual(0, bakery.FillLow, "no flour stays counted on its way or on site");
+        game.CastleStock.Count(Good.Flour).Should().Be(0, because: "the castle handed its flour out");
+        game.CastleStock.Count(Good.Bread)
+            .Should()
+            .Be(bread + 1, because: "the bakery made one bread of it and the castle holds it");
+        bakery.FillLow.Should().Be(0, because: "no flour stays counted on its way or on site");
     }
 
     [TestMethod]
@@ -216,9 +210,9 @@ public sealed class BakeryTests
         var baker = BakerInside(game);
         ConstructionWorld.Run(game, 4000);
 
-        Assert.AreEqual(0, ((Bakes)baker.Activity).Phase, "the baker waits for flour");
-        Assert.AreEqual(0, bakery.FillLow, "nothing was counted on its way");
-        Assert.AreEqual(RankBase, FlourRequest(game).Rank, "the request keeps asking at the start rank");
+        ((Bakes)baker.Activity).Phase.Should().Be(0, because: "the baker waits for flour");
+        bakery.FillLow.Should().Be(0, because: "nothing was counted on its way");
+        FlourRequest(game).Rank.Should().Be(RankBase, because: "the request keeps asking at the start rank");
     }
 
     // Lays a stone on every empty place of the bakery's flag and returns how many it laid.
@@ -253,25 +247,23 @@ public sealed class BakeryTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<StepsOutWithGood>(baker.Activity, "the bread is out of the bakery");
-        Assert.AreEqual(0x52, baker.Frame, "the flag has no free place: he waits in the door");
-        Assert.IsTrue(
-            game.Flags[BakeryFlag].Places.All(place => place.Good == Good.Stone),
-            "no bread lies on the full flag"
-        );
+        baker.Activity.Should().BeAssignableTo<StepsOutWithGood>(because: "the bread is out of the bakery");
+        baker.Frame.Should().Be(0x52, because: "the flag has no free place: he waits in the door");
+        game.Flags[BakeryFlag]
+            .Places.All(place => place.Good == Good.Stone)
+            .Should()
+            .BeTrue(because: "no bread lies on the full flag");
 
         for (var i = 0; i < 12000 && baker.Activity is StepsOutWithGood; i++)
         {
             game.Tick();
         }
 
-        Assert.IsNotInstanceOfType<StepsOutWithGood>(baker.Activity, "a place freed and he stepped out");
+        baker.Activity.Should().NotBeAssignableTo<StepsOutWithGood>(because: "a place freed and he stepped out");
         ConstructionWorld.Run(game, 3000);
-        Assert.AreEqual(
-            laid,
-            game.CastleStock.Count(Good.Stone) - stones,
-            "every good laid on the flag reached the castle"
-        );
-        Assert.AreEqual(bread + 1, game.CastleStock.Count(Good.Bread), "and so did the bread");
+        (game.CastleStock.Count(Good.Stone) - stones)
+            .Should()
+            .Be(laid, because: "every good laid on the flag reached the castle");
+        game.CastleStock.Count(Good.Bread).Should().Be(bread + 1, because: "and so did the bread");
     }
 }

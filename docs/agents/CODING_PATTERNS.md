@@ -151,6 +151,14 @@ public const int MaxSide = 2048;
 Tests use MSTest (`[TestClass]`, `[TestMethod]`, `[DataRow]`). A test method name is a sentence that
 states the behavior (`TheRepositoryHoldsNoFileOfAnInstallsFileTypes`).
 
+Every check uses AwesomeAssertions (`actual.Should().Be(expected, because: "...")`; ADR 0023). Use the
+MSTest `Assert` class only for `Assert.Inconclusive` and `Assert.Fail`. Do not use `CollectionAssert` or
+`StringAssert`.
+
+Use an NSubstitute substitute for a test double that only answers calls or records them
+(`Substitute.For<IRoadCarriers>()`, then `Received(1)` to check a call). Write a fake by hand for a double
+with logic of its own, and for the shared helpers in the `*.Testing` projects.
+
 The repository holds no bytes from an install (INV-0001). Build every fixture in code.
 
 ## Common pitfalls

@@ -21,6 +21,6 @@ public sealed class JobLooksTests
     {
         var looks = HistoryEditionLookRegistry.Build(Tables());
 
-        CollectionAssert.AreEquivalent(DrawnJobs.All.ToArray(), looks.Select(look => look.Job).ToArray());
+        looks.Select(look => look.Job).ToArray().Should().BeEquivalentTo(DrawnJobs.All.ToArray());
     }
 }

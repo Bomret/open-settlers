@@ -28,10 +28,10 @@ public sealed class ToolArgumentTests
 
     static void AssertUsage(ToolRun run)
     {
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, "emulate.py:");
-        StringAssert.Contains(run.Stderr, "Usage: python3 -I emulate.py");
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain("emulate.py:");
+        run.Stderr.Should().Contain("Usage: python3 -I emulate.py");
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     [TestMethod]
@@ -71,9 +71,9 @@ public sealed class ToolArgumentTests
         var run = PythonTool.Run(_folder, [Emulate(), "--game", game, "--project", "", "rng:0,0,0"], bin);
 
         AssertUsage(run);
-        Assert.IsTrue(File.Exists(Path.Combine(_folder, "Emu.gpr")));
-        Assert.IsTrue(File.Exists(Path.Combine(_folder, "program.sha256")));
-        Assert.IsTrue(Directory.Exists(Path.Combine(_folder, "Emu.rep")));
+        File.Exists(Path.Combine(_folder, "Emu.gpr")).Should().BeTrue();
+        File.Exists(Path.Combine(_folder, "program.sha256")).Should().BeTrue();
+        Directory.Exists(Path.Combine(_folder, "Emu.rep")).Should().BeTrue();
     }
 
     [TestMethod]
@@ -100,7 +100,7 @@ public sealed class ToolArgumentTests
 
         var arguments = File.ReadAllLines(record);
         var scripts = arguments[Array.IndexOf(arguments, "-scriptPath") + 1];
-        Assert.IsTrue(File.Exists(Path.Combine(scripts, "EmulateMapStart.java")), scripts);
+        File.Exists(Path.Combine(scripts, "EmulateMapStart.java")).Should().BeTrue(because: scripts);
     }
 
     [TestMethod]
@@ -118,9 +118,11 @@ public sealed class ToolArgumentTests
             ]
         );
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual("imported", run.Stdout.Trim());
-        Assert.IsTrue(existed || !Directory.Exists(bytecode), "a test run wrote bytecode into the source tree");
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Trim().Should().Be("imported");
+        (existed || !Directory.Exists(bytecode))
+            .Should()
+            .BeTrue(because: "a test run wrote bytecode into the source tree");
     }
 
     [TestMethod]
@@ -131,9 +133,9 @@ public sealed class ToolArgumentTests
 
         var run = PythonTool.Run(_folder, [Digest(), dump, "1", "6359,a0d2,b4fa", "7590,f842,468d", "5"]);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        StringAssert.StartsWith(run.Stdout, "Windows run | 1 6359,A0D2,B4FA CountResource1 7590,F842,468D ");
-        StringAssert.EndsWith(run.Stdout.Trim(), " total=5");
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Should().StartWith("Windows run | 1 6359,A0D2,B4FA CountResource1 7590,F842,468D ");
+        run.Stdout.Trim().Should().EndWith(" total=5");
     }
 
     [TestMethod]
@@ -141,9 +143,9 @@ public sealed class ToolArgumentTests
     {
         var run = PythonTool.Run(_folder, [Digest(), Path.Combine(_folder, "none"), "big", "1,2,3", "4,5,6", "7"]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, "size");
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain("size");
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     string Game(string programName = "Siedler1.exe")
@@ -172,9 +174,9 @@ public sealed class ToolArgumentTests
     {
         var run = PythonTool.Run(_folder, [Emulate(), "--game", Game(), .. commands]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, "emulate.py: draw: runs alone");
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain("emulate.py: draw: runs alone");
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     [TestMethod]
@@ -197,8 +199,8 @@ public sealed class ToolArgumentTests
         );
 
         AssertUsage(run);
-        StringAssert.Contains(run.Stderr, "--timeout");
-        Assert.IsFalse(File.Exists(Path.Combine(_folder, "args.txt")), "Ghidra started");
+        run.Stderr.Should().Contain("--timeout");
+        File.Exists(Path.Combine(_folder, "args.txt")).Should().BeFalse(because: "Ghidra started");
     }
 
     [TestMethod]
@@ -213,9 +215,9 @@ public sealed class ToolArgumentTests
 
         var run = PythonTool.Run(_folder, [Emulate(), .. game, "rng:0,0,0"]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, "emulate.py: no install folder: pass --game <dir> or set SIEDLER_DIR");
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain("emulate.py: no install folder: pass --game <dir> or set SIEDLER_DIR");
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     [TestMethod]
@@ -223,9 +225,9 @@ public sealed class ToolArgumentTests
     {
         var run = PythonTool.Run(_folder, [Emulate(), "--game", Game(), "rng:0,0,0"]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, "emulate.py: analyzeHeadless is not on PATH");
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain("emulate.py: analyzeHeadless is not on PATH");
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     [TestMethod]
@@ -235,8 +237,8 @@ public sealed class ToolArgumentTests
 
         var run = PythonTool.Run(_folder, [Emulate(), "--game", Game(), "rng:0,0,0"], bin);
 
-        Assert.AreEqual(1, run.Exit);
-        StringAssert.Contains(run.Stderr, "STANDIN-LOG");
+        run.Exit.Should().Be(1);
+        run.Stderr.Should().Contain("STANDIN-LOG");
     }
 
     [TestMethod]
@@ -252,10 +254,10 @@ public sealed class ToolArgumentTests
 
         var run = PythonTool.Run(_folder, [Emulate(), "--game", game, "rng:0,0,0"], bin);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual("EMU ok", run.Stdout.Trim());
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Trim().Should().Be("EMU ok");
         var arguments = RecordedArguments();
-        Assert.AreEqual(Path.Combine(game, name), arguments[Array.IndexOf(arguments, "-import") + 1]);
+        arguments[Array.IndexOf(arguments, "-import") + 1].Should().Be(Path.Combine(game, name));
     }
 
     [TestMethod]
@@ -265,8 +267,8 @@ public sealed class ToolArgumentTests
 
         var run = PythonTool.Run(_folder, [Emulate(), "--game", game, "rng:0,0,0"], RecordingHeadless("exit 0"));
 
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, $"emulate.py: no Siedler1.exe in {game}");
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain($"emulate.py: no Siedler1.exe in {game}");
     }
 
     [TestMethod]
@@ -279,9 +281,9 @@ public sealed class ToolArgumentTests
 
         var run = PythonTool.Run(_folder, [Emulate(), "rng:0,0,0"], bin, siedlerDir: game);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
         var arguments = RecordedArguments();
-        Assert.AreEqual(Path.Combine(game, "Siedler1.exe"), arguments[Array.IndexOf(arguments, "-import") + 1]);
+        arguments[Array.IndexOf(arguments, "-import") + 1].Should().Be(Path.Combine(game, "Siedler1.exe"));
     }
 
     [TestMethod]
@@ -299,9 +301,9 @@ public sealed class ToolArgumentTests
             siedlerDir: Path.Combine(_folder, "elsewhere")
         );
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().Be(0, because: run.Stderr);
         var arguments = RecordedArguments();
-        Assert.AreEqual(Path.Combine(game, "Siedler1.exe"), arguments[Array.IndexOf(arguments, "-import") + 1]);
+        arguments[Array.IndexOf(arguments, "-import") + 1].Should().Be(Path.Combine(game, "Siedler1.exe"));
     }
 
     // digest.py. The expected digests are FNV-1a 64 over each layer in row-major order, computed outside this repository's
@@ -341,11 +343,10 @@ public sealed class ToolArgumentTests
 
         var run = PythonTool.Run(_folder, [Digest(), dump, size.ToString(), "6359,a0d2,b4fa", "7590,f842,468d", "5"]);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual(
-            $"Windows run | {size} 6359,A0D2,B4FA CountResource1 7590,F842,468D {digests} total=5",
-            run.Stdout.Trim()
-        );
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Trim()
+            .Should()
+            .Be($"Windows run | {size} 6359,A0D2,B4FA CountResource1 7590,F842,468D {digests} total=5");
     }
 
     [TestMethod]
@@ -356,9 +357,9 @@ public sealed class ToolArgumentTests
     {
         var run = PythonTool.Run(_folder, [Digest(), .. Enumerable.Repeat("x", count)]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, "Usage: python3 -I digest.py <dump-file> <size> <seed> <rng> <total>");
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain("Usage: python3 -I digest.py <dump-file> <size> <seed> <rng> <total>");
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     [TestMethod]
@@ -368,9 +369,9 @@ public sealed class ToolArgumentTests
     {
         var run = PythonTool.Run(_folder, [Digest(), Path.Combine(_folder, "none"), size, "1,2,3", "4,5,6", "7"]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, "the size must be 1, 2, or 3");
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain("the size must be 1, 2, or 3");
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     [TestMethod]
@@ -381,9 +382,9 @@ public sealed class ToolArgumentTests
 
         var run = PythonTool.Run(_folder, [Digest(), dump, "1", "1,2,3", "4,5,6", "7"]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, "size 1 needs 8192 bytes, the dump has 3");
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain("size 1 needs 8192 bytes, the dump has 3");
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     [TestMethod]
@@ -393,8 +394,8 @@ public sealed class ToolArgumentTests
 
         var run = PythonTool.Run(_folder, [Digest(), dump, "1", "1,2,3", "4,5,6", "7"]);
 
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, dump);
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain(dump);
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 }

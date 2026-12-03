@@ -24,7 +24,7 @@ public sealed class BuildMarkerDrawsTests
         var game = LayoutGames.NewGame(layout);
         if (applied)
         {
-            Assert.IsNull(layout.Apply(game));
+            layout.Apply(game).Should().BeNull();
         }
 
         return game;
@@ -43,11 +43,9 @@ public sealed class BuildMarkerDrawsTests
         {
             for (var x = 0; x < game.Map.Size.Width; x++)
             {
-                Assert.AreEqual(
-                    Judged(game, x, y),
-                    draws.TryGetValue((x, y), out var draw) ? draw.Marker : null,
-                    $"node {x},{y}"
-                );
+                ((BuildMarker?)(draws.TryGetValue((x, y), out var draw) ? draw.Marker : null))
+                    .Should()
+                    .Be(Judged(game, x, y), because: $"node {x},{y}");
             }
         }
     }
@@ -58,10 +56,11 @@ public sealed class BuildMarkerDrawsTests
         var game = Game(applied: false);
 
         AssertEveryNodeShowsItsJudgment(game);
-        Assert.IsTrue(
-            BuildMarkerDraws.Of(game, 0).Any(draw => draw.Marker == BuildMarker.Large),
-            "castle sites show the large-building marker"
-        );
+        BuildMarkerDraws
+            .Of(game, 0)
+            .Any(draw => draw.Marker == BuildMarker.Large)
+            .Should()
+            .BeTrue(because: "castle sites show the large-building marker");
     }
 
     [TestMethod]
@@ -72,8 +71,8 @@ public sealed class BuildMarkerDrawsTests
         var draws = BuildMarkerDraws.Of(game, 0);
 
         AssertEveryNodeShowsItsJudgment(game);
-        Assert.IsTrue(draws.Count > 0);
-        Assert.IsTrue(draws.All(draw => game.Map.At(draw.Column, draw.Row).Owner == Owner.Player(0)));
+        (draws.Count > 0).Should().BeTrue();
+        draws.All(draw => game.Map.At(draw.Column, draw.Row).Owner == Owner.Player(0)).Should().BeTrue();
     }
 
     [TestMethod]
@@ -83,7 +82,7 @@ public sealed class BuildMarkerDrawsTests
 
         var draws = BuildMarkerDraws.Of(game, 0);
 
-        Assert.IsFalse(draws.Any(draw => (draw.Column, draw.Row) is (10, 10) or (11, 11) or (14, 11)));
+        draws.Any(draw => (draw.Column, draw.Row) is (10, 10) or (11, 11) or (14, 11)).Should().BeFalse();
     }
 
     [TestMethod]
@@ -94,8 +93,8 @@ public sealed class BuildMarkerDrawsTests
 
         var (x, y) = Camera.NodePosition(draw.Column, draw.Row);
 
-        Assert.AreEqual(x, draw.X);
-        Assert.AreEqual(y - game.Map.At(draw.Column, draw.Row).Height * TerrainTriangles.HeightStep, draw.Y);
+        draw.X.Should().Be(x);
+        draw.Y.Should().Be(y - game.Map.At(draw.Column, draw.Row).Height * TerrainTriangles.HeightStep);
     }
 
     [TestMethod]
@@ -115,7 +114,7 @@ public sealed class BuildMarkerDrawsTests
         );
         game.Tick();
 
-        Assert.AreNotEqual(before.Count, BuildMarkerDraws.Of(game, 0).Count);
+        BuildMarkerDraws.Of(game, 0).Count.Should().NotBe(before.Count);
         AssertEveryNodeShowsItsJudgment(game);
 
         game.Enqueue(
@@ -130,7 +129,7 @@ public sealed class BuildMarkerDrawsTests
         );
         game.Tick();
 
-        Assert.AreEqual(before.Count, BuildMarkerDraws.Of(game, 0).Count);
+        BuildMarkerDraws.Of(game, 0).Count.Should().Be(before.Count);
         AssertEveryNodeShowsItsJudgment(game);
     }
 
@@ -146,6 +145,6 @@ public sealed class BuildMarkerDrawsTests
             watched.Tick();
         }
 
-        Assert.AreEqual(plain.Digest(), watched.Digest());
+        watched.Digest().Should().Be(plain.Digest());
     }
 }

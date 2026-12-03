@@ -104,19 +104,20 @@ public sealed class CarrierTests
         var game = World();
         Build(game, 16, 6, 0, 0);
         Run(game, 27);
-        Assert.AreEqual(0, Carriers(game).Length, "the flag's turn has not come");
+        Carriers(game).Length.Should().Be(0, because: "the flag's turn has not come");
 
         game.Tick();
 
         var carrier = Carriers(game).Single();
-        Assert.IsInstanceOfType<Leaving>(carrier.Activity, "the carrier leaves the castle");
-        Assert.AreEqual(
-            new ToRoad { At = 0, Direction = 0 },
-            ((Leaving)carrier.Activity).Errand,
-            "it takes the road that leaves the castle's flag east, walking to the castle's flag"
-        );
-        Assert.IsTrue(game.Flags[0].Side(0).CarrierOnTheWay, "a carrier is on the way: the near end");
-        Assert.IsTrue(game.Flags[1].Side(3).CarrierOnTheWay, "a carrier is on the way: the far end");
+        carrier.Activity.Should().BeAssignableTo<Leaving>(because: "the carrier leaves the castle");
+        ((Leaving)carrier.Activity)
+            .Errand.Should()
+            .Be(
+                new ToRoad { At = 0, Direction = 0 },
+                because: "it takes the road that leaves the castle's flag east, walking to the castle's flag"
+            );
+        game.Flags[0].Side(0).CarrierOnTheWay.Should().BeTrue(because: "a carrier is on the way: the near end");
+        game.Flags[1].Side(3).CarrierOnTheWay.Should().BeTrue(because: "a carrier is on the way: the far end");
     }
 
     [TestMethod]
@@ -127,10 +128,13 @@ public sealed class CarrierTests
 
         Run(game, 600);
 
-        Assert.AreEqual(1, Carriers(game).Length);
-        Assert.AreEqual(1, game.Flags[0].Side(0).Carriers);
-        Assert.AreEqual(1, game.Flags[1].Side(3).Carriers);
-        Assert.IsFalse(game.Flags[0].Side(0).CarrierOnTheWay, "the carrier is on the road: no carrier is on the way");
+        Carriers(game).Length.Should().Be(1);
+        game.Flags[0].Side(0).Carriers.Should().Be(1);
+        game.Flags[1].Side(3).Carriers.Should().Be(1);
+        game.Flags[0]
+            .Side(0)
+            .CarrierOnTheWay.Should()
+            .BeFalse(because: "the carrier is on the road: no carrier is on the way");
     }
 
     [TestMethod]
@@ -143,14 +147,14 @@ public sealed class CarrierTests
 
         var carrier = Carriers(game).Single();
         var waiting = (WaitsAtFlag)carrier.Activity;
-        Assert.AreEqual((17, 6), (carrier.X, carrier.Y), "the node of the road next to the flag at 18,6");
-        Assert.AreEqual(1, waiting.Flag, "the flag it waits next to");
-        Assert.AreEqual(
-            new Direction { Value = 3 },
-            waiting.Direction,
-            "the direction in which the road leaves that flag"
-        );
-        Assert.AreEqual(0x71, carrier.Frame, "the frame of the idle carrier: 0x6e plus the direction it came by");
+        (((int, int))((carrier.X, carrier.Y)))
+            .Should()
+            .Be((17, 6), because: "the node of the road next to the flag at 18,6");
+        waiting.Flag.Should().Be(1, because: "the flag it waits next to");
+        waiting
+            .Direction.Should()
+            .Be(new Direction { Value = 3 }, because: "the direction in which the road leaves that flag");
+        carrier.Frame.Should().Be(0x71, because: "the frame of the idle carrier: 0x6e plus the direction it came by");
     }
 
     // The carrier next to the flag at 18,6, marked to go by hand in place of a release (the flags keep their counts; BusyRoadTests
@@ -179,9 +183,9 @@ public sealed class CarrierTests
             toStorage |= carrier.Activity is Walks { Errand: ToStorage };
         }
 
-        Assert.IsTrue(toStorage, "it walks to the storage from the castle's flag");
-        Assert.IsInstanceOfType<WaitsInCastle>(carrier.Activity, "it waits in the castle");
-        Assert.AreEqual(slot, game.CastleWaitingSlot(new Carrier()));
+        toStorage.Should().BeTrue(because: "it walks to the storage from the castle's flag");
+        carrier.Activity.Should().BeAssignableTo<WaitsInCastle>(because: "it waits in the castle");
+        game.CastleWaitingSlot(new Carrier()).Should().Be(slot);
     }
 
     [TestMethod]
@@ -204,16 +208,14 @@ public sealed class CarrierTests
 
         Run(game, 27);
         var first = Carriers(game).Single();
-        Assert.AreEqual(
-            0,
-            ((Leaving)first.Activity).Errand.Flag,
-            "the first turn is the castle's flag, for the road that leaves it"
-        );
+        ((Leaving)first.Activity)
+            .Errand.Flag.Should()
+            .Be(0, because: "the first turn is the castle's flag, for the road that leaves it");
 
         Run(game, 600);
 
-        Assert.AreEqual(2, Carriers(game).Length);
-        Assert.AreEqual(1, game.Flags[1].Side(5).Carriers, "the second road holds its carrier as well");
+        Carriers(game).Length.Should().Be(2);
+        game.Flags[1].Side(5).Carriers.Should().Be(1, because: "the second road holds its carrier as well");
     }
 
     [TestMethod]
@@ -224,8 +226,10 @@ public sealed class CarrierTests
 
         Run(game, 33);
 
-        Assert.AreEqual(0, Carriers(game).Length);
-        Assert.IsFalse(game.Flags[1].CarrierRequestFailed, "the retry scan cleared the mark of the failed request");
+        Carriers(game).Length.Should().Be(0);
+        game.Flags[1]
+            .CarrierRequestFailed.Should()
+            .BeFalse(because: "the retry scan cleared the mark of the failed request");
     }
 
     [TestMethod]
@@ -238,9 +242,9 @@ public sealed class CarrierTests
 
         Run(game, 40);
 
-        Assert.AreEqual(0, Carriers(game).Length);
-        Assert.AreEqual(0, game.Flags[0].Side(0).Carriers, "no carrier is on the road");
-        Assert.IsFalse(game.Flags[0].Side(0).CarrierOnTheWay, "no carrier is on the way");
+        Carriers(game).Length.Should().Be(0);
+        game.Flags[0].Side(0).Carriers.Should().Be(0, because: "no carrier is on the road");
+        game.Flags[0].Side(0).CarrierOnTheWay.Should().BeFalse(because: "no carrier is on the way");
     }
 
     [TestMethod]
@@ -252,7 +256,7 @@ public sealed class CarrierTests
         Build(b, 16, 6, 0, 0);
         Run(a, 40);
         Run(b, 40);
-        Assert.AreEqual(a.Digest(), b.Digest());
+        b.Digest().Should().Be(a.Digest());
 
         Run(a, 1);
         Run(b, 1);
@@ -270,6 +274,6 @@ public sealed class CarrierTests
         a.Tick();
         b.Tick();
 
-        Assert.AreNotEqual(a.Digest(), b.Digest());
+        b.Digest().Should().NotBe(a.Digest());
     }
 }

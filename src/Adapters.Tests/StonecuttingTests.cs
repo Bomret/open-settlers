@@ -30,10 +30,10 @@ public sealed class StonecuttingTests
             game.Tick();
         }
 
-        Assert.AreEqual(Stone, game.Flags[HutFlag].Places[0].Good, "the stone lies on the first place of the flag");
+        game.Flags[HutFlag].Places[0].Good.Should().Be(Stone, because: "the stone lies on the first place of the flag");
         var cut = Reach().Where(node => map.At(node.X, node.Y).Object.Code == 0x4e).ToArray();
-        Assert.HasCount(1, cut, "one heap is one stage smaller");
-        Assert.AreEqual(Heaps(map), Reach().Count(node => map.At(node.X, node.Y).Object.Code is 0x4d or 0x4e));
+        cut.Should().HaveCount(1, because: "one heap is one stage smaller");
+        Reach().Count(node => map.At(node.X, node.Y).Object.Code is 0x4d or 0x4e).Should().Be(Heaps(map));
     }
 
     // With a turn at every pass the step back (part 2 of the cut) spans turns, and the turns after the first are on the node he
@@ -55,8 +55,8 @@ public sealed class StonecuttingTests
             .Distinct()
             .ToArray();
 
-        Assert.HasCount(1, named, "every cut-stone event names the one heap");
-        Assert.AreEqual(ThingId.OfObject("stone", heap.X, heap.Y).ToString(), named[0]);
+        named.Should().HaveCount(1, because: "every cut-stone event names the one heap");
+        named[0].Should().Be(ThingId.OfObject("stone", heap.X, heap.Y).ToString());
     }
 
     [TestMethod]
@@ -71,9 +71,9 @@ public sealed class StonecuttingTests
         }
 
         var gone = reach.Single(node => map.At(node.X, node.Y).Object.Kind != MapObjectKind.StoneHeap);
-        Assert.AreEqual(MapObject.None, map.At(gone.X, gone.Y).Object, "no heap and nothing else stands there");
-        Assert.IsFalse(map.At(gone.X, gone.Y).LakeMark, "the node is no longer marked");
-        Assert.AreEqual(reach.Length - 1, Heaps(map), "no other heap was cut");
+        map.At(gone.X, gone.Y).Object.Should().Be(MapObject.None, because: "no heap and nothing else stands there");
+        map.At(gone.X, gone.Y).LakeMark.Should().BeFalse(because: "the node is no longer marked");
+        Heaps(map).Should().Be(reach.Length - 1, because: "no other heap was cut");
     }
 
     [TestMethod]
@@ -90,14 +90,13 @@ public sealed class StonecuttingTests
         var ticks = game.TickCount;
         game.Tick();
 
-        Assert.IsInstanceOfType<LooksForStone>(
-            game.Settlers[WorkerSlot].Activity,
-            "he looks for a heap inside the hut"
-        );
-        Assert.AreEqual((HutX, HutY), (game.Settlers[WorkerSlot].X, game.Settlers[WorkerSlot].Y));
-        Assert.IsTrue(game.Flags[HutFlag].Places.All(place => place.IsEmpty));
-        Assert.AreEqual(ticks + 1, game.TickCount);
-        Assert.AreNotEqual(digest, game.Digest(), "the game state moves on");
+        game.Settlers[WorkerSlot]
+            .Activity.Should()
+            .BeAssignableTo<LooksForStone>(because: "he looks for a heap inside the hut");
+        (((int, int))((game.Settlers[WorkerSlot].X, game.Settlers[WorkerSlot].Y))).Should().Be((HutX, HutY));
+        game.Flags[HutFlag].Places.All(place => place.IsEmpty).Should().BeTrue();
+        game.TickCount.Should().Be(ticks + 1);
+        game.Digest().Should().NotBe(digest, because: "the game state moves on");
     }
 
     // The tables of ConstructionTables with a forester that needs two stones and no plank, the stone asking the class it asks there.
@@ -129,8 +128,8 @@ public sealed class StonecuttingTests
             game.Tick();
         }
 
-        Assert.AreEqual(stones + 1, game.CastleStock.Stones, "the castle's stone count rises");
-        Assert.IsFalse(HoldsStone(game), "the stone has left the flag");
+        game.CastleStock.Stones.Should().Be(stones + 1, because: "the castle's stone count rises");
+        HoldsStone(game).Should().BeFalse(because: "the stone has left the flag");
     }
 
     [TestMethod]
@@ -157,7 +156,7 @@ public sealed class StonecuttingTests
             game.Tick();
         }
 
-        Assert.AreEqual(2, site.Site!.Stones, "both stones the site asks for came from the stonecutter");
-        Assert.AreEqual(stones, game.CastleStock.Stones, "none of them went to the castle");
+        site.Site!.Stones.Should().Be(2, because: "both stones the site asks for came from the stonecutter");
+        game.CastleStock.Stones.Should().Be(stones, because: "none of them went to the castle");
     }
 }

@@ -61,7 +61,7 @@ public sealed class GraphicsSourceBoundaryTests
         var path = "src/Import.OpenSettlers/OpenSettlersWalkSteps.cs";
 
         AssertMentions(path, []);
-        Assert.IsEmpty(HistoryEditionNames(Read(path)), $"{path} names a History Edition type");
+        HistoryEditionNames(Read(path)).Should().BeEmpty(because: $"{path} names a History Edition type");
     }
 
     [TestMethod]
@@ -96,31 +96,32 @@ public sealed class GraphicsSourceBoundaryTests
 
             checkedFiles++;
             var text = File.ReadAllText(file);
-            Assert.DoesNotContain("ObjectGraphics.Read(", text, $"{file} reads an entry through a second helper");
+            text.Should().NotContain("ObjectGraphics.Read(", because: $"{file} reads an entry through a second helper");
             if (Array.IndexOf(own, relative) < 0)
             {
                 // The filter and the message form of an entry read are the helper's; any other copy is a second helper.
-                Assert.DoesNotContain(
-                    "e is InvalidDataException or ArgumentOutOfRangeException",
-                    text,
-                    $"{file} filters an entry read itself"
-                );
-                Assert.DoesNotContain("is unreadable:", text, $"{file} words an entry read failure itself");
+                text.Should()
+                    .NotContain(
+                        "e is InvalidDataException or ArgumentOutOfRangeException",
+                        because: $"{file} filters an entry read itself"
+                    );
+                text.Should().NotContain("is unreadable:", because: $"{file} words an entry read failure itself");
             }
         }
 
         // The scan reaches the folders outside the map view.
-        Assert.IsGreaterThan(
-            Directory.GetFiles(Path.Combine(folder, "MapView"), "*.cs", SearchOption.AllDirectories).Length,
-            checkedFiles
-        );
+        checkedFiles
+            .Should()
+            .BeGreaterThan(
+                Directory.GetFiles(Path.Combine(folder, "MapView"), "*.cs", SearchOption.AllDirectories).Length
+            );
 
         // The positive control: the helper still holds the strings the guard above looks for elsewhere.
         var helper = Read("src/Import.HistoryEdition/TerrainGraphics.cs");
-        Assert.Contains("internal static T Entry<T>(", helper);
-        Assert.Contains("e is InvalidDataException or ArgumentOutOfRangeException", helper);
-        Assert.Contains("is unreadable:", helper);
-        Assert.DoesNotContain("static T Read<T>(", Read("src/Import.HistoryEdition/ObjectGraphics.cs"));
+        helper.Should().Contain("internal static T Entry<T>(");
+        helper.Should().Contain("e is InvalidDataException or ArgumentOutOfRangeException");
+        helper.Should().Contain("is unreadable:");
+        Read("src/Import.HistoryEdition/ObjectGraphics.cs").Should().NotContain("static T Read<T>(");
     }
 
     // The History Edition assembly is the one place that names its types, the format readers, and the figure handlers and adds,
@@ -223,9 +224,9 @@ public sealed class GraphicsSourceBoundaryTests
                     .ToList()
             )
             .ToList();
-        Assert.IsTrue(folders.All(f => f.Count > 0));
+        folders.All(f => f.Count > 0).Should().BeTrue();
         var files = folders.SelectMany(f => f).Concat(PortsOnly.Select(path => Path.Combine(root, path))).ToList();
-        Assert.IsGreaterThan(20, files.Count);
+        files.Count.Should().BeGreaterThan(20);
 
         return files;
     }
@@ -235,7 +236,9 @@ public sealed class GraphicsSourceBoundaryTests
     {
         foreach (var file in PortsOnlyFiles())
         {
-            Assert.IsEmpty(HistoryEditionNames(File.ReadAllText(file)), $"{file} names a History Edition type");
+            HistoryEditionNames(File.ReadAllText(file))
+                .Should()
+                .BeEmpty(because: $"{file} names a History Edition type");
         }
     }
 
@@ -244,7 +247,7 @@ public sealed class GraphicsSourceBoundaryTests
     {
         foreach (var file in PortsOnlyFiles())
         {
-            Assert.IsEmpty(ContentSetNames(File.ReadAllText(file)), $"{file} names a content-set type");
+            ContentSetNames(File.ReadAllText(file)).Should().BeEmpty(because: $"{file} names a content-set type");
         }
     }
 
@@ -252,41 +255,32 @@ public sealed class GraphicsSourceBoundaryTests
     [TestMethod]
     public void ThePortsOnlyCheckFailsOnAPlantedContentSetType()
     {
-        CollectionAssert.AreEqual(
-            new[] { "OpenSettlersSource", "content/basic" },
-            ContentSetNames("OpenSettlersSource.Load(\"res://content/basic\", decoder)")
-        );
-        CollectionAssert.AreEqual(
-            new[] { "Import.ContentSet" },
-            ContentSetNames("using OpenSettlers.Import.ContentSet;")
-        );
-        CollectionAssert.AreEqual(new[] { "WoodcutterKey" }, ContentSetNames("new WoodcutterKey()"));
-        Assert.IsEmpty(ContentSetNames("ContentSetName.Basic and InputEventKey"));
+        ContentSetNames("OpenSettlersSource.Load(\"res://content/basic\", decoder)")
+            .Should()
+            .Equal(["OpenSettlersSource", "content/basic"]);
+        ContentSetNames("using OpenSettlers.Import.ContentSet;").Should().Equal(["Import.ContentSet"]);
+        ContentSetNames("new WoodcutterKey()").Should().Equal(["WoodcutterKey"]);
+        ContentSetNames("ContentSetName.Basic and InputEventKey").Should().BeEmpty();
     }
 
     // The positive control of the History Edition check: it fails on a planted violation.
     [TestMethod]
     public void ThePortsOnlyCheckFailsOnAPlantedHistoryEditionType()
     {
-        CollectionAssert.AreEqual(
-            new[] { "HistoryEditionSource", "Install" },
-            HistoryEditionNames("var source = HistoryEditionSource.Load(install: Install.Open());")
-        );
-        CollectionAssert.AreEqual(
-            new[] { "Import.HistoryEdition" },
-            HistoryEditionNames("using OpenSettlers.Import.HistoryEdition;")
-        );
-        Assert.IsEmpty(HistoryEditionNames("ContentSetName.HistoryEdition and the install's folder"));
+        HistoryEditionNames("var source = HistoryEditionSource.Load(install: Install.Open());")
+            .Should()
+            .Equal(["HistoryEditionSource", "Install"]);
+        HistoryEditionNames("using OpenSettlers.Import.HistoryEdition;").Should().Equal(["Import.HistoryEdition"]);
+        HistoryEditionNames("ContentSetName.HistoryEdition and the install's folder").Should().BeEmpty();
     }
 
     // A global using leaves the namespace out of the file: the check still finds the public types by name.
     [TestMethod]
     public void ThePortsOnlyCheckFindsAHistoryEditionTypeNamedWithoutItsNamespace()
     {
-        CollectionAssert.AreEqual(
-            new[] { "HistoryEditionRuleTables", "HistoryEditionAssets", "JobTableNames" },
-            HistoryEditionNames("new HistoryEditionRuleTables(i); new HistoryEditionAssets(i); JobTableNames.Jobs")
-        );
+        HistoryEditionNames("new HistoryEditionRuleTables(i); new HistoryEditionAssets(i); JobTableNames.Jobs")
+            .Should()
+            .Equal(["HistoryEditionRuleTables", "HistoryEditionAssets", "JobTableNames"]);
     }
 
     // The History Edition assembly holds the looks and the figure tables: the one place that names the figure handlers.
@@ -294,9 +288,9 @@ public sealed class GraphicsSourceBoundaryTests
     public void TheHistoryEditionAssemblyHoldsTheLooksAndTheFigureTables()
     {
         var folder = Path.Combine(RootOf(), "src/Import.HistoryEdition");
-        Assert.IsTrue(File.Exists(Path.Combine(folder, "HistoryEditionLook.cs")));
-        Assert.IsTrue(File.Exists(Path.Combine(folder, "SettlerFigureTables.cs")));
-        Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(folder, "HistoryEditionLooks"), "*Look.cs"));
+        File.Exists(Path.Combine(folder, "HistoryEditionLook.cs")).Should().BeTrue();
+        File.Exists(Path.Combine(folder, "SettlerFigureTables.cs")).Should().BeTrue();
+        Directory.GetFiles(Path.Combine(folder, "HistoryEditionLooks"), "*Look.cs").Should().NotBeEmpty();
     }
 
     static string RootOf()
@@ -334,7 +328,7 @@ public sealed class GraphicsSourceBoundaryTests
         {
             if (Array.IndexOf(excepted, forbidden) < 0)
             {
-                Assert.DoesNotContain(forbidden, text, $"{path} mentions {forbidden}");
+                text.Should().NotContain(forbidden, because: $"{path} mentions {forbidden}");
             }
         }
     }

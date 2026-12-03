@@ -39,7 +39,7 @@ public sealed class TerrainRulesTests
     {
         var draw = TerrainRules.Upper(10, 11, 12, new Terrain { Code = code });
 
-        Assert.AreEqual(new TerrainDraw { Mask = 60 + 21, Texture = Texture(code, 3) }, draw);
+        draw.Should().Be(new TerrainDraw { Mask = 60 + 21, Texture = Texture(code, 3) });
     }
 
     // Lower: apex 10, left 6, right 8 gives the slopes 0 and 2 (left + 4 - apex, right + 4 - apex), the index 0 + 9 x 2 = 18, row 2
@@ -62,65 +62,65 @@ public sealed class TerrainRulesTests
     {
         var draw = TerrainRules.Lower(10, 6, 8, new Terrain { Code = code });
 
-        Assert.AreEqual(new TerrainDraw { Mask = 141 + 18, Texture = Texture(code, 3) }, draw);
+        draw.Should().Be(new TerrainDraw { Mask = 141 + 18, Texture = Texture(code, 3) });
     }
 
     // The largest step: upper row 1 column 5 (0x1c, k 7) is the slopes 5 and 1; lower index 36 (0x1c, k 7) the slopes 0 and 4.
     [TestMethod]
     public void TheLargestStepsOfTheTablesAreReached()
     {
-        Assert.AreEqual(
-            new TerrainDraw { Mask = 60 + 14, Texture = 260 + 7 },
-            TerrainRules.Upper(10, 9, 13, new Terrain { Code = 7 })
-        );
-        Assert.AreEqual(
-            new TerrainDraw { Mask = 141 + 36, Texture = 260 + 7 },
-            TerrainRules.Lower(10, 6, 10, new Terrain { Code = 5 })
-        );
+        TerrainRules
+            .Upper(10, 9, 13, new Terrain { Code = 7 })
+            .Should()
+            .Be(new TerrainDraw { Mask = 60 + 14, Texture = 260 + 7 });
+        TerrainRules
+            .Lower(10, 6, 10, new Terrain { Code = 5 })
+            .Should()
+            .Be(new TerrainDraw { Mask = 141 + 36, Texture = 260 + 7 });
     }
 
     // Level ground: the slopes 4 and 4, the index 40, 0x10 in both tables, k 4; masks 100 and 181.
     [TestMethod]
     public void LevelGroundTakesTheMiddleOfBothTables()
     {
-        Assert.AreEqual(
-            new TerrainDraw { Mask = 100, Texture = 264 },
-            TerrainRules.Upper(7, 7, 7, new Terrain { Code = 5 })
-        );
-        Assert.AreEqual(
-            new TerrainDraw { Mask = 181, Texture = 264 },
-            TerrainRules.Lower(7, 7, 7, new Terrain { Code = 5 })
-        );
+        TerrainRules
+            .Upper(7, 7, 7, new Terrain { Code = 5 })
+            .Should()
+            .Be(new TerrainDraw { Mask = 100, Texture = 264 });
+        TerrainRules
+            .Lower(7, 7, 7, new Terrain { Code = 5 })
+            .Should()
+            .Be(new TerrainDraw { Mask = 181, Texture = 264 });
     }
 
     // The heights are the five low bits: 42 is 10.
     [TestMethod]
     public void OnlyTheFiveLowBitsOfAHeightCount()
     {
-        Assert.AreEqual(
-            TerrainRules.Upper(10, 11, 12, new Terrain { Code = 5 }),
-            TerrainRules.Upper(42, 43, 44, new Terrain { Code = 5 })
-        );
-        Assert.AreEqual(
-            TerrainRules.Lower(10, 6, 8, new Terrain { Code = 5 }),
-            TerrainRules.Lower(42, 38, 40, new Terrain { Code = 5 })
-        );
+        TerrainRules
+            .Upper(42, 43, 44, new Terrain { Code = 5 })
+            .Should()
+            .Be(TerrainRules.Upper(10, 11, 12, new Terrain { Code = 5 }));
+        TerrainRules
+            .Lower(42, 38, 40, new Terrain { Code = 5 })
+            .Should()
+            .Be(TerrainRules.Lower(10, 6, 8, new Terrain { Code = 5 }));
     }
 
     // Upper index 5 (slopes 5 and 0) and lower index 5 (slopes 5 and 0) hold 0xff, no texture: no draw.
     [TestMethod]
     public void ATableValueOf0xffGivesNoDraw()
     {
-        Assert.IsNull(TerrainRules.Upper(10, 9, 14, new Terrain { Code = 5 }));
-        Assert.IsNull(TerrainRules.Lower(10, 11, 6, new Terrain { Code = 5 }));
+        TerrainRules.Upper(10, 9, 14, new Terrain { Code = 5 }).Should().BeNull();
+        TerrainRules.Lower(10, 11, 6, new Terrain { Code = 5 }).Should().BeNull();
     }
 
     // An index outside 0 to 80 (here 81, from the slopes 0 and 9) has no entry in the 81 values.
     [TestMethod]
     public void AnIndexBeyondTheTableGivesNoDraw()
     {
-        Assert.IsNull(TerrainRules.Upper(10, 14, 5, new Terrain { Code = 5 }));
-        Assert.IsNull(TerrainRules.Lower(10, 6, 15, new Terrain { Code = 5 }));
+        TerrainRules.Upper(10, 14, 5, new Terrain { Code = 5 }).Should().BeNull();
+        TerrainRules.Lower(10, 6, 15, new Terrain { Code = 5 }).Should().BeNull();
     }
 
     // The original checks no slope's range (0x4278be, 0x427a25): a slope outside 0 to 8 lands in another row of the table. Upper(10, 5,
@@ -131,12 +131,11 @@ public sealed class TerrainRulesTests
     {
         var terrain = new Terrain { Code = 5 };
 
-        Assert.AreEqual(
-            (TerrainRules.Upper(10, 14, 13, terrain), TerrainRules.Upper(10, 6, 10, terrain)),
-            (TerrainRules.Upper(10, 5, 14, terrain), TerrainRules.Upper(10, 15, 9, terrain))
-        );
-        Assert.IsNotNull(TerrainRules.Upper(10, 5, 14, terrain));
-        Assert.IsNotNull(TerrainRules.Upper(10, 15, 9, terrain));
+        ((TerrainRules.Upper(10, 5, 14, terrain), TerrainRules.Upper(10, 15, 9, terrain)))
+            .Should()
+            .Be((TerrainRules.Upper(10, 14, 13, terrain), TerrainRules.Upper(10, 6, 10, terrain)));
+        TerrainRules.Upper(10, 5, 14, terrain).Should().NotBeNull();
+        TerrainRules.Upper(10, 15, 9, terrain).Should().NotBeNull();
     }
 
     // Lower(10, 15, 9) has the slopes 9 and 3, the index 36 of the slopes 0 and 4; Lower(10, 5, 12) has the slopes -1 and 6, the index
@@ -146,11 +145,10 @@ public sealed class TerrainRulesTests
     {
         var terrain = new Terrain { Code = 5 };
 
-        Assert.AreEqual(
-            (TerrainRules.Lower(10, 6, 10, terrain), TerrainRules.Lower(10, 14, 11, terrain)),
-            (TerrainRules.Lower(10, 15, 9, terrain), TerrainRules.Lower(10, 5, 12, terrain))
-        );
-        Assert.IsNotNull(TerrainRules.Lower(10, 15, 9, terrain));
-        Assert.IsNotNull(TerrainRules.Lower(10, 5, 12, terrain));
+        ((TerrainRules.Lower(10, 15, 9, terrain), TerrainRules.Lower(10, 5, 12, terrain)))
+            .Should()
+            .Be((TerrainRules.Lower(10, 6, 10, terrain), TerrainRules.Lower(10, 14, 11, terrain)));
+        TerrainRules.Lower(10, 15, 9, terrain).Should().NotBeNull();
+        TerrainRules.Lower(10, 5, 12, terrain).Should().NotBeNull();
     }
 }

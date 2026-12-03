@@ -160,13 +160,13 @@ public sealed class GoldenTests
         {
             var path = Path.Combine(LayoutFiles.Folder(), file);
             var read = Layout.Read(File.ReadAllText(path), file);
-            Assert.IsNotNull(read.Layout, string.Join("; ", read.Problems));
+            read.Layout.Should().NotBeNull(because: string.Join("; ", read.Problems));
             var game = GameFactory.Create(
                 MadeProgram.MadeTables(BuildingClass),
                 read.Layout.BuildMap(),
                 everyPassTurns: everyPass
             );
-            Assert.IsNull(read.Layout.Apply(game));
+            read.Layout.Apply(game).Should().BeNull();
 
             return game;
         };
@@ -480,7 +480,7 @@ public sealed class GoldenTests
                     var hut in scenario.Script.Where(step => step.Kind == FinishedHut && step.Tick == game.TickCount)
                 )
                 {
-                    Assert.IsTrue(Huts.Place(game, hut.X, hut.Y), "the scenario's finished hut has its site");
+                    Huts.Place(game, hut.X, hut.Y).Should().BeTrue(because: "the scenario's finished hut has its site");
                 }
 
                 game.Tick();
@@ -519,11 +519,12 @@ public sealed class GoldenTests
 
         var actual = Outcomes.Value.Select(o => o.Line).ToArray();
 
-        CollectionAssert.AreEqual(
-            expected,
-            actual,
-            "the game no longer plays as golden.txt records; actual lines:\n" + string.Join("\n", actual)
-        );
+        actual
+            .Should()
+            .Equal(
+                expected,
+                because: "the game no longer plays as golden.txt records; actual lines:\n" + string.Join("\n", actual)
+            );
     }
 
     // The golden lines of site-with-handout pin a game with a site only where the site at 17,5 is accepted.
@@ -534,10 +535,10 @@ public sealed class GoldenTests
             .Value.Where(o => o.Line.StartsWith("site-with-handout |", StringComparison.Ordinal))
             .ToList();
 
-        Assert.HasCount(2, runs);
+        runs.Should().HaveCount(2);
         foreach (var run in runs)
         {
-            Assert.AreEqual(1, run.Game.History.Events.All.Count(e => e.Type == EventType.PlaceBuilding), run.Line);
+            run.Game.History.Events.All.Count(e => e.Type == EventType.PlaceBuilding).Should().Be(1, because: run.Line);
         }
     }
 
@@ -574,9 +575,9 @@ public sealed class GoldenTests
 
         var actual = new[] { true, false }.Select(everyPass => Run(scenario, everyPass, ReadEveryThing).Line).ToArray();
 
-        Assert.IsTrue(siteBuilt, "the site's construction was under way while the events were read");
-        Assert.IsGreaterThan(0, reads);
-        CollectionAssert.AreEqual(expected, actual);
+        siteBuilt.Should().BeTrue(because: "the site's construction was under way while the events were read");
+        reads.Should().BeGreaterThan(0);
+        actual.Should().Equal(expected);
     }
 
     static Func<ThingEvent, bool> OfType(params string[] types) => e => types.Contains(e.Type);
@@ -628,6 +629,6 @@ public sealed class GoldenTests
             .Where(b => b.Count < b.Min)
             .Select(b => $"{b.Behaviour}: {b.Count} events, at least {b.Min} wanted");
 
-        Assert.AreEqual("", string.Join("\n", problems));
+        string.Join("\n", problems).Should().Be("");
     }
 }

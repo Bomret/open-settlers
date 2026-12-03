@@ -31,12 +31,12 @@ public sealed class GameOperationsTests
     {
         var game = NewGame(supply);
         game.SetLayoutMode(true);
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceCastle, 10, 10));
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceFlag, 14, 11));
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.BuildRoad, 11, 11, [0, 0, 0]));
-        Assert.IsTrue(game.PlaceFinishedBuilding(BuildingType.Woodcutter, 13, 10));
-        Assert.IsNull(game.StandWorkerInFinishedHut(BuildingType.Woodcutter, 13, 10));
-        Assert.IsNull(game.PlaceCarrierOnRoad(11, 11, 0));
+        GameBench.Apply(game, CommandKind.PlaceCastle, 10, 10).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.PlaceFlag, 14, 11).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 11, 11, [0, 0, 0]).Should().BeTrue();
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 13, 10).Should().BeTrue();
+        game.StandWorkerInFinishedHut(BuildingType.Woodcutter, 13, 10).Should().BeNull();
+        game.PlaceCarrierOnRoad(11, 11, 0).Should().BeNull();
         game.SetLayoutMode(false);
 
         return game;
@@ -48,10 +48,10 @@ public sealed class GameOperationsTests
         var game = Built();
 
         game.SetLayoutMode(true);
-        Assert.IsTrue(game.Causes.InLayout);
+        game.Causes.InLayout.Should().BeTrue();
 
         game.SetLayoutMode(false);
-        Assert.IsFalse(game.Causes.InLayout);
+        game.Causes.InLayout.Should().BeFalse();
     }
 
     [TestMethod]
@@ -59,24 +59,24 @@ public sealed class GameOperationsTests
     {
         var game = Built();
 
-        Assert.IsNull(game.RemovalCommandAt(11, 11), "the castle's flag is refused");
+        game.RemovalCommandAt(11, 11).Should().BeNull(because: "the castle's flag is refused");
         var answers = new HashSet<int?>();
         for (var y = 0; y < 32; y++)
         {
             for (var x = 0; x < 32; x++)
             {
-                Assert.AreEqual(game.Removal.CommandAt(x, y), game.RemovalCommandAt(x, y));
+                game.RemovalCommandAt(x, y).Should().Be(game.Removal.CommandAt(x, y));
                 answers.Add(game.RemovalCommandAt(x, y));
             }
         }
 
-        Assert.IsTrue(answers.Any(answer => answer is not null), "some node holds something to remove");
+        answers.Any(answer => answer is not null).Should().BeTrue(because: "some node holds something to remove");
     }
 
     [TestMethod]
     public void TheSupplyStateEqualsWhatTheSupplyHoldsAndIsNullWithoutTheSupply()
     {
-        Assert.IsNull(Built().SupplyState, "a game built without the supply has none");
+        Built().SupplyState.Should().BeNull(because: "a game built without the supply has none");
 
         var game = Built(supply: true);
         for (var tick = 0; tick < 200; tick++)
@@ -85,11 +85,10 @@ public sealed class GameOperationsTests
             var supply = game.Supply!;
             var state = game.SupplyState!;
 
-            Assert.AreEqual(
-                (supply.Period, supply.Countdown, supply.LastClock, supply.KnightAccumulator, supply.KnightsOwed),
-                (state.Period, state.Countdown, state.LastClock, state.KnightAccumulator, state.KnightsOwed)
-            );
-            Assert.AreEqual((supply.Running, supply.Cap, supply.MayMake), (state.Running, state.Cap, state.MayMake));
+            ((state.Period, state.Countdown, state.LastClock, state.KnightAccumulator, state.KnightsOwed))
+                .Should()
+                .Be((supply.Period, supply.Countdown, supply.LastClock, supply.KnightAccumulator, supply.KnightsOwed));
+            ((state.Running, state.Cap, state.MayMake)).Should().Be((supply.Running, supply.Cap, supply.MayMake));
         }
     }
 }

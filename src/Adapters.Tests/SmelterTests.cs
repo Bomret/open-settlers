@@ -35,9 +35,9 @@ public sealed class SmelterTests
         var game = ConstructionWorld.Create(tables, handsOutGoods);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
-        Assert.IsTrue(Huts.PlaceAndTick(game, SmelterX, SmelterY, type), "the smelter stands");
+        Huts.PlaceAndTick(game, SmelterX, SmelterY, type).Should().BeTrue(because: "the smelter stands");
         var smelter = game.Buildings.Single(building => building.Type == type);
-        Assert.AreEqual(SmelterFlag, smelter.Flag, "the smelter's flag is the flag at 15,9");
+        smelter.Flag.Should().Be(SmelterFlag, because: "the smelter's flag is the flag at 15,9");
 
         return (game, smelter);
     }
@@ -71,24 +71,21 @@ public sealed class SmelterTests
 
         var worker = WorkerInside(game);
 
-        Assert.AreEqual(0, ((Smelts)worker.Activity).Phase, "neither is on site: he waits");
-        Assert.IsTrue(smelter.WorkerInside);
-        Assert.AreEqual(ConstructionTables.CoalClass, CoalRequest(game).Asks, "the first word asks for coal");
-        Assert.AreEqual(
-            ConstructionTables.IronCoalRankBase,
-            CoalRequest(game).Rank,
-            "the coal starts from the player's rank for the iron smelter's coal"
-        );
-        Assert.AreEqual(
-            ConstructionTables.IronOreClass,
-            OreRequest(game, ConstructionTables.IronOreClass).Asks,
-            "the second word asks for iron ore"
-        );
-        Assert.AreEqual(
-            OreRankBase,
-            OreRequest(game, ConstructionTables.IronOreClass).Rank,
-            "the ore starts from 0xff"
-        );
+        ((Smelts)worker.Activity).Phase.Should().Be(0, because: "neither is on site: he waits");
+        smelter.WorkerInside.Should().BeTrue();
+        CoalRequest(game).Asks.Should().Be(ConstructionTables.CoalClass, because: "the first word asks for coal");
+        CoalRequest(game)
+            .Rank.Should()
+            .Be(
+                ConstructionTables.IronCoalRankBase,
+                because: "the coal starts from the player's rank for the iron smelter's coal"
+            );
+        OreRequest(game, ConstructionTables.IronOreClass)
+            .Asks.Should()
+            .Be(ConstructionTables.IronOreClass, because: "the second word asks for iron ore");
+        OreRequest(game, ConstructionTables.IronOreClass)
+            .Rank.Should()
+            .Be(OreRankBase, because: "the ore starts from 0xff");
     }
 
     [TestMethod]
@@ -98,17 +95,16 @@ public sealed class SmelterTests
 
         WorkerInside(game);
 
-        Assert.AreEqual(ConstructionTables.CoalClass, CoalRequest(game).Asks, "the first word asks for coal");
-        Assert.AreEqual(
-            ConstructionTables.GoldCoalRankBase,
-            CoalRequest(game).Rank,
-            "the coal starts from the player's rank for the gold smelter's coal"
-        );
-        Assert.AreEqual(
-            ConstructionTables.GoldOreClass,
-            OreRequest(game, ConstructionTables.GoldOreClass).Asks,
-            "the second word asks for gold ore"
-        );
+        CoalRequest(game).Asks.Should().Be(ConstructionTables.CoalClass, because: "the first word asks for coal");
+        CoalRequest(game)
+            .Rank.Should()
+            .Be(
+                ConstructionTables.GoldCoalRankBase,
+                because: "the coal starts from the player's rank for the gold smelter's coal"
+            );
+        OreRequest(game, ConstructionTables.GoldOreClass)
+            .Asks.Should()
+            .Be(ConstructionTables.GoldOreClass, because: "the second word asks for gold ore");
     }
 
     [TestMethod]
@@ -123,12 +119,12 @@ public sealed class SmelterTests
 
         ConstructionWorld.Run(game, 12000);
 
-        Assert.AreEqual(iron + 1, game.CastleStock.Count(Good.Iron), "one coal and one ore made one iron");
-        Assert.AreEqual(coal, game.CastleStock.Count(Good.Coal), "the coal went to the smelter, not to the stock");
-        Assert.AreEqual(ore, game.CastleStock.Count(Good.IronOre), "so did the ore");
-        Assert.AreEqual(0, smelter.FillLow, "no coal stays counted");
-        Assert.AreEqual(0, smelter.FillHigh, "no ore stays counted");
-        Assert.IsFalse(smelter.AtWork, "the smelter is no longer at work");
+        game.CastleStock.Count(Good.Iron).Should().Be(iron + 1, because: "one coal and one ore made one iron");
+        game.CastleStock.Count(Good.Coal).Should().Be(coal, because: "the coal went to the smelter, not to the stock");
+        game.CastleStock.Count(Good.IronOre).Should().Be(ore, because: "so did the ore");
+        smelter.FillLow.Should().Be(0, because: "no coal stays counted");
+        smelter.FillHigh.Should().Be(0, because: "no ore stays counted");
+        smelter.AtWork.Should().BeFalse(because: "the smelter is no longer at work");
     }
 
     [TestMethod]
@@ -142,8 +138,8 @@ public sealed class SmelterTests
 
         ConstructionWorld.Run(game, 12000);
 
-        Assert.AreEqual(gold + 1, game.CastleStock.Count(Good.Gold), "one coal and one gold ore made one gold");
-        Assert.AreEqual(iron, game.CastleStock.Count(Good.Iron), "and no iron");
+        game.CastleStock.Count(Good.Gold).Should().Be(gold + 1, because: "one coal and one gold ore made one gold");
+        game.CastleStock.Count(Good.Iron).Should().Be(iron, because: "and no iron");
     }
 
     [TestMethod]
@@ -159,8 +155,8 @@ public sealed class SmelterTests
         ConstructionWorld.Run(iron, 3000);
         ConstructionWorld.Run(gold, 3000);
 
-        Assert.AreEqual(0, ironSmelter.FillHigh, "the iron smelter asks for no gold ore");
-        Assert.AreEqual(0, goldSmelter.FillHigh, "the gold smelter asks for no iron ore");
+        ironSmelter.FillHigh.Should().Be(0, because: "the iron smelter asks for no gold ore");
+        goldSmelter.FillHigh.Should().Be(0, because: "the gold smelter asks for no iron ore");
     }
 
     [TestMethod]
@@ -177,11 +173,11 @@ public sealed class SmelterTests
 
         ConstructionWorld.Run(game, 6000);
 
-        Assert.AreEqual(0x10, smelter.FillLow, "the coal is on site");
-        Assert.AreEqual(0, smelter.FillHigh, "no ore");
-        Assert.AreEqual(0, ((Smelts)worker.Activity).Phase, "he waits");
-        Assert.IsFalse(smelter.AtWork);
-        Assert.AreEqual(made, game.CastleStock.Count(metal), "no metal");
+        smelter.FillLow.Should().Be(0x10, because: "the coal is on site");
+        smelter.FillHigh.Should().Be(0, because: "no ore");
+        ((Smelts)worker.Activity).Phase.Should().Be(0, because: "he waits");
+        smelter.AtWork.Should().BeFalse();
+        game.CastleStock.Count(metal).Should().Be(made, because: "no metal");
     }
 
     [TestMethod]
@@ -199,11 +195,11 @@ public sealed class SmelterTests
 
         ConstructionWorld.Run(game, 6000);
 
-        Assert.AreEqual(0, smelter.FillLow, "no coal");
-        Assert.AreEqual(0x10, smelter.FillHigh, "the ore is on site");
-        Assert.AreEqual(0, ((Smelts)worker.Activity).Phase, "he waits");
-        Assert.IsFalse(smelter.AtWork);
-        Assert.AreEqual(made, game.CastleStock.Count(metal), "no metal");
+        smelter.FillLow.Should().Be(0, because: "no coal");
+        smelter.FillHigh.Should().Be(0x10, because: "the ore is on site");
+        ((Smelts)worker.Activity).Phase.Should().Be(0, because: "he waits");
+        smelter.AtWork.Should().BeFalse();
+        game.CastleStock.Count(metal).Should().Be(made, because: "no metal");
     }
 
     [TestMethod]
@@ -220,16 +216,15 @@ public sealed class SmelterTests
 
         ConstructionWorld.Run(game, 60);
 
-        Assert.AreEqual(
-            ConstructionTables.IronCoalRankBase >> 2,
-            CoalRequest(game).Rank,
-            "the coal rank falls by the two coals of the high byte"
-        );
-        Assert.AreEqual(
-            OreRankBase >> 1,
-            OreRequest(game, ConstructionTables.IronOreClass).Rank,
-            "the ore rank falls by the one ore of the low byte"
-        );
+        ((int)CoalRequest(game).Rank)
+            .Should()
+            .Be(
+                ConstructionTables.IronCoalRankBase >> 2,
+                because: "the coal rank falls by the two coals of the high byte"
+            );
+        ((int)OreRequest(game, ConstructionTables.IronOreClass).Rank)
+            .Should()
+            .Be(OreRankBase >> 1, because: "the ore rank falls by the one ore of the low byte");
     }
 
     [TestMethod]
@@ -248,12 +243,10 @@ public sealed class SmelterTests
 
         ConstructionWorld.Run(game, 60);
 
-        Assert.AreEqual(1, ((Smelts)worker.Activity).Phase, "he starts the work with both inputs on site");
-        Assert.AreEqual(
-            (0x10, 0),
-            (smelter.FillHigh, smelter.FillLow),
-            "one coal came off the high byte and one ore off the low byte"
-        );
+        ((Smelts)worker.Activity).Phase.Should().Be(1, because: "he starts the work with both inputs on site");
+        (((int, int))((smelter.FillHigh, smelter.FillLow)))
+            .Should()
+            .Be((0x10, 0), because: "one coal came off the high byte and one ore off the low byte");
     }
 
     [TestMethod]
@@ -285,27 +278,25 @@ public sealed class SmelterTests
                 worker.Activity is WaitsOutStep { Then: PutsDownGood { Good: var good } } && good == Good.Iron;
         }
 
-        CollectionAssert.AreEqual(
-            new[] { 0, 1, 2, 0 },
-            seen.Select(step => step.Phase).ToArray(),
-            "waits, works, the last stretch, waits again"
-        );
-        CollectionAssert.AreEqual(
-            new[] { false, true, true, false },
-            seen.Select(step => step.AtWork).ToArray(),
-            "the building is marked until the end"
-        );
-        CollectionAssert.AreEqual(
-            new[] { false, true, false, false },
-            seen.Select(step => step.Drawn).ToArray(),
-            "he is drawn only while the node is held"
-        );
-        Assert.AreEqual(0x14, counts[0], "the count starts at 0x14");
-        Assert.IsTrue(
-            counts.Zip(counts.Skip(1)).All(pair => pair.First == pair.Second + 1),
-            "and falls by one each stretch"
-        );
-        Assert.IsTrue(carriedOut, "he carried the iron out between the last stretch and the wait");
+        seen.Select(step => step.Phase)
+            .ToArray()
+            .Should()
+            .Equal(new[] { 0, 1, 2, 0 }, because: "waits, works, the last stretch, waits again");
+        seen.Select(step => step.AtWork)
+            .ToArray()
+            .Should()
+            .Equal(new[] { false, true, true, false }, because: "the building is marked until the end");
+        seen.Select(step => step.Drawn)
+            .ToArray()
+            .Should()
+            .Equal(new[] { false, true, false, false }, because: "he is drawn only while the node is held");
+        counts[0].Should().Be(0x14, because: "the count starts at 0x14");
+        counts
+            .Zip(counts.Skip(1))
+            .All(pair => pair.First == pair.Second + 1)
+            .Should()
+            .BeTrue(because: "and falls by one each stretch");
+        carriedOut.Should().BeTrue(because: "he carried the iron out between the last stretch and the wait");
     }
 
     [TestMethod]
@@ -317,18 +308,18 @@ public sealed class SmelterTests
 
         ConstructionWorld.Run(game, 80);
 
-        Assert.AreEqual(3, (smelter.FillLow >> 4) + (smelter.FillLow & 0xf), "three coals are counted in the low byte");
-        Assert.AreEqual(1, (smelter.FillHigh >> 4) + (smelter.FillHigh & 0xf), "one ore is counted in the high byte");
-        Assert.AreEqual(
-            ConstructionTables.IronCoalRankBase >> 3,
-            CoalRequest(game).Rank,
-            "the coal rank falls by three"
-        );
-        Assert.AreEqual(
-            OreRankBase >> 1,
-            OreRequest(game, ConstructionTables.IronOreClass).Rank,
-            "the ore rank falls by one"
-        );
+        ((smelter.FillLow >> 4) + (smelter.FillLow & 0xf))
+            .Should()
+            .Be(3, because: "three coals are counted in the low byte");
+        ((smelter.FillHigh >> 4) + (smelter.FillHigh & 0xf))
+            .Should()
+            .Be(1, because: "one ore is counted in the high byte");
+        ((int)CoalRequest(game).Rank)
+            .Should()
+            .Be(ConstructionTables.IronCoalRankBase >> 3, because: "the coal rank falls by three");
+        ((int)OreRequest(game, ConstructionTables.IronOreClass).Rank)
+            .Should()
+            .Be(OreRankBase >> 1, because: "the ore rank falls by one");
     }
 
     [TestMethod]
@@ -343,8 +334,8 @@ public sealed class SmelterTests
 
         ConstructionWorld.Run(game, 120);
 
-        Assert.AreEqual(0, CoalRequest(game).Rank, "eight coals fill the store");
-        Assert.AreEqual(OreRankBase, OreRequest(game, ConstructionTables.IronOreClass).Rank, "no ore is held");
+        ((int)CoalRequest(game).Rank).Should().Be(0, because: "eight coals fill the store");
+        OreRequest(game, ConstructionTables.IronOreClass).Rank.Should().Be(OreRankBase, because: "no ore is held");
     }
 
     [TestMethod]
@@ -353,20 +344,19 @@ public sealed class SmelterTests
         var (game, _) = World();
         WorkerInside(game);
         var step = 20;
-        Assert.IsTrue(game.Settings.TrySet(DistributionSetting.IronSmelterCoal, step));
+        game.Settings.TrySet(DistributionSetting.IronSmelterCoal, step).Should().BeTrue();
 
         ConstructionWorld.Run(game, 60);
 
-        Assert.AreEqual(
-            (byte)(DistributionSetting.WordOfStep(step) >> 8),
-            CoalRequest(game).Rank,
-            "the next requests follow the changed setting"
-        );
-        Assert.AreEqual(
-            ConstructionTables.GoldCoalRankBase << 8,
-            game.Settings.Word(DistributionSetting.GoldSmelterCoal),
-            "the gold smelter's setting is its own"
-        );
+        CoalRequest(game)
+            .Rank.Should()
+            .Be(
+                (byte)(DistributionSetting.WordOfStep(step) >> 8),
+                because: "the next requests follow the changed setting"
+            );
+        ((int)game.Settings.Word(DistributionSetting.GoldSmelterCoal))
+            .Should()
+            .Be(ConstructionTables.GoldCoalRankBase << 8, because: "the gold smelter's setting is its own");
     }
 
     [TestMethod]
@@ -374,12 +364,12 @@ public sealed class SmelterTests
     {
         var (game, _) = World(BuildingType.GoldSmelter);
         WorkerInside(game);
-        Assert.IsTrue(game.Settings.TrySet(DistributionSetting.IronSmelterCoal, 3));
-        Assert.IsTrue(game.Settings.TrySet(DistributionSetting.GoldSmelterCoal, 30));
+        game.Settings.TrySet(DistributionSetting.IronSmelterCoal, 3).Should().BeTrue();
+        game.Settings.TrySet(DistributionSetting.GoldSmelterCoal, 30).Should().BeTrue();
 
         ConstructionWorld.Run(game, 60);
 
-        Assert.AreEqual((byte)(DistributionSetting.WordOfStep(30) >> 8), CoalRequest(game).Rank);
+        CoalRequest(game).Rank.Should().Be((byte)(DistributionSetting.WordOfStep(30) >> 8));
     }
 
     [TestMethod]
@@ -389,15 +379,15 @@ public sealed class SmelterTests
         WorkerInside(game);
         Lay(game, Good.Coal);
         ConstructionWorld.Run(game, 800);
-        Assert.AreEqual(0x10, smelter.FillLow, "the coal is on site");
+        smelter.FillLow.Should().Be(0x10, because: "the coal is on site");
         game.LayGood(CastleFlag, 1, Good.IronOre);
         ConstructionWorld.Run(game, 20);
-        Assert.AreEqual(1, smelter.FillHigh, "the ore is on its way");
+        smelter.FillHigh.Should().Be(1, because: "the ore is on its way");
 
         ConstructionWorld.Do(game, CommandKind.RemoveBuilding, SmelterX, SmelterY);
 
-        Assert.IsTrue(smelter.IsDemolishing, "the smelter is taken down");
-        Assert.AreEqual(0, smelter.FillLow, "the coal it held is not counted again");
-        Assert.AreEqual(0, smelter.FillHigh, "no ore stays counted as on its way");
+        smelter.IsDemolishing.Should().BeTrue(because: "the smelter is taken down");
+        smelter.FillLow.Should().Be(0, because: "the coal it held is not counted again");
+        smelter.FillHigh.Should().Be(0, because: "no ore stays counted as on its way");
     }
 }

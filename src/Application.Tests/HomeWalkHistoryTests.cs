@@ -26,11 +26,11 @@ public sealed class HomeWalkHistoryTests
     {
         var game = GameBench.Create(MadeProgram.MadeTables(), GameBench.Flat());
         // The three commands apply at the tick 0, as the install's game applies them, and the game runs five passes.
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceCastle, 18, 20));
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.PlaceFlag, 16, 20));
-        Assert.IsTrue(GameBench.Apply(game, CommandKind.BuildRoad, 19, 21, [3, 4, 3]));
+        GameBench.Apply(game, CommandKind.PlaceCastle, 18, 20).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.PlaceFlag, 16, 20).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 19, 21, [3, 4, 3]).Should().BeTrue();
         GameBench.Run(game, 5);
-        Assert.AreEqual(1, game.Network.Roads.Count, "the road is built");
+        game.Network.Roads.Count.Should().Be(1, because: "the road is built");
 
         game.Settlers[Sent].Activity = new ClaimsHomeNode();
         game.History.CarryCause(Sent, Razed);
@@ -39,7 +39,7 @@ public sealed class HomeWalkHistoryTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<WaitsInCastle>(game.Settlers[Sent].Activity, "the settler is home");
+        game.Settlers[Sent].Activity.Should().BeAssignableTo<WaitsInCastle>(because: "the settler is home");
 
         return game;
     }
@@ -55,13 +55,12 @@ public sealed class HomeWalkHistoryTests
         var walk = Walk(game);
 
         var arrived = walk.Single(e => e.Type == EventType.ArrivedHome);
-        Assert.AreEqual(Razed, arrived.Cause);
-        Assert.AreEqual(game.History.BuildingId(0).ToString(), arrived.Other);
-        Assert.IsTrue(walk.Any(e => e.Type == EventType.Walked), "the road walk is recorded");
-        Assert.IsTrue(
-            walk.All(e => e.Cause == Razed),
-            "every change, the road steps and the entry included, carries razed"
-        );
+        arrived.Cause.Should().Be(Razed);
+        arrived.Other.Should().Be(game.History.BuildingId(0).ToString());
+        walk.Any(e => e.Type == EventType.Walked).Should().BeTrue(because: "the road walk is recorded");
+        walk.All(e => e.Cause == Razed)
+            .Should()
+            .BeTrue(because: "every change, the road steps and the entry included, carries razed");
     }
 
     // A free walk home that ends on a node that is no flag with a road: the arrival names no storage and the settler searches again,
@@ -90,10 +89,13 @@ public sealed class HomeWalkHistoryTests
         }
 
         var arrived = game.History.EventsOf(game.History.SettlerId(Sent)).Last(e => e.Type == EventType.ArrivedHome);
-        Assert.IsNull(arrived.Other);
-        Assert.AreEqual(0x19, arrived.State.Get("state"));
-        Assert.AreEqual(Razed, arrived.Cause);
+        arrived.Other.Should().BeNull();
+        arrived.State.Get("state").Should().Be(0x19);
+        arrived.Cause.Should().Be(Razed);
         game.Tick();
-        Assert.AreEqual(Razed, game.History.EventsOf(game.History.SettlerId(Sent)).Last().Cause, "the carry goes on");
+        game.History.EventsOf(game.History.SettlerId(Sent))
+            .Last()
+            .Cause.Should()
+            .Be(Razed, because: "the carry goes on");
     }
 }

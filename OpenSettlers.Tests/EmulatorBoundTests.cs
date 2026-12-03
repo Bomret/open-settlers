@@ -68,20 +68,20 @@ public sealed class EmulatorBoundTests
 
     void AssertLaunchGone()
     {
-        Assert.IsTrue(File.Exists(Grandchild), "the stand-in never reached its hang");
+        File.Exists(Grandchild).Should().BeTrue(because: "the stand-in never reached its hang");
         var pid = int.Parse(File.ReadAllText(Grandchild).Trim());
-        Assert.IsTrue(PythonTool.Gone(pid), $"the grandchild {pid} of the launch still runs");
+        PythonTool.Gone(pid).Should().BeTrue(because: $"the grandchild {pid} of the launch still runs");
         var project = File.ReadAllText(ProjectRecord);
-        Assert.IsFalse(Directory.Exists(project), $"the temporary project folder {project} stays");
+        Directory.Exists(project).Should().BeFalse(because: $"the temporary project folder {project} stays");
     }
 
     static void AssertBound(ToolRun run, string what, int seconds = 1)
     {
-        Assert.AreNotEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual("", run.Stdout);
-        StringAssert.Contains(run.Stderr, $"emulate.py: {what} ran past the bound of {seconds} s");
-        StringAssert.Contains(run.Stderr, Log);
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0, because: run.Stderr);
+        run.Stdout.Should().Be("");
+        run.Stderr.Should().Contain($"emulate.py: {what} ran past the bound of {seconds} s");
+        run.Stderr.Should().Contain(Log);
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     [TestMethod]
@@ -137,8 +137,8 @@ public sealed class EmulatorBoundTests
             "2"
         );
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual("EMU rng out=1\n", run.Stdout.Replace("\r", ""));
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Replace("\r", "").Should().Be("EMU rng out=1\n");
     }
 
     [TestMethod]
@@ -169,8 +169,8 @@ public sealed class EmulatorBoundTests
             Limit
         );
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual("EMU rng out=1\n", run.Stdout.Replace("\r", ""));
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Replace("\r", "").Should().Be("EMU rng out=1\n");
     }
 
     // Python takes SIGINT as KeyboardInterrupt, and emulate.py takes SIGHUP, only where the signal was not ignored
@@ -209,13 +209,13 @@ public sealed class EmulatorBoundTests
         using (var kill = Process.Start("sh", ["-c", "kill -s \"$1\" \"$2\"", "sh", signal, call.Id.ToString()])!)
         {
             kill.WaitForExit();
-            Assert.AreEqual(0, kill.ExitCode, $"kill -s {signal} failed");
+            kill.ExitCode.Should().Be(0, because: $"kill -s {signal} failed");
         }
 
         var run = PythonTool.Finish(call, Limit);
 
-        Assert.AreNotEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual("", run.Stdout);
+        run.Exit.Should().NotBe(0, because: run.Stderr);
+        run.Stdout.Should().Be("");
         AssertLaunchGone();
     }
 
@@ -274,7 +274,7 @@ public sealed class EmulatorBoundTests
 
         var run = PythonTool.Finish(call, Limit);
 
-        Assert.AreNotEqual(0, run.Exit, run.Stderr);
+        run.Exit.Should().NotBe(0, because: run.Stderr);
         AssertLaunchGone();
     }
 

@@ -90,7 +90,7 @@ public sealed class CarrierEventsTests
             game.Tick();
         }
 
-        Assert.IsTrue(done(), "the condition came true");
+        done().Should().BeTrue(because: "the condition came true");
     }
 
     static void Run(Game game, int ticks)
@@ -123,10 +123,10 @@ public sealed class CarrierEventsTests
 
         var request = game.History.Events.All.First(e => e.Type == EventType.CarrierRequested);
 
-        Assert.AreEqual(ThingId.SettlerKind, request.Thing.Kind);
-        Assert.AreEqual(Cause.Placed(game.History.FlagId(0)), request.Cause);
-        Assert.AreEqual(game.History.FlagId((int)request.State.Get("target")!.Value).ToString(), request.Other);
-        Assert.AreEqual(Carrier.Number, request.State.Get("job"));
+        request.Thing.Kind.Should().Be(ThingId.SettlerKind);
+        request.Cause.Should().Be(Cause.Placed(game.History.FlagId(0)));
+        request.Other.Should().Be(game.History.FlagId((int)request.State.Get("target")!.Value).ToString());
+        request.State.Get("job").Should().Be(Carrier.Number);
     }
 
     [TestMethod]
@@ -139,13 +139,13 @@ public sealed class CarrierEventsTests
         var history = game.History.EventsOf(carrier).SkipWhile(e => e.Type != EventType.CarrierRequested).ToList();
         var events = history.Take(history.FindIndex(e => e.Type == EventType.Wait) + 1).ToList();
 
-        Assert.IsTrue(events.Any(e => e.Type == EventType.EnterRoad), "the carrier enters the road");
-        Assert.IsTrue(
-            events.All(e => e.Cause == Cause.Placed(game.History.FlagId(0))),
-            "the cause is carried up to the wait"
-        );
-        Assert.AreEqual(EventType.Wait, events[^1].Type);
-        Assert.AreEqual(0x42, events[^1].State.Get("state"));
+        events.Any(e => e.Type == EventType.EnterRoad).Should().BeTrue(because: "the carrier enters the road");
+        events
+            .All(e => e.Cause == Cause.Placed(game.History.FlagId(0)))
+            .Should()
+            .BeTrue(because: "the cause is carried up to the wait");
+        events[^1].Type.Should().Be(EventType.Wait);
+        events[^1].State.Get("state").Should().Be(0x42);
     }
 
     [TestMethod]
@@ -157,7 +157,7 @@ public sealed class CarrierEventsTests
         var history = game.History.EventsOf(carrier).ToList();
         var after = history[history.FindIndex(e => e.Type == EventType.Wait) + 1];
 
-        Assert.AreEqual(Cause.Settlers, after.Cause, after.ToString());
+        after.Cause.Should().Be(Cause.Settlers, because: after.ToString());
     }
 
     [TestMethod]
@@ -178,7 +178,7 @@ public sealed class CarrierEventsTests
         }
 
         var both = game.History.Events.Count - start;
-        Assert.IsLessThanOrEqualTo(first * 5 / 2, both, $"first {first}, both {both}");
+        both.Should().BeLessThanOrEqualTo(first * 5 / 2, because: $"first {first}, both {both}");
     }
 
     [TestMethod]
@@ -197,7 +197,7 @@ public sealed class CarrierEventsTests
 
         var wait = game.History.Events.All.First(e => e.Type == EventType.Wait);
 
-        Assert.AreEqual(Cause.Carriers, wait.Cause);
+        wait.Cause.Should().Be(Cause.Carriers);
     }
 
     // The state of the carrier at every tick from its request to its wait, against the engine's, in every field. The settler's
@@ -224,20 +224,23 @@ public sealed class CarrierEventsTests
             var (state, _) = game.History.StateAt(request.Thing, tick);
             var raw = SettlerEncoder.Fields(settler, TestCatalog.Default);
             compared++;
-            Assert.AreEqual(JobWords.Of(TestCatalog.Default, settler.Job), state!.Get("job"), $"job at tick {tick}");
-            Assert.AreEqual(raw.Mode, state.Get("mode"), $"mode at tick {tick}");
-            Assert.AreEqual(raw.Target, state.Get("target"), $"target at tick {tick}");
+            state!
+                .Get("job")
+                .Should()
+                .Be(JobWords.Of(TestCatalog.Default, settler.Job), because: $"job at tick {tick}");
+            state.Get("mode").Should().Be(raw.Mode, because: $"mode at tick {tick}");
+            state.Get("target").Should().Be(raw.Target, because: $"target at tick {tick}");
             if (game.History.EventsOf(request.Thing).Any(e => e.Tick == tick))
             {
                 eventTicks++;
             }
 
-            Assert.AreEqual(raw.State, state.Get("state"), $"state at tick {tick}");
-            Assert.AreEqual(raw.Next, state.Get("next"), $"next at tick {tick}");
-            Assert.AreEqual((int)settler.Timer, state.Get("timer"), $"timer at tick {tick}");
-            Assert.AreEqual(raw.Heading, state.Get("heading"), $"heading at tick {tick}");
-            Assert.AreEqual(settler.Frame, state.Get("frame"), $"frame at tick {tick}");
-            Assert.AreEqual((settler.X, settler.Y), (state.Get("x"), state.Get("y")), $"node at tick {tick}");
+            state.Get("state").Should().Be(raw.State, because: $"state at tick {tick}");
+            state.Get("next").Should().Be(raw.Next, because: $"next at tick {tick}");
+            state.Get("timer").Should().Be((int)settler.Timer, because: $"timer at tick {tick}");
+            state.Get("heading").Should().Be(raw.Heading, because: $"heading at tick {tick}");
+            state.Get("frame").Should().Be(settler.Frame, because: $"frame at tick {tick}");
+            ((state.Get("x"), state.Get("y"))).Should().Be((settler.X, settler.Y), because: $"node at tick {tick}");
 
             if (settler.Activity is WaitsAtFlag)
             {
@@ -245,8 +248,8 @@ public sealed class CarrierEventsTests
             }
         }
 
-        Assert.IsGreaterThan(30, compared, "every tick of the walk was compared");
-        Assert.IsGreaterThanOrEqualTo(2, eventTicks, "the request and the wait");
+        compared.Should().BeGreaterThan(30, because: "every tick of the walk was compared");
+        eventTicks.Should().BeGreaterThanOrEqualTo(2, because: "the request and the wait");
     }
 
     [TestMethod]
@@ -256,8 +259,8 @@ public sealed class CarrierEventsTests
 
         var types = game.History.EventsOf(game.History.FlagId(1)).Select(e => e.Type).ToList();
 
-        Assert.Contains(EventType.CarrierRequested, types);
-        Assert.Contains(EventType.EnterRoad, types);
+        types.Should().Contain(EventType.CarrierRequested);
+        types.Should().Contain(EventType.EnterRoad);
     }
 
     [TestMethod]
@@ -269,7 +272,7 @@ public sealed class CarrierEventsTests
             .Select(flag => game.History.EventsOf(flag).First(e => e.Type == EventType.CarrierRequested))
             .ToList();
 
-        Assert.IsTrue(requests.All(e => e.Cause == Cause.Placed(game.History.FlagId(0))));
+        requests.All(e => e.Cause == Cause.Placed(game.History.FlagId(0))).Should().BeTrue();
     }
 
     [TestMethod]
@@ -287,8 +290,8 @@ public sealed class CarrierEventsTests
         var requests = game.History.Events.All.Where(e =>
             e.Type == EventType.CarrierRequested && e.Thing.Kind == ThingId.SettlerKind
         );
-        Assert.AreEqual(2, requests.Count(), "the road asked again");
-        Assert.AreEqual(Cause.Carriers, requests.Last().Cause);
+        requests.Count().Should().Be(2, because: "the road asked again");
+        requests.Last().Cause.Should().Be(Cause.Carriers);
     }
 
     [TestMethod]
@@ -299,8 +302,8 @@ public sealed class CarrierEventsTests
 
         var visit = game.History.EventsOf(game.History.FlagId(0)).First(e => e.Type == EventType.VisitFlag);
 
-        Assert.AreEqual(Cause.Carriers, visit.Cause);
-        Assert.AreEqual(1, visit.State.Get("status")!.Value & 1, "the road in direction 0 holds a carrier");
+        visit.Cause.Should().Be(Cause.Carriers);
+        (visit.State.Get("status")!.Value & 1).Should().Be(1, because: "the road in direction 0 holds a carrier");
     }
 
     [TestMethod]
@@ -316,12 +319,12 @@ public sealed class CarrierEventsTests
         var types = game.History.EventsOf(game.History.FlagId(1)).ToList();
         var cleared = types.First(e => e.Type == EventType.ClearFlagRetryBits);
 
-        Assert.AreEqual(Cause.Carriers, cleared.Cause);
-        Assert.AreEqual(0, cleared.State.Get("status")!.Value & 0x80);
-        Assert.IsTrue(
-            types.Any(e => e.Type == EventType.VisitFlag && (e.State.Get("status")!.Value & 0x80) != 0),
-            "the failed request marked the flag first"
-        );
+        cleared.Cause.Should().Be(Cause.Carriers);
+        (cleared.State.Get("status")!.Value & 0x80).Should().Be(0);
+        types
+            .Any(e => e.Type == EventType.VisitFlag && (e.State.Get("status")!.Value & 0x80) != 0)
+            .Should()
+            .BeTrue(because: "the failed request marked the flag first");
     }
 
     [TestMethod]
@@ -334,9 +337,9 @@ public sealed class CarrierEventsTests
         var carrier = game.History.Events.All.First(e => e.Type == EventType.CarrierRequested).Thing;
         var walk = game.History.EventsOf(carrier).First(e => e.Type == EventType.WalkRoad);
 
-        Assert.AreEqual(Cause.Placed(game.History.FlagId(0)), walk.Cause);
-        Assert.AreEqual(0, walk.State.Get("timer"));
-        Assert.AreEqual(3, walk.State.Get("state"));
+        walk.Cause.Should().Be(Cause.Placed(game.History.FlagId(0)));
+        walk.State.Get("timer").Should().Be(0);
+        walk.State.Get("state").Should().Be(3);
     }
 
     static void RunToTheTurn(Game game, ThingId carrier, int turn) =>
@@ -365,14 +368,14 @@ public sealed class CarrierEventsTests
         }
 
         var waits = game.History.EventsOf(carrier).Where(e => e.Type == EventType.Wait).ToList();
-        Assert.AreEqual(3, waits[2].State.Get("next"), "three turns counted");
-        Assert.AreEqual(0xff, waits[3].State.Get("next"), "sent away at the fourth");
-        Assert.IsTrue(waits.All(e => e.Cause == Cause.Placed(game.History.FlagId(0))));
+        waits[2].State.Get("next").Should().Be(3, because: "three turns counted");
+        waits[3].State.Get("next").Should().Be(0xff, because: "sent away at the fourth");
+        waits.All(e => e.Cause == Cause.Placed(game.History.FlagId(0))).Should().BeTrue();
         var flagWait = game.History.EventsOf(game.History.FlagId(1)).Single(e => e.Type == EventType.Wait);
-        Assert.AreEqual(carrier.ToString(), flagWait.Other);
-        Assert.AreEqual(Cause.Carriers, flagWait.Cause);
-        Assert.AreEqual(2, flagWait.State.Get("road3")!.Value & 0xf, "the road counts one carrier less");
-        Assert.AreEqual(1, game.History.EventsOf(game.History.FlagId(0)).Count(e => e.Type == EventType.Wait));
+        flagWait.Other.Should().Be(carrier.ToString());
+        flagWait.Cause.Should().Be(Cause.Carriers);
+        (flagWait.State.Get("road3")!.Value & 0xf).Should().Be(2, because: "the road counts one carrier less");
+        game.History.EventsOf(game.History.FlagId(0)).Count(e => e.Type == EventType.Wait).Should().Be(1);
     }
 
     [TestMethod]
@@ -389,13 +392,12 @@ public sealed class CarrierEventsTests
         var waits = events.Select((e, i) => (e, i)).Where(p => p.e.Type == EventType.Wait).Select(p => p.i).ToList();
         for (var turn = 1; turn < waits.Count; turn++)
         {
-            Assert.IsTrue(
-                events
-                    .Skip(waits[turn - 1] + 1)
-                    .Take(waits[turn] - waits[turn - 1] - 1)
-                    .Any(e => e.Type == EventType.Stepped),
-                $"the carrier stepped between turn {turn} and turn {turn + 1}"
-            );
+            events
+                .Skip(waits[turn - 1] + 1)
+                .Take(waits[turn] - waits[turn - 1] - 1)
+                .Any(e => e.Type == EventType.Stepped)
+                .Should()
+                .BeTrue(because: $"the carrier stepped between turn {turn} and turn {turn + 1}");
         }
     }
 
@@ -419,11 +421,11 @@ public sealed class CarrierEventsTests
 
         RunToTheTurn(game, carrier, 2);
 
-        Assert.AreNotEqual(0x42, game.History.EventsOf(carrier).Last().State.Get("state"), "the carrier waits on");
+        game.History.EventsOf(carrier).Last().State.Get("state").Should().NotBe(0x42, because: "the carrier waits on");
 
         game.Flags[1].Side(3).Wait(null);
         RunToTheTurn(game, carrier, 3);
 
-        Assert.AreEqual(0x42, game.History.EventsOf(carrier).Last().State.Get("state"), "it waits at the flag");
+        game.History.EventsOf(carrier).Last().State.Get("state").Should().Be(0x42, because: "it waits at the flag");
     }
 }

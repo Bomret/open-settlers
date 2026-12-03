@@ -88,15 +88,15 @@ public sealed class PlayNamedThingTests
         var settler = game.Settlers[waiting.Thing.Slot];
 
         var run = Run($"name c {settler.X} {settler.Y} settler\nevents c carrier", game);
-        Assert.AreEqual("", string.Join("\n", run.Problems));
+        string.Join("\n", run.Problems).Should().Be("");
         var text = File.ReadAllText(Path.Combine(_out, "carrier.events.txt"));
 
-        StringAssert.Contains(text, $" other={waiting.Other} ");
+        text.Should().Contain($" other={waiting.Other} ");
     }
 
     static string Problem(PlayRun run)
     {
-        Assert.IsTrue(run.Finished);
+        run.Finished.Should().BeTrue();
 
         return string.Join("\n", run.Problems);
     }
@@ -112,7 +112,7 @@ public sealed class PlayNamedThingTests
     {
         var script = Parse("name f 18 6 flag\n" + line);
 
-        Assert.AreEqual("play/t.play line 2: " + reason, string.Join("\n", script.Problems));
+        string.Join("\n", script.Problems).Should().Be("play/t.play line 2: " + reason);
     }
 
     [TestMethod]
@@ -120,8 +120,8 @@ public sealed class PlayNamedThingTests
     {
         var run = Run("name f 18 6 flag\nexpect f.id = flag#1.1", Castle());
 
-        Assert.AreEqual("", string.Join("\n", run.Problems));
-        Assert.IsTrue(run.Finished);
+        string.Join("\n", run.Problems).Should().Be("");
+        run.Finished.Should().BeTrue();
     }
 
     [TestMethod]
@@ -132,8 +132,8 @@ public sealed class PlayNamedThingTests
             Castle()
         );
 
-        Assert.AreEqual("", string.Join("\n", run.Problems));
-        Assert.IsTrue(run.Finished);
+        string.Join("\n", run.Problems).Should().Be("");
+        run.Finished.Should().BeTrue();
     }
 
     [TestMethod]
@@ -141,7 +141,7 @@ public sealed class PlayNamedThingTests
     {
         var problem = Problem(Run("name f 18 6 flag\nexpect f.id = flag#9.9", Castle()));
 
-        StringAssert.Contains(problem, "actual flag#1.1");
+        problem.Should().Contain("actual flag#1.1");
     }
 
     [TestMethod]
@@ -150,14 +150,8 @@ public sealed class PlayNamedThingTests
         var game = Castle();
         var first = game.History.EventsOf(game.History.FlagId(1))[0].Tick;
 
-        StringAssert.Contains(
-            Problem(Run("name f 18 6 flag\nmark m\nexpect f.id@m = flag#1.1", game)),
-            "shows only now"
-        );
-        StringAssert.Contains(
-            Problem(Run($"name f 18 6 flag\nexpect f.id@{first} = flag#1.1", game)),
-            "shows only now"
-        );
+        Problem(Run("name f 18 6 flag\nmark m\nexpect f.id@m = flag#1.1", game)).Should().Contain("shows only now");
+        Problem(Run($"name f 18 6 flag\nexpect f.id@{first} = flag#1.1", game)).Should().Contain("shows only now");
     }
 
     [TestMethod]
@@ -173,9 +167,9 @@ public sealed class PlayNamedThingTests
             )
         ).Problems;
 
-        Assert.HasCount(2, problems);
-        Assert.IsTrue(problems.Any(p => p.StartsWith("play/t.play line 2:")));
-        Assert.IsTrue(problems.Any(p => p.StartsWith("play/t.play line 3:")));
+        problems.Should().HaveCount(2);
+        problems.Any(p => p.StartsWith("play/t.play line 2:")).Should().BeTrue();
+        problems.Any(p => p.StartsWith("play/t.play line 3:")).Should().BeTrue();
     }
 
     [TestMethod]
@@ -183,8 +177,8 @@ public sealed class PlayNamedThingTests
     {
         var run = Run("name f 5 5 flag", Castle());
 
-        StringAssert.Contains(Problem(run), "play/t.play line 1");
-        StringAssert.Contains(Problem(run), "holds nothing");
+        Problem(run).Should().Contain("play/t.play line 1");
+        Problem(run).Should().Contain("holds nothing");
     }
 
     [TestMethod]
@@ -195,8 +189,8 @@ public sealed class PlayNamedThingTests
 
         var run = Run($"name s {node.X} {node.Y} settler", game);
 
-        StringAssert.Contains(Problem(run), "several");
-        StringAssert.Contains(Problem(run), "settler#");
+        Problem(run).Should().Contain("several");
+        Problem(run).Should().Contain("settler#");
     }
 
     [TestMethod]
@@ -210,7 +204,7 @@ public sealed class PlayNamedThingTests
             game
         );
 
-        Assert.AreEqual("", string.Join("\n", run.Problems));
+        string.Join("\n", run.Problems).Should().Be("");
     }
 
     [TestMethod]
@@ -219,9 +213,9 @@ public sealed class PlayNamedThingTests
         var game = Castle();
         var first = game.History.EventsOf(game.History.BuildingId(0))[0].Tick;
 
-        StringAssert.Contains(Problem(Run("name c 15 5 building\nexpect c.x = 16", game)), "actual 15");
-        StringAssert.Contains(Problem(Run("name c 15 5 building\nmark m\nexpect c.x@m = 16", game)), "actual 15");
-        StringAssert.Contains(Problem(Run($"name c 15 5 building\nexpect c.x@{first} = 16", game)), "actual 15");
+        Problem(Run("name c 15 5 building\nexpect c.x = 16", game)).Should().Contain("actual 15");
+        Problem(Run("name c 15 5 building\nmark m\nexpect c.x@m = 16", game)).Should().Contain("actual 15");
+        Problem(Run($"name c 15 5 building\nexpect c.x@{first} = 16", game)).Should().Contain("actual 15");
     }
 
     [TestMethod]
@@ -238,8 +232,8 @@ public sealed class PlayNamedThingTests
         Do(game, CommandKind.PlaceFlag, 19, 4);
         run.Advance(1.0);
 
-        StringAssert.Contains(Problem(run), "line 5");
-        StringAssert.Contains(Problem(run), "no event at mark a");
+        Problem(run).Should().Contain("line 5");
+        Problem(run).Should().Contain("no event at mark a");
     }
 
     [TestMethod]
@@ -247,7 +241,7 @@ public sealed class PlayNamedThingTests
     {
         var run = Run("name f 18 6 flag\nexpect-event f place-flag\nexpect-event f place-flag cause placed", Castle());
 
-        Assert.AreEqual("", string.Join("\n", run.Problems));
+        string.Join("\n", run.Problems).Should().Be("");
     }
 
     [TestMethod]
@@ -256,8 +250,8 @@ public sealed class PlayNamedThingTests
         var wrongType = Problem(Run("name f 18 6 flag\nexpect-event f build-road", Castle()));
         var wrongCause = Problem(Run("name f 18 6 flag\nexpect-event f place-flag cause layout", Castle()));
 
-        StringAssert.Contains(wrongType, "place-flag");
-        StringAssert.Contains(wrongCause, "place-flag");
+        wrongType.Should().Contain("place-flag");
+        wrongCause.Should().Contain("place-flag");
     }
 
     [TestMethod]
@@ -271,7 +265,7 @@ public sealed class PlayNamedThingTests
     {
         var problems = Parse($"name f 18 6 flag\nexpect-event f {type}").Problems;
 
-        Assert.AreEqual("", string.Join("\n", problems));
+        string.Join("\n", problems).Should().Be("");
     }
 
     [TestMethod]
@@ -284,15 +278,15 @@ public sealed class PlayNamedThingTests
             game.Tick();
             builder = game.Settlers.FirstOrDefault(settler => settler.Activity is Builds);
         }
-        Assert.IsNotNull(builder, "the builder works");
+        builder.Should().NotBeNull(because: "the builder works");
         ConstructionWorld.Run(game, 600);
 
         var text = $"name b {builder.X} {builder.Y} settler\nexpect-event b builds";
         var run = Run(text, game);
 
-        Assert.AreEqual("", string.Join("\n", Parse(text).Problems), "the script reads");
-        Assert.IsTrue(run.Finished, "the expect-event step was evaluated");
-        Assert.AreEqual("", string.Join("\n", run.Problems));
+        string.Join("\n", Parse(text).Problems).Should().Be("", because: "the script reads");
+        run.Finished.Should().BeTrue(because: "the expect-event step was evaluated");
+        string.Join("\n", run.Problems).Should().Be("");
     }
 
     [TestMethod]
@@ -304,7 +298,7 @@ public sealed class PlayNamedThingTests
             .Select(field => (string)field.GetRawConstantValue()!)
             .ToList();
 
-        CollectionAssert.AreEquivalent(declared, EventType.All.ToList());
+        EventType.All.ToList().Should().BeEquivalentTo(declared);
     }
 
     [TestMethod]
@@ -323,13 +317,13 @@ public sealed class PlayNamedThingTests
             .Distinct()
             .ToList();
 
-        CollectionAssert.AreEquivalent(kinds, Cause.Kinds.ToList());
+        Cause.Kinds.ToList().Should().BeEquivalentTo(kinds);
     }
 
     [TestMethod]
     public void ExpectGoneFailsOnALiveThing()
     {
-        StringAssert.Contains(Problem(Run("name f 18 6 flag\nexpect-gone f", Castle())), "live");
+        Problem(Run("name f 18 6 flag\nexpect-gone f", Castle())).Should().Contain("live");
     }
 
     [TestMethod]
@@ -343,8 +337,8 @@ public sealed class PlayNamedThingTests
         var last = game.History.EventsOf(id).Last();
         run.Advance(1.0);
 
-        StringAssert.Contains(Problem(run), $"gone at tick {last.Tick}");
-        StringAssert.Contains(Problem(run), last.Cause.ToString());
+        Problem(run).Should().Contain($"gone at tick {last.Tick}");
+        Problem(run).Should().Contain(last.Cause.ToString());
     }
 
     [TestMethod]
@@ -363,8 +357,8 @@ public sealed class PlayNamedThingTests
         var last = game.History.EventsOf(id).Last();
         run.Advance(1.0);
 
-        StringAssert.Contains(Problem(run), $"gone at tick {last.Tick}");
-        StringAssert.Contains(Problem(run), last.Cause.ToString());
+        Problem(run).Should().Contain($"gone at tick {last.Tick}");
+        Problem(run).Should().Contain(last.Cause.ToString());
     }
 
     [TestMethod]
@@ -376,8 +370,8 @@ public sealed class PlayNamedThingTests
         Do(game, CommandKind.RemoveFlag, 18, 6);
         run.Advance(1.0);
 
-        Assert.AreEqual("", string.Join("\n", run.Problems));
-        StringAssert.Contains(File.ReadAllText(Path.Combine(_out, "gone.events.txt")), "type=place-flag");
+        string.Join("\n", run.Problems).Should().Be("");
+        File.ReadAllText(Path.Combine(_out, "gone.events.txt")).Should().Contain("type=place-flag");
     }
 
     [TestMethod]
@@ -385,8 +379,8 @@ public sealed class PlayNamedThingTests
     {
         var problems = Parse("name f 18 6 flag\nexpect-event f moved").Problems;
 
-        Assert.HasCount(1, problems);
-        Assert.IsTrue(problems[0].StartsWith("play/t.play line 2:"));
+        problems.Should().HaveCount(1);
+        problems[0].StartsWith("play/t.play line 2:").Should().BeTrue();
     }
 
     [TestMethod]
@@ -397,11 +391,11 @@ public sealed class PlayNamedThingTests
         run.Advance(0);
         Do(game, CommandKind.RemoveFlag, 18, 6);
         Do(game, CommandKind.PlaceFlag, 18, 6);
-        Assert.AreEqual("flag#1.2", game.History.FlagId(1).ToString());
+        game.History.FlagId(1).ToString().Should().Be("flag#1.2");
         run.Advance(1.0);
 
-        Assert.AreEqual("", string.Join("\n", run.Problems));
-        Assert.IsTrue(run.Finished);
+        string.Join("\n", run.Problems).Should().Be("");
+        run.Finished.Should().BeTrue();
     }
 
     [TestMethod]
@@ -432,12 +426,12 @@ public sealed class PlayNamedThingTests
                 continue;
             }
 
-            Assert.IsTrue(problems.Any(p => p.StartsWith($"play/t.play line {line}:")), $"line {line}");
+            problems.Any(p => p.StartsWith($"play/t.play line {line}:")).Should().BeTrue(because: $"line {line}");
         }
 
-        Assert.HasCount(10, problems);
-        Assert.IsTrue(problems.Any(p => p.Contains("line 8:") && p.Contains("unknown event type 'bogus'")));
-        Assert.IsTrue(problems.Any(p => p.Contains("line 9:") && p.Contains("unknown cause 'bogus'")));
+        problems.Should().HaveCount(10);
+        problems.Any(p => p.Contains("line 8:") && p.Contains("unknown event type 'bogus'")).Should().BeTrue();
+        problems.Any(p => p.Contains("line 9:") && p.Contains("unknown cause 'bogus'")).Should().BeTrue();
     }
 
     [TestMethod]
@@ -445,8 +439,8 @@ public sealed class PlayNamedThingTests
     {
         var script = Parse("expect ticks >= 1\nexpect camera-x = 0");
 
-        Assert.IsEmpty(script.Problems);
-        Assert.IsInstanceOfType<ExpectStep>(script.Steps[0]);
+        script.Problems.Should().BeEmpty();
+        script.Steps[0].Should().BeAssignableTo<ExpectStep>();
     }
 
     [TestMethod]
@@ -509,7 +503,7 @@ public sealed class PlayNamedThingTests
             );
             run.Advance(1.0 / 30);
 
-            StringAssert.Contains(Problem(run), "map view", step.GetType().Name);
+            Problem(run).Should().Contain("map view", because: step.GetType().Name);
         }
     }
 
@@ -524,9 +518,9 @@ public sealed class PlayNamedThingTests
             File.Delete(Path.Combine(_out, "flag.events.txt"));
         }
 
-        Assert.AreEqual(texts[0], texts[1]);
-        StringAssert.Contains(texts[0], "place-flag");
-        Assert.HasCount(1, texts[0].TrimEnd('\n').Split('\n'));
+        texts[1].Should().Be(texts[0]);
+        texts[0].Should().Contain("place-flag");
+        texts[0].TrimEnd('\n').Split('\n').Should().HaveCount(1);
     }
 
     // A state of the game with a map size value the original does not offer.
@@ -554,7 +548,7 @@ public sealed class PlayNamedThingTests
         var run = new PlayRun(Parse("name f 18 6 flag"), () => StateOfSize(game, 7), _out, _ => null);
         run.Advance(1.0 / 30);
 
-        StringAssert.Contains(Problem(run), "the map size 7 is not one the original offers");
+        Problem(run).Should().Contain("the map size 7 is not one the original offers");
     }
 
     [TestMethod]
@@ -573,7 +567,7 @@ public sealed class PlayNamedThingTests
             }
         );
 
-        StringAssert.Contains(problem, "the map size 7 is not one the original offers");
+        problem.Should().Contain("the map size 7 is not one the original offers");
     }
 
     [TestMethod]
@@ -581,7 +575,7 @@ public sealed class PlayNamedThingTests
     [DataRow("name f 5 32 flag")]
     public void NameOnANodeOnePastTheMapIsRefused(string line)
     {
-        StringAssert.Contains(RunProblem(line, Castle()), "the node is outside the 32 by 32 map");
+        RunProblem(line, Castle()).Should().Contain("the node is outside the 32 by 32 map");
     }
 
     [TestMethod]
@@ -589,9 +583,9 @@ public sealed class PlayNamedThingTests
     {
         var game = Castle();
 
-        StringAssert.Contains(RunProblem("name f 31 5 flag", game), "no thing matches");
-        StringAssert.Contains(RunProblem("name f 5 31 flag", game), "no thing matches");
-        Assert.DoesNotContain("outside", RunProblem("name f 31 31 flag", game));
+        RunProblem("name f 31 5 flag", game).Should().Contain("no thing matches");
+        RunProblem("name f 5 31 flag", game).Should().Contain("no thing matches");
+        RunProblem("name f 31 31 flag", game).Should().NotContain("outside");
     }
 
     [TestMethod]
@@ -600,8 +594,8 @@ public sealed class PlayNamedThingTests
         var game = Castle();
         var node = game.Settlers.GroupBy(s => (s.X, s.Y)).First(g => g.Count() > 1).Key;
 
-        StringAssert.Contains(RunProblem("name f 5 5 flag", game), "no thing matches");
-        StringAssert.Contains(RunProblem($"name s {node.X} {node.Y} settler", game), "several things match");
+        RunProblem("name f 5 5 flag", game).Should().Contain("no thing matches");
+        RunProblem($"name s {node.X} {node.Y} settler", game).Should().Contain("several things match");
     }
 
     [TestMethod]
@@ -617,8 +611,8 @@ public sealed class PlayNamedThingTests
         var road = RunProblem("name r 18 6 road", game);
         var thing = RunProblem($"name o {mapObject.X} {mapObject.Y} object", game);
 
-        StringAssert.Contains(road, "the road has no thing ID");
-        StringAssert.Contains(thing, "the object has no thing ID");
+        road.Should().Contain("the road has no thing ID");
+        thing.Should().Contain("the object has no thing ID");
     }
 
     [TestMethod]
@@ -635,7 +629,7 @@ public sealed class PlayNamedThingTests
         current = HistoryWorld.NewGame();
         run.Advance(1.0);
 
-        StringAssert.Contains(Problem(run), "is gone, it has no event");
+        Problem(run).Should().Contain("is gone, it has no event");
     }
 
     [TestMethod]
@@ -643,8 +637,8 @@ public sealed class PlayNamedThingTests
     {
         var problem = RunProblem("name f 18 6 flag\nexpect f.job = 1", Castle());
 
-        StringAssert.Contains(problem, "lists no job");
-        StringAssert.Contains(problem, "flag 18,6");
+        problem.Should().Contain("lists no job");
+        problem.Should().Contain("flag 18,6");
     }
 
     [TestMethod]
@@ -653,11 +647,10 @@ public sealed class PlayNamedThingTests
         var game = Castle();
         var last = Math.Max(game.TickCount - 1, game.History.Events.LastTick);
 
-        Assert.AreEqual("", RunProblem($"name c 15 5 building\nexpect c.x@{last} = 15", game));
-        StringAssert.Contains(
-            RunProblem($"name c 15 5 building\nexpect c.x@{last + 1} = 15", game),
-            $"tick {last + 1} has not run"
-        );
+        RunProblem($"name c 15 5 building\nexpect c.x@{last} = 15", game).Should().Be("");
+        RunProblem($"name c 15 5 building\nexpect c.x@{last + 1} = 15", game)
+            .Should()
+            .Contain($"tick {last + 1} has not run");
     }
 
     [TestMethod]
@@ -666,11 +659,10 @@ public sealed class PlayNamedThingTests
         var game = Castle();
         var first = game.History.EventsOf(game.History.FlagId(1))[0].Tick;
 
-        Assert.AreEqual("", RunProblem($"name f 18 6 flag\nexpect f.x@{first} = 18", game));
-        StringAssert.Contains(
-            RunProblem($"name f 18 6 flag\nexpect f.x@{first - 1} = 18", game),
-            $"first appears at tick {first}, after tick {first - 1}"
-        );
+        RunProblem($"name f 18 6 flag\nexpect f.x@{first} = 18", game).Should().Be("");
+        RunProblem($"name f 18 6 flag\nexpect f.x@{first - 1} = 18", game)
+            .Should()
+            .Contain($"first appears at tick {first}, after tick {first - 1}");
     }
 
     [TestMethod]
@@ -689,7 +681,7 @@ public sealed class PlayNamedThingTests
         current.Tick();
         run.Advance(1.0);
 
-        StringAssert.Contains(Problem(run), "flag#1.1 has no event");
+        Problem(run).Should().Contain("flag#1.1 has no event");
     }
 
     [TestMethod]
@@ -698,7 +690,7 @@ public sealed class PlayNamedThingTests
         var game = Castle();
         var first = game.History.EventsOf(game.History.FlagId(1))[0].Tick;
 
-        StringAssert.Contains(RunProblem($"name f 18 6 flag\nexpect f.job@{first} = 1", game), "has no job");
+        RunProblem($"name f 18 6 flag\nexpect f.job@{first} = 1", game).Should().Contain("has no job");
     }
 
     [TestMethod]
@@ -720,7 +712,7 @@ public sealed class PlayNamedThingTests
         var run = new PlayRun(Parse("name s 1 1 settler\nexpect s.job = 0"), () => state, _out, _ => null);
         run.Advance(1.0 / 30);
 
-        StringAssert.Contains(Problem(run), "'carrier' is no number");
+        Problem(run).Should().Contain("'carrier' is no number");
     }
 
     [TestMethod]
@@ -739,10 +731,10 @@ public sealed class PlayNamedThingTests
     [DataRow("True", false, 0.0)]
     public void NumericReadsExpectValuesOneWay(string text, bool ok, double value)
     {
-        Assert.AreEqual(ok, NamedThings.Numeric(text, out var read));
+        NamedThings.Numeric(text, out var read).Should().Be(ok);
         if (ok)
         {
-            Assert.AreEqual(value, read);
+            read.Should().Be(value);
         }
     }
 
@@ -751,9 +743,9 @@ public sealed class PlayNamedThingTests
     {
         var script = Parse("name a 18 6 flag\nexpect a.flag-id = foo@bar");
 
-        Assert.HasCount(1, script.Problems);
-        StringAssert.StartsWith(script.Problems[0], "play/t.play line 2: ");
-        StringAssert.Contains(script.Problems[0], "foo@bar");
+        script.Problems.Should().HaveCount(1);
+        script.Problems[0].Should().StartWith("play/t.play line 2: ");
+        script.Problems[0].Should().Contain("foo@bar");
     }
 
     [TestMethod]
@@ -761,9 +753,9 @@ public sealed class PlayNamedThingTests
     {
         var script = Parse("mark 3000000000");
 
-        Assert.HasCount(1, script.Problems);
-        StringAssert.StartsWith(script.Problems[0], "play/t.play line 1: ");
-        StringAssert.Contains(script.Problems[0], "3000000000");
+        script.Problems.Should().HaveCount(1);
+        script.Problems[0].Should().StartWith("play/t.play line 1: ");
+        script.Problems[0].Should().Contain("3000000000");
     }
 
     [TestMethod]
@@ -776,22 +768,22 @@ public sealed class PlayNamedThingTests
         Do(game, CommandKind.PlaceFlag, 18, 6);
         var slot = game.Flags.Select((flag, i) => (flag, i)).First(e => !e.flag.IsFree && e.flag.X == 18).i;
         var events = game.History.EventsOf(game.History.FlagId(slot));
-        Assert.IsTrue(events.Any(e => e.Other is not null), "an event with another thing");
-        Assert.IsTrue(events.Any(e => e.Other is null), "an event without one");
+        events.Any(e => e.Other is not null).Should().BeTrue(because: "an event with another thing");
+        events.Any(e => e.Other is null).Should().BeTrue(because: "an event without one");
 
         Run("name f 18 6 flag\nevents f split", game);
         var lines = File.ReadAllText(Path.Combine(_out, "split.events.txt")).TrimEnd('\n').Split('\n');
 
-        Assert.HasCount(events.Count, lines);
+        lines.Should().HaveCount(events.Count);
         for (var i = 0; i < lines.Length; i++)
         {
             if (events[i].Other is { } other)
             {
-                StringAssert.Contains(lines[i], $" other={other} ");
+                lines[i].Should().Contain($" other={other} ");
             }
             else
             {
-                Assert.DoesNotContain(" other=", lines[i]);
+                lines[i].Should().NotContain(" other=");
             }
         }
     }

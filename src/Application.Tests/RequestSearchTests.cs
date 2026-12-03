@@ -67,9 +67,11 @@ public sealed class RequestSearchTests
 
         Turn(goods, 1);
 
-        Assert.AreEqual(2, bench.Flags[1].Places[0].Destination, "the site's flag, not the castle's");
-        Assert.AreEqual(1, near.FillLow, "the plank is on the way to the site");
-        Assert.AreEqual(0, bench.Flags[2].RequestOf(RequestWord.First).Rank, "a request that was served keeps no rank");
+        bench.Flags[1].Places[0].Destination.Should().Be(2, because: "the site's flag, not the castle's");
+        near.FillLow.Should().Be(1, because: "the plank is on the way to the site");
+        ((int)bench.Flags[2].RequestOf(RequestWord.First).Rank)
+            .Should()
+            .Be(0, because: "a request that was served keeps no rank");
     }
 
     [TestMethod]
@@ -82,9 +84,9 @@ public sealed class RequestSearchTests
 
         Turn(goods, 1);
 
-        Assert.AreEqual(2, bench.Flags[1].Places[0].Destination);
-        Assert.AreEqual(0, near.FillLow);
-        Assert.AreEqual(1, near.FillHigh, "the stone is counted in the high fill byte");
+        bench.Flags[1].Places[0].Destination.Should().Be(2);
+        near.FillLow.Should().Be(0);
+        near.FillHigh.Should().Be(1, because: "the stone is counted in the high fill byte");
     }
 
     [TestMethod]
@@ -95,8 +97,8 @@ public sealed class RequestSearchTests
 
         Turn(goods, 1);
 
-        Assert.AreEqual(0, bench.Flags[1].Places[0].Destination, "the castle's flag");
-        Assert.AreEqual(0, near.FillLow + far.FillLow);
+        bench.Flags[1].Places[0].Destination.Should().Be(0, because: "the castle's flag");
+        (near.FillLow + far.FillLow).Should().Be(0);
     }
 
     [TestMethod]
@@ -107,7 +109,11 @@ public sealed class RequestSearchTests
 
         Turn(goods, 1);
 
-        Assert.AreEqual(0, bench.Flags[1].Places[0].Destination, "a log is asked for by class 5, which no site asks");
+        bench
+            .Flags[1]
+            .Places[0]
+            .Destination.Should()
+            .Be(0, because: "a log is asked for by class 5, which no site asks");
     }
 
     [TestMethod]
@@ -118,8 +124,8 @@ public sealed class RequestSearchTests
 
         Turn(goods, 1);
 
-        Assert.IsNull(bench.Flags[1].Places[0].Destination, "no road holds a carrier: the good waits");
-        Assert.AreEqual(0, near.FillLow);
+        bench.Flags[1].Places[0].Destination.Should().BeNull(because: "no road holds a carrier: the good waits");
+        near.FillLow.Should().Be(0);
     }
 
     [TestMethod]
@@ -140,9 +146,9 @@ public sealed class RequestSearchTests
 
         Turn(goods, 1);
 
-        Assert.AreEqual(2, bench.Flags[1].Places[0].Destination);
-        Assert.AreEqual(1, high.FillLow);
-        Assert.AreEqual(0, low.FillLow);
+        bench.Flags[1].Places[0].Destination.Should().Be(2);
+        high.FillLow.Should().Be(1);
+        low.FillLow.Should().Be(0);
     }
 
     [TestMethod]
@@ -155,18 +161,18 @@ public sealed class RequestSearchTests
 
         Turn(goods, 1);
 
-        Assert.AreEqual(2, bench.Flags[1].Places[0].Destination, "0x24 does not beat the grown 0x26");
-        Assert.AreEqual(1, near.FillLow);
-        Assert.AreEqual(0, far.FillLow);
+        bench.Flags[1].Places[0].Destination.Should().Be(2, because: "0x24 does not beat the grown 0x26");
+        near.FillLow.Should().Be(1);
+        far.FillLow.Should().Be(0);
 
         var (bench2, goods2, near2, far2) = Line(0x1e, 0x28);
         goods2.LayGood(1, 0, Good.Plank);
 
         Turn(goods2, 1);
 
-        Assert.AreEqual(3, bench2.Flags[1].Places[0].Destination, "0x28 beats the grown 0x26");
-        Assert.AreEqual(0, near2.FillLow);
-        Assert.AreEqual(1, far2.FillLow);
+        bench2.Flags[1].Places[0].Destination.Should().Be(3, because: "0x28 beats the grown 0x26");
+        near2.FillLow.Should().Be(0);
+        far2.FillLow.Should().Be(1);
     }
 
     [TestMethod]
@@ -175,14 +181,14 @@ public sealed class RequestSearchTests
         var (bench, goods, near, _) = Line(0x3e, 0);
         goods.LayGood(1, 0, Good.Plank);
         Turn(goods, 1);
-        Assert.AreEqual(1, near.FillLow);
+        near.FillLow.Should().Be(1);
 
         // The road to the site loses its carrier: the next turn cannot reach the destination and releases the request.
         bench.Flags[1].Side(East).ClearCarrierHold();
         bench.Flags[2].Side(West).ClearCarrierHold();
         Turn(goods, 1);
 
-        Assert.IsNull(bench.Flags[1].Places[0].Destination);
-        Assert.AreEqual(0, near.FillLow, "the plank no longer counts as on the way");
+        bench.Flags[1].Places[0].Destination.Should().BeNull();
+        near.FillLow.Should().Be(0, because: "the plank no longer counts as on the way");
     }
 }

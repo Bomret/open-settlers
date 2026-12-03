@@ -66,11 +66,11 @@ public sealed class EmulatorCallTests
 
     static void AssertFailed(ToolRun run, int command, string text)
     {
-        Assert.AreNotEqual(0, run.Exit, run.Stdout);
-        Assert.AreEqual("", run.Stdout);
-        StringAssert.Contains(run.Stderr, $"command {command} ({text}) did not end");
-        StringAssert.Contains(run.Stderr, Log);
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0, because: run.Stdout);
+        run.Stdout.Should().Be("");
+        run.Stderr.Should().Contain($"command {command} ({text}) did not end");
+        run.Stderr.Should().Contain(Log);
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     [TestMethod]
@@ -90,11 +90,10 @@ public sealed class EmulatorCallTests
             )
         );
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual(
-            "EMU rng in=0000,0000,0000 out=1\nEMU rng in=0001,0000,0000 out=2\nEMU rng second line\n",
-            run.Stdout.Replace("\r", "")
-        );
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Replace("\r", "")
+            .Should()
+            .Be("EMU rng in=0000,0000,0000 out=1\nEMU rng in=0001,0000,0000 out=2\nEMU rng second line\n");
     }
 
     [TestMethod]
@@ -102,8 +101,8 @@ public sealed class EmulatorCallTests
     {
         var run = Call(["peek:0:0"], Ended(1));
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        Assert.AreEqual("", run.Stdout);
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Should().Be("");
     }
 
     [TestMethod]
@@ -182,6 +181,6 @@ public sealed class EmulatorCallTests
         AssertFailed(imported, 2, "nosuchverb:1");
         AssertFailed(reused, 2, "nosuchverb:1");
         AssertFailed(reimported, 2, "nosuchverb:1");
-        Assert.AreNotEqual(digest, File.ReadAllText(Path.Combine(Project, "program.sha256")));
+        File.ReadAllText(Path.Combine(Project, "program.sha256")).Should().NotBe(digest);
     }
 }

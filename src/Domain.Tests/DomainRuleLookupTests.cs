@@ -37,7 +37,7 @@ public sealed class DomainRuleLookupTests
     public void TheDoorSpeedOfNoBuildingIsTheFactOfItsOwn()
     {
         // RuleTables.DoorSpeed: no building reads NoBuildingDoor, which no entry holds.
-        Assert.AreEqual(NoBuildingSpeed, DoorTables().DoorSpeed((Building?)null));
+        DoorTables().DoorSpeed((Building?)null).Should().Be(NoBuildingSpeed);
     }
 
     [TestMethod]
@@ -47,8 +47,8 @@ public sealed class DomainRuleLookupTests
         // states its standing door and its constructing door.
         var tables = DoorTables();
 
-        Assert.AreEqual((byte)109, tables.DoorSpeed(new Building(BuildingType.Forester, 3, 3, 0)));
-        Assert.AreEqual((byte)141, tables.DoorSpeed(new Building(BuildingType.Forester, 3, 3, 0, constructing: true)));
+        tables.DoorSpeed(new Building(BuildingType.Forester, 3, 3, 0)).Should().Be((byte)109);
+        tables.DoorSpeed(new Building(BuildingType.Forester, 3, 3, 0, constructing: true)).Should().Be((byte)141);
     }
 
     [TestMethod]
@@ -56,11 +56,13 @@ public sealed class DomainRuleLookupTests
     {
         var tables = new RuleTables(new ObjectClass[RuleTables.ClassCount], MadeProgram.MadeStartStock());
 
-        var error = Assert.ThrowsExactly<InvalidOperationException>(() =>
-            tables.DoorSpeed(new Building(BuildingType.Forester, 3, 3, 0))
-        );
+        var error = FluentActions
+            .Invoking(() => tables.DoorSpeed(new Building(BuildingType.Forester, 3, 3, 0)))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "forester-hut");
+        error.Message.Should().Contain("forester-hut");
     }
 
     // A material order whose every bit is set and a blow table and worker table with a distinct entry for each type, so that only
@@ -95,11 +97,11 @@ public sealed class DomainRuleLookupTests
         var tables = LookupTables();
         var forester = BuildingType.Forester;
 
-        Assert.IsTrue(tables.StoneAt(forester, 0));
-        Assert.IsTrue(tables.StoneAt(forester, 15));
-        Assert.IsFalse(tables.StoneAt(forester, 16));
-        Assert.IsFalse(tables.StoneAt(forester, -1));
-        Assert.IsFalse(tables.StoneAt(BuildingType.None, 0));
+        tables.StoneAt(forester, 0).Should().BeTrue();
+        tables.StoneAt(forester, 15).Should().BeTrue();
+        tables.StoneAt(forester, 16).Should().BeFalse();
+        tables.StoneAt(forester, -1).Should().BeFalse();
+        tables.StoneAt(BuildingType.None, 0).Should().BeFalse();
     }
 
     [TestMethod]
@@ -109,9 +111,9 @@ public sealed class DomainRuleLookupTests
         // (hand arithmetic: 500 + 18, 500 + 19); no building reads 0 (RuleTables.BlowStep).
         var tables = LookupTables();
 
-        Assert.AreEqual((ushort)518, tables.BlowStep(BuildingType.Forester, late: false));
-        Assert.AreEqual((ushort)519, tables.BlowStep(BuildingType.Forester, late: true));
-        Assert.AreEqual((ushort)0, tables.BlowStep(BuildingType.None, late: true));
+        tables.BlowStep(BuildingType.Forester, late: false).Should().Be((ushort)518);
+        tables.BlowStep(BuildingType.Forester, late: true).Should().Be((ushort)519);
+        tables.BlowStep(BuildingType.None, late: true).Should().Be((ushort)0);
     }
 
     [TestMethod]
@@ -121,30 +123,38 @@ public sealed class DomainRuleLookupTests
         // (RuleTables.WorkerOf: null for no building, an error naming a type with no entry).
         var tables = LookupTables();
 
-        Assert.IsNotNull(tables.WorkerOf(BuildingType.Forester));
-        Assert.IsNull(tables.WorkerOf(BuildingType.None));
-        StringAssert.Contains(
-            Assert.ThrowsExactly<InvalidOperationException>(() => tables.WorkerOf(BuildingType.Mill)).Message,
-            "mill"
-        );
-        StringAssert.Contains(
-            Assert.ThrowsExactly<InvalidOperationException>(() => tables.SizeOf(BuildingType.Mill)).Message,
-            "mill"
-        );
-        StringAssert.Contains(
-            Assert.ThrowsExactly<InvalidOperationException>(() => tables.NeedsOf(BuildingType.Mill)).Message,
-            "mill"
-        );
-        StringAssert.Contains(
-            Assert.ThrowsExactly<InvalidOperationException>(() => tables.StoneAt(BuildingType.Mill, 0)).Message,
-            "mill"
-        );
-        StringAssert.Contains(
-            Assert
-                .ThrowsExactly<InvalidOperationException>(() => tables.BlowStep(BuildingType.Mill, late: false))
-                .Message,
-            "mill"
-        );
+        tables.WorkerOf(BuildingType.Forester).Should().NotBeNull();
+        tables.WorkerOf(BuildingType.None).Should().BeNull();
+        FluentActions
+            .Invoking(() => tables.WorkerOf(BuildingType.Mill))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which.Message.Should()
+            .Contain("mill");
+        FluentActions
+            .Invoking(() => tables.SizeOf(BuildingType.Mill))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which.Message.Should()
+            .Contain("mill");
+        FluentActions
+            .Invoking(() => tables.NeedsOf(BuildingType.Mill))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which.Message.Should()
+            .Contain("mill");
+        FluentActions
+            .Invoking(() => tables.StoneAt(BuildingType.Mill, 0))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which.Message.Should()
+            .Contain("mill");
+        FluentActions
+            .Invoking(() => tables.BlowStep(BuildingType.Mill, late: false))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which.Message.Should()
+            .Contain("mill");
     }
 
     [TestMethod]
@@ -155,11 +165,11 @@ public sealed class DomainRuleLookupTests
         // RuleTables.StepTime: a shape outside the table reads as 0.
         var tables = LookupTables();
 
-        Assert.AreEqual((ushort)1000, tables.StepTime(RuleTables.StepTimeFirst));
-        Assert.AreEqual((ushort)1032, tables.StepTime(0));
-        Assert.AreEqual((ushort)(1000 + RuleTables.StepTimeCount - 1), tables.StepTime(127));
-        Assert.AreEqual((ushort)0, tables.StepTime(RuleTables.StepTimeFirst - 1));
-        Assert.AreEqual((ushort)0, tables.StepTime(128));
+        tables.StepTime(RuleTables.StepTimeFirst).Should().Be((ushort)1000);
+        tables.StepTime(0).Should().Be((ushort)1032);
+        tables.StepTime(127).Should().Be((ushort)(1000 + RuleTables.StepTimeCount - 1));
+        tables.StepTime(RuleTables.StepTimeFirst - 1).Should().Be((ushort)0);
+        tables.StepTime(128).Should().Be((ushort)0);
     }
 
     [TestMethod]
@@ -182,9 +192,10 @@ public sealed class DomainRuleLookupTests
 
         var deposits = map.Deposits;
 
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        deposits
+            .ToArray()
+            .Should()
+            .Equal([
                 new ResourceDeposit
                 {
                     X = 30,
@@ -206,9 +217,7 @@ public sealed class DomainRuleLookupTests
                     Type = 3,
                     Amount = 9,
                 },
-            },
-            deposits.ToArray()
-        );
+            ]);
     }
 
     [TestMethod]
@@ -216,12 +225,14 @@ public sealed class DomainRuleLookupTests
     {
         // The original keeps each in a signed byte (docs/rules/woodcutting.md); hand arithmetic modulo 256 into -128 to 127:
         // 127 stays, 128 is -128, -129 is 127.
-        Assert.AreEqual(127, new Vector(127, 0).East);
-        Assert.AreEqual(-128, new Vector(128, 0).East);
-        Assert.AreEqual(127, new Vector(-129, 0).East);
-        Assert.AreEqual(127, new Vector(0, 127).South);
-        Assert.AreEqual(-128, new Vector(0, 128).South);
-        Assert.AreEqual(127, new Vector(0, -129).South);
+        new Vector(127, 0)
+            .East.Should()
+            .Be(127);
+        new Vector(128, 0).East.Should().Be(-128);
+        new Vector(-129, 0).East.Should().Be(127);
+        new Vector(0, 127).South.Should().Be(127);
+        new Vector(0, 128).South.Should().Be(-128);
+        new Vector(0, -129).South.Should().Be(127);
     }
 
     [TestMethod]
@@ -232,11 +243,11 @@ public sealed class DomainRuleLookupTests
         // seed. Hand arithmetic: ring 9 starts at entry 217, its seeds go 4, 5, 3, 6, 2, 7, 1, 8, 0, so the seed (9, 1)
         // starts the group at 217 + 6 * 6 = 253: (9,1), (8,9), (-1,8), (-9,-1), (-8,-9), (1,-8).
         // The count 259 (entry 0 and entries 1 to 258) is docs/rules/settlers.md:360-361, state 0x19 searching entries 1 to 258.
-        Assert.AreEqual(259, Spiral.SearchOffsets.Count);
-        Assert.AreEqual((9, 1), Spiral.SearchOffsets[253]);
-        Assert.AreEqual((-9, -1), Spiral.SearchOffsets[256]);
-        Assert.AreEqual((-8, -9), Spiral.SearchOffsets[257]);
-        Assert.AreEqual((1, -8), Spiral.SearchOffsets[258]);
+        Spiral.SearchOffsets.Count.Should().Be(259);
+        Spiral.SearchOffsets[253].Should().Be((9, 1));
+        Spiral.SearchOffsets[256].Should().Be((-9, -1));
+        Spiral.SearchOffsets[257].Should().Be((-8, -9));
+        Spiral.SearchOffsets[258].Should().Be((1, -8));
     }
 
     [TestMethod]
@@ -251,6 +262,8 @@ public sealed class DomainRuleLookupTests
     public void TerrainCodes8To10And15AreOtherAndCodes11To14AreMountain(int code, TerrainKind kind)
     {
         // docs/rules/build-sites.md:77-78: plain is 4 to 7, mountain 11 to 14, and any other code (8 to 10 and 15) is another kind.
-        Assert.AreEqual(kind, new Terrain { Code = code }.Kind);
+        new Terrain { Code = code }
+            .Kind.Should()
+            .Be(kind);
     }
 }

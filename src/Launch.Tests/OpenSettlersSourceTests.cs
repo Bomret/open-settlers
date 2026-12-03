@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
 using OpenSettlers.MapView;
 using OpenSettlers.Simulation;
 
@@ -51,12 +52,6 @@ public sealed class OpenSettlersSourceTests
         return Path.Combine(dir, relative);
     }
 
-    // A walk steps port with no install behind it: the frames 7 and 8 have a step at the node, every other frame none.
-    sealed class FakeWalkSteps : IWalkSteps
-    {
-        public StepOffset? At(int frame, int timeLeft) => frame is 7 or 8 ? new StepOffset { Dx = 0, Dy = 0 } : null;
-    }
-
     [TestMethod]
     public void TheCheckedInContentSetDrawsEverySettlerTheBuildersEmit()
     {
@@ -71,7 +66,12 @@ public sealed class OpenSettlersSourceTests
             },
             MapSize.Offered[0]
         );
-        var figures = new SettlerFigures(new FakeWalkSteps(), new FigureTables());
+        // A step at frames 7 and 8, none at any other frame.
+        var steps = Substitute.For<IWalkSteps>();
+        steps
+            .At(Arg.Any<int>(), Arg.Any<int>())
+            .Returns(call => call.ArgAt<int>(0) is 7 or 8 ? new StepOffset { Dx = 0, Dy = 0 } : (StepOffset?)null);
+        var figures = new SettlerFigures(steps, new FigureTables());
         var heading = new Heading { Value = 0 };
         // The activities the builder draws (a frame that has a step gives each a figure term) and those it does not.
         Activity[] drawnActivities =
@@ -137,10 +137,11 @@ public sealed class OpenSettlersSourceTests
             {
                 foreach (var activity in drawnActivities)
                 {
-                    Assert.IsTrue(
-                        figures.Draws(map, [Of(activity)], 0).All(term => term.Ask(source) is null),
-                        $"job {code} {activity}"
-                    );
+                    figures
+                        .Draws(map, [Of(activity)], 0)
+                        .All(term => term.Ask(source) is null)
+                        .Should()
+                        .BeTrue(because: $"job {code} {activity}");
                 }
 
                 continue;
@@ -150,14 +151,12 @@ public sealed class OpenSettlersSourceTests
             foreach (var activity in drawnActivities)
             {
                 var terms = figures.Draws(map, [Of(activity)], 0);
-                Assert.IsTrue(terms.Any(term => term.Part == SettlerPart.Figure), $"job {code} {activity}");
+                terms.Any(term => term.Part == SettlerPart.Figure).Should().BeTrue(because: $"job {code} {activity}");
                 foreach (var term in terms)
                 {
-                    Assert.AreEqual(
-                        term.Part == SettlerPart.Figure,
-                        term.Ask(source) is not null,
-                        $"job {code} {activity}"
-                    );
+                    (term.Ask(source) is not null)
+                        .Should()
+                        .Be(term.Part == SettlerPart.Figure, because: $"job {code} {activity}");
                 }
             }
 
@@ -165,16 +164,14 @@ public sealed class OpenSettlersSourceTests
             {
                 foreach (var term in figures.Draws(map, [Of(activity)], 0))
                 {
-                    Assert.AreEqual(
-                        term.Part == SettlerPart.Figure,
-                        term.Ask(source) is not null,
-                        $"job {code} {activity}"
-                    );
+                    (term.Ask(source) is not null)
+                        .Should()
+                        .Be(term.Part == SettlerPart.Figure, because: $"job {code} {activity}");
                 }
             }
         }
 
-        Assert.IsGreaterThanOrEqualTo(3, jobsDrawn);
+        jobsDrawn.Should().BeGreaterThanOrEqualTo(3);
 
         // A carrier waiting off the road is drawn by the builder's second path, whose Figure term the source must answer.
         var waiting = figures.Draws(
@@ -199,8 +196,12 @@ public sealed class OpenSettlersSourceTests
             ],
             0
         );
-        Assert.IsTrue(waiting.Any(term => term.Part == SettlerPart.Figure));
-        Assert.IsTrue(waiting.Where(term => term.Part == SettlerPart.Figure).All(term => term.Ask(source) is not null));
+        waiting.Any(term => term.Part == SettlerPart.Figure).Should().BeTrue();
+        waiting
+            .Where(term => term.Part == SettlerPart.Figure)
+            .All(term => term.Ask(source) is not null)
+            .Should()
+            .BeTrue();
     }
 
     static TerrainTriangle Triangle(int code, bool upper) =>
@@ -273,14 +274,14 @@ public sealed class OpenSettlersSourceTests
 
         var terms = ObjectDraws.Of(map, game.CastleStock.Castle, game.Buildings, flagGoods);
 
-        Assert.IsTrue(terms.OfType<BuildingDraw>().Any(draw => draw.Type == BuildingType.Castle));
-        Assert.IsTrue(terms.OfType<BuildingDraw>().Any(draw => draw.Type == BuildingType.Woodcutter));
-        Assert.IsTrue(terms.OfType<GoodAtFlag>().Any());
+        terms.OfType<BuildingDraw>().Any(draw => draw.Type == BuildingType.Castle).Should().BeTrue();
+        terms.OfType<BuildingDraw>().Any(draw => draw.Type == BuildingType.Woodcutter).Should().BeTrue();
+        terms.OfType<GoodAtFlag>().Any().Should().BeTrue();
         foreach (var term in terms)
         {
             // The codes 2 to 7 are structures the game draws from its buildings, so the set draws no object for them.
             var drawsNothing = term is MapObjectDraw { Object.Code: < MapObject.FirstTreeCode and not 1 };
-            Assert.AreEqual(drawsNothing, term.Ask(source) is null, term.ToString());
+            (term.Ask(source) is null).Should().Be(drawsNothing, because: term.ToString());
         }
     }
 
@@ -298,7 +299,9 @@ public sealed class OpenSettlersSourceTests
             foreach (var upper in new[] { true, false })
             {
                 var image = source.Draw(Triangle(code, upper))!;
-                Assert.IsTrue(image.Height - Camera.RowSpacing >= LargestDrop, $"{code} {upper}: skirt {image.Height}");
+                (image.Height - Camera.RowSpacing >= LargestDrop)
+                    .Should()
+                    .BeTrue(because: $"{code} {upper}: skirt {image.Height}");
             }
         }
     }

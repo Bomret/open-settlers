@@ -15,10 +15,10 @@ public sealed class CommandHandlerTests
 
         foreach (var kind in CommandKind.All)
         {
-            Assert.IsTrue(game.Handlers.TryGetValue(kind, out var handler), $"kind {kind} has no handler");
-            Assert.AreEqual(kind, handler!.Kind);
+            game.Handlers.TryGetValue(kind, out var handler).Should().BeTrue(because: $"kind {kind} has no handler");
+            handler!.Kind.Should().Be(kind);
         }
 
-        Assert.AreEqual(CommandKind.All.Count, game.Handlers.Count);
+        game.Handlers.Count.Should().Be(CommandKind.All.Count);
     }
 }

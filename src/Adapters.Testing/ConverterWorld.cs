@@ -33,9 +33,11 @@ public static class ConverterWorld
         var game = ConstructionWorld.Create(tables ?? ConverterTables.Tables(), withoutModulesOf: [typeof(Miller)]);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
-        Assert.IsTrue(Huts.PlaceAndTick(game, ConverterX, ConverterY, ConverterTables.Played), "the converter stands");
+        Huts.PlaceAndTick(game, ConverterX, ConverterY, ConverterTables.Played)
+            .Should()
+            .BeTrue(because: "the converter stands");
         var converter = game.Buildings.Single(building => building.Type == ConverterTables.Played);
-        Assert.AreEqual(ConverterFlag, converter.Flag, "the converter's flag is the flag at 15,9");
+        converter.Flag.Should().Be(ConverterFlag, because: "the converter's flag is the flag at 15,9");
 
         return (game, converter);
     }

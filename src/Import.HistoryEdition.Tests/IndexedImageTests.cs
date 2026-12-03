@@ -24,7 +24,7 @@ public sealed class IndexedImageTests
     {
         var rgba = IndexedImage.ToRgba([1, 2], Palette());
 
-        CollectionAssert.AreEqual(new byte[] { 252, 128, 4, 255, 0, 252, 0, 255 }, rgba);
+        rgba.Should().Equal([252, 128, 4, 255, 0, 252, 0, 255]);
     }
 
     [TestMethod]
@@ -32,7 +32,7 @@ public sealed class IndexedImageTests
     {
         var rgba = IndexedImage.ToRgba([0], Palette());
 
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, rgba);
+        rgba.Should().Equal([0, 0, 0, 255]);
     }
 
     [TestMethod]
@@ -40,29 +40,32 @@ public sealed class IndexedImageTests
     {
         var rgba = IndexedImage.ToRgba([2, 1, 2], Palette());
 
-        Assert.AreEqual(12, rgba.Length);
-        Assert.AreEqual(252, rgba[1]);
-        Assert.AreEqual(252, rgba[4]);
-        Assert.AreEqual(252, rgba[9]);
+        rgba.Length.Should().Be(12);
+        ((int)rgba[1]).Should().Be(252);
+        ((int)rgba[4]).Should().Be(252);
+        ((int)rgba[9]).Should().Be(252);
     }
 
     [TestMethod]
     public void AnEmptyImageConvertsToNoBytes()
     {
-        Assert.AreEqual(0, IndexedImage.ToRgba([], Palette()).Length);
+        IndexedImage.ToRgba([], Palette()).Length.Should().Be(0);
     }
 
     // The size is tested through RgbaLength: an input of this many pixels would need gigabytes to build.
     [TestMethod]
     public void TheRgbaOfAnInputIsFourBytesPerIndex()
     {
-        Assert.AreEqual(12, IndexedImage.RgbaLength(3));
+        IndexedImage.RgbaLength(3).Should().Be(12);
     }
 
     [TestMethod]
     public void AnInputWhoseRgbaDoesNotFitAnArrayIsRefusedInsteadOfWrapping()
     {
-        Assert.ThrowsExactly<ArgumentException>(() => IndexedImage.RgbaLength(int.MaxValue / 2));
+        FluentActions
+            .Invoking(() => IndexedImage.RgbaLength(int.MaxValue / 2))
+            .Should()
+            .ThrowExactly<ArgumentException>();
     }
 
     [TestMethod]
@@ -72,6 +75,6 @@ public sealed class IndexedImageTests
 
         var rgba = IndexedImage.ToRgba(image.Pixels.Span, Palette());
 
-        Assert.AreEqual(8, rgba.Length);
+        rgba.Length.Should().Be(8);
     }
 }

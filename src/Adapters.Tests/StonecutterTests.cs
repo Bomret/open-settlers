@@ -175,15 +175,12 @@ public sealed class StonecutterTests
         }
 
         game.ApplyCommands();
-        Assert.AreEqual(
-            TestCatalog.CodeOf(BuildingType.Stonecutter),
-            hut[2],
-            "the fixture's building is a stonecutter's"
-        );
-        Assert.IsTrue(
-            Huts.Place(game, hut[0] - 1, hut[1] - 1, BuildingType.Stonecutter),
-            "the fixture's building has its site"
-        );
+        hut[2]
+            .Should()
+            .Be(TestCatalog.CodeOf(BuildingType.Stonecutter), because: "the fixture's building is a stonecutter's");
+        Huts.Place(game, hut[0] - 1, hut[1] - 1, BuildingType.Stonecutter)
+            .Should()
+            .BeTrue(because: "the fixture's building has its site");
         hutFlag = flags.FindIndex(flag => flag[0] == hut[0] && flag[1] == hut[1]) + 1;
 
         return game;
@@ -225,18 +222,17 @@ public sealed class StonecutterTests
             var line = scenario.Lines.SingleOrDefault(candidate =>
                 candidate["pass"] == pass.ToString(CultureInfo.InvariantCulture)
             );
-            Assert.AreEqual(
-                line?.GetValueOrDefault("o") ?? "",
-                Changes(before, map),
-                $"{name}: the objects that changed at pass {pass}"
-            );
+            Changes(before, map)
+                .Should()
+                .Be(line?.GetValueOrDefault("o") ?? "", because: $"{name}: the objects that changed at pass {pass}");
             if (listsFlags)
             {
-                Assert.AreEqual(
-                    line?.GetValueOrDefault("fl") ?? "",
-                    Changes(flagsBefore, map, MapLayer.Flags),
-                    $"{name}: the flag bytes that changed at pass {pass}"
-                );
+                Changes(flagsBefore, map, MapLayer.Flags)
+                    .Should()
+                    .Be(
+                        line?.GetValueOrDefault("fl") ?? "",
+                        because: $"{name}: the flag bytes that changed at pass {pass}"
+                    );
             }
 
             if (line is null)
@@ -246,20 +242,24 @@ public sealed class StonecutterTests
 
             if (line.TryGetValue("s12", out var worker))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
-                    WorkerBytes.Hex(game.Settlers[WorkerSlot], width),
-                    $"{name}: the stonecutter after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Settlers[WorkerSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
+                        because: $"{name}: the stonecutter after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("b", out var hutBytes))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
-                    WorkerBytes.Hex(game.Buildings[HutSlot], width),
-                    $"{name}: the building after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Buildings[HutSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
+                        because: $"{name}: the building after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("g", out var goods))
@@ -268,21 +268,20 @@ public sealed class StonecutterTests
                 var bytes = string.Concat(
                     places.Select(place => FlagEncoder.GoodWord(place, game.Tables.Catalog).ToString("X2"))
                 );
-                Assert.AreEqual(
-                    goods.Split('/')[1],
-                    bytes,
-                    $"{name}: the goods on the building's flag after pass {pass}"
-                );
-                Assert.AreEqual(
-                    Convert.ToInt32(goods.Split('/')[0], 16) >> 7,
-                    game.Flags[hutFlag].NeedsGoodsTurn ? 1 : 0,
-                    $"{name}: the flag's goods bit after pass {pass}"
-                );
+                bytes
+                    .Should()
+                    .Be(goods.Split('/')[1], because: $"{name}: the goods on the building's flag after pass {pass}");
+                (game.Flags[hutFlag].NeedsGoodsTurn ? 1 : 0)
+                    .Should()
+                    .Be(
+                        Convert.ToInt32(goods.Split('/')[0], 16) >> 7,
+                        because: $"{name}: the flag's goods bit after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("rng", out var rng))
             {
-                Assert.AreEqual(rng, Words(game.RandomState), $"{name}: the random generator after pass {pass}");
+                Words(game.RandomState).Should().Be(rng, because: $"{name}: the random generator after pass {pass}");
             }
         }
     }

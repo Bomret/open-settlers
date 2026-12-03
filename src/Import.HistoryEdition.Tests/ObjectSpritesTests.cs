@@ -18,7 +18,7 @@ public sealed class ObjectSpritesTests
     [DataRow(0x77)]
     [DataRow(0x78)]
     public void AGeologistSignTakesTheEntryOfItsOwnCode(int code) =>
-        Assert.AreEqual(1250 + code - 8, ObjectSprites.Entry(new MapObject { Code = (byte)code }));
+        ObjectSprites.Entry(new MapObject { Code = (byte)code }).Should().Be(1250 + code - 8);
 
     [TestMethod]
     [DataRow(1, 167, 186)]
@@ -46,8 +46,8 @@ public sealed class ObjectSpritesTests
     {
         var type = TestCatalog.BuildingOf(code);
 
-        Assert.AreEqual(1250 + finished, ObjectSprites.FinishedEntry(type));
-        Assert.AreEqual(1250 + scaffold, ObjectSprites.StageEntry(type));
+        ObjectSprites.FinishedEntry(type).Should().Be(1250 + finished);
+        ObjectSprites.StageEntry(type).Should().Be(1250 + scaffold);
     }
 
     // The scaffold object of every type is the byte of the table at 0x44fcfe the emulator's peek prints, one byte for each type from 0.
@@ -61,7 +61,7 @@ public sealed class ObjectSpritesTests
             var type = TestCatalog.BuildingOf(code);
             var scaffold = System.Convert.ToInt32(ScaffoldPeek.Substring(code * 2, 2), 16);
 
-            Assert.AreEqual(1250 + scaffold, ObjectSprites.StageEntry(type), type.Name);
+            ObjectSprites.StageEntry(type).Should().Be(1250 + scaffold, because: type.Name);
         }
     }
 
@@ -72,7 +72,7 @@ public sealed class ObjectSpritesTests
         {
             var type = TestCatalog.BuildingOf(code);
 
-            Assert.AreEqual(1250 + 185, ObjectSprites.SiteLayerEntry(SiteLayer.Stage, type), type.Name);
+            ObjectSprites.SiteLayerEntry(SiteLayer.Stage, type).Should().Be(1250 + 185, because: type.Name);
         }
     }
 
@@ -81,7 +81,7 @@ public sealed class ObjectSpritesTests
     {
         var entries = OpenSettlers.Domain.Good.Foods.Select(ObjectSprites.GoodEntry).ToArray();
 
-        CollectionAssert.AreEqual(new int?[] { 321, 322, 323, 324, 325, 326 }, entries);
+        entries.Should().Equal([321, 322, 323, 324, 325, 326]);
     }
 
     [TestMethod]
@@ -120,104 +120,104 @@ public sealed class ObjectSpritesTests
             }
         )
         {
-            CollectionAssert.Contains(ObjectSprites.BuildingEntries.ToArray(), 1250 + entry);
+            ObjectSprites.BuildingEntries.ToArray().Should().Contain(1250 + entry);
         }
     }
 
     [TestMethod]
     public void ACodeBelowEightAndACodeAbove127HaveNoSprite()
     {
-        Assert.IsNull(ObjectSprites.Entry(new MapObject { Code = 0 }));
-        Assert.IsNull(ObjectSprites.Entry(new MapObject { Code = 7 }));
-        Assert.IsNull(ObjectSprites.Entry(new MapObject { Code = 128 }));
+        ObjectSprites.Entry(new MapObject { Code = 0 }).Should().BeNull();
+        ObjectSprites.Entry(new MapObject { Code = 7 }).Should().BeNull();
+        ObjectSprites.Entry(new MapObject { Code = 128 }).Should().BeNull();
     }
 
     // Emulator: 0x44db26 hands 0x44da4d the object number 0x80 for a flag (docs/rules/flags.md); 0x44da4d adds 1250.
     [TestMethod]
     public void AFlagTakesTheEntryOfObjectNumber0x80AndTheOtherBuildingCodesHaveNoSprite()
     {
-        Assert.AreEqual(1378, ObjectSprites.Entry(new MapObject { Code = 1 }));
-        Assert.AreEqual(ObjectSprites.FlagEntry, ObjectSprites.Entry(MapObject.Flag));
-        Assert.IsNull(ObjectSprites.Entry(new MapObject { Code = 2 }));
-        Assert.IsNull(ObjectSprites.Entry(new MapObject { Code = 4 }));
+        ObjectSprites.Entry(new MapObject { Code = 1 }).Should().Be(1378);
+        ObjectSprites.Entry(MapObject.Flag).Should().Be(ObjectSprites.FlagEntry);
+        ObjectSprites.Entry(new MapObject { Code = 2 }).Should().BeNull();
+        ObjectSprites.Entry(new MapObject { Code = 4 }).Should().BeNull();
     }
 
     // 0x44db26 adds the state's +0x206 shifted right 3, two bits, to the object number 0x80.
     [TestMethod]
     public void AFlagWavesThroughFourFramesOneEveryEightClockUnits()
     {
-        Assert.AreEqual(1378, ObjectSprites.Entry(MapObject.Flag, 7));
-        Assert.AreEqual(1379, ObjectSprites.Entry(MapObject.Flag, 8));
-        Assert.AreEqual(1381, ObjectSprites.Entry(MapObject.Flag, 31));
-        Assert.AreEqual(1378, ObjectSprites.Entry(MapObject.Flag, 32));
+        ObjectSprites.Entry(MapObject.Flag, 7).Should().Be(1378);
+        ObjectSprites.Entry(MapObject.Flag, 8).Should().Be(1379);
+        ObjectSprites.Entry(MapObject.Flag, 31).Should().Be(1381);
+        ObjectSprites.Entry(MapObject.Flag, 32).Should().Be(1378);
     }
 
     [TestMethod]
     public void AStaticCodeTakesTheEntryOfItsCodeMinusEightPlus1250()
     {
-        Assert.AreEqual(1274, ObjectSprites.Entry(new MapObject { Code = 32 }));
-        Assert.AreEqual(1369, ObjectSprites.Entry(new MapObject { Code = 127 }));
+        ObjectSprites.Entry(new MapObject { Code = 32 }).Should().Be(1274);
+        ObjectSprites.Entry(new MapObject { Code = 127 }).Should().Be(1369);
     }
 
     [TestMethod]
     public void CodesEightToFifteenShareTheFirstFrameOfTheirEightFrameAnimation()
     {
-        Assert.AreEqual(1250, ObjectSprites.Entry(new MapObject { Code = 8 }));
-        Assert.AreEqual(1250, ObjectSprites.Entry(new MapObject { Code = 15 }));
+        ObjectSprites.Entry(new MapObject { Code = 8 }).Should().Be(1250);
+        ObjectSprites.Entry(new MapObject { Code = 15 }).Should().Be(1250);
     }
 
     [TestMethod]
     public void CodesSixteenToTwentyThreeTakeTheFirstFrameOfTheNextEightEntries()
     {
-        Assert.AreEqual(1258, ObjectSprites.Entry(new MapObject { Code = 16 }));
-        Assert.AreEqual(1258, ObjectSprites.Entry(new MapObject { Code = 23 }));
+        ObjectSprites.Entry(new MapObject { Code = 16 }).Should().Be(1258);
+        ObjectSprites.Entry(new MapObject { Code = 23 }).Should().Be(1258);
     }
 
     [TestMethod]
     public void CodesTwentyFourToThirtyOneTakeTheSecondFrameOfTheirGroupOfFour()
     {
-        Assert.AreEqual(1267, ObjectSprites.Entry(new MapObject { Code = 24 }));
-        Assert.AreEqual(1267, ObjectSprites.Entry(new MapObject { Code = 27 }));
-        Assert.AreEqual(1271, ObjectSprites.Entry(new MapObject { Code = 28 }));
+        ObjectSprites.Entry(new MapObject { Code = 24 }).Should().Be(1267);
+        ObjectSprites.Entry(new MapObject { Code = 27 }).Should().Be(1267);
+        ObjectSprites.Entry(new MapObject { Code = 28 }).Should().Be(1271);
     }
 
     // docs/rules/map-objects.md: the phase is (counter + index) >> 4 at 0x44d5b4.
     [TestMethod]
     public void AnEightFrameCodeStepsAFrameEverySixteenCounterUnitsAndWrapsAfterEight()
     {
-        Assert.AreEqual(1251, ObjectSprites.Entry(new MapObject { Code = 8 }, 16));
-        Assert.AreEqual(1257, ObjectSprites.Entry(new MapObject { Code = 8 }, 112));
-        Assert.AreEqual(1250, ObjectSprites.Entry(new MapObject { Code = 8 }, 128));
+        ObjectSprites.Entry(new MapObject { Code = 8 }, 16).Should().Be(1251);
+        ObjectSprites.Entry(new MapObject { Code = 8 }, 112).Should().Be(1257);
+        ObjectSprites.Entry(new MapObject { Code = 8 }, 128).Should().Be(1250);
     }
 
     [TestMethod]
     public void TheLowBitsOfTheCodeOffsetThePhase()
     {
-        Assert.AreEqual(1250, ObjectSprites.Entry(new MapObject { Code = 9 }, 14));
-        Assert.AreEqual(1251, ObjectSprites.Entry(new MapObject { Code = 9 }, 15));
+        ObjectSprites.Entry(new MapObject { Code = 9 }, 14).Should().Be(1250);
+        ObjectSprites.Entry(new MapObject { Code = 9 }, 15).Should().Be(1251);
     }
 
     [TestMethod]
     public void AFourFrameCodeWrapsAfterFourFramesAndAStillCodeIgnoresTheCounter()
     {
-        Assert.AreEqual(1269, ObjectSprites.Entry(new MapObject { Code = 24 }, 32));
-        Assert.AreEqual(1266, ObjectSprites.Entry(new MapObject { Code = 24 }, 48));
-        Assert.AreEqual(1274, ObjectSprites.Entry(new MapObject { Code = 32 }, 200));
+        ObjectSprites.Entry(new MapObject { Code = 24 }, 32).Should().Be(1269);
+        ObjectSprites.Entry(new MapObject { Code = 24 }, 48).Should().Be(1266);
+        ObjectSprites.Entry(new MapObject { Code = 32 }, 200).Should().Be(1274);
     }
 
     // 0x44ff59: ((((tile * 4) & 0x3c) * 2 ^ 0xa8) + counter) >> 3 & 15, plus 630.
     [TestMethod]
     public void AWaterTileStepsOneOfSixteenFramesEveryEightCounterUnits()
     {
-        Assert.AreEqual(630 + 5, ObjectSprites.WaterEntry(0, 0));
-        Assert.AreEqual(630 + 6, ObjectSprites.WaterEntry(0, 8));
-        Assert.AreEqual(630 + 5, ObjectSprites.WaterEntry(0, 128));
+        ObjectSprites.WaterEntry(0, 0).Should().Be(630 + 5);
+        ObjectSprites.WaterEntry(0, 8).Should().Be(630 + 6);
+        ObjectSprites.WaterEntry(0, 128).Should().Be(630 + 5);
     }
 
     [TestMethod]
     public void TheTileIndexOffsetsTheWaterPhaseAndRepeatsEverySixteenTiles()
     {
-        Assert.AreEqual(630 + 4, ObjectSprites.WaterEntry(1, 0));
-        Assert.AreEqual(ObjectSprites.WaterEntry(1, 40), ObjectSprites.WaterEntry(17, 40));
+        ObjectSprites.WaterEntry(1, 0).Should().Be(630 + 4);
+        ObjectSprites.WaterEntry(17, 40).Should().Be(ObjectSprites.WaterEntry(1, 40));
     }
 }

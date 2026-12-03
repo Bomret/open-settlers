@@ -60,11 +60,12 @@ public sealed class RemovalTests
             for (var x = 0; x < map.Size.Width; x++)
             {
                 // The classes 0 and 1 both refuse the click, so the click's command tells the classes 2 to 4 apart from the rest.
-                Assert.AreEqual(
-                    RemovalReplay.CommandOfClass(expected.GetValueOrDefault($"{x},{y}")),
-                    game.RemovalCommandAt(x, y),
-                    $"{name}: the class of the node {x},{y}"
-                );
+                game.RemovalCommandAt(x, y)
+                    .Should()
+                    .Be(
+                        RemovalReplay.CommandOfClass(expected.GetValueOrDefault($"{x},{y}")),
+                        because: $"{name}: the class of the node {x},{y}"
+                    );
             }
         }
     }

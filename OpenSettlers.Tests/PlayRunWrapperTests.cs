@@ -159,7 +159,7 @@ public class PlayRunWrapperTests
 
             using var process = Process.Start(info)!;
             process.WaitForExit();
-            Assert.AreEqual(0, process.ExitCode, $"git {args[^1]} failed in the fixture");
+            process.ExitCode.Should().Be(0, because: $"git {args[^1]} failed in the fixture");
         }
     }
 
@@ -277,10 +277,10 @@ public class PlayRunWrapperTests
     }
 
     static void WaitFor(Func<bool> condition, string what) =>
-        Assert.IsTrue(
-            SpinWait.SpinUntil(condition, TimeSpan.FromSeconds(30)),
-            $"timed out after 30 s waiting for {what}"
-        );
+        SpinWait
+            .SpinUntil(condition, TimeSpan.FromSeconds(30))
+            .Should()
+            .BeTrue(because: $"timed out after 30 s waiting for {what}");
 
     Running Start(string[] args, Dictionary<string, string?>? env = null)
     {
@@ -328,23 +328,23 @@ public class PlayRunWrapperTests
     public void SecondCallOnUnchangedInputsReusesTheStoredResult(int status)
     {
         var env = new Dictionary<string, string?> { ["FAKE_STATUS"] = status.ToString() };
-        Assert.AreEqual(status, Run(Args, env).Status);
+        Run(Args, env).Status.Should().Be(status);
         File.WriteAllText(Out("demo/stray.txt"), "stray");
         File.Delete(Out("demo/end.txt"));
 
         var (second, stdout, _) = Run(Args, env);
 
-        Assert.AreEqual(1, Calls);
-        Assert.AreEqual(status, second);
-        StringAssert.Contains(stdout, "reused");
-        StringAssert.Matches(stdout, new Regex($@"reused \S+ exit {status}\b"));
-        StringAssert.Contains(stdout, "WARN: a warning");
-        StringAssert.Contains(stdout, "ERROR: an error");
-        Assert.IsFalse(stdout.Contains("plain output"));
-        Assert.AreEqual("state 1\n", File.ReadAllText(Out("demo/end.txt")));
-        Assert.IsTrue(File.Exists(Out("demo/start.png")));
-        Assert.IsTrue(File.Exists(Out("demo/frame.wav")));
-        Assert.IsFalse(File.Exists(Out("demo/stray.txt")));
+        Calls.Should().Be(1);
+        second.Should().Be(status);
+        stdout.Should().Contain("reused");
+        stdout.Should().MatchRegex(new Regex($@"reused \S+ exit {status}\b"));
+        stdout.Should().Contain("WARN: a warning");
+        stdout.Should().Contain("ERROR: an error");
+        stdout.Contains("plain output").Should().BeFalse();
+        File.ReadAllText(Out("demo/end.txt")).Should().Be("state 1\n");
+        File.Exists(Out("demo/start.png")).Should().BeTrue();
+        File.Exists(Out("demo/frame.wav")).Should().BeTrue();
+        File.Exists(Out("demo/stray.txt")).Should().BeFalse();
     }
 
     // One run sequence on one repository: each step changes one input against the state the step before it ran
@@ -381,7 +381,7 @@ public class PlayRunWrapperTests
             Run([.. args], env);
             expected++;
 
-            Assert.AreEqual(expected, Calls, $"a changed {input} did not start Godot again");
+            Calls.Should().Be(expected, because: $"a changed {input} did not start Godot again");
         }
     }
 
@@ -398,15 +398,15 @@ public class PlayRunWrapperTests
         Run(Args);
         File.Delete(Path.Combine(_repo, file));
         Run(Args);
-        Assert.AreEqual(2, Calls, $"a missing {file} reused the entry of the present one");
+        Calls.Should().Be(2, because: $"a missing {file} reused the entry of the present one");
 
         Write(file, "");
         Run(Args);
-        Assert.AreEqual(3, Calls, $"an empty {file} reused the entry of the missing one");
+        Calls.Should().Be(3, because: $"an empty {file} reused the entry of the missing one");
 
         File.Delete(Path.Combine(_repo, file));
         Run(Args);
-        Assert.AreEqual(3, Calls, $"a missing {file} again did not reuse its own entry");
+        Calls.Should().Be(3, because: $"a missing {file} again did not reuse its own entry");
     }
 
     // Each signal reaches the wrapper after Godot started, which is after the wrapper wrote its pid into the lock.
@@ -417,7 +417,7 @@ public class PlayRunWrapperTests
         // The shell's own kill builtin, so a host with no standalone kill executable still runs the case.
         using var kill = Process.Start("sh", ["-c", "kill -s \"$1\" \"$2\"", "sh", signal, call.Pid.ToString()])!;
         kill.WaitForExit();
-        Assert.AreEqual(0, kill.ExitCode, $"kill -s {signal} failed");
+        kill.ExitCode.Should().Be(0, because: $"kill -s {signal} failed");
     }
 
     // POSIX (the trap utility): a non-interactive shell cannot trap or reset a signal that was ignored on entry to it.
@@ -493,7 +493,7 @@ public class PlayRunWrapperTests
             signal,
             TrapProbe
         );
-        Assert.AreEqual(Ignored, underIgnoringParent);
+        underIgnoringParent.Should().Be(Ignored);
 
         var alone = ProbeOutcome(bound, "-c", TrapProbe, "sh", signal);
         if (alone == Ignored)
@@ -503,18 +503,20 @@ public class PlayRunWrapperTests
             );
         }
 
-        Assert.AreEqual(Settable, alone);
+        alone.Should().Be(Settable);
     }
 
     [TestMethod]
     public void AnIgnoredSignalMakesTheCaseInconclusiveNamingTheSignalAndTheRule()
     {
-        var inconclusive = Assert.ThrowsExactly<AssertInconclusiveException>(() =>
-            InconclusiveUnlessTrappable("HUP", Ignored)
-        );
+        var inconclusive = FluentActions
+            .Invoking(() => InconclusiveUnlessTrappable("HUP", Ignored))
+            .Should()
+            .ThrowExactly<AssertInconclusiveException>()
+            .Which;
 
-        StringAssert.Contains(inconclusive.Message, "SIGHUP");
-        StringAssert.Contains(inconclusive.Message, "non-interactive shell cannot trap a signal ignored on entry");
+        inconclusive.Message.Should().Contain("SIGHUP");
+        inconclusive.Message.Should().Contain("non-interactive shell cannot trap a signal ignored on entry");
     }
 
     [TestMethod]
@@ -523,10 +525,14 @@ public class PlayRunWrapperTests
     public void ATrapProbeThatEndsAnyOtherWayFailsTheCaseWithWhatItSaw(string script, string seen)
     {
         var outcome = ProbeOutcome(TimeSpan.FromSeconds(30), "-c", script);
-        StringAssert.Contains(outcome, seen);
+        outcome.Should().Contain(seen);
 
-        var failure = Assert.ThrowsExactly<AssertFailedException>(() => InconclusiveUnlessTrappable("TERM", outcome));
-        StringAssert.Contains(failure.Message, outcome);
+        var failure = FluentActions
+            .Invoking(() => InconclusiveUnlessTrappable("TERM", outcome))
+            .Should()
+            .ThrowExactly<AssertFailedException>()
+            .Which;
+        failure.Message.Should().Contain(outcome);
     }
 
     [TestMethod]
@@ -537,15 +543,23 @@ public class PlayRunWrapperTests
         // The bound leaves a loaded host time to start sh and write the pid file before the kill.
         var outcome = ProbeOutcome(TimeSpan.FromSeconds(5), "-c", "echo $$ > \"$1\"; exec sleep 30", "sh", pidFile);
 
-        StringAssert.Contains(outcome, "no exit within 5 s");
-        Assert.IsTrue(
-            File.Exists(pidFile),
-            "the probe was killed before it wrote its pid, so the test cannot check that the probe is gone"
-        );
+        outcome.Should().Contain("no exit within 5 s");
+        File.Exists(pidFile)
+            .Should()
+            .BeTrue(
+                because: "the probe was killed before it wrote its pid, so the test cannot check that the probe is gone"
+            );
         var pid = int.Parse(File.ReadAllText(pidFile));
-        Assert.ThrowsExactly<ArgumentException>(() => Process.GetProcessById(pid), "the probe was left running");
-        var failure = Assert.ThrowsExactly<AssertFailedException>(() => InconclusiveUnlessTrappable("TERM", outcome));
-        StringAssert.Contains(failure.Message, outcome);
+        FluentActions
+            .Invoking(() => Process.GetProcessById(pid))
+            .Should()
+            .ThrowExactly<ArgumentException>(because: "the probe was left running");
+        var failure = FluentActions
+            .Invoking(() => InconclusiveUnlessTrappable("TERM", outcome))
+            .Should()
+            .ThrowExactly<AssertFailedException>()
+            .Which;
+        failure.Message.Should().Contain(outcome);
     }
 
     [TestMethod]
@@ -558,15 +572,15 @@ public class PlayRunWrapperTests
         var gate = Path.Combine(_fake, "gate");
         using var call = Start(Args, new() { ["FAKE_GATE"] = gate });
         WaitFor(() => Calls == 1, "the call to start Godot");
-        Assert.AreEqual(call.Pid + "\n", File.ReadAllText(Out(".lock-demo/pid")));
+        File.ReadAllText(Out(".lock-demo/pid")).Should().Be(call.Pid + "\n");
 
         Signal(call, signal);
         File.WriteAllText(gate, "");
         var (status, _, _) = call.Finish();
 
-        Assert.AreEqual(130, status);
-        Assert.IsFalse(Directory.Exists(Out(".lock-demo")), "the lock stayed after the signal");
-        Assert.AreEqual(1, Calls);
+        status.Should().Be(130);
+        Directory.Exists(Out(".lock-demo")).Should().BeFalse(because: "the lock stayed after the signal");
+        Calls.Should().Be(1);
     }
 
     [TestMethod]
@@ -585,8 +599,8 @@ public class PlayRunWrapperTests
         File.WriteAllText(gate, "");
         var (status, _, _) = call.Finish();
 
-        Assert.AreEqual(130, status);
-        Assert.AreEqual("1\n", File.ReadAllText(Out(".lock-demo/pid")));
+        status.Should().Be(130);
+        File.ReadAllText(Out(".lock-demo/pid")).Should().Be("1\n");
     }
 
     [TestMethod]
@@ -599,7 +613,7 @@ public class PlayRunWrapperTests
 
         Run(Args);
 
-        Assert.AreEqual(1, Calls);
+        Calls.Should().Be(1);
     }
 
     // A test project (*.Tests) and a helper project (*.Testing, and src/Testing) is no input of a run, wherever it sits
@@ -619,7 +633,7 @@ public class PlayRunWrapperTests
 
         Run(Args);
 
-        Assert.AreEqual(1, Calls);
+        Calls.Should().Be(1);
     }
 
     [TestMethod]
@@ -631,8 +645,8 @@ public class PlayRunWrapperTests
         File.Delete(Out("demo/end.txt"));
         Run(Args);
 
-        Assert.AreEqual(2, Calls);
-        Assert.AreEqual("state 2\n", File.ReadAllText(Out("demo/end.txt")));
+        Calls.Should().Be(2);
+        File.ReadAllText(Out("demo/end.txt")).Should().Be("state 2\n");
     }
 
     static readonly string[] Repro = [.. Args, "--repro"];
@@ -646,20 +660,22 @@ public class PlayRunWrapperTests
     {
         var (status, stdout, _) = Run(Repro, new Dictionary<string, string?> { ["FAKE_MARK"] = "7" });
 
-        Assert.AreEqual(0, status, stdout);
-        StringAssert.Contains(stdout, "repro: match");
-        Assert.AreEqual(2, Calls);
-        CollectionAssert.AreEqual(new[] { "dotnet build OpenSettlers.csproj", "godot", "godot" }, Order);
-        CollectionAssert.DoesNotContain(CallArgs(1), "--minimized");
-        CollectionAssert.AreEqual((string[])[.. CallArgs(1), "--minimized"], CallArgs(2));
-        Assert.AreEqual("play-out/demo/frame.png", CallArgs(2)[Array.IndexOf(CallArgs(2), "--write-movie") + 1]);
-        Assert.AreEqual("state 7\n", File.ReadAllText(Out("demo/end.txt")));
-        Assert.IsTrue(File.Exists(Out("demo/frame00000001.png")));
-        Assert.AreEqual("state 7\n", File.ReadAllText(Out(".repro/demo/hidden/end.txt")));
-        Assert.IsFalse(Directory.Exists(Out(".cache")) && Directory.EnumerateFileSystemEntries(Out(".cache")).Any());
+        status.Should().Be(0, because: stdout);
+        stdout.Should().Contain("repro: match");
+        Calls.Should().Be(2);
+        Order.Should().Equal(["dotnet build OpenSettlers.csproj", "godot", "godot"]);
+        CallArgs(1).Should().NotContain("--minimized");
+        CallArgs(2).Should().Equal((string[])[.. CallArgs(1), "--minimized"]);
+        CallArgs(2)[Array.IndexOf(CallArgs(2), "--write-movie") + 1].Should().Be("play-out/demo/frame.png");
+        File.ReadAllText(Out("demo/end.txt")).Should().Be("state 7\n");
+        File.Exists(Out("demo/frame00000001.png")).Should().BeTrue();
+        File.ReadAllText(Out(".repro/demo/hidden/end.txt")).Should().Be("state 7\n");
+        (Directory.Exists(Out(".cache")) && Directory.EnumerateFileSystemEntries(Out(".cache")).Any())
+            .Should()
+            .BeFalse();
         var line = LogLines.Single().Split('\t');
-        Assert.AreEqual(13, line.Length);
-        CollectionAssert.AreEqual(new[] { "exit=0", "repro-match" }, line[11..]);
+        line.Length.Should().Be(13);
+        line[11..].Should().Equal(["exit=0", "repro-match"]);
     }
 
     [TestMethod]
@@ -669,15 +685,17 @@ public class PlayRunWrapperTests
         var entry = Directory.GetDirectories(Out(".cache")).Single();
         var before = Directory.GetFiles(entry, "*", SearchOption.AllDirectories).Select(File.ReadAllText).ToArray();
 
-        Assert.AreEqual(0, Run(Repro).Status);
-        Assert.AreEqual(0, Run([.. Repro, "--fresh"]).Status);
+        Run(Repro).Status.Should().Be(0);
+        Run([.. Repro, "--fresh"]).Status.Should().Be(0);
 
-        Assert.AreEqual(5, Calls);
-        Assert.AreEqual(entry, Directory.GetDirectories(Out(".cache")).Single());
-        CollectionAssert.AreEqual(
-            before,
-            Directory.GetFiles(entry, "*", SearchOption.AllDirectories).Select(File.ReadAllText).ToArray()
-        );
+        Calls.Should().Be(5);
+        Directory.GetDirectories(Out(".cache")).Single().Should().Be(entry);
+        Directory
+            .GetFiles(entry, "*", SearchOption.AllDirectories)
+            .Select(File.ReadAllText)
+            .ToArray()
+            .Should()
+            .Equal(before);
     }
 
     // The first difference in byte order of the file name: 42.png < end.txt < frame00000000.png < frame.wav < start.png.
@@ -691,9 +709,9 @@ public class PlayRunWrapperTests
     {
         var (status, stdout, _) = Run(Repro, new Dictionary<string, string?> { ["FAKE_HIDDEN_CHANGE"] = changed });
 
-        Assert.AreEqual(5, status, stdout);
-        StringAssert.Contains(stdout, $"repro: {first}: the bytes differ");
-        CollectionAssert.AreEqual(new[] { "exit=5", "repro-differ" }, LogLines.Single().Split('\t')[11..]);
+        status.Should().Be(5, because: stdout);
+        stdout.Should().Contain($"repro: {first}: the bytes differ");
+        LogLines.Single().Split('\t')[11..].Should().Equal(["exit=5", "repro-differ"]);
     }
 
     [TestMethod]
@@ -701,8 +719,8 @@ public class PlayRunWrapperTests
     {
         var (status, stdout, _) = Run(Repro, new Dictionary<string, string?> { ["FAKE_HIDDEN_DROP"] = "start.png" });
 
-        Assert.AreEqual(5, status, stdout);
-        StringAssert.Contains(stdout, "repro: start.png: the hidden run lacks it");
+        status.Should().Be(5, because: stdout);
+        stdout.Should().Contain("repro: start.png: the hidden run lacks it");
     }
 
     [TestMethod]
@@ -710,8 +728,8 @@ public class PlayRunWrapperTests
     {
         var (status, stdout, _) = Run(Repro, new Dictionary<string, string?> { ["FAKE_HIDDEN_CHANGE"] = "extra.txt" });
 
-        Assert.AreEqual(5, status, stdout);
-        StringAssert.Contains(stdout, "repro: extra.txt: the visible run lacks it");
+        status.Should().Be(5, because: stdout);
+        stdout.Should().Contain("repro: extra.txt: the visible run lacks it");
     }
 
     // Only the play driver's whole line counts; a line that merely contains its words is no never-hidden report.
@@ -722,8 +740,8 @@ public class PlayRunWrapperTests
 
         var (status, stdout, _) = Run(Repro, env);
 
-        Assert.AreEqual(0, status, stdout);
-        StringAssert.Contains(stdout, "repro: match");
+        status.Should().Be(0, because: stdout);
+        stdout.Should().Contain("repro: match");
     }
 
     [TestMethod]
@@ -742,8 +760,8 @@ public class PlayRunWrapperTests
         File.WriteAllText(gate, "");
         var (status, _, _) = call.Finish();
 
-        Assert.AreEqual(130, status);
-        Assert.AreEqual("state 1\n", File.ReadAllText(Out("demo/end.txt")));
+        status.Should().Be(130);
+        File.ReadAllText(Out("demo/end.txt")).Should().Be("state 1\n");
     }
 
     [TestMethod]
@@ -751,8 +769,8 @@ public class PlayRunWrapperTests
     {
         var (status, stdout, _) = Run(Repro, new Dictionary<string, string?> { ["FAKE_HIDDEN_STATUS"] = "1" });
 
-        Assert.AreEqual(5, status, stdout);
-        StringAssert.Contains(stdout, "repro: the runs exit differently: visible 0, hidden 1");
+        status.Should().Be(5, because: stdout);
+        stdout.Should().Contain("repro: the runs exit differently: visible 0, hidden 1");
     }
 
     [TestMethod]
@@ -760,10 +778,10 @@ public class PlayRunWrapperTests
     {
         var (status, stdout, _) = Run(Repro, new Dictionary<string, string?> { ["FAKE_HIDDEN_DRAWN"] = "1" });
 
-        Assert.AreEqual(5, status, stdout);
-        StringAssert.Contains(stdout, "repro: the window was never hidden");
-        Assert.IsFalse(stdout.Contains("repro: match"));
-        CollectionAssert.AreEqual(new[] { "exit=5", "repro-never-hidden" }, LogLines.Single().Split('\t')[11..]);
+        status.Should().Be(5, because: stdout);
+        stdout.Should().Contain("repro: the window was never hidden");
+        stdout.Contains("repro: match").Should().BeFalse();
+        LogLines.Single().Split('\t')[11..].Should().Equal(["exit=5", "repro-never-hidden"]);
     }
 
     [TestMethod]
@@ -771,10 +789,10 @@ public class PlayRunWrapperTests
     {
         var (status, stdout, _) = Run(Repro, new Dictionary<string, string?> { ["FAKE_BUILD_STATUS"] = "1" });
 
-        Assert.AreEqual(3, status);
-        StringAssert.Contains(stdout, "build output");
-        Assert.AreEqual(0, Calls);
-        CollectionAssert.AreEqual(new[] { "exit=3", "repro-build" }, LogLines.Single().Split('\t')[11..]);
+        status.Should().Be(3);
+        stdout.Should().Contain("build output");
+        Calls.Should().Be(0);
+        LogLines.Single().Split('\t')[11..].Should().Equal(["exit=3", "repro-build"]);
     }
 
     [TestMethod]
@@ -786,11 +804,13 @@ public class PlayRunWrapperTests
 
         var (status, stdout, _) = Run(Repro, env);
 
-        Assert.AreEqual(4, status, stdout);
-        Assert.AreEqual(calls, Calls);
-        Assert.IsFalse(stdout.Contains("repro: "), stdout);
-        Assert.IsFalse(Directory.Exists(Out(".cache")) && Directory.EnumerateFileSystemEntries(Out(".cache")).Any());
-        CollectionAssert.AreEqual(new[] { "exit=4", "repro-run" }, LogLines.Single().Split('\t')[11..]);
+        status.Should().Be(4, because: stdout);
+        Calls.Should().Be(calls);
+        stdout.Contains("repro: ").Should().BeFalse(because: stdout);
+        (Directory.Exists(Out(".cache")) && Directory.EnumerateFileSystemEntries(Out(".cache")).Any())
+            .Should()
+            .BeFalse();
+        LogLines.Single().Split('\t')[11..].Should().Equal(["exit=4", "repro-run"]);
     }
 
     [TestMethod]
@@ -798,11 +818,13 @@ public class PlayRunWrapperTests
     {
         var env = new Dictionary<string, string?> { ["FAKE_STATUS"] = "4" };
 
-        Assert.AreEqual(4, Run(Args, env).Status);
-        Assert.IsFalse(Directory.Exists(Out(".cache")) && Directory.EnumerateFileSystemEntries(Out(".cache")).Any());
+        Run(Args, env).Status.Should().Be(4);
+        (Directory.Exists(Out(".cache")) && Directory.EnumerateFileSystemEntries(Out(".cache")).Any())
+            .Should()
+            .BeFalse();
         Run(Args, env);
 
-        Assert.AreEqual(2, Calls);
+        Calls.Should().Be(2);
     }
 
     [TestMethod]
@@ -812,8 +834,8 @@ public class PlayRunWrapperTests
         var miseCalls = File.ReadAllLines(Path.Combine(_fake, "mise.log")).Length;
         Run(Args);
 
-        CollectionAssert.AreEqual(new[] { "dotnet build OpenSettlers.csproj", "godot" }, Order);
-        Assert.IsTrue(miseCalls >= 2);
+        Order.Should().Equal(["dotnet build OpenSettlers.csproj", "godot"]);
+        (miseCalls >= 2).Should().BeTrue();
     }
 
     // Each run has its own mode, layout path or seed and size, so none reuses an earlier entry and each
@@ -833,36 +855,32 @@ public class PlayRunWrapperTests
         Run(Args);
         var map = File.ReadAllLines(Path.Combine(_fake, "args"));
         var movie = Array.IndexOf(map, "--write-movie");
-        Assert.AreEqual("play-out/demo/frame.png", map[movie + 1]);
-        CollectionAssert.AreEqual(new[] { "--play", "play/demo.play" }, map[^2..]);
-        CollectionAssert.AreEqual(
-            new[] { "--fixed-fps", "10", "--", "--game", Siedler, "--map", "--seed", "abc", "--size", "2" },
-            LaunchLine()
-        );
+        map[movie + 1].Should().Be("play-out/demo/frame.png");
+        map[^2..].Should().Equal(["--play", "play/demo.play"]);
+        LaunchLine()
+            .Should()
+            .Equal(["--fixed-fps", "10", "--", "--game", Siedler, "--map", "--seed", "abc", "--size", "2"]);
 
         Run([.. Args, "--game-view"]);
-        CollectionAssert.AreEqual(
-            new[] { "--fixed-fps", "10", "--", "--game", Siedler, "--game-view", "--seed", "abc", "--size", "2" },
-            LaunchLine()
-        );
+        LaunchLine()
+            .Should()
+            .Equal(["--fixed-fps", "10", "--", "--game", Siedler, "--game-view", "--seed", "abc", "--size", "2"]);
 
         Run(["demo", "--layout", "play/a.layout", "--fps", "10"]);
-        CollectionAssert.AreEqual(
-            new[] { "--fixed-fps", "10", "--", "--game", Siedler, "--game-view", "--layout", "play/a.layout" },
-            LaunchLine()
-        );
+        LaunchLine()
+            .Should()
+            .Equal(["--fixed-fps", "10", "--", "--game", Siedler, "--game-view", "--layout", "play/a.layout"]);
 
         Run(["demo", "--game-view", "--layout", "play/b.layout", "--fps", "10"]);
-        CollectionAssert.AreEqual(
-            new[] { "--fixed-fps", "10", "--", "--game", Siedler, "--game-view", "--layout", "play/b.layout" },
-            LaunchLine()
-        );
+        LaunchLine()
+            .Should()
+            .Equal(["--fixed-fps", "10", "--", "--game", Siedler, "--game-view", "--layout", "play/b.layout"]);
 
         Run(["demo", "--fps", "10"]);
         var whole = File.ReadAllLines(Path.Combine(_fake, "args"));
-        CollectionAssert.DoesNotContain(whole, "--seed");
-        CollectionAssert.DoesNotContain(whole, "--size");
-        Assert.AreEqual(5, Calls, "a run did not start Godot, so the args file is stale");
+        whole.Should().NotContain("--seed");
+        whole.Should().NotContain("--size");
+        Calls.Should().Be(5, because: "a run did not start Godot, so the args file is stale");
     }
 
     // Mode, layout path and layout bytes are hashed, a repeated call reuses, and the map and the game view
@@ -877,20 +895,20 @@ public class PlayRunWrapperTests
 
         Run(Args);
         Run(gameView);
-        Assert.AreEqual(2, Calls, "the game view reused the map view entry");
+        Calls.Should().Be(2, because: "the game view reused the map view entry");
         Run(Args);
         Run(gameView);
-        Assert.AreEqual(2, Calls, "a repeated call did not reuse");
-        Assert.AreEqual(2, Directory.GetDirectories(Out(".cache")).Length);
+        Calls.Should().Be(2, because: "a repeated call did not reuse");
+        Directory.GetDirectories(Out(".cache")).Length.Should().Be(2);
 
         Run(a);
         Run(a);
-        Assert.AreEqual(3, Calls, "a repeated layout call did not reuse");
+        Calls.Should().Be(3, because: "a repeated layout call did not reuse");
         Run(["demo", "--layout", "play/b.layout", "--fps", "10"]);
-        Assert.AreEqual(4, Calls, "the layout path is not hashed");
+        Calls.Should().Be(4, because: "the layout path is not hashed");
         Write("play/a.layout", "layouu");
         Run(a);
-        Assert.AreEqual(5, Calls, "the layout bytes are not hashed");
+        Calls.Should().Be(5, because: "the layout bytes are not hashed");
     }
 
     [TestMethod]
@@ -899,16 +917,13 @@ public class PlayRunWrapperTests
         string[] Launch() => File.ReadAllLines(Path.Combine(_fake, "args"));
 
         Run([.. Args, "--content-set", "basic"]);
-        CollectionAssert.AreEqual(
-            new[] { "--size", "2", "--content-set", "basic", "--play", "play/demo.play" },
-            Launch()[^6..]
-        );
+        Launch()[^6..].Should().Equal(["--size", "2", "--content-set", "basic", "--play", "play/demo.play"]);
 
         Run(["demo", "--fps", "10", "--content-set", "history-edition"]);
-        CollectionAssert.AreEqual(new[] { "--content-set", "history-edition" }, Launch()[^4..^2]);
+        Launch()[^4..^2].Should().Equal(["--content-set", "history-edition"]);
 
         Run(["demo", "--fps", "10", "--seed", "abc"]);
-        CollectionAssert.DoesNotContain(Launch(), "--content-set");
+        Launch().Should().NotContain("--content-set");
     }
 
     // The basic set reads no install: the wrapper neither requires SIEDLER_DIR nor passes --game, and the result does not depend
@@ -922,17 +937,17 @@ public class PlayRunWrapperTests
 
         var (status, _, stderr) = Run(Own, unset);
 
-        Assert.AreEqual(0, status, stderr);
-        Assert.AreEqual(1, Calls);
-        CollectionAssert.DoesNotContain(File.ReadAllLines(Path.Combine(_fake, "args")), "--game");
+        status.Should().Be(0, because: stderr);
+        Calls.Should().Be(1);
+        File.ReadAllLines(Path.Combine(_fake, "args")).Should().NotContain("--game");
 
         var (reusedStatus, _, _) = Run(Own, other);
-        Assert.AreEqual(0, reusedStatus);
-        Assert.AreEqual(1, Calls, "a run with SIEDLER_DIR set did not reuse the result of a run with it unset");
+        reusedStatus.Should().Be(0);
+        Calls.Should().Be(1, because: "a run with SIEDLER_DIR set did not reuse the result of a run with it unset");
         Run(Own);
-        Assert.AreEqual(1, Calls, "a run with the install's own path did not reuse the stored result");
-        Assert.AreEqual(1, Directory.GetDirectories(Out(".cache")).Length, "one result is stored for every value");
-        CollectionAssert.AreEqual(new[] { "content-set=basic", "exit=0" }, LogLines[0].Split('\t')[10..12]);
+        Calls.Should().Be(1, because: "a run with the install's own path did not reuse the stored result");
+        Directory.GetDirectories(Out(".cache")).Length.Should().Be(1, because: "one result is stored for every value");
+        LogLines[0].Split('\t')[10..12].Should().Equal(["content-set=basic", "exit=0"]);
     }
 
     [TestMethod]
@@ -940,8 +955,8 @@ public class PlayRunWrapperTests
     {
         Run([.. Args, "--content-set", "basic"]);
 
-        CollectionAssert.DoesNotContain(File.ReadAllLines(Path.Combine(_fake, "args")), "--game");
-        CollectionAssert.DoesNotContain(File.ReadAllLines(Path.Combine(_fake, "args")), Siedler);
+        File.ReadAllLines(Path.Combine(_fake, "args")).Should().NotContain("--game");
+        File.ReadAllLines(Path.Combine(_fake, "args")).Should().NotContain(Siedler);
     }
 
     [TestMethod]
@@ -957,7 +972,7 @@ public class PlayRunWrapperTests
 
         Run([.. Args, "--content-set", "history-edition"]);
         var args = File.ReadAllLines(Path.Combine(_fake, "args"));
-        Assert.AreEqual(Siedler, args[Array.IndexOf(args, "--game") + 1]);
+        args[Array.IndexOf(args, "--game") + 1].Should().Be(Siedler);
     }
 
     // The two sets never share a result, and the default is the History Edition: naming it changes nothing. A
@@ -970,21 +985,21 @@ public class PlayRunWrapperTests
 
         Run(Args);
         Run(History);
-        Assert.AreEqual(1, Calls, "naming the History Edition is not the default");
+        Calls.Should().Be(1, because: "naming the History Edition is not the default");
         Run(Own);
-        Assert.AreEqual(2, Calls, "a basic run reused a History Edition result");
+        Calls.Should().Be(2, because: "a basic run reused a History Edition result");
         Run(Own);
-        Assert.AreEqual(2, Calls, "a repeated basic call did not reuse");
+        Calls.Should().Be(2, because: "a repeated basic call did not reuse");
 
         Write("content/basic/manifest.json", "{ }");
         Run(Own);
-        Assert.AreEqual(3, Calls, "an edited manifest did not start Godot");
+        Calls.Should().Be(3, because: "an edited manifest did not start Godot");
         Write("content/basic/terrain/new.png", "png");
         Run(Own);
-        Assert.AreEqual(4, Calls, "a new image did not start Godot");
+        Calls.Should().Be(4, because: "a new image did not start Godot");
         File.Delete(Path.Combine(_repo, "content/basic/manifest.json"));
         Run(Own);
-        Assert.AreEqual(5, Calls, "a removed manifest did not start Godot");
+        Calls.Should().Be(5, because: "a removed manifest did not start Godot");
     }
 
     [TestMethod]
@@ -996,8 +1011,8 @@ public class PlayRunWrapperTests
         Run(["demo", "--game-view", "--fps", "10"]);
 
         var lines = LogLines.Select(l => l.Split('\t')).ToArray();
-        CollectionAssert.AreEqual(new[] { "mode=game-view", "layout=play/a.layout" }, lines[0][5..7]);
-        CollectionAssert.AreEqual(new[] { "mode=game-view", "layout=" }, lines[1][5..7]);
+        lines[0][5..7].Should().Equal(["mode=game-view", "layout=play/a.layout"]);
+        lines[1][5..7].Should().Equal(["mode=game-view", "layout="]);
     }
 
     [TestMethod]
@@ -1007,11 +1022,13 @@ public class PlayRunWrapperTests
 
         var (status, stdout, _) = Run(Args, env);
 
-        Assert.AreEqual(3, status);
-        StringAssert.Contains(stdout, "build output");
-        Assert.AreEqual(0, Calls);
-        Assert.IsFalse(Directory.Exists(Out(".cache")) && Directory.EnumerateFileSystemEntries(Out(".cache")).Any());
-        CollectionAssert.AreEqual(new[] { "exit=3", "build" }, LogLines.Single().Split('\t')[11..]);
+        status.Should().Be(3);
+        stdout.Should().Contain("build output");
+        Calls.Should().Be(0);
+        (Directory.Exists(Out(".cache")) && Directory.EnumerateFileSystemEntries(Out(".cache")).Any())
+            .Should()
+            .BeFalse();
+        LogLines.Single().Split('\t')[11..].Should().Equal(["exit=3", "build"]);
     }
 
     [TestMethod]
@@ -1021,9 +1038,9 @@ public class PlayRunWrapperTests
         var entry = Directory.GetDirectories(Out(".cache")).Single();
         var stored = Directory.GetFiles(entry, "*", SearchOption.AllDirectories).Select(Path.GetFileName).ToList();
 
-        CollectionAssert.Contains(stored, "42.png");
-        CollectionAssert.DoesNotContain(stored, "frame00000000.png");
-        CollectionAssert.DoesNotContain(stored, "frame00000001.png");
+        stored.Should().Contain("42.png");
+        stored.Should().NotContain("frame00000000.png");
+        stored.Should().NotContain("frame00000001.png");
     }
 
     [TestMethod]
@@ -1035,7 +1052,7 @@ public class PlayRunWrapperTests
         Run(["demo", "--fps", "10"]);
 
         var lines = LogLines;
-        Assert.AreEqual(3, lines.Length);
+        lines.Length.Should().Be(3);
         using var git = Process.Start(
             new ProcessStartInfo("git", "rev-parse HEAD") { WorkingDirectory = _repo, RedirectStandardOutput = true }
         )!;
@@ -1043,12 +1060,12 @@ public class PlayRunWrapperTests
         git.WaitForExit();
 
         var first = lines[0].Split('\t');
-        Assert.AreEqual(13, first.Length, lines[0]);
-        StringAssert.Matches(first[0], new System.Text.RegularExpressions.Regex(@"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$"));
-        StringAssert.Matches(first[1], new System.Text.RegularExpressions.Regex("^[0-9a-f]{40}$"));
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        first.Length.Should().Be(13, because: lines[0]);
+        first[0].Should().MatchRegex(new System.Text.RegularExpressions.Regex(@"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$"));
+        first[1].Should().MatchRegex(new System.Text.RegularExpressions.Regex("^[0-9a-f]{40}$"));
+        first[2..]
+            .Should()
+            .Equal([
                 head,
                 "clean",
                 "demo",
@@ -1060,13 +1077,11 @@ public class PlayRunWrapperTests
                 "content-set=history-edition",
                 "exit=0",
                 "run",
-            },
-            first[2..]
-        );
+            ]);
         var second = lines[1].Split('\t');
-        Assert.AreEqual(first[1], second[1]);
-        CollectionAssert.AreEqual(new[] { "dirty", "reused" }, new[] { second[3], second[12] });
-        CollectionAssert.AreEqual(new[] { "seed=", "size=" }, lines[2].Split('\t')[7..9]);
+        second[1].Should().Be(first[1]);
+        (new[] { second[3], second[12] }).Should().Equal(["dirty", "reused"]);
+        lines[2].Split('\t')[7..9].Should().Equal(["seed=", "size="]);
     }
 
     [TestMethod]
@@ -1109,7 +1124,9 @@ public class PlayRunWrapperTests
         var result = Run(["demo", .. args, "--fps", "10"]);
 
         AssertUsageError(result, reason);
-        StringAssert.Contains(result.Stderr, reason.Contains("empty") ? "needs a value" : "own seed and size", reason);
+        result
+            .Stderr.Should()
+            .Contain(reason.Contains("empty") ? "needs a value" : "own seed and size", because: reason);
     }
 
     [TestMethod]
@@ -1118,7 +1135,7 @@ public class PlayRunWrapperTests
         var result = Run(["demo", "--graphics", "basic", "--fps", "10"]);
 
         AssertUsageError(result, "graphics flag");
-        StringAssert.Contains(result.Stderr, "--graphics is gone, use --content-set");
+        result.Stderr.Should().Contain("--graphics is gone, use --content-set");
     }
 
     [TestMethod]
@@ -1131,11 +1148,11 @@ public class PlayRunWrapperTests
 
     void AssertUsageError((int Status, string Stdout, string Stderr) result, string reason)
     {
-        Assert.AreEqual(2, result.Status, reason);
-        Assert.AreNotEqual("", result.Stderr.Trim(), reason);
-        Assert.AreEqual(0, Calls, reason);
-        Assert.IsFalse(Directory.Exists(Out(".cache")), reason);
-        Assert.AreEqual(0, LogLines.Length, reason);
+        result.Status.Should().Be(2, because: reason);
+        result.Stderr.Trim().Should().NotBe("", because: reason);
+        Calls.Should().Be(0, because: reason);
+        Directory.Exists(Out(".cache")).Should().BeFalse(because: reason);
+        LogLines.Length.Should().Be(0, because: reason);
     }
 
     [TestMethod]
@@ -1150,11 +1167,11 @@ public class PlayRunWrapperTests
         File.WriteAllText(gate, "");
         var results = new[] { first.Finish(), second.Finish() };
 
-        CollectionAssert.AreEqual(new[] { 0, 0 }, results.Select(r => r.Status).ToArray());
-        Assert.AreEqual(1, Calls);
+        results.Select(r => r.Status).ToArray().Should().Equal([0, 0]);
+        Calls.Should().Be(1);
         var entry = Directory.GetDirectories(Out(".cache")).Single();
-        CollectionAssert.AreEqual(new[] { "out" }, Directory.GetDirectories(entry).Select(Path.GetFileName).ToArray());
-        Assert.AreEqual("state 1\n", File.ReadAllText(Out("demo/end.txt")));
+        Directory.GetDirectories(entry).Select(Path.GetFileName).ToArray().Should().Equal(["out"]);
+        File.ReadAllText(Out("demo/end.txt")).Should().Be("state 1\n");
     }
 
     [TestMethod]
@@ -1169,7 +1186,7 @@ public class PlayRunWrapperTests
         WaitFor(() => Calls == 2, "both stems to start Godot while the gate is shut");
         File.WriteAllText(gate, "");
 
-        CollectionAssert.AreEqual(new[] { 0, 0 }, new[] { first.Finish().Status, second.Finish().Status });
+        (new[] { first.Finish().Status, second.Finish().Status }).Should().Equal([0, 0]);
     }
 
     void HoldLock(int pid)
@@ -1185,8 +1202,8 @@ public class PlayRunWrapperTests
         gone.WaitForExit();
         HoldLock(gone.Id);
 
-        Assert.AreEqual(0, Run(Args).Status);
-        Assert.AreEqual(1, Calls);
+        Run(Args).Status.Should().Be(0);
+        Calls.Should().Be(1);
     }
 
     // `ps -p abc` exits 1 with no output, so a pid that names no process reads as dead.
@@ -1196,15 +1213,15 @@ public class PlayRunWrapperTests
         Directory.CreateDirectory(Out(".lock-demo"));
         File.WriteAllText(Out(".lock-demo/pid"), "abc\n");
 
-        Assert.AreEqual(0, Run(Args).Status);
-        Assert.AreEqual(1, Calls);
+        Run(Args).Status.Should().Be(0);
+        Calls.Should().Be(1);
     }
 
     [TestMethod]
     [UnsupportedOSPlatform("windows")]
     public void AnUnwritablePlayOutExitsWithTwoAndLogsNoRun()
     {
-        Assert.AreEqual(0, Run(Args).Status);
+        Run(Args).Status.Should().Be(0);
         var before = LogLines;
         var playOut = Path.Combine(_repo, "play-out");
         var mode = File.GetUnixFileMode(playOut);
@@ -1220,10 +1237,10 @@ public class PlayRunWrapperTests
 
             var (status, _, stderr) = Run(Args);
 
-            Assert.AreEqual(2, status);
-            StringAssert.Contains(stderr, "play-run.sh: cannot write play-out/");
-            CollectionAssert.AreEqual(before, LogLines);
-            Assert.AreEqual(1, Calls);
+            status.Should().Be(2);
+            stderr.Should().Contain("play-run.sh: cannot write play-out/");
+            LogLines.Should().Equal(before);
+            Calls.Should().Be(1);
         }
         finally
         {
@@ -1237,8 +1254,8 @@ public class PlayRunWrapperTests
         Directory.CreateDirectory(Out(".lock-demo"));
         Directory.SetLastWriteTimeUtc(Out(".lock-demo"), DateTime.UtcNow.AddMinutes(-5));
 
-        Assert.AreEqual(0, Run(Args).Status);
-        Assert.AreEqual(1, Calls);
+        Run(Args).Status.Should().Be(0);
+        Calls.Should().Be(1);
     }
 
     [TestMethod]
@@ -1254,9 +1271,9 @@ public class PlayRunWrapperTests
         Directory.Delete(Out(".lock-demo"), true);
         var (status, _, stderr) = call.Finish();
 
-        Assert.AreEqual(0, status);
-        StringAssert.Contains(stderr, Waiting);
-        Assert.AreEqual(2, Calls, "the hash was taken before the lock, so the call reused the stale entry");
+        status.Should().Be(0);
+        stderr.Should().Contain(Waiting);
+        Calls.Should().Be(2, because: "the hash was taken before the lock, so the call reused the stale entry");
     }
 
     void HoldTakeover(TimeSpan age)
@@ -1278,9 +1295,9 @@ public class PlayRunWrapperTests
         HoldLock(DeadPid());
         HoldTakeover(TimeSpan.FromMinutes(5));
 
-        Assert.AreEqual(0, Run(Args).Status);
-        Assert.AreEqual(1, Calls);
-        Assert.IsFalse(Directory.Exists(Out(".lock-demo.takeover")));
+        Run(Args).Status.Should().Be(0);
+        Calls.Should().Be(1);
+        Directory.Exists(Out(".lock-demo.takeover")).Should().BeFalse();
     }
 
     [TestMethod]
@@ -1290,11 +1307,11 @@ public class PlayRunWrapperTests
         HoldTakeover(TimeSpan.Zero);
         using var call = Start(Args);
         WaitFor(() => call.Stderr.Contains("play-out/.lock-demo.takeover"), "the call to name the takeover mutex");
-        Assert.AreEqual(0, Calls);
+        Calls.Should().Be(0);
         Directory.Delete(Out(".lock-demo.takeover"));
 
-        Assert.AreEqual(0, call.Finish().Status);
-        Assert.AreEqual(1, Calls);
+        call.Finish().Status.Should().Be(0);
+        Calls.Should().Be(1);
     }
 
     // A `ps` that prints a live pid and exits 0, and judges the dead owner's pid dead (empty output, exit 1) and
@@ -1367,12 +1384,12 @@ public class PlayRunWrapperTests
         using var call = Start(Args, FakePsEnv(dead, new() { ["FAKE_PS_SWAP_AT"] = "3" }));
         WaitFor(() => call.Stderr.Contains("waiting on"), "the call to wait on the live owner");
 
-        Assert.IsFalse(
-            Directory.Exists(Out(".lock-demo.takeover")),
-            "the stale mutex was cleared, so the call took the branch"
-        );
-        Assert.AreEqual(Environment.ProcessId + "\n", File.ReadAllText(Out(".lock-demo/pid")));
-        Assert.AreEqual(0, Calls);
+        Directory
+            .Exists(Out(".lock-demo.takeover"))
+            .Should()
+            .BeFalse(because: "the stale mutex was cleared, so the call took the branch");
+        File.ReadAllText(Out(".lock-demo/pid")).Should().Be(Environment.ProcessId + "\n");
+        Calls.Should().Be(0);
     }
 
     // Same turn, and a waiting call creates the lock path should the wrapper ever move the live lock off it: the
@@ -1386,11 +1403,8 @@ public class PlayRunWrapperTests
         using var call = Start(Args, FakePsEnv(dead, new() { ["FAKE_PS_SWAP_AT"] = "3", ["FAKE_PS_W"] = "1" }));
         WaitFor(() => call.Stderr.Contains("waiting on"), "the call to wait");
 
-        CollectionAssert.AreEqual(
-            new[] { "pid" },
-            Directory.GetFileSystemEntries(Out(".lock-demo")).Select(Path.GetFileName).ToArray()
-        );
-        Assert.AreEqual(0, Calls);
+        Directory.GetFileSystemEntries(Out(".lock-demo")).Select(Path.GetFileName).ToArray().Should().Equal(["pid"]);
+        Calls.Should().Be(0);
     }
 
     [TestMethod]
@@ -1400,8 +1414,8 @@ public class PlayRunWrapperTests
         using var call = Start(Args, FakePsEnv(DeadPid(), new() { ["FAKE_PS_EXIT"] = "127" }));
         WaitFor(() => call.Stderr.Contains("waiting on"), "the call to wait when ps fails");
 
-        Assert.AreEqual(Environment.ProcessId + "\n", File.ReadAllText(Out(".lock-demo/pid")));
-        Assert.AreEqual(0, Calls);
+        File.ReadAllText(Out(".lock-demo/pid")).Should().Be(Environment.ProcessId + "\n");
+        Calls.Should().Be(0);
     }
 
     // A `ps` without -p (BusyBox) prints its usage and exits 1, which is no proof that the owner is dead.
@@ -1412,8 +1426,8 @@ public class PlayRunWrapperTests
         using var call = Start(Args, FakePsEnv(DeadPid(), new() { ["FAKE_PS_EXIT"] = "1" }));
         WaitFor(() => call.Stderr.Contains("waiting on"), "the call to wait when ps rejects -p");
 
-        Assert.AreEqual(Environment.ProcessId + "\n", File.ReadAllText(Out(".lock-demo/pid")));
-        Assert.AreEqual(0, Calls);
+        File.ReadAllText(Out(".lock-demo/pid")).Should().Be(Environment.ProcessId + "\n");
+        Calls.Should().Be(0);
     }
 
     void HoldTakeover(int holder, TimeSpan age)
@@ -1429,9 +1443,9 @@ public class PlayRunWrapperTests
         HoldLock(DeadPid());
         HoldTakeover(DeadPid(), TimeSpan.Zero);
 
-        Assert.AreEqual(0, Run(Args).Status);
-        Assert.AreEqual(1, Calls);
-        Assert.IsFalse(Directory.Exists(Out(".lock-demo.takeover")));
+        Run(Args).Status.Should().Be(0);
+        Calls.Should().Be(1);
+        Directory.Exists(Out(".lock-demo.takeover")).Should().BeFalse();
     }
 
     [TestMethod]
@@ -1445,8 +1459,8 @@ public class PlayRunWrapperTests
             "the call to wait on the live holder's mutex"
         );
 
-        Assert.AreEqual(Environment.ProcessId + "\n", File.ReadAllText(Out(".lock-demo.takeover/pid")));
-        Assert.AreEqual(0, Calls);
+        File.ReadAllText(Out(".lock-demo.takeover/pid")).Should().Be(Environment.ProcessId + "\n");
+        Calls.Should().Be(0);
     }
 
     // The call judges the mutex of a dead holder stale, and before it clears the mutex a live call takes the path
@@ -1464,13 +1478,12 @@ public class PlayRunWrapperTests
         );
         WaitFor(() => call.Stderr.Contains("waiting on"), "the call to wait on the live holder's mutex");
 
-        Assert.AreEqual(Environment.ProcessId + "\n", File.ReadAllText(Out(".lock-demo.takeover/pid")));
-        Assert.AreEqual(
-            1,
-            Directory.GetFileSystemEntries(Out(""), ".lock-demo.takeover*").Length,
-            "no sibling of the mutex is left"
-        );
-        Assert.AreEqual(0, Calls);
+        File.ReadAllText(Out(".lock-demo.takeover/pid")).Should().Be(Environment.ProcessId + "\n");
+        Directory
+            .GetFileSystemEntries(Out(""), ".lock-demo.takeover*")
+            .Length.Should()
+            .Be(1, because: "no sibling of the mutex is left");
+        Calls.Should().Be(0);
     }
 
     // The reaper of dead holder D judges the mutex stale a second time, and by then another dead holder E has taken
@@ -1497,14 +1510,16 @@ public class PlayRunWrapperTests
             )
         );
 
-        Assert.AreEqual(0, call.Status);
-        Assert.AreEqual(1, Calls);
+        call.Status.Should().Be(0);
+        Calls.Should().Be(1);
         var log = File.ReadAllLines(Path.Combine(_fake, "ps-swapped-log"));
-        Assert.IsTrue(
-            log.Length >= 3 && log.All(l => l == "present"),
-            "E's mutex stood through D's reaper and was judged again by E's reaper: " + string.Join(",", log)
-        );
-        Assert.AreEqual(0, Directory.GetFileSystemEntries(Out(""), ".lock-demo.takeover*").Length);
+        (log.Length >= 3 && log.All(l => l == "present"))
+            .Should()
+            .BeTrue(
+                because: "E's mutex stood through D's reaper and was judged again by E's reaper: "
+                    + string.Join(",", log)
+            );
+        Directory.GetFileSystemEntries(Out(""), ".lock-demo.takeover*").Length.Should().Be(0);
     }
 
     // The mutex is never moved off its path: while the call judges it stale a second time, the path still stands, so
@@ -1521,10 +1536,12 @@ public class PlayRunWrapperTests
             FakePsEnv(deadOwner, new() { ["FAKE_PS_MDEAD"] = deadHolder.ToString(), ["FAKE_PS_MLOG"] = "1" })
         );
 
-        Assert.AreEqual(0, call.Status);
+        call.Status.Should().Be(0);
         var log = File.ReadAllLines(Path.Combine(_fake, "ps-mutex-log"));
-        Assert.IsTrue(log.Length >= 2, "the mutex is judged before and while it is cleared");
-        Assert.IsTrue(log.All(l => l == "present"), "the mutex path stood at every judgment: " + string.Join(",", log));
+        (log.Length >= 2).Should().BeTrue(because: "the mutex is judged before and while it is cleared");
+        log.All(l => l == "present")
+            .Should()
+            .BeTrue(because: "the mutex path stood at every judgment: " + string.Join(",", log));
     }
 
     // A call never waits on a mutex that holds its own pid outside its critical section (pid reuse: a dead
@@ -1536,9 +1553,9 @@ public class PlayRunWrapperTests
         HoldLock(dead);
         var call = Run(Args, FakePsEnv(dead, new() { ["FAKE_PS_OWN"] = "1" }));
 
-        Assert.AreEqual(0, call.Status);
-        Assert.AreEqual(1, Calls);
-        Assert.IsFalse(Directory.Exists(Out(".lock-demo.takeover")));
+        call.Status.Should().Be(0);
+        Calls.Should().Be(1);
+        Directory.Exists(Out(".lock-demo.takeover")).Should().BeFalse();
     }
 
     void HoldReap(string key, string? pid, TimeSpan age)
@@ -1563,8 +1580,8 @@ public class PlayRunWrapperTests
         using var call = Start(Args);
         WaitFor(() => call.Stderr.Contains("waiting on"), "the call to wait on the reaper");
 
-        Assert.IsTrue(Directory.Exists(Out(".lock-demo.takeover")), "the mutex is left to the reaper");
-        Assert.AreEqual(0, Calls);
+        Directory.Exists(Out(".lock-demo.takeover")).Should().BeTrue(because: "the mutex is left to the reaper");
+        Calls.Should().Be(0);
     }
 
     // A reaper killed inside its step leaves a reap dir with a dead pid, or with none: both are cleared by the next
@@ -1577,9 +1594,9 @@ public class PlayRunWrapperTests
         HoldTakeover(deadHolder, TimeSpan.Zero);
         HoldReap(deadHolder.ToString(), DeadPid().ToString(), TimeSpan.Zero);
 
-        Assert.AreEqual(0, Run(Args).Status);
-        Assert.AreEqual(1, Calls);
-        Assert.AreEqual(0, Directory.GetFileSystemEntries(Out(""), ".lock-demo.takeover*").Length);
+        Run(Args).Status.Should().Be(0);
+        Calls.Should().Be(1);
+        Directory.GetFileSystemEntries(Out(""), ".lock-demo.takeover*").Length.Should().Be(0);
     }
 
     [TestMethod]
@@ -1589,9 +1606,9 @@ public class PlayRunWrapperTests
         HoldTakeover(TimeSpan.FromMinutes(5));
         HoldReap("nopid", null, TimeSpan.FromMinutes(5));
 
-        Assert.AreEqual(0, Run(Args).Status);
-        Assert.AreEqual(1, Calls);
-        Assert.AreEqual(0, Directory.GetFileSystemEntries(Out(""), ".lock-demo.takeover*").Length);
+        Run(Args).Status.Should().Be(0);
+        Calls.Should().Be(1);
+        Directory.GetFileSystemEntries(Out(""), ".lock-demo.takeover*").Length.Should().Be(0);
     }
 
     // Two calls find a dead lock beside a stale mutex. The lock is taken over once: one Godot call, one stored entry.
@@ -1604,9 +1621,9 @@ public class PlayRunWrapperTests
         using var second = Start(Args);
         var results = new[] { first.Finish(), second.Finish() };
 
-        CollectionAssert.AreEqual(new[] { 0, 0 }, results.Select(r => r.Status).ToArray());
-        Assert.AreEqual(1, Calls);
-        Assert.AreEqual(1, Directory.GetDirectories(Out(".cache")).Length);
+        results.Select(r => r.Status).ToArray().Should().Equal([0, 0]);
+        Calls.Should().Be(1);
+        Directory.GetDirectories(Out(".cache")).Length.Should().Be(1);
     }
 
     // kill -0 on pid 1 fails with EPERM for a user other than root, which a liveness check by kill -0 reads as dead.
@@ -1617,7 +1634,7 @@ public class PlayRunWrapperTests
         using var call = Start(Args);
         WaitFor(() => call.Stderr.Contains("waiting on"), "the call to wait on pid 1's lock");
 
-        Assert.AreEqual("1\n", File.ReadAllText(Out(".lock-demo/pid")));
-        Assert.AreEqual(0, Calls);
+        File.ReadAllText(Out(".lock-demo/pid")).Should().Be("1\n");
+        Calls.Should().Be(0);
     }
 }

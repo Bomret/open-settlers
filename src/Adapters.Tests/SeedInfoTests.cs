@@ -24,28 +24,28 @@ public sealed class SeedInfoTests
     {
         var text = SeedInfo.Report(SeedText, MapOf(SeedText, 1));
 
-        Assert.AreEqual(
-            "Seed: 1234567812345678\nSize: 1 (32 x 32 tiles)\nLayer digests (FNV-1a 64, row-major):\n"
-                + "  Flags: 87defb91f0dae965\n  Height: 3882dc6272dff080\n  Terrain: b42d2b6493d50015\n"
-                + "  Lake: 753a6157b48c6dea\n  Object: a0ec71c9fae7bd4a\n"
-                + "  Resource: 753a6157b48c6dea (same bytes as Lake, so the digests match)\n"
-                + "Terrain tiles (both triangles of each tile, by type):\n"
-                + "  1: 1\n  2: 28\n  3: 68\n  4: 80\n  5: 936\n  6: 82\n  7: 48\n  8: 36\n  9: 24\n  10: 9\n"
-                + "  11: 77\n  12: 120\n  13: 172\n  14: 104\n  15: 263\n"
-                + "Objects (by code):\n  8: 7\n  9: 3\n  10: 4\n  11: 5\n  12: 5\n  13: 4\n  14: 2\n  15: 6\n"
-                + "  16: 10\n  17: 4\n  18: 5\n  19: 6\n  20: 6\n  21: 5\n  22: 3\n  23: 6\n  73: 1\n  74: 2\n"
-                + "  75: 1\n  77: 3\n  78: 2\n  79: 4\n  80: 3\n  82: 8\n  83: 2\n  84: 1\n  85: 5\n  92: 1\n"
-                + "Deposits (by resource type):\n  1: 37 tiles, amount 260\n  2: 63 tiles, amount 464\n"
-                + "  3: 164 tiles, amount 1300\n  4: 34 tiles, amount 340\n",
-            text
-        );
+        text.Should()
+            .Be(
+                "Seed: 1234567812345678\nSize: 1 (32 x 32 tiles)\nLayer digests (FNV-1a 64, row-major):\n"
+                    + "  Flags: 87defb91f0dae965\n  Height: 3882dc6272dff080\n  Terrain: b42d2b6493d50015\n"
+                    + "  Lake: 753a6157b48c6dea\n  Object: a0ec71c9fae7bd4a\n"
+                    + "  Resource: 753a6157b48c6dea (same bytes as Lake, so the digests match)\n"
+                    + "Terrain tiles (both triangles of each tile, by type):\n"
+                    + "  1: 1\n  2: 28\n  3: 68\n  4: 80\n  5: 936\n  6: 82\n  7: 48\n  8: 36\n  9: 24\n  10: 9\n"
+                    + "  11: 77\n  12: 120\n  13: 172\n  14: 104\n  15: 263\n"
+                    + "Objects (by code):\n  8: 7\n  9: 3\n  10: 4\n  11: 5\n  12: 5\n  13: 4\n  14: 2\n  15: 6\n"
+                    + "  16: 10\n  17: 4\n  18: 5\n  19: 6\n  20: 6\n  21: 5\n  22: 3\n  23: 6\n  73: 1\n  74: 2\n"
+                    + "  75: 1\n  77: 3\n  78: 2\n  79: 4\n  80: 3\n  82: 8\n  83: 2\n  84: 1\n  85: 5\n  92: 1\n"
+                    + "Deposits (by resource type):\n  1: 37 tiles, amount 260\n  2: 63 tiles, amount 464\n"
+                    + "  3: 164 tiles, amount 1300\n  4: 34 tiles, amount 340\n"
+            );
     }
 
     [TestMethod]
     [TestCategory(Needs.Install)]
     public void TheReportIsTheSameOnEveryRun()
     {
-        Assert.AreEqual(SeedInfo.Report(SeedText, MapOf(SeedText, 2)), SeedInfo.Report(SeedText, MapOf(SeedText, 2)));
+        SeedInfo.Report(SeedText, MapOf(SeedText, 2)).Should().Be(SeedInfo.Report(SeedText, MapOf(SeedText, 2)));
     }
 
     [TestMethod]
@@ -55,7 +55,7 @@ public sealed class SeedInfoTests
         var text = SeedInfo.Report(SeedText, MapOf(SeedText, 3));
 
         var counts = SectionLines(text, "Terrain tiles").Select(line => int.Parse(line.Split(' ')[^1]));
-        Assert.AreEqual(2 * 64 * 64, counts.Sum());
+        counts.Sum().Should().Be(2 * 64 * 64);
     }
 
     [TestMethod]
@@ -67,7 +67,7 @@ public sealed class SeedInfoTests
         var text = SeedInfo.Report(SeedText, map);
 
         var line = SectionLines(text, "Deposits").Single(l => l.StartsWith("  1:"));
-        Assert.AreEqual($"amount {map.Resource1Total}", line[line.IndexOf("amount", StringComparison.Ordinal)..]);
+        line[line.IndexOf("amount", StringComparison.Ordinal)..].Should().Be($"amount {map.Resource1Total}");
     }
 
     [TestMethod]
@@ -84,8 +84,8 @@ public sealed class SeedInfoTests
             out var text
         );
 
-        Assert.AreEqual(0, code);
-        Assert.AreEqual(SeedInfo.Report(SeedText, MapOf(SeedText, 1)), text);
+        code.Should().Be(0);
+        text.Should().Be(SeedInfo.Report(SeedText, MapOf(SeedText, 1)));
     }
 
     // The report of a made-up map with no object and no deposit, whose terrain is all type 0 and whose layers are all zero bytes. The
@@ -99,14 +99,14 @@ public sealed class SeedInfoTests
 
         var text = SeedInfo.Report("7", map);
 
-        Assert.AreEqual(
-            "Seed: 7\nSize: 1 (32 x 32 tiles)\nLayer digests (FNV-1a 64, row-major):\n"
-                + $"  Flags: {zeros}\n  Height: {zeros}\n  Terrain: {zeros}\n  Lake: {zeros}\n  Object: {zeros}\n"
-                + $"  Resource: {zeros} (same bytes as Lake, so the digests match)\n"
-                + "Terrain tiles (both triangles of each tile, by type):\n  0: 2048\n"
-                + "Objects (by code):\nDeposits (by resource type):\n",
-            text
-        );
+        text.Should()
+            .Be(
+                "Seed: 7\nSize: 1 (32 x 32 tiles)\nLayer digests (FNV-1a 64, row-major):\n"
+                    + $"  Flags: {zeros}\n  Height: {zeros}\n  Terrain: {zeros}\n  Lake: {zeros}\n  Object: {zeros}\n"
+                    + $"  Resource: {zeros} (same bytes as Lake, so the digests match)\n"
+                    + "Terrain tiles (both triangles of each tile, by type):\n  0: 2048\n"
+                    + "Objects (by code):\nDeposits (by resource type):\n"
+            );
     }
 
     // Tables of made-up values generate a map with no install, so the run exits 0 with the report of that map.
@@ -120,9 +120,9 @@ public sealed class SeedInfoTests
 
         var code = SeedInfo.Run(FakeRuleTables.Made, SeedText, seed, MapSize.Offered[0], out var text);
 
-        Assert.AreEqual(0, code);
-        Assert.AreEqual(expected, text);
-        StringAssert.StartsWith(text, "Seed: 1234567812345678\nSize: 1 (32 x 32 tiles)\n");
+        code.Should().Be(0);
+        text.Should().Be(expected);
+        text.Should().StartWith("Seed: 1234567812345678\nSize: 1 (32 x 32 tiles)\n");
     }
 
     static ulong Fnv(byte[] bytes) =>
@@ -142,8 +142,8 @@ public sealed class SeedInfoTests
             (_, _) => throw new IndexOutOfRangeException("a tile outside the map")
         );
 
-        Assert.AreEqual(1, code);
-        StringAssert.Contains(text, "a tile outside the map");
+        code.Should().Be(1);
+        text.Should().Contain("a tile outside the map");
     }
 
     [TestMethod]
@@ -177,9 +177,9 @@ public sealed class SeedInfoTests
             }
         );
 
-        Assert.AreEqual(2, code);
-        Assert.AreEqual("no install", text);
-        Assert.IsFalse(generated);
+        code.Should().Be(2);
+        text.Should().Be("no install");
+        generated.Should().BeFalse();
     }
 
     // A stub generator stands in: no seed is known that reaches the generator's no-land-mass refusal, and a search
@@ -198,9 +198,9 @@ public sealed class SeedInfoTests
             (_, _) => throw new InvalidOperationException("no land mass covers a quarter of the map")
         );
 
-        Assert.AreEqual(1, code);
-        StringAssert.Contains(text, "no map for this seed");
-        StringAssert.Contains(text, "no land mass");
+        code.Should().Be(1);
+        text.Should().Contain("no map for this seed");
+        text.Should().Contain("no land mass");
     }
 
     static string[] SectionLines(string text, string heading)

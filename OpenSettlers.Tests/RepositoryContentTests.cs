@@ -40,7 +40,7 @@ public sealed class RepositoryContentTests
     {
         var found = InstallFiles(RepositoryRoot());
 
-        Assert.IsEmpty(found, $"install file types in the repository: {string.Join(", ", found)}");
+        found.Should().BeEmpty(because: $"install file types in the repository: {string.Join(", ", found)}");
     }
 
     // The check judges the files git would commit: a tracked file, a force-added one, a tracked one deleted from disk, and
@@ -54,7 +54,7 @@ public sealed class RepositoryContentTests
         {
             var (git, main, worktree) = PythonTool.Worktree(folder);
             void Run(params string[] arguments) =>
-                Assert.AreEqual(0, PythonTool.Git(git, main, arguments).Exit, string.Join(' ', arguments));
+                PythonTool.Git(git, main, arguments).Exit.Should().Be(0, because: string.Join(' ', arguments));
             void Write(string path) =>
                 File.WriteAllText(Path.Combine(main, path.Replace('/', Path.DirectorySeparatorChar)), "");
 
@@ -76,17 +76,16 @@ public sealed class RepositoryContentTests
             Write("nested/other.pal");
             File.WriteAllText(Path.Combine(worktree, "own.pal"), "");
 
-            CollectionAssert.AreEquivalent(
-                new[] { "X.PAL", "ignored/forced.pal", "gone.pal", "loose.pal", "é b.pal", "a.txt.pal" },
-                InstallFiles(main)
-            );
+            InstallFiles(main)
+                .Should()
+                .BeEquivalentTo(["X.PAL", "ignored/forced.pal", "gone.pal", "loose.pal", "é b.pal", "a.txt.pal"]);
             // A git hook runs the suite with GIT_DIR set; the check must not list that repository. The case sets GIT_DIR on
             // the test process for the listing and restores it.
             var before = Environment.GetEnvironmentVariable("GIT_DIR");
             Environment.SetEnvironmentVariable("GIT_DIR", Path.Combine(main, ".git"));
             try
             {
-                CollectionAssert.AreEquivalent(new[] { "own.pal" }, InstallFiles(worktree));
+                InstallFiles(worktree).Should().BeEquivalentTo(["own.pal"]);
             }
             finally
             {
@@ -108,9 +107,13 @@ public sealed class RepositoryContentTests
         {
             var (_, main, _) = PythonTool.Worktree(folder);
 
-            var failure = Assert.ThrowsExactly<AssertFailedException>(() => InstallFiles(main));
+            var failure = FluentActions
+                .Invoking(() => InstallFiles(main))
+                .Should()
+                .ThrowExactly<AssertFailedException>()
+                .Which;
 
-            StringAssert.Contains(failure.Message, main);
+            failure.Message.Should().Contain(main);
         }
         finally
         {
@@ -121,10 +124,14 @@ public sealed class RepositoryContentTests
     [TestMethod]
     public void TheInstallCheckFailsWithoutGit()
     {
-        var failure = Assert.ThrowsExactly<AssertFailedException>(() => InstallFiles(RepositoryRoot(), searchPath: ""));
+        var failure = FluentActions
+            .Invoking(() => InstallFiles(RepositoryRoot(), searchPath: ""))
+            .Should()
+            .ThrowExactly<AssertFailedException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "git");
-        StringAssert.Contains(failure.Message, RepositoryRoot());
+        failure.Message.Should().Contain("git");
+        failure.Message.Should().Contain(RepositoryRoot());
     }
 
     // A folder outside any work tree makes git exit non-zero. The case reports inconclusive itself where the host's temporary
@@ -147,11 +154,15 @@ public sealed class RepositoryContentTests
                 Assert.Inconclusive($"the temporary folder {folder} lies inside a git work tree");
             }
 
-            var failure = Assert.ThrowsExactly<AssertFailedException>(() => InstallFiles(folder));
+            var failure = FluentActions
+                .Invoking(() => InstallFiles(folder))
+                .Should()
+                .ThrowExactly<AssertFailedException>()
+                .Which;
 
-            StringAssert.Contains(failure.Message, "git");
-            StringAssert.Contains(failure.Message, folder);
-            StringAssert.Contains(failure.Message, probe.Stderr.Trim());
+            failure.Message.Should().Contain("git");
+            failure.Message.Should().Contain(folder);
+            failure.Message.Should().Contain(probe.Stderr.Trim());
         }
         finally
         {
@@ -172,7 +183,7 @@ public sealed class RepositoryContentTests
         try
         {
             var run = PythonTool.Run(root, [PythonTool.InRepo("tools", "basic-art.py"), generated]);
-            Assert.AreEqual(0, run.Exit, run.Stderr);
+            run.Exit.Should().Be(0, because: run.Stderr);
 
             var checkedIn = Path.Combine(root, "content", "basic");
             var expected = SetFiles(generated);
@@ -200,7 +211,9 @@ public sealed class RepositoryContentTests
                 )
                 .ToList();
 
-            Assert.IsEmpty(differences, $"content/basic/ against the generator: {string.Join(", ", differences)}");
+            differences
+                .Should()
+                .BeEmpty(because: $"content/basic/ against the generator: {string.Join(", ", differences)}");
         }
         finally
         {
@@ -231,7 +244,7 @@ public sealed class RepositoryContentTests
 
         var heaps = Enumerable.Range(0x48, 8).Select(code => Convert.ToHexString(Image($"object/{code}"))).ToList();
 
-        Assert.HasCount(8, heaps.Distinct(), "the eight stages of a heap");
+        heaps.Distinct().Should().HaveCount(8, because: "the eight stages of a heap");
     }
 
     // Each road marker the basic set draws, the end, blocked, and way-back marks and the slope of each difference from -4 to 4,
@@ -258,7 +271,7 @@ public sealed class RepositoryContentTests
             Enumerable.Range(-4, 9).Select(difference => $"road-marker/slope/{difference}")
         );
 
-        Assert.HasCount(12, keys.Select(Image).Distinct(), "the twelve road markers");
+        keys.Select(Image).Distinct().Should().HaveCount(12, because: "the twelve road markers");
     }
 
     // The two saplings a forester plants (the object codes 0x67 and 0x68) have images of their own, not the litter the generator
@@ -271,8 +284,8 @@ public sealed class RepositoryContentTests
         );
         string Image(string key) => manifest.RootElement.GetProperty(key).GetProperty("image").GetString()!;
 
-        Assert.AreEqual("object/sapling-0.png", Image("object/103"));
-        Assert.AreEqual("object/sapling-1.png", Image("object/104"));
+        Image("object/103").Should().Be("object/sapling-0.png");
+        Image("object/104").Should().Be("object/sapling-1.png");
     }
 
     // A project folder the Godot project leaves out of its compile holds a .gdignore, so Godot imports nothing of it, and the
@@ -327,19 +340,19 @@ public sealed class RepositoryContentTests
             }
 
             projectFolders++;
-            Assert.IsTrue(File.Exists(Path.Combine(root, folder, ".gdignore")), $"{folder} holds no .gdignore");
+            File.Exists(Path.Combine(root, folder, ".gdignore"))
+                .Should()
+                .BeTrue(because: $"{folder} holds no .gdignore");
             foreach (var project in projects)
             {
-                Assert.Contains(project, solution, $"{project} is not in OpenSettlers.slnx");
+                solution.Should().Contain(project, because: $"{project} is not in OpenSettlers.slnx");
             }
         }
 
         // Every project of the solution but the Godot project itself is left out of its compile.
-        Assert.AreEqual(
-            solution.Count - 1,
-            projectFolders,
-            "a project of the solution is not left out of the Godot compile"
-        );
+        projectFolders
+            .Should()
+            .Be(solution.Count - 1, because: "a project of the solution is not left out of the Godot compile");
     }
 
     // Godot writes a .uid beside each script and shader in a folder it scans, so a Godot run leaves the working tree clean only
@@ -360,7 +373,7 @@ public sealed class RepositoryContentTests
     [DataRow("src/Viewer/A.cs,src/Viewer/a.cs.uid", "no .uid: src/Viewer/A.cs,no source: src/Viewer/a.cs.uid")]
     public void UidPairingNamesEachOffence(string tracked, string offences)
     {
-        CollectionAssert.AreEquivalent(offences.Split(','), UidOffences(tracked.Split(',')));
+        UidOffences(tracked.Split(',')).Should().BeEquivalentTo(offences.Split(','));
     }
 
     // A script or shader with its .uid, a hidden one, one in a skipped folder, and a scene or resource need nothing.
@@ -386,7 +399,7 @@ public sealed class RepositoryContentTests
             "content/basic/object/a.png",
         ];
 
-        Assert.IsEmpty(UidOffences(tracked));
+        UidOffences(tracked).Should().BeEmpty();
     }
 
     // The offences against Godot's .uid pairing among the tracked repository-relative paths, each named by its path.
@@ -397,16 +410,19 @@ public sealed class RepositoryContentTests
     {
         var tracked = TrackedFiles(RepositoryRoot());
 
-        CollectionAssert.Contains(tracked, "src/Viewer/Water.gdshader");
-        CollectionAssert.Contains(tracked, "src/Viewer/Water.gdshader.uid");
+        tracked.Should().Contain("src/Viewer/Water.gdshader");
+        tracked.Should().Contain("src/Viewer/Water.gdshader.uid");
         var offences = UidOffences(tracked);
-        Assert.IsEmpty(offences, $"unpaired Godot .uid files: {string.Join(", ", offences)}");
+        offences.Should().BeEmpty(because: $"unpaired Godot .uid files: {string.Join(", ", offences)}");
     }
 
     [TestMethod]
     public void TheUidCheckReportsInconclusiveWithoutGit()
     {
-        Assert.ThrowsExactly<AssertInconclusiveException>(() => TrackedFiles(RepositoryRoot(), searchPath: ""));
+        FluentActions
+            .Invoking(() => TrackedFiles(RepositoryRoot(), searchPath: ""))
+            .Should()
+            .ThrowExactly<AssertInconclusiveException>();
     }
 
     // An extracted archive, or a checkout git refuses as unsafe, is no git work tree. The case needs a temporary folder outside
@@ -423,7 +439,7 @@ public sealed class RepositoryContentTests
                 Assert.Inconclusive($"the temporary folder {folder} lies inside a git work tree");
             }
 
-            Assert.ThrowsExactly<AssertInconclusiveException>(() => TrackedFiles(folder));
+            FluentActions.Invoking(() => TrackedFiles(folder)).Should().ThrowExactly<AssertInconclusiveException>();
         }
         finally
         {
@@ -449,7 +465,7 @@ public sealed class RepositoryContentTests
         }
 
         var listing = PythonTool.Git(git, root, "ls-files", "-z");
-        Assert.AreEqual(0, listing.Exit, $"git ls-files: {listing.Stderr}");
+        listing.Exit.Should().Be(0, because: $"git ls-files: {listing.Stderr}");
 
         return [.. listing.Stdout.Split('\0', StringSplitOptions.RemoveEmptyEntries)];
     }

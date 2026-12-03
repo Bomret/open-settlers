@@ -73,11 +73,10 @@ public sealed class ConstructionDiggerTests
 
                 if (line.TryGetValue("b2", out var building))
                 {
-                    Assert.AreEqual(
-                        building,
-                        RemovalGame.BuildingBytes(game.Buildings[SiteSlot - 1], width)[..building.Length],
-                        $"{when}: the site"
-                    );
+                    RemovalGame
+                        .BuildingBytes(game.Buildings[SiteSlot - 1], width)[..building.Length]
+                        .Should()
+                        .Be(building, because: $"{when}: the site");
                 }
 
                 foreach (
@@ -86,7 +85,7 @@ public sealed class ConstructionDiggerTests
                 {
                     // x,y:old>new
                     var (node, from, to) = Change(change);
-                    Assert.AreEqual(from, heights![node], $"{when}: the height the pass changes at {node}, before");
+                    heights![node].Should().Be(from, because: $"{when}: the height the pass changes at {node}, before");
                     heights[node] = to;
                 }
             }
@@ -101,16 +100,16 @@ public sealed class ConstructionDiggerTests
                     expected = expected[..24] + "0000" + expected[28..];
                 }
 
-                Assert.AreEqual(expected, Settler(game.Settlers[DiggerSlot], width), $"{when}: the digger");
+                Settler(game.Settlers[DiggerSlot], width).Should().Be(expected, because: $"{when}: the digger");
             }
 
             if (heights is not null)
             {
-                CollectionAssert.AreEqual(
-                    heights.Values.ToList(),
-                    heights.Keys.Select(node => game.Map.At(node.X, node.Y).Height).ToList(),
-                    $"{when}: the heights of the seven nodes"
-                );
+                heights
+                    .Keys.Select(node => game.Map.At(node.X, node.Y).Height)
+                    .ToList()
+                    .Should()
+                    .Equal(heights.Values.ToList(), because: $"{when}: the heights of the seven nodes");
             }
         }
     }
@@ -150,8 +149,8 @@ public sealed class ConstructionDiggerTests
         }
 
         var site = game.Buildings[SiteSlot - 1];
-        Assert.IsTrue(site.Constructing, "the site is no finished building");
-        Assert.AreEqual((ushort)1, site.Progress, "the digger's end has started the site");
+        site.Constructing.Should().BeTrue(because: "the site is no finished building");
+        site.Progress.Should().Be((ushort)1, because: "the digger's end has started the site");
 
         AssertJudgedAsTheOriginalJudges(game, scenario);
     }
@@ -179,7 +178,7 @@ public sealed class ConstructionDiggerTests
             }
         }
 
-        Assert.IsEmpty(differences, string.Join("; ", differences));
+        differences.Should().BeEmpty(because: string.Join("; ", differences));
     }
 
     [TestMethod]
@@ -205,11 +204,9 @@ public sealed class ConstructionDiggerTests
             );
             game.Tick();
 
-            Assert.AreEqual(
-                placed,
-                game.Revision != revision,
-                withSite ? "the waiting site refuses it" : "no site refuses it"
-            );
+            (game.Revision != revision)
+                .Should()
+                .Be(placed, because: withSite ? "the waiting site refuses it" : "no site refuses it");
         }
     }
 
@@ -225,8 +222,8 @@ public sealed class ConstructionDiggerTests
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == "sweep-site-flat");
         var game = Clicked(scenario.Command.Split(':'), withSite: true);
         var site = game.Buildings[SiteSlot - 1];
-        Assert.IsTrue(site.Constructing);
-        Assert.AreEqual((ushort)0, site.Progress);
+        site.Constructing.Should().BeTrue();
+        site.Progress.Should().Be((ushort)0);
         switch (state)
         {
             case "started":
@@ -251,7 +248,7 @@ public sealed class ConstructionDiggerTests
         );
         game.Tick();
 
-        Assert.AreEqual(placed, game.Revision != revision, $"the {state} site");
+        (game.Revision != revision).Should().Be(placed, because: $"the {state} site");
     }
 
     // The game of the scenario's command at the pass after its clicks: the site's click only where `withSite`, the heights of the clicks

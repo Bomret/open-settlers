@@ -48,7 +48,7 @@ public sealed class ThingHistoryTests
         game.History.RecordSettler(5, EventType.PlaceCastle, Cause.Settlers);
 
         var causes = game.History.EventsOf(game.History.SettlerId(5)).Skip(1).Select(e => e.Cause).ToArray();
-        CollectionAssert.AreEqual(new[] { command, command, Cause.Settlers }, causes);
+        causes.Should().Equal([command, command, Cause.Settlers]);
     }
 
     [TestMethod]
@@ -77,7 +77,7 @@ public sealed class ThingHistoryTests
         game.History.RecordSettler(5, EventType.PlaceCastle, Cause.Settlers);
 
         var causes = game.History.EventsOf(game.History.SettlerId(5)).Skip(1).Select(e => e.Cause).ToArray();
-        CollectionAssert.AreEqual(new[] { command, Cause.Carriers, Cause.Settlers }, causes);
+        causes.Should().Equal([command, Cause.Carriers, Cause.Settlers]);
     }
 
     [TestMethod]
@@ -85,6 +85,9 @@ public sealed class ThingHistoryTests
     {
         var game = Castle();
 
-        Assert.ThrowsExactly<ArgumentException>(() => game.History.CarryCause(5, Cause.Woodcutting));
+        FluentActions
+            .Invoking(() => game.History.CarryCause(5, Cause.Woodcutting))
+            .Should()
+            .ThrowExactly<ArgumentException>();
     }
 }

@@ -57,18 +57,18 @@ public sealed class JobSearchTests
     {
         var search = SearchOf(new BuildingType { Name = name });
 
-        Assert.AreEqual(first, search.First);
-        Assert.AreEqual(last, search.Last);
-        Assert.AreEqual(mask, search.Mask);
-        Assert.AreEqual(first, search.Entry(0));
-        Assert.AreEqual(last, search.Entry(0xffff));
+        search.First.Should().Be(first);
+        search.Last.Should().Be(last);
+        search.Mask.Should().Be(mask);
+        search.Entry(0).Should().Be(first);
+        search.Entry(0xffff).Should().Be(last);
         var entries = Enumerable
             .Range(0, 0x10000)
             .Select(draw => search.Entry((ushort)draw))
             .Distinct()
             .Order()
             .ToArray();
-        CollectionAssert.AreEqual(Enumerable.Range(first, last - first + 1).ToArray(), entries);
+        entries.Should().Equal([.. Enumerable.Range(first, last - first + 1)]);
     }
 
     [TestMethod]
@@ -77,12 +77,10 @@ public sealed class JobSearchTests
     [DataRow(100)]
     public void A_search_refuses_a_count_that_is_no_power_of_two(int count)
     {
-        Assert.ThrowsExactly<System.ArgumentOutOfRangeException>(() =>
-            SearchOf(BuildingType.Woodcutter) with
-            {
-                Count = count,
-            }
-        );
+        FluentActions
+            .Invoking(() => SearchOf(BuildingType.Woodcutter) with { Count = count })
+            .Should()
+            .ThrowExactly<System.ArgumentOutOfRangeException>();
     }
 
     [TestMethod]
@@ -100,7 +98,7 @@ public sealed class JobSearchTests
         var game = GameFactory.Create(TestProgram.Tables(), Meadow());
 
         AnswerNone(game);
-        Assert.IsNotNull(game.SearchOf(BuildingType.Woodcutter));
+        game.SearchOf(BuildingType.Woodcutter).Should().NotBeNull();
     }
 
     static void AnswerNone(Game game)
@@ -117,7 +115,7 @@ public sealed class JobSearchTests
             }
         )
         {
-            Assert.IsNull(game.SearchOf(type), $"{type}");
+            game.SearchOf(type).Should().BeNull(because: $"{type}");
         }
     }
 
@@ -128,8 +126,8 @@ public sealed class JobSearchTests
         map.At(X, Y).Object = new MapObject { Code = MapObject.FirstTreeCode };
         var search = SearchOf(BuildingType.Woodcutter);
 
-        Assert.IsTrue(search.Accepts(map, X, Y));
-        Assert.IsFalse(search.Accepts(map, X + 1, Y));
+        search.Accepts(map, X, Y).Should().BeTrue();
+        search.Accepts(map, X + 1, Y).Should().BeFalse();
     }
 
     [TestMethod]
@@ -145,10 +143,10 @@ public sealed class JobSearchTests
         map.At(X + 3, Y).DepositAmount = 3;
         var search = SearchOf(BuildingType.CoalMine);
 
-        Assert.IsTrue(search.Accepts(map, X, Y), "a deposit");
-        Assert.IsFalse(search.Accepts(map, X + 1, Y), "a type with no unit");
-        Assert.IsFalse(search.Accepts(map, X + 2, Y), "a deposit under a flag");
-        Assert.IsFalse(search.Accepts(map, X + 3, Y), "no type");
+        search.Accepts(map, X, Y).Should().BeTrue(because: "a deposit");
+        search.Accepts(map, X + 1, Y).Should().BeFalse(because: "a type with no unit");
+        search.Accepts(map, X + 2, Y).Should().BeFalse(because: "a deposit under a flag");
+        search.Accepts(map, X + 3, Y).Should().BeFalse(because: "no type");
     }
 
     [TestMethod]
@@ -158,10 +156,10 @@ public sealed class JobSearchTests
         map.At(X - 1, Y - 1).Object = new MapObject { Code = MapObject.FirstHeapCode };
         var search = SearchOf(BuildingType.Stonecutter);
 
-        Assert.IsTrue(search.Accepts(map, X, Y));
-        Assert.IsFalse(search.Accepts(map, X + 1, Y), "no heap north-west");
+        search.Accepts(map, X, Y).Should().BeTrue();
+        search.Accepts(map, X + 1, Y).Should().BeFalse(because: "no heap north-west");
         map.At(X, Y).LakeMark = true;
-        Assert.IsFalse(search.Accepts(map, X, Y), "lake-marked");
+        search.Accepts(map, X, Y).Should().BeFalse(because: "lake-marked");
     }
 
     [TestMethod]
@@ -170,7 +168,7 @@ public sealed class JobSearchTests
         var map = Meadow();
         map.At(31, 31).Object = new MapObject { Code = MapObject.FirstHeapCode };
 
-        Assert.IsTrue(SearchOf(BuildingType.Stonecutter).Accepts(map, 0, 0));
+        SearchOf(BuildingType.Stonecutter).Accepts(map, 0, 0).Should().BeTrue();
     }
 
     [TestMethod]
@@ -179,13 +177,13 @@ public sealed class JobSearchTests
         var map = Meadow();
         var search = SearchOf(BuildingType.Forester);
 
-        Assert.IsTrue(search.Accepts(map, X, Y));
+        search.Accepts(map, X, Y).Should().BeTrue();
         map.At(X, Y).Roads = RoadSet.Of(0);
-        Assert.IsFalse(search.Accepts(map, X, Y), "road");
+        search.Accepts(map, X, Y).Should().BeFalse(because: "road");
         map.At(X + 2, Y).Object = new MapObject { Code = MapObject.FirstTreeCode };
-        Assert.IsFalse(search.Accepts(map, X + 2, Y), "object");
+        search.Accepts(map, X + 2, Y).Should().BeFalse(because: "object");
         map.At(X + 4, Y).Upper = new Terrain { Code = 6 };
-        Assert.IsFalse(search.Accepts(map, X + 4, Y), "terrain");
+        search.Accepts(map, X + 4, Y).Should().BeFalse(because: "terrain");
     }
 
     [TestMethod]
@@ -198,11 +196,11 @@ public sealed class JobSearchTests
         map.At(X + 9, Y).Lower = Water;
         var search = SearchOf(BuildingType.Fisher);
 
-        Assert.IsTrue(search.Accepts(map, X, Y), "east shore");
-        Assert.IsTrue(search.Accepts(map, X + 10, Y), "west shore");
-        Assert.IsFalse(search.Accepts(map, X + 5, Y), "no shore");
+        search.Accepts(map, X, Y).Should().BeTrue(because: "east shore");
+        search.Accepts(map, X + 10, Y).Should().BeTrue(because: "west shore");
+        search.Accepts(map, X + 5, Y).Should().BeFalse(because: "no shore");
         map.At(X, Y).Object = new MapObject { Code = MapObject.FirstTreeCode };
-        Assert.IsFalse(search.Accepts(map, X, Y), "object on the shore");
+        search.Accepts(map, X, Y).Should().BeFalse(because: "object on the shore");
     }
 
     [TestMethod]
@@ -213,9 +211,9 @@ public sealed class JobSearchTests
         map.At(X + 6, Y).Object = new MapObject { Code = 3 };
         var search = SearchOf(BuildingType.Farm);
 
-        Assert.IsTrue(search.Accepts(map, X, Y), "harvestable field");
-        Assert.IsTrue(search.Accepts(map, X + 3, Y), "sowable node");
-        Assert.IsFalse(search.Accepts(map, X + 5, Y), "beside a large building");
+        search.Accepts(map, X, Y).Should().BeTrue(because: "harvestable field");
+        search.Accepts(map, X + 3, Y).Should().BeTrue(because: "sowable node");
+        search.Accepts(map, X + 5, Y).Should().BeFalse(because: "beside a large building");
     }
 
     [TestMethod]
@@ -243,7 +241,7 @@ public sealed class JobSearchTests
             }
         }
 
-        Assert.AreEqual(digest, game.Digest());
-        Assert.AreEqual(generator, game.RandomState);
+        game.Digest().Should().Be(digest);
+        game.RandomState.Should().Be(generator);
     }
 }

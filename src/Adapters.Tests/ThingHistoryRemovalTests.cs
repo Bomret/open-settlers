@@ -103,18 +103,19 @@ public sealed class ThingHistoryRemovalTests
 
         var razed = Cause.Razed(flag);
         var made = game.History.Events.All.Skip(before).ToList();
-        Assert.IsTrue(made.All(e => e.Cause == razed), Text(game));
+        made.All(e => e.Cause == razed).Should().BeTrue(because: Text(game));
         var own = game.History.EventsOf(flag).Skip(1).Select(e => e.Type).ToList();
-        CollectionAssert.Contains(own, EventType.TookFlagDown);
-        Assert.AreEqual(EventType.FreeFlagSlot, own[^1], "the flag's last event is the one that ends it");
+        own.Should().Contain(EventType.TookFlagDown);
+        own[^1].Should().Be(EventType.FreeFlagSlot, because: "the flag's last event is the one that ends it");
         var settlers = made.Where(e => e.Thing.Kind == ThingId.SettlerKind).ToList();
-        Assert.AreNotEqual(0, settlers.Count, "a settler of the flag's roads is touched:\n" + Text(game));
-        Assert.IsTrue(
-            settlers.All(e =>
-                carriers.Contains(e.Thing.Slot) && e.Type is EventType.TakeWaiting or EventType.JoinRoads
-            ),
-            "only carriers waiting on a road (state 0x42) are touched, by take-waiting and join-roads:\n" + Text(game)
-        );
+        settlers.Count.Should().NotBe(0, because: "a settler of the flag's roads is touched:\n" + Text(game));
+        settlers
+            .All(e => carriers.Contains(e.Thing.Slot) && e.Type is EventType.TakeWaiting or EventType.JoinRoads)
+            .Should()
+            .BeTrue(
+                because: "only carriers waiting on a road (state 0x42) are touched, by take-waiting and join-roads:\n"
+                    + Text(game)
+            );
     }
 
     [TestMethod]
@@ -129,8 +130,8 @@ public sealed class ThingHistoryRemovalTests
         foreach (var (id, other) in new[] { (far[0], far[1]), (far[1], far[0]) })
         {
             var join = game.History.EventsOf(id).Last(e => e.Type == EventType.JoinRoads);
-            Assert.AreEqual(other.ToString(), join.Other);
-            Assert.AreEqual(Cause.Razed(game.History.FlagId(1)), join.Cause);
+            join.Other.Should().Be(other.ToString());
+            join.Cause.Should().Be(Cause.Razed(game.History.FlagId(1)));
         }
 
         var carriers = game
@@ -138,12 +139,12 @@ public sealed class ThingHistoryRemovalTests
             .Where(e => e.Type == EventType.TakeWaiting)
             .Select(e => e.Thing)
             .ToList();
-        Assert.AreNotEqual(0, carriers.Count, "the carriers of the two roads wait at the flag:\n" + Text(game));
+        carriers.Count.Should().NotBe(0, because: "the carriers of the two roads wait at the flag:\n" + Text(game));
         foreach (var carrier in carriers)
         {
             var join = game.History.EventsOf(carrier).Last(e => e.Type == EventType.JoinRoads);
-            Assert.AreEqual($"{far[0]} {far[1]}", join.Other, carrier.ToString());
-            Assert.AreEqual(Cause.Razed(game.History.FlagId(1)), join.Cause, carrier.ToString());
+            join.Other.Should().Be($"{far[0]} {far[1]}", because: carrier.ToString());
+            join.Cause.Should().Be(Cause.Razed(game.History.FlagId(1)), because: carrier.ToString());
         }
     }
 
@@ -164,13 +165,13 @@ public sealed class ThingHistoryRemovalTests
         var razed = Cause.Razed(hut);
         // The window starts at the raze: the events before it (placement, worker request) are other behaviours.
         var events = game.History.EventsOf(hut).SkipWhile(e => e.Type != EventType.TookBuildingDown).ToList();
-        Assert.AreEqual(EventType.TookBuildingDown, events[0].Type);
-        Assert.IsTrue(events.All(e => e.Cause == razed), Text(game));
-        Assert.IsTrue(events.Any(e => e.Type == EventType.Burn && e.Tick > razedAt));
-        Assert.AreEqual(EventType.FreeBuilding, events[^1].Type);
-        Assert.IsGreaterThan(razedAt, events[^1].Tick);
+        events[0].Type.Should().Be(EventType.TookBuildingDown);
+        events.All(e => e.Cause == razed).Should().BeTrue(because: Text(game));
+        events.Any(e => e.Type == EventType.Burn && e.Tick > razedAt).Should().BeTrue();
+        events[^1].Type.Should().Be(EventType.FreeBuilding);
+        events[^1].Tick.Should().BeGreaterThan(razedAt);
         var home = game.History.EventsOf(worker).Last(e => e.Type == EventType.SendWorkerHome);
-        Assert.AreEqual(razed, home.Cause);
+        home.Cause.Should().Be(razed);
     }
 
     [TestMethod]
@@ -184,9 +185,9 @@ public sealed class ThingHistoryRemovalTests
         {
             var (state, _) = game.History.StateAt(hut, game.TickCount - 1);
             var building = game.Buildings[1];
-            Assert.AreEqual(BuildingEncoder.Status(building), state!.Get("status"), $"tick {game.TickCount - 1}");
-            Assert.AreEqual(BuildingEncoder.Worker(building), state.Get("worker"), $"tick {game.TickCount - 1}");
-            Assert.AreEqual((int)building.Stamp, state.Get("stamp"), $"tick {game.TickCount - 1}");
+            state!.Get("status").Should().Be(BuildingEncoder.Status(building), because: $"tick {game.TickCount - 1}");
+            state.Get("worker").Should().Be(BuildingEncoder.Worker(building), because: $"tick {game.TickCount - 1}");
+            state.Get("stamp").Should().Be((int)building.Stamp, because: $"tick {game.TickCount - 1}");
             game.Tick();
         }
     }
@@ -230,23 +231,24 @@ public sealed class ThingHistoryRemovalTests
             foreach (var thing in touched)
             {
                 var (state, refusal) = game.History.StateAt(thing, tick);
-                Assert.IsNotNull(state, refusal);
+                state.Should().NotBeNull(because: refusal);
                 if (thing.Kind == ThingId.FlagKind)
                 {
                     for (var direction = 0; direction < 6; direction++)
                     {
-                        Assert.AreEqual(
-                            FlagEncoder.RoadByte(game.Flags[thing.Slot].Side(direction)),
-                            state.Get($"road{direction}"),
-                            $"{thing} road{direction} tick {tick}"
-                        );
+                        state
+                            .Get($"road{direction}")
+                            .Should()
+                            .Be(
+                                FlagEncoder.RoadByte(game.Flags[thing.Slot].Side(direction)),
+                                because: $"{thing} road{direction} tick {tick}"
+                            );
                     }
 
-                    Assert.AreEqual(
-                        FlagEncoder.Status(game.Flags[thing.Slot]),
-                        state.Get("status"),
-                        $"{thing} status tick {tick}"
-                    );
+                    state
+                        .Get("status")
+                        .Should()
+                        .Be(FlagEncoder.Status(game.Flags[thing.Slot]), because: $"{thing} status tick {tick}");
                 }
                 else
                 {
@@ -267,11 +269,11 @@ public sealed class ThingHistoryRemovalTests
                         s.X,
                         s.Y,
                     ];
-                    CollectionAssert.AreEqual(
-                        expected,
-                        SettlerFields.Select(f => state.Get(f)!.Value).ToArray(),
-                        $"{thing} tick {tick}"
-                    );
+                    SettlerFields
+                        .Select(f => state.Get(f)!.Value)
+                        .ToArray()
+                        .Should()
+                        .Equal(expected, because: $"{thing} tick {tick}");
                 }
             }
 

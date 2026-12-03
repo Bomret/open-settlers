@@ -200,7 +200,7 @@ public sealed class FixtureJobTests
 
         foreach (var layer in new[] { domain, application, adapters, mapView })
         {
-            Assert.IsFalse(layer.Text.Contains("Fixture", StringComparison.Ordinal), layer.Text);
+            layer.Text.Contains("Fixture", StringComparison.Ordinal).Should().BeFalse(because: layer.Text);
         }
     }
 
@@ -211,38 +211,32 @@ public sealed class FixtureJobTests
 
         foreach (var layer in new[] { domain, application, adapters, mapView })
         {
-            Assert.AreEqual(0, layer.Diagnostics);
-            Assert.AreEqual(
-                0,
-                layer.Output.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error),
-                string.Join("; ", layer.Output.GetDiagnostics())
-            );
+            layer.Diagnostics.Should().Be(0);
+            layer
+                .Output.GetDiagnostics()
+                .Count(d => d.Severity == DiagnosticSeverity.Error)
+                .Should()
+                .Be(0, because: string.Join("; ", layer.Output.GetDiagnostics()));
         }
 
-        StringAssert.Contains(domain.Text, "12 => new global::OpenSettlers.Domain.Fixture()", "the Domain's Job.Of");
-        StringAssert.Contains(
-            application.Text,
-            "new global::OpenSettlers.Simulation.FixtureRules(parts)",
-            "the rules registry"
-        );
-        StringAssert.Contains(
-            adapters.Text,
-            "new global::OpenSettlers.Import.HistoryEdition.FixtureTables()",
-            "the tables registry"
-        );
-        StringAssert.Contains(
-            domain.Text,
-            "global::OpenSettlers.Domain.Fixture => \"fixture\"",
-            "the Domain's Job.Name"
-        );
-        StringAssert.Contains(domain.Text, "\"fixture\" => new global::OpenSettlers.Domain.Fixture()", "Job.Named");
-        StringAssert.Contains(adapters.Text, "(48, \"fixes\", \"a made-up state\")", "the name table's states");
-        StringAssert.Contains(
-            mapView.Text,
-            "new global::OpenSettlers.MapView.FixtureLook(tables)",
-            "the History Edition looks"
-        );
-        StringAssert.Contains(mapView.Text, "new global::OpenSettlers.MapView.FixtureKey()", "the content set's looks");
+        domain.Text.Should().Contain("12 => new global::OpenSettlers.Domain.Fixture()", because: "the Domain's Job.Of");
+        application
+            .Text.Should()
+            .Contain("new global::OpenSettlers.Simulation.FixtureRules(parts)", because: "the rules registry");
+        adapters
+            .Text.Should()
+            .Contain("new global::OpenSettlers.Import.HistoryEdition.FixtureTables()", because: "the tables registry");
+        domain
+            .Text.Should()
+            .Contain("global::OpenSettlers.Domain.Fixture => \"fixture\"", because: "the Domain's Job.Name");
+        domain.Text.Should().Contain("\"fixture\" => new global::OpenSettlers.Domain.Fixture()", because: "Job.Named");
+        adapters.Text.Should().Contain("(48, \"fixes\", \"a made-up state\")", because: "the name table's states");
+        mapView
+            .Text.Should()
+            .Contain("new global::OpenSettlers.MapView.FixtureLook(tables)", because: "the History Edition looks");
+        mapView
+            .Text.Should()
+            .Contain("new global::OpenSettlers.MapView.FixtureKey()", because: "the content set's looks");
     }
 
     [TestMethod]
@@ -250,12 +244,12 @@ public sealed class FixtureJobTests
     {
         var (domain, application, adapters, mapView) = Build(withFixture: true);
 
-        Assert.IsFalse(domain.Text.Contains("FixtureRules", StringComparison.Ordinal));
-        Assert.IsFalse(domain.Text.Contains("FixtureTables", StringComparison.Ordinal));
-        Assert.IsFalse(application.Text.Contains("FixtureTables", StringComparison.Ordinal));
-        Assert.IsFalse(application.Text.Contains("FixtureLook", StringComparison.Ordinal));
-        Assert.IsFalse(adapters.Text.Contains("FixtureRules", StringComparison.Ordinal));
-        Assert.IsFalse(mapView.Text.Contains("FixtureTables", StringComparison.Ordinal));
+        domain.Text.Contains("FixtureRules", StringComparison.Ordinal).Should().BeFalse();
+        domain.Text.Contains("FixtureTables", StringComparison.Ordinal).Should().BeFalse();
+        application.Text.Contains("FixtureTables", StringComparison.Ordinal).Should().BeFalse();
+        application.Text.Contains("FixtureLook", StringComparison.Ordinal).Should().BeFalse();
+        adapters.Text.Contains("FixtureRules", StringComparison.Ordinal).Should().BeFalse();
+        mapView.Text.Contains("FixtureTables", StringComparison.Ordinal).Should().BeFalse();
     }
 
     [TestMethod]
@@ -263,13 +257,13 @@ public sealed class FixtureJobTests
     {
         var (domain, _, _, _) = Build(withFixture: true);
         using var image = new MemoryStream();
-        Assert.IsTrue(domain.Output.Emit(image).Success);
+        domain.Output.Emit(image).Success.Should().BeTrue();
 
         var assembly = Assembly.Load(image.ToArray());
         var job = assembly.GetType("OpenSettlers.Domain.Job")!.GetMethod("Of")!.Invoke(null, [12])!;
         var data = (IReadOnlyList<Type>)job.GetType().GetProperty("Data")!.GetValue(job)!;
 
-        Assert.AreEqual("Fixture", job.GetType().Name);
-        Assert.AreEqual("FixtureAdds", data.Single().Name);
+        job.GetType().Name.Should().Be("Fixture");
+        data.Single().Name.Should().Be("FixtureAdds");
     }
 }

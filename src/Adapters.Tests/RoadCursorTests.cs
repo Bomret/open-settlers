@@ -20,11 +20,8 @@ public sealed class RoadCursorTests
 
         game.RoadPlanner.Verdicts(16, 6, [0]);
 
-        Assert.AreEqual(digest, game.Digest());
-        CollectionAssert.AreEqual(
-            roads,
-            Enumerable.Range(0, game.Map.Count).Select(index => game.Map.At(index).Roads).ToArray()
-        );
+        game.Digest().Should().Be(digest);
+        Enumerable.Range(0, game.Map.Count).Select(index => game.Map.At(index).Roads).ToArray().Should().Equal(roads);
     }
 
     [TestMethod]
@@ -41,6 +38,6 @@ public sealed class RoadCursorTests
         map.At(10, 10).Object = MapObject.Flag;
         var game = GameFactory.Create(MadeProgram.Made(), map);
 
-        CollectionAssert.AreEqual(AllBlocked, game.RoadPlanner.Verdicts(10, 10, []).ToArray());
+        game.RoadPlanner.Verdicts(10, 10, []).ToArray().Should().Equal(AllBlocked);
     }
 }

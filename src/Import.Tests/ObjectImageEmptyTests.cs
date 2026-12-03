@@ -11,8 +11,8 @@ public sealed class ObjectImageEmptyTests
     {
         var image = ObjectImage.Empty;
 
-        Assert.AreEqual((0, 0, 0, 0), (image.Width, image.Height, image.OffsetX, image.OffsetY));
-        Assert.IsEmpty(image.Rgba);
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY))).Should().Be((0, 0, 0, 0));
+        image.Rgba.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -27,6 +27,6 @@ public sealed class ObjectImageEmptyTests
             Rgba = [1, 2, 3, 255],
         };
 
-        CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 255 }, image.Over(ObjectImage.Empty).Rgba);
+        image.Over(ObjectImage.Empty).Rgba.Should().Equal([1, 2, 3, 255]);
     }
 }

@@ -81,11 +81,9 @@ public sealed class RoadBuildingTests
 
             if (outcome.Contains(" START-REFUSED ", StringComparison.Ordinal))
             {
-                Assert.AreEqual(
-                    RoadStatus.Refused,
-                    game.RoadPlanner.Check(start[0], start[1], first["dirs"].Select(c => c - '0').ToArray()),
-                    label
-                );
+                game.RoadPlanner.Check(start[0], start[1], first["dirs"].Select(c => c - '0').ToArray())
+                    .Should()
+                    .Be(RoadStatus.Refused, because: label);
                 continue;
             }
 
@@ -114,25 +112,19 @@ public sealed class RoadBuildingTests
                 // leaves clear, and judging them changes nothing.
                 var mask = int.Parse(fields["mask"], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
                 var verdicts = game.RoadPlanner.Verdicts(start[0], start[1], directions[..index]);
-                Assert.AreEqual(
-                    mask,
-                    Enumerable
-                        .Range(0, 6)
-                        .Where(direction => verdicts[direction] != RoadCursorVerdict.Blocked)
-                        .Sum(direction => 1 << direction),
-                    $"{label} step {index} cursor"
-                );
-                Assert.AreEqual(
-                    digest,
-                    game.Digest(),
-                    $"{label} step {index} judges the cursor without changing the game"
-                );
-                Assert.AreEqual(
-                    expected,
-                    game.RoadPlanner.Check(start[0], start[1], directions[..(index + 1)]),
-                    $"{label} step {index}"
-                );
-                Assert.AreEqual(digest, game.Digest(), $"{label} step {index} checks without changing the game");
+                Enumerable
+                    .Range(0, 6)
+                    .Where(direction => verdicts[direction] != RoadCursorVerdict.Blocked)
+                    .Sum(direction => 1 << direction)
+                    .Should()
+                    .Be(mask, because: $"{label} step {index} cursor");
+                game.Digest()
+                    .Should()
+                    .Be(digest, because: $"{label} step {index} judges the cursor without changing the game");
+                game.RoadPlanner.Check(start[0], start[1], directions[..(index + 1)])
+                    .Should()
+                    .Be(expected, because: $"{label} step {index}");
+                game.Digest().Should().Be(digest, because: $"{label} step {index} checks without changing the game");
             }
 
             var built = outcome.Contains(" outcome=BUILT ", StringComparison.Ordinal);
@@ -149,13 +141,11 @@ public sealed class RoadBuildingTests
             );
             game.ApplyCommands();
 
-            Assert.AreEqual(built ? roads + 1 : roads, game.Network.Roads.Count, label);
+            game.Network.Roads.Count.Should().Be(built ? roads + 1 : roads, because: label);
             // No state behind where the road is not built: the changes the harness lists are empty.
-            Assert.AreEqual(
-                Between(outcome, " roadchanges=", " items="),
-                Changes(before, Snapshot(map), map.Size.Width),
-                label
-            );
+            Changes(before, Snapshot(map), map.Size.Width)
+                .Should()
+                .Be(Between(outcome, " roadchanges=", " items="), because: label);
             if (built)
             {
                 AssertItems(label, game.Network.Roads[^1], outcome);
@@ -170,16 +160,18 @@ public sealed class RoadBuildingTests
         var outcomes = lines.Where(line => line.Contains(" outcome=", StringComparison.Ordinal)).ToArray();
         foreach (var kind in new[] { "BUILT", "CANCELLED", "STEP-REFUSED", "REFUSED-AT-END" })
         {
-            Assert.IsTrue(
-                outcomes.Any(line => line.Contains(" outcome=" + kind + " ", StringComparison.Ordinal)),
-                kind
-            );
+            outcomes
+                .Any(line => line.Contains(" outcome=" + kind + " ", StringComparison.Ordinal))
+                .Should()
+                .BeTrue(because: kind);
         }
 
-        Assert.IsTrue(lines.Any(line => line.Contains(" START-REFUSED ", StringComparison.Ordinal)));
-        Assert.IsTrue(
-            outcomes.Where(line => line.Contains(" outcome=BUILT ", StringComparison.Ordinal)).Any(CrossesTheWrap)
-        );
+        lines.Any(line => line.Contains(" START-REFUSED ", StringComparison.Ordinal)).Should().BeTrue();
+        outcomes
+            .Where(line => line.Contains(" outcome=BUILT ", StringComparison.Ordinal))
+            .Any(CrossesTheWrap)
+            .Should()
+            .BeTrue();
     }
 
     // Whether a built road's changed nodes lie on both sides of the map's edge: two of them are further apart than
@@ -222,24 +214,21 @@ public sealed class RoadBuildingTests
         {
             // A road from a flag back to itself sets two bits of one item.
             var bits = ends.Where(end => end.Slot == slot).Sum(end => 1 << end.Direction);
-            Assert.IsTrue(
-                items.Any(i => i.Item == slot && i.Offset == 3 && (i.Old ^ i.New) == bits),
-                $"{label}: road bits of item {slot}"
-            );
-            Assert.AreEqual(
-                !road.Water,
-                items.Any(i => i.Item == slot && i.Offset == 4 && (i.Old ^ i.New) == bits),
-                $"{label}: land bits of item {slot}"
-            );
+            items
+                .Any(i => i.Item == slot && i.Offset == 3 && (i.Old ^ i.New) == bits)
+                .Should()
+                .BeTrue(because: $"{label}: road bits of item {slot}");
+            items
+                .Any(i => i.Item == slot && i.Offset == 4 && (i.Old ^ i.New) == bits)
+                .Should()
+                .Be(!road.Water, because: $"{label}: land bits of item {slot}");
             // The byte stays 0 where the other end's direction is 0, so the harness lists no change for it.
-            Assert.AreEqual(
-                otherDirection,
-                items
-                    .Where(i => i.Item == slot && i.Offset == 0x3c + direction)
-                    .Select(i => i.New >> 3 & 7)
-                    .SingleOrDefault(),
-                $"{label}: the other end's direction in item {slot}"
-            );
+            items
+                .Where(i => i.Item == slot && i.Offset == 0x3c + direction)
+                .Select(i => i.New >> 3 & 7)
+                .SingleOrDefault()
+                .Should()
+                .Be(otherDirection, because: $"{label}: the other end's direction in item {slot}");
         }
     }
 
@@ -324,7 +313,7 @@ public sealed class RoadBuildingTests
 
         var status = RoadFromTheFlagEast(map);
 
-        Assert.AreEqual(RoadStatus.Complete, status);
+        status.Should().Be(RoadStatus.Complete);
     }
 
     // Codes 3 and 4 are classes 5 and 6: the class check refuses classes 2 and 4 alone.
@@ -339,7 +328,7 @@ public sealed class RoadBuildingTests
 
         var status = RoadFromTheFlagEast(map);
 
-        Assert.AreEqual(RoadStatus.Complete, status);
+        status.Should().Be(RoadStatus.Complete);
     }
 
     [TestMethod]
@@ -353,7 +342,7 @@ public sealed class RoadBuildingTests
 
         var status = RoadFromTheFlagEast(map);
 
-        Assert.AreEqual(RoadStatus.Refused, status);
+        status.Should().Be(RoadStatus.Refused);
     }
 
     [TestMethod]
@@ -363,7 +352,7 @@ public sealed class RoadBuildingTests
         var map = OwnedLandWithFlags();
         map.At(11, 12).Object = new MapObject { Code = TreeCode };
 
-        Assert.AreEqual(0, BuildSite.Evaluate(TestProgram.Tables(), map, 11, 12, 0, hasCastle: true).Site);
+        BuildSite.Evaluate(TestProgram.Tables(), map, 11, 12, 0, hasCastle: true).Site.Should().Be(0);
     }
 
     // The click's judgment of the road drawn from the flag at 10,10 two steps east, through the road planner: it judges a road

@@ -21,17 +21,22 @@ public sealed class SawmillTests
     {
         var game = ConstructionWorld.Create(ConstructionTables.Tables(), false);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
-        Assert.IsTrue(Huts.PlaceAndTick(game, SawmillX, SawmillY, BuildingType.Sawmill), "the sawmill stands");
+        Huts.PlaceAndTick(game, SawmillX, SawmillY, BuildingType.Sawmill)
+            .Should()
+            .BeTrue(because: "the sawmill stands");
         var sawmill = game.Buildings.Single(building => building.Type == BuildingType.Sawmill);
 
         ConstructionWorld.Run(game, 1500);
 
-        Assert.IsFalse(sawmill.WorkerInside || sawmill.WorkerOnTheWay, "no road reaches the sawmill: no worker comes");
-        Assert.AreEqual(
-            0xff,
-            game.Flags[sawmill.Flag].RequestOf(ConstructionTables.LogClass.Word).Rank,
-            "the failed request leaves bit 6 set: the sawmill holds no log, the rank is the full one"
-        );
+        (sawmill.WorkerInside || sawmill.WorkerOnTheWay)
+            .Should()
+            .BeFalse(because: "no road reaches the sawmill: no worker comes");
+        ((int)game.Flags[sawmill.Flag].RequestOf(ConstructionTables.LogClass.Word).Rank)
+            .Should()
+            .Be(
+                0xff,
+                because: "the failed request leaves bit 6 set: the sawmill holds no log, the rank is the full one"
+            );
     }
 
     [TestMethod]
@@ -41,12 +46,14 @@ public sealed class SawmillTests
 
         var sawmiller = SawmillerInside(game);
 
-        Assert.IsInstanceOfType<Saws>(sawmiller.Activity);
-        Assert.IsFalse(((Saws)sawmiller.Activity).Sawing, "no log is on site: he waits");
-        Assert.IsTrue(sawmill.WorkerInside);
-        Assert.AreEqual(ConstructionTables.LogClass, LogRequest(game).Asks, "the flag asks for logs");
-        Assert.AreEqual(0xff, LogRequest(game).Rank, "the first request has the full rank: the sawmill holds no log");
-        Assert.IsNull(game.Flags[SawmillFlag].RequestOf(RequestWord.First).Asks, "and for no plank");
+        sawmiller.Activity.Should().BeAssignableTo<Saws>();
+        ((Saws)sawmiller.Activity).Sawing.Should().BeFalse(because: "no log is on site: he waits");
+        sawmill.WorkerInside.Should().BeTrue();
+        LogRequest(game).Asks.Should().Be(ConstructionTables.LogClass, because: "the flag asks for logs");
+        ((int)LogRequest(game).Rank)
+            .Should()
+            .Be(0xff, because: "the first request has the full rank: the sawmill holds no log");
+        game.Flags[SawmillFlag].RequestOf(RequestWord.First).Asks.Should().BeNull(because: "and for no plank");
     }
 
     [TestMethod]
@@ -60,8 +67,8 @@ public sealed class SawmillTests
 
         ConstructionWorld.Run(game, 12000);
 
-        Assert.AreEqual(logs, game.CastleStock.Logs, "the log went to the sawmill, not to the castle's stock");
-        Assert.AreEqual(planks + 1, game.CastleStock.Planks, "one log made one plank");
+        game.CastleStock.Logs.Should().Be(logs, because: "the log went to the sawmill, not to the castle's stock");
+        game.CastleStock.Planks.Should().Be(planks + 1, because: "one log made one plank");
     }
 
     [TestMethod]
@@ -76,14 +83,18 @@ public sealed class SawmillTests
 
         ConstructionWorld.Run(game, 80);
 
-        Assert.AreEqual(8, (sawmill.FillHigh >> 4) + (sawmill.FillHigh & 0xf), "all eight are served to the sawmill");
-        Assert.AreEqual(0, LogRequest(game).Rank, "eight logs on the way fill the store: the request ranks 0");
+        ((sawmill.FillHigh >> 4) + (sawmill.FillHigh & 0xf))
+            .Should()
+            .Be(8, because: "all eight are served to the sawmill");
+        ((int)LogRequest(game).Rank)
+            .Should()
+            .Be(0, because: "eight logs on the way fill the store: the request ranks 0");
         var logs = game.CastleStock.Logs;
         game.LayGood(SawmillFlag, 5, Good.Log);
 
         ConstructionWorld.Run(game, 8000);
 
-        Assert.AreEqual(logs + 1, game.CastleStock.Logs, "the log that no request takes goes to the castle");
+        game.CastleStock.Logs.Should().Be(logs + 1, because: "the log that no request takes goes to the castle");
     }
 
     [TestMethod]
@@ -98,10 +109,10 @@ public sealed class SawmillTests
 
         ConstructionWorld.Run(game, 12000);
 
-        Assert.IsTrue(site.Constructing, "one plank does not finish the site");
+        site.Constructing.Should().BeTrue(because: "one plank does not finish the site");
         var held = (site.FillLow >> 4) + (site.FillLow & 0xf) + (ConstructionTables.ForesterPlanks - site.Site!.Planks);
-        Assert.AreEqual(1, held, "the site got the one plank the log made");
-        Assert.AreEqual(planks, game.CastleStock.Planks, "the castle got none");
+        held.Should().Be(1, because: "the site got the one plank the log made");
+        game.CastleStock.Planks.Should().Be(planks, because: "the castle got none");
     }
 
     // Lays a stone on every empty place of the sawmill's flag and returns how many it laid.
@@ -136,12 +147,12 @@ public sealed class SawmillTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<StepsOutWithGood>(sawmiller.Activity, "the plank is out of the saw");
-        Assert.AreEqual(WaitFrame, sawmiller.Frame, "the flag has no free place: he waits in the door");
-        Assert.IsTrue(
-            game.Flags[SawmillFlag].Places.All(place => place.Good == Good.Stone),
-            "no plank lies on the full flag"
-        );
+        sawmiller.Activity.Should().BeAssignableTo<StepsOutWithGood>(because: "the plank is out of the saw");
+        sawmiller.Frame.Should().Be(WaitFrame, because: "the flag has no free place: he waits in the door");
+        game.Flags[SawmillFlag]
+            .Places.All(place => place.Good == Good.Stone)
+            .Should()
+            .BeTrue(because: "no plank lies on the full flag");
 
         // He leaves the door only through a free place; a plank put on the place 7 over a good would lose that good.
         for (var i = 0; i < 12000 && sawmiller.Activity is StepsOutWithGood; i++)
@@ -149,14 +160,12 @@ public sealed class SawmillTests
             game.Tick();
         }
 
-        Assert.IsNotInstanceOfType<StepsOutWithGood>(sawmiller.Activity, "a place freed and he stepped out");
+        sawmiller.Activity.Should().NotBeAssignableTo<StepsOutWithGood>(because: "a place freed and he stepped out");
         ConstructionWorld.Run(game, 3000);
-        Assert.AreEqual(
-            laid,
-            game.CastleStock.Count(Good.Stone) - stones,
-            "every good laid on the flag reached the castle"
-        );
-        Assert.AreEqual(planks + 1, game.CastleStock.Planks, "and so did the plank");
+        (game.CastleStock.Count(Good.Stone) - stones)
+            .Should()
+            .Be(laid, because: "every good laid on the flag reached the castle");
+        game.CastleStock.Planks.Should().Be(planks + 1, because: "and so did the plank");
     }
 
     const int WaitFrame = 0x52;
@@ -172,19 +181,20 @@ public sealed class SawmillTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<WaitsOutStep>(sawmiller.Activity, "he stepped out onto the flag with the plank");
+        sawmiller
+            .Activity.Should()
+            .BeAssignableTo<WaitsOutStep>(because: "he stepped out onto the flag with the plank");
         for (var tick = 0; tick < 100 && sawmiller.Activity is WaitsOutStep or PutsDownGood; tick++)
         {
             FillFlag(game);
             game.Tick();
         }
 
-        Assert.IsNotInstanceOfType<PutsDownGood>(sawmiller.Activity, "the plank is down");
-        Assert.AreEqual(
-            Good.Plank,
-            game.Flags[SawmillFlag].Places[7].Good,
-            "no place was free: the plank lies on the last place"
-        );
+        sawmiller.Activity.Should().NotBeAssignableTo<PutsDownGood>(because: "the plank is down");
+        game.Flags[SawmillFlag]
+            .Places[7]
+            .Good.Should()
+            .Be(Good.Plank, because: "no place was free: the plank lies on the last place");
     }
 
     [TestMethod]
@@ -205,7 +215,7 @@ public sealed class SawmillTests
             game.Tick();
         }
 
-        Assert.IsFalse(site.Constructing, "the forester's site is built from the planks the sawmill made");
-        Assert.AreEqual(0, game.CastleStock.Planks, "none came from, or went to, the castle's stock");
+        site.Constructing.Should().BeFalse(because: "the forester's site is built from the planks the sawmill made");
+        game.CastleStock.Planks.Should().Be(0, because: "none came from, or went to, the castle's stock");
     }
 }

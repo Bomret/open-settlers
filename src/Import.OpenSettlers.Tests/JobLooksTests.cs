@@ -14,10 +14,12 @@ public sealed class JobLooksTests
     {
         var looks = OpenSettlersLookRegistry.Build();
 
-        CollectionAssert.AreEquivalent(DrawnJobs.All.ToArray(), looks.Select(look => look.Job).ToArray());
-        CollectionAssert.AreEquivalent(
-            new[]
-            {
+        looks.Select(look => look.Job).ToArray().Should().BeEquivalentTo(DrawnJobs.All.ToArray());
+        looks
+            .Select(look => look.Key)
+            .ToArray()
+            .Should()
+            .BeEquivalentTo([
                 "carrier",
                 "woodcutter",
                 "stonecutter",
@@ -38,8 +40,6 @@ public sealed class JobLooksTests
                 "weaponsmith",
                 "geologist",
                 "converter-worker",
-            },
-            looks.Select(look => look.Key).ToArray()
-        );
+            ]);
     }
 }

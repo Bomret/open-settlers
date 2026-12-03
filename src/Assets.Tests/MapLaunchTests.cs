@@ -20,7 +20,7 @@ public sealed class MapLaunchTests
         var state = AssetBrowserState.Open(new FakeAssets(new ListedKind("text", asset)), selectFirst: false);
         state.SelectKind("text");
 
-        Assert.AreEqual("x/a", state.CrashSubject);
+        state.CrashSubject.Should().Be("x/a");
     }
 
     [TestMethod]
@@ -29,7 +29,7 @@ public sealed class MapLaunchTests
         var state = AssetBrowserState.Open(new FakeAssets(new ListedKind("empty")), selectFirst: false);
         state.SelectKind("empty");
 
-        Assert.AreEqual("empty", state.CrashSubject);
+        state.CrashSubject.Should().Be("empty");
     }
 
     [TestMethod]
@@ -37,6 +37,6 @@ public sealed class MapLaunchTests
     {
         var state = AssetBrowserState.Open(new FakeAssets(new ListedKind("empty")), selectFirst: false);
 
-        Assert.IsNull(state.CrashSubject);
+        state.CrashSubject.Should().BeNull();
     }
 }

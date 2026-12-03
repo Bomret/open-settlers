@@ -94,7 +94,9 @@ public sealed class ConstructionMaterialsTests
     {
         if (kind == 'w')
         {
-            Assert.AreEqual(0, node[1] % DistributionSetting.WordsPerStep, "the click writes a word of a slider step");
+            (node[1] % DistributionSetting.WordsPerStep)
+                .Should()
+                .Be(0, because: "the click writes a word of a slider step");
             game.Enqueue(
                 new Command
                 {
@@ -155,16 +157,15 @@ public sealed class ConstructionMaterialsTests
 
             var bytes = Convert.FromHexString(expected);
             var flag = game.Flags[slot - 1];
-            Assert.AreEqual(
-                Convert.ToHexString(bytes[0x42..0x46]),
-                Convert.ToHexString([
+            Convert
+                .ToHexString([
                     ClassByte(flag.RequestOf(RequestWord.First)),
                     flag.RequestOf(RequestWord.First).Rank,
                     ClassByte(flag.RequestOf(RequestWord.Second)),
                     flag.RequestOf(RequestWord.Second).Rank,
-                ]),
-                $"{when}: the request words of flag {slot}"
-            );
+                ])
+                .Should()
+                .Be(Convert.ToHexString(bytes[0x42..0x46]), because: $"{when}: the request words of flag {slot}");
         }
 
         foreach (var (slot, expected) in buildings)
@@ -177,21 +178,15 @@ public sealed class ConstructionMaterialsTests
 
             var bytes = Convert.FromHexString(expected);
             var building = game.Buildings[slot - 1];
-            Assert.AreEqual(
-                Held(bytes[8]),
-                Held(building.FillLow),
-                $"{when}: the planks of site {slot}, on site and on the way"
-            );
-            Assert.AreEqual(
-                Held(bytes[9]),
-                Held(building.FillHigh),
-                $"{when}: the stones of site {slot}, on site and on the way"
-            );
-            Assert.AreEqual(
-                bytes[12] | bytes[13] << 8,
-                (int)building.Progress,
-                $"{when}: the progress word of site {slot}"
-            );
+            Held(building.FillLow)
+                .Should()
+                .Be(Held(bytes[8]), because: $"{when}: the planks of site {slot}, on site and on the way");
+            Held(building.FillHigh)
+                .Should()
+                .Be(Held(bytes[9]), because: $"{when}: the stones of site {slot}, on site and on the way");
+            ((int)building.Progress)
+                .Should()
+                .Be(bytes[12] | bytes[13] << 8, because: $"{when}: the progress word of site {slot}");
         }
 
         if (stock is not null)
@@ -199,18 +194,19 @@ public sealed class ConstructionMaterialsTests
             var bytes = Convert.FromHexString(stock);
             foreach (var good in new[] { Good.Log, Good.Plank, Good.Stone })
             {
-                Assert.AreEqual(
-                    bytes[4 + 2 * TestCatalog.CodeOf(good)] | bytes[5 + 2 * TestCatalog.CodeOf(good)] << 8,
-                    game.CastleStock.Count(good),
-                    $"{when}: the castle's count of the good {good}"
-                );
+                game.CastleStock.Count(good)
+                    .Should()
+                    .Be(
+                        bytes[4 + 2 * TestCatalog.CodeOf(good)] | bytes[5 + 2 * TestCatalog.CodeOf(good)] << 8,
+                        because: $"{when}: the castle's count of the good {good}"
+                    );
             }
         }
 
         if (rng is not null)
         {
             var words = game.RandomState;
-            Assert.AreEqual(rng, $"{words.W0:X4},{words.W1:X4},{words.W2:X4}", $"{when}: the generator");
+            $"{words.W0:X4},{words.W1:X4},{words.W2:X4}".Should().Be(rng, because: $"{when}: the generator");
         }
     }
 

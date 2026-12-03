@@ -10,13 +10,17 @@ public sealed class SettlerShapesTests
     [TestMethod]
     public void AHeadingGivesTheIdleFrameOfACarrierThatStopsFacingIt()
     {
-        Assert.AreEqual(0x70, new Heading { Value = 2 }.IdleFrame);
+        new Heading { Value = 2 }
+            .IdleFrame.Should()
+            .Be(0x70);
     }
 
     [TestMethod]
     public void AHeadingAStepTriedAgainMarkedKeepsTheIdleFrameOfTheOriginalsByteArithmetic()
     {
-        Assert.AreEqual(0x68, new Heading { Value = -6 }.IdleFrame);
+        new Heading { Value = -6 }
+            .IdleFrame.Should()
+            .Be(0x68);
     }
 
     [TestMethod]
@@ -24,10 +28,10 @@ public sealed class SettlerShapesTests
     {
         foreach (var code in new[] { 5, 7, 8, 11, 14, 22, 26 })
         {
-            Assert.IsFalse(Job.Of(code).ArrivesHomeGenerically, $"job {code}");
+            Job.Of(code).ArrivesHomeGenerically.Should().BeFalse(because: $"job {code}");
         }
 
-        Assert.IsFalse(new Geologist().ArrivesHomeGenerically);
+        new Geologist().ArrivesHomeGenerically.Should().BeFalse();
     }
 
     [TestMethod]
@@ -35,7 +39,7 @@ public sealed class SettlerShapesTests
     {
         foreach (var code in new[] { 0, 4, 21 })
         {
-            Assert.IsTrue(Job.Of(code).ArrivesHomeGenerically, $"job {code}");
+            Job.Of(code).ArrivesHomeGenerically.Should().BeTrue(because: $"job {code}");
         }
     }
 }

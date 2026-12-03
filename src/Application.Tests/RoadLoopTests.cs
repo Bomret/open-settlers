@@ -21,18 +21,16 @@ public sealed class RoadLoopTests
         GameBench.Do(game, CommandKind.PlaceCastle, 15, 5);
         GameBench.Do(game, CommandKind.BuildRoad, 16, 6, Loop);
         GameBench.Do(game, CommandKind.PlaceFlag, 18, 8);
-        Assert.HasCount(2, game.Network.Roads, "the flag splits the loop");
+        game.Network.Roads.Should().HaveCount(2, because: "the flag splits the loop");
 
         game.Removal.TakeFlagDown(game.Map.Index(18, 8));
 
         var road = game.Network.Roads.Single();
-        Assert.AreEqual((0, 0), (road.FromSlot, road.ToSlot));
-        Assert.AreEqual(Loop.Length, road.Directions.Count);
-        CollectionAssert.AreEquivalent(
-            new[] { 0, 2 },
-            new[] { road.FromDirection.Value, road.ToDirection.Value },
-            "the joined road starts at either end"
-        );
-        Assert.AreEqual(new LengthClass { Value = 2 }, game.Flags[0].Side(0).Length);
+        (((int, int))((road.FromSlot, road.ToSlot))).Should().Be((0, 0));
+        road.Directions.Count.Should().Be(Loop.Length);
+        (new[] { road.FromDirection.Value, road.ToDirection.Value })
+            .Should()
+            .BeEquivalentTo(new[] { 0, 2 }, because: "the joined road starts at either end");
+        game.Flags[0].Side(0).Length.Should().Be(new LengthClass { Value = 2 });
     }
 }

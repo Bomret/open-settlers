@@ -20,14 +20,14 @@ public sealed class RemovalTests
         GameBench.Do(game, CommandKind.PlaceFlag, 20, 6);
         GameBench.Do(game, CommandKind.BuildRoad, 16, 6, [0, 0, 0, 0]);
         GameBench.Do(game, CommandKind.PlaceFlag, 17, 9);
-        Assert.IsTrue(Huts.PlaceAndTick(game, 13, 8), "the hut stands");
-        Assert.AreEqual(Owner.Player(0), game.Map.At(12, 4).Owner, "the empty node is the player's");
+        Huts.PlaceAndTick(game, 13, 8).Should().BeTrue(because: "the hut stands");
+        game.Map.At(12, 4).Owner.Should().Be(Owner.Player(0), because: "the empty node is the player's");
 
-        Assert.AreEqual(0, game.Removal.ClickClass(12, 4), "a node of the player's that holds nothing");
-        Assert.AreEqual(1, game.Removal.ClickClass(16, 6), "the castle's flag, with the castle at its north-west");
-        Assert.AreEqual(1, game.Removal.ClickClass(20, 6), "a flag with one road");
-        Assert.AreEqual(2, game.Removal.ClickClass(17, 9), "a flag with no road");
-        Assert.AreEqual(3, game.Removal.ClickClass(13, 8), "a hut");
-        Assert.AreEqual(4, game.Removal.ClickClass(18, 6), "a node of the road");
+        game.Removal.ClickClass(12, 4).Should().Be(0, because: "a node of the player's that holds nothing");
+        game.Removal.ClickClass(16, 6).Should().Be(1, because: "the castle's flag, with the castle at its north-west");
+        game.Removal.ClickClass(20, 6).Should().Be(1, because: "a flag with one road");
+        game.Removal.ClickClass(17, 9).Should().Be(2, because: "a flag with no road");
+        game.Removal.ClickClass(13, 8).Should().Be(3, because: "a hut");
+        game.Removal.ClickClass(18, 6).Should().Be(4, because: "a node of the road");
     }
 }

@@ -175,7 +175,9 @@ public sealed class KnightWalkTests
 
         game.ApplyCommands();
         var hut = parts[7].Split(',').Select(int.Parse).ToArray();
-        Assert.IsTrue(Huts.Place(game, hut[0] - 1, hut[1] - 1, TypeOf(name)), "the fixture's building has its site");
+        Huts.Place(game, hut[0] - 1, hut[1] - 1, TypeOf(name))
+            .Should()
+            .BeTrue(because: "the fixture's building has its site");
         var width = map.Size.Width;
         var last = scenario.Lines.Max(line => int.Parse(line["pass"], CultureInfo.InvariantCulture));
 
@@ -192,39 +194,40 @@ public sealed class KnightWalkTests
 
             foreach (var slot in KnightSlots.Where(slot => line.ContainsKey($"s{slot}")))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(line[$"s{slot}"], 24, game.Flags.Count),
-                    WorkerBytes.Hex(game.Settlers[slot], width),
-                    $"{name}: the knight in slot {slot} after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Settlers[slot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(line[$"s{slot}"], 24, game.Flags.Count),
+                        because: $"{name}: the knight in slot {slot} after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("b", out var hutBytes))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(hutBytes[..28], 12, game.Flags.Count),
-                    BuildingHex(game.Buildings[HutSlot], width),
-                    $"{name}: the building after pass {pass}"
-                );
+                BuildingHex(game.Buildings[HutSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(hutBytes[..28], 12, game.Flags.Count),
+                        because: $"{name}: the building after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("own", out var own))
             {
-                Assert.AreEqual(
-                    Convert.ToInt32(own, 16),
-                    game.OwnedNodes(0),
-                    $"{name}: the nodes the player owns after pass {pass}"
-                );
+                game.OwnedNodes(0)
+                    .Should()
+                    .Be(Convert.ToInt32(own, 16), because: $"{name}: the nodes the player owns after pass {pass}");
             }
 
             if (line.TryGetValue("rng", out var rng))
             {
-                Assert.AreEqual(rng, Words(game.RandomState), $"{name}: the random generator after pass {pass}");
+                Words(game.RandomState).Should().Be(rng, because: $"{name}: the random generator after pass {pass}");
             }
 
             if (line.TryGetValue("c", out var castleWords))
             {
-                Assert.AreEqual(castleWords, CastleWords(game), $"{name}: the castle's words after pass {pass}");
+                CastleWords(game).Should().Be(castleWords, because: $"{name}: the castle's words after pass {pass}");
             }
         }
     }

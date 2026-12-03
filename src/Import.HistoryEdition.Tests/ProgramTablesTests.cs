@@ -420,15 +420,19 @@ public sealed class ProgramTablesTests
 
         var tables = ProgramTablesImporter.Import(exe);
 
-        Assert.AreEqual(new ObjectClass { Value = 17 * 3 }, tables.ClassOf(new MapObject { Code = 17 }));
-        Assert.AreEqual((byte)(2 * TestCatalog.Names.Length + 5 + 1), tables.StartStock[2][TestCatalog.GoodOf(6)]);
+        tables.ClassOf(new MapObject { Code = 17 }).Should().Be(new ObjectClass { Value = 17 * 3 });
+        tables.StartStock[2][TestCatalog.GoodOf(6)].Should().Be((byte)(2 * TestCatalog.Names.Length + 5 + 1));
     }
 
     [TestMethod]
     public void AFileThatIsNoExecutableIsRefused()
     {
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import([1, 2, 3]));
-        Assert.AreEqual("Siedler1.exe is truncated.", refusal.Message);
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import([1, 2, 3]))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Be("Siedler1.exe is truncated.");
     }
 
     [TestMethod]
@@ -436,8 +440,12 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(_ => { })[..0x60];
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        Assert.AreEqual("Siedler1.exe is truncated.", refusal.Message);
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Be("Siedler1.exe is truncated.");
     }
 
     [TestMethod]
@@ -445,7 +453,7 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(_ => { }, sectionAt: SectionStart + SectionSize);
 
-        Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
@@ -453,10 +461,14 @@ public sealed class ProgramTablesTests
     {
         var rows = MadeProgram.MadeStartStock();
 
-        Assert.ThrowsExactly<ArgumentException>(() =>
-            new RuleTables(new ObjectClass[RuleTables.ClassCount], rows[..^1])
-        );
-        Assert.ThrowsExactly<ArgumentException>(() => new RuleTables(new ObjectClass[RuleTables.ClassCount - 1], rows));
+        FluentActions
+            .Invoking(() => new RuleTables(new ObjectClass[RuleTables.ClassCount], rows[..^1]))
+            .Should()
+            .ThrowExactly<ArgumentException>();
+        FluentActions
+            .Invoking(() => new RuleTables(new ObjectClass[RuleTables.ClassCount - 1], rows))
+            .Should()
+            .ThrowExactly<ArgumentException>();
     }
 
     [TestMethod]
@@ -465,15 +477,14 @@ public sealed class ProgramTablesTests
     {
         var tables = TestProgram.Tables();
 
-        Assert.AreEqual(0xAAD8621C6BD7A8D0UL, Fnv([.. tables.Classes.Select(c => (byte)c.Value)]));
-        Assert.AreEqual(
-            0x5495C7981E661835UL,
-            Fnv([
+        Fnv([.. tables.Classes.Select(c => (byte)c.Value)]).Should().Be(0xAAD8621C6BD7A8D0UL);
+        Fnv([
                 .. tables.StartStock.SelectMany(row =>
                     Enumerable.Range(1, TestCatalog.Names.Length).Select(code => row[TestCatalog.GoodOf(code)])
                 ),
             ])
-        );
+            .Should()
+            .Be(0x5495C7981E661835UL);
     }
 
     // The signs of the geologist, the codes 0x70 to 0x78, are class 0 in the program's class table, so a flag or a building site takes their
@@ -487,11 +498,10 @@ public sealed class ProgramTablesTests
 
         for (var code = MapObject.FirstDecayingCode; code < MapObject.EndDecayingCode; code++)
         {
-            Assert.AreEqual(
-                0,
-                tables.ClassOf(new MapObject { Code = (byte)code }).Value,
-                $"the class of the code 0x{code:x}"
-            );
+            tables
+                .ClassOf(new MapObject { Code = (byte)code })
+                .Value.Should()
+                .Be(0, because: $"the class of the code 0x{code:x}");
         }
     }
 
@@ -526,14 +536,13 @@ public sealed class ProgramTablesTests
 
         var tables = ProgramTablesImporter.Import(exe);
 
-        Assert.AreEqual((ushort)1013, tables.StepTime(13));
-        Assert.AreEqual(
-            (ushort)(1000 - 32),
-            tables.StepTime(-32),
-            "a step shape below the table reads the bytes before it"
-        );
-        Assert.AreEqual((ushort)0, tables.StepTime(500), "a shape outside the table reads as 0");
-        Assert.AreEqual((ushort)(3 * 5), tables.ScanWindows[3]);
+        tables.StepTime(13).Should().Be((ushort)1013);
+        tables
+            .StepTime(-32)
+            .Should()
+            .Be((ushort)(1000 - 32), because: "a step shape below the table reads the bytes before it");
+        tables.StepTime(500).Should().Be((ushort)0, because: "a shape outside the table reads as 0");
+        tables.ScanWindows[3].Should().Be((ushort)(3 * 5));
     }
 
     [TestMethod]
@@ -550,18 +559,18 @@ public sealed class ProgramTablesTests
         var tables = ProgramTablesImporter.Import(exe);
 
         // The doors of the type t stand at the table's entry t and, while it is built, at t + 0x20; the first entry is the door of no building.
-        Assert.AreEqual((byte)(9 + 7), tables.DoorSpeed(new Building(BuildingType.Forester, 0, 0, 0)));
-        Assert.AreEqual(
-            (byte)(9 + 0x20 + 7),
-            tables.DoorSpeed(new Building(BuildingType.Forester, 0, 0, 0, constructing: true))
-        );
-        Assert.AreEqual((byte)(0x18 + 7), tables.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0)));
-        Assert.AreEqual(
-            (byte)(0x18 + 0x20 + 7),
-            tables.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0, constructing: true))
-        );
-        Assert.AreEqual((byte)7, tables.NoBuildingDoor);
-        Assert.AreEqual((byte)7, tables.DoorSpeed((Building?)null));
+        tables.DoorSpeed(new Building(BuildingType.Forester, 0, 0, 0)).Should().Be((byte)(9 + 7));
+        tables
+            .DoorSpeed(new Building(BuildingType.Forester, 0, 0, 0, constructing: true))
+            .Should()
+            .Be((byte)(9 + 0x20 + 7));
+        tables.DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0)).Should().Be((byte)(0x18 + 7));
+        tables
+            .DoorSpeed(new Building(BuildingType.Castle, 0, 0, 0, constructing: true))
+            .Should()
+            .Be((byte)(0x18 + 0x20 + 7));
+        tables.NoBuildingDoor.Should().Be((byte)7);
+        tables.DoorSpeed((Building?)null).Should().Be((byte)7);
     }
 
     [TestMethod]
@@ -572,9 +581,9 @@ public sealed class ProgramTablesTests
         var exe = TestProgram.OpenInstall().ReadAll(Install.Program);
 
         // peek:43f208:320 (the 160 words from the step shape -32), peek:43c92b:64, and peek:421d28:16.
-        Assert.AreEqual(0x05BF5D4714B4FBADUL, Fnv([.. tables.StepTimes.SelectMany(BitConverter.GetBytes)]));
-        Assert.AreEqual(0x993304FEA7F369C8UL, Fnv(ProgramTablesImporter.DoorSpeedBytes(exe)));
-        Assert.AreEqual(0x5AC52FC0C8AECD88UL, Fnv([.. tables.ScanWindows.SelectMany(BitConverter.GetBytes)]));
+        Fnv([.. tables.StepTimes.SelectMany(BitConverter.GetBytes)]).Should().Be(0x05BF5D4714B4FBADUL);
+        Fnv(ProgramTablesImporter.DoorSpeedBytes(exe)).Should().Be(0x993304FEA7F369C8UL);
+        Fnv([.. tables.ScanWindows.SelectMany(BitConverter.GetBytes)]).Should().Be(0x5AC52FC0C8AECD88UL);
     }
 
     [TestMethod]
@@ -584,24 +593,22 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
         var doors = ProgramTablesImporter.DoorSpeedBytes(TestProgram.OpenInstall().ReadAll(Install.Program));
 
-        Assert.AreEqual(23, tables.Catalog.Buildings.Length);
+        tables.Catalog.Buildings.Length.Should().Be(23);
         foreach (var entry in tables.Catalog.Buildings)
         {
             var type = new BuildingType { Name = entry.Name };
 
-            Assert.AreEqual(
-                doors[entry.OriginalCode!.Value],
-                tables.DoorSpeed(new Building(type, 0, 0, 0)),
-                entry.Name
-            );
-            Assert.AreEqual(
-                doors[entry.OriginalCode.Value | 0x20],
-                tables.DoorSpeed(new Building(type, 0, 0, 0, constructing: true)),
-                $"{entry.Name} under construction"
-            );
+            tables
+                .DoorSpeed(new Building(type, 0, 0, 0))
+                .Should()
+                .Be(doors[entry.OriginalCode!.Value], because: entry.Name);
+            tables
+                .DoorSpeed(new Building(type, 0, 0, 0, constructing: true))
+                .Should()
+                .Be(doors[entry.OriginalCode.Value | 0x20], because: $"{entry.Name} under construction");
         }
 
-        Assert.AreEqual(doors[0], tables.DoorSpeed((Building?)null), "the door of a place with no building");
+        tables.DoorSpeed((Building?)null).Should().Be(doors[0], because: "the door of a place with no building");
     }
 
     [TestMethod]
@@ -621,11 +628,11 @@ public sealed class ProgramTablesTests
 
         // The size of the type t is t % 3 and its needs t + 1 planks and t + 2 stones: the mill (0xf) 0 is a mine, the farm (0xc) 0, the
         // baker (0x10) 1 small, the butcher (0xd) 1 small, the pig farm (0xe) 2 large.
-        Assert.AreEqual(BuildingSize.Mine, tables.SizeOf(BuildingType.Mill));
-        Assert.AreEqual(BuildingSize.Small, tables.SizeOf(BuildingType.Baker));
-        Assert.AreEqual(BuildingSize.Large, tables.SizeOf(BuildingType.PigFarm));
-        Assert.AreEqual(new BuildingNeeds { Planks = 16, Stones = 17 }, tables.NeedsOf(BuildingType.Mill));
-        Assert.AreEqual(new BuildingNeeds { Planks = 0, Stones = 0 }, tables.NeedsOf(BuildingType.Castle));
+        tables.SizeOf(BuildingType.Mill).Should().Be(BuildingSize.Mine);
+        tables.SizeOf(BuildingType.Baker).Should().Be(BuildingSize.Small);
+        tables.SizeOf(BuildingType.PigFarm).Should().Be(BuildingSize.Large);
+        tables.NeedsOf(BuildingType.Mill).Should().Be(new BuildingNeeds { Planks = 16, Stones = 17 });
+        tables.NeedsOf(BuildingType.Castle).Should().Be(new BuildingNeeds { Planks = 0, Stones = 0 });
     }
 
     [TestMethod]
@@ -639,12 +646,12 @@ public sealed class ProgramTablesTests
         {
             var digging = tables.DiggingOf(TestCatalog.BuildingOf(code));
 
-            Assert.AreEqual(deposit, digging?.Deposit, $"the deposit of the type {code}");
-            Assert.AreEqual(GoodTables.GoodOf(good, "the test"), digging?.Yields, $"the good of the type {code}");
+            (digging?.Deposit).Should().Be(deposit, because: $"the deposit of the type {code}");
+            (digging?.Yields).Should().Be(GoodTables.GoodOf(good, "the test"), because: $"the good of the type {code}");
         }
 
-        Assert.IsNull(tables.DiggingOf(BuildingType.Castle), "a type that is no mine digs nothing");
-        Assert.IsNull(tables.DiggingOf(TestCatalog.BuildingOf(9)), "the type after the mines digs nothing");
+        tables.DiggingOf(BuildingType.Castle).Should().BeNull(because: "a type that is no mine digs nothing");
+        tables.DiggingOf(TestCatalog.BuildingOf(9)).Should().BeNull(because: "the type after the mines digs nothing");
     }
 
     [TestMethod]
@@ -654,8 +661,8 @@ public sealed class ProgramTablesTests
         var exe = TestProgram.OpenInstall().ReadAll(Install.Program);
 
         // peek:449f18:48 (planks and stones of the types 0 to 0x17) and peek:42d307:24 (their sizes).
-        Assert.AreEqual(0x6649B1F9CA0A7982UL, Fnv(ProgramTablesImporter.BuildingNeedsBytes(exe)));
-        Assert.AreEqual(0xE5A6690EA07D4A89UL, Fnv(ProgramTablesImporter.BuildingSizeBytes(exe)));
+        Fnv(ProgramTablesImporter.BuildingNeedsBytes(exe)).Should().Be(0x6649B1F9CA0A7982UL);
+        Fnv(ProgramTablesImporter.BuildingSizeBytes(exe)).Should().Be(0xE5A6690EA07D4A89UL);
     }
 
     [TestMethod]
@@ -672,16 +679,14 @@ public sealed class ProgramTablesTests
             var code = entry.OriginalCode!.Value;
             var type = new BuildingType { Name = entry.Name };
 
-            Assert.AreEqual(
-                sizes[code] is 1 or 2 ? (BuildingSize)sizes[code] : BuildingSize.Mine,
-                tables.SizeOf(type),
-                entry.Name
-            );
-            Assert.AreEqual(
-                new BuildingNeeds { Planks = needs[2 * code], Stones = needs[2 * code + 1] },
-                tables.NeedsOf(type),
-                entry.Name
-            );
+            tables
+                .SizeOf(type)
+                .Should()
+                .Be(sizes[code] is 1 or 2 ? (BuildingSize)sizes[code] : BuildingSize.Mine, because: entry.Name);
+            tables
+                .NeedsOf(type)
+                .Should()
+                .Be(new BuildingNeeds { Planks = needs[2 * code], Stones = needs[2 * code + 1] }, because: entry.Name);
         }
     }
 
@@ -691,14 +696,14 @@ public sealed class ProgramTablesTests
     {
         var tables = TestProgram.Tables();
 
-        Assert.AreEqual(BuildingSize.Small, tables.SizeOf(BuildingType.Woodcutter));
-        Assert.AreEqual(BuildingSize.Small, tables.SizeOf(BuildingType.Stonecutter));
-        Assert.AreEqual(BuildingSize.Small, tables.SizeOf(BuildingType.Forester));
-        Assert.AreEqual(BuildingSize.Large, tables.SizeOf(BuildingType.Sawmill));
-        Assert.AreEqual(new BuildingNeeds { Planks = 2, Stones = 0 }, tables.NeedsOf(BuildingType.Woodcutter));
-        Assert.AreEqual(new BuildingNeeds { Planks = 2, Stones = 0 }, tables.NeedsOf(BuildingType.Stonecutter));
-        Assert.AreEqual(new BuildingNeeds { Planks = 2, Stones = 0 }, tables.NeedsOf(BuildingType.Forester));
-        Assert.AreEqual(new BuildingNeeds { Planks = 3, Stones = 2 }, tables.NeedsOf(BuildingType.Sawmill));
+        tables.SizeOf(BuildingType.Woodcutter).Should().Be(BuildingSize.Small);
+        tables.SizeOf(BuildingType.Stonecutter).Should().Be(BuildingSize.Small);
+        tables.SizeOf(BuildingType.Forester).Should().Be(BuildingSize.Small);
+        tables.SizeOf(BuildingType.Sawmill).Should().Be(BuildingSize.Large);
+        tables.NeedsOf(BuildingType.Woodcutter).Should().Be(new BuildingNeeds { Planks = 2, Stones = 0 });
+        tables.NeedsOf(BuildingType.Stonecutter).Should().Be(new BuildingNeeds { Planks = 2, Stones = 0 });
+        tables.NeedsOf(BuildingType.Forester).Should().Be(new BuildingNeeds { Planks = 2, Stones = 0 });
+        tables.NeedsOf(BuildingType.Sawmill).Should().Be(new BuildingNeeds { Planks = 3, Stones = 2 });
     }
 
     [TestMethod]
@@ -708,8 +713,8 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
 
         // peek:4501a1:548 (274 words, 2 for each row 0 to 0x88) and peek:4503c5:1024 (512 words, 2 for each figure byte).
-        Assert.AreEqual(0x7A4340847303DFB6UL, Fnv([.. tables.Figures.Bases.SelectMany(BitConverter.GetBytes)]));
-        Assert.AreEqual(0x9074A7BD864B08BDUL, Fnv([.. tables.Figures.Offsets.SelectMany(BitConverter.GetBytes)]));
+        Fnv([.. tables.Figures.Bases.SelectMany(BitConverter.GetBytes)]).Should().Be(0x7A4340847303DFB6UL);
+        Fnv([.. tables.Figures.Offsets.SelectMany(BitConverter.GetBytes)]).Should().Be(0x9074A7BD864B08BDUL);
     }
 
     [TestMethod]
@@ -720,9 +725,10 @@ public sealed class ProgramTablesTests
 
         // The 27 words one for each good from 0x43f4b7 (the handler 0x43f8ae loads 0x43f4b7 and adds 2 * good, docs/rules/goods.md):
         // each word is the row of the figure bases in its high byte.
-        CollectionAssert.AreEqual(
-            new short[]
-            {
+        tables
+            .Figures.Carried.ToArray()
+            .Should()
+            .Equal([
                 0x0000,
                 0x3000,
                 0x3500,
@@ -750,9 +756,7 @@ public sealed class ProgramTablesTests
                 0x6C00,
                 0x5700,
                 0x5600,
-            },
-            tables.Figures.Carried.ToArray()
-        );
+            ]);
     }
 
     [TestMethod]
@@ -760,11 +764,9 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.CarriedFigureAddress) + 15] = 0x2a);
 
-        Assert.AreEqual(
-            0x2a00,
-            ProgramTablesImporter.Import(exe).Figures.Carried[7],
-            "the word of good 7 at the address plus 2 * 7"
-        );
+        ((int)ProgramTablesImporter.Import(exe).Figures.Carried[7])
+            .Should()
+            .Be(0x2a00, because: "the word of good 7 at the address plus 2 * 7");
     }
 
     [TestMethod]
@@ -780,8 +782,8 @@ public sealed class ProgramTablesTests
 
         var tables = ProgramTablesImporter.Import(exe);
 
-        Assert.AreEqual(RuleTables.WalkRowCount * RuleTables.WalkRowSize, tables.WalkRows.Length);
-        Assert.AreEqual((byte)(19 * 7), tables.WalkRows[19]);
+        tables.WalkRows.Length.Should().Be(RuleTables.WalkRowCount * RuleTables.WalkRowSize);
+        tables.WalkRows[19].Should().Be((byte)(19 * 7));
     }
 
     [TestMethod]
@@ -791,7 +793,7 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
 
         // peek:4388ff:192 (24 rows of 8 bytes).
-        Assert.AreEqual(0x6EFEA098351E0AF5UL, Fnv(tables.WalkRows));
+        Fnv(tables.WalkRows).Should().Be(0x6EFEA098351E0AF5UL);
     }
 
     [TestMethod]
@@ -805,11 +807,11 @@ public sealed class ProgramTablesTests
 
         var tables = ProgramTablesImporter.Import(exe);
 
-        Assert.AreEqual(RuleTables.FrameRowCount, tables.Figures.FrameRows.Length);
-        Assert.AreEqual(-1, tables.Figures.FrameRow(10), "a signed byte for the frame 10");
-        Assert.AreEqual(2, tables.Figures.FrameRow(11));
+        tables.Figures.FrameRows.Length.Should().Be(RuleTables.FrameRowCount);
+        tables.Figures.FrameRow(10).Should().Be(-1, because: "a signed byte for the frame 10");
+        tables.Figures.FrameRow(11).Should().Be(2);
 #pragma warning disable MSTEST0032 // The assertion pins the constant to its value.
-        Assert.AreEqual(0x43f402, ProgramTablesImporter.FrameRowAddress);
+        ProgramTablesImporter.FrameRowAddress.Should().Be(0x43f402);
 #pragma warning restore MSTEST0032
     }
 
@@ -820,7 +822,7 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
 
         // peek:43f402:181 (the bytes up to the carried goods' table at 0x43f4b7).
-        Assert.AreEqual(0x02AE63A4FDE36C2DUL, Fnv([.. tables.Figures.FrameRows.Select(row => (byte)row)]));
+        Fnv([.. tables.Figures.FrameRows.Select(row => (byte)row)]).Should().Be(0x02AE63A4FDE36C2DUL);
     }
 
     [TestMethod]
@@ -842,10 +844,10 @@ public sealed class ProgramTablesTests
         var tables = ProgramTablesImporter.Import(exe);
 
         // The kind byte of good g is g % 3: 0 counts low, 1 high, 2 in none.
-        Assert.AreEqual(FillCounter.Low, tables.FillCounterOf(TestCatalog.GoodOf(9)));
-        Assert.AreEqual(FillCounter.High, tables.FillCounterOf(TestCatalog.GoodOf(10)));
-        Assert.AreEqual(FillCounter.None, tables.FillCounterOf(TestCatalog.GoodOf(11)));
-        Assert.AreEqual((byte)(5 * 2), tables.RoadCapacities[5]);
+        tables.FillCounterOf(TestCatalog.GoodOf(9)).Should().Be(FillCounter.Low);
+        tables.FillCounterOf(TestCatalog.GoodOf(10)).Should().Be(FillCounter.High);
+        tables.FillCounterOf(TestCatalog.GoodOf(11)).Should().Be(FillCounter.None);
+        tables.RoadCapacities[5].Should().Be((byte)(5 * 2));
     }
 
     [TestMethod]
@@ -856,8 +858,8 @@ public sealed class ProgramTablesTests
         var kinds = ProgramTablesImporter.GoodKindBytes(TestProgram.OpenInstall().ReadAll(Install.Program));
 
         // peek:462d6d:32 (a byte for each of 32 goods) and peek:462acd:8 (a count for each of 8 length classes).
-        Assert.AreEqual(0x1C7E05E97572CBCBUL, Fnv(kinds));
-        Assert.AreEqual(0x6FC87DA442D34B9DUL, Fnv(tables.RoadCapacities));
+        Fnv(kinds).Should().Be(0x1C7E05E97572CBCBUL);
+        Fnv(tables.RoadCapacities).Should().Be(0x6FC87DA442D34B9DUL);
         foreach (var entry in tables.Catalog.Goods)
         {
             var expected = kinds[entry.OriginalCode!.Value] switch
@@ -866,7 +868,7 @@ public sealed class ProgramTablesTests
                 1 => FillCounter.High,
                 _ => FillCounter.None,
             };
-            Assert.AreEqual(expected, entry.Counter, $"the counter of {entry.Name}");
+            entry.Counter.Should().Be(expected, because: $"the counter of {entry.Name}");
         }
     }
 
@@ -875,30 +877,25 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(new GoodClass { Class = 1, Word = RequestWord.First }, tables.ClassOfGood(Good.Plank));
-        Assert.IsNull(tables.ClassOfGood(Good.Stone), "a class byte of 0xff sends the good to storage at once");
+        tables.ClassOfGood(Good.Plank).Should().Be(new GoodClass { Class = 1, Word = RequestWord.First });
+        tables
+            .ClassOfGood(Good.Stone)
+            .Should()
+            .BeNull(because: "a class byte of 0xff sends the good to storage at once");
         // The synthetic orders hold one step each: order 0 the class 1 of the first word and the good 8 (stock offset 14), order 1
         // the class 2 of the second word and the good 10 (offset 18), order 2 the class 3 of the first word and the good 12 (offset 22).
-        CollectionAssert.AreEqual(
-            new[] { "First 1: 8" },
-            Steps(tables.DistributionOrder(2)),
-            "any other draw picks the first order"
-        );
-        CollectionAssert.AreEqual(
-            new[] { "Second 2: 10" },
-            Steps(tables.DistributionOrder(0)),
-            "the draw 0 picks the second order"
-        );
-        CollectionAssert.AreEqual(
-            new[] { "First 3: 12" },
-            Steps(tables.DistributionOrder(1)),
-            "the draw 1 picks the third"
-        );
-        CollectionAssert.AreEqual(
-            Steps(tables.DistributionOrder(0)),
-            Steps(tables.DistributionOrder(8)),
-            "the draw is taken to 0 to 7"
-        );
+        Steps(tables.DistributionOrder(2))
+            .Should()
+            .Equal(new[] { "First 1: 8" }, because: "any other draw picks the first order");
+        Steps(tables.DistributionOrder(0))
+            .Should()
+            .Equal(new[] { "Second 2: 10" }, because: "the draw 0 picks the second order");
+        Steps(tables.DistributionOrder(1))
+            .Should()
+            .Equal(new[] { "First 3: 12" }, because: "the draw 1 picks the third");
+        Steps(tables.DistributionOrder(8))
+            .Should()
+            .Equal(Steps(tables.DistributionOrder(0)), because: "the draw is taken to 0 to 7");
     }
 
     // A step as text: its request word, its class, and the goods it hands out.
@@ -920,7 +917,7 @@ public sealed class ProgramTablesTests
 
         var tables = ProgramTablesImporter.Import(exe);
 
-        CollectionAssert.AreEqual(new[] { "First 1: 1,3,6" }, Steps(tables.DistributionOrder(2)));
+        Steps(tables.DistributionOrder(2)).Should().Equal(["First 1: 1,3,6"]);
     }
 
     [TestMethod]
@@ -928,8 +925,12 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.DistributionAddresses[0])] = 0x43);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "hand-out");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("hand-out");
     }
 
     // The setting offsets in the order the player setup's routines store them (0x445716 to 0x4457e6): the words at +0x140 to +0x15a, then the
@@ -951,20 +952,16 @@ public sealed class ProgramTablesTests
     {
         var defaults = ProgramTablesImporter.Import(Executable(_ => { })).DistributionDefaults;
 
-        Assert.AreEqual(23, defaults.Count, "one word for each setting");
-        Assert.AreEqual((ushort)0x9234, defaults[DistributionSetting.ConstructionPlanks]);
-        Assert.AreEqual((ushort)0x6d56, defaults[DistributionSetting.MillGrain]);
-        Assert.AreEqual((ushort)0x6e57, defaults[DistributionSetting.PigFarmGrain]);
-        Assert.AreEqual(
-            (ushort)0x1100,
-            defaults[DistributionSetting.GraniteMineFood],
-            "the first word of the first routine"
-        );
-        Assert.AreEqual(
-            (ushort)(0x1100 + 22),
-            defaults[DistributionSetting.PliersWeight],
-            "the last word of the last routine"
-        );
+        defaults.Count.Should().Be(23, because: "one word for each setting");
+        defaults[DistributionSetting.ConstructionPlanks].Should().Be((ushort)0x9234);
+        defaults[DistributionSetting.MillGrain].Should().Be((ushort)0x6d56);
+        defaults[DistributionSetting.PigFarmGrain].Should().Be((ushort)0x6e57);
+        defaults[DistributionSetting.GraniteMineFood]
+            .Should()
+            .Be((ushort)0x1100, because: "the first word of the first routine");
+        defaults[DistributionSetting.PliersWeight]
+            .Should()
+            .Be((ushort)(0x1100 + 22), because: "the last word of the last routine");
     }
 
     [TestMethod]
@@ -972,7 +969,7 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[FileOffset(MillRankAddress) + 10] = 0x5c);
 
-        Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
@@ -981,11 +978,13 @@ public sealed class ProgramTablesTests
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
         var rates = tables.Get<PigFarmRates>(new PigFarmer());
-        CollectionAssert.AreEqual(
-            new ushort[] { 0x0300, 0x0906, 0x0f0c, 0x1512, 0x1b18, 0x211e, 0x2724, 0x2d2a },
-            rates.Growth.ToArray(),
-            "the eight words of the table"
-        );
+        rates
+            .Growth.ToArray()
+            .Should()
+            .Equal(
+                new ushort[] { 0x0300, 0x0906, 0x0f0c, 0x1512, 0x1b18, 0x211e, 0x2724, 0x2d2a },
+                because: "the eight words of the table"
+            );
     }
 
     [TestMethod]
@@ -993,7 +992,7 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[FileOffset(PigRankAddress) + 10] = 0x5c);
 
-        Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
@@ -1001,27 +1000,27 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(
-            new WorkerRequest { Job = Job.Of(7), Tool = TestCatalog.GoodOf(0x18) },
-            tables.Get<WorkerRequest>(new Builder())
-        );
-        Assert.AreEqual(
-            new WorkerRequest { Job = Job.Of(5), Tool = TestCatalog.GoodOf(5) },
-            tables.WorkerOf(BuildingType.Woodcutter)
-        );
-        Assert.AreEqual(
-            new WorkerRequest { Job = Job.Of(7), Tool = TestCatalog.GoodOf(7) },
-            tables.WorkerOf(BuildingType.Stonecutter)
-        );
-        Assert.AreEqual(
-            new WorkerRequest { Job = Job.Of(8), Tool = Good.None },
-            tables.WorkerOf(BuildingType.Forester)
-        );
-        Assert.AreEqual(
-            new WorkerRequest { Job = Job.Of(6), Tool = TestCatalog.GoodOf(20) },
-            tables.WorkerOf(BuildingType.Sawmill)
-        );
-        Assert.IsNull(tables.WorkerOf(BuildingType.Castle), "the castle's handler asks for no worker of this kind");
+        tables
+            .Get<WorkerRequest>(new Builder())
+            .Should()
+            .Be(new WorkerRequest { Job = Job.Of(7), Tool = TestCatalog.GoodOf(0x18) });
+        tables
+            .WorkerOf(BuildingType.Woodcutter)
+            .Should()
+            .Be(new WorkerRequest { Job = Job.Of(5), Tool = TestCatalog.GoodOf(5) });
+        tables
+            .WorkerOf(BuildingType.Stonecutter)
+            .Should()
+            .Be(new WorkerRequest { Job = Job.Of(7), Tool = TestCatalog.GoodOf(7) });
+        tables.WorkerOf(BuildingType.Forester).Should().Be(new WorkerRequest { Job = Job.Of(8), Tool = Good.None });
+        tables
+            .WorkerOf(BuildingType.Sawmill)
+            .Should()
+            .Be(new WorkerRequest { Job = Job.Of(6), Tool = TestCatalog.GoodOf(20) });
+        tables
+            .WorkerOf(BuildingType.Castle)
+            .Should()
+            .BeNull(because: "the castle's handler asks for no worker of this kind");
     }
 
     [TestMethod]
@@ -1041,15 +1040,17 @@ public sealed class ProgramTablesTests
             }
         )
         {
-            Assert.AreEqual(
-                new WorkerRequest
-                {
-                    Job = Job.Of(MadeJob(type)),
-                    Tool = TestCatalog.GoodOf(TestCatalog.CodeOf(type) + 3),
-                },
-                tables.WorkerOf(type),
-                $"type {type.Name}"
-            );
+            tables
+                .WorkerOf(type)
+                .Should()
+                .Be(
+                    new WorkerRequest
+                    {
+                        Job = Job.Of(MadeJob(type)),
+                        Tool = TestCatalog.GoodOf(TestCatalog.CodeOf(type) + 3),
+                    },
+                    because: $"type {type.Name}"
+                );
         }
     }
 
@@ -1070,13 +1071,15 @@ public sealed class ProgramTablesTests
         ];
         foreach (var (type, job, tool, size, planks, stones) in expected)
         {
-            Assert.AreEqual(
-                new WorkerRequest { Job = Job.Of(job), Tool = TestCatalog.GoodOf(tool) },
-                tables.WorkerOf(type),
-                $"type {type.Name}"
-            );
-            Assert.AreEqual(size, tables.SizeOf(type), $"type {type.Name} size");
-            Assert.AreEqual(new BuildingNeeds { Planks = planks, Stones = stones }, tables.NeedsOf(type));
+            tables
+                .WorkerOf(type)
+                .Should()
+                .Be(
+                    new WorkerRequest { Job = Job.Of(job), Tool = TestCatalog.GoodOf(tool) },
+                    because: $"type {type.Name}"
+                );
+            tables.SizeOf(type).Should().Be(size, because: $"type {type.Name} size");
+            tables.NeedsOf(type).Should().Be(new BuildingNeeds { Planks = planks, Stones = stones });
         }
     }
 
@@ -1085,17 +1088,19 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(5, tables.Catalog.Require(BuildingType.GuardHut).KnightRoom);
-        Assert.AreEqual(6, tables.Catalog.Require(BuildingType.Watchtower).KnightRoom);
-        Assert.AreEqual(7, tables.Catalog.Require(BuildingType.LargeCastle).KnightRoom);
-        Assert.AreEqual(
-            0,
-            tables.Catalog.Require(BuildingType.Baker).KnightRoom,
-            "a type that is no military building has no room"
-        );
-        Assert.AreEqual(0x16, tables.Catalog.Require(BuildingType.LargeCastle).OriginalCode);
-        Assert.IsFalse(tables.Catalog.Require(BuildingType.LargeCastle).IsStorage, "the large castle is no storage");
-        Assert.IsTrue(tables.Catalog.Require(BuildingType.Castle).IsStorage);
+        tables.Catalog.Require(BuildingType.GuardHut).KnightRoom.Should().Be(5);
+        tables.Catalog.Require(BuildingType.Watchtower).KnightRoom.Should().Be(6);
+        tables.Catalog.Require(BuildingType.LargeCastle).KnightRoom.Should().Be(7);
+        tables
+            .Catalog.Require(BuildingType.Baker)
+            .KnightRoom.Should()
+            .Be(0, because: "a type that is no military building has no room");
+        tables.Catalog.Require(BuildingType.LargeCastle).OriginalCode.Should().Be(0x16);
+        tables
+            .Catalog.Require(BuildingType.LargeCastle)
+            .IsStorage.Should()
+            .BeFalse(because: "the large castle is no storage");
+        tables.Catalog.Require(BuildingType.Castle).IsStorage.Should().BeTrue();
     }
 
     [TestMethod]
@@ -1103,20 +1108,26 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        CollectionAssert.AreEqual(
-            new[] { -1, -1, 7, 6, 5, 4, 3, 2, 1 },
-            tables.Catalog.Require(BuildingType.GuardHut).Claim!.Weights.ToArray()
-        );
-        CollectionAssert.AreEqual(
-            tables.Catalog.Require(BuildingType.Castle).Claim!.Weights.ToArray(),
-            tables.Catalog.Require(BuildingType.LargeCastle).Claim!.Weights.ToArray()
-        );
+        tables
+            .Catalog.Require(BuildingType.GuardHut)
+            .Claim!.Weights.ToArray()
+            .Should()
+            .Equal([-1, -1, 7, 6, 5, 4, 3, 2, 1]);
+        tables
+            .Catalog.Require(BuildingType.LargeCastle)
+            .Claim!.Weights.ToArray()
+            .Should()
+            .Equal([.. tables.Catalog.Require(BuildingType.Castle).Claim!.Weights]);
 
         var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.ClaimMaskAddress) + 8 * 17 + 8] = 3);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(refusal.Message, "radius mask");
+        refusal.Message.Should().Contain("radius mask");
     }
 
     [TestMethod]
@@ -1125,9 +1136,13 @@ public sealed class ProgramTablesTests
         var exe = Executable(_ => { });
         exe[FileOffset(ProgramTablesImporter.KnightRoomTables[1].LoadAddress)] = 0x90;
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(refusal.Message, "0x42f02d");
+        refusal.Message.Should().Contain("0x42f02d");
     }
 
     [TestMethod]
@@ -1154,22 +1169,19 @@ public sealed class ProgramTablesTests
         foreach (var (type, size, planks, stones, door, room, early, late) in expected)
         {
             var entry = tables.Catalog.Require(type);
-            Assert.AreEqual(size, entry.Size, type.Name);
-            Assert.AreEqual(new BuildingNeeds { Planks = planks, Stones = stones }, entry.Needs, type.Name);
-            Assert.AreEqual(door, entry.StandingDoor, type.Name);
-            Assert.AreEqual(1, entry.ConstructingDoor, type.Name);
-            Assert.AreEqual(room, entry.KnightRoom, type.Name);
-            Assert.AreEqual((ushort)early, entry.EarlyBlowStep, type.Name);
-            Assert.AreEqual((ushort)late, entry.LateBlowStep, type.Name);
-            Assert.IsNull(entry.Worker, type.Name);
+            entry.Size.Should().Be(size, because: type.Name);
+            entry.Needs.Should().Be(new BuildingNeeds { Planks = planks, Stones = stones }, because: type.Name);
+            ((int)entry.StandingDoor).Should().Be(door, because: type.Name);
+            ((int)entry.ConstructingDoor).Should().Be(1, because: type.Name);
+            entry.KnightRoom.Should().Be(room, because: type.Name);
+            entry.EarlyBlowStep.Should().Be((ushort)early, because: type.Name);
+            entry.LateBlowStep.Should().Be((ushort)late, because: type.Name);
+            entry.Worker.Should().BeNull(because: type.Name);
         }
 
-        Assert.IsTrue(tables.Catalog.Require(BuildingType.LargeCastle).SecondFigure);
-        Assert.IsFalse(tables.Catalog.Require(BuildingType.Watchtower).SecondFigure);
-        CollectionAssert.AreEqual(
-            new[] { false, true },
-            tables.Catalog.Require(BuildingType.GuardHut).Stones.Take(2).ToArray()
-        );
+        tables.Catalog.Require(BuildingType.LargeCastle).SecondFigure.Should().BeTrue();
+        tables.Catalog.Require(BuildingType.Watchtower).SecondFigure.Should().BeFalse();
+        tables.Catalog.Require(BuildingType.GuardHut).Stones.Take(2).ToArray().Should().Equal([false, true]);
     }
 
     [TestMethod]
@@ -1177,10 +1189,10 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(TestCatalog.GoodOf(5), tables.WorkerOf(BuildingType.Toolmaker)!.SecondTool);
-        Assert.AreEqual(TestCatalog.GoodOf(6), tables.WorkerOf(BuildingType.Weaponsmith)!.SecondTool);
-        Assert.AreEqual(Good.None, tables.WorkerOf(BuildingType.Sawmill)!.SecondTool);
-        Assert.AreEqual(Job.Of(18), tables.WorkerOf(BuildingType.Toolmaker)!.Job);
+        tables.WorkerOf(BuildingType.Toolmaker)!.SecondTool.Should().Be(TestCatalog.GoodOf(5));
+        tables.WorkerOf(BuildingType.Weaponsmith)!.SecondTool.Should().Be(TestCatalog.GoodOf(6));
+        tables.WorkerOf(BuildingType.Sawmill)!.SecondTool.Should().Be(Good.None);
+        tables.WorkerOf(BuildingType.Toolmaker)!.Job.Should().Be(Job.Of(18));
     }
 
     [TestMethod]
@@ -1189,9 +1201,13 @@ public sealed class ProgramTablesTests
         var address = ProgramTablesImporter.WorkerRequestAddresses[0].Address;
         var exe = Executable(bytes => bytes[FileOffset(address) + 15] = 0x90);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(refusal.Message, "two tools");
+        refusal.Message.Should().Contain("two tools");
     }
 
     [TestMethod]
@@ -1223,17 +1239,17 @@ public sealed class ProgramTablesTests
         foreach (var (type, size, planks, stones, door, job, tool, second) in expected)
         {
             var entry = tables.Catalog.Require(type);
-            Assert.AreEqual(size, entry.Size, type.Name);
-            Assert.AreEqual(new BuildingNeeds { Planks = planks, Stones = stones }, entry.Needs, type.Name);
-            Assert.AreEqual(door, entry.StandingDoor, type.Name);
-            Assert.AreEqual(1, entry.ConstructingDoor, type.Name);
-            Assert.AreEqual(Job.Of(job), entry.Worker!.Job, type.Name);
-            Assert.AreEqual(TestCatalog.GoodOf(tool), entry.Worker.Tool, type.Name);
-            Assert.AreEqual(TestCatalog.GoodOf(second), entry.Worker.SecondTool, type.Name);
+            entry.Size.Should().Be(size, because: type.Name);
+            entry.Needs.Should().Be(new BuildingNeeds { Planks = planks, Stones = stones }, because: type.Name);
+            ((int)entry.StandingDoor).Should().Be(door, because: type.Name);
+            ((int)entry.ConstructingDoor).Should().Be(1, because: type.Name);
+            entry.Worker!.Job.Should().Be(Job.Of(job), because: type.Name);
+            entry.Worker.Tool.Should().Be(TestCatalog.GoodOf(tool), because: type.Name);
+            entry.Worker.SecondTool.Should().Be(TestCatalog.GoodOf(second), because: type.Name);
         }
 
-        Assert.AreEqual(BuildingSize.None, tables.SizeOf(BuildingType.Castle), "the castle is no mine");
-        Assert.IsTrue(tables.Catalog.Require(BuildingType.Toolmaker).SecondFigure);
+        tables.SizeOf(BuildingType.Castle).Should().Be(BuildingSize.None, because: "the castle is no mine");
+        tables.Catalog.Require(BuildingType.Toolmaker).SecondFigure.Should().BeTrue();
     }
 
     [TestMethod]
@@ -1241,9 +1257,11 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        tables
+            .Catalog.Buildings.Select(entry => entry.Name)
+            .ToArray()
+            .Should()
+            .Equal([
                 "baker",
                 "butcher",
                 "castle",
@@ -1267,13 +1285,11 @@ public sealed class ProgramTablesTests
                 "watchtower",
                 "weaponsmith",
                 "woodcutter-hut",
-            },
-            tables.Catalog.Buildings.Select(entry => entry.Name).ToArray()
-        );
-        Assert.AreEqual(23, tables.Catalog.Buildings.Count(entry => entry.OriginalCode is not null));
-        Assert.IsTrue(tables.Catalog.Buildings.All(entry => !string.IsNullOrEmpty(entry.NameEvidence)));
-        Assert.AreEqual(2, tables.Catalog.Require(BuildingType.Woodcutter).OriginalCode);
-        Assert.AreEqual(0x18, tables.Catalog.Require(BuildingType.Castle).OriginalCode);
+            ]);
+        tables.Catalog.Buildings.Count(entry => entry.OriginalCode is not null).Should().Be(23);
+        tables.Catalog.Buildings.All(entry => !string.IsNullOrEmpty(entry.NameEvidence)).Should().BeTrue();
+        tables.Catalog.Require(BuildingType.Woodcutter).OriginalCode.Should().Be(2);
+        tables.Catalog.Require(BuildingType.Castle).OriginalCode.Should().Be(0x18);
     }
 
     [TestMethod]
@@ -1282,15 +1298,15 @@ public sealed class ProgramTablesTests
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
         // The mask 0x4a0400 tests the codes 10, 17, 19, and 22 (0x43ceb4): the storehouse, the sawmill, the toolmaker, and the large castle.
-        Assert.IsTrue(tables.TakesSecondFigure(BuildingType.Sawmill));
-        Assert.IsTrue(tables.TakesSecondFigure(BuildingType.Toolmaker));
-        Assert.IsFalse(tables.TakesSecondFigure(BuildingType.Weaponsmith));
-        Assert.IsTrue(tables.TakesSecondFigure(BuildingType.Storehouse));
-        Assert.IsFalse(tables.TakesSecondFigure(BuildingType.Woodcutter));
-        Assert.IsFalse(tables.TakesSecondFigure(BuildingType.Castle));
-        Assert.IsTrue(tables.IsStorage(BuildingType.Castle));
-        Assert.IsTrue(tables.IsStorage(BuildingType.Storehouse));
-        Assert.IsFalse(tables.IsStorage(BuildingType.Sawmill));
+        tables.TakesSecondFigure(BuildingType.Sawmill).Should().BeTrue();
+        tables.TakesSecondFigure(BuildingType.Toolmaker).Should().BeTrue();
+        tables.TakesSecondFigure(BuildingType.Weaponsmith).Should().BeFalse();
+        tables.TakesSecondFigure(BuildingType.Storehouse).Should().BeTrue();
+        tables.TakesSecondFigure(BuildingType.Woodcutter).Should().BeFalse();
+        tables.TakesSecondFigure(BuildingType.Castle).Should().BeFalse();
+        tables.IsStorage(BuildingType.Castle).Should().BeTrue();
+        tables.IsStorage(BuildingType.Storehouse).Should().BeTrue();
+        tables.IsStorage(BuildingType.Sawmill).Should().BeFalse();
     }
 
     [TestMethod]
@@ -1301,10 +1317,14 @@ public sealed class ProgramTablesTests
         var address = ProgramTablesImporter.WorkerRequestAddresses[0].Address;
         var exe = Executable(bytes => bytes[FileOffset(address) + 1] = (byte)job);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(refusal.Message, $"job {job}");
-        StringAssert.Contains(refusal.Message, "no entry");
+        refusal.Message.Should().Contain($"job {job}");
+        refusal.Message.Should().Contain("no entry");
     }
 
     [TestMethod]
@@ -1312,20 +1332,22 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        CollectionAssert.AreEqual(
-            Job.Ported.Select(job => job.Name).Order(StringComparer.Ordinal).ToArray(),
-            tables.Catalog.Jobs.Select(entry => entry.Name).ToArray()
-        );
+        tables
+            .Catalog.Jobs.Select(entry => entry.Name)
+            .ToArray()
+            .Should()
+            .Equal([.. Job.Ported.Select(job => job.Name).Order(StringComparer.Ordinal)]);
         // The engine's own job, the converter worker, has no number of the original (ADR 0022); every other job has one.
-        Assert.IsTrue(
-            tables.Catalog.Jobs.All(entry => entry.OriginalCode is not null || entry.Name == "converter-worker")
-        );
-        Assert.IsNull(tables.Catalog.Require(new ConverterWorker()).OriginalCode);
-        Assert.IsTrue(tables.Catalog.Jobs.All(entry => !string.IsNullOrEmpty(entry.NameEvidence)));
-        Assert.AreEqual(5, tables.Catalog.Require(new Woodcutter()).OriginalCode);
-        Assert.AreEqual(4, tables.Catalog.Require(new CastleSettler()).OriginalCode);
-        Assert.AreEqual(24, tables.Catalog.Require(new Knight(2)).OriginalCode);
-        Assert.IsNull(tables.Catalog.EntryOf(new UnportedJob(17)));
+        tables
+            .Catalog.Jobs.All(entry => entry.OriginalCode is not null || entry.Name == "converter-worker")
+            .Should()
+            .BeTrue();
+        tables.Catalog.Require(new ConverterWorker()).OriginalCode.Should().BeNull();
+        tables.Catalog.Jobs.All(entry => !string.IsNullOrEmpty(entry.NameEvidence)).Should().BeTrue();
+        tables.Catalog.Require(new Woodcutter()).OriginalCode.Should().Be(5);
+        tables.Catalog.Require(new CastleSettler()).OriginalCode.Should().Be(4);
+        tables.Catalog.Require(new Knight(2)).OriginalCode.Should().Be(24);
+        tables.Catalog.EntryOf(new UnportedJob(17)).Should().BeNull();
     }
 
     [TestMethod]
@@ -1333,8 +1355,12 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.BuilderRequestAddress)] = 0x31);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "worker");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("worker");
     }
 
     [TestMethod]
@@ -1343,29 +1369,35 @@ public sealed class ProgramTablesTests
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
         // The made-up order word of type t has the bit t % 5 set: a set bit means a stone.
-        Assert.IsTrue(tables.StoneAt(BuildingType.Woodcutter, 2));
-        Assert.IsFalse(tables.StoneAt(BuildingType.Woodcutter, 0));
-        Assert.IsTrue(tables.StoneAt(BuildingType.Forester, 4));
+        tables.StoneAt(BuildingType.Woodcutter, 2).Should().BeTrue();
+        tables.StoneAt(BuildingType.Woodcutter, 0).Should().BeFalse();
+        tables.StoneAt(BuildingType.Forester, 4).Should().BeTrue();
         // The made-up steps of type t are 0x100 * (2t + 1) before the progress word's top bit is set and one more after.
-        Assert.AreEqual(0x500, tables.BlowStep(BuildingType.Woodcutter, late: false));
-        Assert.AreEqual(0x501, tables.BlowStep(BuildingType.Woodcutter, late: true));
-        Assert.AreEqual(0x1300, tables.BlowStep(BuildingType.Forester, late: false));
+        ((int)tables.BlowStep(BuildingType.Woodcutter, late: false))
+            .Should()
+            .Be(0x500);
+        ((int)tables.BlowStep(BuildingType.Woodcutter, late: true)).Should().Be(0x501);
+        ((int)tables.BlowStep(BuildingType.Forester, late: false)).Should().Be(0x1300);
     }
 
     [TestMethod]
     public void TheBuildersFigureAddsAreReadFromItsHandlerAndItsStubIsChecked()
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
-        Assert.AreEqual(
-            new BuilderFigureAdds { Walk = 0x1500, Work = 0x1580 },
-            tables.Get<BuilderFigureAdds>(new Builder())
-        );
+        tables
+            .Get<BuilderFigureAdds>(new Builder())
+            .Should()
+            .Be(new BuilderFigureAdds { Walk = 0x1500, Work = 0x1580 });
 
         var stub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Builder.Number;
         var exe = Executable(bytes => bytes[FileOffset(stub)] = 0x90);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "builder");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("builder");
     }
 
     [TestMethod]
@@ -1374,25 +1406,31 @@ public sealed class ProgramTablesTests
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
         // The made-up handler loads the job 5 and the tool word 0x24: the request is what the handler says, not the digger's own numbers.
-        Assert.AreEqual(
-            new WorkerRequest { Job = Job.Of(5), Tool = TestCatalog.GoodOf(18) },
-            tables.Get<WorkerRequest>(new Digger())
-        );
-        Assert.AreEqual(
-            new FigureAdds
-            {
-                Walk = 0x1600,
-                Carrying = 0x1600,
-                Cutting = 0x1680,
-            },
-            tables.Get<FigureAdds>(new Digger())
-        );
+        tables
+            .Get<WorkerRequest>(new Digger())
+            .Should()
+            .Be(new WorkerRequest { Job = Job.Of(5), Tool = TestCatalog.GoodOf(18) });
+        tables
+            .Get<FigureAdds>(new Digger())
+            .Should()
+            .Be(
+                new FigureAdds
+                {
+                    Walk = 0x1600,
+                    Carrying = 0x1600,
+                    Cutting = 0x1680,
+                }
+            );
 
         var stub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Digger.Number;
         var exe = Executable(bytes => bytes[FileOffset(stub)] = 0x90);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "digger");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("digger");
     }
 
     [TestMethod]
@@ -1403,12 +1441,12 @@ public sealed class ProgramTablesTests
         // peek:43fa87:100 (the handler: add word [edi+8], 0x380 at 0x43fade and 0x300 at 0x43fae9).
         var tables = TestProgram.Tables();
 
-        Assert.AreEqual(
-            new WorkerRequest { Job = new Digger(), Tool = TestCatalog.GoodOf(16) },
-            tables.Get<WorkerRequest>(new Digger())
-        );
-        Assert.AreEqual(0x300, tables.Get<FigureAdds>(new Digger()).Walk);
-        Assert.AreEqual(0x380, tables.Get<FigureAdds>(new Digger()).Cutting);
+        tables
+            .Get<WorkerRequest>(new Digger())
+            .Should()
+            .Be(new WorkerRequest { Job = new Digger(), Tool = TestCatalog.GoodOf(16) });
+        ((int)tables.Get<FigureAdds>(new Digger()).Walk).Should().Be(0x300);
+        ((int)tables.Get<FigureAdds>(new Digger()).Cutting).Should().Be(0x380);
     }
 
     [TestMethod]
@@ -1417,15 +1455,19 @@ public sealed class ProgramTablesTests
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
         // The made-up code loads the job 20 and the tool word 0x30, as the click's code does: the request is what the code says.
-        Assert.AreEqual(
-            new WorkerRequest { Job = Job.Of(Geologist.Number), Tool = TestCatalog.GoodOf(24) },
-            tables.Get<WorkerRequest>(new Geologist())
-        );
+        tables
+            .Get<WorkerRequest>(new Geologist())
+            .Should()
+            .Be(new WorkerRequest { Job = Job.Of(Geologist.Number), Tool = TestCatalog.GoodOf(24) });
 
         var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.GeologistRequestAddress)] = 0x31);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "0x42bdd6");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("0x42bdd6");
     }
 
     [TestMethod]
@@ -1436,10 +1478,10 @@ public sealed class ProgramTablesTests
         // and the tool word 0x22, the good 17, which the builder's request names too.
         var tables = TestProgram.Tables();
 
-        Assert.AreEqual(
-            new WorkerRequest { Job = new Geologist(), Tool = TestCatalog.GoodOf(17) },
-            tables.Get<WorkerRequest>(new Geologist())
-        );
+        tables
+            .Get<WorkerRequest>(new Geologist())
+            .Should()
+            .Be(new WorkerRequest { Job = new Geologist(), Tool = TestCatalog.GoodOf(17) });
     }
 
     [TestMethod]
@@ -1447,21 +1489,27 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(
-            new SawmillerFigureAdds
-            {
-                Walk = 0x1700,
-                Carrying = 0x1780,
-                Saw = 0x1800,
-            },
-            tables.Get<SawmillerFigureAdds>(new Sawmiller())
-        );
+        tables
+            .Get<SawmillerFigureAdds>(new Sawmiller())
+            .Should()
+            .Be(
+                new SawmillerFigureAdds
+                {
+                    Walk = 0x1700,
+                    Carrying = 0x1780,
+                    Saw = 0x1800,
+                }
+            );
 
         var stub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Sawmiller.Number;
         var exe = Executable(bytes => bytes[FileOffset(stub)] = 0x90);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "sawmiller");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("sawmiller");
     }
 
     [TestMethod]
@@ -1471,15 +1519,18 @@ public sealed class ProgramTablesTests
         // The handler of the stub of job 6 (0x43fc21, found by objdump of the program's instructions): add word [edi+8], 0x1580 at 0x43fca5
         // for a figure byte from 0x80, 0x1700 at 0x43fcc2 for the state 5 that lays the plank down next (byte 15 is 0xd), and 0xc00 at 0x43fccd
         // for the walk; the draw run of the recording (settler-draws.txt, sawmiller) draws with them.
-        Assert.AreEqual(
-            new SawmillerFigureAdds
-            {
-                Walk = 0xc00,
-                Carrying = 0x1700,
-                Saw = 0x1580,
-            },
-            TestProgram.Tables().Get<SawmillerFigureAdds>(new Sawmiller())
-        );
+        TestProgram
+            .Tables()
+            .Get<SawmillerFigureAdds>(new Sawmiller())
+            .Should()
+            .Be(
+                new SawmillerFigureAdds
+                {
+                    Walk = 0xc00,
+                    Carrying = 0x1700,
+                    Saw = 0x1580,
+                }
+            );
     }
 
     [TestMethod]
@@ -1491,16 +1542,18 @@ public sealed class ProgramTablesTests
         // for the walk; the draw run of the recording (settler-draws.txt, miller) draws with them. The player setup 0x44579c stores
         // 0x7fee at +0x15a, whose high byte the mill's handler shifts for the rank of its request for grain.
         var tables = TestProgram.Tables();
-        Assert.AreEqual(
-            new FoodHutFigureAdds
-            {
-                Walk = 0x4300,
-                Carrying = 0x4500,
-                Work = 0x4380,
-            },
-            tables.Get<FoodHutFigureAdds>(new Miller())
-        );
-        Assert.AreEqual((ushort)0x7fee, tables.DistributionDefaults[DistributionSetting.MillGrain]);
+        tables
+            .Get<FoodHutFigureAdds>(new Miller())
+            .Should()
+            .Be(
+                new FoodHutFigureAdds
+                {
+                    Walk = 0x4300,
+                    Carrying = 0x4500,
+                    Work = 0x4380,
+                }
+            );
+        tables.DistributionDefaults[DistributionSetting.MillGrain].Should().Be((ushort)0x7fee);
     }
 
     [TestMethod]
@@ -1536,10 +1589,10 @@ public sealed class ProgramTablesTests
         };
         var tables = TestProgram.Tables();
 
-        Assert.AreEqual(expected.Count, tables.DistributionDefaults.Count);
+        tables.DistributionDefaults.Count.Should().Be(expected.Count);
         foreach (var (setting, _) in DistributionSetting.All)
         {
-            Assert.AreEqual(expected[setting.Name], tables.DistributionDefaults[setting], setting.Name);
+            tables.DistributionDefaults[setting].Should().Be(expected[setting.Name], because: setting.Name);
         }
     }
 
@@ -1550,15 +1603,18 @@ public sealed class ProgramTablesTests
         // The handler of the stub of job 16 (0x440112, read from the program's instructions): add word [edi+8], 0x4880 at 0x44011e for a
         // figure byte from 0x80, 0x4a00 at 0x44013b for the state 5 that lays the bread down next (byte 15 is 0xd), and 0x4800 at 0x440146
         // for the walk; the draw run of the recording (settler-draws.txt, baker) draws with them.
-        Assert.AreEqual(
-            new FoodHutFigureAdds
-            {
-                Walk = 0x4800,
-                Carrying = 0x4a00,
-                Work = 0x4880,
-            },
-            TestProgram.Tables().Get<FoodHutFigureAdds>(new Baker())
-        );
+        TestProgram
+            .Tables()
+            .Get<FoodHutFigureAdds>(new Baker())
+            .Should()
+            .Be(
+                new FoodHutFigureAdds
+                {
+                    Walk = 0x4800,
+                    Carrying = 0x4a00,
+                    Work = 0x4880,
+                }
+            );
     }
 
     [TestMethod]
@@ -1570,21 +1626,20 @@ public sealed class ProgramTablesTests
         // for the walk. The player setup 0x44579c stores 0xffdc at +0x158, whose high byte the pig farm's handler shifts for the rank of its
         // request for grain. The table at 0x433684 (peek:433684:16) holds eight words, the draw below which a pig grows at each held count.
         var tables = TestProgram.Tables();
-        Assert.AreEqual(
-            new FoodHutFigureAdds
-            {
-                Walk = 0x3200,
-                Carrying = 0x3400,
-                Work = 0x3280,
-            },
-            tables.Get<FoodHutFigureAdds>(new PigFarmer())
-        );
+        tables
+            .Get<FoodHutFigureAdds>(new PigFarmer())
+            .Should()
+            .Be(
+                new FoodHutFigureAdds
+                {
+                    Walk = 0x3200,
+                    Carrying = 0x3400,
+                    Work = 0x3280,
+                }
+            );
         var rates = tables.Get<PigFarmRates>(new PigFarmer());
-        Assert.AreEqual((ushort)0xffdc, tables.DistributionDefaults[DistributionSetting.PigFarmGrain]);
-        CollectionAssert.AreEqual(
-            new ushort[] { 0, 6000, 8000, 10000, 11000, 12000, 13000, 14000 },
-            rates.Growth.ToArray()
-        );
+        tables.DistributionDefaults[DistributionSetting.PigFarmGrain].Should().Be((ushort)0xffdc);
+        rates.Growth.ToArray().Should().Equal([0, 6000, 8000, 10000, 11000, 12000, 13000, 14000]);
     }
 
     [TestMethod]
@@ -1594,15 +1649,18 @@ public sealed class ProgramTablesTests
         // The handler of the stub of job 13 (0x43ff90, read from the program's instructions): add word [edi+8], 0x3780 at 0x43fff8 for a
         // figure byte from 0x80, 0x3a00 at 0x440015 for the state 5 that lays the meat down next (byte 15 is 0xd), and 0x3700 at 0x440020
         // for the walk; the draw run of the recording (settler-draws.txt, butcher) draws with them.
-        Assert.AreEqual(
-            new FoodHutFigureAdds
-            {
-                Walk = 0x3700,
-                Carrying = 0x3a00,
-                Work = 0x3780,
-            },
-            TestProgram.Tables().Get<FoodHutFigureAdds>(new Butcher())
-        );
+        TestProgram
+            .Tables()
+            .Get<FoodHutFigureAdds>(new Butcher())
+            .Should()
+            .Be(
+                new FoodHutFigureAdds
+                {
+                    Walk = 0x3700,
+                    Carrying = 0x3a00,
+                    Work = 0x3780,
+                }
+            );
     }
 
     [TestMethod]
@@ -1610,21 +1668,27 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(
-            new FoodHutFigureAdds
-            {
-                Walk = 0x1b00,
-                Carrying = 0x1b80,
-                Work = 0x1c00,
-            },
-            tables.Get<FoodHutFigureAdds>(new Baker())
-        );
+        tables
+            .Get<FoodHutFigureAdds>(new Baker())
+            .Should()
+            .Be(
+                new FoodHutFigureAdds
+                {
+                    Walk = 0x1b00,
+                    Carrying = 0x1b80,
+                    Work = 0x1c00,
+                }
+            );
 
         var stub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Baker.Number;
         var exe = Executable(bytes => bytes[FileOffset(stub)] = 0x90);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "baker");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("baker");
     }
 
     [TestMethod]
@@ -1632,21 +1696,27 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(
-            new FoodHutFigureAdds
-            {
-                Walk = 0x1b00,
-                Carrying = 0x1b80,
-                Work = 0x1c00,
-            },
-            tables.Get<FoodHutFigureAdds>(new Butcher())
-        );
+        tables
+            .Get<FoodHutFigureAdds>(new Butcher())
+            .Should()
+            .Be(
+                new FoodHutFigureAdds
+                {
+                    Walk = 0x1b00,
+                    Carrying = 0x1b80,
+                    Work = 0x1c00,
+                }
+            );
 
         var stub = ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * Butcher.Number;
         var exe = Executable(bytes => bytes[FileOffset(stub)] = 0x90);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "butcher");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("butcher");
     }
 
     [TestMethod]
@@ -1661,7 +1731,7 @@ public sealed class ProgramTablesTests
             var expected = tables.ClassOfGood(good) is { } asked
                 ? (asked.Word == RequestWord.First ? FillCounter.Low : FillCounter.High)
                 : FillCounter.None;
-            Assert.AreEqual(expected, tables.FillCounterOf(good), $"the fill byte of the good {code}");
+            tables.FillCounterOf(good).Should().Be(expected, because: $"the fill byte of the good {code}");
         }
     }
 
@@ -1670,10 +1740,11 @@ public sealed class ProgramTablesTests
     public void TheBuildersFigureAddsOfTheInstallMatchTheEmulator()
     {
         // peek:43faf4:120 (the handler: add word [edi+8], 0x580 at 0x43fb55 and 0x500 at 0x43fb60).
-        Assert.AreEqual(
-            new BuilderFigureAdds { Walk = 0x500, Work = 0x580 },
-            TestProgram.Tables().Get<BuilderFigureAdds>(new Builder())
-        );
+        TestProgram
+            .Tables()
+            .Get<BuilderFigureAdds>(new Builder())
+            .Should()
+            .Be(new BuilderFigureAdds { Walk = 0x500, Work = 0x580 });
     }
 
     [TestMethod]
@@ -1685,35 +1756,32 @@ public sealed class ProgramTablesTests
         // peek:42d5fc:15, peek:42d952:15, peek:42d994:15, peek:42d9d6:15, peek:42da18:15 (the handlers' job and tool words; the tool
         // word halved is the good whose stock word lies at 4 plus the word in the storage item), peek:43f0ba:48 (the order words), and
         // peek:43f0fa:96 (the steps).
-        Assert.AreEqual(
-            new WorkerRequest { Job = new Builder(), Tool = TestCatalog.GoodOf(17) },
-            tables.Get<WorkerRequest>(new Builder())
-        );
-        Assert.AreEqual(
-            new WorkerRequest { Job = new Woodcutter(), Tool = TestCatalog.GoodOf(21) },
-            tables.WorkerOf(BuildingType.Woodcutter)
-        );
-        Assert.AreEqual(
-            new WorkerRequest { Job = Job.Of(7), Tool = TestCatalog.GoodOf(23) },
-            tables.WorkerOf(BuildingType.Stonecutter)
-        );
-        Assert.AreEqual(
-            new WorkerRequest { Job = Job.Of(8), Tool = Good.None },
-            tables.WorkerOf(BuildingType.Forester)
-        );
-        Assert.AreEqual(
-            new WorkerRequest { Job = Job.Of(6), Tool = TestCatalog.GoodOf(22) },
-            tables.WorkerOf(BuildingType.Sawmill)
-        );
-        Assert.IsFalse(tables.StoneAt(BuildingType.Woodcutter, 0));
-        Assert.IsFalse(tables.StoneAt(BuildingType.Sawmill, 0));
-        Assert.IsFalse(tables.StoneAt(BuildingType.Sawmill, 1));
-        Assert.IsTrue(tables.StoneAt(BuildingType.Sawmill, 2));
-        Assert.IsTrue(tables.StoneAt(BuildingType.Sawmill, 3));
-        Assert.AreEqual(0x1000, tables.BlowStep(BuildingType.Forester, late: false));
-        Assert.AreEqual(0x1000, tables.BlowStep(BuildingType.Forester, late: true));
-        Assert.AreEqual(0x0800, tables.BlowStep(BuildingType.Sawmill, late: false));
-        Assert.AreEqual(0x0556, tables.BlowStep(BuildingType.Sawmill, late: true));
+        tables
+            .Get<WorkerRequest>(new Builder())
+            .Should()
+            .Be(new WorkerRequest { Job = new Builder(), Tool = TestCatalog.GoodOf(17) });
+        tables
+            .WorkerOf(BuildingType.Woodcutter)
+            .Should()
+            .Be(new WorkerRequest { Job = new Woodcutter(), Tool = TestCatalog.GoodOf(21) });
+        tables
+            .WorkerOf(BuildingType.Stonecutter)
+            .Should()
+            .Be(new WorkerRequest { Job = Job.Of(7), Tool = TestCatalog.GoodOf(23) });
+        tables.WorkerOf(BuildingType.Forester).Should().Be(new WorkerRequest { Job = Job.Of(8), Tool = Good.None });
+        tables
+            .WorkerOf(BuildingType.Sawmill)
+            .Should()
+            .Be(new WorkerRequest { Job = Job.Of(6), Tool = TestCatalog.GoodOf(22) });
+        tables.StoneAt(BuildingType.Woodcutter, 0).Should().BeFalse();
+        tables.StoneAt(BuildingType.Sawmill, 0).Should().BeFalse();
+        tables.StoneAt(BuildingType.Sawmill, 1).Should().BeFalse();
+        tables.StoneAt(BuildingType.Sawmill, 2).Should().BeTrue();
+        tables.StoneAt(BuildingType.Sawmill, 3).Should().BeTrue();
+        ((int)tables.BlowStep(BuildingType.Forester, late: false)).Should().Be(0x1000);
+        ((int)tables.BlowStep(BuildingType.Forester, late: true)).Should().Be(0x1000);
+        ((int)tables.BlowStep(BuildingType.Sawmill, late: false)).Should().Be(0x0800);
+        ((int)tables.BlowStep(BuildingType.Sawmill, late: true)).Should().Be(0x0556);
     }
 
     [TestMethod]
@@ -1721,7 +1789,7 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[FileOffset(PlankRankAddress) + 10] = 0x5c);
 
-        Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
@@ -1731,31 +1799,29 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
 
         // peek:464117:64, peek:42a313:150 (the three orders of 12 steps), and peek:445752:16 (mov ax, 0xffdc, stored at +0x148).
-        Assert.AreEqual(new GoodClass { Class = 1, Word = RequestWord.First }, tables.ClassOfGood(Good.Plank));
-        Assert.AreEqual(new GoodClass { Class = 4, Word = RequestWord.Second }, tables.ClassOfGood(Good.Stone));
+        tables.ClassOfGood(Good.Plank).Should().Be(new GoodClass { Class = 1, Word = RequestWord.First });
+        tables.ClassOfGood(Good.Stone).Should().Be(new GoodClass { Class = 4, Word = RequestWord.Second });
         var first = tables.DistributionOrder(2);
         var second = tables.DistributionOrder(0);
         var third = tables.DistributionOrder(1);
-        CollectionAssert.AreEqual(new[] { 12, 12, 12 }, new[] { first.Length, second.Length, third.Length });
-        CollectionAssert.AreEqual(new[] { "First 1: 8", "Second 4: 10" }, Steps(first.Take(2)));
-        CollectionAssert.AreEqual(new[] { "Second 4: 10" }, Steps(second.Take(1)));
-        CollectionAssert.AreEqual(new[] { "First 0: 1,3,6" }, Steps(third.Take(1)));
-        Assert.AreEqual((ushort)0xffdc, tables.DistributionDefaults[DistributionSetting.ConstructionPlanks]);
+        (new[] { first.Length, second.Length, third.Length }).Should().Equal([12, 12, 12]);
+        Steps(first.Take(2)).Should().Equal(["First 1: 8", "Second 4: 10"]);
+        Steps(second.Take(1)).Should().Equal(["Second 4: 10"]);
+        Steps(third.Take(1)).Should().Equal(["First 0: 1,3,6"]);
+        tables.DistributionDefaults[DistributionSetting.ConstructionPlanks].Should().Be((ushort)0xffdc);
         // The whole class table (the class and request word of each of the 32 goods, the log's included) and all 36 steps of the three
         // orders, as text (the draws 0, 1, and 2 in turn): the digest is of that text built from the same peeks, decoded as the reader does.
         var table = ProgramTablesImporter.GoodClassTable(TestProgram.OpenInstall().ReadAll(Install.Program));
         var classes = table.Select(c => c is { } asked ? $"{asked.Word} {asked.Class}" : "storage");
         foreach (var entry in tables.Catalog.Goods)
         {
-            Assert.AreEqual(table[entry.OriginalCode!.Value], entry.Request, $"the request of {entry.Name}");
+            entry.Request.Should().Be(table[entry.OriginalCode!.Value], because: $"the request of {entry.Name}");
         }
 
         var orders = Enumerable.Range(0, 3).SelectMany(draw => Steps(tables.DistributionOrder(draw)));
-        Assert.AreEqual(
-            0xC2431101D4476AF0UL,
-            Fnv(Encoding.UTF8.GetBytes(string.Join('|', classes) + "#" + string.Join('|', orders))),
-            "the class table and the three orders"
-        );
+        Fnv(Encoding.UTF8.GetBytes(string.Join('|', classes) + "#" + string.Join('|', orders)))
+            .Should()
+            .Be(0xC2431101D4476AF0UL, because: "the class table and the three orders");
     }
 
     [TestMethod]
@@ -1763,8 +1829,8 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(26, tables.TransportPriority(Good.Fish), "good 1");
-        Assert.AreEqual(1, tables.TransportPriority(TestCatalog.GoodOf(26)), "good 26");
+        tables.TransportPriority(Good.Fish).Should().Be(26, because: "good 1");
+        tables.TransportPriority(TestCatalog.GoodOf(26)).Should().Be(1, because: "good 26");
     }
 
     [TestMethod]
@@ -1772,22 +1838,27 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(26, tables.Catalog.Goods.Length);
-        CollectionAssert.AreEqual(
-            Enumerable.Range(1, 26).ToArray(),
-            tables.Catalog.Goods.Select(good => good.OriginalCode!.Value).Order().ToArray()
-        );
-        Assert.AreEqual("log", tables.Catalog.EntryOf(TestCatalog.GoodOf(7))!.Name);
-        Assert.AreEqual(11, tables.Catalog.EntryOf(new Good { Name = "iron-ore" })!.OriginalCode);
-        Assert.IsTrue(
-            tables.Catalog.Goods.All(good => !string.IsNullOrWhiteSpace(good.NameEvidence)),
-            "each name cites evidence"
-        );
-        CollectionAssert.AreEqual(
-            tables.Catalog.Goods.Select(good => good.Name).Order(StringComparer.Ordinal).ToArray(),
-            tables.Catalog.Goods.Select(good => good.Name).ToArray(),
-            "ordinal order of the stable names"
-        );
+        tables.Catalog.Goods.Length.Should().Be(26);
+        tables
+            .Catalog.Goods.Select(good => good.OriginalCode!.Value)
+            .Order()
+            .ToArray()
+            .Should()
+            .Equal([.. Enumerable.Range(1, 26)]);
+        tables.Catalog.EntryOf(TestCatalog.GoodOf(7))!.Name.Should().Be("log");
+        tables.Catalog.EntryOf(new Good { Name = "iron-ore" })!.OriginalCode.Should().Be(11);
+        tables
+            .Catalog.Goods.All(good => !string.IsNullOrWhiteSpace(good.NameEvidence))
+            .Should()
+            .BeTrue(because: "each name cites evidence");
+        tables
+            .Catalog.Goods.Select(good => good.Name)
+            .ToArray()
+            .Should()
+            .Equal(
+                tables.Catalog.Goods.Select(good => good.Name).Order(StringComparer.Ordinal).ToArray(),
+                because: "ordinal order of the stable names"
+            );
     }
 
     [TestMethod]
@@ -1797,7 +1868,7 @@ public sealed class ProgramTablesTests
 
         foreach (var entry in tables.Catalog.Goods)
         {
-            Assert.AreEqual(TestCatalog.Names[entry.OriginalCode!.Value - 1], entry.Name);
+            entry.Name.Should().Be(TestCatalog.Names[entry.OriginalCode!.Value - 1]);
         }
     }
 
@@ -1815,8 +1886,11 @@ public sealed class ProgramTablesTests
         {
             var good = TestCatalog.GoodOf(code);
 
-            Assert.AreEqual(OldHandover(code), tables.HandoverCounterOf(good), $"the handover of the good {code}");
-            Assert.AreEqual(code is 14 or 15, tables.CountsAgainstResource1(good), $"resource 1 of the good {code}");
+            tables.HandoverCounterOf(good).Should().Be(OldHandover(code), because: $"the handover of the good {code}");
+            tables
+                .CountsAgainstResource1(good)
+                .Should()
+                .Be(code is 14 or 15, because: $"resource 1 of the good {code}");
         }
     }
 
@@ -1830,11 +1904,10 @@ public sealed class ProgramTablesTests
         int[] residues = [1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2];
         foreach (var code in Enumerable.Range(1, 26))
         {
-            Assert.AreEqual(
-                residues[code - 1],
-                tables.PushOutResidue(TestCatalog.GoodOf(code)),
-                $"the push-out residue of the good {code}"
-            );
+            tables
+                .PushOutResidue(TestCatalog.GoodOf(code))
+                .Should()
+                .Be(residues[code - 1], because: $"the push-out residue of the good {code}");
         }
     }
 
@@ -1847,9 +1920,13 @@ public sealed class ProgramTablesTests
                 .CopyTo(bytes, FileOffset(ProgramTablesImporter.DistributionAddresses[0]) + 4)
         );
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "good 31");
-        StringAssert.Contains(refusal.Message, "no entry");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("good 31");
+        refusal.Message.Should().Contain("no entry");
     }
 
     [TestMethod]
@@ -1858,9 +1935,13 @@ public sealed class ProgramTablesTests
         var address = ProgramTablesImporter.WorkerRequestAddresses[0].Address;
         var exe = Executable(bytes => BitConverter.GetBytes(2 * 40).CopyTo(bytes, FileOffset(address) + 8));
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "good 40");
-        StringAssert.Contains(refusal.Message, "no entry");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("good 40");
+        refusal.Message.Should().Contain("no entry");
     }
 
     [TestMethod]
@@ -1872,24 +1953,29 @@ public sealed class ProgramTablesTests
         var kinds = ProgramTablesImporter.GoodKindBytes(exe);
         var classes = ProgramTablesImporter.GoodClassTable(exe);
 
-        Assert.AreEqual(26, tables.Catalog.Goods.Length);
+        tables.Catalog.Goods.Length.Should().Be(26);
         foreach (var code in Enumerable.Range(1, 26))
         {
             var good = TestCatalog.GoodOf(code);
 
-            Assert.AreEqual(classes[code], tables.ClassOfGood(good), $"the request of the good {code}");
-            Assert.AreEqual(
-                kinds[code] switch
-                {
-                    0 => FillCounter.Low,
-                    1 => FillCounter.High,
-                    _ => FillCounter.None,
-                },
-                tables.FillCounterOf(good),
-                $"the counter of the good {code}"
-            );
-            Assert.AreEqual(OldHandover(code), tables.HandoverCounterOf(good), $"the handover of the good {code}");
-            Assert.AreEqual(code is 14 or 15, tables.CountsAgainstResource1(good), $"resource 1 of the good {code}");
+            tables.ClassOfGood(good).Should().Be(classes[code], because: $"the request of the good {code}");
+            tables
+                .FillCounterOf(good)
+                .Should()
+                .Be(
+                    kinds[code] switch
+                    {
+                        0 => FillCounter.Low,
+                        1 => FillCounter.High,
+                        _ => FillCounter.None,
+                    },
+                    because: $"the counter of the good {code}"
+                );
+            tables.HandoverCounterOf(good).Should().Be(OldHandover(code), because: $"the handover of the good {code}");
+            tables
+                .CountsAgainstResource1(good)
+                .Should()
+                .Be(code is 14 or 15, because: $"resource 1 of the good {code}");
         }
     }
 
@@ -1903,8 +1989,12 @@ public sealed class ProgramTablesTests
             ] = 0x90
         );
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "transport priority table");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("transport priority table");
     }
 
     [TestMethod]
@@ -1918,8 +2008,12 @@ public sealed class ProgramTablesTests
             ] = 26
         );
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "transport priority table");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("transport priority table");
     }
 
     [TestMethod]
@@ -1929,10 +2023,9 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
 
         // The bytes 1 to 26 of the prio= line of the goods and remove verbs, which run 0x445570 at the game's start.
-        Assert.AreEqual(
-            0xBBF1449BF71E9134UL,
-            Fnv(Enumerable.Range(1, 26).Select(code => (byte)tables.TransportPriority(TestCatalog.GoodOf(code))))
-        );
+        Fnv(Enumerable.Range(1, 26).Select(code => (byte)tables.TransportPriority(TestCatalog.GoodOf(code))))
+            .Should()
+            .Be(0xBBF1449BF71E9134UL);
     }
 
     [TestMethod]
@@ -1946,12 +2039,12 @@ public sealed class ProgramTablesTests
         // and 0x0f (felling), the carrier's row 0, and the offsets of the figure bytes 9 and 0.
         var bases = tables.Figures.Bases;
         var offsets = tables.Figures.Offsets;
-        CollectionAssert.AreEqual(new short[] { 0, 0 }, bases.AsSpan()[..2].ToArray());
-        CollectionAssert.AreEqual(new short[] { 48, 54 }, bases.AsSpan()[(2 * 0x0b)..(2 * 0x0b + 2)].ToArray());
-        CollectionAssert.AreEqual(new short[] { 272, -1 }, bases.AsSpan()[(2 * 0x0f)..(2 * 0x0f + 2)].ToArray());
-        CollectionAssert.AreEqual(new short[] { 48, 60 }, bases.AsSpan()[(2 * 0x10)..(2 * 0x10 + 2)].ToArray());
-        CollectionAssert.AreEqual(new short[] { 9, 1 }, offsets.AsSpan()[18..20].ToArray());
-        CollectionAssert.AreEqual(new short[] { 0, 0 }, offsets.AsSpan()[..2].ToArray());
+        bases.AsSpan()[..2].ToArray().Should().Equal([0, 0]);
+        bases.AsSpan()[(2 * 0x0b)..(2 * 0x0b + 2)].ToArray().Should().Equal([48, 54]);
+        bases.AsSpan()[(2 * 0x0f)..(2 * 0x0f + 2)].ToArray().Should().Equal([272, -1]);
+        bases.AsSpan()[(2 * 0x10)..(2 * 0x10 + 2)].ToArray().Should().Equal([48, 60]);
+        offsets.AsSpan()[18..20].ToArray().Should().Equal([9, 1]);
+        offsets.AsSpan()[..2].ToArray().Should().Equal([0, 0]);
     }
 
     [TestMethod]
@@ -1961,15 +2054,15 @@ public sealed class ProgramTablesTests
         var adds = TestProgram.Tables().Get<FigureAdds>(new Woodcutter());
 
         // 0x43fb6b, the handler of job 5: add word [edi+8], imm16 at 0x43fc16 (walk), 0x43fc0b (way back with the log), 0x43fbe5 (figure byte from 0x80).
-        Assert.AreEqual(
-            new FigureAdds
-            {
-                Walk = 0x0b00,
-                Carrying = 0x1000,
-                Cutting = 0x0e80,
-            },
-            adds
-        );
+        adds.Should()
+            .Be(
+                new FigureAdds
+                {
+                    Walk = 0x0b00,
+                    Carrying = 0x1000,
+                    Cutting = 0x0e80,
+                }
+            );
     }
 
     [TestMethod]
@@ -1977,15 +2070,17 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(
-            new FigureAdds
-            {
-                Walk = 0x0b00,
-                Carrying = 0x1000,
-                Cutting = 0x0e80,
-            },
-            tables.Get<FigureAdds>(new Woodcutter())
-        );
+        tables
+            .Get<FigureAdds>(new Woodcutter())
+            .Should()
+            .Be(
+                new FigureAdds
+                {
+                    Walk = 0x0b00,
+                    Carrying = 0x1000,
+                    Cutting = 0x0e80,
+                }
+            );
     }
 
     [TestMethod]
@@ -1996,15 +2091,15 @@ public sealed class ProgramTablesTests
 
         // 0x43fcd8, the handler of job 7: add word [edi+8], imm16 at 0x43fd7d (walk), 0x43fd55 (way back with the stone), 0x43fd2f
         // (figure byte from 0x80).
-        Assert.AreEqual(
-            new FigureAdds
-            {
-                Walk = 0x0d00,
-                Carrying = 0x1200,
-                Cutting = 0x1280,
-            },
-            adds
-        );
+        adds.Should()
+            .Be(
+                new FigureAdds
+                {
+                    Walk = 0x0d00,
+                    Carrying = 0x1200,
+                    Cutting = 0x1280,
+                }
+            );
     }
 
     [TestMethod]
@@ -2012,15 +2107,17 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(
-            new FigureAdds
-            {
-                Walk = 0x0d00,
-                Carrying = 0x1200,
-                Cutting = 0x1280,
-            },
-            tables.Get<FigureAdds>(new Stonecutter())
-        );
+        tables
+            .Get<FigureAdds>(new Stonecutter())
+            .Should()
+            .Be(
+                new FigureAdds
+                {
+                    Walk = 0x0d00,
+                    Carrying = 0x1200,
+                    Cutting = 0x1280,
+                }
+            );
     }
 
     [TestMethod]
@@ -2030,7 +2127,7 @@ public sealed class ProgramTablesTests
         var adds = TestProgram.Tables().Get<ForesterFigureAdds>(new Forester());
 
         // 0x43fd88, the handler of job 8: add word [edi+8], imm16 at 0x43fdea (walk) and 0x43fddf (figure byte from 0x80).
-        Assert.AreEqual(new ForesterFigureAdds { Walk = 0x0e00, Work = 0x1080 }, adds);
+        adds.Should().Be(new ForesterFigureAdds { Walk = 0x0e00, Work = 0x1080 });
     }
 
     [TestMethod]
@@ -2038,10 +2135,10 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(
-            new ForesterFigureAdds { Walk = 0x0e00, Work = 0x1080 },
-            tables.Get<ForesterFigureAdds>(new Forester())
-        );
+        tables
+            .Get<ForesterFigureAdds>(new Forester())
+            .Should()
+            .Be(new ForesterFigureAdds { Walk = 0x0e00, Work = 0x1080 });
     }
 
     [TestMethod]
@@ -2052,16 +2149,16 @@ public sealed class ProgramTablesTests
 
         // 0x44002b, the handler of job 14: add word [edi+8], imm16 at 0x4400c8 (walk), 0x4400bd (the way back with the grain), 0x44003c
         // (sowing, figure byte from 0x80), and 0x440097 (harvest).
-        Assert.AreEqual(
-            new FarmerFigureAdds
-            {
-                Walk = 0x3d00,
-                Carrying = 0x4000,
-                Sow = 0x3d80,
-                Harvest = 0x3e80,
-            },
-            adds
-        );
+        adds.Should()
+            .Be(
+                new FarmerFigureAdds
+                {
+                    Walk = 0x3d00,
+                    Carrying = 0x4000,
+                    Sow = 0x3d80,
+                    Harvest = 0x3e80,
+                }
+            );
     }
 
     [TestMethod]
@@ -2069,16 +2166,18 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(
-            new FarmerFigureAdds
-            {
-                Walk = 0x3d00,
-                Carrying = 0x4000,
-                Sow = 0x3d80,
-                Harvest = 0x3e80,
-            },
-            tables.Get<FarmerFigureAdds>(new Farmer())
-        );
+        tables
+            .Get<FarmerFigureAdds>(new Farmer())
+            .Should()
+            .Be(
+                new FarmerFigureAdds
+                {
+                    Walk = 0x3d00,
+                    Carrying = 0x4000,
+                    Sow = 0x3d80,
+                    Harvest = 0x3e80,
+                }
+            );
     }
 
     [TestMethod]
@@ -2091,8 +2190,12 @@ public sealed class ProgramTablesTests
             ] ^= 1
         );
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "forester");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("forester");
     }
 
     [TestMethod]
@@ -2100,8 +2203,12 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.StonecutterStepBackAddress) + 5] ^= 1);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "figure");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("figure");
     }
 
     [TestMethod]
@@ -2109,16 +2216,18 @@ public sealed class ProgramTablesTests
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
 
-        Assert.AreEqual(
-            new FisherFigureAdds
-            {
-                Walk = 0x2c00,
-                Carrying = 0x2f00,
-                High = 0x2c80,
-                HighFacing = 0x2d80,
-            },
-            tables.Get<FisherFigureAdds>(new Fisher())
-        );
+        tables
+            .Get<FisherFigureAdds>(new Fisher())
+            .Should()
+            .Be(
+                new FisherFigureAdds
+                {
+                    Walk = 0x2c00,
+                    Carrying = 0x2f00,
+                    High = 0x2c80,
+                    HighFacing = 0x2d80,
+                }
+            );
     }
 
     [TestMethod]
@@ -2130,8 +2239,12 @@ public sealed class ProgramTablesTests
             ] ^= 1
         );
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "fisher");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("fisher");
     }
 
     [TestMethod]
@@ -2140,9 +2253,13 @@ public sealed class ProgramTablesTests
         var exe = Executable(_ => { });
         var modules = JobTablesRegistry.Modules().Where(module => module.Job is not Builder).ToArray();
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe, modules));
-        StringAssert.Contains(refusal.Message, "no tables module read");
-        StringAssert.Contains(refusal.Message, "Builder");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe, modules))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("no tables module read");
+        refusal.Message.Should().Contain("Builder");
     }
 
     [TestMethod]
@@ -2155,9 +2272,13 @@ public sealed class ProgramTablesTests
             ] ^= 1
         );
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "figure");
-        StringAssert.Contains(refusal.Message, "woodcutter");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("figure");
+        refusal.Message.Should().Contain("woodcutter");
     }
 
     [TestMethod]
@@ -2165,8 +2286,12 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.WoodcutterCarryingAddress)] = 0x90);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "figure");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("figure");
     }
 
     [TestMethod]
@@ -2174,8 +2299,12 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.FigureOffsetLoadAddress) + 2] ^= 1);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "figure");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("figure");
     }
 
     // The file signatures of a PE32 executable: "MZ" at the file's start and "PE\0\0" (0x4550 as a little-endian word) at the
@@ -2185,8 +2314,12 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[1] = (byte)'z');
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        Assert.AreEqual("Siedler1.exe is no PE executable.", refusal.Message);
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Be("Siedler1.exe is no PE executable.");
     }
 
     [TestMethod]
@@ -2194,8 +2327,12 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[0x40 + 2] = (byte)'X');
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        Assert.AreEqual("Siedler1.exe is no PE executable.", refusal.Message);
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Be("Siedler1.exe is no PE executable.");
     }
 
     // The hand-out order of a storage ends at a negative word and holds at most one step for each of the 26 goods in each of the two
@@ -2212,11 +2349,14 @@ public sealed class ProgramTablesTests
             }
         });
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        Assert.AreEqual(
-            "Siedler1.exe holds no order of the storage's hand-out at 0x42a313: step 52 is no step.",
-            refusal.Message
-        );
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal
+            .Message.Should()
+            .Be("Siedler1.exe holds no order of the storage's hand-out at 0x42a313: step 52 is no step.");
     }
 
     // The routine at 0x445752 starts with mov ax, imm16 (0x66 0xb8, docs/rules/construction-materials.md); another first byte is another
@@ -2226,11 +2366,16 @@ public sealed class ProgramTablesTests
     {
         var exe = Executable(bytes => bytes[FileOffset(PlankRankAddress)] = 0x90);
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        Assert.AreEqual(
-            "Siedler1.exe holds no figure routine as expected: the code at 0x445752 no longer loads the word of the player's default.",
-            refusal.Message
-        );
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal
+            .Message.Should()
+            .Be(
+                "Siedler1.exe holds no figure routine as expected: the code at 0x445752 no longer loads the word of the player's default."
+            );
     }
 
     [TestMethod]
@@ -2244,8 +2389,12 @@ public sealed class ProgramTablesTests
             ] ^= 1
         );
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(() => ProgramTablesImporter.Import(exe));
-        StringAssert.Contains(refusal.Message, "no longer jumps to the stonecutter's handler");
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("no longer jumps to the stonecutter's handler");
     }
 
     // Made-up waiting-carrier tables: phase word i is 0x100 * i + 7, figure word i is 0x8800 + i, and offset byte k is 3 * k (mod 256).
@@ -2278,16 +2427,16 @@ public sealed class ProgramTablesTests
         var tables = ProgramTablesImporter.Import(exe);
 
         var figures = tables.Figures;
-        Assert.AreEqual(RuleTables.IdlePhaseCount, figures.IdlePhases.Length);
-        Assert.AreEqual((short)7, figures.IdlePhases[0]);
-        Assert.AreEqual((short)0x0f07, figures.IdlePhases[15]);
-        Assert.AreEqual(RuleTables.IdleFigureCount, figures.IdleFigures.Length);
-        Assert.AreEqual(unchecked((short)0x8800), figures.IdleFigures[0]);
-        Assert.AreEqual(unchecked((short)0x887f), figures.IdleFigures[127]);
-        Assert.AreEqual(RuleTables.IdleOffsetCount, figures.IdleOffsets.Length);
-        Assert.AreEqual((sbyte)0, figures.IdleOffsets[0]);
-        Assert.AreEqual((sbyte)-127, figures.IdleOffsets[43]);
-        Assert.AreEqual((sbyte)125, figures.IdleOffsets[127]);
+        figures.IdlePhases.Length.Should().Be(RuleTables.IdlePhaseCount);
+        figures.IdlePhases[0].Should().Be((short)7);
+        figures.IdlePhases[15].Should().Be((short)0x0f07);
+        figures.IdleFigures.Length.Should().Be(RuleTables.IdleFigureCount);
+        figures.IdleFigures[0].Should().Be(unchecked((short)0x8800));
+        figures.IdleFigures[127].Should().Be(unchecked((short)0x887f));
+        figures.IdleOffsets.Length.Should().Be(RuleTables.IdleOffsetCount);
+        figures.IdleOffsets[0].Should().Be((sbyte)0);
+        figures.IdleOffsets[43].Should().Be((sbyte)-127);
+        figures.IdleOffsets[127].Should().Be((sbyte)125);
     }
 
     static ulong Fnv(IEnumerable<byte> bytes) => bytes.Aggregate(FnvOffset, (hash, value) => (hash ^ value) * FnvPrime);
@@ -2301,14 +2450,11 @@ public sealed class ProgramTablesTests
         var tables = TestProgram.Tables();
 
         var figures = tables.Figures;
-        Assert.AreEqual(0x0240, figures.IdlePhases[0]);
-        Assert.AreEqual(unchecked((short)0x8800), figures.IdleFigures[0]);
-        Assert.AreEqual((sbyte)2, figures.IdleOffsets[2 * 0x24]);
-        Assert.AreEqual((sbyte)1, figures.IdleOffsets[2 * 0x24 + 1]);
+        ((int)figures.IdlePhases[0]).Should().Be(0x0240);
+        figures.IdleFigures[0].Should().Be(unchecked((short)0x8800));
+        figures.IdleOffsets[2 * 0x24].Should().Be((sbyte)2);
+        figures.IdleOffsets[2 * 0x24 + 1].Should().Be((sbyte)1);
         // The row 0x88 of the figure bases, the last before the figure offsets: the base 192 and no second figure.
-        CollectionAssert.AreEqual(
-            new short[] { 192, -1 },
-            figures.Bases.AsSpan()[(2 * 0x88)..(2 * 0x88 + 2)].ToArray()
-        );
+        figures.Bases.AsSpan()[(2 * 0x88)..(2 * 0x88 + 2)].ToArray().Should().Equal([192, -1]);
     }
 }

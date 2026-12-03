@@ -186,8 +186,10 @@ public sealed class CarrierWalkTests
     [TestMethod]
     public void AWalkingCarrierTakesItsNextStepThePassAfterItsStepEndsWhenEveryPassGivesATurn()
     {
-        Assert.IsTrue(LongestStall(everyPassTurns: false) > 1, "the slice turns alone leave a step ended for passes");
-        Assert.IsTrue(LongestStall(everyPassTurns: true) <= 1);
+        (LongestStall(everyPassTurns: false) > 1)
+            .Should()
+            .BeTrue(because: "the slice turns alone leave a step ended for passes");
+        (LongestStall(everyPassTurns: true) <= 1).Should().BeTrue();
     }
 
     [TestMethod]
@@ -273,33 +275,34 @@ public sealed class CarrierWalkTests
             {
                 if (known.TryGetValue($"s{slot}", out var expected))
                 {
-                    Assert.AreEqual(
-                        expected,
-                        Hex(game.Settlers[slot], map.Size.Width),
-                        $"{name}: settler {slot} after pass {pass}"
-                    );
+                    Hex(game.Settlers[slot], map.Size.Width)
+                        .Should()
+                        .Be(expected, because: $"{name}: settler {slot} after pass {pass}");
                 }
                 else
                 {
-                    Assert.AreEqual(
-                        new Jobless(),
-                        game.Settlers[slot].Job,
-                        $"{name}: settler {slot} still waits in the castle after pass {pass}"
-                    );
-                    Assert.IsInstanceOfType<WaitsInCastle>(
-                        game.Settlers[slot].Activity,
-                        $"{name}: settler {slot} still waits in the castle after pass {pass}"
-                    );
+                    game.Settlers[slot]
+                        .Job.Should()
+                        .Be(
+                            new Jobless(),
+                            because: $"{name}: settler {slot} still waits in the castle after pass {pass}"
+                        );
+                    game.Settlers[slot]
+                        .Activity.Should()
+                        .BeAssignableTo<WaitsInCastle>(
+                            because: $"{name}: settler {slot} still waits in the castle after pass {pass}"
+                        );
                 }
             }
 
             for (var flag = 0; flag < game.Flags.Count; flag++)
             {
-                Assert.AreEqual(
-                    known.GetValueOrDefault($"f{flag}", NoFlagBytes),
-                    Hex(game, flag),
-                    $"{name}: flag {flag} after pass {pass}"
-                );
+                Hex(game, flag)
+                    .Should()
+                    .Be(
+                        known.GetValueOrDefault($"f{flag}", NoFlagBytes),
+                        because: $"{name}: flag {flag} after pass {pass}"
+                    );
             }
         }
     }

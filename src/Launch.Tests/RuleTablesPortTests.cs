@@ -15,31 +15,38 @@ public sealed class RuleTablesPortTests
 
         var port = LaunchInstall.RuleTables(args, "project");
 
-        var failure = Assert.ThrowsExactly<IOException>(port.Read);
-        Assert.AreEqual(problem, failure.Message);
+        var failure = FluentActions.Invoking(port.Read).Should().ThrowExactly<IOException>().Which;
+        failure.Message.Should().Be(problem);
     }
 
     [TestMethod]
     public void AnInstallWhoseProgramIsNoPeFileIsRefusedWithTheImportersText()
     {
         using var fake = new FakeInstall();
-        Assert.IsTrue(Install.TryOpen(fake.Root, out var install, out _));
-        var expected = Assert.ThrowsExactly<InvalidDataException>(new HistoryEditionRuleTables(install).Read);
+        Install.TryOpen(fake.Root, out var install, out _).Should().BeTrue();
+        var expected = FluentActions
+            .Invoking(new HistoryEditionRuleTables(install!).Read)
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
         var port = LaunchInstall.RuleTables(LaunchArgs.Parse(["--game", fake.Root], null), "project");
 
-        var refusal = Assert.ThrowsExactly<InvalidDataException>(port.Read);
-        Assert.AreEqual(expected.Message, refusal.Message);
+        var refusal = FluentActions.Invoking(port.Read).Should().ThrowExactly<InvalidDataException>().Which;
+        refusal.Message.Should().Be(expected.Message);
     }
 
     [TestMethod]
     public void AnInstallWithNoProgramFailsTheReadWithAnIoException()
     {
         using var fake = new FakeInstall();
-        Assert.IsTrue(Install.TryOpen(fake.Root, out var install, out _));
+        Install.TryOpen(fake.Root, out var install, out _).Should().BeTrue();
         // The program is gone after the install opened.
         File.Delete(Path.Combine(fake.Root, "Siedler1.exe"));
 
-        Assert.ThrowsExactly<FileNotFoundException>(new HistoryEditionRuleTables(install).Read);
+        FluentActions
+            .Invoking(new HistoryEditionRuleTables(install!).Read)
+            .Should()
+            .ThrowExactly<FileNotFoundException>();
     }
 }

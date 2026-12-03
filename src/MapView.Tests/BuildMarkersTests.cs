@@ -40,13 +40,13 @@ public sealed class BuildMarkersTests
                     : node == 4 ? (site == 0 ? null : BuildMarker.Flag)
                     : bySite[site];
 
-                Assert.AreEqual(expected, Of(node, site), $"node state {node}, site {site}");
+                Of(node, site).Should().Be(expected, because: $"node state {node}, site {site}");
             }
         }
     }
 
     [TestMethod]
-    public void TheEvaluatorsDefaultResultShowsNoMarker() => Assert.IsNull(BuildMarkers.Of(default));
+    public void TheEvaluatorsDefaultResultShowsNoMarker() => BuildMarkers.Of(default).Should().BeNull();
 
     [TestMethod]
     public void TheOriginalDrawsAFlagMarkerWhereAFlagStandsSouthEast()
@@ -60,10 +60,10 @@ public sealed class BuildMarkersTests
             Height = 0,
         };
 
-        Assert.IsFalse(result.AllowsFlag);
-        Assert.AreEqual(BuildMarker.Flag, BuildMarkers.Of(result));
+        result.AllowsFlag.Should().BeFalse();
+        BuildMarkers.Of(result).Should().Be(BuildMarker.Flag);
     }
 
     [TestMethod]
-    public void TheCastleSiteShowsTheLargeBuildingMarker() => Assert.AreEqual(BuildMarker.Large, Of(7, 5));
+    public void TheCastleSiteShowsTheLargeBuildingMarker() => Of(7, 5).Should().Be(BuildMarker.Large);
 }

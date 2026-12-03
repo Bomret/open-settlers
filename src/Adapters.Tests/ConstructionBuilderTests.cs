@@ -204,48 +204,45 @@ public sealed class ConstructionBuilderTests
                         expected = value[..24] + WorkerBytes.BuilderHex(settler, width)[24..28] + value[28..];
                     }
 
-                    Assert.AreEqual(expected, WorkerBytes.BuilderHex(settler, width), $"{when}: the settler {slot}");
+                    WorkerBytes
+                        .BuilderHex(settler, width)
+                        .Should()
+                        .Be(expected, because: $"{when}: the settler {slot}");
                     break;
                 case ('b', true):
                     var site = int.Parse(key[1..], CultureInfo.InvariantCulture);
-                    Assert.AreEqual(
-                        value,
-                        RemovalGame.BuildingBytes(game.Buildings[site - 1], width)[..value.Length],
-                        $"{when}: the building {site}"
-                    );
+                    RemovalGame
+                        .BuildingBytes(game.Buildings[site - 1], width)[..value.Length]
+                        .Should()
+                        .Be(value, because: $"{when}: the building {site}");
                     break;
                 case ('f', true):
                     var flag = game.Flags[int.Parse(key[1..], CultureInfo.InvariantCulture) - 1];
-                    Assert.AreEqual(
-                        value,
-                        Convert.ToHexString([
+                    Convert
+                        .ToHexString([
                             ClassByte(flag.RequestOf(RequestWord.First)),
                             flag.RequestOf(RequestWord.First).Rank,
                             ClassByte(flag.RequestOf(RequestWord.Second)),
                             flag.RequestOf(RequestWord.Second).Rank,
-                        ]),
-                        $"{when}: the request words of flag {key[1..]}"
-                    );
+                        ])
+                        .Should()
+                        .Be(value, because: $"{when}: the request words of flag {key[1..]}");
                     break;
                 case ('t', false) when key == "tools":
                     // The stock words of the first and the second tool of the weaponsmith (the hammer, good 17, and the pliers, good 24).
-                    Assert.AreEqual(
-                        value,
-                        $"{game.CastleStock.Count(TestCatalog.GoodOf(17))},{game.CastleStock.Count(TestCatalog.GoodOf(24))}",
-                        $"{when}: the tools in the stock"
-                    );
+                    $"{game.CastleStock.Count(TestCatalog.GoodOf(17))},{game.CastleStock.Count(TestCatalog.GoodOf(24))}"
+                        .Should()
+                        .Be(value, because: $"{when}: the tools in the stock");
                     break;
                 case ('t', false) when key == "toolmaker":
                     // The stock words of the first and the second tool of the toolmaker (the hammer, good 17, and the saw, good 22).
-                    Assert.AreEqual(
-                        value,
-                        $"{game.CastleStock.Count(TestCatalog.GoodOf(17))},{game.CastleStock.Count(TestCatalog.GoodOf(22))}",
-                        $"{when}: the toolmaker's tools in the stock"
-                    );
+                    $"{game.CastleStock.Count(TestCatalog.GoodOf(17))},{game.CastleStock.Count(TestCatalog.GoodOf(22))}"
+                        .Should()
+                        .Be(value, because: $"{when}: the toolmaker's tools in the stock");
                     break;
                 case ('r', false) when key == "rng":
                     var words = game.RandomState;
-                    Assert.AreEqual(value, $"{words.W0:X4},{words.W1:X4},{words.W2:X4}", $"{when}: the generator");
+                    $"{words.W0:X4},{words.W1:X4},{words.W2:X4}".Should().Be(value, because: $"{when}: the generator");
                     break;
             }
         }

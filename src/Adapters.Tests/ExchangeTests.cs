@@ -62,15 +62,15 @@ public sealed class ExchangeTests
 
         Exchange(goods, carrier);
 
-        Assert.AreEqual(Log, Carried(carrier), "the carrier takes the good that waited");
-        Assert.AreEqual(
-            TestCatalog.GoodOf(Ninth),
-            bench.Flags[0].Places[2].Good,
-            "the good it carried is left in that place"
-        );
-        Assert.AreEqual(0, bench.Flags[0].Places[2].Destination, "its destination goes with it");
-        Assert.IsNull(bench.Flags[0].Side(Way).WaitingPlace, "no good waits for the road any more");
-        Assert.IsTrue(bench.Flags[0].NeedsGoodsTurn, "the flag looks at the new good at its next turn");
+        Carried(carrier).Should().Be(Log, because: "the carrier takes the good that waited");
+        bench
+            .Flags[0]
+            .Places[2]
+            .Good.Should()
+            .Be(TestCatalog.GoodOf(Ninth), because: "the good it carried is left in that place");
+        bench.Flags[0].Places[2].Destination.Should().Be(0, because: "its destination goes with it");
+        bench.Flags[0].Side(Way).WaitingPlace.Should().BeNull(because: "no good waits for the road any more");
+        bench.Flags[0].NeedsGoodsTurn.Should().BeTrue(because: "the flag looks at the new good at its next turn");
     }
 
     [TestMethod]
@@ -83,8 +83,8 @@ public sealed class ExchangeTests
 
         Exchange(goods, carrier);
 
-        Assert.AreEqual(Log, Carried(carrier));
-        Assert.IsTrue(bench.Flags[0].Places[5].IsEmpty, "the place is empty");
+        Carried(carrier).Should().Be(Log);
+        bench.Flags[0].Places[5].IsEmpty.Should().BeTrue(because: "the place is empty");
     }
 
     [TestMethod]
@@ -96,9 +96,9 @@ public sealed class ExchangeTests
 
         Exchange(goods, carrier);
 
-        Assert.AreEqual(0, Carried(carrier), "the carrier has nothing left");
-        Assert.AreEqual(TestCatalog.GoodOf(Ninth), bench.Flags[0].Places[1].Good);
-        Assert.AreEqual(0, bench.Flags[0].Places[1].Destination);
+        Carried(carrier).Should().Be(0, because: "the carrier has nothing left");
+        bench.Flags[0].Places[1].Good.Should().Be(TestCatalog.GoodOf(Ninth));
+        bench.Flags[0].Places[1].Destination.Should().Be(0);
     }
 
     // Made-up ranks for the goods 1 to 26 (index good - 1): the ninth ranks above the log, the board below it.
@@ -128,7 +128,7 @@ public sealed class ExchangeTests
 
         Exchange(goods, Carrier(bench, 0, null));
 
-        Assert.AreEqual(2, bench.Flags[0].Side(Way).WaitingPlace, "the ninth waits next");
+        bench.Flags[0].Side(Way).WaitingPlace.Should().Be(2, because: "the ninth waits next");
     }
 
     [TestMethod]
@@ -143,7 +143,7 @@ public sealed class ExchangeTests
 
         Exchange(goods, Carrier(bench, 0, null));
 
-        Assert.AreEqual(1, bench.Flags[0].Side(Way).WaitingPlace);
+        bench.Flags[0].Side(Way).WaitingPlace.Should().Be(1);
     }
 
     [TestMethod]
@@ -154,9 +154,13 @@ public sealed class ExchangeTests
         LayDirected(goods, 6, Ninth);
         goods.WaitForRoad(0, Way, 6);
 
-        var error = Assert.ThrowsExactly<InvalidOperationException>(() => Exchange(goods, Carrier(bench, 0, null)));
+        var error = FluentActions
+            .Invoking(() => Exchange(goods, Carrier(bench, 0, null)))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "log");
+        error.Message.Should().Contain("log");
     }
 
     [TestMethod]
@@ -172,6 +176,6 @@ public sealed class ExchangeTests
 
         Exchange(goods, carrier);
 
-        Assert.AreEqual(Ninth, Carried(carrier));
+        Carried(carrier).Should().Be(Ninth);
     }
 }

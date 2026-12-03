@@ -64,8 +64,8 @@ public sealed class SettlerDrawTests
         foreach (var scenario in RecordedDraws.Load(Fixture))
         {
             var install = scenario.Header.Single(line => line.StartsWith("install=", StringComparison.Ordinal));
-            StringAssert.Contains(install, "History Edition", scenario.Name);
-            StringAssert.Contains(install, $"sha256={ReferenceSha256}", scenario.Name);
+            install.Should().Contain("History Edition", because: scenario.Name);
+            install.Should().Contain($"sha256={ReferenceSha256}", because: scenario.Name);
         }
     }
 
@@ -152,21 +152,22 @@ public sealed class SettlerDrawTests
                         .Where(term => figureTables.Pick(term) is not null && source.Draw(term)?.Image is null)
                         .Select(term => figureTables.Pick(term)!.Value)
                         .ToList();
-                    Assert.IsEmpty(
-                        unloaded,
-                        $"{where}: the engine draws sprites the source has no image for: {string.Join(" ", unloaded.Select(pick => $"{pick.Entry}/{pick.Colour}"))}"
-                    );
+                    unloaded
+                        .Should()
+                        .BeEmpty(
+                            because: $"{where}: the engine draws sprites the source has no image for: {string.Join(" ", unloaded.Select(pick => $"{pick.Entry}/{pick.Colour}"))}"
+                        );
 
                     var original = pass.Records.SingleOrDefault(record => record.Slot == slot)?.Sprites ?? [];
                     var describe =
                         $"{where} settler {slot} (state {bytes[10]:X}, frame {bytes[1]:X}): the original draws "
                         + $"{(original.Count == 0 ? "nothing" : Describe(original))}, the engine picks "
                         + $"{(picks.Count == 0 ? "nothing" : string.Join(" ", picks.Select(pick => $"{pick.Entry}/{pick.Colour}")))}";
-                    CollectionAssert.AreEqual(
-                        original.Select(sprite => (sprite.Entry, sprite.Colour)).ToArray(),
-                        picks.Select(pick => (pick.Entry, pick.Colour)).ToArray(),
-                        describe
-                    );
+                    picks
+                        .Select(pick => (pick.Entry, pick.Colour))
+                        .ToArray()
+                        .Should()
+                        .Equal(original.Select(sprite => (sprite.Entry, sprite.Colour)).ToArray(), because: describe);
 
                     // Each sprite hangs from the first one's position by the offsets of its pick and the shift of its figure.
                     if (picks.Count > 0)
@@ -175,14 +176,15 @@ public sealed class SettlerDrawTests
                         for (var i = 1; i < picks.Count; i++)
                         {
                             var shift = SettlerFigureShift.Of(picks[i], shifts);
-                            Assert.AreEqual(
-                                (
-                                    picks[i].Dx + shift.X - picks[0].Dx - first.X,
-                                    picks[i].Dy + shift.Y - picks[0].Dy - first.Y
-                                ),
-                                (original[i].X - original[0].X, original[i].Y - original[0].Y),
-                                describe
-                            );
+                            ((original[i].X - original[0].X, original[i].Y - original[0].Y))
+                                .Should()
+                                .Be(
+                                    (
+                                        picks[i].Dx + shift.X - picks[0].Dx - first.X,
+                                        picks[i].Dy + shift.Y - picks[0].Dy - first.Y
+                                    ),
+                                    because: describe
+                                );
                         }
                     }
                 }

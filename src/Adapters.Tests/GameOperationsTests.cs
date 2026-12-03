@@ -22,7 +22,7 @@ public sealed class GameOperationsTests
     static Layout Read(string extra)
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + extra), "test.jsonc");
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
 
         return read.Layout!;
     }
@@ -44,7 +44,7 @@ public sealed class GameOperationsTests
     {
         var layout = Read(Setup);
         var game = NewGame(layout);
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         return game;
     }
@@ -68,11 +68,11 @@ public sealed class GameOperationsTests
             occupied |= game.OccupiedMovementSlots.Count > 0;
         }
 
-        Assert.IsTrue(random.Count > 1, "the generator draws in the passes");
-        Assert.IsTrue(phases.Count > 1, "the main pass runs through its phases");
-        Assert.IsTrue(occupied, "the walkers occupy slots at some tick, so the list is not trivially empty");
-        Assert.IsTrue(game.AppliedCommands.Count > 0);
-        Assert.IsNotInstanceOfType<System.Collections.Generic.List<Command>>(game.AppliedCommands);
+        (random.Count > 1).Should().BeTrue(because: "the generator draws in the passes");
+        (phases.Count > 1).Should().BeTrue(because: "the main pass runs through its phases");
+        occupied.Should().BeTrue(because: "the walkers occupy slots at some tick, so the list is not trivially empty");
+        (game.AppliedCommands.Count > 0).Should().BeTrue();
+        game.AppliedCommands.Should().NotBeAssignableTo<System.Collections.Generic.List<Command>>();
     }
 
     // The cause the game records for the flag its command places on the node.
@@ -105,9 +105,9 @@ public sealed class GameOperationsTests
         );
         var game = NewGame(layout);
 
-        Assert.IsNotNull(layout.Apply(game), "the building's node is no site");
+        layout.Apply(game).Should().NotBeNull(because: "the building's node is no site");
 
-        Assert.AreNotEqual(Cause.Layout, CauseOfAFlagPlacedAt(game, 14, 11));
+        CauseOfAFlagPlacedAt(game, 14, 11).Should().NotBe(Cause.Layout);
     }
 
     [TestMethod]
@@ -115,11 +115,12 @@ public sealed class GameOperationsTests
     {
         var game = Built();
 
-        Assert.IsFalse(game.PlaceFinishedBuilding(BuildingType.Woodcutter, 10, 10), "the castle's node is no site");
-        Assert.IsNotNull(game.PlaceCarrierOnRoad(0, 0, 0), "no road leaves a node without a flag");
-        Assert.IsNull(
-            game.StandWorkerInFinishedHut(BuildingType.Sawmill, 13, 10),
-            "a sawmill's worker does not stand in it"
-        );
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 10, 10)
+            .Should()
+            .BeFalse(because: "the castle's node is no site");
+        game.PlaceCarrierOnRoad(0, 0, 0).Should().NotBeNull(because: "no road leaves a node without a flag");
+        game.StandWorkerInFinishedHut(BuildingType.Sawmill, 13, 10)
+            .Should()
+            .BeNull(because: "a sawmill's worker does not stand in it");
     }
 }

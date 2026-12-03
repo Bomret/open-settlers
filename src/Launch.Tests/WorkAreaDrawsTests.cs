@@ -62,7 +62,7 @@ public sealed class WorkAreaDrawsTests
     {
         var layout = Meadow(buildings, objects);
         var game = GameFactory.Create(tables ?? BasicTables(), layout.BuildMap());
-        Assert.IsNull(layout.Apply(game));
+        layout.Apply(game).Should().BeNull();
 
         return game;
     }
@@ -90,7 +90,7 @@ public sealed class WorkAreaDrawsTests
             .. Entries(7, 14, 1, 128),
         ];
 
-        CollectionAssert.AreEquivalent(expected.ToList(), Marked(game).ToList());
+        Marked(game).ToList().Should().BeEquivalentTo(expected.ToList());
     }
 
     [TestMethod]
@@ -100,8 +100,8 @@ public sealed class WorkAreaDrawsTests
 
         var marked = Marked(game);
 
-        CollectionAssert.AreEquivalent(Entries(7, 6, 7, 38).ToList(), marked.ToList());
-        Assert.IsFalse(Entries(7, 6, 1, 6).Any(marked.Contains));
+        marked.ToList().Should().BeEquivalentTo(Entries(7, 6, 7, 38).ToList());
+        Entries(7, 6, 1, 6).Any(marked.Contains).Should().BeFalse();
     }
 
     [TestMethod]
@@ -111,7 +111,7 @@ public sealed class WorkAreaDrawsTests
 
         var draws = WorkAreaDraws.Of(game, 0);
 
-        Assert.AreEqual(draws.Count, draws.Select(draw => (draw.Column, draw.Row)).Distinct().Count());
+        draws.Select(draw => (draw.Column, draw.Row)).Distinct().Count().Should().Be(draws.Count);
     }
 
     [TestMethod]
@@ -121,8 +121,8 @@ public sealed class WorkAreaDrawsTests
 
         var marked = Marked(game);
 
-        CollectionAssert.AreEquivalent(Entries(5, 10, 1, 128).ToList(), marked.ToList());
-        Assert.IsTrue(marked.Any(node => node.Item1 >= 30), "a node across the west edge");
+        marked.ToList().Should().BeEquivalentTo(Entries(5, 10, 1, 128).ToList());
+        marked.Any(node => node.Item1 >= 30).Should().BeTrue(because: "a node across the west edge");
     }
 
     [TestMethod]
@@ -133,8 +133,8 @@ public sealed class WorkAreaDrawsTests
         foreach (var draw in WorkAreaDraws.Of(game, 0))
         {
             var (x, y) = Camera.NodePosition(draw.Column, draw.Row);
-            Assert.AreEqual(x, draw.X);
-            Assert.AreEqual(y - game.Map.At(draw.Column, draw.Row).Height * TerrainTriangles.HeightStep, draw.Y);
+            draw.X.Should().Be(x);
+            draw.Y.Should().Be(y - game.Map.At(draw.Column, draw.Row).Height * TerrainTriangles.HeightStep);
         }
     }
 
@@ -155,10 +155,10 @@ public sealed class WorkAreaDrawsTests
         );
         game.Tick();
 
-        Assert.IsTrue(
-            game.Buildings.Any(building => building.Type == BuildingType.Woodcutter && building.Constructing)
-        );
-        CollectionAssert.AreEquivalent(Entries(12, 6, 1, 128).ToList(), Marked(game).ToList());
+        game.Buildings.Any(building => building.Type == BuildingType.Woodcutter && building.Constructing)
+            .Should()
+            .BeTrue();
+        Marked(game).ToList().Should().BeEquivalentTo(Entries(12, 6, 1, 128).ToList());
     }
 
     [TestMethod]
@@ -177,10 +177,10 @@ public sealed class WorkAreaDrawsTests
         );
         game.Tick();
 
-        Assert.IsTrue(
-            game.Buildings.Any(building => building.Type == BuildingType.Woodcutter && building.IsDemolishing)
-        );
-        Assert.AreEqual(0, WorkAreaDraws.Of(game, 0).Count);
+        game.Buildings.Any(building => building.Type == BuildingType.Woodcutter && building.IsDemolishing)
+            .Should()
+            .BeTrue();
+        WorkAreaDraws.Of(game, 0).Count.Should().Be(0);
     }
 
     [TestMethod]
@@ -190,7 +190,7 @@ public sealed class WorkAreaDrawsTests
         var basic = Applied(AllFive);
         var original = Applied(AllFive, TestProgram.Tables());
 
-        CollectionAssert.AreEquivalent(Marked(basic).ToList(), Marked(original).ToList());
+        Marked(original).ToList().Should().BeEquivalentTo(Marked(basic).ToList());
     }
 
     [TestMethod]
@@ -201,7 +201,7 @@ public sealed class WorkAreaDrawsTests
 
         WorkAreaDraws.Of(game, 0);
 
-        Assert.AreEqual(digest, game.Digest());
+        game.Digest().Should().Be(digest);
     }
 
     [TestMethod]
@@ -215,6 +215,6 @@ public sealed class WorkAreaDrawsTests
             .Where(file => File.ReadAllText(file).Contains("Spiral"))
             .ToList();
 
-        CollectionAssert.AreEqual(new List<string>(), named);
+        named.Should().Equal(new List<string>());
     }
 }

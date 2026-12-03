@@ -25,14 +25,13 @@ public sealed class WindowsRunTests
 
         foreach (var row in rows)
         {
-            Assert.IsTrue(
-                row.StartsWith(Origin, StringComparison.Ordinal),
-                $"the row names no Windows run origin: {row}"
-            );
+            row.StartsWith(Origin, StringComparison.Ordinal)
+                .Should()
+                .BeTrue(because: $"the row names no Windows run origin: {row}");
             var values = row[Origin.Length..];
             var key = string.Join(' ', values.Split(' ').Take(3));
             var expected = emulator.Single(line => line.StartsWith(key + " ", StringComparison.Ordinal));
-            Assert.AreEqual(expected, values, $"the Windows run differs from the emulator at {key}");
+            values.Should().Be(expected, because: $"the Windows run differs from the emulator at {key}");
         }
     }
 }

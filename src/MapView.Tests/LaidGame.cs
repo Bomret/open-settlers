@@ -23,9 +23,9 @@ static class LaidGame
     public static Game Laid(string extra = Built)
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + extra), "test.jsonc");
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         var game = LayoutGames.NewGame(read.Layout!);
-        Assert.IsNull(read.Layout!.Apply(game));
+        read.Layout!.Apply(game).Should().BeNull();
 
         return game;
     }

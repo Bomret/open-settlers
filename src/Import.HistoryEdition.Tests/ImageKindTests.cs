@@ -56,7 +56,7 @@ public sealed class ImageKindTests
     {
         var claimed = Enumerable.Range(1, ushort.MaxValue).Where(new PaletteKind().Claims).ToList();
 
-        CollectionAssert.AreEqual(new[] { 3, 3997, 3998 }, claimed);
+        claimed.Should().Equal([3, 3997, 3998]);
     }
 
     [TestMethod]
@@ -66,9 +66,9 @@ public sealed class ImageKindTests
 
         var preview = (PalettePreview)List<PaletteKind>(fake).First(a => a.File == Files[0]).Load();
 
-        Assert.HasCount(256 * 4, preview.Rgba);
-        CollectionAssert.AreEqual(new byte[] { 252, 0, 0, 255 }, preview.Rgba[4..8]);
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, preview.Rgba[0..4]);
+        preview.Rgba.Should().HaveCount(256 * 4);
+        preview.Rgba[4..8].Should().Equal([252, 0, 0, 255]);
+        preview.Rgba[0..4].Should().Equal([0, 0, 0, 255]);
     }
 
     [TestMethod]
@@ -80,15 +80,19 @@ public sealed class ImageKindTests
 
         var assets = List<PaletteKind>(fake);
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => assets.Single(a => a.File == Files[1]).Load());
-        StringAssert.Contains(failure.Message, "767");
-        Assert.IsInstanceOfType<PalettePreview>(assets.Single(a => a.File == Files[0]).Load());
+        var failure = FluentActions
+            .Invoking(() => assets.Single(a => a.File == Files[1]).Load())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        failure.Message.Should().Contain("767");
+        assets.Single(a => a.File == Files[0]).Load().Should().BeAssignableTo<PalettePreview>();
     }
 
     [TestMethod]
     public void TheRawImageKindClaimsEntryOne()
     {
-        Assert.IsTrue(new RawImageKind().Claims(1));
+        new RawImageKind().Claims(1).Should().BeTrue();
     }
 
     [TestMethod]
@@ -109,7 +113,7 @@ public sealed class ImageKindTests
     {
         var kind = new RawImageKind();
 
-        Assert.IsTrue(Enumerable.Range(first, last - first + 1).All(kind.Claims));
+        Enumerable.Range(first, last - first + 1).All(kind.Claims).Should().BeTrue();
     }
 
     [TestMethod]
@@ -125,7 +129,7 @@ public sealed class ImageKindTests
     [DataRow(3883)]
     public void TheRawImageKindClaimsNoEntryNextToItsRanges(int entry)
     {
-        Assert.IsFalse(new RawImageKind().Claims(entry));
+        new RawImageKind().Claims(entry).Should().BeFalse();
     }
 
     [TestMethod]
@@ -136,7 +140,7 @@ public sealed class ImageKindTests
             .Read(ArchiveBytes.Build(Rows, Enumerable.Range(1, Rows - 1).ToDictionary(n => n, _ => new byte[] { 1 })))
             .Entries.Where(e => e.AliasOf != null);
 
-        Assert.IsFalse(destinations.Any(e => kind.Claims(e.Number)));
+        destinations.Any(e => kind.Claims(e.Number)).Should().BeFalse();
     }
 
     // Entries 3, 3997 and 3998 are palettes whose color 1 is red, green, and blue.
@@ -182,27 +186,27 @@ public sealed class ImageKindTests
 
         var preview = (RawImagePreview)List<RawImageKind>(fake).First(a => a.Entry == "600").Load();
 
-        Assert.AreEqual(2, preview.Width);
-        Assert.AreEqual(1, preview.Height);
-        CollectionAssert.AreEqual(new byte[] { 252, 0, 0, 255, 0, 0, 0, 255 }, preview.Rgba);
+        preview.Width.Should().Be(2);
+        preview.Height.Should().Be(1);
+        preview.Rgba.Should().Equal([252, 0, 0, 255, 0, 0, 0, 255]);
     }
 
     [TestMethod]
     public void AnImageOfTheGameScreensIsDrawnInEntry3()
     {
-        CollectionAssert.AreEqual(new byte[] { 252, 0, 0, 255 }, Preview(600).Rgba);
+        Preview(600).Rgba.Should().Equal([252, 0, 0, 255]);
     }
 
     [TestMethod]
     public void TheTitleSceneIsDrawnInEntry3997()
     {
-        CollectionAssert.AreEqual(new byte[] { 0, 252, 0, 255 }, Preview(1).Rgba);
+        Preview(1).Rgba.Should().Equal([0, 252, 0, 255]);
     }
 
     [TestMethod]
     public void TheStartScreenIsDrawnInEntry3998()
     {
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 252, 255 }, Preview(40).Rgba);
+        Preview(40).Rgba.Should().Equal([0, 0, 252, 255]);
     }
 
     [TestMethod]
@@ -214,9 +218,9 @@ public sealed class ImageKindTests
 
         var asset = List<RawImageKind>(fake).First(a => a.Entry == "1");
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => asset.Load());
-        StringAssert.Contains(failure.Message, "2 x 2");
-        Assert.AreEqual(Files[0], asset.File);
+        var failure = FluentActions.Invoking(() => asset.Load()).Should().ThrowExactly<InvalidDataException>().Which;
+        failure.Message.Should().Contain("2 x 2");
+        asset.File.Should().Be(Files[0]);
     }
 
     [TestMethod]
@@ -236,8 +240,11 @@ public sealed class ImageKindTests
 
         var assets = List<RawImageKind>(fake).Where(a => a.File == Files[0]).ToList();
 
-        Assert.ThrowsExactly<InvalidDataException>(() => assets.Single(a => a.Entry == "1").Load());
-        Assert.IsInstanceOfType<RawImagePreview>(assets.Single(a => a.Entry == "600").Load());
+        FluentActions
+            .Invoking(() => assets.Single(a => a.Entry == "1").Load())
+            .Should()
+            .ThrowExactly<InvalidDataException>();
+        assets.Single(a => a.Entry == "600").Load().Should().BeAssignableTo<RawImagePreview>();
     }
 
     [TestMethod]
@@ -249,8 +256,8 @@ public sealed class ImageKindTests
 
         var asset = List<RawImageKind>(fake).First(a => a.Entry == "600");
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => asset.Load());
-        StringAssert.Contains(failure.Message, "palette (entry 3)");
+        var failure = FluentActions.Invoking(() => asset.Load()).Should().ThrowExactly<InvalidDataException>().Which;
+        failure.Message.Should().Contain("palette (entry 3)");
     }
 
     [TestMethod]
@@ -260,8 +267,8 @@ public sealed class ImageKindTests
 
         var asset = List<RawImageKind>(fake).First(a => a.Entry == "600");
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => asset.Load());
-        StringAssert.Contains(failure.Message, "no entry 3");
+        var failure = FluentActions.Invoking(() => asset.Load()).Should().ThrowExactly<InvalidDataException>().Which;
+        failure.Message.Should().Contain("no entry 3");
     }
 
     [TestMethod]
@@ -269,6 +276,6 @@ public sealed class ImageKindTests
     {
         var names = AssetKind.Discover().Select(k => k.Name).ToList();
 
-        CollectionAssert.IsSubsetOf(new[] { "palette", "raw image" }, names);
+        (new[] { "palette", "raw image" }).Should().BeSubsetOf(names);
     }
 }

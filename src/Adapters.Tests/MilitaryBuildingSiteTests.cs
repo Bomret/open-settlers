@@ -105,7 +105,7 @@ public sealed class MilitaryBuildingSiteTests
     {
         foreach (var (type, _, _, _) in Military)
         {
-            CollectionAssert.Contains(BuildingPlacement.Types.ToList(), type);
+            BuildingPlacement.Types.ToList().Should().Contain(type);
         }
     }
 
@@ -117,19 +117,19 @@ public sealed class MilitaryBuildingSiteTests
             var game = World();
             var (x, y) = Find(game, 4);
 
-            Assert.IsTrue(Apply(game, CommandKind.PlaceBuilding, x, y, type), type.Name);
+            Apply(game, CommandKind.PlaceBuilding, x, y, type).Should().BeTrue(because: type.Name);
 
             var placed = game.Buildings[1];
-            Assert.AreEqual(type, placed.Type);
-            Assert.IsTrue(placed.Constructing, type.Name);
-            Assert.AreEqual(planks, placed.Site?.Planks, type.Name);
-            Assert.AreEqual(stones, placed.Site?.Stones, type.Name);
-            Assert.AreEqual(large ? 0 : 1, placed.Progress, $"{type.Name}: only a large site waits for its digger");
-            Assert.AreEqual(
-                large ? 3 : 2,
-                game.Map.At(x, y).Object.Code,
-                $"{type.Name} takes the object of its size, never the castle's"
-            );
+            placed.Type.Should().Be(type);
+            placed.Constructing.Should().BeTrue(because: type.Name);
+            (placed.Site?.Planks).Should().Be(planks, because: type.Name);
+            (placed.Site?.Stones).Should().Be(stones, because: type.Name);
+            ((int)placed.Progress)
+                .Should()
+                .Be(large ? 0 : 1, because: $"{type.Name}: only a large site waits for its digger");
+            ((int)game.Map.At(x, y).Object.Code)
+                .Should()
+                .Be(large ? 3 : 2, because: $"{type.Name} takes the object of its size, never the castle's");
         }
     }
 
@@ -141,16 +141,14 @@ public sealed class MilitaryBuildingSiteTests
         var small = World();
         var (sx, sy) = Find(small, 3);
 
-        Assert.IsFalse(
-            Apply(mountain, CommandKind.PlaceBuilding, mx, my, BuildingType.GuardHut),
-            "no guard hut in the mountains"
-        );
-        Assert.IsFalse(Apply(small, CommandKind.PlaceBuilding, sx, sy, BuildingType.Watchtower));
-        Assert.IsFalse(Apply(small, CommandKind.PlaceBuilding, sx, sy, BuildingType.LargeCastle));
-        Assert.IsTrue(
-            Apply(small, CommandKind.PlaceBuilding, sx, sy, BuildingType.GuardHut),
-            "a guard hut fits a site of 3"
-        );
+        Apply(mountain, CommandKind.PlaceBuilding, mx, my, BuildingType.GuardHut)
+            .Should()
+            .BeFalse(because: "no guard hut in the mountains");
+        Apply(small, CommandKind.PlaceBuilding, sx, sy, BuildingType.Watchtower).Should().BeFalse();
+        Apply(small, CommandKind.PlaceBuilding, sx, sy, BuildingType.LargeCastle).Should().BeFalse();
+        Apply(small, CommandKind.PlaceBuilding, sx, sy, BuildingType.GuardHut)
+            .Should()
+            .BeTrue(because: "a guard hut fits a site of 3");
     }
 
     [TestMethod]
@@ -158,13 +156,13 @@ public sealed class MilitaryBuildingSiteTests
     {
         var game = World();
         var (x, y) = Find(game, 4);
-        Assert.IsTrue(Apply(game, CommandKind.PlaceBuilding, x, y, BuildingType.LargeCastle));
+        Apply(game, CommandKind.PlaceBuilding, x, y, BuildingType.LargeCastle).Should().BeTrue();
 
-        Assert.IsFalse(game.Tables.IsStorage(BuildingType.LargeCastle));
-        Assert.IsTrue(game.Tables.IsStorage(BuildingType.Castle));
-        Assert.IsTrue(Apply(game, CommandKind.RemoveBuilding, x, y));
-        Assert.IsTrue(game.Buildings[1].IsDemolishing);
-        Assert.AreEqual(BuildingType.Castle, game.Buildings[0].Type, "the first castle is the one castle");
+        game.Tables.IsStorage(BuildingType.LargeCastle).Should().BeFalse();
+        game.Tables.IsStorage(BuildingType.Castle).Should().BeTrue();
+        Apply(game, CommandKind.RemoveBuilding, x, y).Should().BeTrue();
+        game.Buildings[1].IsDemolishing.Should().BeTrue();
+        game.Buildings[0].Type.Should().Be(BuildingType.Castle, because: "the first castle is the one castle");
     }
 
     [TestMethod]
@@ -176,15 +174,15 @@ public sealed class MilitaryBuildingSiteTests
             ),
             "test.jsonc"
         );
-        Assert.AreEqual(0, read.Problems.Count, string.Join("; ", read.Problems));
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         var game = GameFactory.Create(Made(), read.Layout!.BuildMap());
-        Assert.IsNull(read.Layout.Apply(game));
+        read.Layout.Apply(game).Should().BeNull();
         var finished = game.Buildings.Single(building => building.Type == BuildingType.LargeCastle);
-        Assert.IsFalse(finished.Constructing, "the layout's large castle stands finished");
+        finished.Constructing.Should().BeFalse(because: "the layout's large castle stands finished");
 
-        Assert.IsTrue(Apply(game, CommandKind.RemoveBuilding, 13, 10));
+        Apply(game, CommandKind.RemoveBuilding, 13, 10).Should().BeTrue();
 
-        Assert.IsTrue(finished.IsDemolishing);
-        Assert.IsFalse(game.Buildings.Single(building => building.Type == BuildingType.Castle).IsDemolishing);
+        finished.IsDemolishing.Should().BeTrue();
+        game.Buildings.Single(building => building.Type == BuildingType.Castle).IsDemolishing.Should().BeFalse();
     }
 }

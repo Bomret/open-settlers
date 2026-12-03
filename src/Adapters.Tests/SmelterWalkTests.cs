@@ -188,11 +188,10 @@ public sealed class SmelterWalkTests
         game.ApplyCommands();
         converter?.TakeUp(game);
         var type = TestCatalog.BuildingOf(hut[2]);
-        Assert.IsTrue(
-            type == BuildingType.IronSmelter || type == BuildingType.GoldSmelter,
-            "the fixture's building is a smelter"
-        );
-        Assert.IsTrue(Huts.Place(game, hut[0] - 1, hut[1] - 1, type), "the fixture's building has its site");
+        (type == BuildingType.IronSmelter || type == BuildingType.GoldSmelter)
+            .Should()
+            .BeTrue(because: "the fixture's building is a smelter");
+        Huts.Place(game, hut[0] - 1, hut[1] - 1, type).Should().BeTrue(because: "the fixture's building has its site");
         hutFlag = flags.FindIndex(flag => flag[0] == hut[0] && flag[1] == hut[1]) + 1;
 
         return game;
@@ -233,20 +232,23 @@ public sealed class SmelterWalkTests
 
             if (line.TryGetValue("s3", out var worker))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
-                    ConverterParity.Hex(converter, game.Settlers[WorkerSlot], width),
-                    $"{name}: the smelter worker after pass {pass}"
-                );
+                ConverterParity
+                    .Hex(converter, game.Settlers[WorkerSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
+                        because: $"{name}: the smelter worker after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("b", out var hutBytes))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
-                    BuildingHex(game.Buildings[HutSlot], width),
-                    $"{name}: the building after pass {pass}"
-                );
+                BuildingHex(game.Buildings[HutSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
+                        because: $"{name}: the building after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("g", out var goods))
@@ -255,42 +257,40 @@ public sealed class SmelterWalkTests
                 var bytes = string.Concat(
                     places.Select(place => FlagEncoder.GoodWord(place, game.Tables.Catalog).ToString("X2"))
                 );
-                Assert.AreEqual(
-                    goods.Split('/')[1],
-                    bytes,
-                    $"{name}: the goods on the building's flag after pass {pass}"
-                );
-                Assert.AreEqual(
-                    Convert.ToInt32(goods.Split('/')[0], 16) >> 7,
-                    game.Flags[hutFlag].NeedsGoodsTurn ? 1 : 0,
-                    $"{name}: the flag's goods bit after pass {pass}"
-                );
+                bytes
+                    .Should()
+                    .Be(goods.Split('/')[1], because: $"{name}: the goods on the building's flag after pass {pass}");
+                (game.Flags[hutFlag].NeedsGoodsTurn ? 1 : 0)
+                    .Should()
+                    .Be(
+                        Convert.ToInt32(goods.Split('/')[0], 16) >> 7,
+                        because: $"{name}: the flag's goods bit after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("req", out var requests))
             {
-                Assert.AreEqual(
-                    requests,
-                    Requests(game.Flags[hutFlag]),
-                    $"{name}: the request words of the building's flag after pass {pass}"
-                );
+                Requests(game.Flags[hutFlag])
+                    .Should()
+                    .Be(requests, because: $"{name}: the request words of the building's flag after pass {pass}");
             }
 
             foreach (var (key, good) in Counted)
             {
                 if (line.TryGetValue(key, out var count))
                 {
-                    Assert.AreEqual(
-                        int.Parse(count, CultureInfo.InvariantCulture),
-                        game.CastleStock.Count(good),
-                        $"{name}: the castle's {key} after pass {pass}"
-                    );
+                    game.CastleStock.Count(good)
+                        .Should()
+                        .Be(
+                            int.Parse(count, CultureInfo.InvariantCulture),
+                            because: $"{name}: the castle's {key} after pass {pass}"
+                        );
                 }
             }
 
             if (line.TryGetValue("rng", out var rng))
             {
-                Assert.AreEqual(rng, Words(game.RandomState), $"{name}: the random generator after pass {pass}");
+                Words(game.RandomState).Should().Be(rng, because: $"{name}: the random generator after pass {pass}");
             }
         }
     }

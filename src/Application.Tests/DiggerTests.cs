@@ -54,7 +54,7 @@ public sealed class DiggerTests
         );
         game.Tick();
         var site = game.Buildings[1];
-        Assert.IsTrue(site.Constructing, "the sawmill's site stands");
+        site.Constructing.Should().BeTrue(because: "the sawmill's site stands");
         var target = site.Site!.TargetHeight;
         game.Map.At(SiteX, SiteY).Height = target + node;
         for (var direction = 0; direction < Direction.Count; direction++)
@@ -83,21 +83,21 @@ public sealed class DiggerTests
             waiting = digger.Activity as Digs is { Phase: 0 } digs ? digs : null;
         }
 
-        Assert.IsNotNull(waiting, "the digger reaches the busy node");
-        Assert.AreEqual(6, waiting.Node);
-        Assert.AreEqual(0x57 - 6, digger.Frame);
-        Assert.AreEqual((ushort)0x7f, digger.Timer);
+        waiting.Should().NotBeNull(because: "the digger reaches the busy node");
+        waiting.Node.Should().Be(6);
+        digger.Frame.Should().Be(0x57 - 6);
+        digger.Timer.Should().Be((ushort)0x7f);
 
         GameBench.Run(game, 2000);
 
-        Assert.AreEqual(target + 2, Neighbour(game, 0).Height, "he has not stepped onto the busy node");
-        Assert.AreEqual(0, ((Digs)digger.Activity).Phase, "he looks again and waits again");
-        Assert.AreEqual(0x57 - 6, digger.Frame);
+        Neighbour(game, 0).Height.Should().Be(target + 2, because: "he has not stepped onto the busy node");
+        ((Digs)digger.Activity).Phase.Should().Be(0, because: "he looks again and waits again");
+        digger.Frame.Should().Be(0x57 - 6);
 
         game.Movement.Occupy(east, 0);
         GameBench.Run(game, 6000);
 
-        CollectionAssert.AreEqual(Levelled(target), Heights(game));
-        Assert.IsGreaterThanOrEqualTo(1, site.Progress);
+        Heights(game).Should().Equal(Levelled(target));
+        ((int)site.Progress).Should().BeGreaterThanOrEqualTo(1);
     }
 }

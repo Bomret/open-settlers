@@ -33,6 +33,9 @@
   - Ghidra dump — the `ghidra:*` tasks run the scripts in `tools/GhidraDump/`, which build a local Ghidra
     project of `Siedler1.exe` and write a searchable dump into `re-local/`. See `tools/GhidraDump/README.md`.
   - Program index — `mise run index`
+- Packages: `Directory.Packages.props` holds the version of every NuGet package (central package management), and a
+  project reference names no version. `global.json` pins the MSTest SDK (`MSTest.Sdk`). `Directory.Build.props` gives
+  every test project (`*.Tests`) and helper project (`*.Testing`) AwesomeAssertions and NSubstitute (ADR 0023).
 - Line endings: `.gitattributes` keeps every text file LF on every platform.
 - Formatter: CSharpier `1.3.0`, a local dotnet tool pinned in `dotnet-tools.json`;
   `.csharpierrc.json` sets `printWidth: 120` and leaves every other option at its default. CSharpier

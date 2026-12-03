@@ -61,8 +61,8 @@ public sealed class PlayRunTests
 
         run.Advance(Frame);
 
-        Assert.IsTrue(run.Finished);
-        Assert.IsEmpty(run.Problems);
+        run.Finished.Should().BeTrue();
+        run.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -71,10 +71,10 @@ public sealed class PlayRunTests
         var run = Run("wait 1\npress A");
 
         Frames(run, 29);
-        Assert.IsEmpty(_sent);
+        _sent.Should().BeEmpty();
         Frames(run, 2);
 
-        Assert.HasCount(1, _sent);
+        _sent.Should().HaveCount(1);
     }
 
     [TestMethod]
@@ -84,7 +84,7 @@ public sealed class PlayRunTests
 
         run.Advance(Frame);
 
-        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, _sent.ConvertAll(s => s.Line));
+        _sent.ConvertAll(s => s.Line).Should().Equal([1, 2, 3]);
     }
 
     [TestMethod]
@@ -93,13 +93,13 @@ public sealed class PlayRunTests
         var run = Run("hold Right 1\npress B");
 
         run.Advance(Frame);
-        Assert.IsInstanceOfType<HoldStep>(_sent[0]);
+        _sent[0].Should().BeAssignableTo<HoldStep>();
         Frames(run, 28);
-        Assert.HasCount(1, _sent);
+        _sent.Should().HaveCount(1);
         Frames(run, 2);
 
-        Assert.IsInstanceOfType<ReleaseStep>(_sent[1]);
-        Assert.IsInstanceOfType<PressStep>(_sent[2]);
+        _sent[1].Should().BeAssignableTo<ReleaseStep>();
+        _sent[2].Should().BeAssignableTo<PressStep>();
     }
 
     [TestMethod]
@@ -108,14 +108,14 @@ public sealed class PlayRunTests
         // The run ended on a failed expect with `press A` still pending: only the Finished guard keeps it from running.
         var run = Run("expect camera-x > 10\npress A");
         Frames(run, 2);
-        Assert.IsTrue(run.Finished);
-        Assert.HasCount(1, run.Problems);
+        run.Finished.Should().BeTrue();
+        run.Problems.Should().HaveCount(1);
 
         Frames(run, 100);
 
-        Assert.IsEmpty(_sent);
-        Assert.IsTrue(run.Finished);
-        Assert.HasCount(1, run.Problems);
+        _sent.Should().BeEmpty();
+        run.Finished.Should().BeTrue();
+        run.Problems.Should().HaveCount(1);
     }
 
     // A hold at the end of the script: the run releases the key when its time has passed, and only then finishes.
@@ -125,13 +125,13 @@ public sealed class PlayRunTests
         var run = Run("hold Right 1");
 
         Frames(run, 29);
-        Assert.IsFalse(run.Finished);
+        run.Finished.Should().BeFalse();
         Frames(run, 3);
 
-        Assert.IsTrue(run.Finished);
-        Assert.HasCount(2, _sent);
-        Assert.IsInstanceOfType<ReleaseStep>(_sent[1]);
-        Assert.IsEmpty(run.Problems);
+        run.Finished.Should().BeTrue();
+        _sent.Should().HaveCount(2);
+        _sent[1].Should().BeAssignableTo<ReleaseStep>();
+        run.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -140,11 +140,11 @@ public sealed class PlayRunTests
         var run = Run("press A\nwait 0.5");
 
         Frames(run, 10);
-        Assert.IsFalse(run.Finished);
+        run.Finished.Should().BeFalse();
         Frames(run, 10);
 
-        Assert.IsTrue(run.Finished);
-        Assert.IsEmpty(run.Problems);
+        run.Finished.Should().BeTrue();
+        run.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -154,7 +154,7 @@ public sealed class PlayRunTests
 
         run.Advance(Frame);
 
-        Assert.AreEqual(_state.Dump(), File.ReadAllText(Path.Combine(_out, "here.txt")));
+        File.ReadAllText(Path.Combine(_out, "here.txt")).Should().Be(_state.Dump());
     }
 
     [TestMethod]
@@ -178,7 +178,7 @@ public sealed class PlayRunTests
 
         run.Advance(Frame);
 
-        Assert.AreEqual("object 3,1 code=0x0a tree\n", File.ReadAllText(Path.Combine(_out, "here.things.txt")));
+        File.ReadAllText(Path.Combine(_out, "here.things.txt")).Should().Be("object 3,1 code=0x0a tree\n");
     }
 
     [TestMethod]
@@ -188,8 +188,8 @@ public sealed class PlayRunTests
 
         run.Advance(Frame);
 
-        Assert.IsEmpty(run.Problems);
-        Assert.AreEqual("", File.ReadAllText(Path.Combine(_out, "here.things.txt")));
+        run.Problems.Should().BeEmpty();
+        File.ReadAllText(Path.Combine(_out, "here.things.txt")).Should().Be("");
     }
 
     [TestMethod]
@@ -199,10 +199,10 @@ public sealed class PlayRunTests
 
         Frames(run, 10);
 
-        Assert.IsTrue(run.Finished);
-        Assert.HasCount(1, run.Problems);
-        Assert.AreEqual("play/t.play line 2: expect camera-x > 10 failed: actual 5", run.Problems[0]);
-        Assert.IsEmpty(_sent);
+        run.Finished.Should().BeTrue();
+        run.Problems.Should().HaveCount(1);
+        run.Problems[0].Should().Be("play/t.play line 2: expect camera-x > 10 failed: actual 5");
+        _sent.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -214,8 +214,8 @@ public sealed class PlayRunTests
         _state = _state with { CameraX = 9 };
         Frames(run, 5);
 
-        Assert.IsTrue(run.Finished);
-        Assert.IsEmpty(run.Problems);
+        run.Finished.Should().BeTrue();
+        run.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -225,8 +225,8 @@ public sealed class PlayRunTests
 
         Frames(run, 10);
 
-        Assert.AreEqual("play/t.play line 2: no such key", run.Problems[0]);
-        Assert.IsTrue(run.Finished);
+        run.Problems[0].Should().Be("play/t.play line 2: no such key");
+        run.Finished.Should().BeTrue();
     }
 
     [TestMethod]
@@ -236,8 +236,8 @@ public sealed class PlayRunTests
 
         run.Advance(Frame);
 
-        StringAssert.StartsWith(run.Problems[0], "play/t.play line 1: ");
-        StringAssert.Contains(run.Problems[0], "boom");
+        run.Problems[0].Should().StartWith("play/t.play line 1: ");
+        run.Problems[0].Should().Contain("boom");
     }
 
     [TestMethod]
@@ -249,7 +249,7 @@ public sealed class PlayRunTests
 
         run.Advance(Frame);
 
-        StringAssert.StartsWith(run.Problems[0], "play/t.play line 1: ");
+        run.Problems[0].Should().StartWith("play/t.play line 1: ");
     }
 
     [TestMethod]
@@ -262,9 +262,9 @@ public sealed class PlayRunTests
 
         Frames(run, 2);
 
-        Assert.IsTrue(run.Finished);
-        Assert.HasCount(1, run.Problems);
-        Assert.AreEqual("play/t.play line 2: tile 40,3 is outside the map", run.Problems[0]);
+        run.Finished.Should().BeTrue();
+        run.Problems.Should().HaveCount(1);
+        run.Problems[0].Should().Be("play/t.play line 2: tile 40,3 is outside the map");
     }
 
     [TestMethod]
@@ -274,8 +274,8 @@ public sealed class PlayRunTests
 
         Frames(run, 1);
 
-        Assert.HasCount(2, _sent);
-        Assert.IsInstanceOfType<ClickTileStep>(_sent[0]);
-        Assert.IsInstanceOfType<ButtonStep>(_sent[1]);
+        _sent.Should().HaveCount(2);
+        _sent[0].Should().BeAssignableTo<ClickTileStep>();
+        _sent[1].Should().BeAssignableTo<ButtonStep>();
     }
 }

@@ -60,8 +60,8 @@ public sealed class ReachMarkerDrawsTests
 
     static void AssertShowsBoth(Dictionary<(int, int), bool> shown)
     {
-        Assert.IsTrue(shown.Values.Any(inReach => inReach), "a disc");
-        Assert.IsTrue(shown.Values.Any(inReach => !inReach), "a ring");
+        shown.Values.Any(inReach => inReach).Should().BeTrue(because: "a disc");
+        shown.Values.Any(inReach => !inReach).Should().BeTrue(because: "a ring");
     }
 
     [TestMethod]
@@ -71,10 +71,13 @@ public sealed class ReachMarkerDrawsTests
 
         var shown = Shown(game, BuildingType.Stonecutter);
 
-        CollectionAssert.AreEquivalent(
-            Expected(game, BuildingType.Stonecutter, 1, 128, (x, y) => (x, y) == (16, 13)).ToList(),
-            shown.ToList()
-        );
+        shown
+            .ToList()
+            .Should()
+            .BeEquivalentTo(
+                Expected(game, BuildingType.Stonecutter, 1, 128, (x, y) => (x, y) == (16, 13)).ToList(),
+                options => options.ComparingByValue<KeyValuePair<(int, int), bool>>()
+            );
         AssertShowsBoth(shown);
     }
 
@@ -85,10 +88,13 @@ public sealed class ReachMarkerDrawsTests
 
         var shown = Shown(game, BuildingType.Woodcutter);
 
-        CollectionAssert.AreEquivalent(
-            Expected(game, BuildingType.Woodcutter, 1, 128, (x, y) => (x, y) == (16, 13)).ToList(),
-            shown.ToList()
-        );
+        shown
+            .ToList()
+            .Should()
+            .BeEquivalentTo(
+                Expected(game, BuildingType.Woodcutter, 1, 128, (x, y) => (x, y) == (16, 13)).ToList(),
+                options => options.ComparingByValue<KeyValuePair<(int, int), bool>>()
+            );
         AssertShowsBoth(shown);
     }
 
@@ -102,10 +108,13 @@ public sealed class ReachMarkerDrawsTests
 
         var shown = Shown(game, BuildingType.Fisher);
 
-        CollectionAssert.AreEquivalent(
-            Expected(game, BuildingType.Fisher, 1, 64, (x, y) => search.Accepts(game.Map, x, y)).ToList(),
-            shown.ToList()
-        );
+        shown
+            .ToList()
+            .Should()
+            .BeEquivalentTo(
+                Expected(game, BuildingType.Fisher, 1, 64, (x, y) => search.Accepts(game.Map, x, y)).ToList(),
+                options => options.ComparingByValue<KeyValuePair<(int, int), bool>>()
+            );
         AssertShowsBoth(shown);
     }
 
@@ -120,11 +129,14 @@ public sealed class ReachMarkerDrawsTests
 
         var shown = Shown(game, type);
 
-        Assert.IsTrue(shown.Count > 0);
-        CollectionAssert.AreEquivalent(
-            Expected(game, type, first, last, (x, y) => search.Accepts(game.Map, x, y)).ToList(),
-            shown.ToList()
-        );
+        (shown.Count > 0).Should().BeTrue();
+        shown
+            .ToList()
+            .Should()
+            .BeEquivalentTo(
+                Expected(game, type, first, last, (x, y) => search.Accepts(game.Map, x, y)).ToList(),
+                options => options.ComparingByValue<KeyValuePair<(int, int), bool>>()
+            );
     }
 
     // The same on the History Edition tables, where the farm is a large building.
@@ -144,11 +156,14 @@ public sealed class ReachMarkerDrawsTests
 
         var shown = Shown(game, type);
 
-        Assert.IsTrue(shown.Count > 0);
-        CollectionAssert.AreEquivalent(
-            Expected(game, type, first, last, (x, y) => search.Accepts(game.Map, x, y)).ToList(),
-            shown.ToList()
-        );
+        (shown.Count > 0).Should().BeTrue();
+        shown
+            .ToList()
+            .Should()
+            .BeEquivalentTo(
+                Expected(game, type, first, last, (x, y) => search.Accepts(game.Map, x, y)).ToList(),
+                options => options.ComparingByValue<KeyValuePair<(int, int), bool>>()
+            );
     }
 
     [TestMethod]
@@ -156,7 +171,7 @@ public sealed class ReachMarkerDrawsTests
     {
         var game = WorkAreaDrawsTests.Applied("", objects: Heap);
 
-        Assert.AreEqual(0, ReachMarkerDraws.Of(game, 0, BuildingType.Sawmill).Count);
+        ReachMarkerDraws.Of(game, 0, BuildingType.Sawmill).Count.Should().Be(0);
     }
 
     [TestMethod]
@@ -171,8 +186,8 @@ public sealed class ReachMarkerDrawsTests
         game.Map.At(15, 12).Object = MapObject.None;
         var after = Shown(game, BuildingType.Stonecutter);
 
-        Assert.IsTrue(discs.Count > 0);
-        Assert.IsTrue(discs.All(node => !after[node]));
+        (discs.Count > 0).Should().BeTrue();
+        discs.All(node => !after[node]).Should().BeTrue();
     }
 
     [TestMethod]
@@ -181,7 +196,7 @@ public sealed class ReachMarkerDrawsTests
         var layout = WorkAreaDrawsTests.Meadow("", Heap);
         var game = GameFactory.Create(WorkAreaDrawsTests.BasicTables(), layout.BuildMap());
 
-        Assert.AreEqual(0, ReachMarkerDraws.Of(game, 0, BuildingType.Stonecutter).Count);
+        ReachMarkerDraws.Of(game, 0, BuildingType.Stonecutter).Count.Should().Be(0);
     }
 
     [TestMethod]
@@ -192,8 +207,8 @@ public sealed class ReachMarkerDrawsTests
         foreach (var draw in ReachMarkerDraws.Of(game, 0, BuildingType.Stonecutter))
         {
             var (x, y) = Camera.NodePosition(draw.Column, draw.Row);
-            Assert.AreEqual(x, draw.X);
-            Assert.AreEqual(y - game.Map.At(draw.Column, draw.Row).Height * TerrainTriangles.HeightStep, draw.Y);
+            draw.X.Should().Be(x);
+            draw.Y.Should().Be(y - game.Map.At(draw.Column, draw.Row).Height * TerrainTriangles.HeightStep);
         }
     }
 
@@ -217,6 +232,6 @@ public sealed class ReachMarkerDrawsTests
             ReachMarkerDraws.Of(game, 0, type);
         }
 
-        Assert.AreEqual(digest, game.Digest());
+        game.Digest().Should().Be(digest);
     }
 }

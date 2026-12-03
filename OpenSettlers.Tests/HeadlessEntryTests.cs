@@ -101,19 +101,19 @@ public sealed class HeadlessEntryTests
     {
         var root = Recorded("headless.cwd")[0];
         File.WriteAllText(Path.Combine(Root, "marker"), "");
-        Assert.IsTrue(File.Exists(Path.Combine(root, "marker")), root);
+        File.Exists(Path.Combine(root, "marker")).Should().BeTrue(because: root);
 
         return root;
     }
 
     void AssertStartedNothing() =>
-        Assert.AreEqual(0, Directory.GetFiles(Record).Length, string.Join(", ", Directory.GetFiles(Record)));
+        Directory.GetFiles(Record).Length.Should().Be(0, because: string.Join(", ", Directory.GetFiles(Record)));
 
     static void AssertRefused(ToolRun run, string message)
     {
-        Assert.AreNotEqual(0, run.Exit);
-        StringAssert.Contains(run.Stderr, message);
-        Assert.IsFalse(run.Stderr.Contains("Traceback"), run.Stderr);
+        run.Exit.Should().NotBe(0);
+        run.Stderr.Should().Contain(message);
+        run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
     }
 
     static string[] ApplyIndex(string root) =>
@@ -135,11 +135,13 @@ public sealed class HeadlessEntryTests
 
         var run = Run(["natives"], headless: true, gradle: true);
 
-        Assert.AreEqual(3, run.Exit, run.Stderr);
-        CollectionAssert.AreEqual(new[] { "buildNatives" }, Recorded("gradle.args"));
+        run.Exit.Should().Be(3, because: run.Stderr);
+        Recorded("gradle.args").Should().Equal(["buildNatives"]);
         File.WriteAllText(Path.Combine(Bin, "gradle", "marker"), "");
-        Assert.IsTrue(File.Exists(Path.Combine(Recorded("gradle.cwd")[0], "marker")), Recorded("gradle.cwd")[0]);
-        Assert.IsFalse(File.Exists(Path.Combine(Record, "headless.args")));
+        File.Exists(Path.Combine(Recorded("gradle.cwd")[0], "marker"))
+            .Should()
+            .BeTrue(because: Recorded("gradle.cwd")[0]);
+        File.Exists(Path.Combine(Record, "headless.args")).Should().BeFalse();
     }
 
     [TestMethod]
@@ -149,7 +151,7 @@ public sealed class HeadlessEntryTests
 
         var run = Run(["import"], headless: true, gradle: false, siedlerDir: Game);
 
-        Assert.AreEqual(3, run.Exit, run.Stderr);
+        run.Exit.Should().Be(3, because: run.Stderr);
         var root = RootSeen();
         string[] expected =
         [
@@ -161,8 +163,8 @@ public sealed class HeadlessEntryTests
             .. ApplyIndex(root),
             .. Scripts(root),
         ];
-        CollectionAssert.AreEqual(expected, Recorded("headless.args"));
-        Assert.IsTrue(Directory.Exists(Project));
+        Recorded("headless.args").Should().Equal(expected);
+        Directory.Exists(Project).Should().BeTrue();
     }
 
     [TestMethod]
@@ -172,7 +174,7 @@ public sealed class HeadlessEntryTests
 
         var run = Run(["update"], headless: true, gradle: false);
 
-        Assert.AreEqual(3, run.Exit, run.Stderr);
+        run.Exit.Should().Be(3, because: run.Stderr);
         var root = RootSeen();
         string[] expected =
         [
@@ -184,7 +186,7 @@ public sealed class HeadlessEntryTests
             .. ApplyIndex(root),
             .. Scripts(root),
         ];
-        CollectionAssert.AreEqual(expected, Recorded("headless.args"));
+        Recorded("headless.args").Should().Equal(expected);
     }
 
     [TestMethod]
@@ -196,7 +198,7 @@ public sealed class HeadlessEntryTests
 
         var run = Run(indexOnly ? ["dump", "index-only"] : ["dump"], headless: true, gradle: false);
 
-        Assert.AreEqual(3, run.Exit, run.Stderr);
+        run.Exit.Should().Be(3, because: run.Stderr);
         var root = RootSeen();
         var dump = Path.Combine(root, "re-local", "dump");
         string[] expected =
@@ -216,7 +218,7 @@ public sealed class HeadlessEntryTests
             dump,
             .. Scripts(root),
         ];
-        CollectionAssert.AreEqual(expected, Recorded("headless.args"));
+        Recorded("headless.args").Should().Equal(expected);
     }
 
     [TestMethod]
@@ -228,9 +230,9 @@ public sealed class HeadlessEntryTests
 
         var run = Run(["dump"], headless: true, gradle: false);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        CollectionAssert.AreEqual(new[] { "dump" }, Recorded("dump.state"));
-        Assert.IsFalse(File.Exists(Path.Combine(Dump, "old.txt")));
+        run.Exit.Should().Be(0, because: run.Stderr);
+        Recorded("dump.state").Should().Equal(["dump"]);
+        File.Exists(Path.Combine(Dump, "old.txt")).Should().BeFalse();
     }
 
     [TestMethod]
@@ -242,9 +244,9 @@ public sealed class HeadlessEntryTests
 
         var run = Run(["dump", "index-only"], headless: true, gradle: false);
 
-        Assert.AreEqual(0, run.Exit, run.Stderr);
-        CollectionAssert.AreEqual(new[] { "dump", "old" }, Recorded("dump.state"));
-        Assert.IsTrue(File.Exists(Path.Combine(Dump, "old.txt")));
+        run.Exit.Should().Be(0, because: run.Stderr);
+        Recorded("dump.state").Should().Equal(["dump", "old"]);
+        File.Exists(Path.Combine(Dump, "old.txt")).Should().BeTrue();
     }
 
     [TestMethod]
@@ -324,7 +326,7 @@ public sealed class HeadlessEntryTests
 
         AssertRefused(run, "headless.py: set SIEDLER_DIR in mise.local.toml");
         AssertStartedNothing();
-        Assert.IsFalse(Directory.Exists(Project));
+        Directory.Exists(Project).Should().BeFalse();
     }
 
     [TestMethod]
@@ -336,7 +338,7 @@ public sealed class HeadlessEntryTests
         var run = Run(["dump"], headless: false, gradle: false);
 
         AssertRefused(run, "headless.py: analyzeHeadless is not on PATH");
-        Assert.IsTrue(File.Exists(Path.Combine(Dump, "old.txt")));
+        File.Exists(Path.Combine(Dump, "old.txt")).Should().BeTrue();
     }
 
     [TestMethod]
@@ -347,8 +349,8 @@ public sealed class HeadlessEntryTests
         var run = Run(arguments, headless: false, gradle: false, siedlerDir: Game);
 
         AssertRefused(run, "headless.py: analyzeHeadless is not on PATH");
-        Assert.IsFalse(Directory.Exists(Project));
-        Assert.IsFalse(Directory.Exists(Dump));
+        Directory.Exists(Project).Should().BeFalse();
+        Directory.Exists(Dump).Should().BeFalse();
     }
 
     // A linked worktree of a fresh repository under a folder whose name starts with a dot, as a superdev scopetree lies,
@@ -366,7 +368,8 @@ public sealed class HeadlessEntryTests
     string MainSeen() =>
         Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Recorded("headless.cwd")[0]))!, "main");
 
-    static void AssertNoReLocal(string tree) => Assert.IsFalse(Directory.Exists(Path.Combine(tree, "re-local")), tree);
+    static void AssertNoReLocal(string tree) =>
+        Directory.Exists(Path.Combine(tree, "re-local")).Should().BeFalse(because: tree);
 
     [TestMethod]
     public void ImportInAWorktreeUnderADotFolderCreatesTheMainCheckoutsProjectAndAppliesTheWorktreesIndex()
@@ -376,7 +379,7 @@ public sealed class HeadlessEntryTests
 
         var run = Run(["import"], headless: true, gradle: false, siedlerDir: Game, root: worktree, git: true);
 
-        Assert.AreEqual(3, run.Exit, run.Stderr);
+        run.Exit.Should().Be(3, because: run.Stderr);
         var tree = Recorded("headless.cwd")[0];
         string[] expected =
         [
@@ -388,8 +391,8 @@ public sealed class HeadlessEntryTests
             .. ApplyIndex(tree),
             .. Scripts(tree),
         ];
-        CollectionAssert.AreEqual(expected, Recorded("headless.args"));
-        Assert.IsTrue(Directory.Exists(Path.Combine(main, "re-local", "ghidra")));
+        Recorded("headless.args").Should().Equal(expected);
+        Directory.Exists(Path.Combine(main, "re-local", "ghidra")).Should().BeTrue();
         AssertNoReLocal(worktree);
     }
 
@@ -401,7 +404,7 @@ public sealed class HeadlessEntryTests
 
         var run = Run(["update"], headless: true, gradle: false, root: worktree, git: true);
 
-        Assert.AreEqual(3, run.Exit, run.Stderr);
+        run.Exit.Should().Be(3, because: run.Stderr);
         var tree = Recorded("headless.cwd")[0];
         string[] expected =
         [
@@ -413,7 +416,7 @@ public sealed class HeadlessEntryTests
             .. ApplyIndex(tree),
             .. Scripts(tree),
         ];
-        CollectionAssert.AreEqual(expected, Recorded("headless.args"));
+        Recorded("headless.args").Should().Equal(expected);
         AssertNoReLocal(main);
         AssertNoReLocal(worktree);
     }
@@ -437,7 +440,7 @@ public sealed class HeadlessEntryTests
             git: true
         );
 
-        Assert.AreEqual(3, run.Exit, run.Stderr);
+        run.Exit.Should().Be(3, because: run.Stderr);
         var tree = Recorded("headless.cwd")[0];
         var dump = Path.Combine(MainSeen(), "re-local", "dump");
         string[] expected =
@@ -457,9 +460,9 @@ public sealed class HeadlessEntryTests
             dump,
             .. Scripts(tree),
         ];
-        CollectionAssert.AreEqual(expected, Recorded("headless.args"));
+        Recorded("headless.args").Should().Equal(expected);
         string[] state = indexOnly ? ["dump", "old"] : ["dump"];
-        CollectionAssert.AreEqual(state, Recorded("dump.state"));
+        Recorded("dump.state").Should().Equal(state);
         AssertNoReLocal(worktree);
     }
 
@@ -515,10 +518,12 @@ public sealed class HeadlessEntryTests
     }
 
     static void AssertOldDumpKept(string tree) =>
-        CollectionAssert.AreEqual(
-            new[] { "old.txt" },
-            Directory.GetFiles(Path.Combine(tree, "re-local", "dump")).Select(Path.GetFileName).ToArray()
-        );
+        Directory
+            .GetFiles(Path.Combine(tree, "re-local", "dump"))
+            .Select(Path.GetFileName)
+            .ToArray()
+            .Should()
+            .Equal(["old.txt"]);
 
     [TestMethod]
     [DataRow("dump")]
@@ -533,7 +538,7 @@ public sealed class HeadlessEntryTests
         var run = Run(arguments, headless: true, gradle: false, siedlerDir: Game);
 
         AssertRefused(run, Locked);
-        Assert.IsFalse(run.Stderr.TrimEnd('\n').Contains('\n'), run.Stderr);
+        run.Stderr.TrimEnd('\n').Contains('\n').Should().BeFalse(because: run.Stderr);
         AssertStartedNothing();
         AssertOldDumpKept(Root);
     }
@@ -572,8 +577,8 @@ public sealed class HeadlessEntryTests
 
         var run = Run(["update"], headless: true, gradle: false, git: true);
 
-        Assert.AreEqual(3, run.Exit, run.Stderr);
-        Assert.AreEqual(Path.Combine(RootSeen(), "re-local", "ghidra"), Recorded("headless.args")[0]);
+        run.Exit.Should().Be(3, because: run.Stderr);
+        Recorded("headless.args")[0].Should().Be(Path.Combine(RootSeen(), "re-local", "ghidra"));
     }
 
     [TestMethod]
@@ -584,7 +589,7 @@ public sealed class HeadlessEntryTests
 
         var run = Run(["update"], headless: true, gradle: false, root: main, git: true);
 
-        Assert.AreEqual(3, run.Exit, run.Stderr);
+        run.Exit.Should().Be(3, because: run.Stderr);
         var root = Recorded("headless.cwd")[0];
         string[] expected =
         [
@@ -596,8 +601,8 @@ public sealed class HeadlessEntryTests
             .. ApplyIndex(root),
             .. Scripts(root),
         ];
-        CollectionAssert.AreEqual(expected, Recorded("headless.args"));
-        Assert.AreEqual("", run.Stderr);
+        Recorded("headless.args").Should().Equal(expected);
+        run.Stderr.Should().Be("");
     }
 
     [TestMethod]
@@ -608,11 +613,11 @@ public sealed class HeadlessEntryTests
 
         var run = Run(["dump"], headless: true, gradle: false, git: true);
 
-        Assert.AreEqual(3, run.Exit, run.Stderr);
+        run.Exit.Should().Be(3, because: run.Stderr);
         var root = RootSeen();
-        Assert.AreEqual(Path.Combine(root, "re-local", "ghidra"), Recorded("headless.args")[0]);
-        Assert.AreEqual(Path.Combine(root, "re-local", "dump"), Recorded("headless.args")[8]);
-        Assert.AreEqual("", run.Stderr);
-        Assert.IsTrue(Directory.Exists(Dump));
+        Recorded("headless.args")[0].Should().Be(Path.Combine(root, "re-local", "ghidra"));
+        Recorded("headless.args")[8].Should().Be(Path.Combine(root, "re-local", "dump"));
+        run.Stderr.Should().Be("");
+        Directory.Exists(Dump).Should().BeTrue();
     }
 }

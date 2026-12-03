@@ -52,7 +52,7 @@ public sealed class JobCoverageTests
     {
         var problems = Problems(RulesJobs());
 
-        Assert.AreEqual(0, problems.Count, string.Join("; ", problems));
+        problems.Count.Should().Be(0, because: string.Join("; ", problems));
     }
 
     [TestMethod]
@@ -60,7 +60,7 @@ public sealed class JobCoverageTests
     {
         var problems = Problems(RulesJobs().Append(typeof(Jobless)));
 
-        CollectionAssert.AreEquivalent(new[] { "Jobless has rules and no look" }, problems.ToArray());
+        problems.ToArray().Should().BeEquivalentTo(["Jobless has rules and no look"]);
     }
 
     [TestMethod]
@@ -68,6 +68,6 @@ public sealed class JobCoverageTests
     {
         var problems = Problems(RulesJobs().Append(typeof(Digger)));
 
-        CollectionAssert.AreEquivalent(new[] { "Digger has two rules" }, problems.ToArray());
+        problems.ToArray().Should().BeEquivalentTo(["Digger has two rules"]);
     }
 }

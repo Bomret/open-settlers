@@ -11,10 +11,10 @@ public sealed class MapKeysTests
     [TestMethod]
     public void EscapeLeavesRoadMode()
     {
-        Assert.AreEqual(
-            MapKeyAction.LeaveRoadMode,
-            MapKeys.Action(MapKey.Escape, pressed: true, echo: false, seedFocused: false)
-        );
+        MapKeys
+            .Action(MapKey.Escape, pressed: true, echo: false, seedFocused: false)
+            .Should()
+            .Be(MapKeyAction.LeaveRoadMode);
     }
 
     [TestMethod]
@@ -23,7 +23,7 @@ public sealed class MapKeysTests
     [DataRow(MapKey.KeypadAdd)]
     public void PlusEqualAndKeypadPlusZoomIn(MapKey key)
     {
-        Assert.AreEqual(MapKeyAction.ZoomIn, MapKeys.Action(key, pressed: true, echo: false, seedFocused: false));
+        MapKeys.Action(key, pressed: true, echo: false, seedFocused: false).Should().Be(MapKeyAction.ZoomIn);
     }
 
     [TestMethod]
@@ -31,40 +31,31 @@ public sealed class MapKeysTests
     [DataRow(MapKey.KeypadSubtract)]
     public void MinusAndKeypadMinusZoomOut(MapKey key)
     {
-        Assert.AreEqual(MapKeyAction.ZoomOut, MapKeys.Action(key, pressed: true, echo: false, seedFocused: false));
+        MapKeys.Action(key, pressed: true, echo: false, seedFocused: false).Should().Be(MapKeyAction.ZoomOut);
     }
 
     [TestMethod]
     public void AnotherKeyDoesNothing()
     {
-        Assert.AreEqual(
-            MapKeyAction.None,
-            MapKeys.Action(MapKey.Other, pressed: true, echo: false, seedFocused: false)
-        );
+        MapKeys.Action(MapKey.Other, pressed: true, echo: false, seedFocused: false).Should().Be(MapKeyAction.None);
     }
 
     [TestMethod]
     public void AnEchoDoesNothing()
     {
-        Assert.AreEqual(MapKeyAction.None, MapKeys.Action(MapKey.Equal, pressed: true, echo: true, seedFocused: false));
+        MapKeys.Action(MapKey.Equal, pressed: true, echo: true, seedFocused: false).Should().Be(MapKeyAction.None);
     }
 
     [TestMethod]
     public void AReleasedKeyDoesNothing()
     {
-        Assert.AreEqual(
-            MapKeyAction.None,
-            MapKeys.Action(MapKey.Equal, pressed: false, echo: false, seedFocused: false)
-        );
+        MapKeys.Action(MapKey.Equal, pressed: false, echo: false, seedFocused: false).Should().Be(MapKeyAction.None);
     }
 
     [TestMethod]
     public void AnyKeyWhileTheSeedFieldHasFocusDoesNothingEscapeIncluded()
     {
-        Assert.AreEqual(
-            MapKeyAction.None,
-            MapKeys.Action(MapKey.Escape, pressed: true, echo: false, seedFocused: true)
-        );
-        Assert.AreEqual(MapKeyAction.None, MapKeys.Action(MapKey.Equal, pressed: true, echo: false, seedFocused: true));
+        MapKeys.Action(MapKey.Escape, pressed: true, echo: false, seedFocused: true).Should().Be(MapKeyAction.None);
+        MapKeys.Action(MapKey.Equal, pressed: true, echo: false, seedFocused: true).Should().Be(MapKeyAction.None);
     }
 }

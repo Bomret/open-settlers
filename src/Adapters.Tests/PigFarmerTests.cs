@@ -174,11 +174,10 @@ public sealed class PigFarmerTests
         }
 
         game.ApplyCommands();
-        Assert.AreEqual(TestCatalog.CodeOf(BuildingType.PigFarm), hut[2], "the fixture's building is a pig farm");
-        Assert.IsTrue(
-            Huts.Place(game, hut[0] - 1, hut[1] - 1, BuildingType.PigFarm),
-            "the fixture's building has its site"
-        );
+        hut[2].Should().Be(TestCatalog.CodeOf(BuildingType.PigFarm), because: "the fixture's building is a pig farm");
+        Huts.Place(game, hut[0] - 1, hut[1] - 1, BuildingType.PigFarm)
+            .Should()
+            .BeTrue(because: "the fixture's building has its site");
         hutFlag = flags.FindIndex(flag => flag[0] == hut[0] && flag[1] == hut[1]) + 1;
 
         return game;
@@ -211,20 +210,23 @@ public sealed class PigFarmerTests
 
             if (line.TryGetValue("s3", out var worker))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
-                    WorkerBytes.Hex(game.Settlers[WorkerSlot], width),
-                    $"{name}: the pig farmer after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Settlers[WorkerSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
+                        because: $"{name}: the pig farmer after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("b", out var hutBytes))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
-                    BuildingHex(game.Buildings[HutSlot], width),
-                    $"{name}: the building after pass {pass}"
-                );
+                BuildingHex(game.Buildings[HutSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
+                        because: $"{name}: the building after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("g", out var goods))
@@ -233,48 +235,47 @@ public sealed class PigFarmerTests
                 var bytes = string.Concat(
                     places.Select(place => FlagEncoder.GoodWord(place, game.Tables.Catalog).ToString("X2"))
                 );
-                Assert.AreEqual(
-                    goods.Split('/')[1],
-                    bytes,
-                    $"{name}: the goods on the building's flag after pass {pass}"
-                );
-                Assert.AreEqual(
-                    Convert.ToInt32(goods.Split('/')[0], 16) >> 7,
-                    game.Flags[hutFlag].NeedsGoodsTurn ? 1 : 0,
-                    $"{name}: the flag's goods bit after pass {pass}"
-                );
+                bytes
+                    .Should()
+                    .Be(goods.Split('/')[1], because: $"{name}: the goods on the building's flag after pass {pass}");
+                (game.Flags[hutFlag].NeedsGoodsTurn ? 1 : 0)
+                    .Should()
+                    .Be(
+                        Convert.ToInt32(goods.Split('/')[0], 16) >> 7,
+                        because: $"{name}: the flag's goods bit after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("req", out var requests))
             {
-                Assert.AreEqual(
-                    requests,
-                    Requests(game.Flags[hutFlag]),
-                    $"{name}: the request words of the building's flag after pass {pass}"
-                );
+                Requests(game.Flags[hutFlag])
+                    .Should()
+                    .Be(requests, because: $"{name}: the request words of the building's flag after pass {pass}");
             }
 
             if (line.TryGetValue("grain", out var grain))
             {
-                Assert.AreEqual(
-                    int.Parse(grain, CultureInfo.InvariantCulture),
-                    game.CastleStock.Count(Good.Grain),
-                    $"{name}: the castle's grain after pass {pass}"
-                );
+                game.CastleStock.Count(Good.Grain)
+                    .Should()
+                    .Be(
+                        int.Parse(grain, CultureInfo.InvariantCulture),
+                        because: $"{name}: the castle's grain after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("pig", out var pig))
             {
-                Assert.AreEqual(
-                    int.Parse(pig, CultureInfo.InvariantCulture),
-                    game.CastleStock.Count(Good.Pig),
-                    $"{name}: the castle's pigs after pass {pass}"
-                );
+                game.CastleStock.Count(Good.Pig)
+                    .Should()
+                    .Be(
+                        int.Parse(pig, CultureInfo.InvariantCulture),
+                        because: $"{name}: the castle's pigs after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("rng", out var rng))
             {
-                Assert.AreEqual(rng, Words(game.RandomState), $"{name}: the random generator after pass {pass}");
+                Words(game.RandomState).Should().Be(rng, because: $"{name}: the random generator after pass {pass}");
             }
         }
     }

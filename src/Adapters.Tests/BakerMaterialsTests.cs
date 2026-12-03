@@ -53,7 +53,7 @@ public sealed class BakerMaterialsTests
             {
                 game.ApplyCommands();
                 var click = scenario.Lines.Single(line => line.ContainsKey("click"));
-                Assert.AreEqual("k@5,3", click["click"]);
+                click["click"].Should().Be("k@5,3");
                 counts = $"flour={click["flour"]} bread={click["bread"]}";
                 while (game.CastleStock.Count(Good.Flour) < 3)
                 {
@@ -71,46 +71,43 @@ public sealed class BakerMaterialsTests
             {
                 var asked = game.Flags[BakeryFlag].RequestOf(RequestWord.First);
                 var second = game.Flags[BakeryFlag].RequestOf(RequestWord.Second);
-                Assert.AreEqual(
-                    request,
-                    Convert.ToHexString([
+                Convert
+                    .ToHexString([
                         asked.Asks is { } a ? (byte)(1 << a.Class) : (byte)0,
                         asked.Rank,
                         second.Asks is { } b ? (byte)(1 << b.Class) : (byte)0,
                         second.Rank,
-                    ]),
-                    $"the request words of the bakery's flag after pass {pass}"
-                );
+                    ])
+                    .Should()
+                    .Be(request, because: $"the request words of the bakery's flag after pass {pass}");
             }
 
             if (building is not null)
             {
                 var bakery = game.Buildings[Bakery];
                 var bytes = Convert.FromHexString(building);
-                Assert.AreEqual(
-                    Convert.ToHexString(bytes[5..6]) + Convert.ToHexString(bytes[8..10]),
-                    Convert.ToHexString([
-                        (byte)BuildingEncoder.Status(bakery),
-                        (byte)bakery.FillLow,
-                        (byte)bakery.FillHigh,
-                    ]),
-                    $"the bakery's status and fill bytes after pass {pass}"
-                );
+                Convert
+                    .ToHexString([(byte)BuildingEncoder.Status(bakery), (byte)bakery.FillLow, (byte)bakery.FillHigh])
+                    .Should()
+                    .Be(
+                        Convert.ToHexString(bytes[5..6]) + Convert.ToHexString(bytes[8..10]),
+                        because: $"the bakery's status and fill bytes after pass {pass}"
+                    );
             }
 
             if (counts is not null)
             {
-                Assert.AreEqual(
-                    counts,
-                    $"flour={game.CastleStock.Count(Good.Flour)} bread={game.CastleStock.Count(Good.Bread)}",
-                    $"the castle's flour and bread after pass {pass}"
-                );
+                $"flour={game.CastleStock.Count(Good.Flour)} bread={game.CastleStock.Count(Good.Bread)}"
+                    .Should()
+                    .Be(counts, because: $"the castle's flour and bread after pass {pass}");
             }
 
             if (rng is not null)
             {
                 var words = game.RandomState;
-                Assert.AreEqual(rng, $"{words.W0:X4},{words.W1:X4},{words.W2:X4}", $"the generator after pass {pass}");
+                $"{words.W0:X4},{words.W1:X4},{words.W2:X4}"
+                    .Should()
+                    .Be(rng, because: $"the generator after pass {pass}");
             }
         }
     }

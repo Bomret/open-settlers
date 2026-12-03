@@ -26,9 +26,9 @@ public sealed class RoadMarkerDrawsTests
         var end = drawing.Nodes[^1];
         var draws = RoadMarkerDraws.Of(game, drawing);
 
-        Assert.HasCount(7, draws);
-        Assert.AreEqual(new RoadMarker { Kind = RoadMarkerKind.End }, draws[0].Marker);
-        Assert.AreEqual(Position(map, end.X, end.Y), (draws[0].X, draws[0].Y));
+        draws.Should().HaveCount(7);
+        draws[0].Marker.Should().Be(new RoadMarker { Kind = RoadMarkerKind.End });
+        ((draws[0].X, draws[0].Y)).Should().Be(Position(map, end.X, end.Y));
         for (var direction = 0; direction < 6; direction++)
         {
             var (dx, dy) = RoadBuilding.Steps[direction];
@@ -39,13 +39,13 @@ public sealed class RoadMarkerDrawsTests
                     ? map.At(column, row).Height - map.At(end.X, end.Y).Height
                     : 0;
 
-            Assert.AreEqual(
-                new RoadMarker { Kind = expected[direction], Difference = difference },
-                draw.Marker,
-                $"direction {direction}"
-            );
-            Assert.AreEqual(Position(map, column, row), (draw.X, draw.Y), $"direction {direction}");
-            Assert.AreEqual((column, row), (draw.Column, draw.Row), $"direction {direction}");
+            draw.Marker.Should()
+                .Be(
+                    new RoadMarker { Kind = expected[direction], Difference = difference },
+                    because: $"direction {direction}"
+                );
+            ((draw.X, draw.Y)).Should().Be(Position(map, column, row), because: $"direction {direction}");
+            (((int, int))((draw.Column, draw.Row))).Should().Be((column, row), because: $"direction {direction}");
         }
     }
 
@@ -66,7 +66,7 @@ public sealed class RoadMarkerDrawsTests
     {
         var game = RoadWorld.TwoFlags();
 
-        Assert.IsEmpty(RoadMarkerDraws.Of(game, new RoadDrawing(game)));
+        RoadMarkerDraws.Of(game, new RoadDrawing(game)).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -78,8 +78,8 @@ public sealed class RoadMarkerDrawsTests
 
         var verdicts = game.RoadPlanner.Verdicts(16, 6, []);
 
-        Assert.IsFalse(verdicts.Contains(RoadCursorVerdict.WayBack));
-        Assert.IsTrue(verdicts.Contains(RoadCursorVerdict.Open));
+        verdicts.Contains(RoadCursorVerdict.WayBack).Should().BeFalse();
+        verdicts.Contains(RoadCursorVerdict.Open).Should().BeTrue();
         AssertMarkers(game, drawing, KindsOf(verdicts));
     }
 
@@ -92,7 +92,7 @@ public sealed class RoadMarkerDrawsTests
         drawing.Click(17, 6);
 
         var verdicts = game.RoadPlanner.Verdicts(16, 6, [0]);
-        Assert.AreEqual(RoadCursorVerdict.WayBack, verdicts[3]);
+        verdicts[3].Should().Be(RoadCursorVerdict.WayBack);
         AssertMarkers(game, drawing, KindsOf(verdicts));
 
         drawing.Click(16, 6);
@@ -123,14 +123,13 @@ public sealed class RoadMarkerDrawsTests
 
         var draws = RoadMarkerDraws.Of(map, nodes, verdicts);
 
-        Assert.AreEqual(Position(map, width, 4), (draws[0].X, draws[0].Y));
-        Assert.AreEqual(Position(map, width + 1, 4), (draws[1].X, draws[1].Y));
-        Assert.AreEqual(
-            new RoadMarker { Kind = RoadMarkerKind.Slope, Difference = map.At(1, 4).Height - map.At(0, 4).Height },
-            draws[1].Marker
-        );
-        Assert.AreEqual(new RoadMarker { Kind = RoadMarkerKind.WayBack }, draws[4].Marker);
-        Assert.AreEqual(Position(map, width - 1, 4), (draws[4].X, draws[4].Y));
+        ((draws[0].X, draws[0].Y)).Should().Be(Position(map, width, 4));
+        ((draws[1].X, draws[1].Y)).Should().Be(Position(map, width + 1, 4));
+        draws[1]
+            .Marker.Should()
+            .Be(new RoadMarker { Kind = RoadMarkerKind.Slope, Difference = map.At(1, 4).Height - map.At(0, 4).Height });
+        draws[4].Marker.Should().Be(new RoadMarker { Kind = RoadMarkerKind.WayBack });
+        ((draws[4].X, draws[4].Y)).Should().Be(Position(map, width - 1, 4));
     }
 
     // A marker stands on its neighbor's drawn point, so a click on it picks that node, and the road steps as a click on
@@ -147,14 +146,14 @@ public sealed class RoadMarkerDrawsTests
         {
             var picked = MapPicking.Pick(game.Map, draw.X, draw.Y, 1, 640, 480, 320, 240);
 
-            Assert.AreEqual((draw.Column & (game.Map.Size.Width - 1), draw.Row & (game.Map.Size.Height - 1)), picked);
+            picked.Should().Be((draw.Column & (game.Map.Size.Width - 1), draw.Row & (game.Map.Size.Height - 1)));
         }
 
         var east = draws[1];
-        Assert.AreEqual(RoadMarkerKind.Slope, east.Marker.Kind);
+        east.Marker.Kind.Should().Be(RoadMarkerKind.Slope);
         var (column, row) = MapPicking.Pick(game.Map, east.X, east.Y, 1, 640, 480, 320, 240);
         drawing.Click(column, row);
-        Assert.AreEqual((17, 6), drawing.Nodes[^1]);
+        drawing.Nodes[^1].Should().Be((17, 6));
     }
 
     // A change of the game to the nodes around the end while the road is drawn changes the markers the next time they are
@@ -171,8 +170,8 @@ public sealed class RoadMarkerDrawsTests
         game.Map.At(18, 7).Owner = Owner.Player(1);
 
         var after = RoadMarkerDraws.Of(game, drawing);
-        Assert.AreNotEqual(RoadMarkerKind.Blocked, before[2].Kind);
-        Assert.AreEqual(new RoadMarker { Kind = RoadMarkerKind.Blocked }, after[2].Marker);
+        before[2].Kind.Should().NotBe(RoadMarkerKind.Blocked);
+        after[2].Marker.Should().Be(new RoadMarker { Kind = RoadMarkerKind.Blocked });
     }
 
     // A departure (docs/rules/roads.md, "Departures"): the verdicts walk the whole road again, so a game change that refuses
@@ -185,7 +184,7 @@ public sealed class RoadMarkerDrawsTests
         drawing.Click(16, 6);
         drawing.Click(17, 6);
         drawing.Click(18, 7);
-        Assert.AreEqual((18, 7), drawing.Nodes[^1]);
+        drawing.Nodes[^1].Should().Be((18, 7));
 
         game.Map.At(17, 6).Owner = Owner.Player(1);
 

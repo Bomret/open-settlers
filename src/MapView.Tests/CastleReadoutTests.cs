@@ -20,25 +20,27 @@ public sealed class CastleReadoutTests
     [DataRow(50000, 7, 50000, "Logs 50000  Planks 7  Stones 50000  Fish 0  Pigs 0  Meat 0  Grain 0  Flour 0  Bread 0")]
     public void TheReadoutNamesTheLogPlankAndStoneCounts(int logs, int planks, int stones, string expected)
     {
-        Assert.AreEqual(expected, CastleReadout.Text(logs, planks, stones, [0, 0, 0, 0, 0, 0]));
+        CastleReadout.Text(logs, planks, stones, [0, 0, 0, 0, 0, 0]).Should().Be(expected);
     }
 
     [TestMethod]
     public void TheReadoutNamesEachFoodGoodBesideTheLogsPlanksAndStones()
     {
-        Assert.AreEqual(
-            "Logs 4  Planks 9  Stones 2  Fish 11  Pigs 12  Meat 13  Grain 14  Flour 15  Bread 16",
-            CastleReadout.Text(4, 9, 2, [11, 12, 13, 14, 15, 16])
-        );
+        CastleReadout
+            .Text(4, 9, 2, [11, 12, 13, 14, 15, 16])
+            .Should()
+            .Be("Logs 4  Planks 9  Stones 2  Fish 11  Pigs 12  Meat 13  Grain 14  Flour 15  Bread 16");
     }
 
     [TestMethod]
     public void TheReadoutNamesTheKnightsInTheCastleAndTheSwordsAndShieldsInStock()
     {
-        Assert.AreEqual(
-            "Logs 4  Planks 9  Stones 2  Fish 0  Pigs 0  Meat 0  Grain 0  Flour 0  Bread 0\nKnights 3  Swords 2  Shields 1",
-            CastleReadout.Text(4, 9, 2, [0, 0, 0, 0, 0, 0], army: (3, 2, 1))
-        );
+        CastleReadout
+            .Text(4, 9, 2, [0, 0, 0, 0, 0, 0], army: (3, 2, 1))
+            .Should()
+            .Be(
+                "Logs 4  Planks 9  Stones 2  Fish 0  Pigs 0  Meat 0  Grain 0  Flour 0  Bread 0\nKnights 3  Swords 2  Shields 1"
+            );
     }
 
     // A castle of `catalog` holding `count` of each of `held`.
@@ -66,7 +68,7 @@ public sealed class CastleReadoutTests
         var tables = MadeProgram.Made();
         var stock = Holding(tables.Catalog, TestCatalog.Names, 1);
 
-        Assert.IsEmpty(CastleReadout.AddedGoods(stock, StartGoodsOf(tables)));
+        CastleReadout.AddedGoods(stock, StartGoodsOf(tables)).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -76,10 +78,7 @@ public sealed class CastleReadoutTests
         var stock = Holding(TestCatalog.WithAiToken(), TestCatalog.Names, 1);
         stock.Add(TestCatalog.AiToken);
 
-        CollectionAssert.AreEqual(
-            new[] { ("ai-token", 1) },
-            CastleReadout.AddedGoods(stock, StartGoodsOf(tables)).ToArray()
-        );
+        CastleReadout.AddedGoods(stock, StartGoodsOf(tables)).ToArray().Should().Equal([("ai-token", 1)]);
     }
 
     [TestMethod]
@@ -97,7 +96,7 @@ public sealed class CastleReadoutTests
         var stock = Holding(TestCatalog.WithAiToken(), TestCatalog.Names, 1);
         stock.Add(TestCatalog.AiToken);
 
-        Assert.IsEmpty(CastleReadout.AddedGoods(stock, rows));
+        CastleReadout.AddedGoods(stock, rows).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -119,9 +118,6 @@ public sealed class CastleReadoutTests
         stock.Add(zeta);
         stock.Add(TestCatalog.AiToken);
 
-        CollectionAssert.AreEqual(
-            new[] { ("ai-token", 1), ("zeta", 2) },
-            CastleReadout.AddedGoods(stock, StartGoodsOf(tables)).ToArray()
-        );
+        CastleReadout.AddedGoods(stock, StartGoodsOf(tables)).ToArray().Should().Equal([("ai-token", 1), ("zeta", 2)]);
     }
 }

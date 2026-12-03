@@ -43,9 +43,12 @@ public sealed class BuilderTests
 
         var (longest, seen) = ConstructionWorld.LongestStall(on, 3000);
 
-        Assert.IsGreaterThan(1, ConstructionWorld.LongestStall(off, 3000).Longest, "the slice turns alone stall");
-        Assert.IsLessThanOrEqualTo(1, longest);
-        CollectionAssert.IsSubsetOf(new[] { typeof(Walks), typeof(Builds) }, seen.ToList());
+        ConstructionWorld
+            .LongestStall(off, 3000)
+            .Longest.Should()
+            .BeGreaterThan(1, because: "the slice turns alone stall");
+        longest.Should().BeLessThanOrEqualTo(1);
+        (new[] { typeof(Walks), typeof(Builds) }).Should().BeSubsetOf(seen.ToList());
     }
 
     // The view draws a site by its progress word (SiteStages), so a blow is a change of the object layer the view must redraw.
@@ -65,14 +68,15 @@ public sealed class BuilderTests
             if (site.Progress != before)
             {
                 blows++;
-                Assert.IsTrue(
-                    changed,
-                    $"tick {game.TickCount}: the progress went from {before:x4} to {site.Progress:x4}"
-                );
+                changed
+                    .Should()
+                    .BeTrue(
+                        because: $"tick {game.TickCount}: the progress went from {before:x4} to {site.Progress:x4}"
+                    );
             }
         }
 
-        Assert.IsGreaterThan(1, blows, "the builder made his blows");
+        blows.Should().BeGreaterThan(1, because: "the builder made his blows");
     }
 
     [TestMethod]
@@ -84,9 +88,9 @@ public sealed class BuilderTests
 
         // The progress word starts at 1 (a small site), each blow adds 0x1000, and the carry out of the word finishes the building.
         var expected = Enumerable.Range(0, 16).Select(blow => (ushort)(1 + 0x1000 * blow)).Append((ushort)0).ToList();
-        Assert.AreEqual(Words(expected), Words(seen));
-        Assert.IsFalse(site.Constructing);
-        Assert.IsNull(site.Site);
+        Words(seen).Should().Be(Words(expected));
+        site.Constructing.Should().BeFalse();
+        site.Site.Should().BeNull();
     }
 
     [TestMethod]
@@ -98,11 +102,11 @@ public sealed class BuilderTests
         ConstructionWorld.Run(game, 3000);
 
         var flag = game.Flags[site.Flag];
-        Assert.IsNull(flag.RequestOf(RequestWord.First).Asks);
-        Assert.IsNull(flag.RequestOf(RequestWord.Second).Asks);
-        Assert.IsFalse(site.Constructing);
+        flag.RequestOf(RequestWord.First).Asks.Should().BeNull();
+        flag.RequestOf(RequestWord.Second).Asks.Should().BeNull();
+        site.Constructing.Should().BeFalse();
         var builder = ConstructionWorld.OfJob(game, new Builder()).Single();
-        Assert.IsInstanceOfType<WaitsInCastle>(builder.Activity, "the builder entered the castle again");
+        builder.Activity.Should().BeAssignableTo<WaitsInCastle>(because: "the builder entered the castle again");
     }
 
     [TestMethod]
@@ -117,15 +121,16 @@ public sealed class BuilderTests
             inside |= site.WorkerInside && site.Worker == game.Settlers.ToList().IndexOf(builder);
         }
 
-        Assert.IsTrue(inside, "while the builder works the site holds him as its worker");
-        Assert.IsFalse(site.Constructing);
-        Assert.IsFalse(site.WorkerInside, "the worker bit goes with the building's end");
-        Assert.AreEqual(0, site.Worker, "so does the worker's slot");
-        Assert.IsNotInstanceOfType<Builds>(builder.Activity, "he no longer builds");
-        Assert.IsTrue(
-            builder.Activity is LeavesSite or WaitsOutStep { GoingTo: ToStorage },
-            "he waits at the door for the flag, or has taken the step onto it, on his way to the castle"
-        );
+        inside.Should().BeTrue(because: "while the builder works the site holds him as its worker");
+        site.Constructing.Should().BeFalse();
+        site.WorkerInside.Should().BeFalse(because: "the worker bit goes with the building's end");
+        site.Worker.Should().Be(0, because: "so does the worker's slot");
+        builder.Activity.Should().NotBeAssignableTo<Builds>(because: "he no longer builds");
+        (builder.Activity is LeavesSite or WaitsOutStep { GoingTo: ToStorage })
+            .Should()
+            .BeTrue(
+                because: "he waits at the door for the flag, or has taken the step onto it, on his way to the castle"
+            );
     }
 
     // A forester's site that needs one plank and one stone, in the order plank first, then stone (the order word 0b10), with the plank
@@ -156,10 +161,10 @@ public sealed class BuilderTests
 
         var seen = Progress(game, site, 1500);
 
-        Assert.AreEqual(Words(Enumerable.Range(0, 9).Select(blow => (ushort)(1 + 0x1000 * blow))), Words(seen));
-        Assert.AreEqual(0, site.FillLow, "the plank went out of the planks' fill byte");
-        Assert.AreEqual(0, site.Site!.Planks);
-        Assert.AreEqual(1, site.Site.Stones, "no stone was taken");
+        Words(seen).Should().Be(Words(Enumerable.Range(0, 9).Select(blow => (ushort)(1 + 0x1000 * blow))));
+        site.FillLow.Should().Be(0, because: "the plank went out of the planks' fill byte");
+        site.Site!.Planks.Should().Be(0);
+        site.Site.Stones.Should().Be(1, because: "no stone was taken");
 
         site.FillHigh = 0x10;
         for (var tick = 0; tick < 1500 && site.Progress <= 0x8001; tick++)
@@ -167,11 +172,11 @@ public sealed class BuilderTests
             game.Tick();
         }
 
-        Assert.AreEqual(0, site.FillHigh, "the stone went out of the stones' fill byte");
-        Assert.AreEqual(0, site.Site!.Stones);
-        Assert.AreEqual(0, site.Site.Planks);
-        Assert.IsTrue(site.Constructing, "the eight blows of the stone are not yet made");
-        Assert.IsGreaterThan(0x8001, site.Progress);
+        site.FillHigh.Should().Be(0, because: "the stone went out of the stones' fill byte");
+        site.Site!.Stones.Should().Be(0);
+        site.Site.Planks.Should().Be(0);
+        site.Constructing.Should().BeTrue(because: "the eight blows of the stone are not yet made");
+        ((int)site.Progress).Should().BeGreaterThan(0x8001);
     }
 
     [TestMethod]
@@ -181,10 +186,10 @@ public sealed class BuilderTests
 
         var seen = Progress(game, site, 1500);
 
-        Assert.AreEqual(Words([1]), Words(seen), "he waits for the plank, with no blow");
-        Assert.AreEqual(0x10, site.FillHigh, "the stone stays on site");
-        Assert.AreEqual(1, site.Site!.Stones);
-        Assert.AreEqual(1, site.Site.Planks);
+        Words(seen).Should().Be(Words([1]), because: "he waits for the plank, with no blow");
+        site.FillHigh.Should().Be(0x10, because: "the stone stays on site");
+        site.Site!.Stones.Should().Be(1);
+        site.Site.Planks.Should().Be(1);
     }
 
     [TestMethod]
@@ -194,15 +199,15 @@ public sealed class BuilderTests
 
         var seen = Progress(game, site, 1500);
 
-        Assert.AreEqual(Words([1]), Words(seen), "the plank on site is no use before the stone");
+        Words(seen).Should().Be(Words([1]), because: "the plank on site is no use before the stone");
 
         site.FillHigh = 0x10;
         seen = Progress(game, site, 1500);
 
-        Assert.AreEqual((ushort)0, seen[^1], "the stone, then the plank, build it");
-        Assert.AreEqual(0, site.FillHigh);
-        Assert.AreEqual(0, site.FillLow);
-        Assert.IsFalse(site.Constructing);
+        seen[^1].Should().Be((ushort)0, because: "the stone, then the plank, build it");
+        site.FillHigh.Should().Be(0);
+        site.FillLow.Should().Be(0);
+        site.Constructing.Should().BeFalse();
     }
 
     [TestMethod]
@@ -219,8 +224,8 @@ public sealed class BuilderTests
             inside = ConstructionWorld.OfJob(game, Job.Of(8)).Any(worker => (worker.X, worker.Y) == (SiteX, SiteY));
         }
 
-        Assert.IsTrue(site.WorkerInside || site.WorkerOnTheWay);
-        Assert.IsTrue(inside, "the worker stands in his building");
+        (site.WorkerInside || site.WorkerOnTheWay).Should().BeTrue();
+        inside.Should().BeTrue(because: "the worker stands in his building");
     }
 
     [TestMethod]
@@ -233,12 +238,14 @@ public sealed class BuilderTests
 
         Progress(game, site, 400, () => failed |= site.RequestFailed);
 
-        Assert.AreEqual(1, site.Progress);
-        Assert.IsTrue(failed, "the request found no builder");
-        Assert.IsTrue(site.Constructing);
-        Assert.IsEmpty(
-            ConstructionWorld.OfJob(game, new Builder()).Where(settler => settler.Activity is not WaitsInCastle)
-        );
+        ((int)site.Progress).Should().Be(1);
+        failed.Should().BeTrue(because: "the request found no builder");
+        site.Constructing.Should().BeTrue();
+        ConstructionWorld
+            .OfJob(game, new Builder())
+            .Where(settler => settler.Activity is not WaitsInCastle)
+            .Should()
+            .BeEmpty();
     }
 
     [TestMethod]
@@ -251,13 +258,16 @@ public sealed class BuilderTests
         // The second site's flag at 17,3 joins the flag at 19,4 by a road east and south-east.
         ConstructionWorld.Site(game, BuildingType.Woodcutter, 16, 2);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 17, 3, [0, 1]);
-        Assert.HasCount(3, game.Buildings, "the castle and the two sites");
+        game.Buildings.Should().HaveCount(3, because: "the castle and the two sites");
 
         ConstructionWorld.Run(game, 600);
 
-        Assert.AreEqual(2, ConstructionWorld.OfJob(game, new Builder()).Length, "the castle's builder and a made one");
-        Assert.AreEqual(tools - 1, game.CastleStock.Count(ConstructionTables.BuilderTool));
-        Assert.IsTrue(game.Buildings.Skip(1).All(building => building.WorkerInside || building.WorkerOnTheWay));
+        ConstructionWorld
+            .OfJob(game, new Builder())
+            .Length.Should()
+            .Be(2, because: "the castle's builder and a made one");
+        game.CastleStock.Count(ConstructionTables.BuilderTool).Should().Be(tools - 1);
+        game.Buildings.Skip(1).All(building => building.WorkerInside || building.WorkerOnTheWay).Should().BeTrue();
     }
 
     [TestMethod]
@@ -268,13 +278,13 @@ public sealed class BuilderTests
         var seen = Progress(game, site, 1500);
 
         // One plank gives eight blows, a half of the word; the builder then waits for the second.
-        Assert.AreEqual(Words(Enumerable.Range(0, 9).Select(blow => (ushort)(1 + 0x1000 * blow))), Words(seen));
-        Assert.IsTrue(site.Constructing);
+        Words(seen).Should().Be(Words(Enumerable.Range(0, 9).Select(blow => (ushort)(1 + 0x1000 * blow))));
+        site.Constructing.Should().BeTrue();
 
         site.FillLow = 0x10;
         seen = Progress(game, site, 1500);
 
-        Assert.AreEqual((ushort)0, seen[^1], "the second plank lets him finish");
-        Assert.IsFalse(site.Constructing);
+        seen[^1].Should().Be((ushort)0, because: "the second plank lets him finish");
+        site.Constructing.Should().BeFalse();
     }
 }

@@ -25,7 +25,7 @@ public sealed class ClickDecisionTests
     [TestMethod]
     public void WithNoGameACastleClickIssuesNothing()
     {
-        Assert.IsNull(Decide(ClickMode.None, null));
+        Decide(ClickMode.None, null).Should().BeNull();
     }
 
     [TestMethod]
@@ -33,7 +33,7 @@ public sealed class ClickDecisionTests
     {
         var game = RoadWorld.TwoFlags();
 
-        Assert.IsNull(ClickDecision.Decide(ClickMode.None, game, null, null, Refuses, 20, 8));
+        ClickDecision.Decide(ClickMode.None, game, null, null, Refuses, 20, 8).Should().BeNull();
     }
 
     [TestMethod]
@@ -43,18 +43,19 @@ public sealed class ClickDecisionTests
 
         var command = Decide(ClickMode.None, game);
 
-        Assert.AreEqual(
-            new Command
-            {
-                Tick = game.TickCount,
-                Player = 0,
-                Kind = CommandKind.PlaceCastle,
-                X = 20,
-                Y = 8,
-            },
-            command
-        );
-        Assert.AreNotEqual(0, game.TickCount);
+        command
+            .Should()
+            .Be(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.PlaceCastle,
+                    X = 20,
+                    Y = 8,
+                }
+            );
+        game.TickCount.Should().NotBe(0);
     }
 
     [TestMethod]
@@ -64,17 +65,18 @@ public sealed class ClickDecisionTests
 
         var command = Decide(ClickMode.None with { Flag = true }, game);
 
-        Assert.AreEqual(
-            new Command
-            {
-                Tick = game.TickCount,
-                Player = 0,
-                Kind = CommandKind.PlaceFlag,
-                X = 20,
-                Y = 8,
-            },
-            command
-        );
+        command
+            .Should()
+            .Be(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.PlaceFlag,
+                    X = 20,
+                    Y = 8,
+                }
+            );
     }
 
     [TestMethod]
@@ -84,17 +86,18 @@ public sealed class ClickDecisionTests
 
         var command = Decide(ClickMode.None with { Geologist = true, Flag = true }, game);
 
-        Assert.AreEqual(
-            new Command
-            {
-                Tick = game.TickCount,
-                Player = 0,
-                Kind = CommandKind.SendGeologist,
-                X = 20,
-                Y = 8,
-            },
-            command
-        );
+        command
+            .Should()
+            .Be(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.SendGeologist,
+                    X = 20,
+                    Y = 8,
+                }
+            );
     }
 
     [TestMethod]
@@ -105,18 +108,19 @@ public sealed class ClickDecisionTests
 
         var command = Decide(mode, game);
 
-        Assert.AreEqual(
-            new Command
-            {
-                Tick = game.TickCount,
-                Player = 0,
-                Kind = CommandKind.PlaceBuilding,
-                X = 20,
-                Y = 8,
-                Building = BuildingType.Sawmill,
-            },
-            command
-        );
+        command
+            .Should()
+            .Be(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.PlaceBuilding,
+                    X = 20,
+                    Y = 8,
+                    Building = BuildingType.Sawmill,
+                }
+            );
     }
 
     [TestMethod]
@@ -127,7 +131,7 @@ public sealed class ClickDecisionTests
 
         var command = Decide(mode, game);
 
-        Assert.AreEqual(BuildingType.Woodcutter, command!.Value.Building);
+        command!.Value.Building.Should().Be(BuildingType.Woodcutter);
     }
 
     [TestMethod]
@@ -138,17 +142,18 @@ public sealed class ClickDecisionTests
 
         var command = Decide(mode, game, removal: (_, _) => CommandKind.RemoveRoad);
 
-        Assert.AreEqual(
-            new Command
-            {
-                Tick = game.TickCount,
-                Player = 0,
-                Kind = CommandKind.RemoveRoad,
-                X = 20,
-                Y = 8,
-            },
-            command
-        );
+        command
+            .Should()
+            .Be(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.RemoveRoad,
+                    X = 20,
+                    Y = 8,
+                }
+            );
     }
 
     [TestMethod]
@@ -157,7 +162,7 @@ public sealed class ClickDecisionTests
         var game = RoadWorld.TwoFlags();
         var mode = ClickMode.None with { Remove = true, Flag = true, Buildings = [BuildingType.Sawmill] };
 
-        Assert.IsNull(Decide(mode, game));
+        Decide(mode, game).Should().BeNull();
     }
 
     [TestMethod]
@@ -167,9 +172,9 @@ public sealed class ClickDecisionTests
         var drawing = new RoadDrawing(game);
         var mode = ClickMode.None with { Road = true, Flag = true };
 
-        Assert.IsNull(ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 16, 6));
-        Assert.IsNull(ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 17, 6));
-        Assert.IsTrue(drawing.Active);
+        ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 16, 6).Should().BeNull();
+        ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 17, 6).Should().BeNull();
+        drawing.Active.Should().BeTrue();
     }
 
     [TestMethod]
@@ -183,18 +188,19 @@ public sealed class ClickDecisionTests
 
         var command = ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 18, 6);
 
-        Assert.AreEqual(
-            new Command
-            {
-                Tick = game.TickCount,
-                Player = 0,
-                Kind = CommandKind.BuildRoad,
-                X = 16,
-                Y = 6,
-                Directions = [0, 0],
-            },
-            command
-        );
+        command
+            .Should()
+            .Be(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.BuildRoad,
+                    X = 16,
+                    Y = 6,
+                    Directions = [0, 0],
+                }
+            );
     }
 
     [TestMethod]
@@ -215,9 +221,9 @@ public sealed class ClickDecisionTests
             removal: (_, _) => CommandKind.RemoveFlag
         );
 
-        Assert.AreEqual(CommandKind.PlaceFlag, flag!.Value.Kind);
-        Assert.AreEqual(CommandKind.PlaceCastle, castle!.Value.Kind);
-        Assert.AreEqual(BuildingType.Sawmill, building!.Value.Building);
-        Assert.AreEqual(CommandKind.RemoveFlag, removal!.Value.Kind);
+        flag!.Value.Kind.Should().Be(CommandKind.PlaceFlag);
+        castle!.Value.Kind.Should().Be(CommandKind.PlaceCastle);
+        building!.Value.Building.Should().Be(BuildingType.Sawmill);
+        removal!.Value.Kind.Should().Be(CommandKind.RemoveFlag);
     }
 }

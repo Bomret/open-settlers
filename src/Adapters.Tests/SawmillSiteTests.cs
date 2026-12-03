@@ -43,7 +43,7 @@ public sealed class SawmillSiteTests
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
         ConstructionWorld.Site(game, BuildingType.Sawmill, SiteX, SiteY);
         var site = game.Buildings[1];
-        Assert.IsTrue(site.Constructing, "the sawmill's site stands");
+        site.Constructing.Should().BeTrue(because: "the sawmill's site stands");
         // The ground is uneven: the node lies two below the site's height, so the digger has work.
         game.Map.At(SiteX, SiteY).Height = site.Site!.TargetHeight - 2;
 
@@ -71,30 +71,31 @@ public sealed class SawmillSiteTests
 
             if (site.Progress == 0)
             {
-                Assert.AreEqual(planks, game.CastleStock.Planks, "a site not yet level asks for no plank");
-                Assert.AreEqual(stones, game.CastleStock.Stones, "a site not yet level asks for no stone");
+                game.CastleStock.Planks.Should().Be(planks, because: "a site not yet level asks for no plank");
+                game.CastleStock.Stones.Should().Be(stones, because: "a site not yet level asks for no stone");
             }
 
             builderInside |= site.WorkerInside;
             if (!site.WorkerInside)
             {
-                Assert.IsLessThanOrEqualTo(
-                    PlanksWithNoBuilder,
-                    PlanksHeld(site),
-                    "with no builder inside the third plank's rank stays below what the castle hands out"
-                );
+                PlanksHeld(site)
+                    .Should()
+                    .BeLessThanOrEqualTo(
+                        PlanksWithNoBuilder,
+                        because: "with no builder inside the third plank's rank stays below what the castle hands out"
+                    );
             }
         }
 
-        Assert.IsFalse(site.Constructing, "the sawmill is built");
-        Assert.IsTrue(builderInside, "its builder was inside");
-        Assert.AreEqual(planks - Planks, game.CastleStock.Planks, "the castle lost the 3 planks that went out");
-        Assert.AreEqual(stones - Stones, game.CastleStock.Stones, "the castle lost the 2 stones that went out");
-        Assert.IsNull(site.Site);
-        Assert.IsNull(
-            game.Flags[site.Flag].RequestOf(RequestWord.First).Asks,
-            "the built sawmill's flag asks for no plank"
-        );
-        Assert.IsNull(game.Flags[site.Flag].RequestOf(RequestWord.Second).Asks, "nor for a stone");
+        site.Constructing.Should().BeFalse(because: "the sawmill is built");
+        builderInside.Should().BeTrue(because: "its builder was inside");
+        game.CastleStock.Planks.Should().Be(planks - Planks, because: "the castle lost the 3 planks that went out");
+        game.CastleStock.Stones.Should().Be(stones - Stones, because: "the castle lost the 2 stones that went out");
+        site.Site.Should().BeNull();
+        game.Flags[site.Flag]
+            .RequestOf(RequestWord.First)
+            .Asks.Should()
+            .BeNull(because: "the built sawmill's flag asks for no plank");
+        game.Flags[site.Flag].RequestOf(RequestWord.Second).Asks.Should().BeNull(because: "nor for a stone");
     }
 }

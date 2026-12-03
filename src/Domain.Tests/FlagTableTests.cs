@@ -15,9 +15,9 @@ public sealed class FlagTableTests
 
         var slot = table.Add(4, 5);
 
-        Assert.AreEqual(0, slot);
-        Assert.AreEqual((4, 5), (table[0].X, table[0].Y));
-        Assert.IsFalse(table[0].IsFree);
+        slot.Should().Be(0);
+        (((int, int))((table[0].X, table[0].Y))).Should().Be((4, 5));
+        table[0].IsFree.Should().BeFalse();
     }
 
     [TestMethod]
@@ -31,9 +31,9 @@ public sealed class FlagTableTests
         };
         table.Free(1);
 
-        Assert.AreEqual(2, table.SlotAt(3, 3));
-        Assert.AreEqual(-1, table.SlotAt(2, 2));
-        Assert.AreEqual(-1, table.SlotAt(9, 9));
+        table.SlotAt(3, 3).Should().Be(2);
+        table.SlotAt(2, 2).Should().Be(-1);
+        table.SlotAt(9, 9).Should().Be(-1);
     }
 
     [TestMethod]
@@ -48,10 +48,10 @@ public sealed class FlagTableTests
 
         table.Free(1);
 
-        Assert.AreEqual(3, table.Count);
-        Assert.IsTrue(table[1].IsFree);
-        Assert.AreEqual(1, table.Add(9, 9));
-        Assert.AreEqual((9, 9), (table[1].X, table[1].Y));
+        table.Count.Should().Be(3);
+        table[1].IsFree.Should().BeTrue();
+        table.Add(9, 9).Should().Be(1);
+        (((int, int))((table[1].X, table[1].Y))).Should().Be((9, 9));
     }
 
     [TestMethod]
@@ -67,7 +67,7 @@ public sealed class FlagTableTests
 
         table.Free(2);
 
-        Assert.AreEqual(1, table.Count);
+        table.Count.Should().Be(1);
     }
 
     [TestMethod]
@@ -79,15 +79,15 @@ public sealed class FlagTableTests
             table.Add(i, 0);
         }
 
-        Assert.IsFalse(table.IsFull);
+        table.IsFull.Should().BeFalse();
 
         table.Add(255, 0);
 
-        Assert.IsTrue(table.IsFull);
+        table.IsFull.Should().BeTrue();
 
         table.Free(7);
 
-        Assert.IsFalse(table.IsFull);
+        table.IsFull.Should().BeFalse();
     }
 
     [TestMethod]
@@ -105,13 +105,13 @@ public sealed class FlagTableTests
         };
         network.Add(road);
 
-        Assert.AreSame(road, network.RoadAt(0, 3));
-        Assert.AreSame(road, network.RoadAt(2, 0));
-        Assert.IsNull(network.RoadAt(0, 0));
-        Assert.AreEqual((2, 0), RoadNetwork.FarEnd(road, 0, 3));
-        Assert.AreEqual((0, 3), RoadNetwork.FarEnd(road, 2, 0));
-        Assert.AreEqual(2, network.FlagNeighbour(0, 3));
-        Assert.AreEqual(-1, network.FlagNeighbour(0, 4));
+        network.RoadAt(0, 3).Should().BeSameAs(road);
+        network.RoadAt(2, 0).Should().BeSameAs(road);
+        network.RoadAt(0, 0).Should().BeNull();
+        RoadNetwork.FarEnd(road, 0, 3).Should().Be((2, 0));
+        RoadNetwork.FarEnd(road, 2, 0).Should().Be((0, 3));
+        network.FlagNeighbour(0, 3).Should().Be(2);
+        network.FlagNeighbour(0, 4).Should().Be(-1);
     }
 
     [TestMethod]
@@ -141,6 +141,6 @@ public sealed class FlagTableTests
 
         network.Remove(first);
 
-        CollectionAssert.AreEqual(new[] { second }, network.Roads.ToArray());
+        network.Roads.ToArray().Should().Equal([second]);
     }
 }

@@ -176,11 +176,10 @@ public sealed class FisherTests
         }
 
         game.ApplyCommands();
-        Assert.AreEqual(TestCatalog.CodeOf(BuildingType.Fisher), hut[2], "the fixture's building is a fisher's");
-        Assert.IsTrue(
-            Huts.Place(game, hut[0] - 1, hut[1] - 1, BuildingType.Fisher),
-            "the fixture's building has its site"
-        );
+        hut[2].Should().Be(TestCatalog.CodeOf(BuildingType.Fisher), because: "the fixture's building is a fisher's");
+        Huts.Place(game, hut[0] - 1, hut[1] - 1, BuildingType.Fisher)
+            .Should()
+            .BeTrue(because: "the fixture's building has its site");
         hutFlag = flags.FindIndex(flag => flag[0] == hut[0] && flag[1] == hut[1]) + 1;
 
         return game;
@@ -227,22 +226,23 @@ public sealed class FisherTests
             var line = scenario.Lines.SingleOrDefault(candidate =>
                 candidate["pass"] == pass.ToString(CultureInfo.InvariantCulture)
             );
-            Assert.AreEqual(
-                line?.GetValueOrDefault("o") ?? "",
-                Changes(objectsBefore, map, MapLayer.Object),
-                $"{name}: the objects that changed at pass {pass}"
-            );
-            Assert.AreEqual(
-                line?.GetValueOrDefault("ld") ?? "",
-                Changes(detailsBefore, map, MapLayer.Resource),
-                $"{name}: the lake details that changed at pass {pass}"
-            );
+            Changes(objectsBefore, map, MapLayer.Object)
+                .Should()
+                .Be(line?.GetValueOrDefault("o") ?? "", because: $"{name}: the objects that changed at pass {pass}");
+            Changes(detailsBefore, map, MapLayer.Resource)
+                .Should()
+                .Be(
+                    line?.GetValueOrDefault("ld") ?? "",
+                    because: $"{name}: the lake details that changed at pass {pass}"
+                );
             if (line is not null && line.TryGetValue("fish", out var count))
             {
                 fish = int.Parse(count, CultureInfo.InvariantCulture);
             }
 
-            Assert.AreEqual(fish, game.CastleStock.Count(Good.Fish), $"{name}: the castle's fish after pass {pass}");
+            game.CastleStock.Count(Good.Fish)
+                .Should()
+                .Be(fish, because: $"{name}: the castle's fish after pass {pass}");
             if (line is null)
             {
                 continue;
@@ -250,20 +250,24 @@ public sealed class FisherTests
 
             if (line.TryGetValue("s15", out var worker))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
-                    WorkerBytes.Hex(game.Settlers[WorkerSlot], width),
-                    $"{name}: the fisher after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Settlers[WorkerSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(worker, 24, game.Flags.Count),
+                        because: $"{name}: the fisher after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("b", out var hutBytes))
             {
-                Assert.AreEqual(
-                    FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
-                    WorkerBytes.Hex(game.Buildings[HutSlot], width),
-                    $"{name}: the building after pass {pass}"
-                );
+                WorkerBytes
+                    .Hex(game.Buildings[HutSlot], width)
+                    .Should()
+                    .Be(
+                        FlagWords.InEngineNumbers(hutBytes, 12, game.Flags.Count),
+                        because: $"{name}: the building after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("g", out var goods))
@@ -272,21 +276,20 @@ public sealed class FisherTests
                 var bytes = string.Concat(
                     places.Select(place => FlagEncoder.GoodWord(place, game.Tables.Catalog).ToString("X2"))
                 );
-                Assert.AreEqual(
-                    goods.Split('/')[1],
-                    bytes,
-                    $"{name}: the goods on the building's flag after pass {pass}"
-                );
-                Assert.AreEqual(
-                    Convert.ToInt32(goods.Split('/')[0], 16) >> 7,
-                    game.Flags[hutFlag].NeedsGoodsTurn ? 1 : 0,
-                    $"{name}: the flag's goods bit after pass {pass}"
-                );
+                bytes
+                    .Should()
+                    .Be(goods.Split('/')[1], because: $"{name}: the goods on the building's flag after pass {pass}");
+                (game.Flags[hutFlag].NeedsGoodsTurn ? 1 : 0)
+                    .Should()
+                    .Be(
+                        Convert.ToInt32(goods.Split('/')[0], 16) >> 7,
+                        because: $"{name}: the flag's goods bit after pass {pass}"
+                    );
             }
 
             if (line.TryGetValue("rng", out var rng))
             {
-                Assert.AreEqual(rng, Words(game.RandomState), $"{name}: the random generator after pass {pass}");
+                Words(game.RandomState).Should().Be(rng, because: $"{name}: the random generator after pass {pass}");
             }
         }
     }

@@ -16,8 +16,8 @@ public sealed class CameraTests
     {
         var camera = new Camera(Largest);
 
-        Assert.AreEqual(64 * 32, camera.PeriodX);
-        Assert.AreEqual(64 * 20, camera.PeriodY);
+        camera.PeriodX.Should().Be(64 * 32);
+        camera.PeriodY.Should().Be(64 * 20);
     }
 
     [TestMethod]
@@ -27,8 +27,8 @@ public sealed class CameraTests
         camera.Move(camera.PeriodX - 1, 0);
         camera.Move(3, 0);
 
-        Assert.AreEqual(2, camera.X);
-        Assert.AreEqual(0, camera.Y);
+        camera.X.Should().Be(2);
+        camera.Y.Should().Be(0);
     }
 
     [TestMethod]
@@ -38,10 +38,10 @@ public sealed class CameraTests
         var camera = new Camera(size);
         camera.Move(0, -1);
 
-        Assert.AreEqual(camera.PeriodY - 1, camera.Y);
+        camera.Y.Should().Be(camera.PeriodY - 1);
         // The row north of the top row is the bottom row. The rows lean west by 16 pixels each, so the bottom
         // row lies 16 pixels times the rows west of the top row.
-        Assert.AreEqual(camera.PeriodX - 16 * size.Height, camera.X);
+        camera.X.Should().Be(camera.PeriodX - 16 * size.Height);
     }
 
     [TestMethod]
@@ -54,7 +54,7 @@ public sealed class CameraTests
 
         camera.Move(-16 * size.Height, 20 * size.Height);
 
-        Assert.AreEqual((x, y), (camera.X, camera.Y));
+        (((int, int))((camera.X, camera.Y))).Should().Be((x, y));
     }
 
     [TestMethod]
@@ -71,16 +71,18 @@ public sealed class CameraTests
                 var (x, y) = Camera.NodePosition(column, row);
                 camera.Move(0, 0);
 
-                Assert.IsTrue(camera.X >= 0 && camera.X < camera.PeriodX && camera.Y >= 0 && camera.Y < camera.PeriodY);
+                (camera.X >= 0 && camera.X < camera.PeriodX && camera.Y >= 0 && camera.Y < camera.PeriodY)
+                    .Should()
+                    .BeTrue();
                 // Each tile has its own place: the camera, moved by the distance to the tile, lands on it.
                 var other = new Camera(size);
                 other.Move(x, y);
-                Assert.AreEqual((other.X, other.Y), (camera.X, camera.Y));
+                ((camera.X, camera.Y)).Should().Be((other.X, other.Y));
                 seen.Add((camera.X, camera.Y));
             }
         }
 
-        Assert.HasCount(size.Width * size.Height, seen);
+        seen.Should().HaveCount(size.Width * size.Height);
     }
 
     [TestMethod]
@@ -91,10 +93,10 @@ public sealed class CameraTests
 
         var copies = camera.Copies().ToList();
 
-        Assert.HasCount(35, copies);
-        Assert.Contains((0, 0), copies);
-        Assert.Contains((camera.PeriodX, 0), copies);
-        Assert.Contains((-16 * 64, 20 * 64), copies);
+        copies.Should().HaveCount(35);
+        copies.Should().Contain((0, 0));
+        copies.Should().Contain((camera.PeriodX, 0));
+        copies.Should().Contain((-16 * 64, 20 * 64));
     }
 
     [TestMethod]
@@ -111,10 +113,12 @@ public sealed class CameraTests
                 {
                     for (var px = camera.X - camera.PeriodX; px <= camera.X + camera.PeriodX; px += 16)
                     {
-                        Assert.IsTrue(
-                            copies.Any(copy => Covers(size, copy, px, py)),
-                            $"size {size.Value}, camera ({camera.X}, {camera.Y}): ({px}, {py}) is not covered"
-                        );
+                        copies
+                            .Any(copy => Covers(size, copy, px, py))
+                            .Should()
+                            .BeTrue(
+                                because: $"size {size.Value}, camera ({camera.X}, {camera.Y}): ({px}, {py}) is not covered"
+                            );
                     }
                 }
             }

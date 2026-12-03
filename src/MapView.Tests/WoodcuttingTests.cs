@@ -27,7 +27,7 @@ public sealed class WoodcuttingTests
     {
         var game = World(true, out var map);
         var watch = new OpenSettlers.MapView.ObjectLayerWatch();
-        Assert.IsTrue(watch.Changed(game), "the first look is a change: nothing was drawn yet");
+        watch.Changed(game).Should().BeTrue(because: "the first look is a change: nothing was drawn yet");
         var objects = TestMaps.Objects(map);
         var goods = Goods(game);
         var castle = Castle(game);
@@ -39,14 +39,14 @@ public sealed class WoodcuttingTests
             var now = TestMaps.Objects(map);
             // The castle under construction is drawn by its progress word, so its moves and the pass it stands change the layer too.
             var moved = !now.SequenceEqual(objects) || !Goods(game).SequenceEqual(goods) || Castle(game) != castle;
-            Assert.AreEqual(moved, watch.Changed(game), $"tick {game.TickCount}");
+            watch.Changed(game).Should().Be(moved, because: $"tick {game.TickCount}");
             changes += moved ? 1 : 0;
             objects = now;
             goods = Goods(game);
             castle = Castle(game);
         }
 
-        Assert.IsGreaterThan(1, changes, "a tree is cut and a log laid");
+        changes.Should().BeGreaterThan(1, because: "a tree is cut and a log laid");
     }
 
     [TestMethod]
@@ -55,25 +55,25 @@ public sealed class WoodcuttingTests
         var game = World(false, out _);
         var watch = new OpenSettlers.MapView.ObjectLayerWatch();
         game.Tick();
-        Assert.IsTrue(watch.Changed(game));
+        watch.Changed(game).Should().BeTrue();
         game.Tick();
-        Assert.IsFalse(watch.Changed(game), "nothing moves with no tree in reach");
+        watch.Changed(game).Should().BeFalse(because: "nothing moves with no tree in reach");
 
         game.LayGood(0, 7, new Good { Name = "wine" });
         game.Tick();
-        Assert.IsTrue(watch.Changed(game), "a good with no code arrived");
+        watch.Changed(game).Should().BeTrue(because: "a good with no code arrived");
         game.Tick();
-        Assert.IsFalse(watch.Changed(game));
+        watch.Changed(game).Should().BeFalse();
 
         game.LayGood(0, 7, new Good { Name = "ale" });
         game.Tick();
-        Assert.IsTrue(watch.Changed(game), "another good with no code took its place");
+        watch.Changed(game).Should().BeTrue(because: "another good with no code took its place");
         game.Tick();
-        Assert.IsFalse(watch.Changed(game));
+        watch.Changed(game).Should().BeFalse();
 
         game.LayGood(0, 7, Good.None);
         game.Tick();
-        Assert.IsTrue(watch.Changed(game), "the good with no code left");
+        watch.Changed(game).Should().BeTrue(because: "the good with no code left");
     }
 
     [TestMethod]
@@ -81,11 +81,11 @@ public sealed class WoodcuttingTests
     {
         var game = World(true, out var map);
         var watch = new OpenSettlers.MapView.ObjectLayerWatch();
-        Assert.IsTrue(watch.Changed(game));
+        watch.Changed(game).Should().BeTrue();
 
         // Only a tick changes the game, so a look between two ticks does not read the layers again.
         map.At(0).Object = new MapObject { Code = (byte)(map.At(0).Object.Code ^ 0x7f) };
 
-        Assert.IsFalse(watch.Changed(game));
+        watch.Changed(game).Should().BeFalse();
     }
 }

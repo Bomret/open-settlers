@@ -63,10 +63,14 @@ public sealed class StartStockTests
             catalog: new ContentCatalog([TestCatalog.Entry(7, 1)])
         );
 
-        var error = Assert.ThrowsExactly<InvalidOperationException>(() => StartStock.At(tables, 0));
+        var error = FluentActions
+            .Invoking(() => StartStock.At(tables, 0))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, $"'{tables.StartStock[0].First().Key.Name}'");
-        StringAssert.Contains(error.Message, "is no entry of the content catalog");
+        error.Message.Should().Contain($"'{tables.StartStock[0].First().Key.Name}'");
+        error.Message.Should().Contain("is no entry of the content catalog");
     }
 
     [TestMethod]
@@ -78,9 +82,13 @@ public sealed class StartStockTests
             .ToArray();
         var tables = new RuleTables(new ObjectClass[RuleTables.ClassCount], rows, catalog: TestCatalog.Of());
 
-        var error = Assert.ThrowsExactly<InvalidOperationException>(() => StartStock.At(tables, 0));
+        var error = FluentActions
+            .Invoking(() => StartStock.At(tables, 0))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "'plank'");
+        error.Message.Should().Contain("'plank'");
     }
 
     // A good a row does not name counts 0 there, so a good only the higher row names steps up from 0.
@@ -105,13 +113,13 @@ public sealed class StartStockTests
             .ToArray();
         var tables = new RuleTables(new ObjectClass[RuleTables.ClassCount], rows, catalog: TestCatalog.Of());
 
-        Assert.AreEqual(5, StartStock.At(tables, 5).GetValueOrDefault(coal));
+        StartStock.At(tables, 5).GetValueOrDefault(coal).Should().Be(5);
     }
 
     [TestMethod]
     public void LevelZeroTakesTheCastlesSubtractionsFromTheFirstRow()
     {
-        CollectionAssert.AreEqual(LevelZero, AtLevel(0));
+        AtLevel(0).Should().Equal(LevelZero);
     }
 
     [TestMethod]
@@ -124,7 +132,7 @@ public sealed class StartStockTests
     [DataRow(255, 40)] // no row beyond the fifth: the counts stay at row 4
     public void TheCountsStepFromTheLowerRowTowardsTheHigherByTheTenthsOfTheLevel(int level, int rise)
     {
-        CollectionAssert.AreEqual(LevelZero.Select(count => count + rise).ToArray(), AtLevel(level));
+        AtLevel(level).Should().Equal([.. LevelZero.Select(count => count + rise)]);
     }
 
     // Level 1 is one tenth of the way from row 0 to row 1. With the row 0 at 100 and the row 1 at 100 + d the count is
@@ -150,9 +158,11 @@ public sealed class StartStockTests
         );
         var stock = StartStock.At(tables, 1);
 
-        CollectionAssert.AreEqual(
-            new[] { 100, 101, 101, 102, 102, 103 },
-            Enumerable.Range(1, differences.Length).Select(code => stock[TestCatalog.GoodOf(code)]).ToArray()
-        );
+        Enumerable
+            .Range(1, differences.Length)
+            .Select(code => stock[TestCatalog.GoodOf(code)])
+            .ToArray()
+            .Should()
+            .Equal([100, 101, 101, 102, 102, 103]);
     }
 }

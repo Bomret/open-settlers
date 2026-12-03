@@ -88,8 +88,8 @@ public sealed class SettlerJobTests
         }
 
         var carrier = game.Settlers.Single(settler => settler.Job == new Carrier());
-        Assert.IsTrue(jobless.Contains(carrier), "the carrier is one of the settlers that had no job");
-        Assert.AreEqual(ids[carrier], game.History.SettlerId(game.Settlers.ToList().IndexOf(carrier)));
+        jobless.Contains(carrier).Should().BeTrue(because: "the carrier is one of the settlers that had no job");
+        game.History.SettlerId(game.Settlers.ToList().IndexOf(carrier)).Should().Be(ids[carrier]);
     }
 
     [TestMethod]
@@ -114,8 +114,8 @@ public sealed class SettlerJobTests
 
         Do(game, CommandKind.RemoveBuilding, 16, 2);
 
-        Assert.AreEqual(new Carrier(), worker.Job);
-        Assert.AreSame(worker, game.Settlers[slot]);
-        Assert.AreEqual(id, game.History.SettlerId(slot));
+        worker.Job.Should().Be(new Carrier());
+        game.Settlers[slot].Should().BeSameAs(worker);
+        game.History.SettlerId(slot).Should().Be(id);
     }
 }

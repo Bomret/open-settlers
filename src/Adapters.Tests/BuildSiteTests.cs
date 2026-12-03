@@ -34,10 +34,9 @@ public sealed class BuildSiteTests
         MapSize.TryFromValue(sizeValue, out var size, out _);
         var map = MapGenerator.Generate(TestProgram.Tables(), ParseSeed(seedText), size!);
 
-        Assert.AreEqual(
-            expected,
-            $"seed={seedText} size={sizeValue} width={map.Size.Width} height={map.Size.Height} {Observe(map, hasCastle: false)}"
-        );
+        $"seed={seedText} size={sizeValue} width={map.Size.Width} height={map.Size.Height} {Observe(map, hasCastle: false)}"
+            .Should()
+            .Be(expected);
     }
 
     public static IEnumerable<object[]> AfterLines =>
@@ -68,10 +67,9 @@ public sealed class BuildSiteTests
         );
         game.Tick();
 
-        Assert.AreEqual(
-            expected,
-            $"seed={fields["seed"]} size={fields["size"]} tile={fields["tile"]} level={fields["level"]} {Observe(map, hasCastle: true)}"
-        );
+        $"seed={fields["seed"]} size={fields["size"]} tile={fields["tile"]} level={fields["level"]} {Observe(map, hasCastle: true)}"
+            .Should()
+            .Be(expected);
     }
 
     [TestMethod]
@@ -93,8 +91,8 @@ public sealed class BuildSiteTests
         );
         game.Tick();
 
-        Assert.IsTrue(site.IsCastleSite);
-        Assert.IsFalse(BuildSite.Evaluate(MadeProgram.Made(), map, 15, 5, 0, hasCastle: true).IsCastleSite);
+        site.IsCastleSite.Should().BeTrue();
+        BuildSite.Evaluate(MadeProgram.Made(), map, 15, 5, 0, hasCastle: true).IsCastleSite.Should().BeFalse();
     }
 
     // flag-verdicts.txt holds the output of the emulator verb flag: and, after a castle, castle-flags: (tools/GhidraDump,
@@ -116,7 +114,7 @@ public sealed class BuildSiteTests
             var counts = pair.Split(':')[1].Split('/');
             var flagged = int.Parse(counts[0], CultureInfo.InvariantCulture);
             var judged = int.Parse(counts[1], CultureInfo.InvariantCulture);
-            Assert.IsTrue(flagged == 0 || flagged == judged, $"the emulator splits the pair {pair}");
+            (flagged == 0 || flagged == judged).Should().BeTrue(because: $"the emulator splits the pair {pair}");
             var result = new BuildSiteResult
             {
                 Node = int.Parse(kind[0], CultureInfo.InvariantCulture),
@@ -124,7 +122,7 @@ public sealed class BuildSiteTests
                 Height = 0,
             };
 
-            Assert.AreEqual(flagged == judged, result.AllowsFlag, $"pair {pair}");
+            result.AllowsFlag.Should().Be(flagged == judged, because: $"pair {pair}");
         }
     }
 
@@ -150,12 +148,12 @@ public sealed class BuildSiteTests
             .Where(line => line.StartsWith("castle-flags ", StringComparison.Ordinal))
             .ToList();
 
-        Assert.AreNotEqual(0, flags.Count);
+        flags.Count.Should().NotBe(0);
         foreach (var line in flags)
         {
             var judged = After(line, "pairs").Split(' ').Select(pair => pair.Split(':')[0] + ":" + pair.Split('/')[1]);
 
-            Assert.AreEqual(sites[Key(line)], string.Join(' ', judged), Key(line));
+            string.Join(' ', judged).Should().Be(sites[Key(line)], because: Key(line));
         }
     }
 

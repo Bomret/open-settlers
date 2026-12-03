@@ -37,20 +37,18 @@ public sealed class MapGeneratorTests
             }
         }
 
-        CollectionAssert.AreEqual(
-            expected.Select(line => line.Text).ToList(),
-            actual.Select(line => line.Text).ToList()
-        );
+        actual.Select(line => line.Text).ToList().Should().Equal(expected.Select(line => line.Text).ToList());
     }
 
     [TestMethod]
     public void TheOfferedSizesAreThoseTheEmulatorFindsFromTheSizeValue()
     {
         // Emulator: gen:1:... gives width=32 height=32, gen:2:... 64 by 32, gen:3:... 64 by 64.
-        CollectionAssert.AreEqual(
-            new[] { (1, 32, 32), (2, 64, 32), (3, 64, 64) },
-            MapSize.Offered.Select(size => (size.Value, size.Width, size.Height)).ToArray()
-        );
+        MapSize
+            .Offered.Select(size => (size.Value, size.Width, size.Height))
+            .ToArray()
+            .Should()
+            .Equal([(1, 32, 32), (2, 64, 32), (3, 64, 64)]);
     }
 
     [TestMethod]
@@ -61,9 +59,9 @@ public sealed class MapGeneratorTests
     {
         var accepted = MapSize.TryFromValue(value, out var size, out var problem);
 
-        Assert.IsFalse(accepted);
-        Assert.IsNull(size);
-        Assert.AreEqual($"the map size {value} is not one of the sizes the original offers: 1, 2, 3", problem);
+        accepted.Should().BeFalse();
+        size.Should().BeNull();
+        problem.Should().Be($"the map size {value} is not one of the sizes the original offers: 1, 2, 3");
     }
 
     [TestMethod]
@@ -85,49 +83,57 @@ public sealed class MapGeneratorTests
             out var problem
         );
 
-        Assert.IsFalse(generated);
-        Assert.IsNull(map);
-        Assert.IsNotNull(problem);
-        Assert.AreEqual(0, passes);
+        generated.Should().BeFalse();
+        map.Should().BeNull();
+        problem.Should().NotBeNull();
+        passes.Should().Be(0);
     }
 
     [TestMethod]
     public void GeneratingWithNoTablesIsRefusedNamingThem()
     {
-        var refusal = Assert.ThrowsExactly<ArgumentNullException>(() =>
-            MapGenerator.Generate(
-                null!,
-                new MapSeed
-                {
-                    W0 = 1,
-                    W1 = 2,
-                    W2 = 3,
-                },
-                MapSize.Offered[0]
+        var refusal = FluentActions
+            .Invoking(() =>
+                MapGenerator.Generate(
+                    null!,
+                    new MapSeed
+                    {
+                        W0 = 1,
+                        W1 = 2,
+                        W2 = 3,
+                    },
+                    MapSize.Offered[0]
+                )
             )
-        );
-        Assert.AreEqual("tables", refusal.ParamName);
+            .Should()
+            .ThrowExactly<ArgumentNullException>()
+            .Which;
+        refusal.ParamName.Should().Be("tables");
     }
 
     [TestMethod]
     public void TryGeneratingWithNoTablesIsRefusedNamingThem()
     {
-        var refusal = Assert.ThrowsExactly<ArgumentNullException>(() =>
-            MapGenerator.TryGenerate(
-                null!,
-                new MapSeed
-                {
-                    W0 = 1,
-                    W1 = 2,
-                    W2 = 3,
-                },
-                1,
-                null,
-                out _,
-                out _
+        var refusal = FluentActions
+            .Invoking(() =>
+                MapGenerator.TryGenerate(
+                    null!,
+                    new MapSeed
+                    {
+                        W0 = 1,
+                        W1 = 2,
+                        W2 = 3,
+                    },
+                    1,
+                    null,
+                    out _,
+                    out _
+                )
             )
-        );
-        Assert.AreEqual("tables", refusal.ParamName);
+            .Should()
+            .ThrowExactly<ArgumentNullException>()
+            .Which;
+        refusal.ParamName.Should().Be("tables");
     }
 
     // The offered size 1 is 32 by 32 tiles (the emulator values of TheOfferedSizesAreThoseTheEmulatorFindsFromTheSizeValue).
@@ -150,10 +156,10 @@ public sealed class MapGeneratorTests
             out var problem
         );
 
-        Assert.IsTrue(generated);
-        Assert.IsNull(problem);
-        Assert.AreEqual((1, 32, 32), (map!.Size.Value, map.Size.Width, map.Size.Height));
-        Assert.AreEqual(Enum.GetValues<MapPass>().Length, passes);
+        generated.Should().BeTrue();
+        problem.Should().BeNull();
+        (((int, int, int))((map!.Size.Value, map.Size.Width, map.Size.Height))).Should().Be((1, 32, 32));
+        passes.Should().Be(Enum.GetValues<MapPass>().Length);
     }
 
     // The map seed 0,0,0 leaves no land mass covering a quarter of the map, where the original's KeepMainLand scans
@@ -171,11 +177,12 @@ public sealed class MapGeneratorTests
 
         foreach (var size in MapSize.Offered)
         {
-            var refusal = Assert.ThrowsExactly<InvalidOperationException>(
-                () => MapGenerator.Generate(MadeProgram.Made(), noLand, size),
-                $"size {size.Value}"
-            );
-            Assert.AreEqual("no land mass covers a quarter of the map", refusal.Message, $"size {size.Value}");
+            var refusal = FluentActions
+                .Invoking(() => MapGenerator.Generate(MadeProgram.Made(), noLand, size))
+                .Should()
+                .ThrowExactly<InvalidOperationException>(because: $"size {size.Value}")
+                .Which;
+            refusal.Message.Should().Be("no land mass covers a quarter of the map", because: $"size {size.Value}");
         }
     }
 
@@ -185,13 +192,13 @@ public sealed class MapGeneratorTests
     [DataRow(0, -1)]
     public void ALargeObjectNextToAnOccupiedTileIsRemovedAndKeepsTheWaterBit(int dx, int dy)
     {
-        Assert.AreEqual(0x80, ObjectAfterOverlap(objectClass: 2, dx, dy));
+        ObjectAfterOverlap(objectClass: 2, dx, dy).Should().Be(0x80);
     }
 
     [TestMethod]
     public void AnObjectOfClassOneNextToAnOccupiedTileStays()
     {
-        Assert.AreEqual(0x80 | MadeCode, ObjectAfterOverlap(objectClass: 1, -1, 0));
+        ObjectAfterOverlap(objectClass: 1, -1, 0).Should().Be(0x80 | MadeCode);
     }
 
     const int MadeCode = 5;
@@ -241,7 +248,7 @@ public sealed class MapGeneratorTests
 
         foreach (var layer in Enum.GetValues<MapLayer>())
         {
-            CollectionAssert.AreEqual(Layers.Of(first, layer), Layers.Of(second, layer));
+            Layers.Of(second, layer).Should().Equal(Layers.Of(first, layer));
         }
     }
 
@@ -262,7 +269,7 @@ public sealed class MapGeneratorTests
             (pass, _, _) => seen.Add(pass)
         );
 
-        CollectionAssert.AreEqual(Enum.GetValues<MapPass>(), seen);
+        seen.Should().Equal(Enum.GetValues<MapPass>());
     }
 
     [TestMethod]
@@ -292,18 +299,18 @@ public sealed class MapGeneratorTests
             }
         );
 
-        Assert.AreEqual(tiles / 256, draws[MapPass.SeedHeights]);
-        Assert.AreEqual(1 + 3 * (tiles / 256 + tiles / 64 + tiles / 16 + tiles / 4), draws[MapPass.SubdivideHeights]);
-        Assert.AreEqual(lakes, draws[MapPass.FillLakes]);
-        Assert.IsTrue(lakes > 0);
+        draws[MapPass.SeedHeights].Should().Be(tiles / 256);
+        draws[MapPass.SubdivideHeights].Should().Be(1 + 3 * (tiles / 256 + tiles / 64 + tiles / 16 + tiles / 4));
+        draws[MapPass.FillLakes].Should().Be(lakes);
+        (lakes > 0).Should().BeTrue();
         foreach (var pass in new[] { MapPass.ClearMap, MapPass.LimitSlopes, MapPass.LowerToWaterLevel })
         {
-            Assert.AreEqual(0, draws[pass]);
+            draws[pass].Should().Be(0);
         }
 
         foreach (var pass in new[] { MapPass.ClassifyTerrain, MapPass.KeepMainLand, MapPass.ScaleHeights })
         {
-            Assert.AreEqual(0, draws[pass]);
+            draws[pass].Should().Be(0);
         }
     }
 
@@ -321,8 +328,8 @@ public sealed class MapGeneratorTests
             }
         }
 
-        Assert.AreEqual(256, MapGenerator.SpiralOffsets.Count);
-        Assert.AreEqual(0x754DC58840EF0513UL, hash);
+        MapGenerator.SpiralOffsets.Count.Should().Be(256);
+        hash.Should().Be(0x754DC58840EF0513UL);
     }
 
     [TestMethod]
@@ -336,10 +343,11 @@ public sealed class MapGeneratorTests
 
         var map = MapGenerator.Generate(TestProgram.Tables(), ParseSeed(Seeds[1]), size!);
 
-        Assert.AreEqual(552, map.Objects.Count);
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        map.Objects.Count.Should().Be(552);
+        map.Objects.Take(3)
+            .ToList()
+            .Should()
+            .Equal([
                 new PlacedObject
                 {
                     X = 9,
@@ -358,13 +366,12 @@ public sealed class MapGeneratorTests
                     Y = 0,
                     Object = new MapObject { Code = 21 },
                 },
-            },
-            map.Objects.Take(3).ToList()
-        );
-        Assert.AreEqual(1091, map.Deposits.Count);
-        CollectionAssert.AreEqual(
-            new[]
-            {
+            ]);
+        map.Deposits.Count.Should().Be(1091);
+        map.Deposits.Take(3)
+            .ToList()
+            .Should()
+            .Equal([
                 new ResourceDeposit
                 {
                     X = 34,
@@ -386,20 +393,19 @@ public sealed class MapGeneratorTests
                     Type = 3,
                     Amount = 8,
                 },
-            },
-            map.Deposits.Take(3).ToList()
-        );
-        Assert.AreEqual(
-            new ResourceDeposit
-            {
-                X = 18,
-                Y = 20,
-                Type = 1,
-                Amount = 4,
-            },
-            map.Deposits.First(deposit => deposit.Type == 1)
-        );
-        Assert.AreEqual(956, map.Resource1Total);
+            ]);
+        map.Deposits.First(deposit => deposit.Type == 1)
+            .Should()
+            .Be(
+                new ResourceDeposit
+                {
+                    X = 18,
+                    Y = 20,
+                    Type = 1,
+                    Amount = 4,
+                }
+            );
+        map.Resource1Total.Should().Be(956);
     }
 
     static int DrawsBetween(RandomGenerator from, RandomGenerator to)
@@ -408,7 +414,7 @@ public sealed class MapGeneratorTests
         for (var generator = from; generator != to; generator = generator.Step())
         {
             steps++;
-            Assert.IsTrue(steps < 20_000, "the generator never reached the later state");
+            (steps < 20_000).Should().BeTrue(because: "the generator never reached the later state");
         }
 
         return steps;

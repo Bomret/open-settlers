@@ -46,8 +46,8 @@ public sealed class ImageKindTests
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "palette", "raw image"));
 
-        Assert.AreEqual(1, report.ExitCode);
-        CollectionAssert.Contains(report.Lines.ToList(), "loca/SPAD.PA: 1 entry (palette)");
-        Assert.IsTrue(report.Lines.Any(l => l.StartsWith("FAIL loca/SPAD.PA entry 1: ")));
+        report.ExitCode.Should().Be(1);
+        report.Lines.ToList().Should().Contain("loca/SPAD.PA: 1 entry (palette)");
+        report.Lines.Any(l => l.StartsWith("FAIL loca/SPAD.PA entry 1: ")).Should().BeTrue();
     }
 }

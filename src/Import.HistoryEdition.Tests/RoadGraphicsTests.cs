@@ -63,9 +63,9 @@ public sealed class RoadGraphicsTests
 
     static Install Open(FakeInstall fake)
     {
-        Assert.IsTrue(Install.TryOpen(fake.Root, out var install, out _));
+        Install.TryOpen(fake.Root, out var install, out _).Should().BeTrue();
 
-        return install;
+        return install!;
     }
 
     [TestMethod]
@@ -75,25 +75,33 @@ public sealed class RoadGraphicsTests
 
         var graphics = RoadGraphics.Load(Open(fake));
 
-        Assert.HasCount(27, graphics.Masks);
-        Assert.HasCount(10, graphics.Textures);
-        Assert.AreEqual(9 + 230 % 4, graphics.Masks[RoadGraphics.MaskLayer(230)].Height);
-        CollectionAssert.AreEqual(new byte[] { 40, 0, 0, 255 }, graphics.Textures[RoadGraphics.TextureLayer(300)][..4]);
-        CollectionAssert.AreEqual(new byte[] { 76, 0, 0, 255 }, graphics.Textures[RoadGraphics.TextureLayer(309)][..4]);
+        graphics.Masks.Should().HaveCount(27);
+        graphics.Textures.Should().HaveCount(10);
+        graphics.Masks[RoadGraphics.MaskLayer(230)].Height.Should().Be(9 + 230 % 4);
+        graphics.Textures[RoadGraphics.TextureLayer(300)][..4].Should().Equal([40, 0, 0, 255]);
+        graphics.Textures[RoadGraphics.TextureLayer(309)][..4].Should().Equal([76, 0, 0, 255]);
     }
 
     [TestMethod]
     public void AMissingArchiveAndAnAbsentEntryNameThemselves()
     {
         using var empty = new FakeInstall();
-        var missing = Assert.ThrowsExactly<FileNotFoundException>(() => RoadGraphics.Load(Open(empty)));
-        StringAssert.Contains(missing.Message, Archive);
+        var missing = FluentActions
+            .Invoking(() => RoadGraphics.Load(Open(empty)))
+            .Should()
+            .ThrowExactly<FileNotFoundException>()
+            .Which;
+        missing.Message.Should().Contain(Archive);
 
         var payloads = Payloads();
         payloads.Remove(240);
         using var fake = new FakeInstall().Put(Archive, ArchiveBytes.Build(311, payloads));
-        var absent = Assert.ThrowsExactly<InvalidDataException>(() => RoadGraphics.Load(Open(fake)));
-        StringAssert.Contains(absent.Message, "entry 240");
+        var absent = FluentActions
+            .Invoking(() => RoadGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        absent.Message.Should().Contain("entry 240");
     }
 
     // The messages are the form of TerrainGraphics.Entry: "<what> (entry <n>) of loca/SPAD.PA is unreadable: <reason>".
@@ -103,7 +111,11 @@ public sealed class RoadGraphicsTests
         change(payloads);
         using var fake = new FakeInstall().Put(Archive, ArchiveBytes.Build(311, payloads));
 
-        return Assert.ThrowsExactly<InvalidDataException>(() => RoadGraphics.Load(Open(fake)));
+        return FluentActions
+            .Invoking(() => RoadGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
     }
 
     [TestMethod]
@@ -111,7 +123,7 @@ public sealed class RoadGraphicsTests
     {
         var failure = Refused(payloads => payloads.Remove(3));
 
-        StringAssert.Contains(failure.Message, "the palette (entry 3) of loca/SPAD.PA is unreadable");
+        failure.Message.Should().Contain("the palette (entry 3) of loca/SPAD.PA is unreadable");
     }
 
     [TestMethod]
@@ -119,7 +131,7 @@ public sealed class RoadGraphicsTests
     {
         var failure = Refused(payloads => payloads[235] = [1, 2, 3]);
 
-        StringAssert.Contains(failure.Message, "the road mask (entry 235) of loca/SPAD.PA is unreadable");
+        failure.Message.Should().Contain("the road mask (entry 235) of loca/SPAD.PA is unreadable");
     }
 
     [TestMethod]
@@ -129,8 +141,8 @@ public sealed class RoadGraphicsTests
     {
         var failure = Refused(payloads => payloads[250] = Mask(width, height));
 
-        StringAssert.Contains(failure.Message, "the road mask (entry 250)");
-        StringAssert.Contains(failure.Message, $"the mask is {width} x {height}, larger than the 32 x 41");
+        failure.Message.Should().Contain("the road mask (entry 250)");
+        failure.Message.Should().Contain($"the mask is {width} x {height}, larger than the 32 x 41");
     }
 
     [TestMethod]
@@ -140,8 +152,8 @@ public sealed class RoadGraphicsTests
     {
         var failure = Refused(payloads => payloads[305] = Texture(10, width, height));
 
-        StringAssert.Contains(failure.Message, "the road texture (entry 305)");
-        StringAssert.Contains(failure.Message, $"the texture is {width} x {height}, not the 32 x 20");
+        failure.Message.Should().Contain("the road texture (entry 305)");
+        failure.Message.Should().Contain($"the texture is {width} x {height}, not the 32 x 20");
     }
 
     [TestMethod]
@@ -149,6 +161,6 @@ public sealed class RoadGraphicsTests
     {
         var failure = Refused(payloads => payloads.Remove(309));
 
-        StringAssert.Contains(failure.Message, "the road texture (entry 309) of loca/SPAD.PA is unreadable");
+        failure.Message.Should().Contain("the road texture (entry 309) of loca/SPAD.PA is unreadable");
     }
 }

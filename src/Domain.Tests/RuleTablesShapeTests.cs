@@ -48,7 +48,7 @@ public sealed class RuleTablesShapeTests
     [TestMethod]
     public void NoPublicMemberOfTheRuleTablesGivesAnArrayOrAnotherMutableView()
     {
-        Assert.IsEmpty(Offenders(typeof(RuleTables)).ToList());
+        Offenders(typeof(RuleTables)).ToList().Should().BeEmpty();
     }
 
     static RuleTables Distinct() =>
@@ -71,10 +71,22 @@ public sealed class RuleTablesShapeTests
     {
         var tables = Distinct();
 
-        Assert.Throws<IndexOutOfRangeException>(() => tables.RoadCapacity(RuleTables.RoadCapacityCount));
-        Assert.Throws<IndexOutOfRangeException>(() => tables.ScanWindow(RuleTables.ScanWindowCount));
-        Assert.Throws<IndexOutOfRangeException>(() => tables.WalkDirection(RuleTables.WalkRowCount, 0));
-        Assert.Throws<IndexOutOfRangeException>(() => tables.ClassOf(new MapObject { Code = RuleTables.ClassCount }));
+        FluentActions
+            .Invoking(() => tables.RoadCapacity(RuleTables.RoadCapacityCount))
+            .Should()
+            .Throw<IndexOutOfRangeException>();
+        FluentActions
+            .Invoking(() => tables.ScanWindow(RuleTables.ScanWindowCount))
+            .Should()
+            .Throw<IndexOutOfRangeException>();
+        FluentActions
+            .Invoking(() => tables.WalkDirection(RuleTables.WalkRowCount, 0))
+            .Should()
+            .Throw<IndexOutOfRangeException>();
+        FluentActions
+            .Invoking(() => tables.ClassOf(new MapObject { Code = RuleTables.ClassCount }))
+            .Should()
+            .Throw<IndexOutOfRangeException>();
     }
 
     [TestMethod]
@@ -82,9 +94,9 @@ public sealed class RuleTablesShapeTests
     {
         var tables = Distinct();
 
-        Assert.AreEqual((byte)15, tables.RoadCapacity(5));
-        Assert.AreEqual((ushort)303, tables.ScanWindow(3));
-        Assert.AreEqual(4, tables.WalkDirection(2, 0), "the entry 16 holds the code 4 * 5");
+        tables.RoadCapacity(5).Should().Be((byte)15);
+        tables.ScanWindow(3).Should().Be((ushort)303);
+        tables.WalkDirection(2, 0).Should().Be(4, because: "the entry 16 holds the code 4 * 5");
     }
 
     [TestMethod]
@@ -92,11 +104,11 @@ public sealed class RuleTablesShapeTests
     {
         var tables = MadeProgram.Made();
 
-        Assert.AreEqual(RuleTables.StartStockRows, tables.StartStock.Length);
+        tables.StartStock.Length.Should().Be(RuleTables.StartStockRows);
         for (var row = 0; row < RuleTables.StartStockRows; row++)
         {
-            Assert.AreEqual(TestCatalog.Names.Length, tables.StartStock[row].Count);
-            Assert.AreEqual((byte)(row * 10 + 4), tables.StartStock[row][TestCatalog.GoodOf(5)], $"row {row}");
+            tables.StartStock[row].Count.Should().Be(TestCatalog.Names.Length);
+            tables.StartStock[row][TestCatalog.GoodOf(5)].Should().Be((byte)(row * 10 + 4), because: $"row {row}");
         }
     }
 
@@ -107,8 +119,8 @@ public sealed class RuleTablesShapeTests
         rows[10] = -1;
         var figures = new FigureTables(frameRows: rows);
 
-        Assert.AreEqual(-1, figures.FrameRow(10));
-        Assert.AreEqual(0, figures.FrameRow(RuleTables.FrameRowCount));
+        figures.FrameRow(10).Should().Be(-1);
+        figures.FrameRow(RuleTables.FrameRowCount).Should().Be(0);
     }
 
     [TestMethod]
@@ -118,15 +130,15 @@ public sealed class RuleTablesShapeTests
         carried[7] = 0x0b00;
         var figures = new FigureTables(carriedFigures: carried);
 
-        Assert.AreEqual((short)0x0b00, figures.CarriedWord(7));
-        Assert.AreEqual((short)0, figures.CarriedWord(RuleTables.CarriedFigureCount));
+        figures.CarriedWord(7).Should().Be((short)0x0b00);
+        figures.CarriedWord(RuleTables.CarriedFigureCount).Should().Be((short)0);
     }
 
     [TestMethod]
     public void TheFigureTablesRefuseWaitingCarrierTablesOfALengthThatIsNoPowerOfTwo()
     {
-        Assert.Throws<ArgumentException>(() => new FigureTables(idlePhases: new short[12]));
-        Assert.Throws<ArgumentException>(() => new FigureTables(idleFigures: new short[100]));
+        FluentActions.Invoking(() => new FigureTables(idlePhases: new short[12])).Should().Throw<ArgumentException>();
+        FluentActions.Invoking(() => new FigureTables(idleFigures: new short[100])).Should().Throw<ArgumentException>();
     }
 
     [TestMethod]
@@ -136,8 +148,8 @@ public sealed class RuleTablesShapeTests
         var figures = new FigureTables(figureBases: bases);
         bases[0] = 99;
 
-        Assert.AreEqual((short)0, figures.Bases[0]);
-        Assert.IsEmpty(Offenders(typeof(FigureTables)).ToList());
+        figures.Bases[0].Should().Be((short)0);
+        Offenders(typeof(FigureTables)).ToList().Should().BeEmpty();
     }
 
     [TestMethod]
@@ -147,7 +159,7 @@ public sealed class RuleTablesShapeTests
         var tables = new RuleTables(new ObjectClass[RuleTables.ClassCount], rows);
         ((Dictionary<Good, byte>)rows[2])[TestCatalog.GoodOf(5)] = 99;
 
-        Assert.AreEqual((byte)24, tables.StartStock[2][TestCatalog.GoodOf(5)]);
+        tables.StartStock[2][TestCatalog.GoodOf(5)].Should().Be((byte)24);
     }
 
     [TestMethod]
@@ -155,6 +167,9 @@ public sealed class RuleTablesShapeTests
     {
         var tables = MadeProgram.Made();
 
-        Assert.ThrowsExactly<IndexOutOfRangeException>(() => tables.StartStock[RuleTables.StartStockRows]);
+        FluentActions
+            .Invoking(() => tables.StartStock[RuleTables.StartStockRows])
+            .Should()
+            .ThrowExactly<IndexOutOfRangeException>();
     }
 }

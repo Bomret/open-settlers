@@ -12,7 +12,7 @@ public sealed class SoundFileTests
     {
         var sound = SoundFile.Read([0x80, 0xFF, 0x00, 0x7F]);
 
-        CollectionAssert.AreEqual(new byte[] { 0x80, 0xFF, 0x00, 0x7F }, sound.Samples.ToArray());
+        sound.Samples.ToArray().Should().Equal([0x80, 0xFF, 0x00, 0x7F]);
     }
 
     [TestMethod]
@@ -20,15 +20,19 @@ public sealed class SoundFileTests
     {
         var sound = SoundFile.Read([0x80]);
 
-        Assert.AreEqual(8403, sound.SampleRate);
+        sound.SampleRate.Should().Be(8403);
     }
 
     [TestMethod]
     public void AnEmptyFileIsUnreadable()
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => SoundFile.Read([]));
+        var failure = FluentActions
+            .Invoking(() => SoundFile.Read([]))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "empty");
+        failure.Message.Should().Contain("empty");
     }
 
     [TestMethod]
@@ -36,6 +40,6 @@ public sealed class SoundFileTests
     {
         var sound = SoundFile.Read([0x80, 0xFF, 0x00, 0x7F]);
 
-        CollectionAssert.AreEqual(new byte[] { 0x00, 0x7F, 0x80, 0xFF }, sound.SignedSamples());
+        sound.SignedSamples().Should().Equal([0x00, 0x7F, 0x80, 0xFF]);
     }
 }

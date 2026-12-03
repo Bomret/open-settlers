@@ -122,12 +122,12 @@ public sealed class SettlerDrawTests
                     .Where(run => run.Length > 0)
                     .ToList();
 
-                Assert.HasCount(
-                    pass.Records.Count,
-                    runs,
-                    $"{where}: the engine draws {runs.Count} settlers, the original {pass.Records.Count} "
-                        + $"(settlers {string.Join(",", state.Keys)})"
-                );
+                runs.Should()
+                    .HaveCount(
+                        pass.Records.Count,
+                        because: $"{where}: the engine draws {runs.Count} settlers, the original {pass.Records.Count} "
+                            + $"(settlers {string.Join(",", state.Keys)})"
+                    );
                 for (var i = 0; i < runs.Count; i++)
                 {
                     var record = pass.Records[i];
@@ -137,10 +137,9 @@ public sealed class SettlerDrawTests
                         $"{where} settler {record.Slot} (state {bytes[10]:X}, frame {bytes[1]:X}): "
                         + $"the original draws {Describe(record.Sprites)}";
 
-                    Assert.IsTrue(
-                        run.All(term => term.Frame == bytes[1] && term.Job == Job.Of((bytes[0] >> 2) & 0x1f)),
-                        $"{described}, the engine's terms are another settler's"
-                    );
+                    run.All(term => term.Frame == bytes[1] && term.Job == Job.Of((bytes[0] >> 2) & 0x1f))
+                        .Should()
+                        .BeTrue(because: $"{described}, the engine's terms are another settler's");
                     // The overlay is the sprite with a palette index; the figure comes first and the second figure last.
                     var expected = record
                         .Sprites.Select(
@@ -150,16 +149,17 @@ public sealed class SettlerDrawTests
                                 : SettlerPart.SecondFigure
                         )
                         .ToArray();
-                    CollectionAssert.AreEqual(expected, run.Select(term => term.Part).ToArray(), described);
+                    run.Select(term => term.Part).ToArray().Should().Equal(expected, because: described);
                     for (var j = 0; j < run.Length; j++)
                     {
                         if (run[j].Part != SettlerPart.SecondFigure)
                         {
-                            Assert.AreEqual(
-                                (record.Sprites[j].X, record.Sprites[j].Y),
-                                (run[j].X + OffsetX, run[j].Y + OffsetY),
-                                $"{described}, the position of the {run[j].Part}"
-                            );
+                            ((run[j].X + OffsetX, run[j].Y + OffsetY))
+                                .Should()
+                                .Be(
+                                    (record.Sprites[j].X, record.Sprites[j].Y),
+                                    because: $"{described}, the position of the {run[j].Part}"
+                                );
                         }
                     }
                 }

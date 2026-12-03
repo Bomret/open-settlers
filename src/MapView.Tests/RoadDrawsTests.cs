@@ -28,44 +28,47 @@ public sealed class RoadDrawsTests
 
         // On flat land the strips are the level masks, each beside the node's pixel position, in the order of the road
         // pass's walk from west to east.
-        Assert.AreEqual(3, strips.Count);
+        strips.Count.Should().Be(3);
         var land = Terrain.Lowland;
-        Assert.AreEqual(
-            new RoadStrip
-            {
-                X = Camera.NodePosition(5, 5).X,
-                Y = Camera.NodePosition(5, 5).Y - 2,
-                Direction = RoadDirection.East,
-                Difference = 0,
-                Slope = 0,
-                Ground = land,
-            },
-            strips[0]
-        );
-        Assert.AreEqual(
-            new RoadStrip
-            {
-                X = Camera.NodePosition(8, 6).X,
-                Y = Camera.NodePosition(8, 6).Y - 2,
-                Direction = RoadDirection.SouthEast,
-                Difference = 0,
-                Slope = 0,
-                Ground = land,
-            },
-            strips[1]
-        );
-        Assert.AreEqual(
-            new RoadStrip
-            {
-                X = Camera.NodePosition(12, 7).X - 16,
-                Y = Camera.NodePosition(12, 7).Y - 2,
-                Direction = RoadDirection.South,
-                Difference = 0,
-                Slope = 0,
-                Ground = land,
-            },
-            strips[2]
-        );
+        strips[0]
+            .Should()
+            .Be(
+                new RoadStrip
+                {
+                    X = Camera.NodePosition(5, 5).X,
+                    Y = Camera.NodePosition(5, 5).Y - 2,
+                    Direction = RoadDirection.East,
+                    Difference = 0,
+                    Slope = 0,
+                    Ground = land,
+                }
+            );
+        strips[1]
+            .Should()
+            .Be(
+                new RoadStrip
+                {
+                    X = Camera.NodePosition(8, 6).X,
+                    Y = Camera.NodePosition(8, 6).Y - 2,
+                    Direction = RoadDirection.SouthEast,
+                    Difference = 0,
+                    Slope = 0,
+                    Ground = land,
+                }
+            );
+        strips[2]
+            .Should()
+            .Be(
+                new RoadStrip
+                {
+                    X = Camera.NodePosition(12, 7).X - 16,
+                    Y = Camera.NodePosition(12, 7).Y - 2,
+                    Direction = RoadDirection.South,
+                    Difference = 0,
+                    Slope = 0,
+                    Ground = land,
+                }
+            );
     }
 
     [TestMethod]
@@ -82,9 +85,9 @@ public sealed class RoadDrawsTests
 
         // The strip of the east road leaves the last column and its mask is that of the difference 5 - 3 = 2, which
         // the node at column 0 gives: the heights wrap with the map.
-        Assert.AreEqual(2, strip.Difference);
-        Assert.AreEqual(Camera.NodePosition(last, 3).X, strip.X);
-        Assert.AreEqual(Camera.NodePosition(last, 3).Y - 5 * TerrainTriangles.HeightStep - 2, strip.Y);
+        strip.Difference.Should().Be(2);
+        strip.X.Should().Be(Camera.NodePosition(last, 3).X);
+        strip.Y.Should().Be(Camera.NodePosition(last, 3).Y - 5 * TerrainTriangles.HeightStep - 2);
     }
 
     [TestMethod]
@@ -93,7 +96,7 @@ public sealed class RoadDrawsTests
         var map = Blank();
         map.At(5, 5).Roads = RoadSet.Of(3).With(4).With(5);
 
-        Assert.IsEmpty(EdgeTerms.Strips(map));
+        EdgeTerms.Strips(map).Should().BeEmpty();
     }
 
     // The lines of road-strips.txt (linked from src/Import.HistoryEdition.Tests, which checks the mask and the texture of each
@@ -146,13 +149,13 @@ public sealed class RoadDrawsTests
         var first = new[] { 230, 239, 248 }[direction];
         if (mask < first || mask > first + 8)
         {
-            Assert.IsGreaterThan(4, System.Math.Abs(strip.Difference));
+            System.Math.Abs(strip.Difference).Should().BeGreaterThan(4);
             return;
         }
 
-        Assert.AreEqual(heights["a"] - heights[target], mask - first - 4);
-        Assert.AreEqual(mask - first - 4, strip.Difference);
-        Assert.AreEqual((RoadDirection)direction, strip.Direction);
+        (mask - first - 4).Should().Be(heights["a"] - heights[target]);
+        strip.Difference.Should().Be(mask - first - 4);
+        strip.Direction.Should().Be((RoadDirection)direction);
         // The routine's row is the pass's row less 38 and less four pixels a unit of the node's height (the higher node's
         // for the east strip), less 2: the strip's top above the node's row of pixels.
         var position = Camera.NodePosition(Column, Row);
@@ -160,7 +163,7 @@ public sealed class RoadDrawsTests
             int.Parse(fields["y"], CultureInfo.InvariantCulture)
             - int.Parse(fields["row"], CultureInfo.InvariantCulture)
             + 38;
-        Assert.AreEqual(expectedTop, strip.Y - position.Y);
+        (strip.Y - position.Y).Should().Be(expectedTop);
     }
 
     // The ground of the strip over water, over mountain, and over snow: the road rules step the texture by it (the History
@@ -171,14 +174,14 @@ public sealed class RoadDrawsTests
         var map = Blank();
         map.At(5, 5).Roads = RoadSet.Of(1);
         SetTerrain(map, 5, 5, 0);
-        Assert.IsTrue(EdgeTerms.Strips(map).Single().Ground.IsWater);
+        EdgeTerms.Strips(map).Single().Ground.IsWater.Should().BeTrue();
 
         SetTerrain(map, 5, 5, 9);
         var mountain = EdgeTerms.Strips(map).Single().Ground;
-        Assert.IsTrue(mountain.IsAbovePlain && !mountain.IsSnow);
+        (mountain.IsAbovePlain && !mountain.IsSnow).Should().BeTrue();
 
         SetTerrain(map, 5, 5, 15);
-        Assert.IsTrue(EdgeTerms.Strips(map).Single().Ground.IsSnow);
+        EdgeTerms.Strips(map).Single().Ground.IsSnow.Should().BeTrue();
     }
 
     // Both triangles of a node take the terrain code.

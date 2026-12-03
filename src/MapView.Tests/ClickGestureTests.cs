@@ -13,8 +13,8 @@ public sealed class ClickGestureTests
 
         gesture.Press(10, 20);
 
-        Assert.IsTrue(gesture.Release(out var x, out var y));
-        Assert.AreEqual((10.0, 20.0), (x, y));
+        gesture.Release(out var x, out var y).Should().BeTrue();
+        (((double, double))((x, y))).Should().Be((10.0, 20.0));
     }
 
     [TestMethod]
@@ -25,7 +25,7 @@ public sealed class ClickGestureTests
         gesture.Press(10, 20);
         gesture.Move(10 + ClickGesture.Slop, 20 - ClickGesture.Slop);
 
-        Assert.IsTrue(gesture.Release(out _, out _));
+        gesture.Release(out _, out _).Should().BeTrue();
     }
 
     [TestMethod]
@@ -37,13 +37,13 @@ public sealed class ClickGestureTests
         gesture.Move(10 + ClickGesture.Slop + 1, 20);
         gesture.Move(10, 20);
 
-        Assert.IsFalse(gesture.Release(out _, out _));
+        gesture.Release(out _, out _).Should().BeFalse();
     }
 
     [TestMethod]
     public void AReleaseWithoutAPressIsNoClick()
     {
-        Assert.IsFalse(new ClickGesture().Release(out _, out _));
+        new ClickGesture().Release(out _, out _).Should().BeFalse();
     }
 
     [TestMethod]
@@ -56,6 +56,6 @@ public sealed class ClickGestureTests
 
         gesture.Press(5, 5);
 
-        Assert.IsTrue(gesture.Release(out _, out _));
+        gesture.Release(out _, out _).Should().BeTrue();
     }
 }

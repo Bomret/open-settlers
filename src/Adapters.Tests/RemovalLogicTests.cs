@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NSubstitute;
 using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
@@ -120,49 +121,51 @@ public sealed class RemovalLogicTests
     public void AFlagTakenDownLeavesItsSlotToTheNextFlagPlaced()
     {
         var game = World(hut: false);
-        Assert.IsTrue(Applied(game, CommandKind.PlaceFlag, 13, 4), "a flag with no road");
-        Assert.AreEqual(5, game.Flags.Count);
-        Assert.IsTrue(Applied(game, CommandKind.PlaceFlag, 13, 7));
-        Assert.IsTrue(Applied(game, CommandKind.RemoveFlag, 13, 4));
-        Assert.IsTrue(game.Flags[4].IsFree, "the slot is free");
-        Assert.AreEqual(6, game.Flags.Count, "a slot that is not the last leaves the count");
-        Assert.IsNull(game.Map.At(13, 4).Link, "the node holds no link");
-        Assert.IsFalse(game.Map.At(13, 4).Object.Exists, "or object");
-        Assert.IsFalse(game.Map.At(13, 4).FlagMark, "or flag mark");
+        Applied(game, CommandKind.PlaceFlag, 13, 4).Should().BeTrue(because: "a flag with no road");
+        game.Flags.Count.Should().Be(5);
+        Applied(game, CommandKind.PlaceFlag, 13, 7).Should().BeTrue();
+        Applied(game, CommandKind.RemoveFlag, 13, 4).Should().BeTrue();
+        game.Flags[4].IsFree.Should().BeTrue(because: "the slot is free");
+        game.Flags.Count.Should().Be(6, because: "a slot that is not the last leaves the count");
+        game.Map.At(13, 4).Link.Should().BeNull(because: "the node holds no link");
+        game.Map.At(13, 4).Object.Exists.Should().BeFalse(because: "or object");
+        game.Map.At(13, 4).FlagMark.Should().BeFalse(because: "or flag mark");
 
-        Assert.IsTrue(Applied(game, CommandKind.PlaceFlag, 13, 4));
-        Assert.AreEqual((13, 4), (game.Flags[4].X, game.Flags[4].Y), "the next flag takes the free slot");
-        Assert.IsTrue(Applied(game, CommandKind.RemoveFlag, 13, 4));
-        Assert.IsTrue(Applied(game, CommandKind.RemoveFlag, 13, 7));
-        Assert.AreEqual(4, game.Flags.Count, "the count falls past the free slots at its end");
+        Applied(game, CommandKind.PlaceFlag, 13, 4).Should().BeTrue();
+        (((int, int))((game.Flags[4].X, game.Flags[4].Y)))
+            .Should()
+            .Be((13, 4), because: "the next flag takes the free slot");
+        Applied(game, CommandKind.RemoveFlag, 13, 4).Should().BeTrue();
+        Applied(game, CommandKind.RemoveFlag, 13, 7).Should().BeTrue();
+        game.Flags.Count.Should().Be(4, because: "the count falls past the free slots at its end");
     }
 
     [TestMethod]
     public void TheClickOnAFlagWithABuildingOrOneRoadOrOnTheCastleIsRefused()
     {
         var game = World();
-        Assert.IsFalse(Applied(game, CommandKind.RemoveFlag, 17, 3), "a flag with a hut and a road");
-        Assert.IsFalse(Applied(game, CommandKind.RemoveFlag, 16, 6), "the castle's flag");
-        Assert.IsFalse(Applied(game, CommandKind.RemoveBuilding, 15, 5), "the castle");
-        Assert.IsFalse(Applied(game, CommandKind.RemoveRoad, 16, 6), "a flag is no node of a road");
-        Assert.IsFalse(Applied(game, CommandKind.RemoveFlag, 1, 1), "a node the player does not own");
-        Assert.IsNull(game.RemovalCommandAt(16, 6));
-        Assert.AreEqual(CommandKind.RemoveFlag, game.RemovalCommandAt(18, 6));
-        Assert.AreEqual(CommandKind.RemoveBuilding, game.RemovalCommandAt(16, 2));
-        Assert.AreEqual(CommandKind.RemoveRoad, game.RemovalCommandAt(17, 6));
+        Applied(game, CommandKind.RemoveFlag, 17, 3).Should().BeFalse(because: "a flag with a hut and a road");
+        Applied(game, CommandKind.RemoveFlag, 16, 6).Should().BeFalse(because: "the castle's flag");
+        Applied(game, CommandKind.RemoveBuilding, 15, 5).Should().BeFalse(because: "the castle");
+        Applied(game, CommandKind.RemoveRoad, 16, 6).Should().BeFalse(because: "a flag is no node of a road");
+        Applied(game, CommandKind.RemoveFlag, 1, 1).Should().BeFalse(because: "a node the player does not own");
+        game.RemovalCommandAt(16, 6).Should().BeNull();
+        game.RemovalCommandAt(18, 6).Should().Be(CommandKind.RemoveFlag);
+        game.RemovalCommandAt(16, 2).Should().Be(CommandKind.RemoveBuilding);
+        game.RemovalCommandAt(17, 6).Should().Be(CommandKind.RemoveRoad);
     }
 
     [TestMethod]
     public void ARoadTakenDownLosesItsBitsAndItsFlagsLoseTheRoad()
     {
         var game = World();
-        Assert.IsTrue(Applied(game, CommandKind.RemoveRoad, 17, 6));
+        Applied(game, CommandKind.RemoveRoad, 17, 6).Should().BeTrue();
 
-        Assert.AreEqual(2, game.Network.Roads.Count);
-        Assert.IsTrue(game.Map.At(17, 6).Roads.IsEmpty, "the node of the road is bare");
-        Assert.IsFalse(game.Map.At(16, 6).Roads.Has(0), "the castle's flag holds no east road");
-        Assert.IsFalse(game.Map.At(18, 6).Roads.Has(3), "nor the flag at the other end a west road");
-        Assert.IsNull(game.RemovalCommandAt(16, 6), "the castle's flag is still refused");
+        game.Network.Roads.Count.Should().Be(2);
+        game.Map.At(17, 6).Roads.IsEmpty.Should().BeTrue(because: "the node of the road is bare");
+        game.Map.At(16, 6).Roads.Has(0).Should().BeFalse(because: "the castle's flag holds no east road");
+        game.Map.At(18, 6).Roads.Has(3).Should().BeFalse(because: "nor the flag at the other end a west road");
+        game.RemovalCommandAt(16, 6).Should().BeNull(because: "the castle's flag is still refused");
     }
 
     // The node 17,6 is a node of the road between the castle's flag and the flag at 18,6.
@@ -178,11 +181,13 @@ public sealed class RemovalLogicTests
         var node = rig.Bench.Map.Index(6, 4);
         rig.Bench.Map.At(node).Roads = new RoadSet { Bits = bits };
 
-        var failure = Assert.ThrowsExactly<InvalidOperationException>(() =>
-            rig.Removal.SplitRoad(node, 0, Cause.Removal)
-        );
+        var failure = FluentActions
+            .Invoking(() => rig.Removal.SplitRoad(node, 0, Cause.Removal))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, node.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        failure.Message.Should().Contain(node.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [TestMethod]
@@ -196,23 +201,25 @@ public sealed class RemovalLogicTests
         game.Map.At(17, 6).Roads = new RoadSet { Bits = bits };
         var digest = game.Digest();
 
-        Assert.IsFalse(Applied(game, CommandKind.RemoveRoad, 17, 6));
-        Assert.AreEqual(digest, game.Digest());
+        Applied(game, CommandKind.RemoveRoad, 17, 6).Should().BeFalse();
+        game.Digest().Should().Be(digest);
     }
 
     [TestMethod]
     public void AFlagWithTwoRoadsJoinsThemIntoOneRoadOfTheSummedLength()
     {
         var game = World();
-        Assert.IsTrue(Applied(game, CommandKind.RemoveFlag, 18, 6));
+        Applied(game, CommandKind.RemoveFlag, 18, 6).Should().BeTrue();
 
-        Assert.AreEqual(2, game.Network.Roads.Count);
+        game.Network.Roads.Count.Should().Be(2);
         var joined = game.Network.Roads.Single(road => road.FromSlot == 0);
-        Assert.AreEqual(5, joined.Directions.Count, "2 steps and 3 steps");
-        Assert.AreEqual(2, joined.ToSlot, "from the castle's flag to the flag at 19,4");
-        Assert.IsTrue(game.Flags[1].IsFree);
-        Assert.IsFalse(game.Map.At(18, 6).FlagMark, "the flag mark is gone");
-        Assert.IsTrue(game.Map.At(18, 6).Roads.Has(3) || game.Map.At(18, 6).Roads.Has(5), "the road passes the node");
+        joined.Directions.Count.Should().Be(5, because: "2 steps and 3 steps");
+        joined.ToSlot.Should().Be(2, because: "from the castle's flag to the flag at 19,4");
+        game.Flags[1].IsFree.Should().BeTrue();
+        game.Map.At(18, 6).FlagMark.Should().BeFalse(because: "the flag mark is gone");
+        (game.Map.At(18, 6).Roads.Has(3) || game.Map.At(18, 6).Roads.Has(5))
+            .Should()
+            .BeTrue(because: "the road passes the node");
     }
 
     // **Inferred:** the test runs on this file's made-up tables (Made), and no emulator or debugger run reaches more settlers on
@@ -226,28 +233,26 @@ public sealed class RemovalLogicTests
             game.Tick();
         }
 
-        Assert.AreEqual(
-            3,
-            game.Settlers.Count(settler => settler.Activity is WaitsAtFlag),
-            "a carrier waits on each of the roads"
-        );
-        Assert.IsTrue(Applied(game, CommandKind.RemoveFlag, 18, 6));
+        game.Settlers.Count(settler => settler.Activity is WaitsAtFlag)
+            .Should()
+            .Be(3, because: "a carrier waits on each of the roads");
+        Applied(game, CommandKind.RemoveFlag, 18, 6).Should().BeTrue();
 
         var states = game
             .Settlers.Where(settler => settler.Job == new Carrier())
             .Select(settler => settler.Activity.Code)
             .Order()
             .ToArray();
-        CollectionAssert.AreEqual(
-            new[] { 0x42, 0x44, 0x45 },
-            states,
-            "the third road's carrier waits on; the joined road keeps one carrier and the other goes home"
-        );
-        Assert.AreEqual(
-            1,
-            game.Flags[0].Side(0).Carriers,
-            "the joined road counts one carrier at its end at the castle's flag"
-        );
+        states
+            .Should()
+            .Equal(
+                new[] { 0x42, 0x44, 0x45 },
+                because: "the third road's carrier waits on; the joined road keeps one carrier and the other goes home"
+            );
+        game.Flags[0]
+            .Side(0)
+            .Carriers.Should()
+            .Be(1, because: "the joined road counts one carrier at its end at the castle's flag");
     }
 
     // The join marks every settler past the length class's number, a carrier that hands a good over included (0x462153), and the
@@ -274,46 +279,45 @@ public sealed class RemovalLogicTests
                 .FirstOrDefault(slot => game.Settlers[slot].Activity is HandsOver { Marked: false }, -1);
         }
 
-        Assert.IsTrue(deliverer > 0, "the carrier hands the log over at the castle's flag");
-        Assert.IsTrue(Applied(game, CommandKind.RemoveFlag, 18, 6));
+        (deliverer > 0).Should().BeTrue(because: "the carrier hands the log over at the castle's flag");
+        Applied(game, CommandKind.RemoveFlag, 18, 6).Should().BeTrue();
 
         var carrier = game.Settlers[deliverer];
-        Assert.IsTrue(
-            carrier.Activity is HandsOver { Marked: true, Load: null },
-            "the join marks the carrier past the class's number and its log is lost"
-        );
-        Assert.AreEqual(1, game.Flags[0].Side(0).Carriers, "the joined road counts the other carrier alone");
+        (carrier.Activity is HandsOver { Marked: true, Load: null })
+            .Should()
+            .BeTrue(because: "the join marks the carrier past the class's number and its log is lost");
+        game.Flags[0].Side(0).Carriers.Should().Be(1, because: "the joined road counts the other carrier alone");
 
         for (var tick = 0; tick < 400 && carrier.Activity is HandsOver; tick++)
         {
             game.Tick();
         }
 
-        Assert.IsTrue(
-            carrier.Activity is WalksRoad { Marked: false } or WaitsAtFlag,
-            $"the handover takes the mark and the carrier works on along the road, not home ({carrier.Activity.GetType().Name})"
-        );
-        Assert.AreEqual(1, game.Flags[0].Side(0).Carriers, "the road still counts one carrier");
-        Assert.IsFalse(
-            game.History.Events.All.Any(e => e.Type == EventType.CarrierGoesHome),
-            "no carrier leaves the road for a storage"
-        );
+        (carrier.Activity is WalksRoad { Marked: false } or WaitsAtFlag)
+            .Should()
+            .BeTrue(
+                because: $"the handover takes the mark and the carrier works on along the road, not home ({carrier.Activity.GetType().Name})"
+            );
+        game.Flags[0].Side(0).Carriers.Should().Be(1, because: "the road still counts one carrier");
+        game.History.Events.All.Any(e => e.Type == EventType.CarrierGoesHome)
+            .Should()
+            .BeFalse(because: "no carrier leaves the road for a storage");
     }
 
     [TestMethod]
     public void AGoodLostWithAFlagIsCountedAgainstTheBuildingItWasToGoTo()
     {
         var game = World();
-        Assert.IsTrue(Applied(game, CommandKind.PlaceFlag, 13, 4));
+        Applied(game, CommandKind.PlaceFlag, 13, 4).Should().BeTrue();
         var lost = game.Flags.Count - 1;
         game.LayGood(lost, 0, Good.Log, destination: 3);
         var hut = game.Buildings[1];
-        Assert.AreEqual(0, hut.FillHigh);
+        hut.FillHigh.Should().Be(0);
 
-        Assert.IsTrue(Applied(game, CommandKind.RemoveFlag, 13, 4));
+        Applied(game, CommandKind.RemoveFlag, 13, 4).Should().BeTrue();
 
-        Assert.AreEqual(0xff, hut.FillHigh, "the byte of the log's kind counts one less (the byte wraps)");
-        Assert.AreEqual(0, hut.FillLow);
+        hut.FillHigh.Should().Be(0xff, because: "the byte of the log's kind counts one less (the byte wraps)");
+        hut.FillLow.Should().Be(0);
     }
 
     [TestMethod]
@@ -334,11 +338,11 @@ public sealed class RemovalLogicTests
         game.LayGood(1, 5, board, destination: 3, way: Way);
         game.Flags[1].Side(Way).Wait(5);
 
-        Assert.IsTrue(Applied(game, CommandKind.RemoveBuilding, 16, 2));
+        Applied(game, CommandKind.RemoveBuilding, 16, 2).Should().BeTrue();
 
-        Assert.IsNull(game.Flags[1].Places[5].Way, "the good for the hut loses its direction");
-        Assert.AreEqual(board, game.Flags[1].Places[5].Good);
-        Assert.AreEqual(2, game.Flags[1].Side(Way).WaitingPlace, "the stone waits for the road next");
+        game.Flags[1].Places[5].Way.Should().BeNull(because: "the good for the hut loses its direction");
+        game.Flags[1].Places[5].Good.Should().Be(board);
+        game.Flags[1].Side(Way).WaitingPlace.Should().Be(2, because: "the stone waits for the road next");
     }
 
     [TestMethod]
@@ -347,20 +351,20 @@ public sealed class RemovalLogicTests
         var game = World();
         var hut = game.Buildings[1];
         var node = game.Map.Index(16, 2);
-        Assert.IsTrue(Applied(game, CommandKind.RemoveBuilding, 16, 2));
+        Applied(game, CommandKind.RemoveBuilding, 16, 2).Should().BeTrue();
 
-        Assert.IsTrue(hut.IsDemolishing);
-        Assert.AreEqual(0x7ff, (int)hut.BurnLeft, "it burns for 0x7ff clock units");
-        Assert.AreEqual(MapObjectKind.Hut, game.Map.At(node).Object.Kind, "its object stays while it burns");
-        Assert.IsFalse(game.Map.At(node).Roads.Has(1), "its node lost the road to its flag");
-        Assert.IsFalse(game.Map.At(17, 3).Roads.Has(4), "and its flag the road to it");
+        hut.IsDemolishing.Should().BeTrue();
+        ((int)hut.BurnLeft).Should().Be(0x7ff, because: "it burns for 0x7ff clock units");
+        game.Map.At(node).Object.Kind.Should().Be(MapObjectKind.Hut, because: "its object stays while it burns");
+        game.Map.At(node).Roads.Has(1).Should().BeFalse(because: "its node lost the road to its flag");
+        game.Map.At(17, 3).Roads.Has(4).Should().BeFalse(because: "and its flag the road to it");
 
         Run(game, 400);
 
-        Assert.AreEqual(1, game.Buildings.Count, "the castle only");
-        Assert.IsFalse(game.Map.At(node).Object.Exists);
-        Assert.IsFalse(game.Map.At(node).LakeMark);
-        Assert.IsTrue(Huts.Place(game, 16, 2), "a hut may stand there again");
+        game.Buildings.Count.Should().Be(1, because: "the castle only");
+        game.Map.At(node).Object.Exists.Should().BeFalse();
+        game.Map.At(node).LakeMark.Should().BeFalse();
+        Huts.Place(game, 16, 2).Should().BeTrue(because: "a hut may stand there again");
     }
 
     // The click class of a building being demolished is 0 (Removal.ClickClass: IsDemolishing refuses class 3), so a second removal
@@ -370,16 +374,18 @@ public sealed class RemovalLogicTests
     {
         var game = World();
         var hut = game.Buildings[1];
-        Assert.IsTrue(Applied(game, CommandKind.RemoveBuilding, 16, 2));
+        Applied(game, CommandKind.RemoveBuilding, 16, 2).Should().BeTrue();
         Run(game, 5);
-        Assert.IsTrue(hut.IsDemolishing, "the precondition: the hut is still being demolished");
-        Assert.IsTrue(hut.BurnLeft > 0);
-        Assert.AreSame(hut, game.Buildings[1]);
+        hut.IsDemolishing.Should().BeTrue(because: "the precondition: the hut is still being demolished");
+        (hut.BurnLeft > 0).Should().BeTrue();
+        game.Buildings[1].Should().BeSameAs(hut);
         var (burnLeft, stamp, digest) = (hut.BurnLeft, hut.Stamp, game.Digest());
 
         var again = Applied(game, CommandKind.RemoveBuilding, 16, 2);
 
-        Assert.AreEqual((false, burnLeft, stamp, digest), (again, hut.BurnLeft, hut.Stamp, game.Digest()));
+        (((bool, ushort, ushort, ulong))((again, hut.BurnLeft, hut.Stamp, game.Digest())))
+            .Should()
+            .Be((false, burnLeft, stamp, digest));
     }
 
     // Acceptance: a removal changes nothing else. The terrain and the heights, the stock, and the second road with its flags, the
@@ -409,10 +415,10 @@ public sealed class RemovalLogicTests
         var before = Part();
         var whole = game.Digest();
 
-        Assert.IsTrue(Applied(game, CommandKind.RemoveRoad, 17, 6));
+        Applied(game, CommandKind.RemoveRoad, 17, 6).Should().BeTrue();
 
-        Assert.AreEqual(before, Part());
-        Assert.AreNotEqual(whole, game.Digest(), "the digest of the whole game notes the removal");
+        Part().Should().Be(before);
+        game.Digest().Should().NotBe(whole, because: "the digest of the whole game notes the removal");
     }
 
     [TestMethod]
@@ -420,41 +426,25 @@ public sealed class RemovalLogicTests
     {
         var first = World();
         var second = World();
-        Assert.AreEqual(first.Digest(), second.Digest());
+        second.Digest().Should().Be(first.Digest());
 
-        Assert.IsTrue(Applied(first, CommandKind.RemoveBuilding, 16, 2));
-        Assert.AreNotEqual(first.Digest(), second.Digest(), "a building taken down");
+        Applied(first, CommandKind.RemoveBuilding, 16, 2).Should().BeTrue();
+        second.Digest().Should().NotBe(first.Digest(), because: "a building taken down");
         Run(first, 10);
         Run(second, 10);
-        Assert.IsTrue(Applied(second, CommandKind.RemoveBuilding, 16, 2));
+        Applied(second, CommandKind.RemoveBuilding, 16, 2).Should().BeTrue();
         Run(first, 2);
         Run(second, 2);
-        Assert.AreNotEqual(first.Digest(), second.Digest(), "the countdown of the burning building is in the digest");
+        second
+            .Digest()
+            .Should()
+            .NotBe(first.Digest(), because: "the countdown of the burning building is in the digest");
     }
 
-    // The removal on a bench: a map, flag table, and road network made by hand, with fake carrier and goods seams, so a test
-    // sees what the removal asks of the carriers without a castle or a game.
+    // The removal on a bench: a map, flag table, and road network made by hand, with substitute carrier and goods seams, so a
+    // test sees what the removal asks of the carriers without a castle or a game.
     const int East = 0;
     const int West = 3;
-
-    // The carrier behaviour as the removal sees it: it notes what the removal asks of it.
-    sealed class FakeCarriers : IRoadCarriers
-    {
-        public List<Road> Forgotten { get; } = [];
-
-        public List<(Road Road, Cause Cause)> Caused { get; } = [];
-
-        public void ForgetCause(Road road) => Forgotten.Add(road);
-
-        public void CarryCause(Road road, Cause command) => Caused.Add((road, command));
-
-        public void Claim(int slot, Settler settler) { }
-    }
-
-    sealed class FakePriorities : ITransportPriorities
-    {
-        public int TransportPriority(Good good) => TestCatalog.CodeOf(good);
-    }
 
     sealed class Rig
     {
@@ -477,6 +467,8 @@ public sealed class RemovalLogicTests
                 };
             }
 
+            var priorities = Substitute.For<ITransportPriorities>();
+            priorities.TransportPriority(Arg.Any<Good>()).Returns(call => TestCatalog.CodeOf(call.Arg<Good>()));
             Removal = new Removal(
                 Bench.Movement,
                 Bench.Settlers,
@@ -485,7 +477,7 @@ public sealed class RemovalLogicTests
                 Bench.Roads,
                 Bench.History,
                 Carriers,
-                new FakePriorities(),
+                priorities,
                 _ => { },
                 () => true,
                 _ => { }
@@ -494,7 +486,8 @@ public sealed class RemovalLogicTests
 
         public BehaviourBench Bench { get; }
 
-        public FakeCarriers Carriers { get; } = new();
+        // The carrier behaviour as the removal sees it: the substitute notes what the removal asks of it.
+        public IRoadCarriers Carriers { get; } = Substitute.For<IRoadCarriers>();
 
         public Removal Removal { get; }
 
@@ -516,10 +509,11 @@ public sealed class RemovalLogicTests
         var rig = new Rig();
         rig.Bench.Flags[1].Side(West).HoldCarrier();
 
-        Assert.IsTrue(rig.Removal.RemoveRoadAt(6, 4));
+        rig.Removal.RemoveRoadAt(6, 4).Should().BeTrue();
 
-        Assert.IsFalse(rig.Bench.Flags[1].Side(West).HoldsCarrier);
-        CollectionAssert.AreEqual(new[] { rig.Road }, rig.Carriers.Forgotten);
+        rig.Bench.Flags[1].Side(West).HoldsCarrier.Should().BeFalse();
+        rig.Carriers.Received(1).ForgetCause(rig.Road);
+        rig.Carriers.Received(1).ForgetCause(Arg.Any<Road>());
     }
 
     [TestMethod]
@@ -533,11 +527,9 @@ public sealed class RemovalLogicTests
 
         rig.Removal.SplitRoad(rig.Bench.Map.Index(6, 4), slot, cause);
 
-        CollectionAssert.AreEqual(new[] { rig.Road }, rig.Carriers.Forgotten);
-        Assert.AreEqual(
-            2,
-            rig.Carriers.Caused.Count,
-            "each half without a carrier is asked for with the command's cause"
-        );
+        rig.Carriers.Received(1).ForgetCause(rig.Road);
+        rig.Carriers.Received(1).ForgetCause(Arg.Any<Road>());
+        // Each half without a carrier is asked for with the command's cause.
+        rig.Carriers.Received(2).CarryCause(Arg.Any<Road>(), Arg.Any<Cause>());
     }
 }

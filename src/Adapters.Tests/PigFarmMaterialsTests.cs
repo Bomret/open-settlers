@@ -48,7 +48,7 @@ public sealed class PigFarmMaterialsTests
             if (pass == at)
             {
                 game.ApplyCommands();
-                Assert.AreEqual("k@4,3", scenario.Lines.Single(line => line.ContainsKey("click"))["click"]);
+                scenario.Lines.Single(line => line.ContainsKey("click"))["click"].Should().Be("k@4,3");
                 while (game.CastleStock.Count(Good.Grain) < 3)
                 {
                     game.CastleStock.Add(Good.Grain);
@@ -67,42 +67,43 @@ public sealed class PigFarmMaterialsTests
             {
                 var asked = game.Flags[PigFarmFlag].RequestOf(RequestWord.First);
                 var second = game.Flags[PigFarmFlag].RequestOf(RequestWord.Second);
-                Assert.AreEqual(
-                    request,
-                    Convert.ToHexString([
+                Convert
+                    .ToHexString([
                         asked.Asks is { } a ? (byte)(1 << a.Class) : (byte)0,
                         asked.Rank,
                         second.Asks is { } b ? (byte)(1 << b.Class) : (byte)0,
                         second.Rank,
-                    ]),
-                    $"the request words of the pig farm's flag after pass {pass}"
-                );
+                    ])
+                    .Should()
+                    .Be(request, because: $"the request words of the pig farm's flag after pass {pass}");
             }
 
             if (building is not null)
             {
                 var farm = game.Buildings[PigFarm];
                 var bytes = Convert.FromHexString(building);
-                Assert.AreEqual(
-                    Convert.ToHexString(bytes[5..6]) + Convert.ToHexString(bytes[8..10]),
-                    Convert.ToHexString([(byte)BuildingEncoder.Status(farm), (byte)farm.FillLow, (byte)farm.FillHigh]),
-                    $"the pig farm's status and fill bytes after pass {pass}"
-                );
+                Convert
+                    .ToHexString([(byte)BuildingEncoder.Status(farm), (byte)farm.FillLow, (byte)farm.FillHigh])
+                    .Should()
+                    .Be(
+                        Convert.ToHexString(bytes[5..6]) + Convert.ToHexString(bytes[8..10]),
+                        because: $"the pig farm's status and fill bytes after pass {pass}"
+                    );
             }
 
             if (counts is not null)
             {
-                Assert.AreEqual(
-                    counts,
-                    $"grain={game.CastleStock.Count(Good.Grain)} pig={game.CastleStock.Count(Good.Pig)}",
-                    $"the castle's grain and pigs after pass {pass}"
-                );
+                $"grain={game.CastleStock.Count(Good.Grain)} pig={game.CastleStock.Count(Good.Pig)}"
+                    .Should()
+                    .Be(counts, because: $"the castle's grain and pigs after pass {pass}");
             }
 
             if (rng is not null)
             {
                 var words = game.RandomState;
-                Assert.AreEqual(rng, $"{words.W0:X4},{words.W1:X4},{words.W2:X4}", $"the generator after pass {pass}");
+                $"{words.W0:X4},{words.W1:X4},{words.W2:X4}"
+                    .Should()
+                    .Be(rng, because: $"the generator after pass {pass}");
             }
         }
     }

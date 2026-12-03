@@ -58,7 +58,7 @@ public sealed class CommandHandlerTests
     [TestMethod]
     public void TheCommandKindsAreNineAndDistinct()
     {
-        Assert.AreEqual(9, CommandKind.All.Distinct().Count());
+        CommandKind.All.Distinct().Count().Should().Be(9);
     }
 
     // The handler's answer, read through the game's public operations: the command is queued for the game's tick and applied, and
@@ -83,10 +83,10 @@ public sealed class CommandHandlerTests
 
         foreach (var kind in CommandKind.All.Where(kind => kind != CommandKind.PlaceCastle))
         {
-            Assert.IsFalse(Handled(game, Of(kind, 17, 0)), $"kind {kind} was applied");
+            Handled(game, Of(kind, 17, 0)).Should().BeFalse(because: $"kind {kind} was applied");
         }
 
-        Assert.AreEqual(before, game.Digest());
+        game.Digest().Should().Be(before);
     }
 
     [TestMethod]
@@ -96,9 +96,9 @@ public sealed class CommandHandlerTests
         var (x, y) = NodeWhere(game, site => !site.IsCastleSite, hasCastle: false);
         var before = game.Digest();
 
-        Assert.IsFalse(Handled(game, Of(CommandKind.PlaceCastle, x, y)));
-        Assert.IsNull(game.CastleStock.Castle);
-        Assert.AreEqual(before, game.Digest());
+        Handled(game, Of(CommandKind.PlaceCastle, x, y)).Should().BeFalse();
+        game.CastleStock.Castle.Should().BeNull();
+        game.Digest().Should().Be(before);
     }
 
     [TestMethod]
@@ -106,11 +106,11 @@ public sealed class CommandHandlerTests
     {
         var game = NewGame();
 
-        Assert.IsTrue(Handled(game, Of(CommandKind.PlaceCastle, 17, 0)));
-        Assert.AreEqual(17, game.CastleStock.Castle!.Value.X);
-        Assert.AreEqual(1, game.Flags.Count);
-        Assert.IsFalse(Handled(game, Of(CommandKind.PlaceCastle, 18, 0)));
-        Assert.AreEqual(17, game.CastleStock.Castle!.Value.X);
+        Handled(game, Of(CommandKind.PlaceCastle, 17, 0)).Should().BeTrue();
+        game.CastleStock.Castle!.Value.X.Should().Be(17);
+        game.Flags.Count.Should().Be(1);
+        Handled(game, Of(CommandKind.PlaceCastle, 18, 0)).Should().BeFalse();
+        game.CastleStock.Castle!.Value.X.Should().Be(17);
     }
 
     [TestMethod]
@@ -121,10 +121,10 @@ public sealed class CommandHandlerTests
         var (x, y) = NodeWhere(game, site => site.AllowsFlag, hasCastle: true);
         var (blockedX, blockedY) = NodeWhere(game, site => !site.AllowsFlag, hasCastle: true);
 
-        Assert.IsFalse(Handled(game, Of(CommandKind.PlaceFlag, blockedX, blockedY)));
-        Assert.AreEqual(1, game.Flags.Count);
-        Assert.IsTrue(Handled(game, Of(CommandKind.PlaceFlag, x, y)));
-        Assert.AreEqual(2, game.Flags.Count);
+        Handled(game, Of(CommandKind.PlaceFlag, blockedX, blockedY)).Should().BeFalse();
+        game.Flags.Count.Should().Be(1);
+        Handled(game, Of(CommandKind.PlaceFlag, x, y)).Should().BeTrue();
+        game.Flags.Count.Should().Be(2);
     }
 
     [TestMethod]
@@ -152,9 +152,9 @@ public sealed class CommandHandlerTests
 
         game.ApplyCommands();
 
-        Assert.AreEqual(revision, game.Revision);
-        Assert.AreEqual(1, game.Flags.Count);
-        Assert.AreEqual(before, game.Digest());
+        game.Revision.Should().Be(revision);
+        game.Flags.Count.Should().Be(1);
+        game.Digest().Should().Be(before);
     }
 
     [TestMethod]
@@ -164,7 +164,7 @@ public sealed class CommandHandlerTests
         game.Enqueue(Of(99, 17, 0));
         game.ApplyCommands();
 
-        Assert.AreEqual(0, game.Revision);
+        game.Revision.Should().Be(0);
     }
 
     [TestMethod]
@@ -189,8 +189,8 @@ public sealed class CommandHandlerTests
         );
         game.ApplyCommands();
 
-        Assert.AreEqual(roads, game.Network.Roads.Count);
-        Assert.AreEqual(revision, game.Revision);
-        Assert.AreEqual(before, game.Digest());
+        game.Network.Roads.Count.Should().Be(roads);
+        game.Revision.Should().Be(revision);
+        game.Digest().Should().Be(before);
     }
 }

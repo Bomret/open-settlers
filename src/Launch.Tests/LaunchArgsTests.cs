@@ -17,7 +17,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game", "/siedler"], null);
 
-        Assert.AreEqual(LaunchMode.Browser, args.Mode);
+        args.Mode.Should().Be(LaunchMode.Browser);
     }
 
     [TestMethod]
@@ -25,7 +25,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--check", "--game", "/siedler"], null);
 
-        Assert.AreEqual(LaunchMode.Check, args.Mode);
+        args.Mode.Should().Be(LaunchMode.Check);
     }
 
     [TestMethod]
@@ -33,7 +33,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game", "/siedler"], null);
 
-        Assert.AreEqual("/siedler", args.Game);
+        args.Game.Should().Be("/siedler");
     }
 
     [TestMethod]
@@ -41,7 +41,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--check"], "/from-env");
 
-        Assert.AreEqual("/from-env", args.Game);
+        args.Game.Should().Be("/from-env");
     }
 
     [TestMethod]
@@ -49,7 +49,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game", "/from-flag"], "/from-env");
 
-        Assert.AreEqual("/from-flag", args.Game);
+        args.Game.Should().Be("/from-flag");
     }
 
     [TestMethod]
@@ -57,8 +57,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--check"], null);
 
-        Assert.IsNull(args.Game);
-        Assert.IsEmpty(args.Problems);
+        args.Game.Should().BeNull();
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -66,7 +66,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse([], "");
 
-        Assert.IsNull(args.Game);
+        args.Game.Should().BeNull();
     }
 
     [TestMethod]
@@ -74,9 +74,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--check", "--game"], "/from-env");
 
-        Assert.IsNull(args.Game);
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--game");
+        args.Game.Should().BeNull();
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--game");
     }
 
     [TestMethod]
@@ -84,9 +84,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game", "--check"], null);
 
-        Assert.IsNull(args.Game);
-        Assert.HasCount(1, args.Problems);
-        Assert.AreEqual(LaunchMode.Check, args.Mode);
+        args.Game.Should().BeNull();
+        args.Problems.Should().HaveCount(1);
+        args.Mode.Should().Be(LaunchMode.Check);
     }
 
     [TestMethod]
@@ -94,8 +94,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--game", "/siedler"], null);
 
-        Assert.AreEqual(LaunchMode.Map, args.Mode);
-        Assert.IsEmpty(args.Problems);
+        args.Mode.Should().Be(LaunchMode.Map);
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -103,9 +103,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game", "--map"], null);
 
-        Assert.IsNull(args.Game);
-        Assert.HasCount(1, args.Problems);
-        Assert.AreEqual(LaunchMode.Map, args.Mode);
+        args.Game.Should().BeNull();
+        args.Problems.Should().HaveCount(1);
+        args.Mode.Should().Be(LaunchMode.Map);
     }
 
     [TestMethod]
@@ -113,10 +113,10 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--check", "--map", "--game", "/siedler"], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--check");
-        StringAssert.Contains(args.Problems[0], "--map");
-        Assert.AreEqual("/siedler", args.Game);
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--check");
+        args.Problems[0].Should().Contain("--map");
+        args.Game.Should().Be("/siedler");
     }
 
     [TestMethod]
@@ -124,8 +124,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--map"], null);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual(LaunchMode.Map, args.Mode);
+        args.Problems.Should().BeEmpty();
+        args.Mode.Should().Be(LaunchMode.Map);
     }
 
     [TestMethod]
@@ -133,8 +133,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game", "/siedler/--map"], null);
 
-        Assert.AreEqual(LaunchMode.Browser, args.Mode);
-        Assert.AreEqual("/siedler/--map", args.Game);
+        args.Mode.Should().Be(LaunchMode.Browser);
+        args.Game.Should().Be("/siedler/--map");
     }
 
     [TestMethod]
@@ -142,8 +142,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--game", "/siedler"], null);
 
-        Assert.AreEqual(LaunchMode.GameView, args.Mode);
-        Assert.IsEmpty(args.Problems);
+        args.Mode.Should().Be(LaunchMode.GameView);
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -153,10 +153,10 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse([mode, "--seed", "1234567812345678", "--size", "2"], null);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual("1234567812345678", args.SeedText);
-        Assert.AreEqual(2, args.Size?.Value);
-        Assert.IsNotNull(args.Seed);
+        args.Problems.Should().BeEmpty();
+        args.SeedText.Should().Be("1234567812345678");
+        (args.Size?.Value).Should().Be(2);
+        args.Seed.Should().NotBeNull();
     }
 
     [TestMethod]
@@ -165,8 +165,8 @@ public sealed class LaunchArgsTests
         var plain = LaunchArgs.Parse(["--map", "--seed", "1234567812345678"], null);
         var grouped = LaunchArgs.Parse(["--map", "--seed", "1234 5678 1234 5678"], null);
 
-        Assert.IsEmpty(grouped.Problems);
-        Assert.AreEqual(plain.Seed, grouped.Seed);
+        grouped.Problems.Should().BeEmpty();
+        grouped.Seed.Should().Be(plain.Seed);
     }
 
     [TestMethod]
@@ -174,9 +174,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map"], null);
 
-        Assert.IsNull(args.Seed);
-        Assert.IsNull(args.SeedText);
-        Assert.IsNull(args.Size);
+        args.Seed.Should().BeNull();
+        args.SeedText.Should().BeNull();
+        args.Size.Should().BeNull();
     }
 
     [TestMethod]
@@ -184,8 +184,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--seed-info", "--seed", "1234567812345678", "--size", "3"], null);
 
-        Assert.AreEqual(LaunchMode.SeedInfo, args.Mode);
-        Assert.IsEmpty(args.Problems);
+        args.Mode.Should().Be(LaunchMode.SeedInfo);
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -195,10 +195,10 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", other], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--game-view");
-        StringAssert.Contains(args.Problems[0], other);
-        Assert.AreEqual(LaunchMode.Browser, args.Mode);
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--game-view");
+        args.Problems[0].Should().Contain(other);
+        args.Mode.Should().Be(LaunchMode.Browser);
     }
 
     [TestMethod]
@@ -206,8 +206,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--seed-info", "--size", "2"], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--seed-info needs --seed");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--seed-info needs --seed");
     }
 
     [TestMethod]
@@ -218,8 +218,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", flag], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], flag);
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain(flag);
     }
 
     [TestMethod]
@@ -227,8 +227,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--seed", "--size", "2"], null);
 
-        Assert.HasCount(1, args.Problems);
-        Assert.AreEqual(2, args.Size?.Value);
+        args.Problems.Should().HaveCount(1);
+        (args.Size?.Value).Should().Be(2);
     }
 
     [TestMethod]
@@ -236,8 +236,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--bogus"], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--bogus");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--bogus");
     }
 
     [TestMethod]
@@ -249,9 +249,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--seed", seed], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--seed");
-        Assert.IsNull(args.Seed);
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--seed");
+        args.Seed.Should().BeNull();
     }
 
     [TestMethod]
@@ -259,8 +259,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--seed", "1234", "5678", "1234", "5678"], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--seed");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--seed");
     }
 
     [TestMethod]
@@ -274,9 +274,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--size", size], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--size");
-        Assert.IsNull(args.Size);
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--size");
+        args.Size.Should().BeNull();
     }
 
     [TestMethod]
@@ -287,8 +287,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse([first, second], null);
 
-        Assert.HasCount(1, args.Problems);
-        Assert.AreEqual(LaunchMode.Browser, args.Mode);
+        args.Problems.Should().HaveCount(1);
+        args.Mode.Should().Be(LaunchMode.Browser);
     }
 
     [TestMethod]
@@ -300,10 +300,10 @@ public sealed class LaunchArgsTests
         var seedArgs = LaunchArgs.Parse([.. flags, "--seed", "1234567812345678"], null);
         var sizeArgs = LaunchArgs.Parse([.. flags, "--size", "2"], null);
 
-        Assert.HasCount(1, seedArgs.Problems);
-        StringAssert.Contains(seedArgs.Problems[0], "--seed");
-        Assert.HasCount(1, sizeArgs.Problems);
-        StringAssert.Contains(sizeArgs.Problems[0], "--size");
+        seedArgs.Problems.Should().HaveCount(1);
+        seedArgs.Problems[0].Should().Contain("--seed");
+        sizeArgs.Problems.Should().HaveCount(1);
+        sizeArgs.Problems[0].Should().Contain("--size");
     }
 
     [TestMethod]
@@ -311,8 +311,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--play", "play/zoom.play"], null, movieMaker: true, PlayWindow);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual("play/zoom.play", args.Play);
+        args.Problems.Should().BeEmpty();
+        args.Play.Should().Be("play/zoom.play");
     }
 
     [TestMethod]
@@ -320,9 +320,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--play", "play/loop.play"], null, movieMaker: true, PlayWindow);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual(LaunchMode.GameView, args.Mode);
-        Assert.AreEqual("play/loop.play", args.Play);
+        args.Problems.Should().BeEmpty();
+        args.Mode.Should().Be(LaunchMode.GameView);
+        args.Play.Should().Be("play/loop.play");
     }
 
     [TestMethod]
@@ -335,9 +335,9 @@ public sealed class LaunchArgsTests
             PlayWindow
         );
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual("1234567812345678", args.SeedText);
-        Assert.AreEqual(2, args.Size!.Value);
+        args.Problems.Should().BeEmpty();
+        args.SeedText.Should().Be("1234567812345678");
+        args.Size!.Value.Should().Be(2);
     }
 
     [TestMethod]
@@ -348,10 +348,10 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(given, null, movieMaker: true, PlayWindow);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--play");
-        StringAssert.Contains(args.Problems[0], "--map");
-        StringAssert.Contains(args.Problems[0], "--game-view");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--play");
+        args.Problems[0].Should().Contain("--map");
+        args.Problems[0].Should().Contain("--game-view");
     }
 
     [TestMethod]
@@ -359,8 +359,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--play", "play/loop.play"], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--write-movie");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--write-movie");
     }
 
     [TestMethod]
@@ -368,9 +368,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--play"], null, movieMaker: true, PlayWindow);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--play needs a value");
-        Assert.IsNull(args.Play);
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--play needs a value");
+        args.Play.Should().BeNull();
     }
 
     [TestMethod]
@@ -383,7 +383,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", flag, first, flag, second], null, movieMaker: true, PlayWindow);
 
-        StringAssert.Contains(string.Join("; ", args.Problems), $"repeated {flag}");
+        string.Join("; ", args.Problems).Should().Contain($"repeated {flag}");
     }
 
     [TestMethod]
@@ -393,16 +393,17 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(given, null, movieMaker: true, PlayWindow);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.IsTrue(args.Minimized);
-        Assert.IsNotNull(args.Play);
+        args.Problems.Should().BeEmpty();
+        args.Minimized.Should().BeTrue();
+        args.Play.Should().NotBeNull();
     }
 
     [TestMethod]
     public void WithoutTheMinimizedFlagAPlayRunIsNotMinimized() =>
-        Assert.IsFalse(
-            LaunchArgs.Parse(["--map", "--play", "play/zoom.play"], null, movieMaker: true, PlayWindow).Minimized
-        );
+        LaunchArgs
+            .Parse(["--map", "--play", "play/zoom.play"], null, movieMaker: true, PlayWindow)
+            .Minimized.Should()
+            .BeFalse();
 
     [TestMethod]
     [DataRow(["--map", "--minimized"])]
@@ -412,8 +413,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(given, null, movieMaker: true, PlayWindow);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--minimized needs --play");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--minimized needs --play");
     }
 
     [TestMethod]
@@ -426,8 +427,8 @@ public sealed class LaunchArgsTests
             PlayWindow
         );
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "repeated --minimized");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("repeated --minimized");
     }
 
     // The flag takes no value, so a path after it is no value of it, and a value flag before it lacks its value.
@@ -442,10 +443,10 @@ public sealed class LaunchArgsTests
         );
         var before = LaunchArgs.Parse(["--map", "--play", "--minimized"], null, movieMaker: true, PlayWindow);
 
-        Assert.AreEqual("play/zoom.play", after.Play);
-        Assert.IsEmpty(after.Problems);
-        Assert.IsNull(before.Play);
-        CollectionAssert.Contains(before.Problems.ToList(), "--play needs a value");
+        after.Play.Should().Be("play/zoom.play");
+        after.Problems.Should().BeEmpty();
+        before.Play.Should().BeNull();
+        before.Problems.ToList().Should().Contain("--play needs a value");
     }
 
     [TestMethod]
@@ -453,8 +454,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--play", "play/zoom.play"], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--write-movie");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--write-movie");
     }
 
     [TestMethod]
@@ -470,9 +471,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--play", "play/zoom.play"], null, movieMaker: true, (width, height));
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "window_width_override.movie");
-        StringAssert.Contains(args.Problems[0], $"{width} x {height}");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("window_width_override.movie");
+        args.Problems[0].Should().Contain($"{width} x {height}");
     }
 
     [TestMethod]
@@ -480,8 +481,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--play", "play/zoom.play"], null, movieMaker: true);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "window_width_override.movie");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("window_width_override.movie");
     }
 
     [TestMethod]
@@ -495,10 +496,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(given, null, movieMaker: true, (1152, 648));
 
-        Assert.IsTrue(
-            args.Problems.Any(p => p.Contains("window_width_override.movie")),
-            string.Join("; ", args.Problems)
-        );
+        args.Problems.Any(p => p.Contains("window_width_override.movie"))
+            .Should()
+            .BeTrue(because: string.Join("; ", args.Problems));
     }
 
     [TestMethod]
@@ -506,8 +506,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--play", "play/zoom.play"], null, movieMaker: false, (1152, 648));
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], "--write-movie");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain("--write-movie");
     }
 
     [TestMethod]
@@ -519,9 +519,9 @@ public sealed class LaunchArgsTests
     [DataRow(["--layout", "a.jsonc"])]
     public void ALaunchWithoutAPlayScriptHasNoProblemAtAnyStartWindowSize(string[] given)
     {
-        Assert.IsEmpty(LaunchArgs.Parse(given, null, movieMaker: true, (1152, 648)).Problems);
-        Assert.IsEmpty(LaunchArgs.Parse(given, null, movieMaker: false, (0, 0)).Problems);
-        Assert.IsEmpty(LaunchArgs.Parse(given, null).Problems);
+        LaunchArgs.Parse(given, null, movieMaker: true, (1152, 648)).Problems.Should().BeEmpty();
+        LaunchArgs.Parse(given, null, movieMaker: false, (0, 0)).Problems.Should().BeEmpty();
+        LaunchArgs.Parse(given, null).Problems.Should().BeEmpty();
     }
 
     // Movie Maker takes its frame size from these project settings and starts the window at it; the movie feature tag
@@ -531,12 +531,12 @@ public sealed class LaunchArgsTests
     {
         var lines = File.ReadAllLines(Path.Combine(PythonTool.RepoRoot(), "project.godot"));
 
-        CollectionAssert.Contains(lines, $"window/size/window_width_override.movie={LaunchArgs.PlayWindowWidth}");
-        CollectionAssert.Contains(lines, $"window/size/window_height_override.movie={LaunchArgs.PlayWindowHeight}");
-        Assert.IsFalse(
-            lines.Any(l => l.StartsWith("window/size/") && !l.Contains(".movie=")),
-            "a window size key without the movie tag"
-        );
+        lines.Should().Contain($"window/size/window_width_override.movie={LaunchArgs.PlayWindowWidth}");
+        lines.Should().Contain($"window/size/window_height_override.movie={LaunchArgs.PlayWindowHeight}");
+        lines
+            .Any(l => l.StartsWith("window/size/") && !l.Contains(".movie="))
+            .Should()
+            .BeFalse(because: "a window size key without the movie tag");
     }
 
     [TestMethod]
@@ -551,10 +551,10 @@ public sealed class LaunchArgsTests
 
         var bad = MapLaunch.BadArgument(args)!;
 
-        Assert.HasCount(2, args.Problems);
-        Assert.AreEqual(LaunchArgs.BadArgumentExitCode, bad.Code);
-        StringAssert.Contains(bad.Message, "unknown flag --bogus; ");
-        StringAssert.Contains(bad.Message, "window_width_override.movie");
+        args.Problems.Should().HaveCount(2);
+        bad.Code.Should().Be(LaunchArgs.BadArgumentExitCode);
+        bad.Message.Should().Contain("unknown flag --bogus; ");
+        bad.Message.Should().Contain("window_width_override.movie");
     }
 
     [TestMethod]
@@ -562,9 +562,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--layout", "layouts/a.jsonc", "--game", "/siedler"], null);
 
-        Assert.AreEqual(LaunchMode.GameView, args.Mode);
-        Assert.AreEqual("layouts/a.jsonc", args.Layout);
-        Assert.IsEmpty(args.Problems);
+        args.Mode.Should().Be(LaunchMode.GameView);
+        args.Layout.Should().Be("layouts/a.jsonc");
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -572,8 +572,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--layout", "a.jsonc"], null);
 
-        Assert.AreEqual(LaunchMode.GameView, args.Mode);
-        Assert.IsEmpty(args.Problems);
+        args.Mode.Should().Be(LaunchMode.GameView);
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -586,8 +586,8 @@ public sealed class LaunchArgsTests
             PlayWindow
         );
 
-        Assert.AreEqual("play/a.play", args.Play);
-        Assert.IsEmpty(args.Problems);
+        args.Play.Should().Be("play/a.play");
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -595,9 +595,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--seed", "1234567812345678"], null);
 
-        Assert.IsNull(args.Layout);
-        Assert.AreEqual(LaunchMode.GameView, args.Mode);
-        Assert.IsEmpty(args.Problems);
+        args.Layout.Should().BeNull();
+        args.Mode.Should().Be(LaunchMode.GameView);
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -607,9 +607,9 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--layout", "a.jsonc", flag, value], null);
 
-        Assert.HasCount(1, args.Problems);
-        StringAssert.Contains(args.Problems[0], flag);
-        StringAssert.Contains(args.Problems[0], "--layout");
+        args.Problems.Should().HaveCount(1);
+        args.Problems[0].Should().Contain(flag);
+        args.Problems[0].Should().Contain("--layout");
     }
 
     [TestMethod]
@@ -620,10 +620,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--layout", "a.jsonc", other], null);
 
-        CollectionAssert.Contains(
-            args.Problems.ToList(),
-            $"--layout starts the game view, it does not go with {other}"
-        );
+        args.Problems.ToList().Should().Contain($"--layout starts the game view, it does not go with {other}");
     }
 
     [TestMethod]
@@ -631,7 +628,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--layout", "a.jsonc", "--layout", "b.jsonc"], null);
 
-        StringAssert.Contains(string.Join("; ", args.Problems), "repeated --layout");
+        string.Join("; ", args.Problems).Should().Contain("repeated --layout");
     }
 
     [TestMethod]
@@ -639,7 +636,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--layout"], null);
 
-        StringAssert.Contains(string.Join("; ", args.Problems), "--layout needs a value");
+        string.Join("; ", args.Problems).Should().Contain("--layout needs a value");
     }
 
     [TestMethod]
@@ -649,7 +646,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--layout", next], null);
 
-        StringAssert.Contains(string.Join("; ", args.Problems), "--layout needs a value");
+        string.Join("; ", args.Problems).Should().Contain("--layout needs a value");
     }
 
     [TestMethod]
@@ -657,7 +654,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map"], null);
 
-        Assert.AreEqual(ContentSetName.HistoryEdition, args.ContentSet);
+        args.ContentSet.Should().Be(ContentSetName.HistoryEdition);
     }
 
     [TestMethod]
@@ -667,8 +664,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--content-set", name], null);
 
-        Assert.AreEqual(set, args.ContentSet);
-        Assert.IsEmpty(args.Problems);
+        args.ContentSet.Should().Be(set);
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -685,8 +682,8 @@ public sealed class LaunchArgsTests
         var args = LaunchArgs.Parse(flags, null);
 
         var problems = string.Join("; ", args.Problems);
-        StringAssert.Contains(problems, reason);
-        StringAssert.Contains(problems, "basic, history-edition");
+        problems.Should().Contain(reason);
+        problems.Should().Contain("basic, history-edition");
     }
 
     [TestMethod]
@@ -694,7 +691,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--graphics", "basic"], null);
 
-        StringAssert.Contains(string.Join("; ", args.Problems), "--graphics is gone, use --content-set");
+        string.Join("; ", args.Problems).Should().Contain("--graphics is gone, use --content-set");
     }
 
     [TestMethod]
@@ -704,7 +701,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse([mode, "--content-set", "basic"], null);
 
-        Assert.IsEmpty(args.Problems);
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -714,8 +711,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--seed-info", "--seed", "1234567812345678", "--content-set", set], null);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual(LaunchMode.SeedInfo, args.Mode);
+        args.Problems.Should().BeEmpty();
+        args.Mode.Should().Be(LaunchMode.SeedInfo);
     }
 
     [TestMethod]
@@ -729,8 +726,8 @@ public sealed class LaunchArgsTests
             "/env/install"
         );
 
-        Assert.IsNull(args.Game);
-        Assert.IsEmpty(args.Problems);
+        args.Game.Should().BeNull();
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -742,11 +739,10 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--content-set", "basic", .. game], "/env/install");
 
-        StringAssert.Contains(
-            string.Join("; ", args.Problems),
-            "--game does not apply to --content-set basic, which reads no install"
-        );
-        Assert.IsNull(args.Game);
+        string.Join("; ", args.Problems)
+            .Should()
+            .Contain("--game does not apply to --content-set basic, which reads no install");
+        args.Game.Should().BeNull();
     }
 
     [TestMethod]
@@ -754,8 +750,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--content-set", "history-edition", "--game", "/siedler"], null);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual("/siedler", args.Game);
+        args.Problems.Should().BeEmpty();
+        args.Game.Should().Be("/siedler");
     }
 
     [TestMethod]
@@ -763,8 +759,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--layout", "a.jsonc", "--content-set", "basic"], null);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual(LaunchMode.GameView, args.Mode);
+        args.Problems.Should().BeEmpty();
+        args.Mode.Should().Be(LaunchMode.GameView);
     }
 
     // Sweep #244 F90-F93. The rule is the one LaunchArgs documents: an empty --game value is no value, a repeated --game
@@ -776,8 +772,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game", ""], env);
 
-        CollectionAssert.AreEqual(new[] { "--game needs a value" }, args.Problems.ToArray());
-        Assert.IsNull(args.Game);
+        args.Problems.ToArray().Should().Equal(["--game needs a value"]);
+        args.Game.Should().BeNull();
     }
 
     [TestMethod]
@@ -787,8 +783,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", flag, ""], null, movieMaker: true, PlayWindow);
 
-        Assert.IsTrue(args.Problems.Contains($"{flag} needs a value"));
-        Assert.IsNull(flag == "--play" ? args.Play : args.Layout);
+        args.Problems.Contains($"{flag} needs a value").Should().BeTrue();
+        (flag == "--play" ? args.Play : args.Layout).Should().BeNull();
     }
 
     [TestMethod]
@@ -796,8 +792,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game", "a", "--game", "b"], "/env/install");
 
-        Assert.AreEqual("a", args.Game);
-        Assert.IsEmpty(args.Problems);
+        args.Game.Should().Be("a");
+        args.Problems.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -805,8 +801,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game", "", "--game", "x"], "/env/install");
 
-        CollectionAssert.AreEqual(new[] { "--game needs a value" }, args.Problems.ToArray());
-        Assert.IsNull(args.Game);
+        args.Problems.ToArray().Should().Equal(["--game needs a value"]);
+        args.Game.Should().BeNull();
     }
 
     [TestMethod]
@@ -814,8 +810,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["stray", "--map", "other"], null);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual(LaunchMode.Map, args.Mode);
+        args.Problems.Should().BeEmpty();
+        args.Mode.Should().Be(LaunchMode.Map);
     }
 
     [TestMethod]
@@ -827,11 +823,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--map", "--size", size], null);
 
-        CollectionAssert.AreEqual(
-            new[] { $"bad --size '{size}': not a size number, use 1, 2 or 3" },
-            args.Problems.ToArray()
-        );
-        Assert.IsNull(args.Size);
+        args.Problems.ToArray().Should().Equal([$"bad --size '{size}': not a size number, use 1, 2 or 3"]);
+        args.Size.Should().BeNull();
     }
 
     // The free-game screen's bar sets the human's start stock level from 0 to 40 (docs/rules/castle.md); --stock stands in for it.
@@ -842,14 +835,14 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--stock", value], null);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual(level, args.Stock);
+        args.Problems.Should().BeEmpty();
+        args.Stock.Should().Be(level);
     }
 
     [TestMethod]
     public void NoStockFlagLeavesTheLevelToTheSeed()
     {
-        Assert.IsNull(LaunchArgs.Parse(["--game-view"], null).Stock);
+        LaunchArgs.Parse(["--game-view"], null).Stock.Should().BeNull();
     }
 
     [TestMethod]
@@ -860,11 +853,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--stock", value], null);
 
-        CollectionAssert.AreEqual(
-            new[] { $"bad --stock '{value}': not a start stock level, use 0 to 40" },
-            args.Problems.ToArray()
-        );
-        Assert.IsNull(args.Stock);
+        args.Problems.ToArray().Should().Equal([$"bad --stock '{value}': not a start stock level, use 0 to 40"]);
+        args.Stock.Should().BeNull();
     }
 
     [TestMethod]
@@ -874,8 +864,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(arguments.Split(' '), null);
 
-        CollectionAssert.AreEqual(new[] { "--stock needs a value" }, args.Problems.ToArray());
-        Assert.AreEqual(LaunchMode.GameView, args.Mode);
+        args.Problems.ToArray().Should().Equal(["--stock needs a value"]);
+        args.Mode.Should().Be(LaunchMode.GameView);
     }
 
     [TestMethod]
@@ -888,7 +878,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse([.. mode.Split(' ', StringSplitOptions.RemoveEmptyEntries), "--stock", "10"], null);
 
-        Assert.IsTrue(args.Problems.Contains("--stock applies to --game-view without --layout only"));
+        args.Problems.Contains("--stock applies to --game-view without --layout only").Should().BeTrue();
     }
 
     [TestMethod]
@@ -896,10 +886,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--map", "--stock", "10"], null);
 
-        CollectionAssert.AreEqual(
-            new[] { "--game-view and --map are different modes, give only one" },
-            args.Problems.ToArray()
-        );
+        args.Problems.ToArray().Should().Equal(["--game-view and --map are different modes, give only one"]);
     }
 
     [TestMethod]
@@ -907,7 +894,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--stock", "10", "--stock", "20"], null);
 
-        CollectionAssert.AreEqual(new[] { "repeated --stock" }, args.Problems.ToArray());
+        args.Problems.ToArray().Should().Equal(["repeated --stock"]);
     }
 
     // The free-game screen's bar sets the human's settler rate from 0 to 40 (docs/rules/new-settlers.md); --rate stands in for it.
@@ -918,14 +905,14 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--rate", value], null);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual(rate, args.Rate);
+        args.Problems.Should().BeEmpty();
+        args.Rate.Should().Be(rate);
     }
 
     [TestMethod]
     public void NoRateFlagLeavesTheRateToTheSeed()
     {
-        Assert.IsNull(LaunchArgs.Parse(["--game-view"], null).Rate);
+        LaunchArgs.Parse(["--game-view"], null).Rate.Should().BeNull();
     }
 
     [TestMethod]
@@ -937,11 +924,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--rate", value], null);
 
-        CollectionAssert.AreEqual(
-            new[] { $"bad --rate '{value}': not a settler rate, use 0 to 40" },
-            args.Problems.ToArray()
-        );
-        Assert.IsNull(args.Rate);
+        args.Problems.ToArray().Should().Equal([$"bad --rate '{value}': not a settler rate, use 0 to 40"]);
+        args.Rate.Should().BeNull();
     }
 
     [TestMethod]
@@ -951,8 +935,8 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(arguments.Split(' '), null);
 
-        CollectionAssert.AreEqual(new[] { "--rate needs a value" }, args.Problems.ToArray());
-        Assert.AreEqual(LaunchMode.GameView, args.Mode);
+        args.Problems.ToArray().Should().Equal(["--rate needs a value"]);
+        args.Mode.Should().Be(LaunchMode.GameView);
     }
 
     [TestMethod]
@@ -965,7 +949,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse([.. mode.Split(' ', StringSplitOptions.RemoveEmptyEntries), "--rate", "10"], null);
 
-        Assert.IsTrue(args.Problems.Contains("--rate applies to --game-view without --layout only"));
+        args.Problems.Contains("--rate applies to --game-view without --layout only").Should().BeTrue();
     }
 
     [TestMethod]
@@ -973,7 +957,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--rate", "10", "--rate", "20"], null);
 
-        CollectionAssert.AreEqual(new[] { "repeated --rate" }, args.Problems.ToArray());
+        args.Problems.ToArray().Should().Equal(["repeated --rate"]);
     }
 
     [TestMethod]
@@ -981,7 +965,7 @@ public sealed class LaunchArgsTests
     {
         var args = LaunchArgs.Parse(["--game-view", "--stock", "5", "--rate", "30"], null);
 
-        Assert.IsEmpty(args.Problems);
-        Assert.AreEqual((5, 30), (args.Stock, args.Rate));
+        args.Problems.Should().BeEmpty();
+        ((args.Stock, args.Rate)).Should().Be((5, 30));
     }
 }

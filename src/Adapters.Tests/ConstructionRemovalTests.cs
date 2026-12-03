@@ -129,7 +129,7 @@ public sealed class ConstructionRemovalTests
             }
         }
 
-        Assert.IsEmpty(differences, string.Join("; ", differences));
+        differences.Should().BeEmpty(because: string.Join("; ", differences));
     }
 
     // The settler's 16 bytes as the builder's fixture reads them, and the site's flag the builder's walk home keeps in the word at 12 (it

@@ -62,11 +62,11 @@ public sealed class MapImporterTests
 
         foreach (var layer in Enum.GetValues<MapLayer>())
         {
-            CollectionAssert.AreEqual(snapshot[layer], exported.Layer(layer).ToArray(), $"{size.Value} {layer}");
+            exported.Layer(layer).ToArray().Should().Equal(snapshot[layer], because: $"{size.Value} {layer}");
         }
 
-        Assert.AreEqual(generated!.Generator, exported.Generator);
-        Assert.AreEqual(generated.Resource1Total, exported.Resource1Total);
+        exported.Generator.Should().Be(generated!.Generator);
+        exported.Resource1Total.Should().Be(generated.Resource1Total);
     }
 
     [TestMethod]
@@ -89,7 +89,7 @@ public sealed class MapImporterTests
 
         foreach (var layer in Enum.GetValues<MapLayer>())
         {
-            CollectionAssert.AreEqual(layers.Layer(layer).ToArray(), exported.Layer(layer).ToArray(), $"{layer}");
+            exported.Layer(layer).ToArray().Should().Equal(layers.Layer(layer).ToArray(), because: $"{layer}");
         }
     }
 
@@ -102,11 +102,15 @@ public sealed class MapImporterTests
 
         var map = MapImporter.Import(layers);
 
-        Assert.AreEqual((MapObjectKind.Other, (byte)0x7f), (map.At(5).Object.Kind, map.At(5).Object.Code));
-        Assert.AreEqual((MapObjectKind.Other, (byte)0x21), (map.At(6).Object.Kind, map.At(6).Object.Code));
-        Assert.IsTrue(map.At(6).WaterTriangle);
+        (((MapObjectKind, byte))((map.At(5).Object.Kind, map.At(5).Object.Code)))
+            .Should()
+            .Be((MapObjectKind.Other, (byte)0x7f));
+        (((MapObjectKind, byte))((map.At(6).Object.Kind, map.At(6).Object.Code)))
+            .Should()
+            .Be((MapObjectKind.Other, (byte)0x21));
+        map.At(6).WaterTriangle.Should().BeTrue();
         var exported = MapLayerExporter.Export(map).Layer(MapLayer.Object);
-        Assert.AreEqual((0x7f, 0xa1), ((int)exported[5], (int)exported[6]));
+        (((int)exported[5], (int)exported[6])).Should().Be((0x7f, 0xa1));
     }
 
     [TestMethod]
@@ -121,13 +125,15 @@ public sealed class MapImporterTests
 
         var node = MapImporter.Import(layers).At(3);
 
-        Assert.AreEqual(RoadSet.Of(0).With(2), node.Roads);
-        Assert.IsTrue(node.LakeMark);
-        Assert.IsTrue(node.FlagMark);
-        Assert.AreEqual((7, new Owner { Code = 4 }), (node.Height, node.Owner));
-        Assert.AreEqual((new Terrain { Code = 5 }, new Terrain { Code = 11 }), (node.Upper, node.Lower));
-        Assert.AreEqual((MapObjectKind.Castle, true), (node.Object.Kind, node.WaterTriangle));
-        Assert.AreEqual((1, 20), (node.DepositType, node.DepositAmount));
+        node.Roads.Should().Be(RoadSet.Of(0).With(2));
+        node.LakeMark.Should().BeTrue();
+        node.FlagMark.Should().BeTrue();
+        (((int, Owner))((node.Height, node.Owner))).Should().Be((7, new Owner { Code = 4 }));
+        (((Terrain, Terrain))((node.Upper, node.Lower)))
+            .Should()
+            .Be((new Terrain { Code = 5 }, new Terrain { Code = 11 }));
+        (((MapObjectKind, bool))((node.Object.Kind, node.WaterTriangle))).Should().Be((MapObjectKind.Castle, true));
+        (((int, int))((node.DepositType, node.DepositAmount))).Should().Be((1, 20));
     }
 
     [TestMethod]
@@ -142,6 +148,6 @@ public sealed class MapImporterTests
 
         var exported = MapLayerExporter.Export(map).Layer(MapLayer.Resource);
 
-        Assert.AreEqual((7, 0x49), ((int)exported[4], (int)exported[5]));
+        (((int)exported[4], (int)exported[5])).Should().Be((7, 0x49));
     }
 }

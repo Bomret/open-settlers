@@ -56,8 +56,8 @@ public sealed class MaskKindTests
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "mask"));
 
-        Assert.AreEqual(1, report.ExitCode);
-        Assert.IsTrue(report.Lines.Any(l => l.StartsWith("FAIL loca/SPAD.PA entry 60: ") && l.Contains("width 2")));
-        CollectionAssert.Contains(report.Lines.ToList(), "loca/SPAD.PA: 1 entry (mask)");
+        report.ExitCode.Should().Be(1);
+        report.Lines.Any(l => l.StartsWith("FAIL loca/SPAD.PA entry 60: ") && l.Contains("width 2")).Should().BeTrue();
+        report.Lines.ToList().Should().Contain("loca/SPAD.PA: 1 entry (mask)");
     }
 }

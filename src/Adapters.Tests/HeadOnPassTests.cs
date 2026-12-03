@@ -111,7 +111,7 @@ public sealed class HeadOnPassTests
             pass = game.History.Events.All.FirstOrDefault(e => e.Type == EventType.Stepped && e.Other is not null);
         }
 
-        Assert.IsNotNull(pass, "the two carriers met head-on and passed within 3000 ticks");
+        pass.Should().NotBeNull(because: "the two carriers met head-on and passed within 3000 ticks");
         var passer = pass.Thing.Slot;
         var stepper = game.History.Events.All.First(e => e.Thing.ToString() == pass.Other).Thing.Slot;
         var wait = game
@@ -140,17 +140,17 @@ public sealed class HeadOnPassTests
         var rise = Height(meeting.Game, 19, 6) - Height(meeting.Game, 18, 6);
         var back = 4 + 9 * ((East + 3) % 6) - rise;
 
-        Assert.AreEqual((18, 6), Node(state), "the passer is on the stepper's node");
-        Assert.AreEqual(East, state.Get("heading"));
-        Assert.AreEqual(back, state.Get("frame"));
-        Assert.AreEqual((int)Tables.StepTime(back), state.Get("timer"));
+        Node(state).Should().Be((18, 6), because: "the passer is on the stepper's node");
+        state.Get("heading").Should().Be(East);
+        state.Get("frame").Should().Be(back);
+        state.Get("timer").Should().Be((int)Tables.StepTime(back));
 
         // The stepper's turn ends with its `walked` event, after the pass.
         var stepper = meeting
             .Game.History.EventsOf(meeting.Game.History.SettlerId(meeting.Stepper))
             .Last(e => e.Tick == meeting.Pass.Tick);
-        Assert.AreEqual((19, 6), Node(stepper.State), "the stepper is on the passer's node");
-        Assert.AreEqual((East + 3) % 6, stepper.State.Get("heading"));
+        Node(stepper.State).Should().Be((19, 6), because: "the stepper is on the passer's node");
+        stepper.State.Get("heading").Should().Be((East + 3) % 6);
     }
 
     [TestMethod]
@@ -163,15 +163,16 @@ public sealed class HeadOnPassTests
             .Game.History.Events.All.Where(e => e.Type == EventType.Stepped && e.Other is not null)
             .ToList();
 
-        Assert.AreEqual(1, passes.Count);
-        Assert.AreEqual(meeting.Game.History.SettlerId(meeting.Passer), passes[0].Thing);
-        Assert.AreEqual(stepper.ToString(), passes[0].Other);
-        Assert.AreEqual(meeting.Wait.Cause, passes[0].Cause, "the passer's cause, as on its own wait");
-        Assert.AreNotEqual(
-            meeting.Game.History.EventsOf(stepper).Last(e => e.Tick < meeting.Pass.Tick).Cause,
-            passes[0].Cause,
-            "not the stepper's cause"
-        );
+        passes.Count.Should().Be(1);
+        passes[0].Thing.Should().Be(meeting.Game.History.SettlerId(meeting.Passer));
+        passes[0].Other.Should().Be(stepper.ToString());
+        passes[0].Cause.Should().Be(meeting.Wait.Cause, because: "the passer's cause, as on its own wait");
+        passes[0]
+            .Cause.Should()
+            .NotBe(
+                meeting.Game.History.EventsOf(stepper).Last(e => e.Tick < meeting.Pass.Tick).Cause,
+                because: "not the stepper's cause"
+            );
     }
 
     // The stepper is the rebuilt road's new carrier and 19,6 the middle of that road: its next turn takes up its post
@@ -191,14 +192,16 @@ public sealed class HeadOnPassTests
             game.Tick();
         }
 
-        Assert.IsTrue(Posted(), "the stepper took up its post on the passer's old node");
-        Assert.AreNotEqual((18, 6), (passer.X, passer.Y), "the passer walked on from the stepper's old node");
+        Posted().Should().BeTrue(because: "the stepper took up its post on the passer's old node");
+        (((int, int))((passer.X, passer.Y)))
+            .Should()
+            .NotBe((18, 6), because: "the passer walked on from the stepper's old node");
         var blocked = game
             .History.Events.All.Where(e =>
                 e.Tick > meeting.Pass.Tick && e.Type == EventType.Stepped && e.State.Get("heading") < 0
             )
             .Where(e => e.Thing.Slot == meeting.Stepper || e.Thing.Slot == meeting.Passer);
-        Assert.IsFalse(blocked.Any(), "neither settler was blocked after the pass");
+        blocked.Any().Should().BeFalse(because: "neither settler was blocked after the pass");
     }
 
     [TestMethod]
@@ -207,12 +210,12 @@ public sealed class HeadOnPassTests
         var meeting = Meet();
         var state = meeting.Wait.State;
 
-        Assert.AreEqual(meeting.Pass.Thing, meeting.Wait.Thing);
-        Assert.IsNull(meeting.Wait.Other);
-        Assert.AreEqual((19, 6), Node(state));
-        Assert.AreEqual(0x7f, state.Get("timer"));
-        Assert.AreEqual(0x51 + West, state.Get("frame"));
-        Assert.AreEqual(West - 6, state.Get("heading"));
+        meeting.Wait.Thing.Should().Be(meeting.Pass.Thing);
+        meeting.Wait.Other.Should().BeNull();
+        Node(state).Should().Be((19, 6));
+        state.Get("timer").Should().Be(0x7f);
+        state.Get("frame").Should().Be(0x51 + West);
+        state.Get("heading").Should().Be(West - 6);
     }
 
     // The same meeting on a road running south-east (the one coming home heads north-west) or south (it heads north).
@@ -226,9 +229,9 @@ public sealed class HeadOnPassTests
         var home = (direction + 3) % 6;
         var state = meeting.Wait.State;
 
-        Assert.AreEqual((16 + 3 * dx, 6 + 3 * dy), Node(state), "the settler heading home waits mid-road");
-        Assert.AreEqual(home - 6, state.Get("heading"));
-        Assert.AreEqual(direction, meeting.Pass.State.Get("heading"), "the waiting settler passes the other way");
-        Assert.AreEqual((16 + 2 * dx, 6 + 2 * dy), Node(meeting.Pass.State));
+        Node(state).Should().Be((16 + 3 * dx, 6 + 3 * dy), because: "the settler heading home waits mid-road");
+        state.Get("heading").Should().Be(home - 6);
+        meeting.Pass.State.Get("heading").Should().Be(direction, because: "the waiting settler passes the other way");
+        Node(meeting.Pass.State).Should().Be((16 + 2 * dx, 6 + 2 * dy));
     }
 }

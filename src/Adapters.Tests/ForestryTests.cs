@@ -160,17 +160,18 @@ public sealed class ForestryTests
         RunUntilPlanted(game, map);
 
         var saplings = Saplings(map);
-        Assert.HasCount(1, saplings, "one sapling stands in his reach");
-        Assert.IsTrue(map.At(saplings[0].X, saplings[0].Y).Object.Code is 0x67 or 0x68, "a small sapling's code");
+        saplings.Should().HaveCount(1, because: "one sapling stands in his reach");
+        (map.At(saplings[0].X, saplings[0].Y).Object.Code is 0x67 or 0x68)
+            .Should()
+            .BeTrue(because: "a small sapling's code");
         for (var tick = 0; tick < 400 && Forester(game).Activity is not WalksFree { Trip.Purpose: BackToHut }; tick++)
         {
             game.Tick();
         }
 
-        Assert.IsTrue(
-            Forester(game).Activity is WalksFree { Trip.Purpose: BackToHut { Carrying: false } },
-            "he walks back to the hut's flag, carrying nothing"
-        );
+        (Forester(game).Activity is WalksFree { Trip.Purpose: BackToHut { Carrying: false } })
+            .Should()
+            .BeTrue(because: "he walks back to the hut's flag, carrying nothing");
     }
 
     [TestMethod]
@@ -239,8 +240,8 @@ public sealed class ForestryTests
         RunUntilPlanted(game, map, 40000);
 
         var saplings = Saplings(map);
-        Assert.IsNotEmpty(saplings, "he plants where he may");
-        Assert.IsFalse(saplings.Any(refused), $"refusal {refusal}: no sapling on a refused node");
+        saplings.Should().NotBeEmpty(because: "he plants where he may");
+        saplings.Any(refused).Should().BeFalse(because: $"refusal {refusal}: no sapling on a refused node");
     }
 
     [TestMethod]
@@ -266,11 +267,11 @@ public sealed class ForestryTests
         var ticks = game.TickCount;
         game.Tick();
 
-        Assert.IsInstanceOfType<LooksForSpot>(Forester(game).Activity, "he looks for a node inside the hut");
-        Assert.AreEqual((HutX, HutY), (Forester(game).X, Forester(game).Y));
-        Assert.IsEmpty(Saplings(map));
-        Assert.AreEqual(ticks + 1, game.TickCount);
-        Assert.AreNotEqual(digest, game.Digest(), "the game state moves on");
+        Forester(game).Activity.Should().BeAssignableTo<LooksForSpot>(because: "he looks for a node inside the hut");
+        (((int, int))((Forester(game).X, Forester(game).Y))).Should().Be((HutX, HutY));
+        Saplings(map).Should().BeEmpty();
+        game.TickCount.Should().Be(ticks + 1);
+        game.Digest().Should().NotBe(digest, because: "the game state moves on");
     }
 
     [TestMethod]
@@ -300,8 +301,8 @@ public sealed class ForestryTests
             log = game.Flags[3].Places.Any(place => place.Good == Good.Log);
         }
 
-        Assert.IsTrue(grown, "a sapling of the hut's reach grew");
-        Assert.IsTrue(log, "the woodcutter felled a grown tree and laid its log on the flag");
+        grown.Should().BeTrue(because: "a sapling of the hut's reach grew");
+        log.Should().BeTrue(because: "the woodcutter felled a grown tree and laid its log on the flag");
     }
 
     // The map's object pass with a sapling at the first node its cursor reaches (the column 23 of row 0), and the draws given.
@@ -339,7 +340,7 @@ public sealed class ForestryTests
     {
         var (after, taken) = Grow(0x67, 0x0005);
 
-        Assert.AreEqual((0x15, MapObjectKind.Tree, 1), (after.Code, after.Kind, taken));
+        (((int, MapObjectKind, int))((after.Code, after.Kind, taken))).Should().Be((0x15, MapObjectKind.Tree, 1));
     }
 
     [TestMethod]
@@ -347,7 +348,7 @@ public sealed class ForestryTests
     {
         var (after, taken) = Grow(0x68, 0x0005);
 
-        Assert.AreEqual((0x0d, MapObjectKind.Tree, 1), (after.Code, after.Kind, taken));
+        (((int, MapObjectKind, int))((after.Code, after.Kind, taken))).Should().Be((0x0d, MapObjectKind.Tree, 1));
     }
 
     [TestMethod]
@@ -357,6 +358,8 @@ public sealed class ForestryTests
     {
         var (after, taken) = Grow(sapling, 0x0105);
 
-        Assert.AreEqual((sapling, MapObjectKind.Sapling, 1), (after.Code, after.Kind, taken));
+        (((byte, MapObjectKind, int))((after.Code, after.Kind, taken)))
+            .Should()
+            .Be((sapling, MapObjectKind.Sapling, 1));
     }
 }

@@ -20,11 +20,11 @@ public sealed class InstallTests
             out var problem
         );
 
-        Assert.IsTrue(opened);
+        opened.Should().BeTrue();
         // The install is the one at the folder: its assets port lists the file the folder holds.
         var files = new HistoryEditionAssets(install!).Kinds().SelectMany(kind => kind.Enumerate()).Select(a => a.File);
-        CollectionAssert.Contains(files.ToList(), "snd/01.SND");
-        Assert.IsNull(problem);
+        files.ToList().Should().Contain("snd/01.SND");
+        problem.Should().BeNull();
     }
 
     [TestMethod]
@@ -32,9 +32,9 @@ public sealed class InstallTests
     {
         var opened = LaunchInstall.TryOpen(LaunchArgs.Parse([], null), out _, out var problem);
 
-        Assert.IsFalse(opened);
-        StringAssert.Contains(problem, "--game");
-        StringAssert.Contains(problem, "SIEDLER_DIR");
+        opened.Should().BeFalse();
+        problem.Should().Contain("--game");
+        problem.Should().Contain("SIEDLER_DIR");
     }
 
     [TestMethod]
@@ -44,10 +44,10 @@ public sealed class InstallTests
 
         var opened = LaunchInstall.TryOpen(LaunchArgs.Parse(["--game", missing], null), out _, out var problem);
 
-        Assert.IsFalse(opened);
-        StringAssert.Contains(problem, missing);
-        StringAssert.Contains(problem, "--game");
-        StringAssert.Contains(problem, "SIEDLER_DIR");
+        opened.Should().BeFalse();
+        problem.Should().Contain(missing);
+        problem.Should().Contain("--game");
+        problem.Should().Contain("SIEDLER_DIR");
     }
 
     [TestMethod]
@@ -57,10 +57,10 @@ public sealed class InstallTests
 
         var opened = LaunchInstall.TryOpen(LaunchArgs.Parse(["--game", fake.Root], null), out _, out var problem);
 
-        Assert.IsFalse(opened);
-        StringAssert.Contains(problem, "Siedler1.exe");
-        StringAssert.Contains(problem, "--game");
-        StringAssert.Contains(problem, "SIEDLER_DIR");
+        opened.Should().BeFalse();
+        problem.Should().Contain("Siedler1.exe");
+        problem.Should().Contain("--game");
+        problem.Should().Contain("SIEDLER_DIR");
     }
 
     [TestMethod]
@@ -70,8 +70,8 @@ public sealed class InstallTests
 
         var opened = LaunchInstall.TryOpen(LaunchArgs.Parse(["--game"], fake.Root), out _, out var problem);
 
-        Assert.IsFalse(opened);
-        StringAssert.Contains(problem, "--game needs a value");
-        StringAssert.Contains(problem, "SIEDLER_DIR");
+        opened.Should().BeFalse();
+        problem.Should().Contain("--game needs a value");
+        problem.Should().Contain("SIEDLER_DIR");
     }
 }

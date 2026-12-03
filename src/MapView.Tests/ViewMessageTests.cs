@@ -11,51 +11,48 @@ public sealed class ViewMessageTests
     [TestMethod]
     public void ASettlersProblemIsShownInTheView()
     {
-        Assert.AreEqual(
-            "Cannot draw the settlers: no entry 2",
-            ViewMessage.Of(graphics: null, state: null, objects: null, roads: null, settlers: "no entry 2")
-        );
+        ViewMessage
+            .Of(graphics: null, state: null, objects: null, roads: null, settlers: "no entry 2")
+            .Should()
+            .Be("Cannot draw the settlers: no entry 2");
     }
 
     // The wording of each line is the view's own (src/MapView/ViewMessage.cs): a prefix for each part but the state, which shows as is.
     [TestMethod]
     public void AGraphicsProblemIsShownWithItsPrefix() =>
-        Assert.AreEqual(
-            "Cannot draw the map: no archive",
-            ViewMessage.Of("no archive", state: null, objects: null, roads: null, settlers: null)
-        );
+        ViewMessage
+            .Of("no archive", state: null, objects: null, roads: null, settlers: null)
+            .Should()
+            .Be("Cannot draw the map: no archive");
 
     [TestMethod]
     public void AStateProblemIsShownAsItIs() =>
-        Assert.AreEqual(
-            "Loading",
-            ViewMessage.Of(graphics: null, "Loading", objects: null, roads: null, settlers: null)
-        );
+        ViewMessage.Of(graphics: null, "Loading", objects: null, roads: null, settlers: null).Should().Be("Loading");
 
     [TestMethod]
     public void AnObjectsProblemIsShownWithItsPrefix() =>
-        Assert.AreEqual(
-            "Cannot draw the objects: no entry 3",
-            ViewMessage.Of(graphics: null, state: null, "no entry 3", roads: null, settlers: null)
-        );
+        ViewMessage
+            .Of(graphics: null, state: null, "no entry 3", roads: null, settlers: null)
+            .Should()
+            .Be("Cannot draw the objects: no entry 3");
 
     [TestMethod]
     public void ARoadsProblemIsShownWithItsPrefix() =>
-        Assert.AreEqual(
-            "Cannot draw the roads: no entry 4",
-            ViewMessage.Of(graphics: null, state: null, objects: null, "no entry 4", settlers: null)
-        );
+        ViewMessage
+            .Of(graphics: null, state: null, objects: null, "no entry 4", settlers: null)
+            .Should()
+            .Be("Cannot draw the roads: no entry 4");
 
     [TestMethod]
-    public void NoProblemGivesAnEmptyLine() => Assert.AreEqual("", ViewMessage.Of(null, null, null, null, null));
+    public void NoProblemGivesAnEmptyLine() => ViewMessage.Of(null, null, null, null, null).Should().Be("");
 
     // The order the summary of the type states: the graphics, the state, the objects, the roads, the settlers.
     [TestMethod]
     public void TheFirstProblemInOrderWins()
     {
-        Assert.AreEqual("Cannot draw the map: g", ViewMessage.Of("g", "s", "o", "r", "t"));
-        Assert.AreEqual("s", ViewMessage.Of(null, "s", "o", "r", "t"));
-        Assert.AreEqual("Cannot draw the objects: o", ViewMessage.Of(null, null, "o", "r", "t"));
-        Assert.AreEqual("Cannot draw the roads: r", ViewMessage.Of(null, null, null, "r", "t"));
+        ViewMessage.Of("g", "s", "o", "r", "t").Should().Be("Cannot draw the map: g");
+        ViewMessage.Of(null, "s", "o", "r", "t").Should().Be("s");
+        ViewMessage.Of(null, null, "o", "r", "t").Should().Be("Cannot draw the objects: o");
+        ViewMessage.Of(null, null, null, "r", "t").Should().Be("Cannot draw the roads: r");
     }
 }

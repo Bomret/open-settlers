@@ -68,7 +68,7 @@ public sealed class CastleReadoutTests
         var names = tables.Catalog.Goods.Select(entry => entry.Name).Order().ToArray();
         foreach (var row in tables.StartStock)
         {
-            CollectionAssert.AreEqual(names, row.Keys.Select(good => good.Name).Order().ToArray());
+            row.Keys.Select(good => good.Name).Order().ToArray().Should().Equal(names);
         }
     }
 
@@ -78,7 +78,7 @@ public sealed class CastleReadoutTests
         var tables = Basic();
         var stock = Holding(tables.Catalog, tables.Catalog.Goods.Select(entry => entry.Name), 1);
 
-        Assert.IsEmpty(CastleReadout.AddedGoods(stock, StartGoodsOf(tables)));
+        CastleReadout.AddedGoods(stock, StartGoodsOf(tables)).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -96,6 +96,6 @@ public sealed class CastleReadoutTests
             StartStock.At(tables, 0)
         );
 
-        Assert.IsEmpty(CastleReadout.AddedGoods(stock, StartGoodsOf(tables)));
+        CastleReadout.AddedGoods(stock, StartGoodsOf(tables)).Should().BeEmpty();
     }
 }

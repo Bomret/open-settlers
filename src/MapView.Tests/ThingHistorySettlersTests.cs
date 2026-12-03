@@ -94,18 +94,18 @@ public sealed class ThingHistorySettlersTests
 
         var events = game.History.EventsOf(worker);
         var request = events.Single(e => e.Type == EventType.WorkerRequested);
-        Assert.AreEqual(hutId.ToString(), request.Other);
-        Assert.AreEqual($"placed {hutId}", request.Cause.ToString());
+        request.Other.Should().Be(hutId.ToString());
+        request.Cause.ToString().Should().Be($"placed {hutId}");
         var steps = events.Where(e => e.Type == EventType.Stepped).ToList();
-        Assert.IsNotEmpty(steps);
-        Assert.IsTrue(steps.All(e => e.State.Get("x") is not null && e.Cause.Equals(request.Cause)));
-        Assert.AreNotEqual(
-            steps[0].State.Get("x") * 1000 + steps[0].State.Get("y"),
-            steps[^1].State.Get("x") * 1000 + steps[^1].State.Get("y")
-        );
-        Assert.IsTrue(
-            game.History.EventsOf(hutId).Any(e => e.Type == EventType.WorkerRequested && e.Other == worker.ToString())
-        );
+        steps.Should().NotBeEmpty();
+        steps.All(e => e.State.Get("x") is not null && e.Cause.Equals(request.Cause)).Should().BeTrue();
+        (steps[^1].State.Get("x") * 1000 + steps[^1].State.Get("y"))
+            .Should()
+            .NotBe(steps[0].State.Get("x") * 1000 + steps[0].State.Get("y"));
+        game.History.EventsOf(hutId)
+            .Any(e => e.Type == EventType.WorkerRequested && e.Other == worker.ToString())
+            .Should()
+            .BeTrue();
     }
 
     [TestMethod]
@@ -119,13 +119,13 @@ public sealed class ThingHistorySettlersTests
 
         var castle = game.History.BuildingId(0);
         var changes = game.History.EventsOf(castle).Where(e => e.Type == EventType.CastleSettlerBuilds).ToList();
-        Assert.IsNotEmpty(changes);
-        Assert.AreEqual("settlers", changes[0].Cause.ToString());
-        Assert.AreEqual(game.Buildings[0].Progress, changes[^1].State.Get("progress"));
-        Assert.IsTrue(
-            game.History.EventsOf(game.History.SettlerId(0))
-                .Any(e => e.Type == EventType.CastleSettlerBuilds && e.Other == castle.ToString())
-        );
+        changes.Should().NotBeEmpty();
+        changes[0].Cause.ToString().Should().Be("settlers");
+        changes[^1].State.Get("progress").Should().Be(game.Buildings[0].Progress);
+        game.History.EventsOf(game.History.SettlerId(0))
+            .Any(e => e.Type == EventType.CastleSettlerBuilds && e.Other == castle.ToString())
+            .Should()
+            .BeTrue();
     }
 
     [TestMethod]
@@ -177,16 +177,16 @@ public sealed class ThingHistorySettlersTests
                     settler.Y,
                 ];
                 var (state, refusal) = game.History.StateAt(game.History.SettlerId(s), game.TickCount - 1);
-                Assert.IsNotNull(state, refusal);
-                CollectionAssert.AreEqual(
-                    expected,
-                    fields.Select(f => state.Get(f)!.Value).ToArray(),
-                    $"settler {s} at tick {game.TickCount - 1}"
-                );
+                state.Should().NotBeNull(because: refusal);
+                fields
+                    .Select(f => state.Get(f)!.Value)
+                    .ToArray()
+                    .Should()
+                    .Equal(expected, because: $"settler {s} at tick {game.TickCount - 1}");
             }
         }
 
-        Assert.IsInstanceOfType<Door>(game.Settlers[slot].Activity);
+        game.Settlers[slot].Activity.Should().BeAssignableTo<Door>();
     }
 
     [TestMethod]
@@ -204,11 +204,11 @@ public sealed class ThingHistorySettlersTests
 
         var events = game.History.EventsOf(hut);
         var handled = events.First(e => e.Type == EventType.BuildingHandled);
-        Assert.AreEqual(4, handled.State.Get("status")! & 4, "the unanswered request sets bit 2");
-        Assert.AreEqual($"placed {hut}", handled.Cause.ToString());
+        (handled.State.Get("status")! & 4).Should().Be(4, because: "the unanswered request sets bit 2");
+        handled.Cause.ToString().Should().Be($"placed {hut}");
         var cleared = events.First(e => e.Type == EventType.RetryBitsCleared);
-        Assert.AreEqual(0, cleared.State.Get("status")! & 4, "the scan clears bit 2");
-        Assert.IsGreaterThan(handled.Tick, cleared.Tick);
+        (cleared.State.Get("status")! & 4).Should().Be(0, because: "the scan clears bit 2");
+        cleared.Tick.Should().BeGreaterThan(handled.Tick);
     }
 
     [TestMethod]
@@ -234,14 +234,12 @@ public sealed class ThingHistorySettlersTests
                 b.Progress,
             ];
             var (state, refusal) = game.History.StateAt(hut, game.TickCount - 1);
-            Assert.IsNotNull(state, refusal);
-            CollectionAssert.AreEqual(
-                expected,
-                new[] { "type", "constructing", "x", "y", "flag", "status", "worker", "stamp", "fill", "progress" }
-                    .Select(f => state.Get(f)!.Value)
-                    .ToArray(),
-                $"hut at tick {game.TickCount - 1}"
-            );
+            state.Should().NotBeNull(because: refusal);
+            new[] { "type", "constructing", "x", "y", "flag", "status", "worker", "stamp", "fill", "progress" }
+                .Select(f => state.Get(f)!.Value)
+                .ToArray()
+                .Should()
+                .Equal(expected, because: $"hut at tick {game.TickCount - 1}");
         }
     }
 
@@ -255,8 +253,8 @@ public sealed class ThingHistorySettlersTests
         }
 
         var idled = game.History.Events.All.Where(e => e.Type == EventType.KnightIdled).ToList();
-        Assert.IsNotEmpty(idled);
-        Assert.IsTrue(idled.All(e => e.Cause == Cause.Settlers && e.State.Get("job") >= 22));
+        idled.Should().NotBeEmpty();
+        idled.All(e => e.Cause == Cause.Settlers && e.State.Get("job") >= 22).Should().BeTrue();
     }
 
     [TestMethod]
@@ -269,7 +267,7 @@ public sealed class ThingHistorySettlersTests
             game.Tick();
         }
 
-        Assert.IsInstanceOfType<Walks>(game.Settlers[worker].Activity, "the worker walks the roads");
+        game.Settlers[worker].Activity.Should().BeAssignableTo<Walks>(because: "the worker walks the roads");
         // The last road to the hut's flag (from 17,3 east to 18,3 and south-east to 19,4).
         Do(game, CommandKind.RemoveRoad, 18, 3);
         for (var i = 0; i < 600; i++)
@@ -279,7 +277,7 @@ public sealed class ThingHistorySettlersTests
 
         var hut = game.History.BuildingId(hutSlot);
         var turned = game.History.EventsOf(hut).Single(e => e.Type == EventType.Walked);
-        Assert.AreEqual(game.History.SettlerId(worker).ToString(), turned.Other);
-        Assert.AreEqual(0, turned.State.Get("status")! & 0x80, "the worker on the way ends");
+        turned.Other.Should().Be(game.History.SettlerId(worker).ToString());
+        (turned.State.Get("status")! & 0x80).Should().Be(0, because: "the worker on the way ends");
     }
 }

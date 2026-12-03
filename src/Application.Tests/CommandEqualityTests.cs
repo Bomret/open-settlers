@@ -42,28 +42,28 @@ public sealed class CommandEqualityTests
             Building = BuildingType.Woodcutter,
         };
 
-        Assert.AreEqual(one, other);
-        Assert.AreEqual(one.GetHashCode(), other.GetHashCode());
+        other.Should().Be(one);
+        other.GetHashCode().Should().Be(one.GetHashCode());
     }
 
     [TestMethod]
     public void NullAndEmptyRoadDirectionsAreEqualWithEqualHashes()
     {
-        Assert.AreEqual(Road(null), Road([]));
-        Assert.AreEqual(Road(null).GetHashCode(), Road([]).GetHashCode());
+        Road([]).Should().Be(Road(null));
+        Road([]).GetHashCode().Should().Be(Road(null).GetHashCode());
     }
 
     [TestMethod]
     public void DirectionsListedInAnotherOrderAreUnequal()
     {
-        Assert.AreNotEqual(Road([0, 1]), Road([1, 0]));
+        Road([1, 0]).Should().NotBe(Road([0, 1]));
     }
 
     [TestMethod]
     public void EqualDirectionsInSeparateListsAreEqualWithEqualHashes()
     {
-        Assert.AreEqual(Road([0, 1]), Road([0, 1]));
-        Assert.AreEqual(Road([0, 1]).GetHashCode(), Road([0, 1]).GetHashCode());
+        Road([0, 1]).Should().Be(Road([0, 1]));
+        Road([0, 1]).GetHashCode().Should().Be(Road([0, 1]).GetHashCode());
     }
 
     [TestMethod]
@@ -90,8 +90,8 @@ public sealed class CommandEqualityTests
             Building = BuildingType.Forester,
         };
 
-        Assert.AreNotEqual(woodcutter, forester);
-        Assert.AreNotEqual(woodcutter, woodcutter with { Building = null });
+        forester.Should().NotBe(woodcutter);
+        (woodcutter with { Building = null }).Should().NotBe(woodcutter);
     }
 
     [TestMethod]
@@ -99,10 +99,10 @@ public sealed class CommandEqualityTests
     {
         var command = Road([0]);
 
-        Assert.AreNotEqual(command, command with { Tick = 4 });
-        Assert.AreNotEqual(command, command with { Player = 1 });
-        Assert.AreNotEqual(command, command with { Kind = CommandKind.PlaceFlag });
-        Assert.AreNotEqual(command, command with { X = 6 });
-        Assert.AreNotEqual(command, command with { Y = 7 });
+        (command with { Tick = 4 }).Should().NotBe(command);
+        (command with { Player = 1 }).Should().NotBe(command);
+        (command with { Kind = CommandKind.PlaceFlag }).Should().NotBe(command);
+        (command with { X = 6 }).Should().NotBe(command);
+        (command with { Y = 7 }).Should().NotBe(command);
     }
 }

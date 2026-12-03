@@ -16,9 +16,9 @@ public sealed class FlagEncoderTests
     {
         var flag = new Flag(4, 5);
 
-        Assert.AreEqual(0, FlagEncoder.Status(flag));
-        Assert.IsTrue(Enumerable.Range(0, 6).All(d => FlagEncoder.RoadByte(flag.Side(d)) == 0));
-        Assert.IsTrue(Enumerable.Range(0, 6).All(d => FlagEncoder.DirectionByte(flag.Side(d)) == 0));
+        ((int)FlagEncoder.Status(flag)).Should().Be(0);
+        Enumerable.Range(0, 6).All(d => FlagEncoder.RoadByte(flag.Side(d)) == 0).Should().BeTrue();
+        Enumerable.Range(0, 6).All(d => FlagEncoder.DirectionByte(flag.Side(d)) == 0).Should().BeTrue();
     }
 
     [TestMethod]
@@ -29,7 +29,7 @@ public sealed class FlagEncoderTests
         flag.Side(0).HoldCarrier();
         flag.Side(5).HoldCarrier();
 
-        Assert.AreEqual(0x80 | 0x01 | 0x20, FlagEncoder.Status(flag));
+        ((int)FlagEncoder.Status(flag)).Should().Be(0x80 | 0x01 | 0x20);
     }
 
     [TestMethod]
@@ -39,7 +39,7 @@ public sealed class FlagEncoderTests
         side.SetLength(new LengthClass { Value = 2 }, carrierOnTheWay: true);
         side.KeepCarriers(3);
 
-        Assert.AreEqual(0x20 | 0x80 | 3, FlagEncoder.RoadByte(side));
+        ((int)FlagEncoder.RoadByte(side)).Should().Be(0x20 | 0x80 | 3);
     }
 
     [TestMethod]
@@ -51,8 +51,8 @@ public sealed class FlagEncoderTests
         var none = new Flag(4, 5).Side(1);
         none.TakeRoad(3);
 
-        Assert.AreEqual(0x80 | 5 | 2 << 3, FlagEncoder.DirectionByte(waiting));
-        Assert.AreEqual(3 << 3, FlagEncoder.DirectionByte(none));
+        ((int)FlagEncoder.DirectionByte(waiting)).Should().Be(0x80 | 5 | 2 << 3);
+        ((int)FlagEncoder.DirectionByte(none)).Should().Be(3 << 3);
     }
 
     [TestMethod]
@@ -70,9 +70,9 @@ public sealed class FlagEncoderTests
 
         var items = FlagEncoder.Items(table).ToArray();
 
-        CollectionAssert.AreEqual(
-            new long[]
-            {
+        items
+            .Should()
+            .Equal([
                 4 * 65536 + 5,
                 0,
                 0,
@@ -97,9 +97,7 @@ public sealed class FlagEncoderTests
                 0,
                 0,
                 0,
-            },
-            items
-        );
+            ]);
     }
 
     [TestMethod]
@@ -108,7 +106,7 @@ public sealed class FlagEncoderTests
         var place = new Flag(4, 5).Places[2];
         place.Lay(Good.Log, null, 3);
 
-        Assert.AreEqual(7 | 4 << 5, FlagEncoder.GoodWord(place, Catalog));
+        FlagEncoder.GoodWord(place, Catalog).Should().Be(7 | 4 << 5);
     }
 
     [TestMethod]
@@ -119,14 +117,12 @@ public sealed class FlagEncoderTests
 
         var word = FlagEncoder.GoodWord(place, Catalog);
 
-        Assert.AreEqual(4, word >> 5 & 7, "the direction plus one stays in bits 5 to 7");
-        Assert.IsGreaterThan(0xff, word, "no original good's byte is that large");
-        Assert.AreEqual((long)GoodWords.Of(Catalog, TestCatalog.AiToken) | 4 << 5, word);
-        Assert.AreEqual(
-            Fnv1a.Of("ai-token") & 0x7fffff00,
-            (ulong)word & 0x7fffff00,
-            "the word holds the hash of the stable name"
-        );
+        (word >> 5 & 7).Should().Be(4, because: "the direction plus one stays in bits 5 to 7");
+        word.Should().BeGreaterThan(0xff, because: "no original good's byte is that large");
+        word.Should().Be((long)GoodWords.Of(Catalog, TestCatalog.AiToken) | 4 << 5);
+        ((ulong)word & 0x7fffff00)
+            .Should()
+            .Be(Fnv1a.Of("ai-token") & 0x7fffff00, because: "the word holds the hash of the stable name");
     }
 
     [TestMethod]
@@ -135,8 +131,8 @@ public sealed class FlagEncoderTests
         var place = new Flag(4, 5).Places[0];
         place.Lay(TestCatalog.AiToken, null, null);
 
-        Assert.AreEqual((long)GoodWords.Of(Catalog, TestCatalog.AiToken), FlagEncoder.GoodWord(place, Catalog));
-        Assert.AreEqual(0, FlagEncoder.GoodWord(place, Catalog) & 0xff);
+        FlagEncoder.GoodWord(place, Catalog).Should().Be((long)GoodWords.Of(Catalog, TestCatalog.AiToken));
+        (FlagEncoder.GoodWord(place, Catalog) & 0xff).Should().Be(0);
     }
 
     [TestMethod]
@@ -145,8 +141,12 @@ public sealed class FlagEncoderTests
         var place = new Flag(4, 5).Places[0];
         place.Lay(new Good { Name = "unobtainium" }, null, null);
 
-        var error = Assert.ThrowsExactly<InvalidOperationException>(() => FlagEncoder.GoodWord(place, Catalog));
-        StringAssert.Contains(error.Message, "unobtainium");
+        var error = FluentActions
+            .Invoking(() => FlagEncoder.GoodWord(place, Catalog))
+            .Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
+        error.Message.Should().Contain("unobtainium");
     }
 
     static readonly ContentCatalog Catalog = TestCatalog.WithAiToken();
@@ -157,8 +157,8 @@ public sealed class FlagEncoderTests
         var flag = new Flag(4, 5);
         flag.Places[0].Lay(TestCatalog.GoodOf(9), null, null);
 
-        Assert.AreEqual(9, FlagEncoder.GoodWord(flag.Places[0], Catalog));
-        Assert.AreEqual(0, FlagEncoder.GoodWord(flag.Places[1], Catalog));
+        FlagEncoder.GoodWord(flag.Places[0], Catalog).Should().Be(9);
+        FlagEncoder.GoodWord(flag.Places[1], Catalog).Should().Be(0);
     }
 
     [TestMethod]
@@ -168,9 +168,9 @@ public sealed class FlagEncoderTests
         places[0].SendTo(0);
         places[1].SendTo(3);
 
-        Assert.AreEqual(1, FlagEncoder.DestinationWord(places[0]));
-        Assert.AreEqual(4, FlagEncoder.DestinationWord(places[1]));
-        Assert.AreEqual(0, FlagEncoder.DestinationWord(places[2]));
+        ((int)FlagEncoder.DestinationWord(places[0])).Should().Be(1);
+        ((int)FlagEncoder.DestinationWord(places[1])).Should().Be(4);
+        ((int)FlagEncoder.DestinationWord(places[2])).Should().Be(0);
     }
 
     [TestMethod]
@@ -181,8 +181,8 @@ public sealed class FlagEncoderTests
 
         place.Clear();
 
-        Assert.AreEqual(0, FlagEncoder.GoodWord(place, Catalog));
-        Assert.AreEqual(1, FlagEncoder.DestinationWord(place));
+        FlagEncoder.GoodWord(place, Catalog).Should().Be(0);
+        ((int)FlagEncoder.DestinationWord(place)).Should().Be(1);
     }
 
     [TestMethod]
@@ -190,11 +190,11 @@ public sealed class FlagEncoderTests
     {
         var flag = new Flag(4, 5);
 
-        Assert.AreEqual(0, FlagEncoder.GoodsByte(flag));
+        ((int)FlagEncoder.GoodsByte(flag)).Should().Be(0);
 
         flag.MarkGoodsTurnDue();
 
-        Assert.AreEqual(0x80, FlagEncoder.GoodsByte(flag));
+        ((int)FlagEncoder.GoodsByte(flag)).Should().Be(0x80);
     }
 
     [TestMethod]
@@ -204,14 +204,14 @@ public sealed class FlagEncoderTests
         flag.Places[0].Lay(Good.Log, null, null);
         flag.Places[1].Lay(Good.Log, null, null);
 
-        Assert.AreEqual(2, flag.FirstEmptyPlace());
+        flag.FirstEmptyPlace().Should().Be(2);
 
         foreach (var place in flag.Places)
         {
             place.Lay(Good.Log, null, null);
         }
 
-        Assert.AreEqual(-1, flag.FirstEmptyPlace());
+        flag.FirstEmptyPlace().Should().Be(-1);
     }
 
     [TestMethod]
@@ -223,10 +223,11 @@ public sealed class FlagEncoderTests
         table[0].Side(2).TakeRoad(5);
         table[0].Side(2).Wait(1);
 
-        CollectionAssert.AreEqual(
-            new long[] { 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0x80 | 1 | 5 << 3, 0, 0, 0 },
-            FlagEncoder.Words(table).ToArray()
-        );
+        FlagEncoder
+            .Words(table)
+            .ToArray()
+            .Should()
+            .Equal([1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0x80 | 1 | 5 << 3, 0, 0, 0]);
     }
 
     [TestMethod]
@@ -239,11 +240,11 @@ public sealed class FlagEncoderTests
         table[0].RankRequest(RequestWord.Second, 7);
         table.Add(6, 5);
 
-        CollectionAssert.AreEqual(
-            new long[] { 3, 0x3e, 0, 7, -1, 0, -1, 0 },
-            FlagEncoder.Requests(table).ToArray(),
-            "a class of 0 differs from no class"
-        );
+        FlagEncoder
+            .Requests(table)
+            .ToArray()
+            .Should()
+            .Equal(new long[] { 3, 0x3e, 0, 7, -1, 0, -1, 0 }, because: "a class of 0 differs from no class");
     }
 
     [TestMethod]
@@ -253,10 +254,7 @@ public sealed class FlagEncoderTests
         table[0].Places[0].Lay(TestCatalog.GoodOf(9), null, null);
         table[0].Places[7].Lay(Good.Log, null, 0);
 
-        CollectionAssert.AreEqual(
-            new long[] { 9, 0, 0, 0, 0, 0, 0, 7 | 1 << 5 },
-            FlagEncoder.Places(table, Catalog).ToArray()
-        );
+        FlagEncoder.Places(table, Catalog).ToArray().Should().Equal([9, 0, 0, 0, 0, 0, 0, 7 | 1 << 5]);
     }
 
     [TestMethod]
@@ -277,6 +275,6 @@ public sealed class FlagEncoderTests
     [DataRow(60, 7)]
     public void ARoadOfSomeStepsIsOfALengthClass(int steps, int expected)
     {
-        Assert.AreEqual(new LengthClass { Value = expected }, LengthClass.OfSteps(steps));
+        LengthClass.OfSteps(steps).Should().Be(new LengthClass { Value = expected });
     }
 }

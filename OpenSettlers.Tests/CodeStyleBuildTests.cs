@@ -30,7 +30,7 @@ public sealed class CodeStyleBuildTests
         var settings = CSharpSection(File.ReadAllLines(Path.Combine(RootOf(), ".editorconfig")));
         var pins = EditorConfigPins().Select(pin => $"{pin.Key} = {pin.Value}").ToList();
 
-        Assert.IsEmpty(pins.Except(settings), string.Join(Environment.NewLine, pins.Except(settings)));
+        pins.Except(settings).Should().BeEmpty(because: string.Join(Environment.NewLine, pins.Except(settings)));
     }
 
     // The pins come from the table, so a row deleted together with its severity line would switch its rule off unseen.
@@ -38,7 +38,7 @@ public sealed class CodeStyleBuildTests
     [TestMethod]
     public void TheCodingGuideListsTheBuildEnforcedRules()
     {
-        CollectionAssert.IsSubsetOf(
+        (
             new[]
             {
                 "IDE0040",
@@ -54,9 +54,10 @@ public sealed class CodeStyleBuildTests
                 "IDE0304",
                 "IDE0305",
                 "IDE0290",
-            },
-            BuildEnforcedRuleIds()
-        );
+            }
+        )
+            .Should()
+            .BeSubsetOf(BuildEnforcedRuleIds());
     }
 
     [TestMethod]
@@ -67,7 +68,7 @@ public sealed class CodeStyleBuildTests
             .Select(name => $"{name}={properties.Elements(name).Select(e => e.Value.Trim()).LastOrDefault()}")
             .ToArray();
 
-        CollectionAssert.AreEqual(new[] { "EnforceCodeStyleInBuild=true", "TreatWarningsAsErrors=true" }, values);
+        values.Should().Equal(["EnforceCodeStyleInBuild=true", "TreatWarningsAsErrors=true"]);
     }
 
     // docs/agents/CODING.md, "Document": every source project generates a documentation file, so the compiler reports the
@@ -100,8 +101,8 @@ public sealed class CodeStyleBuildTests
             var stderr = process.StandardError.ReadToEndAsync();
             process.WaitForExit();
 
-            Assert.AreEqual(0, process.ExitCode, stdout.Result + stderr.Result);
-            Assert.AreEqual(expected, stdout.Result.Trim());
+            process.ExitCode.Should().Be(0, because: stdout.Result + stderr.Result);
+            stdout.Result.Trim().Should().Be(expected);
         }
         finally
         {
@@ -121,7 +122,7 @@ public sealed class CodeStyleBuildTests
             .SelectMany(value => value.Split(';'))
             .ToArray();
 
-        CollectionAssert.IsSubsetOf(new[] { "**/*.Tests/**", "**/*.Testing/**", "src/Testing/**" }, removed);
+        (new[] { "**/*.Tests/**", "**/*.Testing/**", "src/Testing/**" }).Should().BeSubsetOf(removed);
     }
 
     // One test framework version for every test project, set in global.json's msbuild-sdks: no project file pins it.
@@ -130,10 +131,7 @@ public sealed class CodeStyleBuildTests
     {
         var root = RootOf();
         var pinned = File.ReadAllText(Path.Combine(root, "global.json"));
-        StringAssert.Matches(
-            pinned,
-            new Regex("\"msbuild-sdks\"\\s*:\\s*\\{[^}]*\"MSTest\\.Sdk\"\\s*:\\s*\"[\\d.]+\"")
-        );
+        pinned.Should().MatchRegex(new Regex("\"msbuild-sdks\"\\s*:\\s*\\{[^}]*\"MSTest\\.Sdk\"\\s*:\\s*\"[\\d.]+\""));
 
         var projects = ConfigFiles(root, file => Path.GetExtension(file) == ".csproj")
             .Select(relative => (relative, document: XDocument.Load(Path.Combine(root, relative))))
@@ -144,8 +142,8 @@ public sealed class CodeStyleBuildTests
             .Select(project => project.relative)
             .ToArray();
 
-        Assert.IsNotEmpty(projects);
-        Assert.IsEmpty(versioned, string.Join(Environment.NewLine, versioned));
+        projects.Should().NotBeEmpty();
+        versioned.Should().BeEmpty(because: string.Join(Environment.NewLine, versioned));
     }
 
     // A NoWarn that names a build-enforced rule or a doc-comment diagnostic switches it off for a whole project.
@@ -166,17 +164,16 @@ public sealed class CodeStyleBuildTests
             )
             .ToList();
 
-        Assert.IsEmpty(suppressions, string.Join(Environment.NewLine, suppressions));
+        suppressions.Should().BeEmpty(because: string.Join(Environment.NewLine, suppressions));
     }
 
     // The guide must list the doc-comment diagnostics, or the NoWarn check would miss them.
     [TestMethod]
     public void TheCodingGuideListsTheDocCommentDiagnostics()
     {
-        CollectionAssert.IsSubsetOf(
-            new[] { "CS1591", "CS1570", "CS1572", "CS1573", "CS1574", "CS1587", "CS1734", "CS0419" },
-            DocCommentDiagnosticIds()
-        );
+        (new[] { "CS1591", "CS1570", "CS1572", "CS1573", "CS1574", "CS1587", "CS1734", "CS0419" })
+            .Should()
+            .BeSubsetOf(DocCommentDiagnosticIds());
     }
 
     // A later section, a nested .editorconfig, or a project file could switch a rule off past the pins above, so every
@@ -196,7 +193,7 @@ public sealed class CodeStyleBuildTests
             )
             .ToList();
 
-        Assert.IsEmpty(overrides, string.Join(Environment.NewLine, overrides));
+        overrides.Should().BeEmpty(because: string.Join(Environment.NewLine, overrides));
     }
 
     [TestMethod]
@@ -219,7 +216,7 @@ public sealed class CodeStyleBuildTests
             )
             .ToList();
 
-        Assert.IsEmpty(overrides, string.Join(Environment.NewLine, overrides));
+        overrides.Should().BeEmpty(because: string.Join(Environment.NewLine, overrides));
     }
 
     // Each rule ID of the table under "What the build enforces" at warning severity, beside the option pins.

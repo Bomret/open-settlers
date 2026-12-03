@@ -58,11 +58,11 @@ public sealed class CheckedInLayoutsTests
     public void EveryLayoutOfTheRepositoryLoadsAndApplies()
     {
         var files = Files(basic: false);
-        Assert.IsTrue(files.Length >= 2, "layouts/ holds the woodcutter and carrier layouts");
+        (files.Length >= 2).Should().BeTrue(because: "layouts/ holds the woodcutter and carrier layouts");
 
         var problems = files.Select(file => Problem(File.ReadAllText(file), Path.GetFileName(file))).OfType<string>();
 
-        Assert.AreEqual("", string.Join("\n", problems));
+        string.Join("\n", problems).Should().Be("");
     }
 
     // Every layout applies under the tables of one content set; the problems name each file that a set refuses.
@@ -79,14 +79,14 @@ public sealed class CheckedInLayoutsTests
     {
         var basic = Path.Combine(Path.GetDirectoryName(LayoutFiles.Folder())!, "content", "basic");
 
-        Assert.AreEqual("", ProblemsUnder(new OpenSettlersRuleTables(basic).Read(), basic: true));
+        ProblemsUnder(new OpenSettlersRuleTables(basic).Read(), basic: true).Should().Be("");
     }
 
     [TestMethod]
     [TestCategory(Needs.Install)]
     public void EveryLayoutOfTheRepositoryAppliesUnderTheHistoryEditionTables()
     {
-        Assert.AreEqual("", ProblemsUnder(TestProgram.Tables()));
+        ProblemsUnder(TestProgram.Tables()).Should().Be("");
     }
 
     [TestMethod]
@@ -96,7 +96,7 @@ public sealed class CheckedInLayoutsTests
 
         var script = OpenSettlers.MapView.PlayScript.Parse(File.ReadAllText(path), "play/forester.play");
 
-        Assert.AreEqual("", string.Join("\n", script.Problems));
+        string.Join("\n", script.Problems).Should().Be("");
     }
 
     [TestMethod]
@@ -106,13 +106,13 @@ public sealed class CheckedInLayoutsTests
 
         var script = OpenSettlers.MapView.PlayScript.Parse(File.ReadAllText(path), "play/farm.play");
 
-        Assert.AreEqual("", string.Join("\n", script.Problems));
+        string.Join("\n", script.Problems).Should().Be("");
     }
 
     [TestMethod]
     public void ALayoutThatDoesNotLoadIsAProblemNamingTheFile()
     {
-        Assert.IsTrue(Problem("{ \"size\": 1 }", "broken.jsonc")!.StartsWith("broken.jsonc: "));
+        Problem("{ \"size\": 1 }", "broken.jsonc")!.StartsWith("broken.jsonc: ").Should().BeTrue();
     }
 
     [TestMethod]
@@ -122,6 +122,6 @@ public sealed class CheckedInLayoutsTests
             extra: "\n\"castle\": {\"x\": 10, \"y\": 10}, \"buildings\": [{\"x\": 0, \"y\": 0}]"
         );
 
-        Assert.IsTrue(Problem(text, "refused.jsonc")!.StartsWith("refused.jsonc: buildings[0]: "));
+        Problem(text, "refused.jsonc")!.StartsWith("refused.jsonc: buildings[0]: ").Should().BeTrue();
     }
 }
