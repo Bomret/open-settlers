@@ -13,30 +13,30 @@ public sealed class SiteStagesTests
     [TestMethod]
     public void TheScaffoldIsLargeForTheSawmillSmallForTheHutsAndNoneForOtherTypes()
     {
-        Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(BuildingType.Sawmill));
-        Assert.AreEqual(false, SiteStages.ScaffoldIsLarge(BuildingType.Woodcutter));
-        Assert.AreEqual(false, SiteStages.ScaffoldIsLarge(BuildingType.Stonecutter));
-        Assert.AreEqual(false, SiteStages.ScaffoldIsLarge(BuildingType.Forester));
-        Assert.IsNull(SiteStages.ScaffoldIsLarge(BuildingType.Castle));
+        SiteStages.ScaffoldIsLarge(BuildingType.Sawmill).Should().Be(true);
+        SiteStages.ScaffoldIsLarge(BuildingType.Woodcutter).Should().Be(false);
+        SiteStages.ScaffoldIsLarge(BuildingType.Stonecutter).Should().Be(false);
+        SiteStages.ScaffoldIsLarge(BuildingType.Forester).Should().Be(false);
+        SiteStages.ScaffoldIsLarge(BuildingType.Castle).Should().BeNull();
     }
 
     [TestMethod]
     public void TheScaffoldOfAFoodTypeIsLargeWhereItsSizeIsLarge()
     {
-        Assert.AreEqual(false, SiteStages.ScaffoldIsLarge(BuildingType.Fisher));
-        Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(BuildingType.Farm));
-        Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(BuildingType.Baker));
-        Assert.AreEqual(false, SiteStages.ScaffoldIsLarge(BuildingType.Mill));
-        Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(BuildingType.PigFarm));
-        Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(BuildingType.Butcher));
+        SiteStages.ScaffoldIsLarge(BuildingType.Fisher).Should().Be(false);
+        SiteStages.ScaffoldIsLarge(BuildingType.Farm).Should().Be(true);
+        SiteStages.ScaffoldIsLarge(BuildingType.Baker).Should().Be(true);
+        SiteStages.ScaffoldIsLarge(BuildingType.Mill).Should().Be(false);
+        SiteStages.ScaffoldIsLarge(BuildingType.PigFarm).Should().Be(true);
+        SiteStages.ScaffoldIsLarge(BuildingType.Butcher).Should().Be(true);
     }
 
     [TestMethod]
     public void TheScaffoldOfAMilitaryTypeIsLargeWhereItsSizeIsLarge()
     {
-        Assert.AreEqual(false, SiteStages.ScaffoldIsLarge(BuildingType.GuardHut));
-        Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(BuildingType.Watchtower));
-        Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(BuildingType.LargeCastle));
+        SiteStages.ScaffoldIsLarge(BuildingType.GuardHut).Should().Be(false);
+        SiteStages.ScaffoldIsLarge(BuildingType.Watchtower).Should().Be(true);
+        SiteStages.ScaffoldIsLarge(BuildingType.LargeCastle).Should().Be(true);
     }
 
     [TestMethod]
@@ -52,7 +52,7 @@ public sealed class SiteStagesTests
             }
         )
         {
-            Assert.AreEqual(false, SiteStages.ScaffoldIsLarge(mine), mine.Name);
+            SiteStages.ScaffoldIsLarge(mine).Should().Be(false, because: mine.Name);
         }
 
         foreach (
@@ -65,67 +65,58 @@ public sealed class SiteStagesTests
             }
         )
         {
-            Assert.AreEqual(true, SiteStages.ScaffoldIsLarge(large), large.Name);
+            SiteStages.ScaffoldIsLarge(large).Should().Be(true, because: large.Name);
         }
     }
 
     [TestMethod]
     public void AProgressOf0DrawsOnlyTheGroundOfALargeSite()
     {
-        CollectionAssert.AreEqual(
-            new[]
-            {
-                new SitePart { Layer = SiteLayer.Ground, Fraction = null },
-            },
-            SiteStages.Parts(0).ToArray()
-        );
+        SiteStages.Parts(0).ToArray().Should().Equal([new SitePart { Layer = SiteLayer.Ground, Fraction = null }]);
     }
 
     [TestMethod]
     public void AProgressOf1DrawsTheBaseAndNoStageYet()
     {
         // Twice the word is 2, below the 3 the routine tests (0x44fc6d).
-        CollectionAssert.AreEqual(
-            new[]
-            {
-                new SitePart { Layer = SiteLayer.Base, Fraction = null },
-            },
-            SiteStages.Parts(1).ToArray()
-        );
+        SiteStages.Parts(1).ToArray().Should().Equal([new SitePart { Layer = SiteLayer.Base, Fraction = null }]);
     }
 
     [TestMethod]
     public void AProgressBelowTheTopBitDrawsTheBaseAndAStageGrownByTwiceTheWord()
     {
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        SiteStages
+            .Parts(0x1001)
+            .ToArray()
+            .Should()
+            .Equal([
                 new SitePart { Layer = SiteLayer.Base, Fraction = null },
                 new SitePart { Layer = SiteLayer.Stage, Fraction = 0x2002 },
-            },
-            SiteStages.Parts(0x1001).ToArray()
-        );
+            ]);
     }
 
     [TestMethod]
     public void AProgressFromTheTopBitDrawsTheWholeStageAndTheFinishedBuildingGrownByTwiceTheRest()
     {
-        CollectionAssert.AreEqual(
-            new[]
-            {
+        SiteStages
+            .Parts(0x8001)
+            .ToArray()
+            .Should()
+            .Equal([
                 new SitePart { Layer = SiteLayer.Stage, Fraction = null },
                 new SitePart { Layer = SiteLayer.Finished, Fraction = 0x0002 },
-            },
-            SiteStages.Parts(0x8001).ToArray()
-        );
-        CollectionAssert.AreEqual(
-            new[]
-            {
-                new SitePart { Layer = SiteLayer.Stage, Fraction = null },
-            },
-            SiteStages.Parts(0x8000).ToArray(),
-            "a fraction of 0 draws nothing of the building"
-        );
+            ]);
+        SiteStages
+            .Parts(0x8000)
+            .ToArray()
+            .Should()
+            .Equal(
+                new[]
+                {
+                    new SitePart { Layer = SiteLayer.Stage, Fraction = null },
+                },
+                because: "a fraction of 0 draws nothing of the building"
+            );
     }
 
     [TestMethod]
@@ -136,13 +127,11 @@ public sealed class SiteStagesTests
     {
         // The castle's stub 0x44fd2f jumps to 0x44fee2, which grows object 178 by the progress word itself (not doubled) and never reaches
         // the site routine 0x44fa79: no ground, base, or scaffold, even at a progress of 0.
-        CollectionAssert.AreEqual(
-            new[]
-            {
-                new SitePart { Layer = SiteLayer.Finished, Fraction = progress },
-            },
-            SiteStages.CastleParts(progress).ToArray()
-        );
+        SiteStages
+            .CastleParts(progress)
+            .ToArray()
+            .Should()
+            .Equal([new SitePart { Layer = SiteLayer.Finished, Fraction = progress }]);
     }
 
     [TestMethod]
@@ -154,7 +143,7 @@ public sealed class SiteStagesTests
         var sites = new SiteDrawings(
             (type, layer) =>
             {
-                Assert.AreEqual(BuildingType.Castle, type);
+                type.Should().Be(BuildingType.Castle);
                 asked.Add(layer);
 
                 return new ObjectDrawing { Image = image, Shadow = shadow };
@@ -163,9 +152,9 @@ public sealed class SiteStagesTests
 
         var drawing = sites.Of(BuildingType.Castle, 0x8000)!;
 
-        CollectionAssert.AreEqual(new[] { SiteLayer.Finished }, asked);
-        Assert.AreEqual(3, drawing.Image!.Height, "(0x8000 * 4 >> 16) + 1 rows of the castle, the raw word");
-        Assert.AreSame(shadow, drawing.Shadow, "the whole shadow");
+        asked.Should().Equal([SiteLayer.Finished]);
+        drawing.Image!.Height.Should().Be(3, because: "(0x8000 * 4 >> 16) + 1 rows of the castle, the raw word");
+        drawing.Shadow.Should().BeSameAs(shadow, because: "the whole shadow");
     }
 
     [TestMethod]
@@ -180,8 +169,8 @@ public sealed class SiteStagesTests
 
         var drawing = sites.Of(BuildingType.Castle, 0)!;
 
-        Assert.AreEqual(1, drawing.Image!.Height, "a progress of 0 shows the bottom row (0x406350)");
-        Assert.IsNull(drawing.Shadow);
+        drawing.Image!.Height.Should().Be(1, because: "a progress of 0 shows the bottom row (0x406350)");
+        drawing.Shadow.Should().BeNull();
     }
 
     [TestMethod]
@@ -189,7 +178,7 @@ public sealed class SiteStagesTests
     {
         var sites = new SiteDrawings((_, _) => null);
 
-        Assert.IsNull(sites.Of(BuildingType.Castle, 0x4000));
+        sites.Of(BuildingType.Castle, 0x4000).Should().BeNull();
     }
 
     [TestMethod]
@@ -207,7 +196,7 @@ public sealed class SiteStagesTests
 
         sites.Of(BuildingType.Sawmill, 0x8001);
 
-        CollectionAssert.AreEqual(new[] { SiteLayer.Stage, SiteLayer.Finished }, asked);
+        asked.Should().Equal([SiteLayer.Stage, SiteLayer.Finished]);
     }
 
     [TestMethod]
@@ -218,11 +207,11 @@ public sealed class SiteStagesTests
         var grown = image.Grown(0x8000);
 
         // (0x8000 * 4 >> 16) + 1 = 3 rows from the bottom (0x406350).
-        Assert.AreEqual(3, grown.Height);
-        Assert.AreEqual(-9, grown.OffsetY);
-        CollectionAssert.AreEqual(image.Rgba[(1 * 2 * 4)..], grown.Rgba);
-        Assert.AreEqual(4, image.Grown(0xffff).Height, "the whole image at the top of the fraction");
-        Assert.AreEqual(1, image.Grown(1).Height, "one row at the bottom");
+        grown.Height.Should().Be(3);
+        grown.OffsetY.Should().Be(-9);
+        grown.Rgba.Should().Equal(image.Rgba[(1 * 2 * 4)..]);
+        image.Grown(0xffff).Height.Should().Be(4, because: "the whole image at the top of the fraction");
+        image.Grown(1).Height.Should().Be(1, because: "one row at the bottom");
     }
 
     [TestMethod]
@@ -233,11 +222,13 @@ public sealed class SiteStagesTests
 
         var both = below.Over(above);
 
-        Assert.AreEqual((3, 3, 0, 0), (both.Width, both.Height, both.OffsetX, both.OffsetY));
-        Assert.AreEqual(1, both.Rgba[(0 * 3 + 0) * 4], "only the lower image covers the corner");
-        Assert.AreEqual(2, both.Rgba[(1 * 3 + 1) * 4], "the upper image covers where both do");
-        Assert.AreEqual(3, both.Rgba[(2 * 3 + 2) * 4], "the upper image's second row, which carries its row index");
-        Assert.AreEqual(0, both.Rgba[(0 * 3 + 2) * 4 + 3], "a pixel neither covers stays transparent");
+        (((int, int, int, int))((both.Width, both.Height, both.OffsetX, both.OffsetY))).Should().Be((3, 3, 0, 0));
+        ((int)both.Rgba[(0 * 3 + 0) * 4]).Should().Be(1, because: "only the lower image covers the corner");
+        ((int)both.Rgba[(1 * 3 + 1) * 4]).Should().Be(2, because: "the upper image covers where both do");
+        ((int)both.Rgba[(2 * 3 + 2) * 4])
+            .Should()
+            .Be(3, because: "the upper image's second row, which carries its row index");
+        ((int)both.Rgba[(0 * 3 + 2) * 4 + 3]).Should().Be(0, because: "a pixel neither covers stays transparent");
     }
 
     [TestMethod]
@@ -247,14 +238,14 @@ public sealed class SiteStagesTests
         // holds the finished buildings' objects 168, 169, 170, and 160. A sprite is the object plus the 1250.
         foreach (var small in new[] { BuildingType.Woodcutter, BuildingType.Stonecutter, BuildingType.Forester })
         {
-            Assert.AreEqual(1250 + 186, ObjectSprites.SiteLayerEntry(SiteLayer.Stage, small));
+            ObjectSprites.SiteLayerEntry(SiteLayer.Stage, small).Should().Be(1250 + 186);
         }
 
-        Assert.AreEqual(1250 + 181, ObjectSprites.SiteLayerEntry(SiteLayer.Stage, BuildingType.Sawmill));
-        Assert.AreEqual(1250 + 160, ObjectSprites.SiteLayerEntry(SiteLayer.Finished, BuildingType.Sawmill));
-        Assert.AreEqual(1250 + 144, ObjectSprites.SiteLayerEntry(SiteLayer.Ground, BuildingType.Forester));
-        Assert.AreEqual(1250 + 145, ObjectSprites.SiteLayerEntry(SiteLayer.Base, BuildingType.Forester));
-        Assert.IsNull(ObjectSprites.SiteLayerEntry(SiteLayer.Stage, BuildingType.Storehouse));
+        ObjectSprites.SiteLayerEntry(SiteLayer.Stage, BuildingType.Sawmill).Should().Be(1250 + 181);
+        ObjectSprites.SiteLayerEntry(SiteLayer.Finished, BuildingType.Sawmill).Should().Be(1250 + 160);
+        ObjectSprites.SiteLayerEntry(SiteLayer.Ground, BuildingType.Forester).Should().Be(1250 + 144);
+        ObjectSprites.SiteLayerEntry(SiteLayer.Base, BuildingType.Forester).Should().Be(1250 + 145);
+        ObjectSprites.SiteLayerEntry(SiteLayer.Stage, BuildingType.Storehouse).Should().BeNull();
     }
 
     static ObjectImage Image(int width, int height, int offsetX = 0, int offsetY = 0, byte value = 7)

@@ -49,7 +49,7 @@ public sealed class MusicKindTests
 
         var assets = new MusicKind().Enumerate(Open(fake)).ToList();
 
-        CollectionAssert.AreEqual(new[] { "snd/music_1.midi" }, assets.Select(a => a.File).ToList());
+        assets.Select(a => a.File).ToList().Should().Equal(["snd/music_1.midi"]);
     }
 
     [TestMethod]
@@ -59,10 +59,10 @@ public sealed class MusicKindTests
 
         var preview = (MusicPreview)new MusicKind().Enumerate(Open(fake)).Single().Load();
 
-        CollectionAssert.AreEqual(new[] { 2 }, preview.TrackEventCounts.ToList());
-        Assert.AreEqual(0.5, preview.LengthSeconds, 1e-9);
-        StringAssert.Contains(preview.Summary, "1 track");
-        StringAssert.Contains(preview.Summary, "0.5 s");
+        preview.TrackEventCounts.ToList().Should().Equal([2]);
+        preview.LengthSeconds.Should().BeApproximately(0.5, 1e-9);
+        preview.Summary.Should().Contain("1 track");
+        preview.Summary.Should().Contain("0.5 s");
     }
 
     [TestMethod]
@@ -72,9 +72,9 @@ public sealed class MusicKindTests
 
         var asset = new MusicKind().Enumerate(Open(fake)).Single();
 
-        var error = Assert.ThrowsExactly<InvalidDataException>(() => asset.Load());
+        var error = FluentActions.Invoking(() => asset.Load()).Should().ThrowExactly<InvalidDataException>().Which;
 
-        StringAssert.Contains(error.Message, "bad track chunk tag");
+        error.Message.Should().Contain("bad track chunk tag");
     }
 
     [TestMethod]
@@ -84,7 +84,7 @@ public sealed class MusicKindTests
 
         var asset = new MusicKind().Enumerate(Open(fake)).Single();
 
-        Assert.AreEqual("snd/music_1.midi", asset.File);
-        Assert.ThrowsExactly<FileNotFoundException>(() => asset.Load());
+        asset.File.Should().Be("snd/music_1.midi");
+        FluentActions.Invoking(() => asset.Load()).Should().ThrowExactly<FileNotFoundException>();
     }
 }

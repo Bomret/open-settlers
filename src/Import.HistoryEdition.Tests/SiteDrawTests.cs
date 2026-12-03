@@ -28,11 +28,9 @@ public sealed class SiteDrawTests
     {
         foreach (var (pass, type, progress, _, drawn) in Passes(name))
         {
-            CollectionAssert.AreEqual(
-                drawn,
-                Drawn(type, SiteStages.Parts(progress)),
-                $"{name}, pass {pass}, progress {progress:X4}"
-            );
+            Drawn(type, SiteStages.Parts(progress))
+                .Should()
+                .Equal(drawn, because: $"{name}, pass {pass}, progress {progress:X4}");
         }
     }
 
@@ -40,17 +38,20 @@ public sealed class SiteDrawTests
     public void TheCastleGrowsAsTheOriginalDrawsItAndIsDrawnWholeOnceItStands()
     {
         var passes = Passes("castle-site");
-        Assert.IsTrue(passes.Any(p => p.Constructing && p.Progress == 0), "the recording holds the placement");
-        Assert.IsTrue(passes.Any(p => !p.Constructing), "the recording holds a pass after the castle stands");
+        passes
+            .Any(p => p.Constructing && p.Progress == 0)
+            .Should()
+            .BeTrue(because: "the recording holds the placement");
+        passes.Any(p => !p.Constructing).Should().BeTrue(because: "the recording holds a pass after the castle stands");
 
         foreach (var (pass, type, progress, constructing, drawn) in passes)
         {
-            Assert.AreEqual(BuildingType.Castle, type);
+            type.Should().Be(BuildingType.Castle);
             var engine = constructing
                 ? Drawn(type, SiteStages.CastleParts(progress))
                 : Drawn(type, [new SitePart { Layer = SiteLayer.Finished, Fraction = null }]);
 
-            CollectionAssert.AreEqual(drawn, engine, $"castle, pass {pass}, progress {progress:X4}");
+            engine.Should().Equal(drawn, because: $"castle, pass {pass}, progress {progress:X4}");
         }
     }
 
@@ -66,7 +67,7 @@ public sealed class SiteDrawTests
             .TakeWhile(line => !line.StartsWith("# ", StringComparison.Ordinal))
             .Where(line => line.StartsWith("pass=", StringComparison.Ordinal))
             .ToList();
-        Assert.IsNotEmpty(lines, name);
+        lines.Should().NotBeEmpty(because: name);
 
         return
         [

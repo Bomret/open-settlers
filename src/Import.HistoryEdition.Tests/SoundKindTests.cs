@@ -21,10 +21,7 @@ public sealed class SoundKindTests
 
         var assets = new SoundKind().Enumerate(Open(fake)).ToList();
 
-        CollectionAssert.AreEqual(
-            new[] { "snd/02.SND", "snd/10.SND", "snd/99.SND" },
-            assets.Select(a => a.File).ToList()
-        );
+        assets.Select(a => a.File).ToList().Should().Equal(["snd/02.SND", "snd/10.SND", "snd/99.SND"]);
     }
 
     [TestMethod]
@@ -34,7 +31,7 @@ public sealed class SoundKindTests
 
         var assets = new SoundKind().Enumerate(Open(fake)).ToList();
 
-        CollectionAssert.AreEqual(new[] { "snd/01.SND" }, assets.Select(a => a.File).ToList());
+        assets.Select(a => a.File).ToList().Should().Equal(["snd/01.SND"]);
     }
 
     [TestMethod]
@@ -44,8 +41,8 @@ public sealed class SoundKindTests
 
         var preview = (SoundPreview)new SoundKind().Enumerate(Open(fake)).Single().Load();
 
-        Assert.AreEqual(8403, preview.SampleRate);
-        CollectionAssert.AreEqual(new byte[] { 0x00, 0x10 }, preview.SignedSamples);
+        preview.SampleRate.Should().Be(8403);
+        preview.SignedSamples.Should().Equal([0x00, 0x10]);
     }
 
     [TestMethod]
@@ -56,9 +53,9 @@ public sealed class SoundKindTests
 
         var asset = new SoundKind().Enumerate(Open(fake)).Single();
 
-        Assert.AreEqual("snd", asset.File);
-        var failure = Assert.ThrowsExactly<FileNotFoundException>(() => asset.Load());
-        StringAssert.Contains(failure.Message, "no sound file");
+        asset.File.Should().Be("snd");
+        var failure = FluentActions.Invoking(() => asset.Load()).Should().ThrowExactly<FileNotFoundException>().Which;
+        failure.Message.Should().Contain("no sound file");
     }
 
     [TestMethod]
@@ -68,13 +65,13 @@ public sealed class SoundKindTests
 
         var assets = new SoundKind().Enumerate(Open(fake)).ToList();
 
-        Assert.ThrowsExactly<InvalidDataException>(() => assets[0].Load());
-        Assert.IsInstanceOfType<SoundPreview>(assets[1].Load());
+        FluentActions.Invoking(() => assets[0].Load()).Should().ThrowExactly<InvalidDataException>();
+        assets[1].Load().Should().BeAssignableTo<SoundPreview>();
     }
 
     [TestMethod]
     public void TheSoundKindRegistersItselfThroughDiscover()
     {
-        Assert.IsTrue(AssetKind.Discover().Any(k => k is SoundKind));
+        AssetKind.Discover().Any(k => k is SoundKind).Should().BeTrue();
     }
 }

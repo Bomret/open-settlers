@@ -15,12 +15,12 @@ public sealed class GraphicFileTests
     {
         var graphic = GraphicFile.Read(Entry(-1, -8, 640, 200, -3, -4, [9, 9, 9]));
 
-        Assert.AreEqual(-1, graphic.Header.First);
-        Assert.AreEqual(-8, graphic.Header.Second);
-        Assert.AreEqual(640, graphic.Header.Width);
-        Assert.AreEqual(200, graphic.Header.Height);
-        Assert.AreEqual(-3, graphic.Header.OffsetX);
-        Assert.AreEqual(-4, graphic.Header.OffsetY);
+        ((int)graphic.Header.First).Should().Be(-1);
+        ((int)graphic.Header.Second).Should().Be(-8);
+        ((int)graphic.Header.Width).Should().Be(640);
+        ((int)graphic.Header.Height).Should().Be(200);
+        ((int)graphic.Header.OffsetX).Should().Be(-3);
+        ((int)graphic.Header.OffsetY).Should().Be(-4);
     }
 
     [TestMethod]
@@ -28,16 +28,20 @@ public sealed class GraphicFileTests
     {
         var graphic = GraphicFile.Read(Entry(1, 0, 2, 1, 0, 0, [7, 8]));
 
-        CollectionAssert.AreEqual(new byte[] { 7, 8 }, graphic.Body.ToArray());
+        graphic.Body.ToArray().Should().Equal([7, 8]);
     }
 
     [TestMethod]
     public void AnEntryShorterThanItsHeaderIsUnreadableWithItsSize()
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => GraphicFile.Read(new byte[9]));
+        var failure = FluentActions
+            .Invoking(() => GraphicFile.Read(new byte[9]))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "9");
-        StringAssert.Contains(failure.Message, "10");
+        failure.Message.Should().Contain("9");
+        failure.Message.Should().Contain("10");
     }
 
     [TestMethod]
@@ -45,61 +49,71 @@ public sealed class GraphicFileTests
     {
         var image = GraphicFile.ReadRaw(Entry(1, 0, 3, 2, 0, 0, [1, 2, 3, 4, 5, 6]));
 
-        Assert.AreEqual(3, image.Header.Width);
-        Assert.AreEqual(2, image.Header.Height);
-        CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 4, 5, 6 }, image.Pixels.ToArray());
+        ((int)image.Header.Width).Should().Be(3);
+        ((int)image.Header.Height).Should().Be(2);
+        image.Pixels.ToArray().Should().Equal([1, 2, 3, 4, 5, 6]);
     }
 
     [TestMethod]
     public void ARawImageWithTooFewPixelsIsUnreadableAndNamesTheExpectedSize()
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() =>
-            GraphicFile.ReadRaw(Entry(1, 0, 3, 2, 0, 0, [1, 2, 3, 4, 5]))
-        );
+        var failure = FluentActions
+            .Invoking(() => GraphicFile.ReadRaw(Entry(1, 0, 3, 2, 0, 0, [1, 2, 3, 4, 5])))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "3 x 2");
-        StringAssert.Contains(failure.Message, "16");
-        StringAssert.Contains(failure.Message, "15");
+        failure.Message.Should().Contain("3 x 2");
+        failure.Message.Should().Contain("16");
+        failure.Message.Should().Contain("15");
     }
 
     [TestMethod]
     public void ARawImageWithTooManyPixelsIsUnreadable()
     {
-        Assert.ThrowsExactly<InvalidDataException>(() =>
-            GraphicFile.ReadRaw(Entry(1, 0, 3, 2, 0, 0, [1, 2, 3, 4, 5, 6, 7]))
-        );
+        FluentActions
+            .Invoking(() => GraphicFile.ReadRaw(Entry(1, 0, 3, 2, 0, 0, [1, 2, 3, 4, 5, 6, 7])))
+            .Should()
+            .ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
     public void TheLargestRawImageHeaderNamesAPositiveExpectedSize()
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() =>
-            GraphicFile.ReadRaw(Entry(1, 0, 65535, 65535, 0, 0, [1]))
-        );
+        var failure = FluentActions
+            .Invoking(() => GraphicFile.ReadRaw(Entry(1, 0, 65535, 65535, 0, 0, [1])))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "4294836235");
+        failure.Message.Should().Contain("4294836235");
     }
 
     [TestMethod]
     public void ARawImageOfWidthZeroIsUnreadable()
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() =>
-            GraphicFile.ReadRaw(Entry(1, 0, 0, 2, 0, 0, []))
-        );
+        var failure = FluentActions
+            .Invoking(() => GraphicFile.ReadRaw(Entry(1, 0, 0, 2, 0, 0, [])))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "width or height is 0");
+        failure.Message.Should().Contain("width or height is 0");
     }
 
     [TestMethod]
     public void ARawImageOfHeightZeroIsUnreadable()
     {
-        Assert.ThrowsExactly<InvalidDataException>(() => GraphicFile.ReadRaw(Entry(1, 0, 4, 0, 0, 0, [])));
+        FluentActions
+            .Invoking(() => GraphicFile.ReadRaw(Entry(1, 0, 4, 0, 0, 0, [])))
+            .Should()
+            .ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
     public void ARawImageShorterThanItsHeaderIsUnreadable()
     {
-        Assert.ThrowsExactly<InvalidDataException>(() => GraphicFile.ReadRaw(new byte[4]));
+        FluentActions.Invoking(() => GraphicFile.ReadRaw(new byte[4])).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
@@ -109,6 +123,6 @@ public sealed class GraphicFileTests
 
         var pixels = tags.Select(t => GraphicFile.ReadRaw(Entry(t, 0, 1, 1, 0, 0, [5])).Pixels.ToArray()).ToList();
 
-        Assert.IsTrue(pixels.All(p => p.SequenceEqual(new byte[] { 5 })));
+        pixels.All(p => p.SequenceEqual(new byte[] { 5 })).Should().BeTrue();
     }
 }

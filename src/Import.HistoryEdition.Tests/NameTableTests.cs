@@ -16,9 +16,6 @@ public sealed class NameTableTests
             .Cast<CoreStateCodesAttribute>()
             .SelectMany(attribute => attribute.Codes);
 
-        CollectionAssert.AreEquivalent(
-            new[] { 1, 2, 3, 4, 5, 6, 7, 0xf, 0x10, 0x19, 0x1c, 0x42, 0x4a },
-            listed.ToList()
-        );
+        listed.ToList().Should().BeEquivalentTo(new[] { 1, 2, 3, 4, 5, 6, 7, 0xf, 0x10, 0x19, 0x1c, 0x42, 0x4a });
     }
 }

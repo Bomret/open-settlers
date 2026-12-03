@@ -61,9 +61,9 @@ public sealed class MidiFileTests
     {
         var music = MidiFile.Read(File(Header(1, 2, 96), Track(EndOfTrack), Track(EndOfTrack)));
 
-        Assert.AreEqual(1, music.Format);
-        Assert.AreEqual(96, music.Division);
-        Assert.AreEqual(2, music.Tracks.Count);
+        music.Format.Should().Be(1);
+        music.Division.Should().Be(96);
+        music.Tracks.Count.Should().Be(2);
     }
 
     [TestMethod]
@@ -79,7 +79,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(0, 1, 96), track));
 
-        Assert.AreEqual(5, music.Tracks.Single().EventCount);
+        music.Tracks.Single().EventCount.Should().Be(5);
     }
 
     [TestMethod]
@@ -89,7 +89,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(0, 1, 96), track));
 
-        Assert.AreEqual(4, music.Tracks.Single().EventCount);
+        music.Tracks.Single().EventCount.Should().Be(4);
     }
 
     [TestMethod]
@@ -99,7 +99,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(0, 1, 96), track));
 
-        Assert.AreEqual(3, music.Tracks.Single().EventCount);
+        music.Tracks.Single().EventCount.Should().Be(3);
     }
 
     [TestMethod]
@@ -110,7 +110,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(0, 1, 96), track));
 
-        Assert.AreEqual(128 / 96.0 * 0.5, music.LengthSeconds, 1e-9);
+        music.LengthSeconds.Should().BeApproximately(128 / 96.0 * 0.5, 1e-9);
     }
 
     [TestMethod]
@@ -120,7 +120,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(0, 1, 96), track));
 
-        Assert.AreEqual(1.0, music.LengthSeconds, 1e-9);
+        music.LengthSeconds.Should().BeApproximately(1.0, 1e-9);
     }
 
     [TestMethod]
@@ -131,7 +131,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(0, 1, 96), track));
 
-        Assert.AreEqual(1.5, music.LengthSeconds, 1e-9);
+        music.LengthSeconds.Should().BeApproximately(1.5, 1e-9);
     }
 
     [TestMethod]
@@ -142,7 +142,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(1, 2, 96), conductor, notes));
 
-        Assert.AreEqual(1.0, music.LengthSeconds, 1e-9);
+        music.LengthSeconds.Should().BeApproximately(1.0, 1e-9);
     }
 
     [TestMethod]
@@ -153,7 +153,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(1, 2, 96), shortTrack, longTrack));
 
-        Assert.AreEqual(128 / 96.0 * 0.5, music.LengthSeconds, 1e-9);
+        music.LengthSeconds.Should().BeApproximately(128 / 96.0 * 0.5, 1e-9);
     }
 
     [TestMethod]
@@ -164,7 +164,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(0, 1, 0xE728), track));
 
-        Assert.AreEqual(1.0, music.LengthSeconds, 1e-9);
+        music.LengthSeconds.Should().BeApproximately(1.0, 1e-9);
     }
 
     [TestMethod]
@@ -173,9 +173,13 @@ public sealed class MidiFileTests
         var bytes = File(Header(0, 1, 96), Track(EndOfTrack));
         bytes[0] = (byte)'X';
 
-        var error = Assert.ThrowsExactly<InvalidDataException>(() => MidiFile.Read(bytes));
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(bytes))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "header");
+        error.Message.Should().Contain("header");
     }
 
     [TestMethod]
@@ -184,17 +188,25 @@ public sealed class MidiFileTests
         byte[] header = [.. Header(0, 1, 96), 0];
         header[7] = 7;
 
-        var error = Assert.ThrowsExactly<InvalidDataException>(() => MidiFile.Read(File(header, Track(EndOfTrack))));
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(File(header, Track(EndOfTrack))))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "the header length is not 6");
+        error.Message.Should().Contain("the header length is not 6");
     }
 
     [TestMethod]
     public void AFileShorterThanTheHeaderIsUnreadable()
     {
-        var error = Assert.ThrowsExactly<InvalidDataException>(() => MidiFile.Read(Header(0, 1, 96)[..10]));
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(Header(0, 1, 96)[..10]))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "the header chunk is cut short");
+        error.Message.Should().Contain("the header chunk is cut short");
     }
 
     [TestMethod]
@@ -204,7 +216,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(0, 1, 0xE700), track));
 
-        Assert.AreEqual(0.0, music.LengthSeconds);
+        music.LengthSeconds.Should().Be(0.0);
     }
 
     [TestMethod]
@@ -213,9 +225,13 @@ public sealed class MidiFileTests
         var bytes = File(Header(0, 1, 96), Track(EndOfTrack));
         bytes[14] = (byte)'X';
 
-        var error = Assert.ThrowsExactly<InvalidDataException>(() => MidiFile.Read(bytes));
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(bytes))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "bad track chunk tag");
+        error.Message.Should().Contain("bad track chunk tag");
     }
 
     [TestMethod]
@@ -223,49 +239,61 @@ public sealed class MidiFileTests
     {
         var bytes = File(Header(0, 1, 96), Track(Ev(0, 0x90, 60, 100)));
 
-        var error = Assert.ThrowsExactly<InvalidDataException>(() => MidiFile.Read(bytes[..^2]));
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(bytes[..^2]))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "past the end");
+        error.Message.Should().Contain("past the end");
     }
 
     [TestMethod]
     public void ATrackMissingFromTheFileIsUnreadable()
     {
-        var error = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MidiFile.Read(File(Header(0, 2, 96), Track(EndOfTrack)))
-        );
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(File(Header(0, 2, 96), Track(EndOfTrack))))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "is missing");
+        error.Message.Should().Contain("is missing");
     }
 
     [TestMethod]
     public void AnEventCutShortByTheEndOfItsChunkIsUnreadable()
     {
-        var error = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0, 0x90, 60))))
-        );
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0, 0x90, 60)))))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "cut short");
+        error.Message.Should().Contain("cut short");
     }
 
     [TestMethod]
     public void AMetaEventWhoseDataRunsPastItsChunkIsUnreadable()
     {
-        var error = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0, 0xFF, 0x01, 5, (byte)'a'))))
-        );
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0, 0xFF, 0x01, 5, (byte)'a')))))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "cut short");
+        error.Message.Should().Contain("cut short");
     }
 
     [TestMethod]
     public void ADeltaTimeCutShortIsUnreadable()
     {
-        var error = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0x81))))
-        );
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0x81)))))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "cut short");
+        error.Message.Should().Contain("cut short");
     }
 
     // Source: docs/rules/music-file.md, "The file format": the events are channel, meta (0xFF), and
@@ -276,22 +304,28 @@ public sealed class MidiFileTests
     [DataRow((byte)0xFE)]
     public void AStatusByteBetweenF1AndFEInsideATrackIsUnreadable(byte status)
     {
-        var error = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0, status, 0))))
-        );
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0, status, 0)))))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, $"0x{status:X2}");
+        error.Message.Should().Contain($"0x{status:X2}");
     }
 
     // Source: music-file.md, "The file format": a delta time is a variable-length number of up to four bytes.
     [TestMethod]
     public void AVariableLengthNumberOfFiveBytesIsUnreadable()
     {
-        var error = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0x81, 0x80, 0x80, 0x80, 0x00, 0x90, 60, 100))))
-        );
+        var error = FluentActions
+            .Invoking(() =>
+                MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0x81, 0x80, 0x80, 0x80, 0x00, 0x90, 60, 100))))
+            )
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "longer than four bytes");
+        error.Message.Should().Contain("longer than four bytes");
     }
 
     // Source: music-file.md, "In the engine": a tempo event holds 3 bytes, and another length is unreadable (the engine's choice).
@@ -305,23 +339,27 @@ public sealed class MidiFileTests
     {
         byte[] tempo = [0, 0xFF, 0x51, (byte)length, .. new byte[length]];
 
-        var error = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MidiFile.Read(File(Header(1, 2, 96), Track(EndOfTrack), Track(tempo, EndOfTrack)))
-        );
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(File(Header(1, 2, 96), Track(EndOfTrack), Track(tempo, EndOfTrack))))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "track 1");
-        StringAssert.Contains(error.Message, $"length {length}");
+        error.Message.Should().Contain("track 1");
+        error.Message.Should().Contain($"length {length}");
     }
 
     // The chunk check comes first: a tempo event whose length runs past its chunk is cut short, whatever its length.
     [TestMethod]
     public void ATempoEventWhoseDataRunsPastItsChunkIsCutShort()
     {
-        var error = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0, 0xFF, 0x51, 4, 1, 2))))
-        );
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0, 0xFF, 0x51, 4, 1, 2)))))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "cut short");
+        error.Message.Should().Contain("cut short");
     }
 
     [TestMethod]
@@ -334,7 +372,7 @@ public sealed class MidiFileTests
 
         var music = MidiFile.Read(File(Header(0, 1, 96), Track(meta, EndOfTrack)));
 
-        Assert.AreEqual(2, music.Tracks[0].EventCount);
+        music.Tracks[0].EventCount.Should().Be(2);
     }
 
     // Source: music-file.md, "The file format": four bytes are the most a delta time takes.
@@ -343,7 +381,7 @@ public sealed class MidiFileTests
     {
         var music = MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0x80, 0x80, 0x80, 0x00, 0x90, 60, 100))));
 
-        Assert.AreEqual(1, music.Tracks[0].EventCount);
+        music.Tracks[0].EventCount.Should().Be(1);
     }
 
     // Source: music-file.md, "In the engine": a division of 0 gives a length of 0.
@@ -352,7 +390,7 @@ public sealed class MidiFileTests
     {
         var music = MidiFile.Read(File(Header(0, 1, 0), Track(Ev(0x60, 0x90, 60, 100))));
 
-        Assert.AreEqual(0.0, music.LengthSeconds);
+        music.LengthSeconds.Should().Be(0.0);
     }
 
     // Source: music-file.md, "The file format": the program refuses a file only when an announced track
@@ -362,17 +400,19 @@ public sealed class MidiFileTests
     {
         var music = MidiFile.Read(Header(0, 0, 96));
 
-        Assert.AreEqual(0, music.Tracks.Count);
-        Assert.AreEqual(0.0, music.LengthSeconds);
+        music.Tracks.Count.Should().Be(0);
+        music.LengthSeconds.Should().Be(0.0);
     }
 
     [TestMethod]
     public void ADataByteWithoutARunningStatusIsUnreadable()
     {
-        var error = Assert.ThrowsExactly<InvalidDataException>(() =>
-            MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0, 60, 100))))
-        );
+        var error = FluentActions
+            .Invoking(() => MidiFile.Read(File(Header(0, 1, 96), Track(Ev(0, 60, 100)))))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(error.Message, "running status");
+        error.Message.Should().Contain("running status");
     }
 }

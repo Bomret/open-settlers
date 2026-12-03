@@ -66,9 +66,9 @@ public sealed class TerrainGraphicsTests
 
     static OpenSettlers.Import.HistoryEdition.Install Open(FakeInstall fake)
     {
-        Assert.IsTrue(OpenSettlers.Import.HistoryEdition.Install.TryOpen(fake.Root, out var install, out _));
+        OpenSettlers.Import.HistoryEdition.Install.TryOpen(fake.Root, out var install, out _).Should().BeTrue();
 
-        return install;
+        return install!;
     }
 
     [TestMethod]
@@ -78,15 +78,15 @@ public sealed class TerrainGraphicsTests
 
         var graphics = TerrainGraphics.Load(Open(fake));
 
-        Assert.HasCount(162, graphics.Masks);
-        Assert.HasCount(33, graphics.Textures);
-        Assert.AreEqual(9 + 60 % 3, graphics.Masks[0].Height);
-        Assert.AreEqual(0, graphics.Masks[0].Layer[0]);
-        Assert.AreEqual(255, graphics.Masks[0].Layer[1]);
-        CollectionAssert.AreEqual(new byte[] { 40, 0, 0, 255 }, graphics.Textures[0][..4]);
-        CollectionAssert.AreEqual(new byte[] { 44, 0, 0, 255 }, graphics.Textures[1][^4..]);
-        Assert.HasCount(32 * 20 * 4, graphics.Textures[0]);
-        Assert.HasCount(32 * 41, graphics.Masks[0].Layer);
+        graphics.Masks.Should().HaveCount(162);
+        graphics.Textures.Should().HaveCount(33);
+        graphics.Masks[0].Height.Should().Be(9 + 60 % 3);
+        ((int)graphics.Masks[0].Layer[0]).Should().Be(0);
+        ((int)graphics.Masks[0].Layer[1]).Should().Be(255);
+        graphics.Textures[0][..4].Should().Equal([40, 0, 0, 255]);
+        graphics.Textures[1][^4..].Should().Equal([44, 0, 0, 255]);
+        graphics.Textures[0].Should().HaveCount(32 * 20 * 4);
+        graphics.Masks[0].Layer.Should().HaveCount(32 * 41);
     }
 
     [TestMethod]
@@ -96,9 +96,9 @@ public sealed class TerrainGraphicsTests
 
         var graphics = TerrainGraphics.Load(Open(fake));
 
-        Assert.AreEqual(-8, graphics.Masks[TerrainGraphics.MaskLayer(141)].OffsetY);
-        Assert.AreEqual(0, TerrainGraphics.MaskLayer(60));
-        Assert.AreEqual(0, TerrainGraphics.TextureLayer(260));
+        graphics.Masks[TerrainGraphics.MaskLayer(141)].OffsetY.Should().Be(-8);
+        TerrainGraphics.MaskLayer(60).Should().Be(0);
+        TerrainGraphics.TextureLayer(260).Should().Be(0);
     }
 
     [TestMethod]
@@ -106,9 +106,13 @@ public sealed class TerrainGraphicsTests
     {
         using var fake = new FakeInstall();
 
-        var problem = Assert.ThrowsExactly<FileNotFoundException>(() => TerrainGraphics.Load(Open(fake)));
+        var problem = FluentActions
+            .Invoking(() => TerrainGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<FileNotFoundException>()
+            .Which;
 
-        StringAssert.Contains(problem.Message, Archive);
+        problem.Message.Should().Contain(Archive);
     }
 
     [TestMethod]
@@ -118,9 +122,13 @@ public sealed class TerrainGraphicsTests
         payloads.Remove(100);
         using var fake = Install(payloads);
 
-        var problem = Assert.ThrowsExactly<InvalidDataException>(() => TerrainGraphics.Load(Open(fake)));
+        var problem = FluentActions
+            .Invoking(() => TerrainGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(problem.Message, "entry 100");
+        problem.Message.Should().Contain("entry 100");
     }
 
     [TestMethod]
@@ -133,11 +141,11 @@ public sealed class TerrainGraphicsTests
 
         var graphics = TerrainGraphics.Load(Open(fake));
 
-        Assert.AreEqual(0, graphics.Masks[TerrainGraphics.MaskLayer(65)].Width);
-        Assert.IsFalse(TerrainRules.UsesMask(65));
-        Assert.IsFalse(TerrainRules.UsesMask(146));
-        Assert.IsTrue(TerrainRules.UsesMask(100));
-        Assert.IsTrue(TerrainRules.UsesMask(181));
+        graphics.Masks[TerrainGraphics.MaskLayer(65)].Width.Should().Be(0);
+        TerrainRules.UsesMask(65).Should().BeFalse();
+        TerrainRules.UsesMask(146).Should().BeFalse();
+        TerrainRules.UsesMask(100).Should().BeTrue();
+        TerrainRules.UsesMask(181).Should().BeTrue();
     }
 
     [TestMethod]
@@ -145,9 +153,13 @@ public sealed class TerrainGraphicsTests
     {
         using var fake = Install(Payloads(n => n == 77 ? [1, 2, 3] : null));
 
-        var problem = Assert.ThrowsExactly<InvalidDataException>(() => TerrainGraphics.Load(Open(fake)));
+        var problem = FluentActions
+            .Invoking(() => TerrainGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(problem.Message, "entry 77");
+        problem.Message.Should().Contain("entry 77");
     }
 
     [TestMethod]
@@ -157,9 +169,13 @@ public sealed class TerrainGraphicsTests
     {
         using var fake = Install(Payloads(n => n == 100 ? Mask(width, height) : null));
 
-        var problem = Assert.ThrowsExactly<InvalidDataException>(() => TerrainGraphics.Load(Open(fake)));
+        var problem = FluentActions
+            .Invoking(() => TerrainGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(problem.Message, $"{width} x {height}");
+        problem.Message.Should().Contain($"{width} x {height}");
     }
 
     [TestMethod]
@@ -169,7 +185,7 @@ public sealed class TerrainGraphicsTests
 
         var graphics = TerrainGraphics.Load(Open(fake));
 
-        Assert.AreEqual(41, graphics.Masks[TerrainGraphics.MaskLayer(100)].Height);
+        graphics.Masks[TerrainGraphics.MaskLayer(100)].Height.Should().Be(41);
     }
 
     [TestMethod]
@@ -177,9 +193,13 @@ public sealed class TerrainGraphicsTests
     {
         using var fake = Install(Payloads(n => n == 270 ? Texture(16, 20, 1) : null));
 
-        var problem = Assert.ThrowsExactly<InvalidDataException>(() => TerrainGraphics.Load(Open(fake)));
+        var problem = FluentActions
+            .Invoking(() => TerrainGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(problem.Message, "entry 270");
+        problem.Message.Should().Contain("entry 270");
     }
 
     [TestMethod]
@@ -189,8 +209,12 @@ public sealed class TerrainGraphicsTests
         payloads.Remove(3);
         using var fake = Install(payloads);
 
-        var problem = Assert.ThrowsExactly<InvalidDataException>(() => TerrainGraphics.Load(Open(fake)));
+        var problem = FluentActions
+            .Invoking(() => TerrainGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(problem.Message, "entry 3");
+        problem.Message.Should().Contain("entry 3");
     }
 }

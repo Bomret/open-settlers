@@ -305,8 +305,8 @@ public sealed class SettlerFiguresTests
         };
         var tables = Tables();
 
-        Assert.IsNotEmpty(Picks(tables, [walker]), "a woodcutter in the same walk is drawn");
-        Assert.IsEmpty(Picks(tables, [other]));
+        Picks(tables, [walker]).Should().NotBeEmpty(because: "a woodcutter in the same walk is drawn");
+        Picks(tables, [other]).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -315,9 +315,9 @@ public sealed class SettlerFiguresTests
         var picks = Picks(Tables(), [Walker(7, 0)]);
 
         // Figure byte 3 at the end of the step: entry 1850 + 100 + 3, the colour overlay 2500 + 100 + 3, the second 3150 + 50 + 1.
-        CollectionAssert.AreEqual(new[] { 1953, 2603, 3201 }, picks.Select(p => p.Entry).ToArray());
-        Assert.AreEqual(-1, picks[0].Colour);
-        Assert.AreEqual(0x40, picks[1].Colour, "the player's colour: 0x40 plus 4 for each player");
+        picks.Select(p => p.Entry).ToArray().Should().Equal([1953, 2603, 3201]);
+        picks[0].Colour.Should().Be(-1);
+        picks[1].Colour.Should().Be(0x40, because: "the player's colour: 0x40 plus 4 for each player");
     }
 
     [TestMethod]
@@ -327,7 +327,7 @@ public sealed class SettlerFiguresTests
 
         var entries = new[] { 0, 8, 16 }.Select(timer => Entries(tables, [Walker(7, timer)])[0]).ToArray();
 
-        CollectionAssert.AreEqual(new[] { 1953, 1954, 1955 }, entries);
+        entries.Should().Equal([1953, 1954, 1955]);
     }
 
     [TestMethod]
@@ -335,7 +335,7 @@ public sealed class SettlerFiguresTests
     {
         var drawn = Entries(Tables(), [Walker(7, 16)], 8)[0];
 
-        Assert.AreEqual(1954, drawn, "16 units left at the settler's turn, 8 gone since: the second triple");
+        drawn.Should().Be(1954, because: "16 units left at the settler's turn, 8 gone since: the second triple");
     }
 
     // Confirmed (the draw runs of the carried goods): the carrier that hands a good over (state 0xe) is drawn as one on its
@@ -345,7 +345,7 @@ public sealed class SettlerFiguresTests
     {
         var entries = Entries(Tables(), [Carrier(mode: 7, state: 0xe)]);
 
-        CollectionAssert.AreEqual(new[] { 2353, 3003 }, entries);
+        entries.Should().Equal([2353, 3003]);
     }
 
     [TestMethod]
@@ -360,16 +360,16 @@ public sealed class SettlerFiguresTests
 
         // Figure byte 3 in the row 0x11 (base 600), in the row 0x12 (700) on the way back; byte 0x81 makes the word 0x1301 in the
         // row 0x13 (800), or 0x1401 in the row 0x14 (900), with the offset 1.
-        CollectionAssert.AreEqual(new[] { 2453, 3103 }, walk);
-        CollectionAssert.AreEqual(new[] { 2553, 3203 }, back);
-        CollectionAssert.AreEqual(new[] { 2651, 3301 }, high);
-        CollectionAssert.AreEqual(new[] { 2751, 3401 }, highFacing);
+        walk.Should().Equal([2453, 3103]);
+        back.Should().Equal([2553, 3203]);
+        high.Should().Equal([2651, 3301]);
+        highFacing.Should().Equal([2751, 3401]);
     }
 
     [TestMethod]
     public void ACarrierOnItsRoadIsDrawnAsAWalkingSettlerIs()
     {
-        Assert.AreEqual(1954, Entries(Tables(), [Walker(7, 16, state: 3)], 8)[0]);
+        Entries(Tables(), [Walker(7, 16, state: 3)], 8)[0].Should().Be(1954);
     }
 
     // A carrier that waits off its node (states 0x42 to 0x45) leaves a mark on the node (0x43bc52), and the tile pass draws it
@@ -387,10 +387,12 @@ public sealed class SettlerFiguresTests
         // The phase of the column 4 is 32; with the clock 40 the index is (32 + 40) >> 3 = 9, the figure word 9.
         var picks = Picks(Tables(), [Carrier(mode: 7, state: state)], 40, map);
 
-        Assert.HasCount(2, picks, "the figure and its overlay: the carrier's row 0 has no second figure");
-        Assert.AreEqual(1850 + 100 + 9, picks[0].Entry);
-        Assert.AreEqual(2500 + 100 + 9, picks[1].Entry);
-        Assert.AreEqual((3, -1), (picks[0].Dx, picks[0].Dy), "the offsets of the node's road directions");
+        picks.Should().HaveCount(2, because: "the figure and its overlay: the carrier's row 0 has no second figure");
+        picks[0].Entry.Should().Be(1850 + 100 + 9);
+        picks[1].Entry.Should().Be(2500 + 100 + 9);
+        (((int, int))((picks[0].Dx, picks[0].Dy)))
+            .Should()
+            .Be((3, -1), because: "the offsets of the node's road directions");
     }
 
     // The phase is the node's column's (stand-in for the address of the node's record): the column 13 has the phase 104, and
@@ -403,7 +405,7 @@ public sealed class SettlerFiguresTests
         var carrier = Carrier(mode: 7, state: 0x42);
         carrier.X = 13;
 
-        Assert.AreEqual(1850 + 100 + 18, Entries(Tables(), [carrier], 40, map)[0]);
+        Entries(Tables(), [carrier], 40, map)[0].Should().Be(1850 + 100 + 18);
     }
 
     // A node with the lake mark draws the fixed figure word 0x203 with no offsets (0x44d77e).
@@ -414,8 +416,8 @@ public sealed class SettlerFiguresTests
 
         var pick = Picks(Tables(), [Carrier(mode: 7, state: 0x42)], 40, map)[0];
 
-        Assert.AreEqual(1850 + 400 + 3, pick.Entry);
-        Assert.AreEqual((0, 0), (pick.Dx, pick.Dy));
+        pick.Entry.Should().Be(1850 + 400 + 3);
+        (((int, int))((pick.Dx, pick.Dy))).Should().Be((0, 0));
     }
 
     // 0x43fb6b: the figure byte plus 0x0b00; plus 0x1000 where byte 13 is 0x80, byte 14 is 1, and the state is 0x10 (the way
@@ -427,7 +429,7 @@ public sealed class SettlerFiguresTests
         home.Activity = WayBack(true);
 
         // Figure byte 3 in the row 0x10: 1850 + 200 + 3, the overlay 2500 + 200 + 3, no second figure.
-        CollectionAssert.AreEqual(new[] { 2053, 2703 }, Entries(Tables(), [home]));
+        Entries(Tables(), [home]).Should().Equal([2053, 2703]);
     }
 
     [TestMethod]
@@ -436,7 +438,7 @@ public sealed class SettlerFiguresTests
         var home = Walker(7, 0);
         home.Activity = WayBack(false);
 
-        CollectionAssert.AreEqual(new[] { 1953, 2603, 3201 }, Entries(Tables(), [home]));
+        Entries(Tables(), [home]).Should().Equal([1953, 2603, 3201]);
     }
 
     [TestMethod]
@@ -444,7 +446,7 @@ public sealed class SettlerFiguresTests
     {
         var home = Walker(7, 0, state: 4);
 
-        CollectionAssert.AreEqual(new[] { 1953, 2603, 3201 }, Entries(Tables(), [home]));
+        Entries(Tables(), [home]).Should().Equal([1953, 2603, 3201]);
     }
 
     [TestMethod]
@@ -474,8 +476,8 @@ public sealed class SettlerFiguresTests
 
         // Figure byte 3 in the row 0x15 (base 1000, the walk's constant 0x1500), figure byte 0x81 at work: the word 0x1580 + 0x81 = 0x1601,
         // the row 0x16 (base 1100) and the offset 1; no second figure.
-        CollectionAssert.AreEqual(new[] { 2853, 3503 }, walk);
-        CollectionAssert.AreEqual(new[] { 2951, 3601 }, work);
+        walk.Should().Equal([2853, 3503]);
+        work.Should().Equal([2951, 3601]);
     }
 
     [TestMethod]
@@ -504,8 +506,8 @@ public sealed class SettlerFiguresTests
 
         // Figure byte 3 in the row 0x17 (base 1200, the constant 0x1700), figure byte 0x81 in the work state: the word 0x1780 + 0x81 =
         // 0x1801, the row 0x18 (base 1300) and the offset 1; no second figure.
-        CollectionAssert.AreEqual(new[] { 3053, 3703 }, walk);
-        CollectionAssert.AreEqual(new[] { 3151, 3801 }, work);
+        walk.Should().Equal([3053, 3703]);
+        work.Should().Equal([3151, 3801]);
     }
 
     [TestMethod]
@@ -525,9 +527,9 @@ public sealed class SettlerFiguresTests
         // Figure byte 3 in the row 0x19 (base 1400) for the walk and in the row 0x1a (base 1500) for the step with the plank, figure byte
         // 0x81 in the work state: the word 0x1b80 + 0x81 = 0x1c01, the row 0x1c (base 1600) and the offset 1; waiting inside draws nothing
         // (checked on the terms in src/MapView.Tests).
-        CollectionAssert.AreEqual(new[] { 3253, 3903 }, walk);
-        CollectionAssert.AreEqual(new[] { 3353, 4003 }, carries);
-        CollectionAssert.AreEqual(new[] { 3451, 4101 }, saws);
+        walk.Should().Equal([3253, 3903]);
+        carries.Should().Equal([3353, 4003]);
+        saws.Should().Equal([3451, 4101]);
     }
 
     [TestMethod]
@@ -544,10 +546,10 @@ public sealed class SettlerFiguresTests
         // Figure byte 3 in the row 0x1d (base 1700) for the walk and in the row 0x1e (base 1800) for the step with the flour, figure byte
         // 0x81 in the work state: the word 0x1f80 + 0x81 = 0x2001, the row 0x20 (base 2000) and the offset 1. Waiting for grain, or
         // pausing with the node free, he is not drawn (checked on the terms in src/MapView.Tests).
-        CollectionAssert.AreEqual(new[] { 3553, 4203 }, walk);
-        CollectionAssert.AreEqual(new[] { 3653, 4303 }, carries);
-        CollectionAssert.AreEqual(new[] { 3851, 4501 }, grinds);
-        Assert.AreEqual(3851, Entries(tables, [Miller(8, new Grinds { Phase = 3 })])[0]);
+        walk.Should().Equal([3553, 4203]);
+        carries.Should().Equal([3653, 4303]);
+        grinds.Should().Equal([3851, 4501]);
+        Entries(tables, [Miller(8, new Grinds { Phase = 3 })])[0].Should().Be(3851);
     }
 
     [TestMethod]
@@ -563,8 +565,8 @@ public sealed class SettlerFiguresTests
         // Figure byte 3 in the row 0x25 (base 2500) for the walk; figure byte 0x81 in the work state: the word 0x2680 + 0x81 = 0x2701, the
         // row 0x27 (base 2700) and the offset 1. Waiting for coal and ore, or in the last stretch with the node free, he is not drawn
         // (checked on the terms in src/MapView.Tests).
-        Assert.AreEqual(4353, walk[0]);
-        Assert.AreEqual(4551, works[0]);
+        walk[0].Should().Be(4353);
+        works[0].Should().Be(4551);
     }
 
     [TestMethod]
@@ -580,8 +582,8 @@ public sealed class SettlerFiguresTests
         // Figure byte 3 in the row 0x34 (base 5400) for the walk: 5400 + 3 + 1850; figure byte 0x81 in the work state: the word
         // 0x3580 + 0x81 = 0x3601, the row 0x36 (base 5600) and the offset 1. Waiting for the goods he is not drawn (checked on the terms in
         // src/MapView.Tests).
-        Assert.AreEqual(7253, walk[0]);
-        Assert.AreEqual(7451, works[0]);
+        walk[0].Should().Be(7253);
+        works[0].Should().Be(7451);
     }
 
     [TestMethod]
@@ -597,10 +599,10 @@ public sealed class SettlerFiguresTests
         // Figure byte 3 in the row 0x30 (base 4800) for the walk: 4800 + 3 + 1850, the offset the first table adds in the smelter worker's
         // entries too. The made-up sequences give the frame 8 the figure byte 0x81: the word
         // 0x3180 + 0x81 = 0x3201, the row 0x32 (base 5000) and the offset 1.
-        Assert.IsNotEmpty(walk, "the walk is drawn");
-        Assert.IsNotEmpty(works, "the work is drawn");
-        Assert.AreEqual(6653, walk[0]);
-        Assert.AreEqual(6851, works[0]);
+        walk.Should().NotBeEmpty(because: "the walk is drawn");
+        works.Should().NotBeEmpty(because: "the work is drawn");
+        walk[0].Should().Be(6653);
+        works[0].Should().Be(6851);
     }
 
     [TestMethod]
@@ -632,13 +634,13 @@ public sealed class SettlerFiguresTests
         // Figure byte 3 in the row of each add (the base 100 times the row number, the offset 3 and the 1850 the entries add): the walk 0x28, a stone
         // 0x29, an iron ore 0x2a, a coal 0x2b, a gold ore 0x2c. Figure byte 0x81 in the work state: the word 0x2d80 + 0x81 = 0x2e01, the row
         // 0x2e (base 3400) and the offset 1. A miner who holds a coal at the pit head is drawn with it too.
-        Assert.AreEqual(5853, walk);
-        Assert.AreEqual(5251, works);
-        Assert.AreEqual(5953, Carrying(Good.Stone));
-        Assert.AreEqual(6053, Carrying(Good.IronOre));
-        Assert.AreEqual(6153, Carrying(Good.Coal));
-        Assert.AreEqual(6253, Carrying(Good.GoldOre));
-        Assert.AreEqual(6153, holds);
+        walk.Should().Be(5853);
+        works.Should().Be(5251);
+        Carrying(Good.Stone).Should().Be(5953);
+        Carrying(Good.IronOre).Should().Be(6053);
+        Carrying(Good.Coal).Should().Be(6153);
+        Carrying(Good.GoldOre).Should().Be(6253);
+        holds.Should().Be(6153);
     }
 
     [TestMethod]
@@ -655,9 +657,9 @@ public sealed class SettlerFiguresTests
         // Figure byte 3 in the row 0x21 (base 2100) for the walk and in the row 0x22 (base 2200) for the step with the bread, figure byte
         // 0x81 in the work state: the word 0x2380 + 0x81 = 0x2401, the row 0x24 (base 2400) and the offset 1. Waiting for flour, or
         // pausing with the node free, he is not drawn (checked on the terms in src/MapView.Tests).
-        CollectionAssert.AreEqual(new[] { 3953, 4603 }, walk);
-        CollectionAssert.AreEqual(new[] { 4053, 4703 }, carries);
-        CollectionAssert.AreEqual(new[] { 4251, 4901 }, bakes);
+        walk.Should().Equal([3953, 4603]);
+        carries.Should().Equal([4053, 4703]);
+        bakes.Should().Equal([4251, 4901]);
     }
 
     [TestMethod]
@@ -673,9 +675,9 @@ public sealed class SettlerFiguresTests
 
         // The same figure bytes as the miller's, in the butcher's rows: byte 3 in the row 0x21 (base 2100) for the walk and in the row 0x22
         // (base 2200) for the step with the meat, byte 0x81 in the work state: the word 0x2380 + 0x81 = 0x2401, the row 0x24 (base 2400).
-        CollectionAssert.AreEqual(new[] { 3953, 4603 }, walk);
-        CollectionAssert.AreEqual(new[] { 4053, 4703 }, carries);
-        CollectionAssert.AreEqual(new[] { 4251, 4901 }, works);
+        walk.Should().Equal([3953, 4603]);
+        carries.Should().Equal([4053, 4703]);
+        works.Should().Equal([4251, 4901]);
     }
 
     [TestMethod]
@@ -692,11 +694,11 @@ public sealed class SettlerFiguresTests
         // Figure byte 3 in the row 0x21 (base 2100) for the walk and in the row 0x22 (base 2200) for the step with the pig, figure byte
         // 0x81 in the work state: the word 0x2380 + 0x81 = 0x2401, the row 0x24 (base 2400) and the offset 1. He is drawn in each
         // stretch that works (1, 3, and 5); the stretches that wait or pause are checked on the terms in src/MapView.Tests.
-        CollectionAssert.AreEqual(new[] { 3953, 4603 }, walk);
-        CollectionAssert.AreEqual(new[] { 4053, 4703 }, carries);
-        CollectionAssert.AreEqual(new[] { 4251, 4901 }, works);
-        Assert.AreEqual(4251, Entries(tables, [PigFarmer(8, new TendsPigs { Phase = 3 })])[0]);
-        Assert.AreEqual(4251, Entries(tables, [PigFarmer(8, new TendsPigs { Phase = 5 })])[0]);
+        walk.Should().Equal([3953, 4603]);
+        carries.Should().Equal([4053, 4703]);
+        works.Should().Equal([4251, 4901]);
+        Entries(tables, [PigFarmer(8, new TendsPigs { Phase = 3 })])[0].Should().Be(4251);
+        Entries(tables, [PigFarmer(8, new TendsPigs { Phase = 5 })])[0].Should().Be(4251);
     }
 
     [TestMethod]
@@ -706,7 +708,7 @@ public sealed class SettlerFiguresTests
 
         // Figure byte 0x81: the word 0x0e80 + 0x81 = 0x0f01, so the row 0x0f and the offsets of the byte 1:
         // 1850 + 300 + 1, the overlay 2500 + 300 + 1, no second figure.
-        CollectionAssert.AreEqual(new[] { 2151, 2801 }, entries);
+        entries.Should().Equal([2151, 2801]);
     }
 
     [TestMethod]
@@ -714,7 +716,7 @@ public sealed class SettlerFiguresTests
     {
         var jobless = new Settler(new Jobless(), 0, 4, 3, 0, ActivityOf(2)) { Frame = 7 };
 
-        Assert.IsEmpty(Picks(Tables(), [jobless]));
+        Picks(Tables(), [jobless]).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -739,7 +741,7 @@ public sealed class SettlerFiguresTests
             }
         );
 
-        Assert.IsEmpty(SettlerTerms.Picks(tables, terms));
+        SettlerTerms.Picks(tables, terms).Should().BeEmpty();
     }
 
     // The carried good's figure word is the walking figure byte plus the table's word for the good (0x43f8ae to 0x43f92a):
@@ -752,13 +754,13 @@ public sealed class SettlerFiguresTests
 
         // The word 0x0a00 adds the row 10 to the figure byte 3: entry 1850 + 500 + 3, and the colour overlay 2500 + 500 + 3;
         // the row has no second figure here.
-        CollectionAssert.AreEqual(new[] { 2353, 3003 }, entries);
+        entries.Should().Equal([2353, 3003]);
     }
 
     [TestMethod]
     public void ACarrierWithNoGoodIsDrawnAsBefore()
     {
-        CollectionAssert.AreEqual(new[] { 1953, 2603 }, Entries(Tables(), [Carrier(mode: 0)]));
+        Entries(Tables(), [Carrier(mode: 0)]).Should().Equal([1953, 2603]);
     }
 
     // The original draws the overlay of the figure 1850 + i from 2500 + i (0x406610), not from the figure's entry plus 2500.
@@ -774,7 +776,7 @@ public sealed class SettlerFiguresTests
         var tables = TablesOf(bases, offsets, Sequences(), null, Adds);
         var picks = Picks(tables, [Walker(7, 0)]);
 
-        CollectionAssert.AreEqual(new[] { (1897, -1), (2547, 0x40) }, picks.Select(p => (p.Entry, p.Colour)).ToArray());
+        picks.Select(p => (p.Entry, p.Colour)).ToArray().Should().Equal([(1897, -1), (2547, 0x40)]);
     }
 
     // The second figure moves by the header bytes 0 and 1 of the figure 1850 + i, read as signed bytes (0x4066d2, 0x4066e4);
@@ -785,10 +787,10 @@ public sealed class SettlerFiguresTests
         var picks = Picks(Tables(), [Walker(7, 0)]);
         var shifts = new Dictionary<int, (int X, int Y)> { [1953] = (3, -2) };
 
-        Assert.AreEqual(1953, picks[2].ShiftedBy, "the figure's entry");
-        Assert.AreEqual((0, 0), SettlerFigureShift.Of(picks[0], shifts));
-        Assert.AreEqual((0, 0), SettlerFigureShift.Of(picks[1], shifts));
-        Assert.AreEqual((3, -2), SettlerFigureShift.Of(picks[2], shifts));
+        picks[2].ShiftedBy.Should().Be(1953, because: "the figure's entry");
+        SettlerFigureShift.Of(picks[0], shifts).Should().Be((0, 0));
+        SettlerFigureShift.Of(picks[1], shifts).Should().Be((0, 0));
+        SettlerFigureShift.Of(picks[2], shifts).Should().Be((3, -2));
     }
 
     [TestMethod]
@@ -796,8 +798,8 @@ public sealed class SettlerFiguresTests
     {
         var picks = Picks(Tables(), [Walker(7, 0)]);
 
-        Assert.AreEqual((0, 0), SettlerFigureShift.Of(picks[2], new Dictionary<int, (int X, int Y)>()));
-        Assert.AreEqual((0, 0), SettlerFigureShift.Of(picks[2], null));
+        SettlerFigureShift.Of(picks[2], new Dictionary<int, (int X, int Y)>()).Should().Be((0, 0));
+        SettlerFigureShift.Of(picks[2], null).Should().Be((0, 0));
     }
 
     [TestMethod]
@@ -805,14 +807,8 @@ public sealed class SettlerFiguresTests
     {
         var picks = Picks(Tables(), [Walker(7, 0)]);
 
-        Assert.AreEqual(
-            (0, 0),
-            SettlerFigureShift.Of(picks[2], new Dictionary<int, (int X, int Y)> { [1954] = (3, -2) })
-        );
-        Assert.AreEqual(
-            (3, -2),
-            SettlerFigureShift.Of(picks[2], new Dictionary<int, (int X, int Y)> { [1953] = (3, -2) })
-        );
+        SettlerFigureShift.Of(picks[2], new Dictionary<int, (int X, int Y)> { [1954] = (3, -2) }).Should().Be((0, 0));
+        SettlerFigureShift.Of(picks[2], new Dictionary<int, (int X, int Y)> { [1953] = (3, -2) }).Should().Be((3, -2));
     }
 
     // 0x406610 draws the figure, then the overlay over it, then the second figure over both; the row order of the settlers
@@ -824,10 +820,7 @@ public sealed class SettlerFiguresTests
 
         var entries = Entries(Tables(), settlers);
 
-        CollectionAssert.AreEqual(
-            Enumerable.Range(0, 40).SelectMany(_ => new[] { 1953, 2603, 3201 }).ToArray(),
-            entries
-        );
+        entries.Should().Equal([.. Enumerable.Range(0, 40).SelectMany(_ => new[] { 1953, 2603, 3201 })]);
     }
 
     [TestMethod]
@@ -835,8 +828,8 @@ public sealed class SettlerFiguresTests
     {
         var picks = Picks(Tables(), [Carrier(mode: 0)]);
 
-        CollectionAssert.AreEqual(new[] { 1953, 2603 }, picks.Select(p => p.Entry).ToArray());
-        Assert.IsTrue(picks.All(p => p.ShiftedBy == -1));
+        picks.Select(p => p.Entry).ToArray().Should().Equal([1953, 2603]);
+        picks.All(p => p.ShiftedBy == -1).Should().BeTrue();
     }
 
     [TestMethod]
@@ -847,7 +840,7 @@ public sealed class SettlerFiguresTests
 
         var tables = TablesOf(bases, new short[4], Sequences(), null, Adds);
 
-        Assert.IsEmpty(Picks(tables, [Walker(7, 0)]));
+        Picks(tables, [Walker(7, 0)]).Should().BeEmpty();
     }
 
     // A term with no image in the tables draws nothing, and the pick does not throw.
@@ -857,7 +850,7 @@ public sealed class SettlerFiguresTests
         var tables = TablesOf(new short[256], new short[4], Sequences(), null, Adds);
         var term = Terms([Walker(7, 0)])[0];
 
-        Assert.IsNull(tables.Pick(term));
+        tables.Pick(term).Should().BeNull();
     }
 
     // The jobs the content set must draw (SettlerCases.JobsWithAFigureHandler, which the open settlers source's checks in
@@ -869,6 +862,6 @@ public sealed class SettlerFiguresTests
 
         var handled = Enumerable.Range(0, 32).Select(Job.Of).Where(tables.HasHandler).ToArray();
 
-        CollectionAssert.AreEquivalent(JobsWithAFigureHandler.ToArray(), handled);
+        handled.Should().BeEquivalentTo(JobsWithAFigureHandler.ToArray());
     }
 }

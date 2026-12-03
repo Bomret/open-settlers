@@ -84,9 +84,9 @@ public sealed class HistoryEditionSourceTests
 
     static HistoryEditionSource Open(FakeInstall fake)
     {
-        Assert.IsTrue(Install.TryOpen(fake.Root, out var install, out _));
+        Install.TryOpen(fake.Root, out var install, out _).Should().BeTrue();
 
-        return HistoryEditionSource.Load(install);
+        return HistoryEditionSource.Load(install!);
     }
 
     static FakeInstall Fake(Dictionary<int, byte[]>? payloads = null) =>
@@ -115,12 +115,12 @@ public sealed class HistoryEditionSourceTests
 
         var image = Open(fake).Draw(Flat(new Terrain { Code = 5 }))!;
 
-        Assert.AreEqual(16, image.Width);
-        Assert.AreEqual(25, image.Height);
-        Assert.AreEqual(3 - 16, image.OffsetX);
-        Assert.AreEqual(0, image.OffsetY);
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0 }, Pixel(image, 0, 0));
-        CollectionAssert.AreEqual(new byte[] { 4 * 4, 0, 0, 255 }, Pixel(image, 1, 0));
+        image.Width.Should().Be(16);
+        image.Height.Should().Be(25);
+        image.OffsetX.Should().Be(3 - 16);
+        image.OffsetY.Should().Be(0);
+        Pixel(image, 0, 0).Should().Equal([0, 0, 0, 0]);
+        Pixel(image, 1, 0).Should().Equal([4 * 4, 0, 0, 255]);
     }
 
     [TestMethod]
@@ -130,7 +130,7 @@ public sealed class HistoryEditionSourceTests
 
         var image = Open(fake).Draw(Flat(new Terrain { Code = 5 }, upper: false))!;
 
-        Assert.AreEqual(181 - 100, image.OffsetY);
+        image.OffsetY.Should().Be(181 - 100);
     }
 
     [TestMethod]
@@ -140,7 +140,7 @@ public sealed class HistoryEditionSourceTests
 
         var image = Open(fake).Draw(Flat(new Terrain { Code = 5 }))!;
 
-        CollectionAssert.AreEqual(new byte[] { 4 * 4 + 4, 0, 0, 255 }, Pixel(image, 1, 21));
+        Pixel(image, 1, 21).Should().Equal([4 * 4 + 4, 0, 0, 255]);
     }
 
     [TestMethod]
@@ -150,7 +150,7 @@ public sealed class HistoryEditionSourceTests
 
         var image = Open(fake).Draw(Flat(new Terrain { Code = 0 }))!;
 
-        CollectionAssert.AreEqual(new byte[] { 32 * 4, 0, 0, 255 }, Pixel(image, 1, 0));
+        Pixel(image, 1, 0).Should().Equal([32 * 4, 0, 0, 255]);
     }
 
     [TestMethod]
@@ -159,8 +159,8 @@ public sealed class HistoryEditionSourceTests
         using var fake = Fake();
         var source = Open(fake);
 
-        Assert.IsNull(
-            source.Draw(
+        source
+            .Draw(
                 new TerrainTriangle
                 {
                     Column = 0,
@@ -174,9 +174,10 @@ public sealed class HistoryEditionSourceTests
                     Y = 50,
                 }
             )
-        );
-        Assert.IsNull(
-            source.Draw(
+            .Should()
+            .BeNull();
+        source
+            .Draw(
                 new TerrainTriangle
                 {
                     Column = 0,
@@ -190,7 +191,8 @@ public sealed class HistoryEditionSourceTests
                     Y = 50,
                 }
             )
-        );
+            .Should()
+            .BeNull();
     }
 
     [TestMethod]
@@ -228,7 +230,7 @@ public sealed class HistoryEditionSourceTests
             }
         );
 
-        Assert.AreSame(low, high);
+        high.Should().BeSameAs(low);
     }
 
     [TestMethod]
@@ -241,8 +243,8 @@ public sealed class HistoryEditionSourceTests
         var b = source.Draw(Flat(new Terrain { Code = 5 }) with { X = 300, Y = 7 });
         var other = source.Draw(Flat(new Terrain { Code = 12 }));
 
-        Assert.AreSame(a, b);
-        Assert.AreNotSame(a, other);
+        b.Should().BeSameAs(a);
+        other.Should().NotBeSameAs(a);
     }
 
     [TestMethod]
@@ -263,9 +265,9 @@ public sealed class HistoryEditionSourceTests
                 }
             )!;
 
-        Assert.AreEqual(234 - 230, image.OffsetY);
-        Assert.AreEqual(1, image.OffsetX);
-        CollectionAssert.AreEqual(new byte[] { 100 + 4, 0, 0, 255 }, Pixel(image, 1, 0));
+        image.OffsetY.Should().Be(234 - 230);
+        image.OffsetX.Should().Be(1);
+        Pixel(image, 1, 0).Should().Equal([100 + 4, 0, 0, 255]);
     }
 
     [TestMethod]
@@ -273,34 +275,34 @@ public sealed class HistoryEditionSourceTests
     {
         using var fake = Fake();
 
-        Assert.IsNull(
-            Open(fake)
-                .Draw(
-                    new RoadStrip
-                    {
-                        X = 100,
-                        Y = 200,
-                        Direction = RoadDirection.South,
-                        Difference = 5,
-                        Slope = 0,
-                        Ground = new Terrain { Code = 5 },
-                    }
-                )
-        );
-        Assert.IsNull(
-            Open(fake)
-                .Draw(
-                    new RoadStrip
-                    {
-                        X = 100,
-                        Y = 200,
-                        Direction = RoadDirection.South,
-                        Difference = -5,
-                        Slope = 0,
-                        Ground = new Terrain { Code = 5 },
-                    }
-                )
-        );
+        Open(fake)
+            .Draw(
+                new RoadStrip
+                {
+                    X = 100,
+                    Y = 200,
+                    Direction = RoadDirection.South,
+                    Difference = 5,
+                    Slope = 0,
+                    Ground = new Terrain { Code = 5 },
+                }
+            )
+            .Should()
+            .BeNull();
+        Open(fake)
+            .Draw(
+                new RoadStrip
+                {
+                    X = 100,
+                    Y = 200,
+                    Direction = RoadDirection.South,
+                    Difference = -5,
+                    Slope = 0,
+                    Ground = new Terrain { Code = 5 },
+                }
+            )
+            .Should()
+            .BeNull();
     }
 
     [TestMethod]
@@ -309,38 +311,34 @@ public sealed class HistoryEditionSourceTests
         using var fake = Fake();
         var source = Open(fake);
 
-        Assert.AreEqual(
-            243 - 230 + 2,
-            source
-                .Draw(
-                    new RoadStrip
-                    {
-                        X = 0,
-                        Y = 0,
-                        Direction = RoadDirection.SouthEast,
-                        Difference = 2,
-                        Slope = 0,
-                        Ground = new Terrain { Code = 5 },
-                    }
-                )!
-                .OffsetY
-        );
-        Assert.AreEqual(
-            252 - 230 - 3, // the south masks start at 248 for -4
-            source
-                .Draw(
-                    new RoadStrip
-                    {
-                        X = 0,
-                        Y = 0,
-                        Direction = RoadDirection.South,
-                        Difference = -3,
-                        Slope = 0,
-                        Ground = new Terrain { Code = 5 },
-                    }
-                )!
-                .OffsetY
-        );
+        source
+            .Draw(
+                new RoadStrip
+                {
+                    X = 0,
+                    Y = 0,
+                    Direction = RoadDirection.SouthEast,
+                    Difference = 2,
+                    Slope = 0,
+                    Ground = new Terrain { Code = 5 },
+                }
+            )!
+            .OffsetY.Should()
+            .Be(243 - 230 + 2);
+        source
+            .Draw(
+                new RoadStrip
+                {
+                    X = 0,
+                    Y = 0,
+                    Direction = RoadDirection.South,
+                    Difference = -3,
+                    Slope = 0,
+                    Ground = new Terrain { Code = 5 },
+                }
+            )!
+            .OffsetY.Should()
+            .Be(252 - 230 - 3);
     }
 
     [TestMethod]
@@ -365,12 +363,12 @@ public sealed class HistoryEditionSourceTests
                 0
             )[0];
 
-        Assert.AreEqual(100, Red(5, 5));
-        Assert.AreEqual(100 + 4, Red(0, 5));
-        Assert.AreEqual(100 + 8, Red(-6, 5));
-        Assert.AreEqual(100 + 9 * 4, Red(0, 0));
-        Assert.AreEqual(100 + 4 * 4, Red(0, 9));
-        Assert.AreEqual(100 + 7 * 4, Red(0, 15));
+        ((int)Red(5, 5)).Should().Be(100);
+        ((int)Red(0, 5)).Should().Be(100 + 4);
+        ((int)Red(-6, 5)).Should().Be(100 + 8);
+        ((int)Red(0, 0)).Should().Be(100 + 9 * 4);
+        ((int)Red(0, 9)).Should().Be(100 + 4 * 4);
+        ((int)Red(0, 15)).Should().Be(100 + 7 * 4);
     }
 
     [TestMethod]
@@ -382,9 +380,9 @@ public sealed class HistoryEditionSourceTests
 
         var source = Open(fake);
 
-        StringAssert.Contains(source.RoadsProblem!, "entry 240");
-        Assert.IsNull(
-            source.Draw(
+        source.RoadsProblem!.Should().Contain("entry 240");
+        source
+            .Draw(
                 new RoadStrip
                 {
                     X = 0,
@@ -395,8 +393,9 @@ public sealed class HistoryEditionSourceTests
                     Ground = new Terrain { Code = 5 },
                 }
             )
-        );
-        Assert.IsNotNull(source.Draw(Flat(new Terrain { Code = 5 })));
+            .Should()
+            .BeNull();
+        source.Draw(Flat(new Terrain { Code = 5 })).Should().NotBeNull();
     }
 
     [TestMethod]
@@ -404,9 +403,9 @@ public sealed class HistoryEditionSourceTests
     {
         using var fake = new FakeInstall();
 
-        var problem = Assert.ThrowsExactly<FileNotFoundException>(() => Open(fake));
+        var problem = FluentActions.Invoking(() => Open(fake)).Should().ThrowExactly<FileNotFoundException>().Which;
 
-        StringAssert.Contains(problem.Message, Archive);
+        problem.Message.Should().Contain(Archive);
     }
 
     // The terrain and road entries and an object catalog: the sprites of object entries 1250 (3 wide), 1251 (2 wide),
@@ -448,8 +447,8 @@ public sealed class HistoryEditionSourceTests
 
         var drawing = Open(fake).Draw(Object(8))!;
 
-        Assert.AreEqual(3, drawing.Image!.Width);
-        Assert.AreEqual(2, drawing.Shadow!.Width);
+        drawing.Image!.Width.Should().Be(3);
+        drawing.Shadow!.Width.Should().Be(2);
     }
 
     [TestMethod]
@@ -459,38 +458,34 @@ public sealed class HistoryEditionSourceTests
         var source = Open(fake);
 
         // Code 8 is entry 1250 for 16 steps and entry 1251 at step 16 (docs/rules/map-objects.md).
-        Assert.AreEqual(3, source.Draw(Object(8, 15))!.Image!.Width);
-        Assert.AreEqual(2, source.Draw(Object(8, 16))!.Image!.Width);
-        Assert.AreEqual(
-            10,
-            source
-                .Draw(
-                    new MapObjectDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Object = MapObject.Flag,
-                        Step = 8,
-                    }
-                )!
-                .Image!.OffsetX
-        );
-        Assert.AreEqual(
-            9,
-            source
-                .Draw(
-                    new MapObjectDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Object = MapObject.Flag,
-                        Step = 0,
-                    }
-                )!
-                .Image!.OffsetX
-        );
+        source.Draw(Object(8, 15))!.Image!.Width.Should().Be(3);
+        source.Draw(Object(8, 16))!.Image!.Width.Should().Be(2);
+        source
+            .Draw(
+                new MapObjectDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Object = MapObject.Flag,
+                    Step = 8,
+                }
+            )!
+            .Image!.OffsetX.Should()
+            .Be(10);
+        source
+            .Draw(
+                new MapObjectDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Object = MapObject.Flag,
+                    Step = 0,
+                }
+            )!
+            .Image!.OffsetX.Should()
+            .Be(9);
     }
 
     [TestMethod]
@@ -499,7 +494,7 @@ public sealed class HistoryEditionSourceTests
         using var fake = ObjectFake();
         var source = Open(fake);
 
-        Assert.AreSame(source.Draw(Object(8)), source.Draw(Object(15)));
+        source.Draw(Object(15)).Should().BeSameAs(source.Draw(Object(8)));
     }
 
     [TestMethod]
@@ -508,9 +503,9 @@ public sealed class HistoryEditionSourceTests
         using var fake = ObjectFake();
         var source = Open(fake);
 
-        Assert.IsNull(source.Draw(Object(40)));
-        Assert.IsNull(source.Draw(Object(5)));
-        Assert.IsNull(source.Draw(Object(0)));
+        source.Draw(Object(40)).Should().BeNull();
+        source.Draw(Object(5)).Should().BeNull();
+        source.Draw(Object(0)).Should().BeNull();
     }
 
     [TestMethod]
@@ -519,36 +514,32 @@ public sealed class HistoryEditionSourceTests
         using var fake = ObjectFake(payloads => payloads[ObjectSprites.WoodcutterEntry] = GraphicEntries.Square(11, 3));
         var source = Open(fake);
 
-        Assert.AreEqual(
-            7,
-            source
-                .Draw(
-                    new BuildingDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Type = BuildingType.Castle,
-                    }
-                )!
-                .Image!.OffsetX
-        );
-        Assert.AreEqual(
-            11,
-            source
-                .Draw(
-                    new BuildingDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Type = BuildingType.Woodcutter,
-                    }
-                )!
-                .Image!.OffsetX
-        );
-        Assert.IsNull(
-            source.Draw(
+        source
+            .Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = BuildingType.Castle,
+                }
+            )!
+            .Image!.OffsetX.Should()
+            .Be(7);
+        source
+            .Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = BuildingType.Woodcutter,
+                }
+            )!
+            .Image!.OffsetX.Should()
+            .Be(11);
+        source
+            .Draw(
                 new BuildingDraw
                 {
                     Row = 0,
@@ -557,7 +548,8 @@ public sealed class HistoryEditionSourceTests
                     Type = BuildingType.Storehouse,
                 }
             )
-        );
+            .Should()
+            .BeNull();
     }
 
     // The sprites of the finished buildings of M4 and of the sites that have not started (docs/rules/build-sites.md): each entry
@@ -575,78 +567,68 @@ public sealed class HistoryEditionSourceTests
         });
         var source = Open(fake);
 
-        Assert.AreEqual(
-            21,
-            source
-                .Draw(
-                    new BuildingDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Type = BuildingType.Stonecutter,
-                    }
-                )!
-                .Image!.OffsetX
-        );
-        Assert.AreEqual(
-            22,
-            source
-                .Draw(
-                    new BuildingDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Type = BuildingType.Forester,
-                    }
-                )!
-                .Image!.OffsetX
-        );
-        Assert.AreEqual(
-            23,
-            source
-                .Draw(
-                    new BuildingDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Type = BuildingType.Sawmill,
-                    }
-                )!
-                .Image!.OffsetX
-        );
-        Assert.AreEqual(
-            24,
-            source
-                .Draw(
-                    new BuildingDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Type = BuildingType.Sawmill,
-                        SiteProgress = 0,
-                    }
-                )!
-                .Image!.OffsetX
-        );
-        Assert.AreEqual(
-            25,
-            source
-                .Draw(
-                    new BuildingDraw
-                    {
-                        Row = 0,
-                        X = 0,
-                        Y = 0,
-                        Type = BuildingType.Woodcutter,
-                        SiteProgress = 1,
-                    }
-                )!
-                .Image!.OffsetX
-        );
+        source
+            .Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = BuildingType.Stonecutter,
+                }
+            )!
+            .Image!.OffsetX.Should()
+            .Be(21);
+        source
+            .Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = BuildingType.Forester,
+                }
+            )!
+            .Image!.OffsetX.Should()
+            .Be(22);
+        source
+            .Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = BuildingType.Sawmill,
+                }
+            )!
+            .Image!.OffsetX.Should()
+            .Be(23);
+        source
+            .Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = BuildingType.Sawmill,
+                    SiteProgress = 0,
+                }
+            )!
+            .Image!.OffsetX.Should()
+            .Be(24);
+        source
+            .Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Type = BuildingType.Woodcutter,
+                    SiteProgress = 1,
+                }
+            )!
+            .Image!.OffsetX.Should()
+            .Be(25);
     }
 
     // A site's stages (docs/rules/construction.md): the base (object 145) with the scaffold of the type (object 186 for the small types)
@@ -689,23 +671,21 @@ public sealed class HistoryEditionSourceTests
 
         // The union of the images that draw starts at the left edge of the leftmost: 25 where the base and the scaffold draw, 22 where
         // the finished building grows over the scaffold.
-        Assert.AreEqual(25, first.OffsetX);
-        Assert.AreEqual(22, second.OffsetX);
-        Assert.AreSame(
-            second,
-            source
-                .Draw(
-                    new BuildingDraw
-                    {
-                        Row = 0,
-                        X = 5,
-                        Y = 5,
-                        Type = BuildingType.Forester,
-                        SiteProgress = 0x8001,
-                    }
-                )!
-                .Image
-        );
+        first.OffsetX.Should().Be(25);
+        second.OffsetX.Should().Be(22);
+        source
+            .Draw(
+                new BuildingDraw
+                {
+                    Row = 0,
+                    X = 5,
+                    Y = 5,
+                    Type = BuildingType.Forester,
+                    SiteProgress = 0x8001,
+                }
+            )!
+            .Image.Should()
+            .BeSameAs(second);
     }
 
     // The install's program holds a flame list for every type the game can take down and for an early site, and its archive the
@@ -716,7 +696,7 @@ public sealed class HistoryEditionSourceTests
     {
         var source = HistoryEditionSource.Load(TestProgram.OpenInstall(), TestProgram.Tables());
 
-        Assert.IsNull(source.ObjectsProblem);
+        source.ObjectsProblem.Should().BeNull();
         // The types a placement builds: the construction milestone's and the six food buildings.
         BuildingType[] placed =
         [
@@ -737,11 +717,11 @@ public sealed class HistoryEditionSourceTests
         foreach (var (type, earlySite) in placed.Select(type => (type, false)).Append((BuildingType.Woodcutter, true)))
         {
             var flames = source.Flames(type, earlySite);
-            Assert.IsNotEmpty(flames, $"{type} early site {earlySite}");
+            flames.Should().NotBeEmpty(because: $"{type} early site {earlySite}");
             foreach (var flame in flames)
             {
-                Assert.IsNotNull(
-                    source.Draw(
+                source
+                    .Draw(
                         new FlameDraw
                         {
                             Row = 0,
@@ -751,7 +731,8 @@ public sealed class HistoryEditionSourceTests
                             Phase = 7,
                         }
                     )
-                );
+                    .Should()
+                    .NotBeNull();
             }
         }
     }
@@ -774,7 +755,7 @@ public sealed class HistoryEditionSourceTests
                     Type = type,
                 }
             );
-            Assert.IsNotNull(finished?.Image, $"{type} finished");
+            (finished?.Image).Should().NotBeNull(because: $"{type} finished");
             foreach (var progress in new ushort[] { 0, 1, 0x0100, 0x3000, 0x8000, 0xc000 })
             {
                 var drawing = source.Draw(
@@ -787,7 +768,7 @@ public sealed class HistoryEditionSourceTests
                         SiteProgress = progress,
                     }
                 );
-                Assert.IsNotNull(drawing?.Image, $"{type} site at {progress:x4}");
+                (drawing?.Image).Should().NotBeNull(because: $"{type} site at {progress:x4}");
             }
         }
     }
@@ -817,10 +798,12 @@ public sealed class HistoryEditionSourceTests
         var whole = source.Draw(Castle(null))!;
 
         // (0 * 2 >> 16) + 1 = 1 row of the castle's 2 at the placement (0x406350).
-        Assert.AreEqual((1, 2), (placed.Image!.Height, whole.Image!.Height));
-        Assert.AreEqual(30, placed.Image.OffsetX, "the castle's own sprite, with no site layer under it");
-        Assert.AreSame(whole.Shadow, placed.Shadow, "the castle's whole shadow");
-        Assert.IsNotNull(placed.Shadow);
+        ((placed.Image!.Height, whole.Image!.Height))
+            .Should()
+            .Be((1, 2));
+        placed.Image.OffsetX.Should().Be(30, because: "the castle's own sprite, with no site layer under it");
+        placed.Shadow.Should().BeSameAs(whole.Shadow, because: "the castle's whole shadow");
+        placed.Shadow.Should().NotBeNull();
     }
 
     // The install's own archive holds the scaffold and the finished building of each type, so a site draws its stages as it grows: the
@@ -858,30 +841,32 @@ public sealed class HistoryEditionSourceTests
                 )
                 .ToArray();
 
-            Assert.IsTrue(heights.All(image => image is not null), $"{type} draws a stage at each progress word");
+            heights
+                .All(image => image is not null)
+                .Should()
+                .BeTrue(because: $"{type} draws a stage at each progress word");
             // Within each half of the word the drawing grows; the second half draws no base, so it may start lower than the first ended.
             foreach (var i in new[] { 1, 2, 4, 5 })
             {
-                Assert.IsTrue(
-                    heights[i]!.Height >= heights[i - 1]!.Height,
-                    $"{type}: the drawing grows as the progress rises"
-                );
+                (heights[i]!.Height >= heights[i - 1]!.Height)
+                    .Should()
+                    .BeTrue(because: $"{type}: the drawing grows as the progress rises");
             }
 
-            Assert.IsTrue(
+            (
                 heights[^1]!.Height
-                    >= source
-                        .Draw(
-                            new BuildingDraw
-                            {
-                                Row = 0,
-                                X = 0,
-                                Y = 0,
-                                Type = type,
-                            }
-                        )!
-                        .Image!.Height - 1
-            );
+                >= source
+                    .Draw(
+                        new BuildingDraw
+                        {
+                            Row = 0,
+                            X = 0,
+                            Y = 0,
+                            Type = type,
+                        }
+                    )!
+                    .Image!.Height - 1
+            ).Should().BeTrue();
         }
     }
 
@@ -893,8 +878,8 @@ public sealed class HistoryEditionSourceTests
 
         var log = source.Draw(AtFlag(Good.Log))!;
 
-        Assert.AreEqual(3, log.Image!.OffsetX);
-        Assert.IsNull(log.Shadow);
+        log.Image!.OffsetX.Should().Be(3);
+        log.Shadow.Should().BeNull();
     }
 
     [TestMethod]
@@ -903,8 +888,8 @@ public sealed class HistoryEditionSourceTests
         using var fake = ObjectFake();
         var source = Open(fake);
 
-        Assert.IsNull(source.Draw(AtFlag(new Good { Name = "wine" })));
-        Assert.IsNull(source.Draw(AtFlag(Good.None)));
+        source.Draw(AtFlag(new Good { Name = "wine" })).Should().BeNull();
+        source.Draw(AtFlag(Good.None)).Should().BeNull();
     }
 
     static GoodAtFlag AtFlag(Good good) =>
@@ -936,8 +921,8 @@ public sealed class HistoryEditionSourceTests
         BuildMarker[] markers = [BuildMarker.Flag, BuildMarker.Mine, BuildMarker.Small, BuildMarker.Large];
         int[] offsets = [.. markers.Select(marker => source.Draw(marker)!.OffsetX)];
 
-        CollectionAssert.AreEqual(new[] { 7, 8, 9, 10 }, offsets);
-        Assert.AreSame(source.Draw(BuildMarker.Mine), source.Draw(BuildMarker.Mine));
+        offsets.Should().Equal([7, 8, 9, 10]);
+        source.Draw(BuildMarker.Mine).Should().BeSameAs(source.Draw(BuildMarker.Mine));
     }
 
     // The road cursor draws its word plus 320: the end mark 352, the blocked mark 364, the way-back mark 365, and the slope
@@ -964,8 +949,8 @@ public sealed class HistoryEditionSourceTests
         var source = Open(fake);
         var marker = new RoadMarker { Kind = kind, Difference = difference };
 
-        Assert.AreEqual(entry - 340, source.Draw(marker)!.OffsetX);
-        Assert.AreSame(source.Draw(marker), source.Draw(marker));
+        source.Draw(marker)!.OffsetX.Should().Be(entry - 340);
+        source.Draw(marker).Should().BeSameAs(source.Draw(marker));
     }
 
     // A difference whose entry lies outside the archive's sprites (321 to 372) draws nothing, even where the archive holds an
@@ -978,7 +963,7 @@ public sealed class HistoryEditionSourceTests
     {
         using var fake = ObjectFake(payloads => payloads[373] = GraphicEntries.Square(1, 1));
 
-        Assert.IsNull(Open(fake).Draw(new RoadMarker { Kind = RoadMarkerKind.Slope, Difference = difference }));
+        Open(fake).Draw(new RoadMarker { Kind = RoadMarkerKind.Slope, Difference = difference }).Should().BeNull();
     }
 
     static BorderPost Post(int slope, int ground) =>
@@ -1008,7 +993,7 @@ public sealed class HistoryEditionSourceTests
     public void ABorderPostTakesTheImageOfItsSlopeBandRaisedByItsGroundOrTheWaterPost(int slope, int ground, int entry)
     {
         // The bands of 0x428389, 0x42846d, and 0x428528 (docs/rules/roads.md, "How a border is drawn").
-        Assert.AreEqual(entry, BorderRules.Entry(Post(slope, ground)));
+        BorderRules.Entry(Post(slope, ground)).Should().Be(entry);
     }
 
     [TestMethod]
@@ -1024,10 +1009,10 @@ public sealed class HistoryEditionSourceTests
         });
         var source = Open(fake);
 
-        Assert.AreEqual(11, source.Draw(Post(0, 5))!.OffsetX);
-        Assert.AreEqual(19, source.Draw(Post(5, 2))!.OffsetX);
-        Assert.AreEqual(15, source.Draw(Post(-20, 12))!.OffsetX);
-        Assert.AreSame(source.Draw(Post(0, 5)), source.Draw(Post(-3, 6)));
+        source.Draw(Post(0, 5))!.OffsetX.Should().Be(11);
+        source.Draw(Post(5, 2))!.OffsetX.Should().Be(19);
+        source.Draw(Post(-20, 12))!.OffsetX.Should().Be(15);
+        source.Draw(Post(-3, 6)).Should().BeSameAs(source.Draw(Post(0, 5)));
     }
 
     [TestMethod]
@@ -1036,8 +1021,8 @@ public sealed class HistoryEditionSourceTests
         using var objects = ObjectFake();
         using var none = Fake();
 
-        Assert.IsNull(Open(objects).Draw(Post(0, 5)));
-        Assert.IsNull(Open(none).Draw(Post(0, 5)));
+        Open(objects).Draw(Post(0, 5)).Should().BeNull();
+        Open(none).Draw(Post(0, 5)).Should().BeNull();
     }
 
     [TestMethod]
@@ -1045,7 +1030,7 @@ public sealed class HistoryEditionSourceTests
     {
         using var fake = ObjectFake();
 
-        Assert.IsNull(Open(fake).Draw(BuildMarker.Large));
+        Open(fake).Draw(BuildMarker.Large).Should().BeNull();
     }
 
     [TestMethod]
@@ -1065,11 +1050,11 @@ public sealed class HistoryEditionSourceTests
             }
         )!;
 
-        Assert.AreEqual(4, ripple.Image.OffsetX);
-        CollectionAssert.AreEqual(new byte[] { 40, 12, 0, 255 }, ripple.Surface);
+        ripple.Image.OffsetX.Should().Be(4);
+        ripple.Surface.Should().Equal([40, 12, 0, 255]);
         // The tile 1 draws the entry 634, which this install does not hold.
-        Assert.IsNull(
-            source.Draw(
+        source
+            .Draw(
                 new WaterRipple
                 {
                     Row = 0,
@@ -1079,7 +1064,8 @@ public sealed class HistoryEditionSourceTests
                     Step = 0,
                 }
             )
-        );
+            .Should()
+            .BeNull();
     }
 
     [TestMethod]
@@ -1087,7 +1073,7 @@ public sealed class HistoryEditionSourceTests
     {
         using var fake = ObjectFake();
 
-        Assert.AreEqual(2, Open(fake).ObjectHeadroom);
+        Open(fake).ObjectHeadroom.Should().Be(2);
     }
 
     [TestMethod]
@@ -1097,10 +1083,10 @@ public sealed class HistoryEditionSourceTests
 
         var source = Open(fake);
 
-        StringAssert.Contains(source.ObjectsProblem!, "no object sprite");
-        Assert.IsNull(source.Draw(Object(8)));
-        Assert.IsNull(
-            source.Draw(
+        source.ObjectsProblem!.Should().Contain("no object sprite");
+        source.Draw(Object(8)).Should().BeNull();
+        source
+            .Draw(
                 new WaterRipple
                 {
                     Row = 0,
@@ -1110,9 +1096,10 @@ public sealed class HistoryEditionSourceTests
                     Step = 0,
                 }
             )
-        );
-        Assert.AreEqual(0, source.ObjectHeadroom);
-        Assert.IsNotNull(source.Draw(Flat(new Terrain { Code = 5 })));
+            .Should()
+            .BeNull();
+        source.ObjectHeadroom.Should().Be(0);
+        source.Draw(Flat(new Terrain { Code = 5 })).Should().NotBeNull();
     }
 
     [TestMethod]
@@ -1122,9 +1109,9 @@ public sealed class HistoryEditionSourceTests
 
         var source = Open(fake);
 
-        StringAssert.Contains(source.ObjectsProblem!, "entry 1260");
-        Assert.IsNull(source.Draw(Object(8)));
-        Assert.IsNotNull(source.Draw(Flat(new Terrain { Code = 5 })));
+        source.ObjectsProblem!.Should().Contain("entry 1260");
+        source.Draw(Object(8)).Should().BeNull();
+        source.Draw(Flat(new Terrain { Code = 5 })).Should().NotBeNull();
     }
 
     // A program whose flame lists' header points past its image: list 3 starts at 0x7000.
@@ -1142,8 +1129,8 @@ public sealed class HistoryEditionSourceTests
 
         var source = OpenWithSettlers(fake);
 
-        StringAssert.Contains(source.ObjectsProblem!, "flame lists");
-        Assert.IsEmpty(source.Flames(BuildingType.Woodcutter, earlySite: false));
+        source.ObjectsProblem!.Should().Contain("flame lists");
+        source.Flames(BuildingType.Woodcutter, earlySite: false).Should().BeEmpty();
     }
 
     [TestMethod]
@@ -1153,8 +1140,8 @@ public sealed class HistoryEditionSourceTests
 
         var source = OpenWithSettlers(fake);
 
-        StringAssert.Contains(source.ObjectsProblem!, "no object sprite");
-        StringAssert.Contains(source.ObjectsProblem!, "flame lists");
+        source.ObjectsProblem!.Should().Contain("no object sprite");
+        source.ObjectsProblem!.Should().Contain("flame lists");
     }
 
     // The settlers: tables whose row 0 holds the figure base 100 and the second base 50 and whose offsets are all 0, so a
@@ -1192,9 +1179,9 @@ public sealed class HistoryEditionSourceTests
 
     static HistoryEditionSource OpenWithSettlers(FakeInstall fake, RuleTables? tables = null)
     {
-        Assert.IsTrue(Install.TryOpen(fake.Root, out var install, out _));
+        Install.TryOpen(fake.Root, out var install, out _).Should().BeTrue();
 
-        return HistoryEditionSource.Load(install, tables ?? SettlerTables());
+        return HistoryEditionSource.Load(install!, tables ?? SettlerTables());
     }
 
     static SettlerDraw Term(
@@ -1233,8 +1220,12 @@ public sealed class HistoryEditionSourceTests
 
         var drawing = OpenWithSettlers(fake).Draw(Term(SettlerPart.Figure))!;
 
-        Assert.AreEqual((3, -1, -2), (drawing.Image!.Width, drawing.Image.OffsetX, drawing.Image.OffsetY));
-        Assert.AreEqual((2, -1, -2), (drawing.Shadow!.Width, drawing.Shadow.OffsetX, drawing.Shadow.OffsetY));
+        (((int, int, int))((drawing.Image!.Width, drawing.Image.OffsetX, drawing.Image.OffsetY)))
+            .Should()
+            .Be((3, -1, -2));
+        (((int, int, int))((drawing.Shadow!.Width, drawing.Shadow.OffsetX, drawing.Shadow.OffsetY)))
+            .Should()
+            .Be((2, -1, -2));
     }
 
     [TestMethod]
@@ -1247,10 +1238,10 @@ public sealed class HistoryEditionSourceTests
         var first = source.Draw(Term(SettlerPart.Overlay))!;
         var second = source.Draw(Term(SettlerPart.Overlay, player: 1))!;
 
-        Assert.IsNull(first.Shadow);
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0 }, Pixel(first.Image!, 0, 0));
-        CollectionAssert.AreEqual(palette.Rgba(0x40).ToArray(), Pixel(first.Image!, 1, 0));
-        CollectionAssert.AreEqual(palette.Rgba(0x44).ToArray(), Pixel(second.Image!, 2, 0));
+        first.Shadow.Should().BeNull();
+        Pixel(first.Image!, 0, 0).Should().Equal([0, 0, 0, 0]);
+        Pixel(first.Image!, 1, 0).Should().Equal(palette.Rgba(0x40).ToArray());
+        Pixel(second.Image!, 2, 0).Should().Equal(palette.Rgba(0x44).ToArray());
     }
 
     // The second figure hangs from the settler's position by its own offsets moved by the header bytes 0 and 1 of the figure
@@ -1262,8 +1253,8 @@ public sealed class HistoryEditionSourceTests
 
         var second = OpenWithSettlers(fake).Draw(Term(SettlerPart.SecondFigure))!;
 
-        Assert.AreEqual((5 + 1, 6 + 0), (second.Image!.OffsetX, second.Image.OffsetY));
-        Assert.IsNull(second.Shadow);
+        (((int, int))((second.Image!.OffsetX, second.Image.OffsetY))).Should().Be((5 + 1, 6 + 0));
+        second.Shadow.Should().BeNull();
     }
 
     [TestMethod]
@@ -1273,7 +1264,7 @@ public sealed class HistoryEditionSourceTests
 
         var second = OpenWithSettlers(fake).Draw(Term(SettlerPart.SecondFigure))!;
 
-        Assert.AreEqual((5, 6), (second.Image!.OffsetX, second.Image.OffsetY));
+        (((int, int))((second.Image!.OffsetX, second.Image.OffsetY))).Should().Be((5, 6));
     }
 
     // The figure bytes 3 and 4 of the carrier's walk (steps 0 and 8) pick the figures 1950 and 1951, whose headers carry the
@@ -1296,7 +1287,7 @@ public sealed class HistoryEditionSourceTests
         var first = source.Draw(Term(SettlerPart.SecondFigure))!;
         var second = source.Draw(Term(SettlerPart.SecondFigure) with { Step = 8 })!;
 
-        Assert.AreSame(first.Image, second.Image);
+        second.Image.Should().BeSameAs(first.Image);
     }
 
     [TestMethod]
@@ -1306,7 +1297,7 @@ public sealed class HistoryEditionSourceTests
 
         var second = OpenWithSettlers(fake).Draw(Term(SettlerPart.SecondFigure))!;
 
-        Assert.AreEqual((5, 6), (second.Image!.OffsetX, second.Image.OffsetY));
+        (((int, int))((second.Image!.OffsetX, second.Image.OffsetY))).Should().Be((5, 6));
     }
 
     [TestMethod]
@@ -1318,8 +1309,8 @@ public sealed class HistoryEditionSourceTests
         var a = source.Draw(Term(SettlerPart.Figure))!;
         var b = source.Draw(Term(SettlerPart.Figure))!;
 
-        Assert.AreSame(a.Image, b.Image);
-        Assert.AreSame(a.Shadow, b.Shadow);
+        b.Image.Should().BeSameAs(a.Image);
+        b.Shadow.Should().BeSameAs(a.Shadow);
     }
 
     [TestMethod]
@@ -1328,8 +1319,8 @@ public sealed class HistoryEditionSourceTests
         using var fake = SettlerFake(payloads => payloads.Remove(1950));
         var source = OpenWithSettlers(fake);
 
-        Assert.IsNull(source.Draw(Term(SettlerPart.Figure)));
-        Assert.IsNotNull(source.Draw(Term(SettlerPart.Overlay)));
+        source.Draw(Term(SettlerPart.Figure)).Should().BeNull();
+        source.Draw(Term(SettlerPart.Overlay)).Should().NotBeNull();
     }
 
     [TestMethod]
@@ -1337,7 +1328,7 @@ public sealed class HistoryEditionSourceTests
     {
         using var fake = SettlerFake(payloads => payloads[2600] = [1, 2, 3]);
 
-        Assert.IsNull(OpenWithSettlers(fake).Draw(Term(SettlerPart.Overlay)));
+        OpenWithSettlers(fake).Draw(Term(SettlerPart.Overlay)).Should().BeNull();
     }
 
     [TestMethod]
@@ -1345,7 +1336,7 @@ public sealed class HistoryEditionSourceTests
     {
         using var fake = SettlerFake();
 
-        Assert.IsNull(OpenWithSettlers(fake).Draw(Term(SettlerPart.Figure, frame: 9)));
+        OpenWithSettlers(fake).Draw(Term(SettlerPart.Figure, frame: 9)).Should().BeNull();
     }
 
     [TestMethod]
@@ -1354,8 +1345,8 @@ public sealed class HistoryEditionSourceTests
         using var fake = SettlerFake();
         var source = Open(fake);
 
-        Assert.IsNull(source.Draw(Term(SettlerPart.Figure)));
-        Assert.IsNull(source.SettlersProblem);
+        source.Draw(Term(SettlerPart.Figure)).Should().BeNull();
+        source.SettlersProblem.Should().BeNull();
     }
 
     [TestMethod]
@@ -1365,8 +1356,8 @@ public sealed class HistoryEditionSourceTests
 
         var drawing = OpenWithSettlers(fake).Draw(Term(SettlerPart.Figure))!;
 
-        Assert.IsNotNull(drawing.Image);
-        Assert.IsNull(drawing.Shadow);
+        drawing.Image.Should().NotBeNull();
+        drawing.Shadow.Should().BeNull();
     }
 
     [TestMethod]
@@ -1376,10 +1367,10 @@ public sealed class HistoryEditionSourceTests
 
         var source = OpenWithSettlers(fake);
 
-        StringAssert.Contains(source.SettlersProblem!, "the shadow mask");
-        StringAssert.Contains(source.SettlersProblem!, "entry 4");
-        Assert.IsNull(source.Draw(Term(SettlerPart.Figure)));
-        Assert.IsNotNull(source.Draw(Flat(new Terrain { Code = 5 })));
+        source.SettlersProblem!.Should().Contain("the shadow mask");
+        source.SettlersProblem!.Should().Contain("entry 4");
+        source.Draw(Term(SettlerPart.Figure)).Should().BeNull();
+        source.Draw(Flat(new Terrain { Code = 5 })).Should().NotBeNull();
     }
 
     // A waiting carrier's road directions move its image, and its shadow, by the table's offsets: the roads 0x09 move them 3
@@ -1412,7 +1403,7 @@ public sealed class HistoryEditionSourceTests
                 )
             )!;
 
-        Assert.AreEqual((-1 + 3, -2 - 1), (drawing.Image!.OffsetX, drawing.Image.OffsetY));
-        Assert.AreEqual((-1 + 3, -2 - 1), (drawing.Shadow!.OffsetX, drawing.Shadow.OffsetY));
+        (((int, int))((drawing.Image!.OffsetX, drawing.Image.OffsetY))).Should().Be((-1 + 3, -2 - 1));
+        (((int, int))((drawing.Shadow!.OffsetX, drawing.Shadow.OffsetY))).Should().Be((-1 + 3, -2 - 1));
     }
 }

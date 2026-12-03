@@ -86,7 +86,7 @@ public sealed class HistoryEditionLooksTests
     {
         var look = new StonecutterLook(Tables());
 
-        Assert.AreEqual(4, look.Add(Draw(new Stonecutter(), BackWithLoad), High));
+        look.Add(Draw(new Stonecutter(), BackWithLoad), High).Should().Be(4);
     }
 
     [TestMethod]
@@ -94,7 +94,7 @@ public sealed class HistoryEditionLooksTests
     {
         var look = new StonecutterLook(Tables());
 
-        Assert.AreEqual(2, look.Add(Draw(new Stonecutter(), BackWithLoad), Low));
+        look.Add(Draw(new Stonecutter(), BackWithLoad), Low).Should().Be(2);
     }
 
     [TestMethod]
@@ -102,9 +102,7 @@ public sealed class HistoryEditionLooksTests
     {
         var look = new StonecutterLook(Tables());
 
-        Assert.AreEqual(
-            2,
-            look.Add(
+        look.Add(
                 Draw(
                     new Stonecutter(),
                     new CutsStone
@@ -116,7 +114,8 @@ public sealed class HistoryEditionLooksTests
                 ),
                 Low
             )
-        );
+            .Should()
+            .Be(2);
     }
 
     [TestMethod]
@@ -124,9 +123,7 @@ public sealed class HistoryEditionLooksTests
     {
         var look = new StonecutterLook(Tables());
 
-        Assert.AreEqual(
-            1,
-            look.Add(
+        look.Add(
                 Draw(
                     new Stonecutter(),
                     new CutsStone
@@ -138,10 +135,9 @@ public sealed class HistoryEditionLooksTests
                 ),
                 Low
             )
-        );
-        Assert.AreEqual(
-            1,
-            look.Add(
+            .Should()
+            .Be(1);
+        look.Add(
                 Draw(
                     new Stonecutter(),
                     new WalksFree
@@ -155,7 +151,8 @@ public sealed class HistoryEditionLooksTests
                 ),
                 Low
             )
-        );
+            .Should()
+            .Be(1);
     }
 
     // The farmer's handler at 0x44002b: the sowing's constant from figure byte 0x80, the harvest's while he harvests, the way back's with
@@ -179,15 +176,16 @@ public sealed class HistoryEditionLooksTests
             },
         };
 
-        Assert.AreEqual(
-            (4, 8, 2, 1),
+        (
             (
                 look.Add(Draw(new Farmer(), sows), High),
                 look.Add(Draw(new Farmer(), sows with { Harvests = true }), High),
                 look.Add(Draw(new Farmer(), carries), 0),
                 look.Add(Draw(new Farmer(), carries with { Trip = carries.Trip with { Purpose = new Home() } }), 0)
             )
-        );
+        )
+            .Should()
+            .Be((4, 8, 2, 1));
     }
 
     // The forester's handler at 0x43fd88: the work's constant for a figure byte from 0x80, the walk's below it.
@@ -207,8 +205,8 @@ public sealed class HistoryEditionLooksTests
             }
         );
 
-        Assert.AreEqual(4, look.Add(draw, High));
-        Assert.AreEqual(1, look.Add(draw, Low));
+        look.Add(draw, High).Should().Be(4);
+        look.Add(draw, Low).Should().Be(1);
     }
 
     // The fisher's handler at 0x43fed8: a settler that walks with the heading 1 (byte 14) faces back, any other heading does not.
@@ -217,9 +215,7 @@ public sealed class HistoryEditionLooksTests
     {
         var look = new FisherLook(Tables());
 
-        Assert.AreEqual(
-            8,
-            look.Add(
+        look.Add(
                 Draw(
                     new Fisher(),
                     new Walks
@@ -231,7 +227,8 @@ public sealed class HistoryEditionLooksTests
                 ),
                 High
             )
-        );
+            .Should()
+            .Be(8);
     }
 
     [TestMethod]
@@ -239,9 +236,7 @@ public sealed class HistoryEditionLooksTests
     {
         var look = new FisherLook(Tables());
 
-        Assert.AreEqual(
-            4,
-            look.Add(
+        look.Add(
                 Draw(
                     new Fisher(),
                     new Walks
@@ -253,10 +248,9 @@ public sealed class HistoryEditionLooksTests
                 ),
                 High
             )
-        );
-        Assert.AreEqual(
-            4,
-            look.Add(
+            .Should()
+            .Be(4);
+        look.Add(
                 Draw(
                     new Fisher(),
                     new Walks
@@ -268,7 +262,8 @@ public sealed class HistoryEditionLooksTests
                 ),
                 High
             )
-        );
+            .Should()
+            .Be(4);
     }
 
     // The fisher's handler at 0x43fed8 (docs/rules/fishing.md): the way back with a fish sets byte 14 to 1, so at a work figure it
@@ -278,7 +273,7 @@ public sealed class HistoryEditionLooksTests
     {
         var look = new FisherLook(Tables());
 
-        Assert.AreEqual(8, look.Add(Draw(new Fisher(), BackWithLoad), High));
+        look.Add(Draw(new Fisher(), BackWithLoad), High).Should().Be(8);
     }
 
     // The cast keeps the catch in byte 14: the work figure of a cast that has caught adds the facing-back constant, one that has not
@@ -296,8 +291,8 @@ public sealed class HistoryEditionLooksTests
                 Casts = 1,
             };
 
-        Assert.AreEqual(8, look.Add(Draw(new Fisher(), Cast(true)), High));
-        Assert.AreEqual(4, look.Add(Draw(new Fisher(), Cast(false)), High));
+        look.Add(Draw(new Fisher(), Cast(true)), High).Should().Be(8);
+        look.Add(Draw(new Fisher(), Cast(false)), High).Should().Be(4);
     }
 
     [TestMethod]
@@ -313,7 +308,7 @@ public sealed class HistoryEditionLooksTests
             },
         };
 
-        Assert.AreEqual(4, look.Add(Draw(new Fisher(), empty), High));
+        look.Add(Draw(new Fisher(), empty), High).Should().Be(4);
     }
 
     // The carrier's handler at 0x43f8ae (docs/rules/goods.md, "Drawing a carrier with a good"): good 0 never reads its word, so a
@@ -325,9 +320,7 @@ public sealed class HistoryEditionLooksTests
         carried[0] = 0x1100;
         var look = new CarrierLook(Tables(carried));
 
-        Assert.AreEqual(
-            0,
-            look.Add(
+        look.Add(
                 Draw(
                     new Carrier(),
                     new WalksRoad
@@ -339,7 +332,8 @@ public sealed class HistoryEditionLooksTests
                 ),
                 0
             )
-        );
+            .Should()
+            .Be(0);
     }
 
     // The carrier's handler at 0x43f8ae: a good beyond the carried table (27 entries, goods 0 to 26) adds nothing, and the last good
@@ -356,11 +350,10 @@ public sealed class HistoryEditionLooksTests
             Heading = new Heading { Value = 0 },
         };
 
-        Assert.AreEqual(
-            0x1a00,
-            look.Add(Draw(new Carrier(), road, carried: TestCatalog.GoodOf(RuleTables.CarriedFigureCount - 1)), 0)
-        );
-        Assert.AreEqual(0, look.Add(Draw(new Carrier(), road, carried: new Good { Name = "wine" }), 0));
+        look.Add(Draw(new Carrier(), road, carried: TestCatalog.GoodOf(RuleTables.CarriedFigureCount - 1)), 0)
+            .Should()
+            .Be(0x1a00);
+        look.Add(Draw(new Carrier(), road, carried: new Good { Name = "wine" }), 0).Should().Be(0);
     }
 
     // The carrier carries the good its stable name gives, through the importer's name-to-code map: a good with no original code adds
@@ -377,7 +370,7 @@ public sealed class HistoryEditionLooksTests
             Heading = new Heading { Value = 0 },
         };
 
-        Assert.AreEqual(0x1a00, look.Add(Draw(new Carrier(), road, carried: new Good { Name = "shield" }), 0));
-        Assert.AreEqual(0, look.Add(Draw(new Carrier(), road, carried: new Good { Name = "wine" }), 0));
+        look.Add(Draw(new Carrier(), road, carried: new Good { Name = "shield" }), 0).Should().Be(0x1a00);
+        look.Add(Draw(new Carrier(), road, carried: new Good { Name = "wine" }), 0).Should().Be(0);
     }
 }

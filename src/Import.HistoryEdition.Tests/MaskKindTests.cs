@@ -52,18 +52,19 @@ public sealed class MaskKindTests
     {
         var claimed = Enumerable.Range(1, ushort.MaxValue).Where(Kind.Claims).ToList();
 
-        CollectionAssert.AreEqual(
-            new[] { 4 }
-                .Concat(Enumerable.Range(60, 162))
-                .Concat(Enumerable.Range(230, 27))
-                .Concat(Enumerable.Range(1500, 113))
-                .Concat([1619])
-                .Concat(Enumerable.Range(1628, 18))
-                .Concat(Enumerable.Range(1652, 20))
-                .Concat(Enumerable.Range(1674, 20))
-                .ToList(),
-            claimed
-        );
+        claimed
+            .Should()
+            .Equal(
+                new[] { 4 }
+                    .Concat(Enumerable.Range(60, 162))
+                    .Concat(Enumerable.Range(230, 27))
+                    .Concat(Enumerable.Range(1500, 113))
+                    .Concat([1619])
+                    .Concat(Enumerable.Range(1628, 18))
+                    .Concat(Enumerable.Range(1652, 20))
+                    .Concat(Enumerable.Range(1674, 20))
+                    .ToList()
+            );
     }
 
     [TestMethod]
@@ -85,7 +86,7 @@ public sealed class MaskKindTests
     [DataRow(1750)]
     public void TheMaskKindClaimsNoEntryNextToItsRanges(int entry)
     {
-        Assert.IsFalse(Kind.Claims(entry));
+        Kind.Claims(entry).Should().BeFalse();
     }
 
     [TestMethod]
@@ -95,7 +96,7 @@ public sealed class MaskKindTests
             .Read(ArchiveBytes.Build(4000, Enumerable.Range(1, 3999).ToDictionary(n => n, _ => new byte[] { 1 })))
             .Entries.Where(e => e.AliasOf != null);
 
-        Assert.IsFalse(destinations.Any(e => Kind.Claims(e.Number)));
+        destinations.Any(e => Kind.Claims(e.Number)).Should().BeFalse();
     }
 
     [TestMethod]
@@ -103,7 +104,11 @@ public sealed class MaskKindTests
     {
         var others = new ArchiveEntryKind[] { new RawImageKind(), new PaletteKind(), new FillTextureKind() };
 
-        Assert.IsFalse(Enumerable.Range(1, ushort.MaxValue).Any(n => Kind.Claims(n) && others.Any(k => k.Claims(n))));
+        Enumerable
+            .Range(1, ushort.MaxValue)
+            .Any(n => Kind.Claims(n) && others.Any(k => k.Claims(n)))
+            .Should()
+            .BeFalse();
     }
 
     [TestMethod]
@@ -119,7 +124,7 @@ public sealed class MaskKindTests
     {
         var covered = Preview(entry).Rgba.Skip(4).Take(4);
 
-        CollectionAssert.AreEqual(new byte[] { (byte)red, (byte)green, (byte)blue, 255 }, covered.ToArray());
+        covered.ToArray().Should().Equal([(byte)red, (byte)green, (byte)blue, 255]);
     }
 
     static RawImagePreview Preview(int entry)
@@ -137,30 +142,30 @@ public sealed class MaskKindTests
     {
         var preview = Preview(1500);
 
-        Assert.AreEqual(2, preview.Width);
-        Assert.AreEqual(1, preview.Height);
-        CollectionAssert.AreEqual(new byte[] { 0, 252, 0, 0, 0, 252, 0, 255 }, preview.Rgba);
+        preview.Width.Should().Be(2);
+        preview.Height.Should().Be(1);
+        preview.Rgba.Should().Equal([0, 252, 0, 0, 0, 252, 0, 255]);
     }
 
     [TestMethod]
     public void TheShadowOfEntry4IsDrawnInPaletteColor0x80()
     {
-        CollectionAssert.AreEqual(new byte[] { 0, 252, 0, 0, 0, 252, 0, 255 }, Preview(4).Rgba);
+        Preview(4).Rgba.Should().Equal([0, 252, 0, 0, 0, 252, 0, 255]);
     }
 
     [TestMethod]
     public void ATexturedFillMaskIsDrawnAloneInTheFirstPlayersColor()
     {
-        CollectionAssert.AreEqual(new byte[] { 252, 0, 0, 0, 252, 0, 0, 255 }, Preview(60).Rgba);
+        Preview(60).Rgba.Should().Equal([252, 0, 0, 0, 252, 0, 0, 255]);
     }
 
     [TestMethod]
     public void TheSummaryNamesTheEntryTheKindOfMaskAndTheColor()
     {
-        StringAssert.Contains(Preview(1500).Summary, "shadow");
-        StringAssert.Contains(Preview(1500).Summary, "0x80");
-        StringAssert.Contains(Preview(60).Summary, "textured fill");
-        StringAssert.Contains(Preview(60).Summary, "0x40");
+        Preview(1500).Summary.Should().Contain("shadow");
+        Preview(1500).Summary.Should().Contain("0x80");
+        Preview(60).Summary.Should().Contain("textured fill");
+        Preview(60).Summary.Should().Contain("0x40");
     }
 
     [TestMethod]
@@ -172,8 +177,8 @@ public sealed class MaskKindTests
 
         var alias = List<MaskKind>(fake).First(a => a.File == Files[0] && a.Entry == "1613");
 
-        Assert.IsTrue(alias.IsAlias);
-        Assert.IsInstanceOfType<RawImagePreview>(alias.Load());
+        alias.IsAlias.Should().BeTrue();
+        alias.Load().Should().BeAssignableTo<RawImagePreview>();
     }
 
     [TestMethod]
@@ -193,10 +198,14 @@ public sealed class MaskKindTests
 
         var assets = List<MaskKind>(fake).Where(a => a.File == Files[1]).ToList();
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => assets.Single(a => a.Entry == "60").Load());
-        StringAssert.Contains(failure.Message, "width 2");
-        Assert.AreEqual(Files[1], assets.Single(a => a.Entry == "60").File);
-        Assert.IsInstanceOfType<RawImagePreview>(assets.Single(a => a.Entry == "61").Load());
+        var failure = FluentActions
+            .Invoking(() => assets.Single(a => a.Entry == "60").Load())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        failure.Message.Should().Contain("width 2");
+        assets.Single(a => a.Entry == "60").File.Should().Be(Files[1]);
+        assets.Single(a => a.Entry == "61").Load().Should().BeAssignableTo<RawImagePreview>();
     }
 
     [TestMethod]
@@ -211,8 +220,8 @@ public sealed class MaskKindTests
 
         var asset = List<MaskKind>(fake).First(a => a.Entry == "1500");
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => asset.Load());
-        StringAssert.Contains(failure.Message, "past the end");
+        var failure = FluentActions.Invoking(() => asset.Load()).Should().ThrowExactly<InvalidDataException>().Which;
+        failure.Message.Should().Contain("past the end");
     }
 
     [TestMethod]
@@ -222,14 +231,14 @@ public sealed class MaskKindTests
 
         var asset = List<MaskKind>(fake).First(a => a.Entry == "1500");
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => asset.Load());
-        StringAssert.Contains(failure.Message, "no entry 3");
+        var failure = FluentActions.Invoking(() => asset.Load()).Should().ThrowExactly<InvalidDataException>().Which;
+        failure.Message.Should().Contain("no entry 3");
     }
 
     [TestMethod]
     public void TheMaskKindRegistersItselfThroughDiscover()
     {
-        CollectionAssert.Contains(AssetKind.Discover().Select(k => k.Name).ToList(), "mask");
+        AssetKind.Discover().Select(k => k.Name).ToList().Should().Contain("mask");
     }
 
     [TestMethod]
@@ -237,7 +246,7 @@ public sealed class MaskKindTests
     {
         var claimed = Enumerable.Range(1, ushort.MaxValue).Where(new FillTextureKind().Claims).ToList();
 
-        CollectionAssert.AreEqual(Enumerable.Range(260, 33).Concat(Enumerable.Range(300, 10)).ToList(), claimed);
+        claimed.Should().Equal(Enumerable.Range(260, 33).Concat(Enumerable.Range(300, 10)).ToList());
     }
 
     [TestMethod]
@@ -256,8 +265,8 @@ public sealed class MaskKindTests
 
         var preview = (RawImagePreview)List<FillTextureKind>(fake).First(a => a.Entry == "260").Load();
 
-        Assert.AreEqual(2, preview.Width);
-        CollectionAssert.AreEqual(new byte[] { 252, 0, 0, 255, 0, 0, 252, 255 }, preview.Rgba);
+        preview.Width.Should().Be(2);
+        preview.Rgba.Should().Equal([252, 0, 0, 255, 0, 0, 252, 255]);
     }
 
     [TestMethod]
@@ -270,9 +279,11 @@ public sealed class MaskKindTests
             )
         );
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() =>
-            List<FillTextureKind>(fake).First(a => a.Entry == "300").Load()
-        );
-        StringAssert.Contains(failure.Message, "2 x 2");
+        var failure = FluentActions
+            .Invoking(() => List<FillTextureKind>(fake).First(a => a.Entry == "300").Load())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        failure.Message.Should().Contain("2 x 2");
     }
 }

@@ -103,7 +103,7 @@ public sealed class SpriteKindTests
     [DataRow(3779)]
     public void TheSpriteKindClaimsTheFirstAndLastEntryThatACallSiteReaches(int entry)
     {
-        Assert.IsTrue(new SpriteKind().Claims(entry));
+        new SpriteKind().Claims(entry).Should().BeTrue();
     }
 
     [TestMethod]
@@ -111,10 +111,10 @@ public sealed class SpriteKindTests
     {
         var kind = new SpriteKind();
 
-        Assert.IsTrue(kind.Claims(3456));
-        Assert.IsTrue(kind.Claims(3732));
-        Assert.IsFalse(kind.Claims(3457));
-        Assert.IsFalse(kind.Claims(3461));
+        kind.Claims(3456).Should().BeTrue();
+        kind.Claims(3732).Should().BeTrue();
+        kind.Claims(3457).Should().BeFalse();
+        kind.Claims(3461).Should().BeFalse();
     }
 
     [TestMethod]
@@ -142,7 +142,7 @@ public sealed class SpriteKindTests
     [DataRow(3765)]
     public void TheSpriteKindClaimsNoEntryNextToItsRangesOrOneNoRoutineIsKnownToRead(int entry)
     {
-        Assert.IsFalse(new SpriteKind().Claims(entry));
+        new SpriteKind().Claims(entry).Should().BeFalse();
     }
 
     [TestMethod]
@@ -154,8 +154,12 @@ public sealed class SpriteKindTests
             .Read(ArchiveBytes.Build(4000, Enumerable.Range(1, 3999).ToDictionary(n => n, _ => new byte[] { 1 })))
             .Entries.Where(e => e.AliasOf != null);
 
-        Assert.IsFalse(destinations.Any(e => kind.Claims(e.Number)));
-        Assert.IsFalse(Enumerable.Range(1, ushort.MaxValue).Any(n => kind.Claims(n) && others.Any(o => o.Claims(n))));
+        destinations.Any(e => kind.Claims(e.Number)).Should().BeFalse();
+        Enumerable
+            .Range(1, ushort.MaxValue)
+            .Any(n => kind.Claims(n) && others.Any(o => o.Claims(n)))
+            .Should()
+            .BeFalse();
     }
 
     [TestMethod]
@@ -163,12 +167,12 @@ public sealed class SpriteKindTests
     {
         var preview = Preview(610);
 
-        Assert.AreEqual(2, preview.Width);
-        Assert.AreEqual(1, preview.Height);
-        Assert.AreEqual(-5, preview.OffsetX);
-        Assert.AreEqual(-6, preview.OffsetY);
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0, 252, 0, 0, 255 }, preview.Rgba);
-        Assert.IsNull(preview.OneColor);
+        preview.Width.Should().Be(2);
+        preview.Height.Should().Be(1);
+        preview.OffsetX.Should().Be(-5);
+        preview.OffsetY.Should().Be(-6);
+        preview.Rgba.Should().Equal([0, 0, 0, 0, 252, 0, 0, 255]);
+        preview.OneColor.Should().BeNull();
     }
 
     [TestMethod]
@@ -176,8 +180,8 @@ public sealed class SpriteKindTests
     {
         var preview = Preview(750);
 
-        Assert.AreEqual(31, preview.OneColor);
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0, 0, 252, 0, 255 }, preview.Rgba);
+        preview.OneColor.Should().Be(31);
+        preview.Rgba.Should().Equal([0, 0, 0, 0, 0, 252, 0, 255]);
     }
 
     [TestMethod]
@@ -185,8 +189,8 @@ public sealed class SpriteKindTests
     {
         var preview = Preview(2500);
 
-        Assert.AreEqual(0x40, preview.OneColor);
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0, 0, 0, 252, 255 }, preview.Rgba);
+        preview.OneColor.Should().Be(0x40);
+        preview.Rgba.Should().Equal([0, 0, 0, 0, 0, 0, 252, 255]);
     }
 
     [TestMethod]
@@ -201,26 +205,26 @@ public sealed class SpriteKindTests
 
         var preview = (SpritePreview)List(fake).First(a => a.File == Files[0] && a.Entry == "3010").Load();
 
-        Assert.AreEqual(2, preview.Width);
-        CollectionAssert.AreEqual(new byte[8], preview.Rgba);
+        preview.Width.Should().Be(2);
+        preview.Rgba.Should().Equal(new byte[8]);
     }
 
     [TestMethod]
     public void TheFiguresOf1850To2390AreDrawnInTheirOwnColorsAndTheOverlaysInThePlayerColor()
     {
-        Assert.IsNull(SpriteKind.OneColorOf(1850));
-        Assert.IsNull(SpriteKind.OneColorOf(2390));
-        Assert.AreEqual(0x40, SpriteKind.OneColorOf(2500));
-        Assert.AreEqual(0x40, SpriteKind.OneColorOf(3040));
-        Assert.IsNull(SpriteKind.OneColorOf(3041));
+        SpriteKind.OneColorOf(1850).Should().BeNull();
+        SpriteKind.OneColorOf(2390).Should().BeNull();
+        SpriteKind.OneColorOf(2500).Should().Be(0x40);
+        SpriteKind.OneColorOf(3040).Should().Be(0x40);
+        SpriteKind.OneColorOf(3041).Should().BeNull();
     }
 
     [TestMethod]
     public void TheShadowFontIsDrawnInColorOne()
     {
-        Assert.AreEqual(1, Preview(810).OneColor);
-        Assert.AreEqual(1, SpriteKind.OneColorOf(853));
-        Assert.IsNull(SpriteKind.OneColorOf(854));
+        Preview(810).OneColor.Should().Be(1);
+        SpriteKind.OneColorOf(853).Should().Be(1);
+        SpriteKind.OneColorOf(854).Should().BeNull();
     }
 
     [TestMethod]
@@ -232,8 +236,8 @@ public sealed class SpriteKindTests
 
         var alias = List(fake).First(a => a.File == Files[0] && a.Entry == "3451");
 
-        Assert.IsTrue(alias.IsAlias);
-        Assert.AreEqual(2, ((SpritePreview)alias.Load()).Width);
+        alias.IsAlias.Should().BeTrue();
+        ((SpritePreview)alias.Load()).Width.Should().Be(2);
     }
 
     [TestMethod]
@@ -254,9 +258,13 @@ public sealed class SpriteKindTests
 
         var assets = List(fake).Where(a => a.File == Files[0]).ToList();
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => assets.Single(a => a.Entry == "610").Load());
-        StringAssert.Contains(failure.Message, "past the width 1");
-        Assert.IsInstanceOfType<SpritePreview>(assets.Single(a => a.Entry == "611").Load());
+        var failure = FluentActions
+            .Invoking(() => assets.Single(a => a.Entry == "610").Load())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        failure.Message.Should().Contain("past the width 1");
+        assets.Single(a => a.Entry == "611").Load().Should().BeAssignableTo<SpritePreview>();
     }
 
     [TestMethod]
@@ -266,13 +274,13 @@ public sealed class SpriteKindTests
 
         var asset = List(fake).First(a => a.Entry == "610");
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => asset.Load());
-        StringAssert.Contains(failure.Message, "no entry 3");
+        var failure = FluentActions.Invoking(() => asset.Load()).Should().ThrowExactly<InvalidDataException>().Which;
+        failure.Message.Should().Contain("no entry 3");
     }
 
     [TestMethod]
     public void TheSpriteKindRegistersItselfThroughDiscover()
     {
-        CollectionAssert.Contains(AssetKind.Discover().Select(k => k.Name).ToList(), "sprite");
+        AssetKind.Discover().Select(k => k.Name).ToList().Should().Contain("sprite");
     }
 }

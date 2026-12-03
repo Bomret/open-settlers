@@ -16,9 +16,9 @@ public sealed class ObjectGraphicsTests
 
     static OpenSettlers.Import.HistoryEdition.Install Open(FakeInstall fake)
     {
-        Assert.IsTrue(OpenSettlers.Import.HistoryEdition.Install.TryOpen(fake.Root, out var install, out _));
+        OpenSettlers.Import.HistoryEdition.Install.TryOpen(fake.Root, out var install, out _).Should().BeTrue();
 
-        return install;
+        return install!;
     }
 
     static FakeInstall Install(Dictionary<int, byte[]> payloads, int rows = 1500) =>
@@ -29,9 +29,9 @@ public sealed class ObjectGraphicsTests
     {
         var image = ObjectImages.From(SpriteFile.Read(Sprite()), PaletteFile.Read(Palette()));
 
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0, 0, 0, 0, 255, 28, 0, 0, 255 }, image.Rgba);
-        Assert.AreEqual(-1, image.OffsetX);
-        Assert.AreEqual(-2, image.OffsetY);
+        image.Rgba.Should().Equal([0, 0, 0, 0, 0, 0, 0, 255, 28, 0, 0, 255]);
+        image.OffsetX.Should().Be(-1);
+        image.OffsetY.Should().Be(-2);
     }
 
     [TestMethod]
@@ -48,10 +48,12 @@ public sealed class ObjectGraphicsTests
 
         var padded = image.Padded(3, 3);
 
-        Assert.AreEqual((2, 2, -1, -2), (padded.Width, padded.Height, padded.OffsetX, padded.OffsetY));
-        CollectionAssert.AreEqual(
-            new byte[]
-            {
+        (((int, int, int, int))((padded.Width, padded.Height, padded.OffsetX, padded.OffsetY)))
+            .Should()
+            .Be((2, 2, -1, -2));
+        padded
+            .Rgba.Should()
+            .Equal([
                 1,
                 1,
                 1,
@@ -88,9 +90,7 @@ public sealed class ObjectGraphicsTests
                 0,
                 0,
                 0,
-            },
-            padded.Rgba
-        );
+            ]);
     }
 
     [TestMethod]
@@ -100,11 +100,11 @@ public sealed class ObjectGraphicsTests
 
         var graphics = ObjectGraphics.Load(Open(fake));
 
-        Assert.AreEqual(3, graphics.Sprites[1250].Width);
-        Assert.AreEqual(2, graphics.Sprites[1251].Height);
-        Assert.AreEqual(5, graphics.Sprites[1251].OffsetX);
-        Assert.AreEqual(3 * 1, graphics.Sprites[1250].Rgba.Length / 4);
-        Assert.AreEqual(3, graphics.Sprites[1369].Width);
+        graphics.Sprites[1250].Width.Should().Be(3);
+        graphics.Sprites[1251].Height.Should().Be(2);
+        graphics.Sprites[1251].OffsetX.Should().Be(5);
+        (graphics.Sprites[1250].Rgba.Length / 4).Should().Be(3 * 1);
+        graphics.Sprites[1369].Width.Should().Be(3);
     }
 
     [TestMethod]
@@ -112,7 +112,7 @@ public sealed class ObjectGraphicsTests
     {
         using var fake = Install(Payloads());
 
-        Assert.AreEqual(2, ObjectGraphics.Load(Open(fake)).Headroom);
+        ObjectGraphics.Load(Open(fake)).Headroom.Should().Be(2);
     }
 
     [TestMethod]
@@ -125,9 +125,9 @@ public sealed class ObjectGraphicsTests
         // Emulator: peek:44fd2f:4 prints 66B8B200, the stub of the building type 0xe0 loading the object number 0xB2
         // (178); the entry is that plus the 1250 of 0x44da4d (ADR 0008).
 #pragma warning disable MSTEST0032 // The assertion pins the constant to its value.
-        Assert.AreEqual(1428, ObjectSprites.CastleEntry);
+        ObjectSprites.CastleEntry.Should().Be(1428);
 #pragma warning restore MSTEST0032
-        Assert.AreEqual(7, graphics.Sprites[ObjectSprites.CastleEntry].OffsetX);
+        graphics.Sprites[ObjectSprites.CastleEntry].OffsetX.Should().Be(7);
     }
 
     [TestMethod]
@@ -137,7 +137,7 @@ public sealed class ObjectGraphicsTests
 
         var graphics = ObjectGraphics.Load(Open(fake));
 
-        Assert.AreEqual(9, graphics.Sprites[ObjectSprites.FlagEntry].OffsetX);
+        graphics.Sprites[ObjectSprites.FlagEntry].OffsetX.Should().Be(9);
     }
 
     [TestMethod]
@@ -151,9 +151,9 @@ public sealed class ObjectGraphicsTests
 
         var graphics = ObjectGraphics.Load(Open(fake));
 
-        Assert.AreEqual(3, graphics.Sprites[ObjectSprites.GoodEntry(Good.Log)!.Value].OffsetX);
-        Assert.AreEqual(2, graphics.Sprites[ObjectSprites.FlagEntry + 3].OffsetX);
-        Assert.AreEqual(4, graphics.Sprites[ObjectSprites.WaterFirstEntry].OffsetX);
+        graphics.Sprites[ObjectSprites.GoodEntry(Good.Log)!.Value].OffsetX.Should().Be(3);
+        graphics.Sprites[ObjectSprites.FlagEntry + 3].OffsetX.Should().Be(2);
+        graphics.Sprites[ObjectSprites.WaterFirstEntry].OffsetX.Should().Be(4);
     }
 
     [TestMethod]
@@ -168,9 +168,9 @@ public sealed class ObjectGraphicsTests
         // Emulator: peek:44e63b:4 prints 66B8A800, the stub the jump table at 0x44e3aa reaches for the building type 2 (the
         // woodcutter's hut) loading the object number 0xA8 (168); the entry is that plus the 1250 of 0x44da4d (ADR 0008).
 #pragma warning disable MSTEST0032 // The assertion pins the constant to its value.
-        Assert.AreEqual(1418, ObjectSprites.WoodcutterEntry);
+        ObjectSprites.WoodcutterEntry.Should().Be(1418);
 #pragma warning restore MSTEST0032
-        Assert.AreEqual(11, graphics.Sprites[ObjectSprites.WoodcutterEntry].OffsetX);
+        graphics.Sprites[ObjectSprites.WoodcutterEntry].OffsetX.Should().Be(11);
     }
 
     // A site draws the scaffold of its type (docs/rules/construction.md, "Drawing a site"), so both scaffolds are read with their shadows.
@@ -185,9 +185,9 @@ public sealed class ObjectGraphicsTests
 
         var graphics = ObjectGraphics.Load(Open(fake));
 
-        Assert.AreEqual(6, graphics.Sprites[ObjectSprites.ScaffoldSmallEntry].OffsetX);
-        Assert.AreEqual(8, graphics.Sprites[ObjectSprites.ScaffoldLargeEntry].OffsetX);
-        Assert.IsTrue(graphics.Shadows.ContainsKey(ObjectSprites.ScaffoldSmallEntry));
+        graphics.Sprites[ObjectSprites.ScaffoldSmallEntry].OffsetX.Should().Be(6);
+        graphics.Sprites[ObjectSprites.ScaffoldLargeEntry].OffsetX.Should().Be(8);
+        graphics.Shadows.ContainsKey(ObjectSprites.ScaffoldSmallEntry).Should().BeTrue();
     }
 
     [TestMethod]
@@ -197,7 +197,7 @@ public sealed class ObjectGraphicsTests
 
         var graphics = ObjectGraphics.Load(Open(fake));
 
-        Assert.IsFalse(graphics.Sprites.ContainsKey(1300));
+        graphics.Sprites.ContainsKey(1300).Should().BeFalse();
     }
 
     [TestMethod]
@@ -205,10 +205,14 @@ public sealed class ObjectGraphicsTests
     {
         using var fake = Install(new Dictionary<int, byte[]> { [3] = new byte[768] });
 
-        var problem = Assert.ThrowsExactly<InvalidDataException>(() => ObjectGraphics.Load(Open(fake)));
+        var problem = FluentActions
+            .Invoking(() => ObjectGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(problem.Message, "no object sprite");
-        StringAssert.Contains(problem.Message, "1250");
+        problem.Message.Should().Contain("no object sprite");
+        problem.Message.Should().Contain("1250");
     }
 
     [TestMethod]
@@ -218,9 +222,13 @@ public sealed class ObjectGraphicsTests
         payloads[1260] = [1, 2, 3];
         using var fake = Install(payloads);
 
-        var problem = Assert.ThrowsExactly<InvalidDataException>(() => ObjectGraphics.Load(Open(fake)));
+        var problem = FluentActions
+            .Invoking(() => ObjectGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(problem.Message, "entry 1260");
+        problem.Message.Should().Contain("entry 1260");
     }
 
     [TestMethod]
@@ -228,9 +236,13 @@ public sealed class ObjectGraphicsTests
     {
         using var fake = new FakeInstall();
 
-        var problem = Assert.ThrowsExactly<FileNotFoundException>(() => ObjectGraphics.Load(Open(fake)));
+        var problem = FluentActions
+            .Invoking(() => ObjectGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<FileNotFoundException>()
+            .Which;
 
-        StringAssert.Contains(problem.Message, Archive);
+        problem.Message.Should().Contain(Archive);
     }
 
     [TestMethod]
@@ -243,10 +255,10 @@ public sealed class ObjectGraphicsTests
 
         var graphics = ObjectGraphics.Load(Open(fake));
 
-        Assert.AreEqual(2, graphics.Shadows[1250].Width);
-        Assert.IsFalse(graphics.Shadows.ContainsKey(1251));
-        Assert.IsFalse(graphics.Shadows.ContainsKey(ObjectSprites.GoodEntry(Good.Log)!.Value));
-        Assert.IsFalse(graphics.Shadows.ContainsKey(ObjectSprites.WaterFirstEntry));
+        graphics.Shadows[1250].Width.Should().Be(2);
+        graphics.Shadows.ContainsKey(1251).Should().BeFalse();
+        graphics.Shadows.ContainsKey(ObjectSprites.GoodEntry(Good.Log)!.Value).Should().BeFalse();
+        graphics.Shadows.ContainsKey(ObjectSprites.WaterFirstEntry).Should().BeFalse();
     }
 
     [TestMethod]
@@ -256,8 +268,8 @@ public sealed class ObjectGraphicsTests
 
         var graphics = ObjectGraphics.Load(Open(fake));
 
-        Assert.IsEmpty(graphics.Shadows);
-        Assert.IsNotEmpty(graphics.Sprites);
+        graphics.Shadows.Should().BeEmpty();
+        graphics.Sprites.Should().NotBeEmpty();
     }
 
     [TestMethod]
@@ -267,10 +279,14 @@ public sealed class ObjectGraphicsTests
         payloads[1250 + ObjectGraphics.ShadowOffset] = [1, 2, 3];
         using var fake = Install(payloads, rows: 1700);
 
-        var problem = Assert.ThrowsExactly<InvalidDataException>(() => ObjectGraphics.Load(Open(fake)));
+        var problem = FluentActions
+            .Invoking(() => ObjectGraphics.Load(Open(fake)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(problem.Message, "the shadow mask");
-        StringAssert.Contains(problem.Message, "entry 1500");
+        problem.Message.Should().Contain("the shadow mask");
+        problem.Message.Should().Contain("entry 1500");
     }
 
     [TestMethod]
@@ -292,8 +308,8 @@ public sealed class ObjectGraphicsTests
 
         var image = ObjectImages.Shadow(mask, PaletteFile.Read(Palette()));
 
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0, 36, 0, 0, 255 }, image.Rgba);
-        Assert.AreEqual(3, image.OffsetX);
-        Assert.AreEqual(-4, image.OffsetY);
+        image.Rgba.Should().Equal([0, 0, 0, 0, 36, 0, 0, 255]);
+        image.OffsetX.Should().Be(3);
+        image.OffsetY.Should().Be(-4);
     }
 }

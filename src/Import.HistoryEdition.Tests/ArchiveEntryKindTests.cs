@@ -71,11 +71,12 @@ public sealed class ArchiveEntryKindTests
 
         var assets = List(new ClaimingKind("palette", 2, 3), fake);
 
-        CollectionAssert.AreEqual(
-            Files.SelectMany(f => new[] { (f, "2"), (f, "3") }).ToList(),
-            assets.Select(a => (a.File, a.Entry!)).ToList()
-        );
-        Assert.IsTrue(assets.All(a => a.Kind == "palette"));
+        assets
+            .Select(a => (a.File, a.Entry!))
+            .ToList()
+            .Should()
+            .Equal(Files.SelectMany(f => new[] { (f, "2"), (f, "3") }).ToList());
+        assets.All(a => a.Kind == "palette").Should().BeTrue();
     }
 
     [TestMethod]
@@ -85,8 +86,8 @@ public sealed class ArchiveEntryKindTests
 
         var assets = List(new ClaimingKind("all", 1, 7), fake);
 
-        CollectionAssert.DoesNotContain(assets.Select(a => a.Entry).ToList(), "4");
-        Assert.AreEqual(4 * 3, assets.Count);
+        assets.Select(a => a.Entry).ToList().Should().NotContain("4");
+        assets.Count.Should().Be(4 * 3);
     }
 
     [TestMethod]
@@ -96,8 +97,8 @@ public sealed class ArchiveEntryKindTests
 
         var preview = (ClaimedPreview)List(new ClaimingKind("palette", 3, 3), fake)[0].Load();
 
-        Assert.AreEqual("768 bytes", preview.Summary);
-        Assert.AreEqual(3, preview.Entry.Number);
+        preview.Summary.Should().Be("768 bytes");
+        preview.Entry.Number.Should().Be(3);
     }
 
     [TestMethod]
@@ -107,15 +108,12 @@ public sealed class ArchiveEntryKindTests
 
         var assets = List(new ClaimingKind("sprite", 1352, 1352), fake).Where(a => a.File == Files[0]).ToList();
 
-        Assert.AreEqual(7, assets.Count);
-        Assert.IsFalse(assets[0].IsAlias);
-        Assert.IsTrue(assets.Skip(1).All(a => a.IsAlias));
-        CollectionAssert.AreEqual(
-            new[] { "1352", "1363", "1364", "1365", "1366", "1367", "1368" },
-            assets.Select(a => a.Entry).ToList()
-        );
-        StringAssert.Contains(assets[1].Name, "1352");
-        Assert.AreEqual("2 bytes", assets[1].Load().Summary);
+        assets.Count.Should().Be(7);
+        assets[0].IsAlias.Should().BeFalse();
+        assets.Skip(1).All(a => a.IsAlias).Should().BeTrue();
+        assets.Select(a => a.Entry).ToList().Should().Equal(["1352", "1363", "1364", "1365", "1366", "1367", "1368"]);
+        assets[1].Name.Should().Contain("1352");
+        assets[1].Load().Summary.Should().Be("2 bytes");
     }
 
     [TestMethod]
@@ -127,9 +125,13 @@ public sealed class ArchiveEntryKindTests
 
         var assets = List(new ClaimingKind("all", 1, 7), fake).Where(a => a.File == Files[0]).ToList();
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => assets.Single(a => a.Entry == "2").Load());
-        StringAssert.Contains(failure.Message, "entry 2");
-        Assert.AreEqual("1 bytes", assets.Single(a => a.Entry == "1").Load().Summary);
+        var failure = FluentActions
+            .Invoking(() => assets.Single(a => a.Entry == "2").Load())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        failure.Message.Should().Contain("entry 2");
+        assets.Single(a => a.Entry == "1").Load().Summary.Should().Be("1 bytes");
     }
 
     [TestMethod]
@@ -141,10 +143,10 @@ public sealed class ArchiveEntryKindTests
 
         var shared = List(first, fake, second).Single(a => a.File == Files[0] && a.Entry == "3");
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => shared.Load());
-        StringAssert.Contains(failure.Message, "palette");
-        StringAssert.Contains(failure.Message, "sprite");
-        StringAssert.Contains(failure.Message, "entry 3");
+        var failure = FluentActions.Invoking(() => shared.Load()).Should().ThrowExactly<InvalidDataException>().Which;
+        failure.Message.Should().Contain("palette");
+        failure.Message.Should().Contain("sprite");
+        failure.Message.Should().Contain("entry 3");
     }
 
     [TestMethod]
@@ -156,12 +158,16 @@ public sealed class ArchiveEntryKindTests
 
         var assets = List(unrecovered, fake, palette).Where(a => a.File == Files[1]).ToList();
 
-        CollectionAssert.AreEqual(new[] { "1", "2", "5" }, assets.Select(a => a.Entry).ToList());
-        StringAssert.Contains(assets[1].Name, "size 2");
-        StringAssert.Contains(assets[1].Name, "offset 65");
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => assets[1].Load());
-        StringAssert.Contains(failure.Message, "entry 2");
-        StringAssert.Contains(failure.Message, "no kind");
+        assets.Select(a => a.Entry).ToList().Should().Equal(["1", "2", "5"]);
+        assets[1].Name.Should().Contain("size 2");
+        assets[1].Name.Should().Contain("offset 65");
+        var failure = FluentActions
+            .Invoking(() => assets[1].Load())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        failure.Message.Should().Contain("entry 2");
+        failure.Message.Should().Contain("no kind");
     }
 
     [TestMethod]
@@ -171,7 +177,7 @@ public sealed class ArchiveEntryKindTests
 
         var assets = List(new UnrecoveredEntryKind(), fake, new ClaimingKind("sprite", 1352, 1352));
 
-        Assert.AreEqual(0, assets.Count);
+        assets.Count.Should().Be(0);
     }
 
     [TestMethod]
@@ -185,8 +191,13 @@ public sealed class ArchiveEntryKindTests
         foreach (var kind in new ArchiveEntryKind[] { palette, unrecovered })
         {
             var failing = List(kind, fake, palette, unrecovered).Single(a => a.File == Files[1]);
-            Assert.IsNull(failing.Entry);
-            StringAssert.Contains(Assert.ThrowsExactly<InvalidDataException>(() => failing.Load()).Message, "table");
+            failing.Entry.Should().BeNull();
+            FluentActions
+                .Invoking(() => failing.Load())
+                .Should()
+                .ThrowExactly<InvalidDataException>()
+                .Which.Message.Should()
+                .Contain("table");
         }
     }
 
@@ -197,8 +208,8 @@ public sealed class ArchiveEntryKindTests
 
         var failing = List(new UnrecoveredEntryKind(), fake).Single(a => a.File == Files[2]);
 
-        var failure = Assert.ThrowsExactly<FileNotFoundException>(() => failing.Load());
-        StringAssert.Contains(failure.Message, Files[2]);
+        var failure = FluentActions.Invoking(() => failing.Load()).Should().ThrowExactly<FileNotFoundException>().Which;
+        failure.Message.Should().Contain(Files[2]);
     }
 
     [TestMethod]
@@ -212,7 +223,7 @@ public sealed class ArchiveEntryKindTests
             .Select(entry => $"{entry}: {string.Join(", ", ArchiveEntryKind.ClaimedBy(entry, all))}")
             .ToList();
 
-        Assert.IsEmpty(doubled, string.Join("; ", doubled));
+        doubled.Should().BeEmpty(because: string.Join("; ", doubled));
     }
 
     [TestMethod]
@@ -224,7 +235,7 @@ public sealed class ArchiveEntryKindTests
 
         var claimed = aliases.Where(a => all.Any(k => k.Claims(a.Number))).Select(a => a.Number).ToList();
 
-        Assert.IsEmpty(claimed, string.Join(", ", claimed));
+        claimed.Should().BeEmpty(because: string.Join(", ", claimed));
     }
 
     [TestMethod]
@@ -236,10 +247,10 @@ public sealed class ArchiveEntryKindTests
 
         var alias = List(sprite, fake, stray).Single(a => a.File == Files[0] && a.Entry == "1363");
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => alias.Load());
-        StringAssert.Contains(failure.Message, "1363");
-        StringAssert.Contains(failure.Message, "1352");
-        StringAssert.Contains(failure.Message, "stray");
+        var failure = FluentActions.Invoking(() => alias.Load()).Should().ThrowExactly<InvalidDataException>().Which;
+        failure.Message.Should().Contain("1363");
+        failure.Message.Should().Contain("1352");
+        failure.Message.Should().Contain("stray");
     }
 
     static bool CanStillRead(string path)
@@ -275,13 +286,13 @@ public sealed class ArchiveEntryKindTests
 
         var failing = List(new UnrecoveredEntryKind(), fake).Single(a => a.File == Files[1]);
 
-        Assert.IsNull(failing.Entry);
-        Assert.ThrowsExactly<UnauthorizedAccessException>(() => failing.Load());
+        failing.Entry.Should().BeNull();
+        FluentActions.Invoking(() => failing.Load()).Should().ThrowExactly<UnauthorizedAccessException>();
     }
 
     [TestMethod]
     public void TheUnrecoveredKindRegistersItselfThroughDiscover()
     {
-        Assert.IsTrue(AssetKind.Discover().Any(k => k is UnrecoveredEntryKind));
+        AssetKind.Discover().Any(k => k is UnrecoveredEntryKind).Should().BeTrue();
     }
 }

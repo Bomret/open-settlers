@@ -17,8 +17,8 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\"\r\nBETA=\"two\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|one", "BETA|two" }, Pairs(file));
-        Assert.IsEmpty(file.Rejected);
+        Pairs(file).Should().Equal(["ALPHA|one", "BETA|two"]);
+        file.Rejected.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -26,7 +26,7 @@ public sealed class TextFileTests
     {
         var file = Read("LEAD=\"  two\"\r\nTRAIL=\"two  \"\r\nONLY=\"   \"\r\nMID=\"a  b\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "LEAD|  two", "TRAIL|two  ", "ONLY|   ", "MID|a  b" }, Pairs(file));
+        Pairs(file).Should().Equal(["LEAD|  two", "TRAIL|two  ", "ONLY|   ", "MID|a  b"]);
     }
 
     [TestMethod]
@@ -34,7 +34,7 @@ public sealed class TextFileTests
     {
         var file = Read("EMPTY=\"\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "EMPTY|" }, Pairs(file));
+        Pairs(file).Should().Equal(["EMPTY|"]);
     }
 
     [TestMethod]
@@ -42,8 +42,8 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\",-1 \r\nBETA=\"two\" more=\"x\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|one", "BETA|two" }, Pairs(file));
-        Assert.IsEmpty(file.Rejected);
+        Pairs(file).Should().Equal(["ALPHA|one", "BETA|two"]);
+        file.Rejected.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -51,7 +51,7 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA= x \"one\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|one" }, Pairs(file));
+        Pairs(file).Should().Equal(["ALPHA|one"]);
     }
 
     [TestMethod]
@@ -59,7 +59,7 @@ public sealed class TextFileTests
     {
         var file = Read("A B =\"one\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "A B |one" }, Pairs(file));
+        Pairs(file).Should().Equal(["A B |one"]);
     }
 
     // Source: docs/rules/text-files.md, "Key": the key is everything before the first equals sign, so a line
@@ -69,9 +69,9 @@ public sealed class TextFileTests
     {
         var file = Read("=\"value\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "|value" }, Pairs(file));
-        Assert.AreEqual("value", file.Get(""));
-        Assert.AreEqual(0, file.Rejected.Count);
+        Pairs(file).Should().Equal(["|value"]);
+        file.Get("").Should().Be("value");
+        file.Rejected.Count.Should().Be(0);
     }
 
     [TestMethod]
@@ -79,8 +79,8 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\"\r\nBETA=\"two\"");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|one", "BETA|two" }, Pairs(file));
-        Assert.IsEmpty(file.Rejected);
+        Pairs(file).Should().Equal(["ALPHA|one", "BETA|two"]);
+        file.Rejected.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -88,8 +88,8 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\"\r\nBETA=\"two");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|one" }, Pairs(file));
-        Assert.AreEqual(2, file.Rejected.Single().Line);
+        Pairs(file).Should().Equal(["ALPHA|one"]);
+        file.Rejected.Single().Line.Should().Be(2);
     }
 
     [TestMethod]
@@ -97,8 +97,8 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\"\nBETA=\"two\"\rGAMMA=\"three\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|one", "BETA|two", "GAMMA|three" }, Pairs(file));
-        Assert.IsEmpty(file.Rejected);
+        Pairs(file).Should().Equal(["ALPHA|one", "BETA|two", "GAMMA|three"]);
+        file.Rejected.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -111,16 +111,16 @@ public sealed class TextFileTests
         var long254 = Read($"K=\"{value254}\"");
         var long255 = Read($"K=\"{value255}\"");
 
-        StringAssert.Contains(short4.Rejected.Single().Reason, "too short");
-        Assert.AreEqual(1, long254.Entries.Count);
-        StringAssert.Contains(long255.Rejected.Single().Reason, "too long");
+        short4.Rejected.Single().Reason.Should().Contain("too short");
+        long254.Entries.Count.Should().Be(1);
+        long255.Rejected.Single().Reason.Should().Contain("too long");
     }
 
     [TestMethod]
     public void TheTerminatorAfterTheLastLineStartsNoLine()
     {
-        Assert.IsEmpty(Read("ALPHA=\"one\"\r\n").Rejected);
-        Assert.IsEmpty(Read("").Rejected);
+        Read("ALPHA=\"one\"\r\n").Rejected.Should().BeEmpty();
+        Read("").Rejected.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -128,7 +128,7 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\"\r\nBETA=\"two\"\r\nALPHA=\"three\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|three", "BETA|two" }, Pairs(file));
+        Pairs(file).Should().Equal(["ALPHA|three", "BETA|two"]);
     }
 
     [TestMethod]
@@ -136,7 +136,7 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\"\r\nalpha=\"two\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|one", "alpha|two" }, Pairs(file));
+        Pairs(file).Should().Equal(["ALPHA|one", "alpha|two"]);
     }
 
     [TestMethod]
@@ -144,8 +144,8 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\"\r\n");
 
-        Assert.AreEqual("one", file.Get("ALPHA"));
-        Assert.IsNull(file.Get("BETA"));
+        file.Get("ALPHA").Should().Be("one");
+        file.Get("BETA").Should().BeNull();
     }
 
     [TestMethod]
@@ -153,10 +153,10 @@ public sealed class TextFileTests
     {
         var file = Read("A=\"b\r\nALPHA=\"one\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|one" }, Pairs(file));
+        Pairs(file).Should().Equal(["ALPHA|one"]);
         var rejected = file.Rejected.Single();
-        Assert.AreEqual(1, rejected.Line);
-        StringAssert.Contains(rejected.Reason, "too short");
+        rejected.Line.Should().Be(1);
+        rejected.Reason.Should().Contain("too short");
     }
 
     [TestMethod]
@@ -164,7 +164,7 @@ public sealed class TextFileTests
     {
         var file = Read("A=\"b\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "A|b" }, Pairs(file));
+        Pairs(file).Should().Equal(["A|b"]);
     }
 
     [TestMethod]
@@ -172,8 +172,8 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\"\r\n\r\nBETA=\"two\" \r\nno equals sign\r\n");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|one", "BETA|two" }, Pairs(file));
-        CollectionAssert.AreEqual(new[] { 2, 4 }, file.Rejected.Select(r => r.Line).ToArray());
+        Pairs(file).Should().Equal(["ALPHA|one", "BETA|two"]);
+        file.Rejected.Select(r => r.Line).ToArray().Should().Equal([2, 4]);
     }
 
     [TestMethod]
@@ -181,7 +181,7 @@ public sealed class TextFileTests
     {
         var rejected = Read("ALPHA \"one\"\r\n").Rejected.Single();
 
-        StringAssert.Contains(rejected.Reason, "'='");
+        rejected.Reason.Should().Contain("'='");
     }
 
     [TestMethod]
@@ -189,7 +189,7 @@ public sealed class TextFileTests
     {
         var rejected = Read("ALPHA=one\"\r\n").Rejected.Single();
 
-        StringAssert.Contains(rejected.Reason, "opening quote");
+        rejected.Reason.Should().Contain("opening quote");
     }
 
     [TestMethod]
@@ -197,7 +197,7 @@ public sealed class TextFileTests
     {
         var rejected = Read("ALPHA=\"one\r\n").Rejected.Single();
 
-        StringAssert.Contains(rejected.Reason, "closing quote");
+        rejected.Reason.Should().Contain("closing quote");
     }
 
     [TestMethod]
@@ -205,7 +205,7 @@ public sealed class TextFileTests
     {
         var rejected = Read("AL\"PHA=one\r\n").Rejected.Single();
 
-        StringAssert.Contains(rejected.Reason, "opening quote");
+        rejected.Reason.Should().Contain("opening quote");
     }
 
     [TestMethod]
@@ -216,11 +216,11 @@ public sealed class TextFileTests
 
         var file = Read($"K=\"{value254}\"\r\nL=\"{value255}\"\r\n");
 
-        Assert.AreEqual(1, file.Entries.Count);
+        file.Entries.Count.Should().Be(1);
         var rejected = file.Rejected.Single();
-        Assert.AreEqual(2, rejected.Line);
-        StringAssert.Contains(rejected.Reason, "too long");
-        StringAssert.Contains(rejected.Reason, "loads no key of the file");
+        rejected.Line.Should().Be(2);
+        rejected.Reason.Should().Contain("too long");
+        rejected.Reason.Should().Contain("loads no key of the file");
     }
 
     [TestMethod]
@@ -228,8 +228,8 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\"\r\n\u001aBETA=\"two\"\r\n");
 
-        CollectionAssert.AreEqual(new[] { "ALPHA|one" }, Pairs(file));
-        Assert.IsEmpty(file.Rejected);
+        Pairs(file).Should().Equal(["ALPHA|one"]);
+        file.Rejected.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -237,8 +237,8 @@ public sealed class TextFileTests
     {
         var file = Read("ALPHA=\"one\0two\"\r\n");
 
-        StringAssert.Contains(file.Rejected.Single().Reason, "closing quote");
-        Assert.IsEmpty(file.Entries);
+        file.Rejected.Single().Reason.Should().Contain("closing quote");
+        file.Entries.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -246,6 +246,6 @@ public sealed class TextFileTests
     {
         var file = TextFile.Read([(byte)'K', (byte)'=', (byte)'"', 0xE4, 0xFF, (byte)'"']);
 
-        Assert.AreEqual("äÿ", file.Get("K"));
+        file.Get("K").Should().Be("äÿ");
     }
 }

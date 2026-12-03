@@ -18,7 +18,7 @@ public sealed class InstallCaseTests
 
     static Install Open(CaseSensitiveFolder folder)
     {
-        Assert.IsTrue(Install.TryOpen(folder.Root, out var install, out var problem), problem);
+        Install.TryOpen(folder.Root, out var install, out var problem).Should().BeTrue(because: problem);
         return install!;
     }
 
@@ -29,8 +29,8 @@ public sealed class InstallCaseTests
 
         var opened = Install.TryOpen(folder.Root, out _, out var problem);
 
-        Assert.IsFalse(opened);
-        Assert.AreEqual($"no Siedler1.exe in {folder.Root}, so it is not an install", problem);
+        opened.Should().BeFalse();
+        problem.Should().Be($"no Siedler1.exe in {folder.Root}, so it is not an install");
     }
 
     [TestMethod]
@@ -39,8 +39,8 @@ public sealed class InstallCaseTests
         using var folder = _volume!.NewFolder().Put("siedler1.exe", [1]).Put("snd/sound.dat", [7, 8]);
         var install = Open(folder);
 
-        Assert.IsTrue(install.Exists("SND/Sound.DAT"));
-        CollectionAssert.AreEqual(new byte[] { 7, 8 }, install.ReadAll("SND/Sound.DAT"));
+        install.Exists("SND/Sound.DAT").Should().BeTrue();
+        install.ReadAll("SND/Sound.DAT").Should().Equal([7, 8]);
     }
 
     [TestMethod]
@@ -54,8 +54,8 @@ public sealed class InstallCaseTests
             .Put("GFX/A.dat", [3]);
         var install = Open(folder);
 
-        CollectionAssert.AreEqual(new byte[] { 2 }, install.ReadAll("gfx/A.dat"));
-        CollectionAssert.AreEqual(new byte[] { 3 }, install.ReadAll("GFX/A.dat"));
+        install.ReadAll("gfx/A.dat").Should().Equal([2]);
+        install.ReadAll("GFX/A.dat").Should().Equal([3]);
     }
 
     [TestMethod]
@@ -65,7 +65,7 @@ public sealed class InstallCaseTests
         var install = Open(folder);
 
         // Ordinal order puts "X.dat" (0x58) before "x.dat" (0x78).
-        CollectionAssert.AreEqual(new byte[] { 2 }, install.ReadAll("x.DAT"));
+        install.ReadAll("x.DAT").Should().Equal([2]);
     }
 
     [TestMethod]
@@ -81,8 +81,8 @@ public sealed class InstallCaseTests
         var install = Open(folder);
 
         // "DATA" is a file, so the folder segment takes "data"; "F.DAT" is a folder, so the file takes "f.dat".
-        CollectionAssert.AreEqual(new byte[] { 4 }, install.ReadAll("Data/F.dat"));
-        CollectionAssert.AreEqual(new byte[] { 6 }, install.ReadAll("F.dat"));
+        install.ReadAll("Data/F.dat").Should().Equal([4]);
+        install.ReadAll("F.dat").Should().Equal([6]);
     }
 
     [TestMethod]
@@ -91,10 +91,10 @@ public sealed class InstallCaseTests
         using var folder = _volume!.NewFolder().Put("Siedler1.exe", [1]).Put("snd/a.dat", [1]);
         var install = Open(folder);
 
-        Assert.IsFalse(install.Exists("snd/b.dat"));
-        Assert.IsFalse(install.Exists("gfx/a.dat"));
-        Assert.ThrowsExactly<FileNotFoundException>(() => install.ReadAll("snd/b.dat"));
-        Assert.ThrowsExactly<DirectoryNotFoundException>(() => install.ReadAll("gfx/a.dat"));
+        install.Exists("snd/b.dat").Should().BeFalse();
+        install.Exists("gfx/a.dat").Should().BeFalse();
+        FluentActions.Invoking(() => install.ReadAll("snd/b.dat")).Should().ThrowExactly<FileNotFoundException>();
+        FluentActions.Invoking(() => install.ReadAll("gfx/a.dat")).Should().ThrowExactly<DirectoryNotFoundException>();
     }
 
     [TestMethod]
@@ -116,7 +116,7 @@ public sealed class InstallCaseTests
                 Assert.Inconclusive("The process lists folders whatever their mode (root).");
             }
 
-            Assert.IsFalse(Open(folder).Exists("SND/A.DAT"));
+            Open(folder).Exists("SND/A.DAT").Should().BeFalse();
         }
         finally
         {
@@ -135,10 +135,7 @@ public sealed class InstallCaseTests
         install.ReadAll("SND/A.DAT");
         install.Exists("GFX/B.DAT");
 
-        CollectionAssert.AreEquivalent(
-            before,
-            Directory.GetFileSystemEntries(folder.Root, "*", SearchOption.AllDirectories)
-        );
+        Directory.GetFileSystemEntries(folder.Root, "*", SearchOption.AllDirectories).Should().BeEquivalentTo(before);
     }
 
     static bool CanList(string path)

@@ -32,11 +32,8 @@ public sealed class TextKindTests
 
         var assets = new TextKind().Enumerate(Open(fake)).ToList();
 
-        CollectionAssert.AreEqual(
-            new[] { "loca/eng.txt", "loca/ger.txt", "loca/fre.txt" },
-            assets.Select(a => a.File).ToList()
-        );
-        Assert.IsTrue(assets.All(a => a.Kind == "text"));
+        assets.Select(a => a.File).ToList().Should().Equal(["loca/eng.txt", "loca/ger.txt", "loca/fre.txt"]);
+        assets.All(a => a.Kind == "text").Should().BeTrue();
     }
 
     [TestMethod]
@@ -48,10 +45,10 @@ public sealed class TextKindTests
 
         var assets = new TextKind().Enumerate(Open(fake)).ToList();
 
-        Assert.ThrowsExactly<FileNotFoundException>(() => assets[1].Load());
+        FluentActions.Invoking(() => assets[1].Load()).Should().ThrowExactly<FileNotFoundException>();
         var table = (TextPreview)assets[0].Load();
-        CollectionAssert.AreEqual(new[] { "eng", "ger", "fre" }, table.Languages.ToArray());
-        CollectionAssert.AreEqual(new[] { "one", null, "un" }, table.Rows.Single().Values.ToArray());
+        table.Languages.ToArray().Should().Equal(["eng", "ger", "fre"]);
+        table.Rows.Single().Values.ToArray().Should().Equal(["one", null, "un"]);
     }
 
     [TestMethod]
@@ -59,11 +56,13 @@ public sealed class TextKindTests
     {
         using var fake = new FakeInstall().Put("loca/eng.txt", Bytes("ALPHA=\"one\"\r\n"));
 
-        var failure = Assert.ThrowsExactly<FileNotFoundException>(() =>
-            new TextKind().Enumerate(Open(fake)).ToList()[1].Load()
-        );
+        var failure = FluentActions
+            .Invoking(() => new TextKind().Enumerate(Open(fake)).ToList()[1].Load())
+            .Should()
+            .ThrowExactly<FileNotFoundException>()
+            .Which;
 
-        Assert.AreEqual("the file loca/ger.txt is missing: the install must hold it", failure.Message);
+        failure.Message.Should().Be("the file loca/ger.txt is missing: the install must hold it");
     }
 
     static bool CanStillRead(string path)
@@ -101,9 +100,9 @@ public sealed class TextKindTests
 
             var assets = new TextKind().Enumerate(Open(fake)).ToList();
 
-            Assert.ThrowsExactly<UnauthorizedAccessException>(() => assets[1].Load());
+            FluentActions.Invoking(() => assets[1].Load()).Should().ThrowExactly<UnauthorizedAccessException>();
             var table = (TextPreview)assets[0].Load();
-            CollectionAssert.AreEqual(new[] { "one", null, "un" }, table.Rows.Single().Values.ToArray());
+            table.Rows.Single().Values.ToArray().Should().Equal(["one", null, "un"]);
         }
         finally
         {
@@ -123,8 +122,8 @@ public sealed class TextKindTests
         var asset = new TextKind().Enumerate(Open(fake)).Last();
 
         var table = (TextPreview)asset.Load();
-        CollectionAssert.AreEqual(new[] { "ALPHA", "BETA" }, table.Rows.Select(r => r.Key).ToArray());
-        CollectionAssert.AreEqual(new[] { "two", "zwei", "deux" }, table.Rows[1].Values.ToArray());
+        table.Rows.Select(r => r.Key).ToArray().Should().Equal(["ALPHA", "BETA"]);
+        table.Rows[1].Values.ToArray().Should().Equal(["two", "zwei", "deux"]);
     }
 
     [TestMethod]
@@ -138,10 +137,10 @@ public sealed class TextKindTests
 
         var table = (TextPreview)new TextKind().Enumerate(Open(fake)).First().Load();
 
-        CollectionAssert.AreEqual(new[] { "ALPHA", "GAMMA", "BETA" }, table.Rows.Select(r => r.Key).ToArray());
-        CollectionAssert.AreEqual(new[] { "one", "eins", "un" }, table.Rows[0].Values.ToArray());
-        CollectionAssert.AreEqual(new string?[] { null, "drei", null }, table.Rows[1].Values.ToArray());
-        CollectionAssert.AreEqual(new string?[] { null, null, "deux" }, table.Rows[2].Values.ToArray());
+        table.Rows.Select(r => r.Key).ToArray().Should().Equal(["ALPHA", "GAMMA", "BETA"]);
+        table.Rows[0].Values.ToArray().Should().Equal(["one", "eins", "un"]);
+        table.Rows[1].Values.ToArray().Should().Equal([null, "drei", null]);
+        table.Rows[2].Values.ToArray().Should().Equal([null, null, "deux"]);
     }
 
     [TestMethod]
@@ -151,7 +150,7 @@ public sealed class TextKindTests
 
         var table = (TextPreview)new TextKind().Enumerate(Open(fake)).First().Load();
 
-        CollectionAssert.AreEqual(new[] { "  one  ", "   ", "" }, table.Rows.Single().Values.ToArray());
+        table.Rows.Single().Values.ToArray().Should().Equal(["  one  ", "   ", ""]);
     }
 
     [TestMethod]
@@ -165,17 +164,21 @@ public sealed class TextKindTests
 
         var assets = new TextKind().Enumerate(Open(fake)).ToList();
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => assets[1].Load());
-        StringAssert.Contains(failure.Message, "line 2");
-        StringAssert.Contains(failure.Message, "'='");
+        var failure = FluentActions
+            .Invoking(() => assets[1].Load())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        failure.Message.Should().Contain("line 2");
+        failure.Message.Should().Contain("'='");
         var table = (TextPreview)assets[0].Load();
-        CollectionAssert.AreEqual(new[] { "two", "zwei", null }, table.Rows[1].Values.ToArray());
-        Assert.IsInstanceOfType<TextPreview>(assets[2].Load());
+        table.Rows[1].Values.ToArray().Should().Equal(["two", "zwei", null]);
+        assets[2].Load().Should().BeAssignableTo<TextPreview>();
     }
 
     [TestMethod]
     public void TheTextKindRegistersItselfThroughDiscover()
     {
-        Assert.IsTrue(AssetKind.Discover().Any(k => k is TextKind));
+        AssetKind.Discover().Any(k => k is TextKind).Should().BeTrue();
     }
 }

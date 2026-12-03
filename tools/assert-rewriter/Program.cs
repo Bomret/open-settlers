@@ -186,9 +186,12 @@ sealed class Rewriter(SemanticModel model, string path) : CSharpSyntaxRewriter
                 continue;
             }
 
+            // An argument such as value! or unchecked(...) reports its inner expression as its syntax.
+            var syntax = argument.Syntax.FirstAncestorOrSelf<ArgumentSyntax>();
             if (
                 argument.ArgumentKind != ArgumentKind.Explicit
-                || argument.Syntax is not ArgumentSyntax syntax
+                || syntax is null
+                || syntax.Parent != node.ArgumentList
                 || argument.Parameter is null
             )
             {

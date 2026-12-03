@@ -90,9 +90,9 @@ public sealed class HistoryEditionSettlersTests
             ]
         );
 
-        CollectionAssert.AreEqual(new[] { 1905, 2555, 3204 }, walk);
-        CollectionAssert.AreEqual(new[] { 1905, 2555, 3210 }, back);
-        CollectionAssert.AreEqual(new[] { 2125, 2775 }, cut);
+        walk.Should().Equal([1905, 2555, 3204]);
+        back.Should().Equal([1905, 2555, 3210]);
+        cut.Should().Equal([2125, 2775]);
     }
 
     static Settler LoadedCarrier(int frame, int timer = 0) =>
@@ -136,7 +136,7 @@ public sealed class HistoryEditionSettlersTests
         {
             var entries = Entries(kit, [LoadedCarrier(4 + 9 * direction)]).Take(2).ToArray();
 
-            CollectionAssert.AreEqual(expected[direction], entries, $"direction {direction}");
+            entries.Should().Equal(expected[direction], because: $"direction {direction}");
         }
     }
 
@@ -170,7 +170,7 @@ public sealed class HistoryEditionSettlersTests
 
         var missing = PickedWithNoImage(Load(), settlers);
 
-        Assert.IsEmpty(missing, $"entries picked with no image: {string.Join(", ", missing.Take(20))}");
+        missing.Should().BeEmpty(because: $"entries picked with no image: {string.Join(", ", missing.Take(20))}");
     }
 
     // The carrier carries every good the carried table covers, on its road (state 3) and at the castle (state 0xe), in any
@@ -212,7 +212,7 @@ public sealed class HistoryEditionSettlersTests
 
         var missing = PickedWithNoImage(Load(), settlers);
 
-        Assert.IsEmpty(missing, $"entries picked with no image: {string.Join(", ", missing.Take(20))}");
+        missing.Should().BeEmpty(because: $"entries picked with no image: {string.Join(", ", missing.Take(20))}");
     }
 
     // The fisher walks to his building (states 5, 2, 4) in the frames of the step shapes and the claim, walks back with a fish, and
@@ -248,7 +248,7 @@ public sealed class HistoryEditionSettlersTests
 
         var missing = PickedWithNoImage(Load(), settlers);
 
-        Assert.IsEmpty(missing, $"entries picked with no image: {string.Join(", ", missing.Take(20))}");
+        missing.Should().BeEmpty(because: $"entries picked with no image: {string.Join(", ", missing.Take(20))}");
     }
 
     // The sequences name figure bytes for every job; the woodcutter draws only those of the frames he takes: the step shapes
@@ -266,7 +266,7 @@ public sealed class HistoryEditionSettlersTests
 
         var missing = PickedWithNoImage(Load(), settlers);
 
-        Assert.IsEmpty(missing, $"entries picked with no image: {string.Join(", ", missing.Take(20))}");
+        missing.Should().BeEmpty(because: $"entries picked with no image: {string.Join(", ", missing.Take(20))}");
     }
 
     // The original draws the overlay of the figure 1850 + i from the entry 2500 + i (0x406610, docs/rules/graphics-images.md).
@@ -287,8 +287,8 @@ public sealed class HistoryEditionSettlersTests
             .Select(terms => (Figure: kit.Tables.Pick(terms[0])!.Value, Overlay: kit.Tables.Pick(terms[1])!.Value))
             .ToArray();
 
-        Assert.IsNotEmpty(pairs);
-        Assert.IsTrue(pairs.All(pair => pair.Overlay.Entry == pair.Figure.Entry - 1850 + 2500));
+        pairs.Should().NotBeEmpty();
+        pairs.All(pair => pair.Overlay.Entry == pair.Figure.Entry - 1850 + 2500).Should().BeTrue();
     }
 
     // The second figure hangs from where its own header puts it, moved by the header bytes 0 and 1 of its figure
@@ -305,8 +305,8 @@ public sealed class HistoryEditionSettlersTests
 
         var second = kit.Source.Draw(terms[2])!.Image!;
 
-        Assert.AreEqual(secondSprite.Header.OffsetX + figure.Header.First, second.OffsetX);
-        Assert.AreEqual(secondSprite.Header.OffsetY + figure.Header.Second, second.OffsetY);
+        second.OffsetX.Should().Be(secondSprite.Header.OffsetX + figure.Header.First);
+        second.OffsetY.Should().Be(secondSprite.Header.OffsetY + figure.Header.Second);
     }
 
     // A made-up overlay of two pixels, one drawn and one transparent: only the drawn pixel shows in the colour.
@@ -328,6 +328,6 @@ public sealed class HistoryEditionSettlersTests
 
         var filled = SettlerSprites.Fill(overlay, OpenSettlers.Formats.PaletteFile.Read(bytes), 0x40);
 
-        CollectionAssert.AreEqual(new byte[] { 64, 68, 72, 255, 0, 0, 0, 0 }, filled.Rgba);
+        filled.Rgba.Should().Equal([64, 68, 72, 255, 0, 0, 0, 0]);
     }
 }

@@ -30,8 +30,8 @@ public sealed class SpriteFileTests
 
         var sprite = SpriteFile.Read(entry);
 
-        CollectionAssert.AreEqual(new byte[] { 0, 5, 6, 0, 7, 0, 8, 0 }, sprite.Indices);
-        CollectionAssert.AreEqual(new[] { false, true, true, false, true, false, true, false }, sprite.Drawn);
+        sprite.Indices.Should().Equal([0, 5, 6, 0, 7, 0, 8, 0]);
+        sprite.Drawn.Should().Equal([false, true, true, false, true, false, true, false]);
     }
 
     [TestMethod]
@@ -39,7 +39,7 @@ public sealed class SpriteFileTests
     {
         var sprite = SpriteFile.Read(Sprite(2, 1, 0, 0, 0, 1, 9, 200, 0));
 
-        CollectionAssert.AreEqual(new[] { true, false }, sprite.Drawn);
+        sprite.Drawn.Should().Equal([true, false]);
     }
 
     [TestMethod]
@@ -47,7 +47,7 @@ public sealed class SpriteFileTests
     {
         var sprite = SpriteFile.Read(Sprite(3, 2, 0, 0, 0, 0, 0, 0));
 
-        Assert.IsFalse(sprite.Drawn.Any(d => d));
+        sprite.Drawn.Any(d => d).Should().BeFalse();
     }
 
     [TestMethod]
@@ -55,7 +55,7 @@ public sealed class SpriteFileTests
     {
         var sprite = SpriteFile.Read(Sprite(2, 1, 0, 0, 1, 1, 2, 0, 0));
 
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0, 0, 252, 0, 255 }, sprite.ToRgba(Colors()));
+        sprite.ToRgba(Colors()).Should().Equal([0, 0, 0, 0, 0, 252, 0, 255]);
     }
 
     [TestMethod]
@@ -63,7 +63,7 @@ public sealed class SpriteFileTests
     {
         var sprite = SpriteFile.Read(Sprite(2, 1, 0, 0, 1, 1, 0, 0, 0));
 
-        CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0, 0, 0, 0, 255 }, sprite.ToRgba(Colors()));
+        sprite.ToRgba(Colors()).Should().Equal([0, 0, 0, 0, 0, 0, 0, 255]);
     }
 
     [TestMethod]
@@ -71,10 +71,7 @@ public sealed class SpriteFileTests
     {
         var sprite = SpriteFile.Read(Sprite(4, 1, 0, 0, 0, 2, 2, 2, 1, 1, 2, 0, 0));
 
-        CollectionAssert.AreEqual(
-            new byte[] { 252, 0, 0, 255, 252, 0, 0, 255, 0, 0, 0, 0, 252, 0, 0, 255 },
-            sprite.ToRgba(Colors(), 1)
-        );
+        sprite.ToRgba(Colors(), 1).Should().Equal([252, 0, 0, 255, 252, 0, 0, 255, 0, 0, 0, 0, 252, 0, 0, 255]);
     }
 
     [TestMethod]
@@ -84,9 +81,13 @@ public sealed class SpriteFileTests
     {
         var sprite = SpriteFile.Read(Sprite(1, 1, 0, 0, 0, 1, 2, 0, 0));
 
-        var failure = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => sprite.ToRgba(Colors(), color));
+        var failure = FluentActions
+            .Invoking(() => sprite.ToRgba(Colors(), color))
+            .Should()
+            .ThrowExactly<ArgumentOutOfRangeException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, color.ToString());
+        failure.Message.Should().Contain(color.ToString());
     }
 
     [TestMethod]
@@ -94,9 +95,9 @@ public sealed class SpriteFileTests
     {
         var sprite = SpriteFile.Read(Sprite(1, 1, -32768, 32767, 0, 1, 1, 0, 0));
 
-        Assert.AreEqual(-32768, sprite.Header.OffsetX);
-        Assert.AreEqual(32767, sprite.Header.OffsetY);
-        Assert.AreEqual(1, sprite.Indices.Length);
+        ((int)sprite.Header.OffsetX).Should().Be(-32768);
+        ((int)sprite.Header.OffsetY).Should().Be(32767);
+        sprite.Indices.Length.Should().Be(1);
     }
 
     [TestMethod]
@@ -105,10 +106,14 @@ public sealed class SpriteFileTests
         // Row 1: skip 1, draw 2 in a width of 2.
         var entry = Sprite(2, 2, 0, 0, 0, 1, 1, 0, 0, 1, 2, 1, 2, 0, 0);
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => SpriteFile.Read(entry));
+        var failure = FluentActions
+            .Invoking(() => SpriteFile.Read(entry))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "row 1");
-        StringAssert.Contains(failure.Message, "width 2");
+        failure.Message.Should().Contain("row 1");
+        failure.Message.Should().Contain("width 2");
     }
 
     [TestMethod]
@@ -116,7 +121,7 @@ public sealed class SpriteFileTests
     {
         var sprite = SpriteFile.Read(Sprite(2, 1, 0, 0, 1, 1, 7, 0, 0));
 
-        Assert.IsTrue(sprite.Drawn[1]);
+        sprite.Drawn[1].Should().BeTrue();
     }
 
     [TestMethod]
@@ -125,9 +130,13 @@ public sealed class SpriteFileTests
         // The run draws 3 pixels, the entry holds 2.
         var entry = Sprite(4, 1, 0, 0, 0, 3, 1, 2);
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => SpriteFile.Read(entry));
+        var failure = FluentActions
+            .Invoking(() => SpriteFile.Read(entry))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "past the end");
+        failure.Message.Should().Contain("past the end");
     }
 
     [TestMethod]
@@ -136,9 +145,13 @@ public sealed class SpriteFileTests
         // Row 0 is complete. The body ends where row 1 would start its first pair.
         var entry = Sprite(4, 2, 0, 0, 0, 2, 7, 7, 0, 0);
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => SpriteFile.Read(entry));
+        var failure = FluentActions
+            .Invoking(() => SpriteFile.Read(entry))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "inside row 1");
+        failure.Message.Should().Contain("inside row 1");
     }
 
     [TestMethod]
@@ -146,22 +159,29 @@ public sealed class SpriteFileTests
     {
         var entry = Sprite(2, 3, 0, 0, 0, 0, 0, 0);
 
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() => SpriteFile.Read(entry));
+        var failure = FluentActions
+            .Invoking(() => SpriteFile.Read(entry))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, "3 rows");
+        failure.Message.Should().Contain("3 rows");
     }
 
     [TestMethod]
     public void AnEntryShorterThanItsHeaderIsUnreadable()
     {
-        Assert.ThrowsExactly<InvalidDataException>(() => SpriteFile.Read(new byte[9]));
+        FluentActions.Invoking(() => SpriteFile.Read(new byte[9])).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
     public void ASpriteWithNoWidthOrHeightHasNothingToPreview()
     {
-        Assert.ThrowsExactly<InvalidDataException>(() => SpriteFile.Read(Sprite(0, 1, 0, 0, 0, 0)));
-        Assert.ThrowsExactly<InvalidDataException>(() => SpriteFile.Read(Sprite(1, 0, 0, 0)));
+        FluentActions
+            .Invoking(() => SpriteFile.Read(Sprite(0, 1, 0, 0, 0, 0)))
+            .Should()
+            .ThrowExactly<InvalidDataException>();
+        FluentActions.Invoking(() => SpriteFile.Read(Sprite(1, 0, 0, 0))).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
@@ -172,11 +192,13 @@ public sealed class SpriteFileTests
         ushort height
     )
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() =>
-            SpriteFile.Read(Sprite(width, height, 0, 0, 0, 0, 0, 0))
-        );
+        var failure = FluentActions
+            .Invoking(() => SpriteFile.Read(Sprite(width, height, 0, 0, 0, 0, 0, 0)))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, $"{height} rows");
+        failure.Message.Should().Contain($"{height} rows");
     }
 
     // Every row an end pair, so the stream holds exactly the rows the height needs and only the side bound can refuse
@@ -187,12 +209,14 @@ public sealed class SpriteFileTests
     [DataRow(1, 2049)]
     public void ASpriteWiderOrTallerThanAnImageSideHoldsIsUnreadableBeforeAnythingIsAllocated(int width, int height)
     {
-        var failure = Assert.ThrowsExactly<InvalidDataException>(() =>
-            SpriteFile.Read(Sprite((ushort)width, (ushort)height, 0, 0, new byte[height * 2]))
-        );
+        var failure = FluentActions
+            .Invoking(() => SpriteFile.Read(Sprite((ushort)width, (ushort)height, 0, 0, new byte[height * 2])))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
 
-        StringAssert.Contains(failure.Message, $"{width} x {height}");
-        StringAssert.Contains(failure.Message, "an image holds");
+        failure.Message.Should().Contain($"{width} x {height}");
+        failure.Message.Should().Contain("an image holds");
     }
 
     // The side bound is inclusive: a graphic exactly 2048 wide or tall reads.
@@ -203,6 +227,6 @@ public sealed class SpriteFileTests
     {
         var read = SpriteFile.Read(Sprite((ushort)width, (ushort)height, 0, 0, new byte[height * 2]));
 
-        Assert.AreEqual(width * height, read.Indices.Length);
+        read.Indices.Length.Should().Be(width * height);
     }
 }
