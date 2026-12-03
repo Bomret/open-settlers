@@ -92,7 +92,8 @@ the number of draws, so a pass's draw count is part of what a digest line checks
 ## The passes
 
 **Status:** confirmed; every pass is **emulated** for the three sizes and three seeds in
-`OpenSettlers.Tests/map-digests.txt`.
+`OpenSettlers.Tests/map-digests.txt`. A `# <name> <command>` line above each size and seed names the `gen:` command that
+prints its 37 lines; the file's preamble states the rewriting below.
 
 Each pinned line is a harness line `EMU gen size=N pass=P rng=W0,W1,W2 flags=… height=… terrain=… lake=…
 object=… resource=… [total=T]` rewritten as `N S0,S1,S2 P W0,W1,W2 D0 … D5 [total=T]`: the size value, the

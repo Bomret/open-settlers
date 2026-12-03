@@ -2,9 +2,12 @@
 # program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb remove with a finished weaponsmith (type 0x14, a large building,
 # object code 3) at the flag 15,9 and the remove click on its node, at the start stock level 25 (the castle holds the hammer and the pliers, so
 # his worker is a settler without a job that takes them). Its flag pointer (+0xe) is set by hand, as a built site leaves it (0x43ef82). The
-# lines are the verb's output, reduced to the changes of the map, the weaponsmith (s3), the flags, the buildings, the table counts (c), and the
-# generator (rng); the castle's knights and the carriers are left out. The scenarios: the worker inside and waiting (weapons-inside), a coal
-# from the castle's flag (put at the pass 600) on its way (weapons-coal-on-the-way) and on site (weapons-coal-held), an iron on its way
+# lines are the verb's output from the pass 0 on, reduced to the tokens m (the map), the weaponsmith (s3), the flag items f<slot>, the
+# building items b<slot>, the table counts (c), and the generator (rng); the castle's knights and the carriers are left out; a
+# click line also keeps its click, class, and sound tokens. The label, the phase, and the clock of a line are dropped, and a pass
+# line that keeps no token is left out. The bytes 16 and 17 of each building item, the pointer's high word, read 0000. The tokens
+# of a line are compared by key, in any order. The scenarios: the worker inside and waiting (weapons-inside), a coal from the
+# castle's flag (put at the pass 600) on its way (weapons-coal-on-the-way) and on site (weapons-coal-held), an iron on its way
 # (weapons-iron-on-the-way), the worker at work with a coal and an iron taken (weapons-working), out on the flag with the sword
 # (weapons-out), and at the shield, the second weapon of the pair, with nothing taken (weapons-shield). Not production code: no routine of
 # the program is transcribed here, only values the program produced.

@@ -1,3 +1,8 @@
+// Expected values for the worker's walk (docs/rules/settlers.md), the output of the emulator verb worker (tools/GhidraDump/emulate.py,
+// ADR 0008), reduced as follows. A scenario starts with a "#" line that names its verb command.
+// Reduction: each output line that carries "pass=" (a number or "start") and an s10= or b= gives one line "pass=<that value>" followed
+// by its s10= and b= as they are. The start line has no s10=; its s10= is the line's s15= with the first byte replaced by 14 (the byte
+// the worker's record holds from its first pass). No line after the last output line that has b= is listed.
 # walk-top worker:1:1234,5678,9ABC:0:15,5:13,4;13,7;14,8;17,3;18,6;19,4:16,6,3322;17,3,2223:17,3,2:450
 pass=start s10=140000003C0500000000010000000000 b=400200000800040000000000000000000000
 pass=32 s10=140000003C05000000000FFF04000000 b=400200000880040000000000000000000000

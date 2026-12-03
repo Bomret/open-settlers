@@ -1,13 +1,24 @@
 // Expected values for the sawmiller's work (docs/rules/sawmilling.md), captured from the original program in the emulator (ADR 0008):
-// tools/GhidraDump/emulate.py, the verb goods with a finished sawmill (type 17, a large building) at a flag, reduced to the passes that
-// matter. The building's flag pointer (+0xe, which its handler 0x42da0b keeps its log request through) is set by hand, as a built site
+// tools/GhidraDump/emulate.py, the verb goods with a finished sawmill (type 17, a large building) at a flag, reduced as follows.
+// The building's flag pointer (+0xe, which its handler 0x42da0b keeps its log request through) is set by hand, as a built site
 // leaves it (0x43ef82). A scenario starts with a "#" line that names its verb command; each line after it gives, for a pass, the 16 bytes of
 // the castle's sawmiller (slot 11, s11=) where his node, state, or part of the work changed, the 18 bytes of the building (b=, its
-// flag pointer left out) where they changed, the flag's byte 4 and goods bytes (g=) where they changed, the request words of the flag
+// flag pointer set to 0) where they changed, the flag's byte 4 and goods bytes (g=) where they changed, the request words of the flag
 // (req=, the bytes 0x42 to 0x45) where they changed, the castle's log count (log=) and plank count (plank=) where they changed, and the
 // generator's words (rng=) as they stand. The puts of the command lay the logs on the places of the castle's flag (slot 1) or of
 // another flag by hand. The flags are listed in the order the engine numbers them (by column). Not production code: no routine of the
 // program is transcribed here, only values the program produced.
+// Reduction, applied to the command's output lines that carry "pass=N" (a number N; the "pass=start" line gives only the first
+// rng= and the start values). The fields: s11= is the line's own s11=; b= is the line's b= with its bytes 14 to 17 (the flag
+// pointer) set to 0; g= is "<byte 4>/<bytes 12 to 19>" of the line's f2= (the building's flag, slot 2) as hex; req= is the bytes
+// 66 to 69 of that f2=; log= and plank= are the bytes 18 and 20 of the line's st= (the castle's stock). b=, g=, req=, log=, and
+// plank= are kept where they differ from the last one before (the first f2= counting as different; the start line gives the first
+// b=, log=, and plank=). A pass is listed where it keeps s11= or one of them, or where N is 0 in a scenario that lists its pass 0
+// (log= and plank= are then the start values). A line holds s11=, b=, g=, req=, log=, plank=, and rng= (the last rng= of the output
+// up to that pass), in this order. Windows: s11= is kept in two-logs except in the passes 1049 to 1115, 1148 to 1214, and 1495 to
+// 1709; in store-full only in the passes 1181 to 1214; in flag-full only in the passes 1250 to 1700, and there also at the pass
+// 1604, as the last s11= before it. b=, g=, req=, log=, and plank= are kept in store-full from the pass 296 on (and at the pass 0),
+// in flag-full in the passes 1250 to 1700, and in two-logs everywhere.
 # two-logs goods:1:1234,5678,9ABC:0:15,5:15,9;18,6:16,6,00;16,6,2223:15,9,17:2200:0::-1:600,0,7,1;600,1,7,1
 pass=0 log=0 plank=0 rng=AEC7,C7E8,B97D
 pass=32 s11=180000003C05000000000FFF02000000 b=380800004480020000000000000000000000 g=41/0000000000000000 req=00000000 rng=57DA,9D96,A117

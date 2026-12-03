@@ -22,7 +22,7 @@ public sealed class BuildSiteTests
     const ulong FnvPrime = 0x100000001b3;
 
     public static IEnumerable<object[]> Lines =>
-        File.ReadAllLines("build-sites.txt").Select(line => new object[] { line });
+        RecordingLines.WithoutHashComments("build-sites.txt").Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(Lines))]
@@ -40,7 +40,7 @@ public sealed class BuildSiteTests
     }
 
     public static IEnumerable<object[]> AfterLines =>
-        File.ReadAllLines("castle-sites.txt").Select(line => new object[] { line });
+        RecordingLines.WithoutHashComments("castle-sites.txt").Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(AfterLines))]
@@ -100,7 +100,7 @@ public sealed class BuildSiteTests
     // evaluator left, the tiles where the routine goes on to put a flag. Each pair puts a flag on all its tiles or
     // on none. No pair of the node states 4 and 5 occurs on these maps, so no verdict is pinned for them.
     public static IEnumerable<object[]> FlagLines =>
-        File.ReadAllLines("flag-verdicts.txt").Select(line => new object[] { line });
+        RecordingLines.WithoutHashComments("flag-verdicts.txt").Select(line => new object[] { line });
 
     [TestMethod]
     [DynamicData(nameof(FlagLines))]
@@ -123,6 +123,37 @@ public sealed class BuildSiteTests
             };
 
             result.AllowsFlag.Should().Be(flagged == judged, because: $"pair {pair}");
+        }
+    }
+
+    // castle-flags.pairs= and castle-sites.kinds= come from the same :sites command: each judged count equals the
+    // kinds count of the castle-sites line with the same size, seed, tile, and level.
+    [TestMethod]
+    public void TheCastleFlagPairsRepeatTheCastleSiteKinds()
+    {
+        static string Field(string line, string name) =>
+            line.Split(' ').First(f => f.StartsWith(name + "=", StringComparison.Ordinal))[(name.Length + 1)..];
+        static string Key(string line) =>
+            $"{Field(line, "size")} {Field(line, "seed")} {Field(line, "tile")} {Field(line, "level")}";
+        static string After(string line, string name) =>
+            line[(line.IndexOf(name + "=", StringComparison.Ordinal) + name.Length + 1)..];
+
+        var sites = RecordingLines
+            .WithoutHashComments("castle-sites.txt")
+            .ToDictionary(
+                Key,
+                line => After(line, "kinds")[..After(line, "kinds").IndexOf(" first=", StringComparison.Ordinal)]
+            );
+        var flags = File.ReadAllLines("flag-verdicts.txt")
+            .Where(line => line.StartsWith("castle-flags ", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.AreNotEqual(0, flags.Count);
+        foreach (var line in flags)
+        {
+            var judged = After(line, "pairs").Split(' ').Select(pair => pair.Split(':')[0] + ":" + pair.Split('/')[1]);
+
+            Assert.AreEqual(sites[Key(line)], string.Join(' ', judged), Key(line));
         }
     }
 

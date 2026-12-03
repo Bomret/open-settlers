@@ -23,7 +23,9 @@ maps, the sizes 1 to 3 for three seeds each, and the engine's results match on e
 (`src/Adapters.Tests/build-sites.txt`). The command `castle:N:S0,S1,S2:L:x,y:sites` places a castle and
 runs the evaluator again on every node for the player who now owns territory; five such maps match as well
 (`castle-sites.txt`). The nodes of the castle and of its flag are left out of both comparisons, because their
-objects take the flag and building branch that the engine does not hold.
+objects take the flag and building branch that the engine does not hold. A `# <name> <command>` line above each block
+of the two files names the command that prints it; a run of that command again, reduced as the file's preamble states,
+gives the block (checked on the reference build).
 
 Each node holds, among others, these bytes: the flag byte (record A byte 0), the height byte (byte 1: the low 5
 bits are the height, the top 3 the owner), the terrain byte (byte 2: the upper triangle in the high nibble, the

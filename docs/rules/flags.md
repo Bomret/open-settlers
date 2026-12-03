@@ -25,8 +25,10 @@ condition, among them the spacing to other flags and objects:
 **Emulated:** the harness verb `flagput:N:S0,S1,S2:L:cx,cy:x,y;...` places the castle at `cx,cy` and then runs the
 button (`0x442244`, through the placement to its end) on each listed tile in turn, keeping the map between tiles.
 `FlagPlacementTests` replays 329 tiles of four castles on three maps (`flag-placements.txt`) and matches every
-outcome, every changed byte, the link, and the total of resource 1. The tiles run along the map's edges, so the
-placements and the spacing checks cross the wrap on both axes; the deposit moves below cross the wrap in rows.
+outcome, every changed byte, the link, and the total of resource 1. A `# <name> <command>` line above each of the four
+runs names the `flagput:` command that prints it; a run of it again, reduced as the file's preamble states, gives the
+run. The tiles run along the map's edges, so the placements and the spacing checks cross the wrap on both axes; the
+deposit moves below cross the wrap in rows.
 
 **Departure.** Before the castle stands the original's button still places a flag on the first castle's sites
 (emulated by `flag:`, node state 7 and site 5). The engine refuses every command but `PlaceCastle` before the

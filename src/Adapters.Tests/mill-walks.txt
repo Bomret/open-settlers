@@ -4,14 +4,23 @@
 // leaves it (0x43ef82). The verb also runs 0x44579c before the castle, as the player setup of a new game does, so the rank of the grain
 // request starts from the original's word. A scenario starts with a "#" line that names its verb command; each line after it gives, for a
 // pass, the 16 bytes of the miller (slot 3, s3=: a settler without a job that the castle makes the miller) where his node, state, or part
-// of the work changed, the 18 bytes of the building (b=, its flag pointer left out) where they changed, the flag's byte 4 and goods bytes
+// of the work changed, the 18 bytes of the building (b=, its flag pointer set to 00) where they changed, the flag's byte 4 and goods bytes
 // (g=) where they changed, the request words of the flag (req=, the bytes 0x42 to 0x45) where they changed, the castle's grain count
 // (grain=) and flour count (flour=) where they changed, and the generator's words (rng=) as they stand. The puts of the command lay the
 // grains on the places of the castle's flag (slot 1) or of another flag by hand. The flags are listed in the order the engine numbers them
 // (by column). The scenario flag-full runs to the pass 1800: the miller waits at the door with the flour from the pass 1470 while eight
 // stones lie on the flag from the pass 1400. The stones make the road busy, so a settler without a job of the castle (slot 2, s2=) takes
 // the job 0 at the pass 1484 and enters the road as its second carrier at the pass 1519 (docs/rules/carriers.md, "A busy road"); the first
-// place frees at 1588, and the miller steps out at 1685. Not production code: no routine of the program is transcribed here, only values the program produced.
+// place frees at 1588, and the miller steps out at 1685. Not production code: no routine of the program is transcribed here, only
+// values the program produced.
+// The reduction, so that a reader runs the command again and compares: the verb prints a line per pass, "pass=N phase=P clock=C" and then
+// fields "name=value", after a label of six words. A block line is "pass=N" followed by the fields below, in any order (a reader finds them
+// by name); a pass with none of them gives no line. A field is written where it differs from the value written last, and its first value
+// counts as different. s3: the 16 bytes of the verb's s3 field. s2: the 16 bytes of its s2 field, written up to the pass 1519 only. b: the 18
+// bytes of its b field with the bytes 14 to 17 set to 00. g: the byte 4 of the item of the mill's flag (the verb's f<N> field, N the flagslot
+// of its building line), a slash, and the bytes 12 to 19 of the item, in hex. req: the bytes 66 to 69 of that item. grain and flour: the
+// castle's stock words of the goods 4 and 5, the little-endian words at the bytes 12 and 14 of the verb's st field (the castle's storage, 120
+// bytes). rng: the last rng field the verb printed, on every line.
 # one-grain goods:1:1234,5678,9ABC:0:15,5:15,9;18,6:16,6,00;16,6,2223:15,9,15:2000:0::-1:600,0,4,1
 pass=0 grain=0 flour=0 rng=AEC7,C7E8,B97D
 pass=32 g=41/0000000000000000 req=007F0000 b=380800003C04020000000000000000000000 rng=57DA,9D96,A117

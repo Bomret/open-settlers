@@ -8,6 +8,15 @@
 // 0x7e by hand before pass 2 (the verb's SET field), ripe-fields sets ripe and grown fields in the farmer's reach, and no-room sets a tree on
 // every node of his reach where the original would sow, so that he finds none. Not production code: no routine of the program is
 // transcribed here, only values the program produced.
+// The reduction, so that a reader runs the command again and compares: the verb prints a line per pass, "pass=N phase=P clock=C" and then
+// fields "name=value", after a label of six words. A block line is "pass=N" followed by the fields below, in any order (a reader finds them
+// by name); a pass with none of them gives no line. sf: the 16 bytes of the verb's s3 field, where it prints one and either none was written
+// before, or its byte 10 (the state) differs from that of the s3 field the verb printed before, or the pass is a multiple of 250. b: the 18
+// bytes of its b field with the bytes 14 to 17 set to 00, where they differ from the b written last (the first counts). g: the byte 4 of the
+// item of the farm's flag (the verb's f<N> field, N the flagslot of its building line), a slash, and the bytes 12 to 19 of the item, in hex,
+// where they differ from the g written last (the first counts). grain: the castle's stock word of the good 4, the little-endian word at the
+// byte 12 of the verb's st field (the castle's storage, 120 bytes), where it differs from the one written last (the first counts). o: the
+// verb's o field. rng: the last rng field the verb printed, on the lines that write sf.
 # farm-sows goods:1:1234,5678,9ABC:30:15,5:15,9;18,6:16,6,00;16,6,2223:15,9,12:7000
 pass=0 grain=20
 pass=32 b=380800003004020000000000000000000000 g=41/0000000000000000

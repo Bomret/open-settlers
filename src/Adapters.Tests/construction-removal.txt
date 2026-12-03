@@ -4,8 +4,13 @@
 # click 0x4615cf, before the pass N. The lines are the verb's, cut to what the scenario watches: the click lines, the map bytes (m), the
 # generator (rng), the counts of the tables (c), the settler of the worker (s14 is the castle's builder, s13 its digger), the site's item
 # (b2) and the site's flag item (f2 or f3), each where it changed. The building and flag slots are one higher than the engine's (the
-# dummies of the tables). The lines before the pass 40 are left out: the checks start at the first click.
-# Not production code: no routine of the program is transcribed here, only values the program produced.
+# dummies of the tables). The lines before the pass 40 are left out: the checks start at the first click. The label, the phase, and the
+# clock of the verb's lines are dropped, and a pass line that keeps no token is left out. The tokens kept: builder-* m, rng, c, s14, b2, f2;
+# digger-* m, rng, c, s13, b2, f3; site-unreached m, rng, c, b2, f4; goods-* m, rng, c, s4, s5, s14, b2, f1, f2, f3; the fill scenarios
+# below m, rng, c, s14, b2. A click line also keeps its click, class, and sound tokens. The fill<slot>+= annotations (see the note before
+# fill-on-the-way) are written by hand and are not compared against the verb. sweep-removed-site is the verb's verdicts line whole.
+# The tokens of a line are compared by key, in any order. Not production code: no routine of the program is transcribed here, only
+# values the program produced.
 
 # builder-at-work remove:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:700:b@17,5,9;400=f@17,5
 click=b@17,5 class=5 sound=-1 m=17,5:0=00>42/3=00>02/4=00>02;18,6:0=88>98 f2=03000008480000000000000000000000000000000000000000000000000000000000000000000000000000000000000046000023240002230000000000000000000002001000 b2=44050000A400020000000000010000000200 c=0004,0003,0014,0
@@ -482,7 +487,7 @@ pass=337 m=24,0:4=05>06;24,1:4=06>05 rng=125F,1B6D,6A51
 pass=347 m=20,3:4=00>01;20,4:4=07>06 rng=479D,CF69,42DF
 pass=355 m=24,5:4=05>06;25,6:4=02>01 rng=55D9,EE90,0924
 
-# The goods: a plank and a stone are laid on the castle's flag at the pass 100 with the site's flag as their destination (the verb's PUTS,
+# The goods, a plank and a stone, are laid on the castle's flag at the pass 100 with the site's flag as their destination (the verb's PUTS,
 # PASS,FLAG,PLACE,GOOD,DEST), for the carrier of the road to the site's flag to bring (s4, s5: the carriers of the roads of the castle's flag;
 # f1 the castle's flag, f3 the flag of 15,9). The site is the forester's, its builder s14 is on the way until the pass 211.
 # goods-waiting remove:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:260:b@17,5,9;110=f@17,5:100,1,0,8,2;100,1,1,10,2
@@ -568,9 +573,9 @@ pass=218 s5=0030760040080000D806030001000200
 pass=222 m=22,0:4=01>00;21,31:4=06>07 rng=5408,0E26,744B
 pass=227 s14=0C21650144060000200702FE01000000
 pass=230 b2=44050000A4A0020000002705010038070000
-pass=244 s14=0C21DD0044060000A80702FE01000000
 pass=235 s5=00302D01400700006007030001000200
 pass=240 m=23,5:4=05>04;23,6:4=06>07 rng=1665,C62B,C138
+pass=244 s14=0C21DD0044060000A80702FE01000000
 pass=251 s5=0030AD0040070000E007030001000200
 
 # goods-at-the-flag remove:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:260:b@17,5,9;180=f@17,5:100,1,0,8,2;100,1,1,10,2

@@ -44,7 +44,7 @@ public sealed class MillerTests
     static List<Scenario> Load()
     {
         var scenarios = new List<Scenario>();
-        foreach (var line in File.ReadAllLines(Fixture).Where(line => !line.StartsWith("//", StringComparison.Ordinal)))
+        foreach (var line in RecordingLines.WithoutSlashComments(Fixture))
         {
             if (line.StartsWith("# ", StringComparison.Ordinal))
             {

@@ -12,6 +12,14 @@
 # the castle-pointer regime of the pig farm's handler, which the engine replaces by the player word (a stand-in, docs/rules/pig-farming.md,
 # "The rank of the request for grain"), and the grain's search does not read it. The checks stop at the pass 700, before the grain is
 # carried the whole way (the engine's carriers are checked by their own fixtures).
+# The reduction, so that a reader runs the command again and compares: the verb prints a line per click and per pass, "pass=N phase=P clock=C"
+# and then fields "name=value", after a label of six words. A block line is "pass=N" or "click=<click>" followed by the fields below, in any
+# order (a reader finds them by name); a pass with none of them gives no line. f2, f3, and f4: the 70 bytes of the verb's f2, f3, and f4
+# fields. b2 and b3: the 18 bytes of its b2 and b3 fields with the bytes 16 and 17 (the high word of the flag pointer) set to 00. grain and
+# pig: the castle's stock words of the goods 4 and 2, the little-endian words at the bytes 12 and 8 of the verb's st field (the castle's
+# storage, 120 bytes); a pass line writes both whenever either differs from the pair a pass line held last (the first pass writes both), and
+# the click line writes each one of its st field that differs from that pair, which the click does not change. rng: the verb's rng field. The
+# block holds every pass of the run.
 # farm-grain construct:1:1234,5678,9ABC:0:15,5:18,6;15,9;20,6:16,6,00;16,6,2223;18,6,00:15,9,14;18,6,15:700:700:k@4,0:500,4,0,4,0:castle-off@300
 pass=0 grain=0 pig=0 rng=AEC7,C7E8,B97D
 pass=5 rng=CFD2,A346,C0B2
