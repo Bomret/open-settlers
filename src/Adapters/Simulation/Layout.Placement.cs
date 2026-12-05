@@ -329,6 +329,12 @@ public sealed partial class Layout
                 return $"{knights.Length} knights are more than the {room} that the {type.Name} has room for";
             }
 
+            var created = knights?.Length ?? room;
+            if (created > game.SettlerRoom)
+            {
+                return $"{created} knights are more than the settler table has room for";
+            }
+
             return !game.PlaceFinishedBuilding(type, x, y, player)
                 ? SecondPartyRefusal
                 : game.StandKnightsInBuilding(x, y, knights);

@@ -97,7 +97,8 @@ public sealed class SecondPartyTests
     {
         var game = Apply(Castle, Enemy("guard-hut"), out _);
 
-        (game.OwnedNodes(1) > 7).Should().BeTrue();
+        // The made-up claim of a guard hut (the stand-in's table, TestCatalog) over the flat map.
+        game.OwnedNodes(1).Should().Be(122);
         game.Map.At(24, 20).Owner.Should().Be(Owner.Player(1));
         game.OwnedNodes(0).Should().Be(217);
     }
@@ -169,6 +170,39 @@ public sealed class SecondPartyTests
     }
 
     [TestMethod]
+    public void ANodeWhereTheShapeRefusesTheBuildingChangesNothingBeyondTheBuildingBefore()
+    {
+        const string First = """{"type": "guard-hut", "x": 24, "y": 20, "player": 1}""";
+        var alone = Apply(Castle, $$""" "buildings": [{{First}}] """, out _);
+        var game = Apply(
+            Castle,
+            $$$""" "buildings": [{{{First}}}, {"type": "guard-hut", "x": 25, "y": 20, "player": 1}] """,
+            out var problem
+        );
+
+        problem.Should().StartWith("test.jsonc: buildings[1]: ").And.Contain("no site for a building");
+        (game.Buildings.Count, game.OwnedNodes(1), game.Flags.Count, game.Settlers.Count, game.Digest())
+            .Should()
+            .Be((alone.Buildings.Count, alone.OwnedNodes(1), alone.Flags.Count, alone.Settlers.Count, alone.Digest()));
+    }
+
+    [TestMethod]
+    public void WithNoRoomInTheSettlerTableForTheKnightsNothingIsPlaced()
+    {
+        // The map of size 1 holds a table of 2000 settlers, the game one less (SettlerTable.IsFull).
+        var most = SettlerTable.SizeOf(Layout.Read(LayoutText.Text()).Layout!.Size) - 2;
+        var castle = $$$""" "castle": {"x": 10, "y": 10, "settlers": {"jobless": {{{most - 2}}}}}, """;
+        var without = Apply(castle, "", out _);
+
+        var game = Apply(castle, Enemy("guard-hut"), out var problem);
+
+        problem.Should().StartWith("test.jsonc: buildings[0]: ").And.Contain("settler table has room for");
+        (game.Buildings.Count, game.OwnedNodes(1), game.Flags.Count, game.Settlers.Count, game.Digest())
+            .Should()
+            .Be((1, 0, 1, without.Settlers.Count, without.Digest()));
+    }
+
+    [TestMethod]
     public void TheSameNodeTwiceIsRefusedWhateverThePlayer()
     {
         var read = Layout.Read(
@@ -205,6 +239,9 @@ public sealed class SecondPartyTests
         (game.Revision, game.Digest()).Should().Be((revision, digest));
     }
 
+    // The observable rule holds without the player guard of CastleRoster.RequestKnight too: no road joins the building to the castle, as the road
+    // building refuses every node the player does not own (RoadBuilding), so the route check fails first. The guard keeps a second party's building
+    // from taking a knight should a route ever reach it; this test cannot tell the guard from the missing route.
     [TestMethod]
     public void ABuildingWithFewerKnightsThanItWantsGetsNoneAndTheCastleLosesNone()
     {

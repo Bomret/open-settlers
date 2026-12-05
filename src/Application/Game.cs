@@ -73,6 +73,9 @@ public sealed class Game(GameParts parts)
     /// <summary>The settlers in the order of their slots: the castle's first 20, then each created one.</summary>
     public IReadOnlyList<Settler> Settlers => _parts.Settlers;
 
+    /// <summary>How many more settlers the settler table takes (<see cref="SettlerTable.IsFull"/>).</summary>
+    public int SettlerRoom => _parts.Settlers.Capacity - 1 - _parts.Settlers.Count;
+
     /// <summary>
     /// The history of the game: the thing IDs, the causes, and the events the rules recorded (ADR 0011). It is outside
     /// <see cref="Digest"/>; no rule reads it.

@@ -210,6 +210,7 @@ nobody owns is the second party's, and a node of player 0 refuses the entry. The
 - a `player` other than 0 and 1;
 - a type with no room for knights, the castle and the storehouse included;
 - more knights than the building's room;
+- more knights than the places left in the settler table (judged before the placement, so the building, its flag, and the nodes stay unplaced);
 - a node the placement refuses, or that player 0 owns;
 - the same node as an earlier building entry, whatever the player.
 
