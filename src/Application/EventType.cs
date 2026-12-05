@@ -128,6 +128,15 @@ public static class EventType
     /// <summary>A knight's step through the door of a military building and into its list (<c>0x43d6e9</c>); the other thing is the building.</summary>
     public const string KnightEntered = "knight-entered";
 
+    /// <summary>The castle posts a knight as a defender, into state <c>0x4b</c> (<c>0x42e7e0</c>); the other thing is the castle or the knight.</summary>
+    public const string DefenderPosted = "defender-posted";
+
+    /// <summary>The castle sends a defender back to wait in its storage (<c>0x42e7e0</c>); the other thing is the castle or the knight.</summary>
+    public const string DefenderReleased = "defender-released";
+
+    /// <summary>The castle exchanges the levels of its best defender and its weakest waiting knight (<c>0x42e7e0</c>); the other thing is the other knight.</summary>
+    public const string DefendersSwapped = "defenders-swapped";
+
     /// <summary>The first knight's entry sets the building occupied and runs the territory update (<c>0x43d6e9</c>).</summary>
     public const string Occupied = "occupied";
 
@@ -315,6 +324,9 @@ public static class EventType
         KnightIdled,
         KnightRequested,
         KnightEntered,
+        DefenderPosted,
+        DefenderReleased,
+        DefendersSwapped,
         Occupied,
         CastleSettlerBuilds,
         Left,

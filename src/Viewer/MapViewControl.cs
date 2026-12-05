@@ -86,6 +86,8 @@ public partial class MapViewControl(
     VBoxContainer _settingsPanel = null!;
     PanelContainer _settingsOverlay = null!;
     readonly System.Collections.Generic.Dictionary<DistributionSetting, Label> _settingLabels = [];
+    readonly System.Collections.Generic.Dictionary<MilitarySetting, Label> _militaryLabels = [];
+    readonly System.Collections.Generic.Dictionary<MilitarySetting, Button[]> _militaryButtons = [];
     readonly SettingPresses _settingPresses = new();
     readonly System.Collections.Generic.Dictionary<DistributionSetting, Button[]> _settingButtons = [];
 
@@ -221,6 +223,52 @@ public partial class MapViewControl(
         return null;
     }
 
+    /// <summary>
+    /// A play run's <c>set-setting</c> step for a military setting: queues the command that sets it to the value, as the stand-in controls do.
+    /// Returns the problem where no game runs.
+    /// </summary>
+    public string? SetSetting(MilitarySetting setting, int value)
+    {
+        if (_game is null || !_gameView)
+        {
+            return "set-setting: no game runs, use --game-view";
+        }
+
+        _game.Enqueue(_settingPresses.Set(_game, setting, value));
+
+        return null;
+    }
+
+    /// <summary>
+    /// A play run's <c>press-setting</c> step for a military setting: presses the "-" or "+" button of its row in the Settings list.
+    /// Returns the problem where no game runs or the Settings list is hidden.
+    /// </summary>
+    public string? PressSetting(MilitarySetting setting, int delta)
+    {
+        if (_game is null || !_gameView)
+        {
+            return "press-setting: no game runs, use --game-view";
+        }
+
+        if (!_settingsOverlay.Visible)
+        {
+            return "press-setting: the Settings list is hidden, press the Settings button first";
+        }
+
+        _militaryButtons[setting][delta < 0 ? 0 : 1].EmitSignal(BaseButton.SignalName.Pressed);
+
+        return null;
+    }
+
+    // A press of a military setting's "-" or "+": one step, or the other choice, down or up.
+    void MoveSetting(MilitarySetting setting, int delta)
+    {
+        if (_game is not null)
+        {
+            _game.Enqueue(_settingPresses.Press(_game, setting, delta));
+        }
+    }
+
     // A press of a setting's "-" or "+": one slider step down or up.
     void MoveSetting(DistributionSetting setting, int delta)
     {
@@ -241,6 +289,11 @@ public partial class MapViewControl(
         foreach (var (setting, label) in _settingLabels)
         {
             label.Text = SettingControls.Readout(_game.Settings, setting);
+        }
+
+        foreach (var (setting, label) in _militaryLabels)
+        {
+            label.Text = SettingControls.Readout(_game, setting);
         }
     }
 
@@ -529,6 +582,23 @@ public partial class MapViewControl(
             var lower = new Button { Text = "-", FocusMode = FocusModeEnum.None };
             var raise = new Button { Text = "+", FocusMode = FocusModeEnum.None };
             _settingButtons[setting] = [lower, raise];
+            lower.Pressed += () => MoveSetting(setting, -1);
+            raise.Pressed += () => MoveSetting(setting, 1);
+            settingRow.AddChild(label);
+            settingRow.AddChild(lower);
+            settingRow.AddChild(raise);
+            _settingsPanel.AddChild(settingRow);
+        }
+
+        // The military settings follow in the same list (the knight menus of the original, 0x454fcb, 0x4554ba, docs/rules/military-settings.md).
+        foreach (var setting in MilitarySetting.All)
+        {
+            var settingRow = new HBoxContainer();
+            var label = new Label { Text = setting.Name, CustomMinimumSize = new Vector2(260, 0) };
+            _militaryLabels[setting] = label;
+            var lower = new Button { Text = "-", FocusMode = FocusModeEnum.None };
+            var raise = new Button { Text = "+", FocusMode = FocusModeEnum.None };
+            _militaryButtons[setting] = [lower, raise];
             lower.Pressed += () => MoveSetting(setting, -1);
             raise.Pressed += () => MoveSetting(setting, 1);
             settingRow.AddChild(label);

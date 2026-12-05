@@ -394,10 +394,10 @@ public sealed partial class OpenSettlersRuleTablesTests
     }
 
     [TestMethod]
-    public void AKnightsWantedOnABuildingWithoutKnightRoomIsRefusedNamingTheFile()
+    public void AnOccupationRoomOnABuildingWithoutKnightRoomIsRefusedNamingTheFile()
     {
         using var folder = new RuleFolder();
-        folder.Replace(Buildings, "\"knightRoom\": 2,", "\"knightsWanted\": 1,");
+        folder.Replace(Buildings, "\"knightRoom\": 2,", "");
 
         var message = FluentActions
             .Invoking(() => new OpenSettlersRuleTables(folder.Root).Read())
@@ -406,7 +406,60 @@ public sealed partial class OpenSettlersRuleTablesTests
             .Which.Message;
 
         message.Should().StartWith($"{Buildings}: ");
-        message.Should().Contain("knightsWanted");
+        message.Should().Contain("occupationRoom");
+    }
+
+    [TestMethod]
+    public void AnOccupationRoomOfTheWrongLengthOrAboveTheRoomIsRefusedNamingTheFile()
+    {
+        foreach (var table in new[] { "[1, 1, 1, 2]", "[1, 1, 1, 2, 3]" })
+        {
+            using var folder = new RuleFolder();
+            folder.Replace(Buildings, "[1, 1, 1, 2, 2]", table);
+
+            var message = FluentActions
+                .Invoking(() => new OpenSettlersRuleTables(folder.Root).Read())
+                .Should()
+                .ThrowExactly<InvalidDataException>()
+                .Which.Message;
+
+            message.Should().StartWith($"{Buildings}: ");
+            message.Should().Contain("occupationRoom");
+        }
+    }
+
+    [TestMethod]
+    public void TheBasicSetStatesItsMilitarySettingsAndItsRoomTables()
+    {
+        using var folder = new RuleFolder();
+        var tables = new OpenSettlersRuleTables(folder.Root).Read();
+
+        tables.MilitaryDefaults[MilitarySetting.CastleDefenders].Should().Be(3);
+        tables.MilitaryDefaults[MilitarySetting.Occupation(3)].Should().Be(4);
+        tables.MilitaryDefaults[MilitarySetting.Kept(3)].Should().Be(3);
+        tables.MilitaryDefaults[MilitarySetting.Attackers].Should().Be(0);
+        tables.Catalog.Require(BuildingType.GuardHut).OccupationRoom.Should().Equal(1, 1, 1, 2, 2);
+        tables.Catalog.Require(BuildingType.Castle).OccupationRoom.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void AKeptMinimumAboveItsOccupationIsRefusedNamingTheFile()
+    {
+        using var folder = new RuleFolder();
+        folder.Replace(
+            Buildings,
+            "\"hinterland\": { \"occupation\": 1, \"kept\": 0 }",
+            "\"hinterland\": { \"occupation\": 1, \"kept\": 2 }"
+        );
+
+        var message = FluentActions
+            .Invoking(() => new OpenSettlersRuleTables(folder.Root).Read())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which.Message;
+
+        message.Should().StartWith($"{Buildings}: ");
+        message.Should().Contain("kept");
     }
 
     // Only a building that knights occupy claims territory, so a claim on a type other than the castle without a knightRoom would

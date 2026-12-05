@@ -87,6 +87,7 @@ public sealed class RuleTables
         sbyte[]? idleOffsets = null,
         DistributionStep[][]? distribution = null,
         IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null,
+        IReadOnlyDictionary<MilitarySetting, int>? militaryDefaults = null,
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
         byte noBuildingDoor = 0
@@ -134,6 +135,8 @@ public sealed class RuleTables
         DistributionDefaults = (
             distributionDefaults ?? new Dictionary<DistributionSetting, ushort>()
         ).ToImmutableDictionary();
+        // stand-in: a table a test does not give starts a player as the original's setup does, but with no castle defenders.
+        MilitaryDefaults = (militaryDefaults ?? BareMilitaryDefaults).ToImmutableDictionary();
         // A job's data is exactly what is given: a job's data that is missing is an error when read (see Get).
         _jobData = [];
         foreach (var (job, data) in jobData ?? [])
@@ -318,6 +321,36 @@ public sealed class RuleTables
     /// set states its own (stand-ins). A setting the table does not name starts at 0.
     /// </summary>
     public IReadOnlyDictionary<DistributionSetting, ushort> DistributionDefaults { get; }
+
+    static readonly IReadOnlyDictionary<MilitarySetting, int> BareMilitaryDefaults = new Dictionary<
+        MilitarySetting,
+        int
+    >
+    {
+        [MilitarySetting.Occupation(0)] = 1,
+        [MilitarySetting.Occupation(1)] = 2,
+        [MilitarySetting.Occupation(2)] = 3,
+        [MilitarySetting.Occupation(3)] = 4,
+        [MilitarySetting.Kept(1)] = 1,
+        [MilitarySetting.Kept(2)] = 2,
+        [MilitarySetting.Kept(3)] = 3,
+    };
+
+    /// <summary>
+    /// The values each player's military settings start from, by setting (<see cref="MilitarySettings"/>): the original's player setup
+    /// writes them (<c>0x42055e</c>, <c>docs/rules/military-settings.md</c>), and the basic set states its own (stand-ins). A setting the
+    /// table does not name starts at 0.
+    /// </summary>
+    public IReadOnlyDictionary<MilitarySetting, int> MilitaryDefaults { get; private set; }
+
+    /// <summary>The same tables with other start values for the military settings (a test plays the emulator's zeroed player block). Nothing else changes.</summary>
+    public RuleTables WithMilitaryDefaults(IReadOnlyDictionary<MilitarySetting, int> defaults)
+    {
+        var copy = (RuleTables)MemberwiseClone();
+        copy.MilitaryDefaults = defaults.ToImmutableDictionary();
+
+        return copy;
+    }
 
     /// <summary>
     /// What a finished building of <paramref name="type"/> asks for as its worker (the handlers of the jump table <c>0x42cd1d</c>): the

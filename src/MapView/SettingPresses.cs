@@ -12,6 +12,7 @@ namespace OpenSettlers.MapView;
 public sealed class SettingPresses
 {
     readonly System.Collections.Generic.Dictionary<DistributionSetting, (long Tick, int Step)> _last = [];
+    readonly System.Collections.Generic.Dictionary<MilitarySetting, (long Tick, int Step)> _lastMilitary = [];
     Game? _game;
 
     void Serve(Game game)
@@ -19,6 +20,7 @@ public sealed class SettingPresses
         if (!ReferenceEquals(_game, game))
         {
             _last.Clear();
+            _lastMilitary.Clear();
             _game = game;
         }
     }
@@ -42,6 +44,35 @@ public sealed class SettingPresses
         _last[setting] = (tick, step);
 
         return SettingControls.To(game, setting, step, tick);
+    }
+
+    /// <summary>
+    /// The command that moves the military setting by <paramref name="delta"/>, from the value its last queued command sets or else its
+    /// present value, held to the setting's range. A move the setting refuses at the other nibble (an occupation below the kept minimum) is
+    /// queued and changes nothing, as the original's click does.
+    /// </summary>
+    public Command Press(Game game, MilitarySetting setting, int delta)
+    {
+        Serve(game);
+        var from =
+            _lastMilitary.TryGetValue(setting, out var last) && last.Tick >= game.TickCount
+                ? last.Step
+                : game.Players.Military[0].Value(setting);
+
+        return Set(game, setting, System.Math.Clamp(from + delta, setting.Minimum, setting.Maximum));
+    }
+
+    /// <summary>The command that sets the military setting to the value, queued after any command of the setting still waiting.</summary>
+    public Command Set(Game game, MilitarySetting setting, int value)
+    {
+        Serve(game);
+        var tick =
+            _lastMilitary.TryGetValue(setting, out var last) && last.Tick >= game.TickCount
+                ? last.Tick + 1
+                : game.TickCount;
+        _lastMilitary[setting] = (tick, value);
+
+        return SettingControls.To(game, setting, value, tick);
     }
 
     int From(Game game, DistributionSetting setting) =>

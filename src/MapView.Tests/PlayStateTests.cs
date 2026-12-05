@@ -198,8 +198,10 @@ public sealed class PlayStateTests
 
         dump.Should().Contain("shields=1\nsetting:shovel-weight=");
         dump.Should()
+            .Contain($"setting:mill-grain={game.Settings.Word(DistributionSetting.MillGrain)}\nsetting:attackers=0\n");
+        dump.Should()
             .EndWith(
-                $"setting:mill-grain={game.Settings.Word(DistributionSetting.MillGrain)}\ndigest={game.Digest():x16}\n"
+                $"setting:front-line-kept=3\nsetting:castle-defenders={game.Players.Military[0].WantedDefenders}\ndigest={game.Digest():x16}\n"
             );
     }
 

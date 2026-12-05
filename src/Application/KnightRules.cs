@@ -30,6 +30,9 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
             _ => 0x46,
         };
 
+    /// <summary>The state of a knight that defends the first castle (<c>0x4b</c>, entered by <c>0x42e7e0</c> and <c>0x43d6e9</c>).</summary>
+    internal const int DefenderState = 0x4b;
+
     // The limits of the draws, the dwords at 0x439569: a knight of the level L inside a building of the state S draws against the entry
     // LimitStart(S) + L (the stubs of 0x43949a, 0x4394cd, and 0x439500 start at the fifth, third, and second dword).
     static readonly int[] Limits = [4000, 2000, 1000, 500, 250, 125, 62, 31, 0];
@@ -69,7 +72,10 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         settler.Timer = (ushort)(old - delta);
         if (delta > old)
         {
-            var limit = Limits[LimitStart(inside.StateCode) + knight.Level];
+            // The stub of a knight inside the first castle (0x439533) doubles the level's offset: it takes every second dword.
+            var limit = Limits[
+                inside.StateCode == DefenderState ? 2 * knight.Level : LimitStart(inside.StateCode) + knight.Level
+            ];
             while (true)
             {
                 if (Parts.Draws.Draw() < limit)

@@ -24,7 +24,7 @@ namespace OpenSettlers.Tests;
 [TestCategory(Needs.Install)]
 public sealed class KnightWalkTests
 {
-    const string Fixture = "knight-walks.txt";
+    static readonly string[] Fixtures = ["knight-walks.txt", "castle-defenders.txt"];
     const int HutSlot = 1;
     static readonly int[] KnightSlots = [6, 7, 8];
 
@@ -42,7 +42,7 @@ public sealed class KnightWalkTests
     static List<Scenario> Load()
     {
         var scenarios = new List<Scenario>();
-        foreach (var line in RecordingLines.WithoutSlashComments(Fixture))
+        foreach (var line in Fixtures.SelectMany(RecordingLines.WithoutSlashComments))
         {
             if (line.StartsWith("# ", StringComparison.Ordinal))
             {
@@ -106,12 +106,9 @@ public sealed class KnightWalkTests
         );
 
     static BuildingType TypeOf(string name) =>
-        name switch
-        {
-            "guard-hut" => BuildingType.GuardHut,
-            "watchtower" => BuildingType.Watchtower,
-            _ => BuildingType.LargeCastle,
-        };
+        name.StartsWith("guard-hut", StringComparison.Ordinal) ? BuildingType.GuardHut
+        : name.StartsWith("watchtower", StringComparison.Ordinal) ? BuildingType.Watchtower
+        : BuildingType.LargeCastle;
 
     [TestMethod]
     [DynamicData(nameof(Scenarios))]
@@ -169,6 +166,25 @@ public sealed class KnightWalkTests
                     X = int.Parse(road[0]),
                     Y = int.Parse(road[1]),
                     Directions = [.. road[2].Select(c => c - '0')],
+                }
+            );
+        }
+
+        // The SET field's pw@PASS,394,VALUE writes the castle's wanted defenders (+0x18a) before a pass: the click of the Settings control.
+        foreach (var set in parts.Length > 13 ? parts[13].Split(';') : [])
+        {
+            var write = set["pw@".Length..].Split(',').Select(int.Parse).ToArray();
+            write[1].Should().Be(394, because: "the fixture's only player word is the castle's defenders");
+            game.Enqueue(
+                new Command
+                {
+                    Tick = write[0],
+                    Player = 0,
+                    Kind = CommandKind.SetSetting,
+                    X = 0,
+                    Y = 0,
+                    Military = MilitarySetting.CastleDefenders,
+                    Value = write[2],
                 }
             );
         }

@@ -584,17 +584,19 @@ public sealed class PlayScript
                     return Wrong(words[0], "2 arguments", args.Length);
                 }
 
-                if (DistributionSetting.Named(args[0]) is null)
+                if (DistributionSetting.Named(args[0]) is null && MilitarySetting.Named(args[0]) is null)
                 {
-                    return (
-                        null,
-                        $"'{args[0]}' is no distribution setting, use {string.Join(", ", DistributionSetting.All.Select(entry => entry.Setting.Name))}"
-                    );
+                    return (null, NoSetting(args[0]));
                 }
+
+                var (low, high) = MilitarySetting.Named(args[0]) is { } military
+                    ? (military.Minimum, military.Maximum)
+                    : (0, DistributionSetting.MaxStep);
 
                 return
                     int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var step)
-                    && step <= DistributionSetting.MaxStep
+                    && step >= low
+                    && step <= high
                     ? (
                         new SetSettingStep
                         {
@@ -604,19 +606,16 @@ public sealed class PlayScript
                         },
                         null
                     )
-                    : (null, $"'{args[1]}' is not a step of 0 to {DistributionSetting.MaxStep}");
+                    : (null, $"'{args[1]}' is not a value of {low} to {high}");
             case "press-setting":
                 if (args.Length != 2)
                 {
                     return Wrong(words[0], "2 arguments", args.Length);
                 }
 
-                if (DistributionSetting.Named(args[0]) is null)
+                if (DistributionSetting.Named(args[0]) is null && MilitarySetting.Named(args[0]) is null)
                 {
-                    return (
-                        null,
-                        $"'{args[0]}' is no distribution setting, use {string.Join(", ", DistributionSetting.All.Select(entry => entry.Setting.Name))}"
-                    );
+                    return (null, NoSetting(args[0]));
                 }
 
                 return args[1] is "+" or "-"
@@ -1269,6 +1268,9 @@ public sealed class PlayScript
     // A file stem is a name of its own, with no path in it.
     static string? FileNameProblem(string name) =>
         name is "." or ".." || name.IndexOfAny(['/', '\\']) >= 0 ? $"'{name}' is no file name" : null;
+
+    static string NoSetting(string name) =>
+        $"'{name}' is no setting, use {string.Join(", ", DistributionSetting.All.Select(entry => entry.Setting.Name).Concat(MilitarySetting.All.Select(setting => setting.Name)))}";
 
     static (PlayStep?, string?) Wrong(string step, string want, int got) =>
         (null, $"'{step}' takes {want}, found {got}");

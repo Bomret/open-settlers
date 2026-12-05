@@ -417,8 +417,8 @@ static class ProgramTablesImporter
     /// <summary>The index of the byte of a room table that is the building's room: the count 4 with the status bit clear.</summary>
     internal const int KnightRoomIndex = 4;
 
-    /// <summary>The index of the byte of a room table the building asks for where no enemy lies near: the count 1 (setting 1, <c>0x42f0d5</c>).</summary>
-    internal const int KnightsWantedIndex = 1;
+    /// <summary>The occupation steps of a room table: the first five bytes are the knights wanted at the steps 0 to 4 (<c>0x42f0d5</c>).</summary>
+    internal const int OccupationSteps = 5;
 
     /// <summary>
     /// The territory update's weight rows (<c>docs/rules/territory.md</c>): for each claiming type the instruction of the influence scan
@@ -505,6 +505,7 @@ static class ProgramTablesImporter
             [.. Slice(exe, IdleOffsetAddress, RuleTables.IdleOffsetCount).Select(offset => (sbyte)offset)],
             [.. DistributionAddresses.Select(address => DistributionOrder(exe, address))],
             DistributionDefaults(exe),
+            MilitaryDefaults(exe),
             JobData(exe, modules),
             Catalog(exe),
             // The door of a place with no building is the first byte of the door table, which no type's entry holds.
@@ -618,7 +619,7 @@ static class ProgramTablesImporter
 
                 return (
                     Room: (int)Slice(exe, room.Table + KnightRoomIndex, 1)[0],
-                    Wanted: (int)Slice(exe, room.Table + KnightsWantedIndex, 1)[0]
+                    Table: Slice(exe, room.Table, OccupationSteps).Select(step => (int)step).ToImmutableArray()
                 );
             }
         );
@@ -666,7 +667,7 @@ static class ProgramTablesImporter
                     SecondFigure = BuildingTables.TakesSecondFigure(type.Code),
                     IsStorage = BuildingTables.IsStorage(type.Code),
                     KnightRoom = rooms.GetValueOrDefault(type.Code).Room,
-                    KnightsWanted = rooms.GetValueOrDefault(type.Code).Wanted,
+                    OccupationRoom = rooms.TryGetValue(type.Code, out var room) ? room.Table : [],
                     Claim = claims.GetValueOrDefault(type.Code),
                 };
             }),
@@ -860,6 +861,45 @@ static class ProgramTablesImporter
                 defaults[setting] = BitConverter.ToUInt16(Slice(exe, at + 2, 2));
             }
         }
+
+        return defaults;
+    }
+
+    /// <summary>The first of the four byte stores of the occupation settings in the player setup (<c>0x42055e</c>): <c>mov al, imm8; mov ebx, [edi+0x30]; mov [ebx-4+line], al</c>, 8 bytes each.</summary>
+    internal const int OccupationStoreAddress = 0x4207a5;
+
+    /// <summary>The word store of the castle's wanted defenders in the player setup: <c>mov ax, imm16; mov ebx, [edi+0x30]; mov [ebx+0x18a], ax</c>.</summary>
+    internal const int DefendersStoreAddress = 0x42082f;
+
+    // The military settings a player starts with (0x42055e, docs/rules/military-settings.md): each line's byte holds the ideal occupation in its
+    // high nibble and the kept minimum in its low nibble, and the castle wants the stored count of defenders. The setup stores no
+    // choice of attackers: it clears the player byte 2, so the attackers start weak (0).
+    internal static IReadOnlyDictionary<MilitarySetting, int> MilitaryDefaults(byte[] exe)
+    {
+        var defaults = new Dictionary<MilitarySetting, int> { [MilitarySetting.Attackers] = 0 };
+        for (var line = 0; line < MilitarySetting.Lines; line++)
+        {
+            var at = OccupationStoreAddress + 8 * line;
+            Expect(exe, at, [0xb0], "loads the occupation byte of the player's default");
+            Expect(
+                exe,
+                at + 2,
+                [0x8b, 0x5f, 0x30, 0x88, 0x43, (byte)(0xfc + line)],
+                "stores the byte before the player block"
+            );
+            var value = Slice(exe, at + 1, 1)[0];
+            defaults[MilitarySetting.Occupation(line)] = value >> 4;
+            defaults[MilitarySetting.Kept(line)] = value & 0xf;
+        }
+
+        Expect(exe, DefendersStoreAddress, [0x66, 0xb8], "loads the castle's defenders");
+        Expect(
+            exe,
+            DefendersStoreAddress + 4,
+            [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x8a, 0x01, 0x00, 0x00],
+            "stores the defenders in the player block"
+        );
+        defaults[MilitarySetting.CastleDefenders] = BitConverter.ToUInt16(Slice(exe, DefendersStoreAddress + 2, 2));
 
         return defaults;
     }

@@ -73,8 +73,8 @@ sealed record StandInBuilding
     /// <summary>How many knights the building holds, 1 to 15; 0 for a type that is no military building.</summary>
     public int KnightRoom { get; init; }
 
-    /// <summary>How many knights the building asks for where no enemy lies near, 1 to the room; 0 for a type that is no military building.</summary>
-    public int KnightsWanted { get; init; }
+    /// <summary>The knights the building asks for at each occupation step 0 to 4, each 1 to the room; empty for a type that is no military building.</summary>
+    public ImmutableArray<int> OccupationRoom { get; init; } = [];
 
     /// <summary>What the building claims of the territory once a knight occupies it; null for a type that claims none.</summary>
     public TerritoryClaim? Claim { get; init; }
@@ -129,6 +129,9 @@ sealed record StandInRules
     /// <summary>What the castle claims of the territory from its placement.</summary>
     public required TerritoryClaim CastleClaim { get; init; }
 
+    /// <summary>The values the players' military settings start from (stand-ins), one for each setting.</summary>
+    public required IReadOnlyDictionary<MilitarySetting, int> Military { get; init; }
+
     /// <summary>The tool a builder is made with.</summary>
     public required Good BuilderTool { get; init; }
 
@@ -179,7 +182,7 @@ sealed record StandInRules
                 Name = entry.Key.Name,
                 TieRank = entry.Value.TieRank,
                 KnightRoom = entry.Value.KnightRoom,
-                KnightsWanted = entry.Value.KnightsWanted,
+                OccupationRoom = entry.Value.OccupationRoom,
                 Claim = entry.Value.Claim,
                 Size = entry.Value.Size,
                 Needs = entry.Value.Needs,
@@ -247,6 +250,7 @@ sealed record StandInRules
                 ),
                 distribution: [.. Distribution.Select(order => order.ToArray())],
                 distributionDefaults: Settings,
+                militaryDefaults: Military,
                 jobData:
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),
