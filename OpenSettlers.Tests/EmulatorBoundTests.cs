@@ -20,9 +20,9 @@ public sealed class EmulatorBoundTests
 
     static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
 
-    // The bound of the hang tests. The steps before the hang, Ghidra's start and the commands that end, finish at once
-    // in the stand-in, and the bound leaves each of them 3 s of slack, so a stalled host fails such a step only past
-    // 3 s (#531). The bound plus end()'s wait of up to 10 s stays under Limit.
+    // The bound of the hang tests. The steps before the hang finish at once in the stand-in. They are Ghidra's start
+    // and the commands that end. The bound leaves each of them 3 s of slack, so a stalled host fails such a step only
+    // past 3 s (#531). The bound plus end()'s wait of up to 10 s stays under Limit.
     const int HangBound = 3;
 
     string _folder = "";
@@ -129,8 +129,8 @@ public sealed class EmulatorBoundTests
     [TestMethod]
     public void TheBoundRestartsWithEachCommand()
     {
-        // Each command ends 2 s after the one before it, within a bound of 5 s: each keeps 3 s of slack (#531), and the
-        // 6 s together run past the bound, so the case fails where the clock does not restart at each end line.
+        // Each command ends 2 s after the one before it, within a bound of 5 s. Each keeps 3 s of slack (#531). The 6 s
+        // together run past the bound, so the case fails where the clock does not restart at each end line.
         var run = Call(
             string.Join(
                 '\n',

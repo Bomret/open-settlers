@@ -20,9 +20,9 @@ public sealed class DrawVerbTests
     // The wait of a run that may hang: a bound that regressed fails the case instead of blocking the test run.
     static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
 
-    // The bound of the hang tests. The steps before the hang, Ghidra's start and the commands that end, finish at once
-    // in the stand-in, and the bound leaves each of them 3 s of slack, so a stalled host fails such a step only past
-    // 3 s (#531). The bound plus end()'s wait of up to 10 s stays under Limit.
+    // The bound of the hang tests. The steps before the hang finish at once in the stand-in. They are Ghidra's start
+    // and the commands that end. The bound leaves each of them 3 s of slack, so a stalled host fails such a step only
+    // past 3 s (#531). The bound plus end()'s wait of up to 10 s stays under Limit.
     const int HangBound = 3;
 
     static string _project = "";
@@ -342,9 +342,9 @@ public sealed class DrawVerbTests
     // opens a script run with, then a recording that ends, or, for a command holding "fail", a partial one that does not.
     // For a command holding "hang", it prints a partial recording and a line of Ghidra's log, then hangs in a foreground
     // grandchild that writes its pid to grandchild.pid, as launch.sh runs java. For a command holding "slow", it takes 4 s
-    // before the recording that ends and 4 s after it, as a long draw command followed by a slow script teardown. Every
-    // other step ends at once, and the bound of each case leaves it 3 s of slack, so a stalled host does not fail it
-    // (#531).
+    // before the recording that ends and 4 s after it. That is a long draw command followed by a slow script teardown.
+    // Every other step ends at once. The bound of each case leaves it 3 s of slack (#531), so a stalled host does not
+    // fail it.
     // With crashes, it exits 1 after the first script run, as a Ghidra that dies part-way.
     string FakeDrawHeadless(bool importFails = false, bool crashes = false)
     {
@@ -553,7 +553,7 @@ public sealed class DrawVerbTests
 
     // A draw command ends at its "EMU draw end" line: what Ghidra does after it runs under a bound of its own, so a last
     // command that ends late in its bound leaves Ghidra the whole bound to exit. The slow command takes 4 s to its end
-    // line and Ghidra 4 s after it, under a bound of 7 s: each step keeps 3 s of slack (#531), and the 8 s together run
+    // line and Ghidra 4 s after it, under a bound of 7 s. Each step keeps 3 s of slack (#531). The 8 s together run
     // past the bound, so the case fails where the clock does not restart at the end line.
     [TestMethod]
     [TestCategory(Needs.Install)]

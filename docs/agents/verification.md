@@ -52,10 +52,10 @@ shell scripts, so a Ghidra or Gradle of the host never runs. Its worktree cases 
 worktree and add a stand-in `git` that runs the host's git. It reports inconclusive without python3, and its stand-in
 runs report inconclusive on Windows. The worktree cases also report inconclusive without git. `EmulatorBoundTests` runs
 `tools/GhidraDump/emulate.py` against stand-in `analyzeHeadless` scripts that hang, each case under a wait of its own, so a
-bound that regressed fails the case instead of blocking the run. In an emulator bound test, of `EmulatorBoundTests` or
-the bound tests of `DrawVerbTests`, every step meant to end within the bound, such as Ghidra's start or a command that
-ends, gets at least 3 s of slack under it, so a stalled host fails such a step only past 3 s. Each bound plus the
-emulator's wait of up to 10 s for the launch to end stays under the case's own wait. The shell stand-ins of
+bound that regressed fails the case instead of blocking the run. The hang tests of `EmulatorBoundTests` and `DrawVerbTests` give each step meant
+to end within the bound at least 3 s of slack. Such steps are Ghidra's start and a command that ends. A stalled host
+fails such a step only past 3 s. In a hang test, the bound plus the emulator's wait of up to 10 s for the launch to end
+stays under the case's own wait. The shell stand-ins of
 `EmulatorBoundTests` report inconclusive on Windows, its
 `analyzeHeadless.cmd` case reports inconclusive on every other host, and its SIGINT and SIGHUP cases report inconclusive where
 the test host started with that signal ignored. `PlayRunWrapperTests` reports its wrapper signal cases for a signal inconclusive
