@@ -94,6 +94,12 @@ public static class ObjectDraws
                     Y = top,
                     Object = item.Object,
                     Step = counter,
+                    // A flag has no player of its own: it stands on its player's land (the placement needs the node's owner), so the
+                    // node's owner is the player Flag_Place stored in the flag (0x4422c5) and the colour reads.
+                    Player =
+                        item.Object == MapObject.Flag && !map.At(item.X, item.Y).Owner.IsNobody
+                            ? map.At(item.X, item.Y).Owner.PlayerNumber
+                            : 0,
                 }
             );
             AddGoods(draws, goods, item.Y, x, top, GoodsBeforeFlag, GoodPlaces.Length);

@@ -267,7 +267,7 @@ public sealed class GameThingTests
 
         lines
             .Any(line =>
-                line.StartsWith("building 15,5 type=0x18 constructing=", StringComparison.Ordinal)
+                line.StartsWith("building 15,5 type=0x18 player=0 constructing=", StringComparison.Ordinal)
                 && line.EndsWith(" castle", StringComparison.Ordinal)
                 && line.Contains(" status=0x", StringComparison.Ordinal)
                 && line.Contains(" flag=0 worker=", StringComparison.Ordinal)
@@ -276,7 +276,7 @@ public sealed class GameThingTests
             .BeTrue();
         lines
             .Any(line =>
-                line.StartsWith("building 16,2 type=0x02 constructing=false ", StringComparison.Ordinal)
+                line.StartsWith("building 16,2 type=0x02 player=0 constructing=false ", StringComparison.Ordinal)
                 && line.Contains(" flag=3 ", StringComparison.Ordinal)
                 && line.EndsWith(" woodcutter-hut", StringComparison.Ordinal)
             )
@@ -380,7 +380,7 @@ public sealed class GameThingTests
         hut.IsDemolishing.Should().BeTrue();
         Lines(game)
             .Contains(
-                $"building 16,2 type=0x02 constructing=false status=0x{BuildingEncoder.Status(hut):x2} flag=3 worker={BuildingEncoder.Worker(hut)} id=building#1.1 flag-id=flag#3.1 woodcutter-hut"
+                $"building 16,2 type=0x02 player=0 constructing=false status=0x{BuildingEncoder.Status(hut):x2} flag=3 worker={BuildingEncoder.Worker(hut)} id=building#1.1 flag-id=flag#3.1 woodcutter-hut"
             )
             .Should()
             .BeTrue();

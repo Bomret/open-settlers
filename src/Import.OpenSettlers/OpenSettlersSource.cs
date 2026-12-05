@@ -698,7 +698,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
 
     /// <inheritdoc />
     public ObjectDrawing? Draw(MapObjectDraw draw) =>
-        draw.Object == MapObject.Flag ? _flag
+        draw.Object == MapObject.Flag ? FlagOf(draw.Player)
         : draw.Object.Code is >= FirstObjectCode and <= LastObjectCode ? _objects[draw.Object.Code - FirstObjectCode]
         : null;
 
@@ -730,6 +730,21 @@ public sealed class OpenSettlersSource : IGraphicsSource
         {
             drawing = new ObjectDrawing { Image = Marked(_settlers[index], PlayerColour(draw.Player)), Shadow = null };
             _marked[key] = drawing;
+        }
+
+        return drawing;
+    }
+
+    // The flag's cloth is drawn in the mark colour like a settler's art, and takes the colour of the player the flag belongs to.
+    readonly Dictionary<int, ObjectDrawing> _flags = [];
+
+    ObjectDrawing FlagOf(int player)
+    {
+        var colour = ColourIndex(player);
+        if (!_flags.TryGetValue(colour, out var drawing))
+        {
+            drawing = _flag with { Image = _flag.Image is null ? null : Marked(_flag.Image, PlayerColour(player)) };
+            _flags[colour] = drawing;
         }
 
         return drawing;

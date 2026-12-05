@@ -152,6 +152,15 @@ public sealed class ObjectSpritesTests
         ObjectSprites.Entry(MapObject.Flag, 32).Should().Be(1378);
     }
 
+    // 0x44db26 adds the top two bits of the flag item's byte 3 shifted right by 4 to the number, and Flag_Place (0x4422c5) stores the player
+    // there shifted left by 6: four frames for each player.
+    [TestMethod]
+    public void AFlagOfAPlayerTakesTheFourFramesOfThatPlayer()
+    {
+        ObjectSprites.Entry(MapObject.Flag, 0, player: 1).Should().Be(1382);
+        ObjectSprites.Entry(MapObject.Flag, 8, player: 3).Should().Be(1391);
+    }
+
     [TestMethod]
     public void AStaticCodeTakesTheEntryOfItsCodeMinusEightPlus1250()
     {

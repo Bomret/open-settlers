@@ -113,6 +113,7 @@ public sealed record Thing
             .. BuildingWords.HasCode(catalog, building.Type)
                 ? new[] { ("type", Hex(BuildingWords.Of(catalog, building.Type))) }
                 : [],
+            ("player", building.Player.ToString(CultureInfo.InvariantCulture)),
             ("constructing", building.Constructing ? "true" : "false"),
             ("status", Hex(BuildingEncoder.Status(building))),
             ("flag", building.Flag.ToString(CultureInfo.InvariantCulture)),
