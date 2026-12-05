@@ -338,6 +338,12 @@ _Avoid_: barracks, fort, garrison building, soldier building
 The state of a military building that holds at least one knight. Only an occupied military building claims territory.
 _Avoid_: manned, garrisoned, staffed
 
+**Morale**
+A player's fighting spirit, which weighs in its knights' attacks. The gold the player holds in its castle and its
+military buildings sets it, as a share of all the gold in the game, and taking or losing a castle moves it. It changes no
+knight's level.
+_Avoid_: motivation, moral, fighting strength, gold bonus
+
 **Deposit**
 What a mountain node holds in the ground: its type (gold, iron ore, coal, or stone) and an amount that a mine's digging
 takes down. The map generator lays the deposits, and a geologist reads them.
