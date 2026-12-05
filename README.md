@@ -231,6 +231,8 @@ A layout (`layouts/*.jsonc`, [ADR 0009](docs/adr/0009-layouts-set-up-a-game-by-h
 sh tools/play-run.sh woodcutter-cut --layout layouts/woodcutter.jsonc --fps 10
 ```
 
+`play/military-settings.play` presses and sets the military settings of the Settings list on the History Edition set, from a fresh game (`sh tools/play-run.sh military-settings --game-view --seed 1234567812345634 --size 1 --fps 10`, with the install; the basic set's counterpart is `play/basic-military-settings.play`): the program's start values, a press that moves a value by one, a press the kept minimum refuses, and the castle's defenders and the hinterland occupation, which change the knights that stand in the castle and the knights a guard hut asks for.
+
 Every input step reaches the view's own handlers as a Godot input event at canvas coordinates, whose origin is the canvas's top-left corner below the seed bar; nothing calls the camera or the zoom. Keyboard steps act even when the seed field has focus at the start: the run releases its focus first.
 
 A programming error in the browser does not close it. When the browser fails while it selects a kind or an asset, or while it draws a preview, it shows `<file or kind>: crashed: <Type>: <message>` in the preview pane and keeps the lists usable. A crash while the window opens shows that text in place of the window. Each crash also goes to stderr as `asset browser crashed`. A crash is a bug in the engine. A corrupt file is shown as a failure of that file, not as a crash.

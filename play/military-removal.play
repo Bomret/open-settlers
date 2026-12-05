@@ -4,7 +4,14 @@
 # on them, are taken down. A woodcutter's hut is then refused at 21,10 again.
 # Run it with the install (the basic set's counterpart is play/basic-military-removal.play):
 #   sh tools/play-run.sh military-removal --layout layouts/military-border.jsonc --fps 10
+# The castle wants 3 defenders from the start and posts its three knights as such, so none would be left for the guard hut
+# (docs/rules/military-settings.md): the script sets the castle's defenders to 1, so one knight stands in the castle, two wait, and the hut
+# takes one and gives it back. The digest holds the defender, the settlers' states, and the generator's draws of the knight that keeps the castle.
+# The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
+# differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
+# the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
 expect knights = 3
+set-setting castle-defenders 1
 button Guard hut
 click-tile 17 10
 button Guard hut
@@ -13,7 +20,7 @@ fast-forward until ticks >= 9000 max 20000
 wait 0.3
 name hut 17 10 guard-hut
 expect hut.knights = 1
-expect knights = 2
+expect knights = 1
 shot occupied 14 10 12 2
 button Woodcutter
 click-tile 21 10
@@ -28,10 +35,10 @@ button Remove
 wait 0.3
 expect-at 21 10 woodcutter-hut
 shot razed 14 10 12 2
-fast-forward until knights = 3 max 20000
+fast-forward until knights = 2 max 20000
 fast-forward until count woodcutter-hut = 0 max 20000
 wait 0.3
-expect knights = 3
+expect knights = 2
 expect-gone cutter
 expect-gone hut
 button Woodcutter
@@ -41,4 +48,4 @@ wait 0.3
 expect-count woodcutter-hut = 0
 shot shrunk 14 10 12 2
 list shrunk
-expect digest = 7b907cbccf725651
+expect digest = 188d6bf8a86f49eb

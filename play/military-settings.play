@@ -1,0 +1,93 @@
+# The military settings of the Settings list (src/MapView/SettingControls.cs, docs/rules/military-settings.md), with the install, from a fresh game. A guard
+# hut and a watchtower site are built beside the castle. Each setting starts at the program's value (the player setup 0x42055e), a press moves it by one,
+# the attackers toggle, and a press that the kept minimum refuses changes nothing. The settings change what the game does: the settler supply makes knights
+# the castle holds, so raising the castle's wanted defenders from 3 to 5 posts two more in state 0x4b (the knights that wait fall by 2), lowering it to 1 sends
+# four back to wait (they rise by 4), and raising the hinterland occupation from 1 to 2 makes the guard hut ask for a second knight (the room table of the
+# program: 1 knight at the occupation 1, 2 at the occupation 2), which leaves the castle (the knights that wait fall by 1). The Settings list, scrolled to its
+# end, shows each value and the castle's "standing" count. The basic set's counterpart is play/basic-military-settings.play.
+# Run it with the install, with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh military-settings --game-view --seed 1234567812345634 --size 1 --fps 10
+# The program's start values are the hinterland occupation 1 (kept 0), the third line 2 (1), the second line 3 (2), the front line 4 (3), weak
+# attackers, and 3 castle defenders. The play pins no digest.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+expect planks = 5
+expect stones = 2
+button Watchtower
+click-tile 25 1
+button Watchtower
+button Guard hut
+click-tile 26 4
+button Guard hut
+wait 0.3
+expect-at 25 1 watchtower
+expect-at 26 4 guard-hut
+button Road
+click-tile 25 4
+click-tile 25 3
+click-tile 26 3
+click-tile 26 2
+button Road
+button Road
+click-tile 25 4
+click-tile 26 5
+click-tile 27 5
+button Road
+wait 0.3
+expect-count road = 6
+button Settings
+wait 0.3
+expect setting:castle-defenders = 3
+expect setting:attackers = 0
+expect setting:hinterland-occupation = 1
+expect setting:hinterland-kept = 0
+expect setting:third-line-occupation = 2
+expect setting:second-line-kept = 2
+expect setting:front-line-occupation = 4
+fast-forward until ticks >= 12000 max 20000
+wait 0.3
+name hut 26 4 guard-hut
+expect hut.constructing = false
+expect hut.knights = 1
+expect knights = 12
+dump defenders
+list defenders
+press-setting castle-defenders +
+press-setting castle-defenders +
+fast-forward until ticks >= 12500 max 20000
+wait 0.3
+expect setting:castle-defenders = 5
+fast-forward until ticks >= 14000 max 20000
+wait 0.3
+expect knights = 10
+dump five-defenders
+list five-defenders
+set-setting castle-defenders 1
+fast-forward until ticks >= 16000 max 20000
+wait 0.3
+expect knights = 14
+expect setting:castle-defenders = 1
+dump one-defender
+list one-defender
+press-setting hinterland-occupation +
+fast-forward until ticks >= 16500 max 20000
+wait 0.3
+expect setting:hinterland-occupation = 2
+fast-forward until ticks >= 20000 max 30000
+wait 0.3
+expect hut.knights = 2
+expect knights = 13
+dump occupation-2
+list occupation-2
+press-setting attackers +
+press-setting second-line-occupation -
+press-setting second-line-occupation -
+fast-forward until ticks >= 20500 max 30000
+wait 0.3
+expect setting:attackers = 1
+expect setting:second-line-occupation = 2
+scroll down 40 200 270
+wait 0.5

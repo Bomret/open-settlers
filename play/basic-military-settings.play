@@ -34,3 +34,5 @@ expect setting:castle-defenders = 1
 press-setting castle-defenders -
 wait 1
 expect setting:castle-defenders = 1
+scroll down 40 200 270
+wait 0.5

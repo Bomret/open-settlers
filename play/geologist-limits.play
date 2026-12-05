@@ -4,6 +4,9 @@
 #   sh tools/play-run.sh geologist-limits --game-view --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and the mountain lies to the south (the setup of geologist.play). The
 # roads join the castle's flag to the flags 25,6, 25,9, and 27,9; the flag 23,7 has no road. The rules are the original's.
+# The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
+# differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
+# the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -82,13 +85,13 @@ wait 0.3
 list second
 
 # A flag takes the node over a sign (28,8), and a mine whose door stands beside it is placed.
-expect-at 28 8 sign-type-1-large
+expect-at 27 10 sign-type-1-large
 button Flag
-click-tile 28 8
+click-tile 27 10
 button Flag
 fast-forward until ticks >= 16030 max 1000
 wait 0.3
-expect-at 28 8 flag
+expect-at 27 10 flag
 button Gold mine
 click-tile 28 9
 button Gold mine
@@ -104,4 +107,4 @@ wait 0.3
 expect-count sign-type-3-small = 0
 list faded
 dump faded
-expect digest = 7115e5baf1cb4d44
+expect digest = d816337cc115e3ac

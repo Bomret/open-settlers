@@ -8,8 +8,15 @@
 # values differ from the History Edition's `play/military-build.play`.
 # The digest covers the knights' occupation (INV-0007): the built building is occupied, a knight having walked out of the castle; the building's and the settlers' bytes are part of it.
 # The castle's start settlers include geologists, miners, and a toolmaker. The basic set names these jobs without a number, so the digest takes their job and their place in the castle's waiting list by stable name.
+# The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
+# differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
+# the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
 expect seed = 1234567812345634
 expect size = 1
+# The castle wants 3 defenders from the start and posts its three knights as such, and a fresh game has no settler without a job for the
+# knights' requests (docs/rules/military-settings.md): the script sets the castle's defenders to 1, so two knights wait and the buildings take
+# them. The digest holds the defender, the settlers' states, and the generator's draws of the knight that keeps the castle.
+set-setting castle-defenders 1
 wait 0.3
 click-tile 24 3
 wait 0.3
@@ -57,4 +64,4 @@ expect hut.knights = 1
 dump built
 shot built 25 3 4 2
 list built
-expect digest = a7359d79574f0ea3
+expect digest = 0696a4c35551e088

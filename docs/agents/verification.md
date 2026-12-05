@@ -426,6 +426,7 @@ script alone. Add a layout only where none of them holds the situation.
   A click on a road node sends nobody, and a flag takes the node over a sign.
   `play/basic-geologist-limits.play` also places a mine site whose door flag stands on a former sign node.
   The run line is in each script's header.
+- `play/military-settings.play` on the game view with the install (seed `1234567812345634`, size 1): the military settings of the Settings list, pressed and set, and the castle's defenders and the hinterland occupation changed. The basic set's counterpart is `play/basic-military-settings.play`, listed below.
 - `layouts/military.jsonc` with `play/military-layout.play` (the install) and `play/basic-military-layout.play`
   (`--content-set basic`, no install): the three military types standing finished from a layout, a finished large castle
   taken down with the Remove button, and a large castle site and a watchtower site built to their ends from a castle stock of 20 planks and 20 stones.
