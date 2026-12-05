@@ -20,6 +20,11 @@ public sealed class EmulatorBoundTests
 
     static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
 
+    // The bound of the hang tests. The steps before the hang finish at once in the stand-in. They are Ghidra's start
+    // and the commands that end. The bound leaves each of them 3 s of slack, so a stalled host fails such a step only
+    // past 3 s (#531). The bound plus end()'s wait of up to 10 s stays under Limit.
+    const int HangBound = 3;
+
     string _folder = "";
 
     string Game => Path.Combine(_folder, "game");
@@ -44,6 +49,7 @@ public sealed class EmulatorBoundTests
     static string Ended(int command) => Script($"EMU command={command} ended");
 
     // A foreground grandchild that writes its pid and runs on: a sleep, or a loop that prints Ghidra lines meanwhile.
+    // In the hang tests it runs past the bound, and the steps before it get HangBound.
     string Hang(bool printing = false) =>
         printing
             ? $"/bin/sh -c 'echo $$ > \"{Grandchild}\"; while :; do echo \"INFO  tick (Ghidra)\"; /bin/sleep 0.2; done'"
@@ -68,17 +74,21 @@ public sealed class EmulatorBoundTests
 
     void AssertLaunchGone()
     {
-        File.Exists(Grandchild).Should().BeTrue(because: "the stand-in never reached its hang");
-        var pid = int.Parse(File.ReadAllText(Grandchild).Trim());
+        File.Exists(Grandchild)
+            .Should()
+            .BeTrue(because: $"the stand-in never reached its hang and wrote no {Grandchild}");
+        var pidText = File.ReadAllText(Grandchild).Trim();
+        pidText.Should().NotBeEmpty(because: $"{Grandchild} is empty");
+        var pid = int.Parse(pidText);
         PythonTool.Gone(pid).Should().BeTrue(because: $"the grandchild {pid} of the launch still runs");
         var project = File.ReadAllText(ProjectRecord);
         Directory.Exists(project).Should().BeFalse(because: $"the temporary project folder {project} stays");
     }
 
-    static void AssertBound(ToolRun run, string what, int seconds = 1)
+    static void AssertBound(ToolRun run, string what, int seconds = HangBound)
     {
         run.Exit.Should().NotBe(0, because: run.Stderr);
-        run.Stdout.Should().Be("");
+        run.Stdout.Should().Be("", because: run.Stderr);
         run.Stderr.Should().Contain($"emulate.py: {what} ran past the bound of {seconds} s");
         run.Stderr.Should().Contain(Log);
         run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
@@ -87,7 +97,7 @@ public sealed class EmulatorBoundTests
     [TestMethod]
     public void AnEmulatorCommandThatNeverReturnsFailsTheCallAfterTheBound()
     {
-        var run = Call($"{ScriptOpens}\necho '{Log}'\n{Hang()}", ["rng:0,0,0"], "--timeout", "1");
+        var run = Call($"{ScriptOpens}\necho '{Log}'\n{Hang()}", ["rng:0,0,0"], "--timeout", $"{HangBound}");
 
         AssertBound(run, "command 1 (rng:0,0,0)");
         AssertLaunchGone();
@@ -96,7 +106,7 @@ public sealed class EmulatorBoundTests
     [TestMethod]
     public void AnImportThatNeverEndsFailsTheCallAndIsNamed()
     {
-        var run = Call($"echo '{Log}'\n{Hang()}", ["rng:0,0,0", "rng:1,0,0"], "--timeout", "1");
+        var run = Call($"echo '{Log}'\n{Hang()}", ["rng:0,0,0", "rng:1,0,0"], "--timeout", $"{HangBound}");
 
         AssertBound(run, "the import");
         AssertLaunchGone();
@@ -109,7 +119,7 @@ public sealed class EmulatorBoundTests
             string.Join('\n', ScriptOpens, Script("EMU rng out=1"), Ended(1), $"echo '{Log}'", Hang(printing: true)),
             ["rng:0,0,0", "gen:1:0,0,0", "rng:1,0,0"],
             "--timeout",
-            "1"
+            $"{HangBound}"
         );
 
         AssertBound(run, "command 2 (gen:1:0,0,0)");
@@ -119,26 +129,27 @@ public sealed class EmulatorBoundTests
     [TestMethod]
     public void TheBoundRestartsWithEachCommand()
     {
-        // Each command ends 1.2 s after the one before it, within a bound of 2 s; together they run past it.
+        // Each command ends 2 s after the one before it, within a bound of 5 s. Each keeps 3 s of slack (#531). The 6 s
+        // together run past the bound, so the case fails where the clock does not restart at each end line.
         var run = Call(
             string.Join(
                 '\n',
                 ScriptOpens,
-                "/bin/sleep 1.2",
+                "/bin/sleep 2",
                 Script("EMU rng out=1"),
                 Ended(1),
-                "/bin/sleep 1.2",
+                "/bin/sleep 2",
                 Ended(2),
-                "/bin/sleep 1.2",
+                "/bin/sleep 2",
                 Ended(3)
             ),
             ["rng:0,0,0", "peek:0:0", "rng:1,0,0"],
             "--timeout",
-            "2"
+            "5"
         );
 
         run.Exit.Should().Be(0, because: run.Stderr);
-        run.Stdout.Replace("\r", "").Should().Be("EMU rng out=1\n");
+        run.Stdout.Replace("\r", "").Should().Be("EMU rng out=1\n", because: run.Stderr);
     }
 
     [TestMethod]

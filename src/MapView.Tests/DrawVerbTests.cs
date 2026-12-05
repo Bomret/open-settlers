@@ -20,6 +20,11 @@ public sealed class DrawVerbTests
     // The wait of a run that may hang: a bound that regressed fails the case instead of blocking the test run.
     static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
 
+    // The bound of the hang tests. The steps before the hang finish at once in the stand-in. They are Ghidra's start
+    // and the commands that end. The bound leaves each of them 3 s of slack, so a stalled host fails such a step only
+    // past 3 s (#531). The bound plus end()'s wait of up to 10 s stays under Limit.
+    const int HangBound = 3;
+
     static string _project = "";
 
     string _folder = "";
@@ -336,8 +341,10 @@ public sealed class DrawVerbTests
     // A stand-in for analyzeHeadless in a draw batch: it logs its arguments and, for each -postScript, prints the line Ghidra
     // opens a script run with, then a recording that ends, or, for a command holding "fail", a partial one that does not.
     // For a command holding "hang", it prints a partial recording and a line of Ghidra's log, then hangs in a foreground
-    // grandchild that writes its pid to grandchild.pid, as launch.sh runs java. For a command holding "slow", it takes 2 s
-    // before the recording that ends and 2 s after it, as a long draw command followed by a slow script teardown.
+    // grandchild that writes its pid to grandchild.pid, as launch.sh runs java. For a command holding "slow", it takes 4 s
+    // before the recording that ends and 4 s after it. That is a long draw command followed by a slow script teardown.
+    // Every other step ends at once. The bound of each case leaves it 3 s of slack (#531), so a stalled host does not
+    // fail it.
     // With crashes, it exits 1 after the first script run, as a Ghidra that dies part-way.
     string FakeDrawHeadless(bool importFails = false, bool crashes = false)
     {
@@ -353,7 +360,7 @@ public sealed class DrawVerbTests
                 + "    case \"$3\" in\n"
                 + "      *fail*) echo \"INFO  $2> EMU draw pass=1 partial (GhidraScript)\" ;;\n"
                 + $"      *hang*) echo \"INFO  $2> EMU draw pass=1 partial (GhidraScript)\"; echo STANDIN-LOG; {hang} ;;\n"
-                + "      *slow*) /bin/sleep 2; echo \"INFO  $2> EMU draw pass=1 $3 (GhidraScript)\"; echo \"INFO  $2> EMU draw end passes=1 (GhidraScript)\"; /bin/sleep 2 ;;\n"
+                + "      *slow*) /bin/sleep 4; echo \"INFO  $2> EMU draw pass=1 $3 (GhidraScript)\"; echo \"INFO  $2> EMU draw end passes=1 (GhidraScript)\"; /bin/sleep 4 ;;\n"
                 + "      *) echo \"INFO  $2> EMU draw pass=1 $3 (GhidraScript)\"; echo \"INFO  $2> EMU draw end passes=1 (GhidraScript)\" ;;\n"
                 + "    esac\n"
                 + (crashes ? "    exit 1\n" : "")
@@ -479,10 +486,14 @@ public sealed class DrawVerbTests
     void AssertBound(ToolRun run, int command, string text)
     {
         run.Exit.Should().NotBe(0, because: run.Stderr);
-        run.Stderr.Should().Contain($"emulate.py: command {command} ({text}) ran past the bound of 1 s");
+        run.Stderr.Should().Contain($"emulate.py: command {command} ({text}) ran past the bound of {HangBound} s");
         run.Stderr.Should().Contain("STANDIN-LOG");
         run.Stderr.Contains("Traceback").Should().BeFalse(because: run.Stderr);
-        var pid = int.Parse(File.ReadAllText(Path.Combine(_folder, "grandchild.pid")).Trim());
+        var pidFile = Path.Combine(_folder, "grandchild.pid");
+        File.Exists(pidFile).Should().BeTrue(because: $"the stand-in never wrote {pidFile}");
+        var pidText = File.ReadAllText(pidFile).Trim();
+        pidText.Should().NotBeEmpty(because: $"{pidFile} is empty");
+        var pid = int.Parse(pidText);
         PythonTool.Gone(pid).Should().BeTrue(because: $"the grandchild {pid} of the launch still runs");
     }
 
@@ -497,11 +508,16 @@ public sealed class DrawVerbTests
         var commands = new[] { "draw:1-1:0,0:a", "draw:2-2:0,0:b", "draw:3-3:0,0:c" };
         commands[hung - 1] = $"draw:{hung}-{hung}:0,0:hang";
 
-        var run = EmulateRun(TestProgram.InstallRoot(), ["--timeout", "1", .. commands], path: bin, limit: Limit);
+        var run = EmulateRun(
+            TestProgram.InstallRoot(),
+            ["--timeout", $"{HangBound}", .. commands],
+            path: bin,
+            limit: Limit
+        );
 
         AssertBound(run, hung, commands[hung - 1]);
         var lines = Lines(run.Stdout);
-        lines[0].Should().StartWith("EMU draw install=History Edition ");
+        lines[0].Should().StartWith("EMU draw install=History Edition ", because: run.Stderr);
         var expected = Enumerable
             .Range(1, 3)
             .SelectMany(command =>
@@ -515,7 +531,7 @@ public sealed class DrawVerbTests
                     : [$"EMU draw command={command} failed"]
             )
             .ToArray();
-        lines[1..].Should().Equal(expected);
+        lines[1..].Should().Equal(expected, because: run.Stderr);
     }
 
     [TestMethod]
@@ -526,17 +542,19 @@ public sealed class DrawVerbTests
 
         var run = EmulateRun(
             TestProgram.InstallRoot(),
-            ["--timeout", "1", "draw:1-1:0,0:hang"],
+            ["--timeout", $"{HangBound}", "draw:1-1:0,0:hang"],
             path: bin,
             limit: Limit
         );
 
         AssertBound(run, 1, "draw:1-1:0,0:hang");
-        run.Stdout.Should().Be("");
+        run.Stdout.Should().Be("", because: run.Stderr);
     }
 
     // A draw command ends at its "EMU draw end" line: what Ghidra does after it runs under a bound of its own, so a last
-    // command that ends late in its bound leaves Ghidra the whole bound to exit.
+    // command that ends late in its bound leaves Ghidra the whole bound to exit. The slow command takes 4 s to its end
+    // line and Ghidra 4 s after it, under a bound of 7 s. Each step keeps 3 s of slack (#531). The 8 s together run
+    // past the bound, so the case fails where the clock does not restart at the end line.
     [TestMethod]
     [TestCategory(Needs.Install)]
     public void GhidraAfterTheLastDrawCommandRunsUnderABoundOfItsOwn()
@@ -545,7 +563,7 @@ public sealed class DrawVerbTests
 
         var run = EmulateRun(
             TestProgram.InstallRoot(),
-            ["--timeout", "3", "draw:1-1:0,0:slow"],
+            ["--timeout", "7", "draw:1-1:0,0:slow"],
             path: bin,
             limit: Limit
         );
