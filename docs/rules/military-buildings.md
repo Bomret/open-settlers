@@ -228,7 +228,7 @@ game (byte 2 bit 0, the word 0 is 1), and sets its counts: the owned nodes (`+0x
 `0x1d`, the knights made (`+0x11a`) 0, and its occupation settings (`-4`) as player 0's but one step higher. It then places four military
 buildings through `Mission_PlaceMilitary` (`0x41f2d2`): a guard hut, a large castle, a watchtower, and a guard hut.
 
-`Mission_PlaceMilitary` takes the node and the type from the player's block. It judges the node and places the building through
+`Mission_PlaceMilitary` takes the node from the player's block (`+0xfc`, `+0xfe`) and the type from the game state (`+0x27a`). It judges the node and places the building through
 `Building_Place` (`0x449a63`), which writes its flag with the player's number. The building takes the object code 2 for the guard hut and 3 for
 the other types, and the progress word 1 for the guard hut and 0 for the others. Its status gets the occupied bit and loses the site bit. For
 each place of the room (3, 6, or 12) the routine creates a knight of job 22 inside: the player's bits are in byte 0 (`0x59` for player 1), the
