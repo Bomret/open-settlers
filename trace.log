@@ -1,0 +1,15 @@
+2026-12-05T17:17:55.871Z scope main ledger init feat/m9-military planned
+2026-12-05T17:17:55.874Z scope main ledger step set plan
+2026-12-05T17:18:03.959Z scope main edit impl CONTEXT.md
+2026-12-05T17:20:48.544Z scope main dispatch superdev:final-reviewer toolu_01XUw9WPzZx35DQTnJHYAHf6 Derive\x20M9\x20criteria\x20blind 8c331c36-26c2-4dea-be4e-1183f5cfb8cb
+2026-12-05T17:20:48.722Z scope main dispatch-bind superdev:final-reviewer toolu_01XUw9WPzZx35DQTnJHYAHf6 ac5166a6c2ea0eb96
+2026-12-05T17:24:29.414Z scope main dispatch-end superdev:final-reviewer toolu_01XUw9WPzZx35DQTnJHYAHf6 completed
+2026-12-05T17:24:59.426Z scope main edit impl docs/invariants.md
+2026-12-05T17:27:55.027Z scope main dispatch superdev:slice-readiness-reviewer toolu_01V3YiUqsjdtfSxxsK2R7bUC Readiness\x20review\x20of\x20M9\x20slices 8c331c36-26c2-4dea-be4e-1183f5cfb8cb
+2026-12-05T17:27:55.376Z scope main dispatch-bind superdev:slice-readiness-reviewer toolu_01V3YiUqsjdtfSxxsK2R7bUC acb94b99972f6ace7
+2026-12-05T17:29:10.876Z scope main dispatch-end superdev:slice-readiness-reviewer toolu_01V3YiUqsjdtfSxxsK2R7bUC completed
+2026-12-05T17:29:37.245Z scope main dispatch superdev:slice-readiness-reviewer toolu_01RxGqW6RR2iHJXaQVFNnziJ Re-run\x20M9\x20readiness\x20review 8c331c36-26c2-4dea-be4e-1183f5cfb8cb
+2026-12-05T17:29:37.365Z scope main dispatch-bind superdev:slice-readiness-reviewer toolu_01RxGqW6RR2iHJXaQVFNnziJ a22a90b6d19fb4172
+2026-12-05T17:31:45.092Z scope main dispatch-end superdev:slice-readiness-reviewer toolu_01RxGqW6RR2iHJXaQVFNnziJ completed
+2026-12-05T17:34:19.141Z scope main ledger init feat/m9-military planned
+2026-12-05T17:34:42.598Z scope main ledger step clear
