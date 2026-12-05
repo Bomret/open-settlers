@@ -104,9 +104,10 @@ public sealed record Thing
 
     /// <summary>
     /// The building as a thing: its raw type, never the walk's type index, and its raw status. A type with no original code shows its
-    /// stable name alone, with no raw value beside it (INV-0006).
+    /// stable name alone, with no raw value beside it (INV-0006). A military building and the castle show their enemy distance; a
+    /// military building also shows the knights it wants at that distance where <paramref name="military"/>, its player's settings, is given.
     /// </summary>
-    public static Thing Of(Building building, ContentCatalog catalog)
+    public static Thing Of(Building building, ContentCatalog catalog, MilitarySettings? military = null)
     {
         List<(string, string)> values =
         [
@@ -119,14 +120,31 @@ public sealed record Thing
             ("flag", building.Flag.ToString(CultureInfo.InvariantCulture)),
             ("worker", BuildingEncoder.Worker(building).ToString(CultureInfo.InvariantCulture)),
         ];
-        if (catalog.EntryOf(building.Type) is { KnightRoom: > 0 })
+        var entry = catalog.EntryOf(building.Type);
+        if (entry is { KnightRoom: > 0 })
         {
             // A military building's knights inside and on their way (the high and the low nibble of its byte 8).
             values.AddRange([
                 ("knights", building.Knights.Count.ToString(CultureInfo.InvariantCulture)),
                 ("coming", building.KnightsComing.ToString(CultureInfo.InvariantCulture)),
-                ("distance", building.EnemyDistance.ToString(CultureInfo.InvariantCulture)),
             ]);
+        }
+
+        if (entry is { KnightRoom: > 0 } || building.Type == BuildingType.Castle)
+        {
+            values.Add(("distance", building.EnemyDistance.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        if (entry is { KnightRoom: > 0 } && military is not null)
+        {
+            // The knights the building asks for: its room table at the occupation of the line at its enemy distance.
+            values.Add(
+                (
+                    "wanted",
+                    entry.KnightsWantedAt(military.OccupationOf(building.EnemyDistance))
+                        .ToString(CultureInfo.InvariantCulture)
+                )
+            );
         }
 
         if (building.Site is { } site)
@@ -257,7 +275,7 @@ public sealed record Thing
     // worker word, so it has no worker link; no worker is slot 0.
     static Thing Of(Game game, Building building, int slot)
     {
-        var thing = Of(building, game.Tables.Catalog);
+        var thing = Of(building, game.Tables.Catalog, game.Players.Military[building.Player]);
         var worker = !building.IsDemolishing && building.Worker > 0 && building.Worker < game.Settlers.Count;
         var flag = FlagLink(game, building.Flag);
 
