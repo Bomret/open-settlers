@@ -290,7 +290,9 @@ engine does not port them.
 
 The player's colour index is `0x40` plus 4 times the player byte with 1 and 2 exchanged. `0x44ffe7` turns a player bits value of
 1 into 2 and 2 into 1 before the blit. The record's first word is the player bits of byte 0 of the settler's item (`0x43f537`, `0x43f8ae`), so
-the exchange is of the player. This is read from the code. No recording holds another player than 0. The History Edition source exchanges them
+the exchange is of the player. **Confirmed** by the recordings `src/Import.HistoryEdition.Tests/settler-draws-players.txt` (the verb `draw:` with
+`/PLAYER` after the camera sets the player bits of every settler item, as the verbs' game has no settler of another player): the colour overlays
+are 72, 68, and 76 for the players 1, 2, and 3. The History Edition source exchanges them
 (`SettlerFigureTables.ColourOf`): player 1 draws in color `0x48`. The basic set gives each player a color of its own ([Military buildings](military-buildings.md#a-second-partys-buildings)).
 
 ### The draw path, emulated

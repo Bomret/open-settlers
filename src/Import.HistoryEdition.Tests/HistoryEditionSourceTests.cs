@@ -1241,7 +1241,8 @@ public sealed class HistoryEditionSourceTests
         first.Shadow.Should().BeNull();
         Pixel(first.Image!, 0, 0).Should().Equal([0, 0, 0, 0]);
         Pixel(first.Image!, 1, 0).Should().Equal(palette.Rgba(0x40).ToArray());
-        // The player bits 1 and 2 are exchanged before the colour (0x44fff3): player 1 draws in 0x48.
+        // The player bits 1 and 2 are exchanged before the colour (0x44fff3): player 1 draws in 0x48, as the emulator's recording
+        // settler-draws-players.txt shows.
         Pixel(second.Image!, 2, 0).Should().Equal(palette.Rgba(0x48).ToArray());
     }
 

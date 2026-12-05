@@ -210,8 +210,9 @@ static class ObjectSprites
         var code = mapObject.Code;
         if (mapObject == MapObject.Flag)
         {
-            // The object number adds the top two bits of the flag item's byte 3 shifted right by 4: the player Flag_Place stored there
-            // (0x4422c5) times 4, so each player has its own four frames (0x44db26).
+            // Inferred, read from the code and recorded by no emulator run, so no test pins it: the object number adds the top two bits of
+            // the flag item's byte 3 shifted right by 4, the player Flag_Place stored there (0x4422c5) times 4, so each player has its
+            // own four frames (0x44db26, docs/rules/flags.md).
             return FlagEntry + 4 * (player & 3) + ((counter >> 3) & (FlagFrames - 1));
         }
 

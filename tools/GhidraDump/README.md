@@ -206,6 +206,10 @@ blits for them. That is each settler's sprite entries, fill colour, and position
 (`docs/rules/settlers.md`, "The draw path, emulated"). It runs `EmulateDraw.java`, a script that extends `EmulateMapStart.java`.
 `emulate.py` passes the install folder to it.
 
+`CX,CY/PLAYER` (`17,20/1`) sets the player bits of every settler item to `PLAYER` before each view pass of a window, so the draw
+path reads settlers of that player (the verbs' game has none but player 0); `src/Import.HistoryEdition.Tests/settler-draws-players.txt`
+holds such runs. `site@X,Y` takes no player.
+
 Use `draw:` instead of a screenshot or a `play` run to check what a settler draws. It gives the original's exact sprites,
 colours, and positions, and a test can compare them. It is the stronger check. It runs on the reference build of `Siedler1.exe`
 only (the SHA-256 in `docs/rules/AGENTS.md`). It exits non-zero and prints nothing in these cases:
