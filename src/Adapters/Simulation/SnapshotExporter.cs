@@ -39,6 +39,12 @@ public sealed class SnapshotExporter(
             ("fill", BuildingEncoder.Fill(b)),
             ("progress", b.Progress),
         ];
+        if (b.Player != 0)
+        {
+            // A second party's building names its player; a building of player 0 keeps the fields of a game of one player.
+            fields.Add(("player", b.Player));
+        }
+
         if (catalog.EntryOf(b.Type) is { KnightRoom: > 0 })
         {
             // The knights inside (the high nibble of byte 8) and on their way (the low nibble): what a military building's readout shows.

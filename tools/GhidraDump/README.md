@@ -190,6 +190,13 @@ settler supply of the original in a castle game at a settler rate and start stoc
 each pass where a settler was made or the knights or the stock changed: `src/Adapters.Tests/settler-supply.txt`
 holds its games, each run in a launch of its own, and `docs/rules/new-settlers.md` the rules it checks.
 
+### The mission verb
+
+`mission:N:SEED:L:cx,cy:x,y,T;...` runs the placement of a mission enemy's buildings: a game with the castle of player 0 at `cx,cy`, the
+setup of the mission 6 branch of `0x41eeeb` for player 1, and the start-of-mission placement `0x41f2d2` for each building (type 11, 21, or 22).
+A line per building lists the knights, the item bytes, the owned-node counts, and the nodes that changed hands.
+`src/Adapters.Tests/mission-placements.txt` holds its game, and `docs/rules/military-buildings.md` the rules it checks.
+
 ### The draw verb
 
 `draw:WINDOWS:CX,CY:VERB:ARGS...` runs the settler draw path of the original's main loop. That is `0x42f4f1`, then `0x44ffe7` for

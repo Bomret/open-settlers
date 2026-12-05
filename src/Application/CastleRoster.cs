@@ -215,7 +215,9 @@ public sealed class CastleRoster(
     /// </summary>
     public bool RequestKnight(Building building)
     {
-        if (roads.Route(flags.Count, building.Flag, 0) < 0)
+        // The search only reaches the storages of the building's player (docs/rules/military-buildings.md, "A second party's buildings");
+        // the castle is player 0's only storage, so a second party's building finds none.
+        if (building.Player != 0 || roads.Route(flags.Count, building.Flag, 0) < 0)
         {
             return false;
         }
@@ -287,7 +289,7 @@ public sealed class CastleRoster(
     /// </summary>
     public bool RequestWorker(Building building, WorkerRequest request)
     {
-        if (roads.Route(flags.Count, building.Flag, 0) < 0)
+        if (building.Player != 0 || roads.Route(flags.Count, building.Flag, 0) < 0)
         {
             return false;
         }

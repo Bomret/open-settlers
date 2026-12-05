@@ -61,6 +61,9 @@ public sealed class Game(GameParts parts)
     /// <summary>The finished roads in the order they were built, and the questions the rules ask of them.</summary>
     public RoadNetwork Network => _parts.Network;
 
+    /// <summary>The values of the players' blocks the rules read: the counts of knights a second party's building made.</summary>
+    public PlayerBlocks Players => _parts.Players;
+
     /// <summary>The number of nodes the player (0 to 3) owns, as the territory update counted them (each node's owner is in <see cref="Map"/>).</summary>
     public int OwnedNodes(int player) => _parts.Territory.OwnedNodes(player);
 
@@ -167,9 +170,9 @@ public sealed class Game(GameParts parts)
     /// building. Stand-in: the placement is logged among the commands applied, as the placement command it replaces, with no type,
     /// so the digests the layouts and scenarios of M3 gave stay.
     /// </summary>
-    public bool PlaceFinishedBuilding(BuildingType type, int x, int y)
+    public bool PlaceFinishedBuilding(BuildingType type, int x, int y, int player = 0)
     {
-        if (!_parts.Placement.PlaceFinished(type, x, y))
+        if (!_parts.Placement.PlaceFinished(type, x, y, player))
         {
             return false;
         }
@@ -178,7 +181,7 @@ public sealed class Game(GameParts parts)
             new Command
             {
                 Tick = TickCount,
-                Player = 0,
+                Player = player,
                 Kind = CommandKind.PlaceBuilding,
                 X = x,
                 Y = y,
@@ -201,7 +204,7 @@ public sealed class Game(GameParts parts)
     /// for it, as a layout's building entry with <c>knights</c> does (<see cref="Garrison.StandKnights"/>). Returns why it refused, with no
     /// change, or null.
     /// </summary>
-    public string? StandKnightsInBuilding(int x, int y, IReadOnlyList<Job> knights) =>
+    public string? StandKnightsInBuilding(int x, int y, IReadOnlyList<Job>? knights) =>
         _parts.Garrison.StandKnights(x, y, knights);
 
     /// <summary>

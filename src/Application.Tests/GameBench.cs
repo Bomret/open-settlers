@@ -210,8 +210,19 @@ static class GameBench
         {
             EveryPassTurns = everyPassTurns,
         };
-        var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog);
-        var placement = new BuildingPlacement(tables, map, castle, flags, buildings, history, causes, removal);
+        var players = new PlayerBlocks();
+        var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
+        var placement = new BuildingPlacement(
+            tables,
+            map,
+            castle,
+            flags,
+            buildings,
+            history,
+            causes,
+            removal,
+            territory
+        );
         var planner = new RoadPlanner(tables, map, castle);
         // simplicity: the castle's stock is the row 0 of the tables as it stands; StartStock in the adapters also takes away what the
         // castle's construction and first settlers use. A test that needs a stock names it in its castle command (Command.Stock).
@@ -228,6 +239,7 @@ static class GameBench
                 Buildings = buildings,
                 Territory = territory,
                 Garrison = garrison,
+                Players = players,
                 Settlers = settlers,
                 History = history,
                 Causes = causes,

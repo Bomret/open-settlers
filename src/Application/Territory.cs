@@ -36,6 +36,33 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
     public int OwnedNodes(int player) => _owned[player];
 
     /// <summary>
+    /// Gives a node that nobody owns to the player and counts it for the player, as the mission start does with the nodes round a second
+    /// party's first building (<c>0x41eeeb</c>, <c>docs/rules/military-buildings.md</c>). Returns false and changes nothing where the node
+    /// has an owner.
+    /// </summary>
+    public bool Give(int x, int y, int player)
+    {
+        ref var node = ref map.At(x, y);
+        if (!node.Owner.IsNobody)
+        {
+            return false;
+        }
+
+        node.Owner = Owner.Player(player);
+        _owned[player]++;
+
+        return true;
+    }
+
+    /// <summary>Takes back a node <see cref="Give"/> gave, where a placement that seeded it was refused.</summary>
+    public void TakeBack(int x, int y)
+    {
+        ref var node = ref map.At(x, y);
+        _owned[node.Owner.PlayerNumber]--;
+        node.Owner = Owner.Nobody;
+    }
+
+    /// <summary>
     /// Whether a building claims territory: a castle from its placement, and a military building once a knight occupies it. A site, a
     /// building that burns, and a military building no knight occupies claim nothing.
     /// </summary>

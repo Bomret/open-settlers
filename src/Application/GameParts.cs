@@ -35,6 +35,9 @@ public sealed class GameParts
     /// <summary>The knights a layout stands inside a military building.</summary>
     public required Garrison Garrison { get; init; }
 
+    /// <summary>The values of the players' blocks the rules read.</summary>
+    public required PlayerBlocks Players { get; init; }
+
     /// <summary>The settler table.</summary>
     public required SettlerTable Settlers { get; init; }
 
