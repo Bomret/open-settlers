@@ -412,6 +412,21 @@ public sealed class ObjectDrawsTests
             );
     }
 
+    // Flag_Place stores the placing player in the flag (0x4422c5) and the draw reads it back (0x44db26): the flag stands on its player's land.
+    [TestMethod]
+    public void AFlagIsDrawnForThePlayerWhoOwnsItsNode()
+    {
+        var (map, game) = CastleWorld();
+        map.At(16, 6).Owner = Owner.Player(1);
+
+        var flag = ObjectDraws
+            .Of(map, game.CastleStock.Castle)
+            .OfType<MapObjectDraw>()
+            .Single(draw => draw.Object == MapObject.Flag);
+
+        flag.Player.Should().Be(1);
+    }
+
     [TestMethod]
     public void AFlagIsDrawnOnTheNodeWhereItsRoadsMeet()
     {

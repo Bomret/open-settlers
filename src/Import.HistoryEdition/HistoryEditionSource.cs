@@ -155,7 +155,7 @@ public sealed class HistoryEditionSource : IGraphicsSource
 
     /// <inheritdoc />
     public ObjectDrawing? Draw(MapObjectDraw draw) =>
-        ObjectSprites.Entry(draw.Object, draw.Step) is { } entry ? Drawing(entry) : null;
+        ObjectSprites.Entry(draw.Object, draw.Step, draw.Player) is { } entry ? Drawing(entry) : null;
 
     /// <inheritdoc />
     public ObjectDrawing? Draw(BuildingDraw draw) =>

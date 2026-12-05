@@ -1,0 +1,15 @@
+# A second party stands (layouts/second-party.jsonc): the enemy's large castle at 22,22 and guard hut at 25,14 hold full-room knights of level 0, claim
+# territory for player 1, and its flags draw in its color. The thing readouts name its player.
+# Run it on the basic content set, with no install and no SIEDLER_DIR:
+#   sh tools/play-run.sh basic-second-party --layout layouts/second-party.jsonc --content-set basic --fps 10
+wait 0.3
+name own 12 14 guard-hut
+name enemy 22 22 large-castle
+name post 25 14 guard-hut
+expect own.player = 0
+expect enemy.player = 1
+expect enemy.knights = 10
+expect post.player = 1
+expect post.knights = 2
+shot enemy 22 20 10 2
+list enemy

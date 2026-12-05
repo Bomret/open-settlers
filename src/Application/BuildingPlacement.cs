@@ -17,7 +17,8 @@ public sealed class BuildingPlacement(
     BuildingTable buildings,
     GameHistory history,
     Causes causes,
-    Removal removal
+    Removal removal,
+    Territory territory
 )
 {
     /// <summary>The building types of the original that a placement builds, in the order of the game view's build panel: the types of the construction milestone, the six food buildings, the three military buildings, the four mines, the two smelters, the toolmaker, and the weaponsmith. A content set's own types come after them (<see cref="PlaceableOf"/>).</summary>
@@ -74,9 +75,44 @@ public sealed class BuildingPlacement(
     /// placement and checks as <see cref="PlaceSite"/>, then the building stands. A **stand-in** for what the original's
     /// finished building holds beyond that (its status bit 4 and progress word), so the digests of the M3 layouts stay.
     /// </summary>
-    public bool PlaceFinished(BuildingType type, int x, int y) => Place(type, x, y, finished: true);
+    public bool PlaceFinished(BuildingType type, int x, int y, int player = 0)
+    {
+        if (player == 0)
+        {
+            return Place(type, x, y, finished: true, player: 0);
+        }
 
-    bool Place(BuildingType type, int x, int y, bool finished)
+        // A second party's building: the mission start gives the nodes round its first building to the party before it places it
+        // (0x41eeeb writes the owner bits of player 1 on the node and its six neighbors, 0x41f2d2 then judges the node for that player).
+        // A node that has an owner keeps it, so the other party's land refuses the placement. The nodes the placement seeded go back
+        // where it is refused. The second party has no castle, so none must stand.
+        var seeded = new List<(int X, int Y)>();
+        foreach (var (dx, dy) in SeedAround)
+        {
+            var (nx, ny) = ((x + dx) & (map.Size.Width - 1), (y + dy) & (map.Size.Height - 1));
+            if (territory.Give(nx, ny, player))
+            {
+                seeded.Add((nx, ny));
+            }
+        }
+
+        if (Place(type, x, y, finished: true, player))
+        {
+            return true;
+        }
+
+        foreach (var (nx, ny) in seeded)
+        {
+            territory.TakeBack(nx, ny);
+        }
+
+        return false;
+    }
+
+    // The building's node and its six neighbors, the nodes 0x41eeeb writes the owner bits of the mission's second party to.
+    static readonly (int Dx, int Dy)[] SeedAround = [(0, 0), (1, 0), (1, 1), (0, 1), (-1, 0), (-1, -1), (0, -1)];
+
+    bool Place(BuildingType type, int x, int y, bool finished, int player = 0)
     {
         if (!_placeable.Contains(type))
         {
@@ -89,9 +125,10 @@ public sealed class BuildingPlacement(
         var flagX = (x + 1) & (width - 1);
         var flagY = (y + 1) & (height - 1);
         var flag = flags.SlotAt(flagX, flagY);
-        var site = castle.Castle is null
-            ? default
-            : BuildSite.Evaluate(tables, map, x, y, 0, hasCastle: true, buildings);
+        var site =
+            castle.Castle is null && player == 0
+                ? default
+                : BuildSite.Evaluate(tables, map, x, y, player, hasCastle: true, buildings);
         // A mine needs the mountain site (2), a small type the site of a small or a large building (3 or 4), a large type the site of a
         // large one (4) (the size table 0x42d307, as 0x42cf9d reads it at 0x42d207 to 0x42d24d). **Inferred:** the building takes either the flag standing south-east of
         // it (node state 5), a road's bits on that node (6), or nothing on or around it (7); the flag button takes the same
@@ -160,9 +197,12 @@ public sealed class BuildingPlacement(
         buildings.Add(
             new Building(type, x, y, flag, constructing: !finished)
             {
+                Player = player,
                 // The progress word starts at 1 for the object code 2, a mine or a small building, and 0 for a large one, which waits to
                 // be levelled (0x449c26).
-                Progress = finished ? (ushort)0 : (ushort)(size == BuildingSize.Large ? 0 : 1),
+                // A second party's finished building keeps the word as the mission start leaves it (0x449c26), where the finished buildings of player 0
+                // stand-in for the digests of the M3 layouts.
+                Progress = finished && player == 0 ? (ushort)0 : (ushort)(size == BuildingSize.Large ? 0 : 1),
                 Site = finished
                     ? null
                     : new BuildingSite

@@ -1,0 +1,14 @@
+# A second party stands on the History Edition set (layouts/second-party.jsonc): the enemy's large castle at 22,22 holds the original's full room of 12
+# knights, its guard hut at 25,14 the original's full room of 3, and its flags draw in the frames of the node's owner, player 1. Run it on the install:
+#   SIEDLER_DIR=<install> sh tools/play-run.sh second-party --layout layouts/second-party.jsonc --fps 10
+wait 0.3
+name own 12 14 guard-hut
+name enemy 22 22 large-castle
+name post 25 14 guard-hut
+expect own.player = 0
+expect enemy.player = 1
+expect enemy.knights = 12
+expect post.player = 1
+expect post.knights = 3
+shot enemy 22 20 10 2
+list enemy

@@ -190,6 +190,13 @@ settler supply of the original in a castle game at a settler rate and start stoc
 each pass where a settler was made or the knights or the stock changed: `src/Adapters.Tests/settler-supply.txt`
 holds its games, each run in a launch of its own, and `docs/rules/new-settlers.md` the rules it checks.
 
+### The mission verb
+
+`mission:N:SEED:L:cx,cy:x,y,T;...` runs the placement of a mission enemy's buildings: a game with the castle of player 0 at `cx,cy`, the
+setup of the mission 6 branch of `0x41eeeb` for player 1, and the start-of-mission placement `0x41f2d2` for each building (type 11, 21, or 22).
+A line per building lists the knights, the item bytes, the owned-node counts, and the nodes that changed hands.
+`src/Adapters.Tests/mission-placements.txt` holds its game, and `docs/rules/military-buildings.md` the rules it checks.
+
 ### The draw verb
 
 `draw:WINDOWS:CX,CY:VERB:ARGS...` runs the settler draw path of the original's main loop. That is `0x42f4f1`, then `0x44ffe7` for
@@ -198,6 +205,10 @@ of `FROM-TO` pass ranges, with pass numbers from 0. For each pass in `WINDOWS` i
 blits for them. That is each settler's sprite entries, fill colour, and position, in drawing order
 (`docs/rules/settlers.md`, "The draw path, emulated"). It runs `EmulateDraw.java`, a script that extends `EmulateMapStart.java`.
 `emulate.py` passes the install folder to it.
+
+`CX,CY/PLAYER` (`17,20/1`) sets the player bits of every settler item to `PLAYER` before each view pass of a window, so the draw
+path reads settlers of that player (the verbs' game has none but player 0); `src/Import.HistoryEdition.Tests/settler-draws-players.txt`
+holds such runs. `site@X,Y` takes no player.
 
 Use `draw:` instead of a screenshot or a `play` run to check what a settler draws. It gives the original's exact sprites,
 colours, and positions, and a test can compare them. It is the stronger check. It runs on the reference build of `Siedler1.exe`

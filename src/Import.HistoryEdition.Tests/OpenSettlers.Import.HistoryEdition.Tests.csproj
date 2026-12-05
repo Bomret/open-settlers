@@ -23,6 +23,7 @@
   <ItemGroup>
     <None Include="site-draws.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="settler-draws.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="settler-draws-players.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="road-strips.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

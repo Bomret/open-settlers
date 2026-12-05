@@ -320,6 +320,19 @@ public sealed class SettlerFiguresTests
         picks[1].Colour.Should().Be(0x40, because: "the player's colour: 0x40 plus 4 for each player");
     }
 
+    // 0x44fff3 turns the player bits 1 into 2 and 2 into 1 (the record's first word is byte 0 of the settler's item and 3, 0x43f537 and
+    // 0x43f8ae) before the colour 0x40 plus 4 for each of them (0x406610). The values are the emulator's: settler-draws-players.txt records the colour
+    // overlays 72 (0x48), 68 (0x44), and 76 (0x4c) for the players 1, 2, and 3 (SettlerPlayerColourTests compares them with this method).
+    [TestMethod]
+    [DataRow(0, 0x40)]
+    [DataRow(1, 0x48)]
+    [DataRow(2, 0x44)]
+    [DataRow(3, 0x4c)]
+    public void ThePlayersColourIsTheOverlayIndexOfItsExchangedPlayerBits(int player, int colour)
+    {
+        SettlerFigureTables.ColourOf(player).Should().Be(colour);
+    }
+
     [TestMethod]
     public void TheSequenceAdvancesOneTripleForEachEightClockUnitsOfTimeLeft()
     {

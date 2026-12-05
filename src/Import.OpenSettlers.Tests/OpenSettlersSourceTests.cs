@@ -401,6 +401,41 @@ public sealed class OpenSettlersSourceTests
     }
 
     [TestMethod]
+    public void TheFlagsClothTakesTheColourOfItsPlayer()
+    {
+        using var folder = new ContentFolder();
+        folder.Png("flag.png", "2x1:mark");
+        folder.Entries["object/flag"] = ContentFolder.Entry("flag.png", "0, -3");
+        var source = folder.Load();
+
+        Rgba(source, player: 1).Should().Equal([.. Pixel(1), 10, 20, 30, 255]);
+        Rgba(source, player: 0).Should().Equal([.. Pixel(0), 10, 20, 30, 255]);
+
+        static byte[] Pixel(int player) =>
+            [
+                OpenSettlersSource.PlayerColour(player).R,
+                OpenSettlersSource.PlayerColour(player).G,
+                OpenSettlersSource.PlayerColour(player).B,
+                255,
+            ];
+
+        static byte[] Rgba(OpenSettlersSource source, int player) =>
+            source
+                .Draw(
+                    new MapObjectDraw
+                    {
+                        Row = 0,
+                        X = 0,
+                        Y = 0,
+                        Object = MapObject.Flag,
+                        Step = 0,
+                        Player = player,
+                    }
+                )!
+                .Image!.Rgba;
+    }
+
+    [TestMethod]
     public void TheFlagDrawsItsOwnImage()
     {
         using var folder = new ContentFolder();

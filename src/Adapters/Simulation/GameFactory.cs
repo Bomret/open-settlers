@@ -204,8 +204,19 @@ public static class GameFactory
         {
             EveryPassTurns = everyPassTurns,
         };
-        var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog);
-        var placement = new BuildingPlacement(tables, map, castle, flags, buildings, history, causes, removal);
+        var players = new PlayerBlocks();
+        var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
+        var placement = new BuildingPlacement(
+            tables,
+            map,
+            castle,
+            flags,
+            buildings,
+            history,
+            causes,
+            removal,
+            territory
+        );
         var planner = new RoadPlanner(tables, map, castle);
         var startStock = StartStock.At(tables, stockLevel);
         game = new Game(
@@ -220,6 +231,7 @@ public static class GameFactory
                 Buildings = buildings,
                 Territory = territory,
                 Garrison = garrison,
+                Players = players,
                 Settlers = settlers,
                 History = history,
                 Causes = causes,

@@ -190,7 +190,7 @@ public sealed partial class Layout
             var unknown = entry
                 .EnumerateObject()
                 .Select(p => p.Name)
-                .FirstOrDefault(n => n is not ("type" or "x" or "y" or "knights"));
+                .FirstOrDefault(n => n is not ("type" or "x" or "y" or "knights" or "player"));
             if (unknown is not null)
             {
                 Fail(name, $"unknown key {unknown}, a building is {BuildingShape}");
@@ -220,6 +220,25 @@ public sealed partial class Layout
                 return false;
             }
 
+            // The second party of a game, the one the mission start of the original sets up, is player 1 (docs/rules/layouts.md).
+            var player = 0;
+            if (entry.TryGetProperty("player", out var playerEntry))
+            {
+                if (
+                    playerEntry.ValueKind != JsonValueKind.Number
+                    || !playerEntry.TryGetInt32(out player)
+                    || player is < 0 or > 1
+                )
+                {
+                    Fail(
+                        name,
+                        $"player {playerEntry.GetRawText()} is no player of the game: the game has player 0 and a second party, player 1"
+                    );
+
+                    return false;
+                }
+            }
+
             Job[]? knights = null;
             if (entry.TryGetProperty("knights", out var knightsEntry) && !ReadKnights(name, knightsEntry, out knights))
             {
@@ -229,18 +248,35 @@ public sealed partial class Layout
             var command = new Command
             {
                 Tick = 0,
-                Player = 0,
+                Player = player,
                 Kind = CommandKind.PlaceBuilding,
                 X = x,
                 Y = y,
                 Building = type,
             };
-            var repeated = steps.FirstOrDefault(step => step.Command == command);
+            // The node is the key whatever the player: two buildings never share one.
+            var repeated = steps.FirstOrDefault(step =>
+                step.Command.Kind == CommandKind.PlaceBuilding && step.Command.X == x && step.Command.Y == y
+            );
             if (repeated is not null)
             {
                 Fail(name, $"repeats {repeated.Name}");
 
                 return false;
+            }
+
+            if (player != 0)
+            {
+                steps.Add(
+                    new Step
+                    {
+                        Name = name,
+                        Command = command,
+                        Place = game => PlaceSecondParty(game, type, given, x, y, player, knights),
+                    }
+                );
+
+                return true;
             }
 
             // The mission start creates a building's settlers inside it: the huts of the jobs whose rules let their settler stand in the
@@ -261,6 +297,52 @@ public sealed partial class Layout
 
             return true;
         }
+
+        // A second party's building entry (docs/rules/military-buildings.md, "A second party's buildings"): a military building of the content
+        // set, with the knights the entry names or, with none named, the full room of level-0 knights as 0x41f2d2 fills it. Everything that can
+        // refuse it is judged before the game changes: the type, the room, then the placement, which gives back what it seeded where it refuses.
+        static string? PlaceSecondParty(
+            Game game,
+            BuildingType type,
+            string given,
+            int x,
+            int y,
+            int player,
+            Job[]? knights
+        )
+        {
+            var catalog = game.Tables.Catalog;
+            var military = catalog
+                .Buildings.Where(entry => entry.KnightRoom > 0)
+                .Select(entry => entry.Name)
+                .Order(StringComparer.Ordinal)
+                .ToList();
+            var room = catalog.EntryOf(type)?.KnightRoom ?? 0;
+            if (room == 0)
+            {
+                return $"the building type {given} is no military building of this content set: the second party has no castle and no "
+                    + $"storage, its buildings are {string.Join(", ", military)}";
+            }
+
+            if (knights is not null && knights.Length > room)
+            {
+                return $"{knights.Length} knights are more than the {room} that the {type.Name} has room for";
+            }
+
+            var created = knights?.Length ?? room;
+            // The game's table is the size of its map's (GameFactory) and holds one settler less (SettlerTable.IsFull).
+            if (created > SettlerTable.SizeOf(game.Map.Size) - 1 - game.Settlers.Count)
+            {
+                return $"{created} knights are more than the settler table has room for";
+            }
+
+            return !game.PlaceFinishedBuilding(type, x, y, player)
+                ? SecondPartyRefusal
+                : game.StandKnightsInBuilding(x, y, knights);
+        }
+
+        const string SecondPartyRefusal =
+            "the node is no site for a building of the type's size with its flag south-east of it, or the other party owns it";
 
         // The entry states a settler starts in (docs/rules/layouts.md): each job with its states.
         const string SettlerShape =

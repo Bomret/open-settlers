@@ -75,6 +75,7 @@ public sealed class GameSurfaceTests
             "OccupiedMovementSlots",
             "PassPhase",
             "PassScanCursor",
+            "Players",
             "RandomState",
             "Revision",
             "RoadPlanner",

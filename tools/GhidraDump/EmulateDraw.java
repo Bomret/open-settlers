@@ -25,6 +25,10 @@
 //                            request (0x44fe13) are skipped.
 //                            The run fails, and prints no line, where a pass of a window draws no settler or no window pass
 //                            is reached.
+//   draw:WINDOWS:CX,CY/PLAYER:VERB:ARGS...
+//                            the same, with the player bits of every settler item (bits 0 and 1 of byte 0) set to PLAYER (1 to 3) before
+//                            each view pass of a window, so the draw path reads settlers of that player. The verbs' game has no settler
+//                            of another player than 0, so the recording shows what 0x44ffe7 does with the player bits of a settler.
 //   draw:WINDOWS:site@X,Y:VERB:ARGS...
 //                            the same game and passes, but each pass of a window draws the building of the node X,Y alone, as the
 //                            row draw 0x44d5b4 does for an object code of 2 or 3: 0x44e329, which reaches the draw of a building
@@ -82,6 +86,10 @@ public class EmulateDraw extends EmulateMapStart {
     private int siteX;
     private int siteY;
 
+    // CX,CY/PLAYER: before each view pass of a window the player bits of every settler item (bits 0 and 1 of byte 0) are set to PLAYER, so the
+    // draw path reads a settler of that player. The verbs' game has no settler of another player than 0. 0 leaves the bits as the game wrote them.
+    private int asPlayer;
+
     // The 640 by 480 view (0x4200b6): 38 columns, 28 rows, the scan starts 0x10 columns and 0x0e rows before the node.
     private static final int VIEW_COLUMNS = 0x26;
     private static final int VIEW_ROWS = 0x1c;
@@ -126,7 +134,12 @@ public class EmulateDraw extends EmulateMapStart {
         String[] parts = rest.split(":", 3);
         windows = windows(parts[0]);
         siteMode = parts[1].startsWith("site@");
-        String[] camera = parts[1].substring(siteMode ? 5 : 0).split(",");
+        String[] where = parts[1].substring(siteMode ? 5 : 0).split("/");
+        asPlayer = where.length > 1 ? Integer.parseInt(where[1]) : 0;
+        if (siteMode && asPlayer != 0) {
+            throw new IllegalArgumentException("draw: /PLAYER goes with the settler draw, not with site@");
+        }
+        String[] camera = where[0].split(",");
         cameraX = Integer.parseInt(camera[0]);
         cameraY = Integer.parseInt(camera[1]);
         siteX = cameraX;
@@ -229,8 +242,15 @@ public class EmulateDraw extends EmulateMapStart {
             }
             return;
         }
+        if (asPlayer != 0) {
+            for (int slot = 0; slot < 64; slot++) {
+                long item = TABLES + 0x40000 + 16L * slot;
+                int byteZero = emu.readMemory(toAddr(item), 1)[0] & 0xff;
+                emu.writeMemory(toAddr(item), new byte[] {(byte) ((byteZero & ~3) | asPlayer)});
+            }
+        }
         drawn.clear();
-        byte[] before = emu.readMemory(toAddr(TABLES + 0x40000), SETTLER_BYTES);
+        byte[] before =emu.readMemory(toAddr(TABLES + 0x40000), SETTLER_BYTES);
         rowSettlers.clear();
         for (int i = 0; i <= VIEW_ROWS; i++) {
             rowSettlers.add(new ArrayList<>());

@@ -31,6 +31,9 @@ public sealed record MapObjectDraw : ObjectTerm
     /// <summary>The animation step (the game's frame counter) the object is drawn at.</summary>
     public required ushort Step { get; init; }
 
+    /// <summary>The player a flag belongs to, 0 to 3, which picks its colour; 0 for every other object.</summary>
+    public int Player { get; init; }
+
     /// <inheritdoc />
     public override ObjectDrawing? Ask(IGraphicsSource source) => source.Draw(this);
 }

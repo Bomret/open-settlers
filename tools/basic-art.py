@@ -7,7 +7,7 @@ buildings (fisher, farm, baker, mill, pig farm, butcher), the three military bui
 (a pole on land and a post in water), one pose per job and kind of activity for the
 settlers, and a flame per size and phase, all drawn here from nothing but numbers. The flames of a small and of a large building that burns,
 and of an early site, stand at places of the project's own choosing, read from nothing (ADR 0021). It holds nothing derived from an install (ADR 0015). A settler's
-player shows as the pixels of the mark color (255, 0, 255), which OpenSettlersSource replaces with the player's color.
+and a flag's player shows as the pixels of the mark color (255, 0, 255), which OpenSettlersSource replaces with the player's color.
 The water ripple and the shadows have no art: the source draws nothing for them. Run it from the repository root:
 
     python3 tools/basic-art.py [<folder>]
@@ -294,7 +294,7 @@ def flag():
     """The flag, 16 by 19 with its foot at the term's position: ObjectDraws.FlagGeometry is this box."""
     c = Canvas(16, 19)
     c.rect(0, 0, 2, 19, INK)
-    c.rect(2, 0, 14, 9, (210, 50, 50))
+    c.rect(2, 0, 14, 9, MARK)
     c.outline(INK)
     return c, (0, -18)
 

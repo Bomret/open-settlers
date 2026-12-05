@@ -218,6 +218,55 @@ Each draw above the limit adds 6000 to the timer until the timer wraps. The rout
 The player's counts of knights move on a promotion (`+0x11a`, `-0xe`, `-0xc`). This is **not ported**. The engine runs the turn (`KnightRules.Inside`), so the generator's sequence moves
 with the knights inside, as the original's does.
 
+## A second party's buildings
+
+**Status:** confirmed, **emulated** (`src/Adapters.Tests/mission-placements.txt`, the verb `mission:` of the emulator harness).
+
+The start of the training mission 6 (`Game_PlacePlayers`, `0x41eeeb`) sets up an enemy as a second party, player 1, with no castle. Before
+its first building it gives the node `(0x14, 0x1a)` and its six neighbors to player 1 (the owner bits), marks player 1's block as in the
+game (byte 2 bit 0, the word 0 is 1), and sets its counts: the owned nodes (`+0x112`) 7 for those nodes, a second counter (`+0x116`)
+`0x1d`, the knights made (`+0x11a`) 0, and its occupation settings (`-4`) as player 0's but one step higher. It then places four military
+buildings through `Mission_PlaceMilitary` (`0x41f2d2`): a guard hut, a large castle, a watchtower, and a guard hut.
+
+`Mission_PlaceMilitary` takes the node from the player's block (`+0xfc`, `+0xfe`) and the type from the game state (`+0x27a`). It judges the node and places the building through
+`Building_Place` (`0x449a63`), which writes its flag with the player's number. The building takes the object code 2 for the guard hut and 3 for
+the other types, and the progress word 1 for the guard hut and 0 for the others. Its status gets the occupied bit and loses the site bit. For
+each place of the room (3, 6, or 12) the routine creates a knight of job 22 inside: the player's bits are in byte 0 (`0x59` for player 1), the
+state is `0x46`, `0x47`, or `0x48` by type, the timer 6000, the stamp 0, the node the building's. Each knight points to the one before it,
+the building's word at 10 holds the last, and byte 8 gains `0x10` for each. The player's knight counts (`-0xe`, `+0x11a`) rise by one for
+each. The routine ends with `Territory_Update` for the building's node, which gives the second party its land and, where both parties'
+claims meet, each node to the party of the higher weight, to player 0 on a tie ([Territory](territory.md#the-owner-assignment)).
+
+**Emulated:** a game of the seed 1234,5678,9ABC with the castle at 15,5, then the guard hut at 20,26, the large castle at 14,22, the
+watchtower at 18,20, and the guard hut at 23,27. The recording holds the item bytes, the knights' 16 bytes, the owned-node counts of the four
+players, the knight counts, and the nodes that changed hands. The large castle's claim reaches the castle's land across the map's edge
+(player 0 holds 214 nodes after it, not 217).
+
+**The request for a knight finds none for a second party.** The search of `Building_RequestWorker` (`0x42be63`) tests no player. It starts at
+the building's flag and follows roads, and a road joins only flags of one player's land, so it reaches only the storages of the building's
+own player ([Settlers](settlers.md#the-request)). The player in the building's item picks the block whose counts the request moves. The
+second party has no storage, so its building asks and finds nobody.
+
+**The player's color.** `Gfx_DrawSettler` (`0x406610`) draws the overlay in the color `0x40` plus 4 times a number. The draw (`0x44fff3`)
+takes that number from the first word of the settler's record, the player bits of byte 0 of its item (`0x43f537`, `Carrier_FigureWord`
+`0x43f8ae`), and exchanges 1 and 2. Player 1 draws in color `0x48`, player 2 in `0x44`. A flag draws the object `0x80` plus its frames plus the
+top two bits of its item's byte 3 shifted right by 4 (`Render_DrawFlag`, `0x44db26`), and `Flag_Place` (`0x4422c5`) stores the placing
+player there shifted left by 6: the flag has four frames for each player, with no exchange.
+
+### In the engine
+
+- The layout's `buildings` entry takes `player` 0 or 1 ([Layouts](layouts.md#a-second-partys-buildings)). `BuildingPlacement.PlaceFinished`
+  with a player other than 0 gives the nodes round the building that have no owner to the player (`Territory.Give`) before it judges the node
+  for that player, and takes them back where it refuses. The other party's land refuses the node. **Stand-in:** the engine does so for every
+  building of the second party, where the original does it for the mission's first. A second party's finished building keeps the progress word
+  of the placement.
+- `Garrison.StandKnights` creates the knights of a building of player 1 (`Settler.Player`), as above, and raises `PlayerBlocks.KnightsMade` and
+  `PlayerBlocks.Knights` of the player (`+0x11a`, `-0xe`). A building without a stated list takes the full room of level 0. These are the
+  only values of the player's block the engine holds beyond the owned nodes and the supply's.
+- `CastleRoster.RequestKnight` and `RequestWorker` find nobody for a building of a player other than 0: the castle is player 0's only storage.
+- **Not ported:** the second counter (`+0x116`), the player's other counts of settlers, the occupation settings of player 1, and the player's
+  block byte 2 bit 0.
+
 ## The attack arrival (not ported)
 
 State `0x34` (`0x43013b`, `Knight_ArriveAtFlag`) is a knight on the flag of a military building. It is reached from the knight's free walk (state `0x35`, the attack and

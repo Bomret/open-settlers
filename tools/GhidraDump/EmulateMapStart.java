@@ -197,6 +197,20 @@
 //                            nodes whose owner the update changed, each as X,Y:OWNER (the top three bits of the height byte, 0 for
 //                            nobody, 4 to 7 for the players 0 to 3), in the order of the node table. The takedown pass
 //                            0x45ed5f runs where an owned node changes hands: build no object on such a node.
+//   mission:N:S0,S1,S2:L:cx,cy:BUILDINGS
+//                            the placement of a mission enemy's buildings (docs/rules/military-buildings.md, "A second party's
+//                            buildings"): a game started as supply starts it (the map, the item tables with their dummies, the castle of
+//                            player 0 at cx,cy, the start level L), then the setup of the mission 6 branch of 0x41eeeb for player 1 before
+//                            its first building (the seven nodes round the first building take the owner bits of player 1, 0xa0, the
+//                            player block gets byte 2 bit 0, the word 1, the counts +0x112 = 7, +0x116 = 0x1d, +0x11a = 0, and the four
+//                            bytes before it 0x44), and then for each building of BUILDINGS (x,y,T;..., T the building type 11, 21, or 22
+//                            for the guard hut, the watchtower, or the large castle) the player's node (+0xfc, +0xfe) and the type (+0x27a)
+//                            written as 0x41eeeb writes them and the start-of-mission placement 0x41f2d2 run. A line per building lists
+//                            the evaluator's verdict before the placement (eval=NODE.SITE), the building's item bytes 0 to 13 (item=),
+//                            the knights from the head of the list the building's word at 10 starts (knights=, the 16 bytes of each, the
+//                            first listed the last created), the owned-node counts of the four players (counts=), the knight counts of
+//                            player 1 (made=, the dword +0x11a, and held=, the word -0xe), and the nodes whose owner changed since the
+//                            line before, each as X,Y:OWNER (4 to 7 for the players 0 to 3, 0 for nobody; changed=)
 //   stockrows:x             the five rows of start stock numbers the placement interpolates (0x442e8a)
 //   opponents:S0,S1,S2       FreeGame_RandomizeOpponents (0x4692d4) for a free-game seed: the 20 setting bytes
 //   peek:ADDRESS:COUNT       COUNT bytes of the program at the address (hexadecimal), for investigations
@@ -300,6 +314,12 @@ public class EmulateMapStart extends GhidraScript {
                         reserveBuildingZero = true;
                         settlerSupply = true;
                         supply(rest);
+                    }
+                    case "mission" -> {
+                        reserveFlagZero = true;
+                        defaultPriorities = true;
+                        reserveBuildingZero = true;
+                        mission(rest);
                     }
                     case "stockrows" -> stockrows();
                     case "peek" -> peek(rest);
@@ -2725,6 +2745,96 @@ public class EmulateMapStart extends GhidraScript {
         }
     }
 
+
+    /** The owner bits (top three bits of the height byte) of every node, from the layer of heights. */
+    private byte[] ownersOf(int width, int height) throws Exception {
+        long layer = getInt(STATE + MAP_BUFFER);
+        int bits = getWord(STATE + 0x30);
+        byte[] owners = new byte[width * height];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                owners[y * width + x] = (byte) (emu.readMemory(toAddr(layer + (((long) y << bits) + x) * 4 + 1), 1)[0] & 0xe0);
+            }
+        }
+        return owners;
+    }
+
+    /** mission:N:S0,S1,S2:L:cx,cy:BUILDINGS; see the header. */
+    protected void mission(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        String label = "mission size=" + parts[0] + " level=" + parts[2] + " castle=" + parts[3];
+        int[] size = startWorld(new String[] {parts[0], parts[1], parts[2], parts[3], ""}, label);
+        if (size == null) {
+            return;
+        }
+        int width = size[1];
+        int height = size[2];
+        long layer = getInt(STATE + MAP_BUFFER);
+        int bits = getWord(STATE + 0x30);
+        long player0 = PLAYERS + 0x1000;
+        long player1 = PLAYERS + 0x3000;
+        putInt(REGISTERS + 0x30, player1);
+        String[] buildings = parts[4].split(";");
+        byte[] seen = ownersOf(width, height);
+        // 0x41eeeb: the nodes round the first building take the owner bits of player 1 before the building is placed, the player
+        // block is marked in the game and the counts start as the mission leaves them.
+        String[] first = buildings[0].split(",");
+        int fx = Integer.parseInt(first[0]);
+        int fy = Integer.parseInt(first[1]);
+        int[][] around = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
+        for (int[] step : around) {
+            int nx = (fx + step[0] + width) % width;
+            int ny = (fy + step[1] + height) % height;
+            long at = layer + (((long) ny << bits) + nx) * 4 + 1;
+            int old = emu.readMemory(toAddr(at), 1)[0] & 0xff;
+            emu.writeMemory(toAddr(at), new byte[] {(byte) ((old & 0x1f) | 0xa0)});
+        }
+        emu.writeMemory(toAddr(player1 + 2), new byte[] {(byte) (emu.readMemory(toAddr(player1 + 2), 1)[0] | 1)});
+        putWord(player1, 1);
+        putInt(player1 + 0x112, 7);
+        putInt(player1 + 0x116, 0x1d);
+        putInt(player1 + 0x11a, 0);
+        putInt(player1 - 4, 0x44444444L);
+        for (String text : buildings) {
+            String[] fields = text.split(",");
+            int x = Integer.parseInt(fields[0]);
+            int y = Integer.parseInt(fields[1]);
+            int type = Integer.parseInt(fields[2]);
+            putWord(player1 + 0xfc, x);
+            putWord(player1 + 0xfe, y);
+            putWord(STATE + 0x27a, type);
+            call(0x44b6e6);
+            byte[] verdict = emu.readMemory(toAddr(player1 + 0x100), 2);
+            String eval = (verdict[0] & 0xff) + "." + (verdict[1] & 0xff);
+            call(0x41f2d2);
+            long item = getInt(REGISTERS + 0x20);
+            int count = (emu.readMemory(toAddr(item + 8), 1)[0] & 0xff) >> 4;
+            StringBuilder knights = new StringBuilder();
+            int slot = getWord(item + 10);
+            for (int i = 0; i < count; i++) {
+                long settler = TABLES + 0x40000 + 16L * slot;
+                knights.append(i == 0 ? "" : ",").append(hex(settler, 16));
+                slot = getWord(settler + 0xe);
+            }
+            byte[] now = ownersOf(width, height);
+            StringBuilder changed = new StringBuilder();
+            for (int i = 0; i < now.length; i++) {
+                if (now[i] != seen[i]) {
+                    int owner = (now[i] & 0xff) >> 5;
+                    changed.append(changed.length() == 0 ? "" : ";").append(i % width).append(",").append(i / width)
+                            .append(":").append(owner);
+                }
+            }
+            seen = now;
+            StringBuilder counts = new StringBuilder();
+            for (int i = 0; i < 4; i++) {
+                counts.append(i == 0 ? "" : ",").append(getInt(PLAYERS + 0x1000 + 0x2000L * i + 0x112));
+            }
+            println("EMU " + label + " building=" + x + "," + y + "," + type + " eval=" + eval + " item=" + hex(item, 14)
+                    + " knights=" + knights + " counts=" + counts + " made=" + getInt(player1 + 0x11a) + " held="
+                    + getWord(player1 - 0xe) + " changed=" + changed);
+        }
+    }
 
     /** The territory update on an empty map with the buildings the steps write; see the header. */
     private void territory(String rest) throws Exception {

@@ -82,7 +82,17 @@ sealed class SettlerFigureTables
     internal bool HasHandler(Job job) => _looks.ContainsKey(job.GetType());
 
     /// <summary>The palette index of a player's colour.</summary>
-    public static int ColourOf(int player) => ColourBase + ColourStep * player;
+    public static int ColourOf(int player) => ColourBase + ColourStep * ExchangedPlayer(player);
+
+    // The draw takes the settler's player bits (byte 0 of its item, the first word of its record: 0x43f537, 0x43f8ae) and turns a 1 into 2
+    // and a 2 into 1 before it takes the colour (0x44fff3): the second player draws in the third colour and the third in the second.
+    static int ExchangedPlayer(int player) =>
+        player switch
+        {
+            1 => 2,
+            2 => 1,
+            _ => player,
+        };
 
     /// <summary>
     /// The sprite the tables pick for a term, or null where there is none: the job has no drawn figure, the term's step

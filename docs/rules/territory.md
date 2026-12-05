@@ -86,6 +86,15 @@ watchtower, and the large castle. Its timer word is 6000, its node is the buildi
 The building's byte 8 gains `0x10` for each knight. The building's word at 10 takes the settler's slot, and the settler's word at 14 takes the building's former word at 10.
 So the knights form a list. The start then calls `Territory_Update` for the building's node.
 
+## Two parties
+
+**Status:** confirmed, **emulated** (`src/Adapters.Tests/mission-placements.txt`, `territory-updates.txt`).
+
+A second party's occupied military building claims into the plane of its own player. Where the claims of both parties reach a node, the node goes
+to the party of the higher weight and to the lower-numbered player on a tie. The mission's placement runs the update for each building of the
+second party, and the emulated run holds the nodes that changed hands ([Military buildings](military-buildings.md#a-second-partys-buildings)).
+The nodes round the first building of the mission are given to the party before its first update, and count in its owned nodes (`+0x112`).
+
 ## In the engine
 
 - `Territory` (`src/Application/Territory.cs`) is the update, with `Update(x, y)` and `OwnedNodes(player)`. The weights are the type's
@@ -99,6 +108,8 @@ So the knights form a list. The start then calls `Territory_Update` for the buil
 - `Territory.TakeDownLost` is called for each node that loses its owner, after the node holds none and the old owner's count has fallen
   (`0x45ed5f`). `Removal.TakeDownLostNode` is the take-down ([Removal](removal.md#the-take-down-of-a-lost-node)). A game of one player loses a node
   only through the removal of an occupied military building ([Removal](removal.md#taking-a-military-building-down)).
-- **Not ported:** the rescan of `0x45f154`, the player counters `0x41f2d2` raises for each settler, and the settlers' own cap by owned nodes.
+- `Territory.Give` gives a node nobody owns to a player and counts it, for the nodes a second party's first building takes. A layout's
+  second party creates its knights in `Garrison` and raises `PlayerBlocks`.
+- **Not ported:** the rescan of `0x45f154`, the player's other counts of settlers that `0x41f2d2` raises, and the settlers' own cap by owned nodes.
 - **Engine departure:** the digest holds the owned-node counts only where a count differs from the nodes the map holds for the player, because the
   owners are in the digest already.
