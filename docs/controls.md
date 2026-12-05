@@ -190,6 +190,13 @@ A "-" button and a "+" button follow the row. A press queues the command that se
 The step starts from the step the word divides to. While a press of the setting still waits, it starts from the step that press queued.
 The step stays between 0 and 50. A press at either end changes nothing.
 
+The list ends with the military settings ([Military settings](rules/military-settings.md)), each a row with its stable name and its value and a "-" and a "+"
+button: `attackers` (`weak` or `strong`), the occupation and the kept minimum of each of the four lines (`hinterland-occupation`,
+`hinterland-kept`, and so on to `front-line-kept`, 0 to 4), and `castle-defenders` (1 to 99, shown with the knights standing in the castle, as in
+`castle-defenders: 3 (standing 3)`). A press moves the value by 1 and stays inside the range. A press that the setting refuses changes nothing: an
+occupation below the kept minimum of its line, or a kept minimum above its occupation. In the play script `press-setting` and `set-setting` take
+these names too, and `expect setting:<name> = <value>` reads the value (the attackers as 0 or 1).
+
 The command applies at the next tick, and the row shows the new word after it.
 Two presses of one setting in one tick both count, and the second applies one tick later than the first.
 Pressing Settings leaves the other buttons as they are. Settings changes nothing in the game itself. The map view has no Settings button.

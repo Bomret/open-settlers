@@ -14,6 +14,33 @@ public static class SettingControls
     public static string Readout(DistributionSettings settings, DistributionSetting setting) =>
         $"{setting.Name}: {settings.Word(setting)} (step {settings.Step(setting)})";
 
+    /// <summary>
+    /// The label of a military setting's row: its stable name and its value, the attackers as <c>weak</c> or <c>strong</c>, the castle's
+    /// defenders with the knights standing in it (the panel at <c>0x45558b</c> shows both counts).
+    /// </summary>
+    public static string Readout(Game game, MilitarySetting setting)
+    {
+        var value = game.Players.Military[0].Value(setting);
+
+        return setting.Name == MilitarySetting.Attackers.Name ? $"{setting.Name}: {(value == 1 ? "strong" : "weak")}"
+            : setting.Name == MilitarySetting.CastleDefenders.Name
+                ? $"{setting.Name}: {value} (standing {game.Players.Defenders[0]})"
+            : $"{setting.Name}: {value}";
+    }
+
+    /// <summary>The command that sets the military setting to the value, for the tick the game is at or the later <paramref name="tick"/>.</summary>
+    public static Command To(Game game, MilitarySetting setting, int value, long? tick = null) =>
+        new()
+        {
+            Tick = tick ?? game.TickCount,
+            Player = 0,
+            Kind = CommandKind.SetSetting,
+            X = 0,
+            Y = 0,
+            Military = setting,
+            Value = value,
+        };
+
     /// <summary>The command that sets the setting to the slider step, for the tick the game is at or the later <paramref name="tick"/>.</summary>
     public static Command To(Game game, DistributionSetting setting, int step, long? tick = null) =>
         new()

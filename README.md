@@ -55,6 +55,7 @@ sh tools/play-run.sh basic-mining-sites --game-view --content-set basic --seed 1
 sh tools/play-run.sh basic-geologist --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-geologist-limits --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-setting-presses --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-military-settings --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-military-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh basic-large-castle-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 sh tools/play-run.sh mining-chain-basic --game-view --content-set basic --seed 4455544685788647 --size 1 --fps 10
@@ -229,6 +230,8 @@ A layout (`layouts/*.jsonc`, [ADR 0009](docs/adr/0009-layouts-set-up-a-game-by-h
 ```sh
 sh tools/play-run.sh woodcutter-cut --layout layouts/woodcutter.jsonc --fps 10
 ```
+
+`play/military-settings.play` presses and sets the military settings of the Settings list on the History Edition set, from a fresh game (`sh tools/play-run.sh military-settings --game-view --seed 1234567812345634 --size 1 --fps 10`, with the install; the basic set's counterpart is `play/basic-military-settings.play`): the program's start values, a press that moves a value by one, a press the kept minimum refuses, and the castle's defenders and the hinterland occupation, which change the knights that stand in the castle and the knights a guard hut asks for.
 
 Every input step reaches the view's own handlers as a Godot input event at canvas coordinates, whose origin is the canvas's top-left corner below the seed bar; nothing calls the camera or the zoom. Keyboard steps act even when the seed field has focus at the start: the run releases its focus first.
 

@@ -21,7 +21,8 @@ public sealed class CastleRoster(
     IRandomDraws draws,
     GameClock clock,
     CastleStock stock,
-    RuleTables tables
+    RuleTables tables,
+    PlayerBlocks players
 ) : ICastleRoster
 {
     // The jobs of the castle's 20 first settlers in the order of their slots (docs/rules/castle.md): the toolmaker, two geologists, and two
@@ -167,7 +168,8 @@ public sealed class CastleRoster(
     /// <summary>
     /// The handler of a building type (the table at <c>0x42cd1d</c>): a finished building of a type that asks for a worker
     /// (<see cref="RuleTables.WorkerOf"/>) asks for it unless it has one, has one on the way, or its last request failed; the
-    /// castle's own handler (<c>0x42e7e0</c>, knights and defence) is not ported. A building under construction has the
+    /// castle's own handler (<c>0x42e7e0</c>, knights and defence) is ported as far as it keeps the wanted defenders
+    /// (<see cref="HandleCastle"/>). A building under construction has the
     /// construction's handler instead (the entries <c>0x21</c> and on of the table go to <c>0x42d55f</c>, <see cref="SitePass"/>).
     /// </summary>
     /// <param name="building">The building whose turn it is.</param>
@@ -176,6 +178,10 @@ public sealed class CastleRoster(
         if (!building.Constructing && tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 } military)
         {
             HandleMilitary(building, military);
+        }
+        else if (!building.Constructing && building.Type == BuildingType.Castle)
+        {
+            HandleCastle(building);
         }
         else if (
             tables.WorkerOf(building.Type) is { } request
@@ -187,14 +193,170 @@ public sealed class CastleRoster(
         }
     }
 
-    // The handler of a military type after its table (0x42f0d5): the building wants the knights of its type's default occupation
-    // (the table's byte for the setting 1, where no enemy lies near: the engine keeps no enemy distance), and where the knights
+    // The first castle's handler (0x42e7e0, docs/rules/military-settings.md), as far as it keeps the wanted defenders: the player's
+    // wanted count (+0x18a) against the count standing inside (+0x18c). Equal, it exchanges the levels of the best defender and the
+    // weakest waiting knight; fewer wanted, it sends the newest defender back to wait; more wanted, it posts the best waiting knight, or
+    // makes a jobless settler a knight where the stock holds a sword and a shield. **Not ported:** the countdown (+0x174) that repeats
+    // the request for a knight from other storages, which finds none in a game of one storage, the request for a jobless settler at the
+    // tail, the gold the tail sums (+0x180), and the clearing of the node's settler word.
+    void HandleCastle(Building building)
+    {
+        var player = building.Player;
+        var wanted = players.Military[player].WantedDefenders;
+        var current = players.Defenders[player];
+        if (wanted == current)
+        {
+            SwapDefender(building);
+        }
+        else if (wanted < current)
+        {
+            ReleaseDefender(building, player);
+        }
+        else
+        {
+            PostDefender(building, player);
+        }
+    }
+
+    // The level of a knight as 0x42e7e0 counts it: 1 for the first knight's job, up to 5.
+    static int LevelOf(Settler settler) => settler.Job is Knight knight ? knight.Level + 1 : 0;
+
+    // Equal counts: the defender of the highest level (the first of the list from its head, the newest, with the strictly highest level) takes
+    // the job of the lowest waiting knight (levels 0 to 3, the words 0x6e to 0x74) and that knight takes its job, where its level is above that
+    // knight's by at least one step beyond the first.
+    void SwapDefender(Building building)
+    {
+        var best = 0;
+        var bestLevel = 0;
+        for (var i = building.Knights.Count - 1; i >= 0; i--)
+        {
+            var level = LevelOf(settlers[building.Knights[i]]);
+            if (level > bestLevel)
+            {
+                bestLevel = level;
+                best = building.Knights[i];
+            }
+        }
+
+        if (bestLevel == 0 || bestLevel == 1)
+        {
+            return;
+        }
+
+        for (var level = 0; level < Knight.LastLevel; level++)
+        {
+            var waiting = Entry(new Knight(level));
+            if (waiting == 0)
+            {
+                continue;
+            }
+
+            if (bestLevel < level + 2)
+            {
+                return;
+            }
+
+            Entry(new Knight(level)) = 0;
+            var defender = settlers[best];
+            var other = settlers[waiting];
+            var job = defender.Job;
+            defender.TakeUp(other.Job);
+            other.TakeUp(job);
+            var buildingSlot = buildings.SlotOf(building);
+            history.RecordSettler(best, EventType.DefendersSwapped, causes.Rule, history.SettlerId(waiting).ToString());
+            history.RecordBuilding(buildingSlot, EventType.DefendersSwapped, causes.OfBuilding(buildingSlot));
+
+            return;
+        }
+    }
+
+    // Fewer wanted: the newest defender (the head of the building's list) waits in the castle again (state 1).
+    void ReleaseDefender(Building building, int player)
+    {
+        if (building.Knights.Count == 0)
+        {
+            players.Defenders[player]--;
+
+            return;
+        }
+
+        var slot = building.Knights[^1];
+        building.Knights.RemoveAt(building.Knights.Count - 1);
+        movement.Become(settlers[slot], new WaitsInCastle { Storage = StorageSlot });
+        players.Defenders[player]--;
+        var buildingSlot = buildings.SlotOf(building);
+        history.RecordSettler(
+            slot,
+            EventType.DefenderReleased,
+            causes.Rule,
+            history.BuildingId(buildingSlot).ToString()
+        );
+        history.RecordBuilding(
+            buildingSlot,
+            EventType.DefenderReleased,
+            causes.OfBuilding(buildingSlot),
+            history.SettlerId(slot).ToString()
+        );
+    }
+
+    // More wanted: the waiting knight of the highest level (the words 0x76 to 0x6e) becomes a defender, timer 6000; with none, a waiting
+    // jobless settler becomes a knight of the first level where the stock holds a sword and a shield (the word is cleared either way).
+    void PostDefender(Building building, int player)
+    {
+        var slot = 0;
+        for (var level = Knight.LastLevel; level >= 0 && slot == 0; level--)
+        {
+            slot = Entry(new Knight(level));
+            Entry(new Knight(level)) = 0;
+        }
+
+        if (slot != 0)
+        {
+            settlers[slot].Timer = KnightTimerStep;
+        }
+        else
+        {
+            slot = Entry(new Jobless());
+            Entry(new Jobless()) = 0;
+            if (slot == 0 || stock.Count(Good.Sword) == 0 || stock.Count(Good.Shield) == 0)
+            {
+                return;
+            }
+
+            settlers[slot].TakeUp(new Knight(0));
+            stock.Take(Good.Sword);
+            stock.Take(Good.Shield);
+        }
+
+        var previous = building.Knights.Count > 0 ? building.Knights[^1] : 0;
+        building.Knights.Add(slot);
+        movement.Become(
+            settlers[slot],
+            new KnightInside { StateCode = KnightRules.DefenderState, Previous = previous }
+        );
+        players.Defenders[player]++;
+        var buildingSlot = buildings.SlotOf(building);
+        history.RecordSettler(slot, EventType.DefenderPosted, causes.Rule, history.BuildingId(buildingSlot).ToString());
+        history.RecordBuilding(
+            buildingSlot,
+            EventType.DefenderPosted,
+            causes.OfBuilding(buildingSlot),
+            history.SettlerId(slot).ToString()
+        );
+    }
+
+    // The storage slot the original keeps in the word at 0xe of a knight sent back to wait (the castle's storage, slot 0 of the engine).
+    const int StorageSlot = 0;
+
+    // The handler of a military type after its table (0x42f0d5): the building wants the knights its room table gives for the player's
+    // occupation setting of the hinterland line (the engine keeps no enemy distance yet), and where the knights
     // inside and on the way are fewer it asks for one knight unless its last request failed (status bit 2). A request that finds
     // none sets the bit, and the main pass's retry scan clears it again, so the building asks again. **Not ported:** the
     // knights sent out where more stand inside than the building wants (state 7), and the rank of the flag's request.
     void HandleMilitary(Building building, BuildingEntry entry)
     {
-        if (building.Knights.Count + building.KnightsComing >= entry.KnightsWanted || building.RequestFailed)
+        var wanted = entry.KnightsWantedAt(players.Military[building.Player].OccupationOf(0));
+        if (building.Knights.Count + building.KnightsComing >= wanted || building.RequestFailed)
         {
             return;
         }

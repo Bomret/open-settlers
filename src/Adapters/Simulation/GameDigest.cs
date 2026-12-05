@@ -59,6 +59,21 @@ public sealed class GameDigest : IGameDigest
             hash = Mix(Mix(hash, (long)Fnv1a.Of(setting.Name)), word);
         }
 
+        // The military settings that differ from the start values, and the defenders a castle holds: a game that changed none and holds no
+        // defender mixes nothing, so its digest stays as it was.
+        for (var player = 0; player < Territory.Players; player++)
+        {
+            foreach (var (setting, value) in game.Players.Military[player].Changed())
+            {
+                hash = Mix(Mix(Mix(hash, player), (long)Fnv1a.Of(setting.Name)), value);
+            }
+
+            if (game.Players.Defenders[player] != 0)
+            {
+                hash = Mix(Mix(Mix(hash, player), (long)Fnv1a.Of("defenders")), game.Players.Defenders[player]);
+            }
+        }
+
         // A game without the supply mixes nothing for it, so its digest stays as it was.
         if (game.SupplyState is { } supply)
         {
@@ -172,6 +187,11 @@ public sealed class GameDigest : IGameDigest
             if (command.Setting is { } setting)
             {
                 applied = Mix(Mix(applied, (long)Fnv1a.Of(setting.Name)), command.Value ?? -1);
+            }
+
+            if (command.Military is { } military)
+            {
+                applied = Mix(Mix(applied, (long)Fnv1a.Of(military.Name)), command.Value ?? -1);
             }
         }
 

@@ -79,6 +79,7 @@ static class GameBench
         var clock = new GameClock();
         var castle = new CastleStock(tables.Catalog);
         var settings = new DistributionSettings(tables.DistributionDefaults);
+        var players = new PlayerBlocks(tables.MilitaryDefaults);
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -115,7 +116,8 @@ static class GameBench
             draws,
             clock,
             castle,
-            tables
+            tables,
+            players
         );
         var roadStep = new RoadStep(movement, settlers, history, causes);
         var carriers = new CarrierBehavior(
@@ -210,7 +212,6 @@ static class GameBench
         {
             EveryPassTurns = everyPassTurns,
         };
-        var players = new PlayerBlocks();
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
         var placement = new BuildingPlacement(
             tables,
@@ -279,7 +280,7 @@ static class GameBench
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
-                    new SetSettingHandler(settings, castle, history, causes),
+                    new SetSettingHandler(settings, players, castle, history, causes),
                     new SendGeologistHandler(tables, map, castle, roster, history, causes),
                 ],
                 Supply = supply,

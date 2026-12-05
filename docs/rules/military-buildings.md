@@ -21,7 +21,10 @@ The building's item holds the bytes that the sections below name. The engine kee
 - **Counts:** byte 8 of the item. The low nibble is the number of knights on the way, and the high nibble is the number of knights inside.
   The value `0xff` marks the first castle.
 - **Settler inside:** the word at 10 of the item, the slot of the first settler in the building's list. The word 0 means none.
-- **Setting:** an index into the room table, from 0 to 4. It is the high nibble of the player's byte at `-4`, plus the enemy distance.
+- **Setting:** an index into the room table, from 0 to 4. It is the occupation of the building's line: the high nibble of the player's byte
+  at `-4 + distance`, where the distance is the enemy distance of the status byte. The handlers load that byte with one indexed load
+  (`0x42ef83`, `0x42f007`, `0x42f08b`, below), so the distance indexes the four line bytes and is no number added to a nibble
+  ([Military settings](military-settings.md)).
 
 ## The three types
 
@@ -147,20 +150,27 @@ of their entries (INV-0014). `BuildingEntry.IsStorage` is true for the first cas
   `buildings` entry take that list ([Layouts](layouts.md)).
 - A finished military building asks the castle for knights (`CastleRoster.HandleMilitary`, `RequestKnight`). A knight that arrives occupies it
   (`KnightRules.Start`). A layout can stand knights inside at once ([Territory](territory.md#occupied-buildings-in-a-layout)). The engine keeps no border bits.
-- `BuildingEntry.KnightsWanted` is the byte of the room table at the setting 1: 1, 2, or 3 for the three types. The basic set's `knightsWanted` has the default 1 and is refused on a building without `knightRoom`.
+- `BuildingEntry.OccupationRoom` is the room table of a type, the five values the occupation indexes, and `KnightsWantedAt` reads one. A finished building
+  asks for the value at the hinterland occupation of its player ([Military settings](military-settings.md)), 1, 2, or 3 at the start for the three types
+  of the program's tables. The basic set's `occupationRoom` states the table and is refused on a building without `knightRoom`.
 - `Building.KnightsComing` is the low nibble of byte 8. `KnightInside` is the state of a knight inside.
 
 ## The request for a knight
 
-**Status:** confirmed for the routine, **inferred** for the reading of the player bytes as an occupation setting.
+**Status:** confirmed for the routine and for the reading of the player bytes as an occupation setting (the clicks of the panels write them,
+[Military settings](military-settings.md)).
 
 The three handlers jump to one tail (`0x42f0d5`, `Building_HandleMilitary`) with the byte they picked in the register and the scratch word
-(2, 4, or 8). The byte is the number of knights the building wants. The setting is the high nibble of the player's byte at `-4`
-plus the building's enemy distance (0 to 3). It gains 5 where bit 4 of player byte 2 is set. No recovered code sets that bit.
+(2, 4, or 8). The byte is the number of knights the building wants. Each handler reads the setting before it jumps: the high nibble of the player's byte
+at `-4 + distance`, the building's enemy distance (0 to 3, the two low bits of its status byte) as the index of the load (`mov al, [ebx + esi - 4]` at
+`0x42ef83` in the guard hut's handler, `0x42f007` in the watchtower's, `0x42f08b` in the large castle's). It gains 5 where bit 4 of player byte 2 is set. No recovered code sets that bit.
 
-`0x42055e` writes the four bytes `0x10, 0x21, 0x32, 0x43` for each player in the game. So a building with no enemy near (distance 0) reads
-the table at the setting 1. A building with an enemy at distance 3 reads the setting 4. The first setting gives the **default occupation**: 1 knight
-in a guard hut, 2 in a watchtower, and 3 in a large castle (`BuildingEntry.KnightsWanted`). The engine keeps no enemy distance, so it asks for that number.
+`0x42055e` writes the four line bytes (occupations 1 to 4, kept minima 0 to 3) for each player in the game
+([Military settings](military-settings.md)). So a building with no enemy near (distance 0) reads the table at the setting 1. A building with an enemy
+at distance 3 reads the setting 4. The setting 1 gives the **default occupation**: 1 knight in a guard hut, 2 in a watchtower, and 3 in a large
+castle. The room tables of the program give 1, 1, and 1 at the setting 0, 2, 3, and 6 at the setting 2, 2, 4, and 9 at the setting 3, and 3, 6, and 12
+at the setting 4 (`BuildingEntry.OccupationRoom`).
+The engine keeps no enemy distance, so it reads the table at the hinterland occupation of the player, which the player changes.
 
 The tail adds the building's two counts, the knights on the way and the knights inside. Where the sum is below the wanted number
 and bit 2 of the status byte is clear, the tail calls `Building_RequestWorker` (`0x42be63`) with the job -1. It sets bit 2

@@ -143,7 +143,7 @@ static class StandInRulesReader
             .Fields(["objectClasses", "stepTimes", "scanWindows", "frameRows", "roadCapacities", "walkRows"]);
         var goods = Open(folder, OpenSettlersRuleTables.GoodsFile)
             .Fields(["goods", "distribution", "startStock", "settings"]);
-        var buildings = Open(folder, OpenSettlersRuleTables.BuildingsFile).Fields(["buildings"]);
+        var buildings = Open(folder, OpenSettlersRuleTables.BuildingsFile).Fields(["buildings", "military"]);
         var jobs = Open(folder, OpenSettlersRuleTables.JobsFile).Fields(["names", "jobs"]);
         var settings = goods["settings"].Fields([.. DistributionSetting.All.Select(entry => entry.Setting.Name)]);
         var (buildingRules, castleDoor, castleTieRank, castleClaim) = Buildings(buildings["buildings"]);
@@ -178,12 +178,48 @@ static class StandInRulesReader
             CastleDoor = castleDoor,
             CastleTieRank = castleTieRank,
             CastleClaim = castleClaim,
+            Military = Military(buildings["military"]),
             BuilderTool = Tool(jobData["builder"].Fields(["tool"])["tool"]),
             DiggerTool = Tool(jobData["digger"].Fields(["tool"])["tool"]),
             GeologistTool = Tool(jobData["geologist"].Fields(["tool"])["tool"]),
             Jobs = JobsNamed(jobs["names"]),
             PigGrowthPercent = [.. pig["growth"].Items(8).Select(item => item.Int(0, 100))],
         };
+    }
+
+    static readonly IReadOnlyDictionary<string, int> AttackerTerms = new Dictionary<string, int>
+    {
+        ["weak"] = 0,
+        ["strong"] = 1,
+    };
+
+    // The military settings each player starts with: the attackers, an occupation and a kept minimum for each of the four lines (the
+    // kept minimum never above the occupation), and the castle's defenders.
+    static IReadOnlyDictionary<MilitarySetting, int> Military(RuleNode node)
+    {
+        var lineNames = new[] { "hinterland", "third-line", "second-line", "front-line" };
+        var fields = node.Fields(["attackers", "castleDefenders", .. lineNames]);
+        var values = new Dictionary<MilitarySetting, int>
+        {
+            [MilitarySetting.Attackers] = fields["attackers"].Term(AttackerTerms, "attackers"),
+            [MilitarySetting.CastleDefenders] = fields["castleDefenders"]
+                .Int(MilitarySetting.MinDefenders, MilitarySetting.MaxDefenders),
+        };
+        for (var line = 0; line < lineNames.Length; line++)
+        {
+            var step = fields[lineNames[line]].Fields(["occupation", "kept"]);
+            var occupation = step["occupation"].Int(0, MilitarySetting.MaxStep);
+            var kept = step["kept"].Int(0, MilitarySetting.MaxStep);
+            if (kept > occupation)
+            {
+                throw step["kept"].Fault("is above the occupation");
+            }
+
+            values[MilitarySetting.Occupation(line)] = occupation;
+            values[MilitarySetting.Kept(line)] = kept;
+        }
+
+        return values;
     }
 
     // The jobs the jobs file lists by stable name. The rules of every job of the engine hang on its type, so the set has each of them: a
@@ -443,22 +479,12 @@ static class StandInRulesReader
             var fields = entries[name]
                 .Fields(
                     ["size", "needs", "door", "materials", "blows", "secondFigure", "tieRank"],
-                    ["worker", "digs", "recipe", "knightRoom", "knightsWanted", "claim"]
+                    ["worker", "digs", "recipe", "knightRoom", "occupationRoom", "claim"]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
             var (standing, constructing) = Door(fields["door"]);
-            var knightRoom = 0;
-            var knightsWanted = 0;
-            if (fields.TryGetValue("knightRoom", out var room))
-            {
-                knightRoom = room.Int(1, 15);
-                knightsWanted = fields.TryGetValue("knightsWanted", out var wanted) ? wanted.Int(1, knightRoom) : 1;
-            }
-            else if (fields.TryGetValue("knightsWanted", out var stray))
-            {
-                throw stray.Fault("knightsWanted needs knightRoom");
-            }
+            var knightRoom = fields.TryGetValue("knightRoom", out var room) ? room.Int(1, 15) : 0;
 
             // Every type but the castle, which the castle entry reads, claims territory only while knights occupy it: a claim and a
             // knightRoom go together.
@@ -470,6 +496,25 @@ static class StandInRulesReader
             if (room is not null && !fields.ContainsKey("claim"))
             {
                 throw room.Fault("knightRoom needs claim");
+            }
+
+            var occupationRoom = ImmutableArray<int>.Empty;
+            if (room is not null)
+            {
+                occupationRoom =
+                [
+                    .. (
+                        fields.TryGetValue("occupationRoom", out var table)
+                            ? table
+                            : throw room.Fault("knightRoom needs occupationRoom")
+                    )
+                        .Items(MilitarySetting.MaxStep + 1)
+                        .Select(item => item.Int(1, knightRoom)),
+                ];
+            }
+            else if (fields.TryGetValue("occupationRoom", out var stray))
+            {
+                throw stray.Fault("occupationRoom needs knightRoom");
             }
 
             result[type] = new StandInBuilding
@@ -491,7 +536,7 @@ static class StandInRulesReader
                 SecondFigure = fields["secondFigure"].Term(SecondFigureTerms, "second figure"),
                 TieRank = fields["tieRank"].Int(1, 255),
                 KnightRoom = knightRoom,
-                KnightsWanted = knightsWanted,
+                OccupationRoom = occupationRoom,
                 Claim = fields.TryGetValue("claim", out var claim) ? Claim(claim) : null,
             };
         }

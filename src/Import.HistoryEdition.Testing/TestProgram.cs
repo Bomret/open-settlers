@@ -40,7 +40,7 @@ public static class TestProgram
         {
             try
             {
-                _tables = new HistoryEditionRuleTables(install).Read();
+                _tables = ZeroDefenders(new HistoryEditionRuleTables(install).Read());
             }
             catch (InvalidDataException e)
             {
@@ -50,6 +50,17 @@ public static class TestProgram
 
         return install;
     }
+
+    // The emulator recordings that run the original's passes with a castle (every verb but castle-defenders) start from a zeroed player
+    // block, which wants no defender: the tables the tests play have the install's start values but no defenders, so the castle's
+    // knights wait in its storage as in those recordings. A test of the install's own start values reads the program's tables itself.
+    static RuleTables ZeroDefenders(RuleTables tables) =>
+        tables.WithMilitaryDefaults(
+            new System.Collections.Generic.Dictionary<MilitarySetting, int>(tables.MilitaryDefaults)
+            {
+                [MilitarySetting.CastleDefenders] = 0,
+            }
+        );
 
     /// <summary>
     /// The folder of the reference install named by <c>SIEDLER_DIR</c>, for a test that hands it to a tool; the test is

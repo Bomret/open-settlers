@@ -92,6 +92,15 @@ public sealed record PlayState
                     .Append('\n');
             }
 
+            foreach (var setting in MilitarySetting.All)
+            {
+                text.Append(PlayFields.Setting)
+                    .Append(setting.Name)
+                    .Append('=')
+                    .Append(Game.Players.Military[0].Value(setting))
+                    .Append('\n');
+            }
+
             text.Append(PlayFields.Digest)
                 .Append('=')
                 .Append(Game.Digest().ToString("x16", CultureInfo.InvariantCulture))
@@ -203,6 +212,11 @@ public sealed record PlayState
             _ when PlayFields.SettingOf(field) is { } setting => (
                 Game ?? throw new InvalidOperationException("no game runs")
             ).Settings.Word(setting),
+            _ when PlayFields.MilitarySettingOf(field) is { } military => (
+                Game ?? throw new InvalidOperationException("no game runs")
+            )
+                .Players.Military[0]
+                .Value(military),
             _ when PlayFields.FlagRankNode(field) is { } at => (
                 Game ?? throw new InvalidOperationException("no game runs")
             )
@@ -368,6 +382,13 @@ public static class PlayFields
         field.StartsWith(Setting, StringComparison.Ordinal) ? DistributionSetting.Named(field[Setting.Length..]) : null;
 
     /// <summary>
+    /// The military setting a <see cref="Setting"/> field names (<c>setting:front-line-occupation</c>), whose value is the setting's value
+    /// (<see cref="MilitarySettings.Value"/>); null for any other field and for a name that is no military setting's.
+    /// </summary>
+    public static MilitarySetting? MilitarySettingOf(string field) =>
+        field.StartsWith(Setting, StringComparison.Ordinal) ? MilitarySetting.Named(field[Setting.Length..]) : null;
+
+    /// <summary>
     /// The start of the field of the castle's count of a good, in the game view only: <c>stock:&lt;name&gt;</c> is the count of the good the
     /// stable name names (<c>stock:iron</c>, <c>stock:coal</c>), whatever the good is.
     /// </summary>
@@ -387,6 +408,7 @@ public static class PlayFields
         || FlagNode(field) is not null
         || FlagRankNode(field) is not null
         || SettingOf(field) is not null
+        || MilitarySettingOf(field) is not null
         || StockOf(field) is not null;
 
     /// <summary>Whether the field is a number; the seed and the digest are text and take only <c>=</c>.</summary>
