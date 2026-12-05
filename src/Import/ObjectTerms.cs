@@ -73,6 +73,24 @@ public sealed record FlameDraw : ObjectTerm
         source.Draw(this) is { } image ? new ObjectDrawing { Image = image, Shadow = null } : null;
 }
 
+/// <summary>
+/// The mark a military building flies on its flag (<c>CONTEXT.md</c>, "Enemy distance"): the building's <c>EnemyDistance</c>, 0 to 3, and the
+/// phase of its waving, 0 to 3. <c>X</c> and <c>Y</c> already hold the mark's place, raised with the knights inside. A source draws the mark
+/// with no shadow.
+/// </summary>
+public sealed record BorderMarkDraw : ObjectTerm
+{
+    /// <summary>The enemy distance of the building, 0 to 3.</summary>
+    public required int Distance { get; init; }
+
+    /// <summary>The phase of the waving, 0 to 3.</summary>
+    public required int Phase { get; init; }
+
+    /// <inheritdoc />
+    public override ObjectDrawing? Ask(IGraphicsSource source) =>
+        source.Draw(this) is { } image ? new ObjectDrawing { Image = image, Shadow = null } : null;
+}
+
 /// <summary>A good lying at a place of a flag; <c>X</c> and <c>Y</c> already hold the place's offset from the flag.</summary>
 public sealed record GoodAtFlag : ObjectTerm
 {

@@ -44,6 +44,15 @@ public sealed class GameHistoryTests
     }
 
     [TestMethod]
+    public void TheExporterNamesAMilitaryBuildingsEnemyDistance()
+    {
+        var buildings = new BuildingTable { new Building(BuildingType.GuardHut, 4, 4, 0) { EnemyDistance = 2 } };
+        var exporter = new SnapshotExporter([], buildings, [], TestCatalog.Default);
+
+        exporter.Building(0).Get("distance").Should().Be(2);
+    }
+
+    [TestMethod]
     public void TheExporterWritesAFlagsRoadBytesAndGoodsAfterItsNodeAndStatus()
     {
         var flags = new FlagTable { { 4, 5 } };

@@ -125,6 +125,7 @@ public sealed record Thing
             values.AddRange([
                 ("knights", building.Knights.Count.ToString(CultureInfo.InvariantCulture)),
                 ("coming", building.KnightsComing.ToString(CultureInfo.InvariantCulture)),
+                ("distance", building.EnemyDistance.ToString(CultureInfo.InvariantCulture)),
             ]);
         }
 

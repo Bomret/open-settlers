@@ -399,7 +399,11 @@ public sealed class CastleRoster(
             settlers[best],
             new StepsOntoFlag
             {
-                Then = new Walks { Errand = new ToStorage(), Heading = new Heading { Value = 0 } },
+                Then = new Walks
+                {
+                    Errand = new ToStorage(),
+                    Heading = new Heading { Value = 0 },
+                },
             }
         );
         var buildingSlot = buildings.SlotOf(building);

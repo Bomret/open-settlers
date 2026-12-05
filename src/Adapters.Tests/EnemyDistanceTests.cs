@@ -52,8 +52,7 @@ public sealed class EnemyDistanceTests
     static string Distances(Game game) =>
         string.Join(
             ',',
-            game
-                .Buildings.Where(building =>
+            game.Buildings.Where(building =>
                     building.Type == BuildingType.Castle || Types.ContainsValue(building.Type) && !building.Constructing
                 )
                 .Select(building => building.EnemyDistance.ToString(CultureInfo.InvariantCulture))
@@ -109,7 +108,10 @@ public sealed class EnemyDistanceTests
                 .Range(0, 4)
                 .Select(game.OwnedNodes)
                 .Should()
-                .Equal(line["counts"].Split(',').Select(int.Parse), because: $"{name}: the land after {line["building"]}");
+                .Equal(
+                    line["counts"].Split(',').Select(int.Parse),
+                    because: $"{name}: the land after {line["building"]}"
+                );
             Distances(game).Should().Be(line["dist"], because: $"{name}: the distances after {line["building"]}");
         }
     }

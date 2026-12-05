@@ -109,7 +109,7 @@ state `0x4b` at its first passes. The effects:
 - `PlayerBlocks.Military` holds the settings of each player, and `PlayerBlocks.Defenders` the count standing. `CastleRoster.HandleCastle` is the
   handler.
 - A building asks for the knights of the player's hinterland occupation: `BuildingEntry.OccupationRoom` is its room table, 5 values, and
-  `KnightsWantedAt` reads it. The engine keeps no enemy distance, so every building reads the hinterland's occupation. The basic set's
+  `KnightsWantedAt` reads it. A building reads the occupation of the line at its enemy distance. The basic set's
   `occupationRoom` states the table in data and is refused on a building without `knightRoom`.
 - The attackers have a value and no reader: the attack is not built.
 - The history of the castle names each change as `name=value` (`SettingSet`), and of the knights it names `DefenderPosted`, `DefenderReleased`,

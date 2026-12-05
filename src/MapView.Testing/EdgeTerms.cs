@@ -34,6 +34,8 @@ public static class EdgeTerms
 
         public ObjectImage? Draw(FlameDraw flame) => null;
 
+        public ObjectImage? Draw(BorderMarkDraw mark) => null;
+
         public ObjectImage? Draw(RoadMarker marker) => null;
 
         public ObjectImage? Draw(RoadStrip strip)

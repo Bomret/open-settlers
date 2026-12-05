@@ -188,9 +188,12 @@ public sealed class KnightWalkTests
             var write = set[(set.IndexOf('@') + 1)..].Split(',').Select(int.Parse).ToArray();
             if (!set.StartsWith("pw@", StringComparison.Ordinal))
             {
-                writes.Add([set.StartsWith("k@", StringComparison.Ordinal) ? 0
-                : set.StartsWith("bd@", StringComparison.Ordinal) ? 2
-                : 1, .. write]);
+                writes.Add([
+                    set.StartsWith("k@", StringComparison.Ordinal) ? 0
+                    : set.StartsWith("bd@", StringComparison.Ordinal) ? 2
+                    : 1,
+                    .. write,
+                ]);
                 continue;
             }
 

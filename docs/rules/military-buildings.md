@@ -113,6 +113,14 @@ object and nothing else: 171 for the guard hut, 158 for the watchtower, and 152 
 table at `0x44fcfe`, then the finished object grown over it. The scaffold objects are 186 for the guard hut (the huts' small scaffold),
 179 for the watchtower, and 175 for the large castle.
 
+**The flag's mark.** **Status:** confirmed. With a knight inside (word 10 of the building not 0) each stub draws a second object after the building:
+the object 182 plus 4 times the enemy distance plus the clock's phase (the counter at `+0x206` shifted right by 3, masked to 0 to 3), the entries 502 to
+517 through `0x44de9a`. It stands at the node's column times 8 less 14 (guard hut, `0x44ec8f`), plus 13 (watchtower, `0x44f63d`), or less 12 (large
+castle, `0x44f72d`), and the node's row plus 2, less 18, or less 21, raised by the knights inside: 2 pixels each in the guard hut, 1 in the watchtower,
+and 1 for each 2 in the large castle (the high nibble of byte 8, shifted right by 3, 4, or 5). **Engine:** `ObjectDraws.BorderMarkOf` builds a
+`BorderMarkDraw`; the History Edition source draws the entries by `ObjectSprites.BorderMarkEntry`, the basic set draws `mark/<distance>/<phase>`
+stand-ins. Not recovered: the cross on an attackable building.
+
 ## The end of the construction
 
 **Status:** confirmed for the call, **inferred** for what it writes.
@@ -127,9 +135,9 @@ Where no node has another owner it writes 0. A node with no owner counts for not
 The two bits are the enemy's distance the manual describes on PDF page 41, the icon on the flag flown on the
 building. They are the building's two bits, and the flag item is not touched. The castle placement (`0x442630`, `0x442704`) calls the routine too.
 
-The engine keeps no such bits. It draws no flag with a distance and keeps the status byte only as far as its other bits are ported.
-So the comparison with the emulator leaves these two bits out. A building of the engine has no owner other than its player in range
-until a second player exists. Reading them is the work of the slice that draws the flag.
+The engine keeps the two bits as `Building.EnemyDistance`. `Territory.ScanEnemyDistance` runs the scan over the offsets the importer reads from `0x45f565` (`EnemyScan`),
+when a building is finished, placed finished by a layout, or captured. `Territory.Update` rescans every castle and military building in reach (territory.md).
+**Emulated:** `src/Adapters.Tests/enemy-distances.txt` (the `mission` verb with `dist`), and the importer test compares the 60, 12, and 18 offsets with the emulator's.
 
 ## The first castle is another type
 
@@ -149,9 +157,9 @@ of their entries (INV-0014). `BuildingEntry.IsStorage` is true for the first cas
 - `BuildingPlacement.Types` lists the original's types the placement builds. `BuildingPlacement.PlaceableOf` adds the types a content set's catalog adds. The build panel, the placement command, the drawing, and the layout's
   `buildings` entry take that list ([Layouts](layouts.md)).
 - A finished military building asks the castle for knights (`CastleRoster.HandleMilitary`, `RequestKnight`). A knight that arrives occupies it
-  (`KnightRules.Start`). A layout can stand knights inside at once ([Territory](territory.md#occupied-buildings-in-a-layout)). The engine keeps no border bits.
+  (`KnightRules.Start`). A layout can stand knights inside at once ([Territory](territory.md#occupied-buildings-in-a-layout)). `Building.EnemyDistance` holds the border bits.
 - `BuildingEntry.OccupationRoom` is the room table of a type, the five values the occupation indexes, and `KnightsWantedAt` reads one. A finished building
-  asks for the value at the hinterland occupation of its player ([Military settings](military-settings.md)), 1, 2, or 3 at the start for the three types
+  asks for the value at the occupation of the line of its enemy distance ([Military settings](military-settings.md)), 1, 2, or 3 at the start for the three types
   of the program's tables. The basic set's `occupationRoom` states the table and is refused on a building without `knightRoom`.
 - `Building.KnightsComing` is the low nibble of byte 8. `KnightInside` is the state of a knight inside.
 
@@ -170,7 +178,7 @@ at `-4 + distance`, the building's enemy distance (0 to 3, the two low bits of i
 at distance 3 reads the setting 4. The setting 1 gives the **default occupation**: 1 knight in a guard hut, 2 in a watchtower, and 3 in a large
 castle. The room tables of the program give 1, 1, and 1 at the setting 0, 2, 3, and 6 at the setting 2, 2, 4, and 9 at the setting 3, and 3, 6, and 12
 at the setting 4 (`BuildingEntry.OccupationRoom`).
-The engine keeps no enemy distance, so it reads the table at the hinterland occupation of the player, which the player changes.
+The engine reads the table at the occupation of the line at the building's enemy distance (`Building.EnemyDistance`, `Players.Military.OccupationOf`).
 
 The tail adds the building's two counts, the knights on the way and the knights inside. Where the sum is below the wanted number
 and bit 2 of the status byte is clear, the tail calls `Building_RequestWorker` (`0x42be63`) with the job -1. It sets bit 2
@@ -178,8 +186,11 @@ where the call finds nothing. The retry scan of the main pass clears bit 2 again
 ([Settlers](settlers.md#the-pass)).
 
 Where more knights stand inside than the building wants, the tail sends the knight of the lowest level out
-(state 7, byte 11 `0xfe`, byte 8 less `0x10`). This is **not ported**, because it belongs to the knights' walk home. Where bit 6 of the status byte is set,
-the tail also writes the rank of the flag's request (byte `0x45`). This is **not ported**.
+(state 7, byte 11 `0xfe`, byte 8 less `0x10`), where the node of the building's flag (the south-east neighbor) holds no settler. It picks the lowest job byte (`& 0x7c`),
+the newest of the list first, with a strict compare. The knight leaves the list, takes mode `0xfe` and the next state 2, and walks home as a worker does. **Emulated:**
+the scenario `watchtower-surplus-lowest` of `src/Adapters.Tests/military-tail.txt`. The engine's `CastleRoster.SendKnightOut` walks it to a storage; a building with no road
+to a storage and a second party's building (which has no castle) send it out the same way, which the program's mission enemy does too (**inferred**: no scenario records the case).
+Where bit 6 of the status byte is set, the tail also writes the rank of the flag's request (byte `0x45`). This is **not ported**.
 
 **The hand-out.** `0x42be63` with a negative job searches the flags as for a worker. At a storage's flag it takes the waiting knight of the highest
 level. It reads the storage's words at `0x76`, `0x74`, `0x72`, `0x70`, and `0x6e` (the jobs 26 to 22) in that order, and clears the word.

@@ -156,6 +156,11 @@ public static class ObjectDraws
                     SiteProgress = hut.Constructing ? hut.Progress : null,
                 }
             );
+            if (BorderMarkOf(hut, counter, x, top) is { } mark)
+            {
+                draws.Insert(at + 1, mark);
+            }
+
             if (hut.IsDemolishing && flames is not null)
             {
                 draws.InsertRange(at + 1, FlamesOf(hut, flames, countdown, hut.Y, x, top));
@@ -163,6 +168,35 @@ public static class ObjectDraws
         }
 
         return draws;
+    }
+
+    // The mark a military building that holds knights flies on its flag, drawn right after the building (0x44ec2f, 0x44f5dd, 0x44f6b0): its place
+    // is at an offset of the building's node for each of the three types, raised by the knights inside (the high nibble of byte 8, shifted right by
+    // 3, 4, or 5 after the shift left by 4 that puts it in the high nibble), its image by the enemy distance and the phase of the clock's counter
+    // (shifted right by 3, masked to 0 to 3). A building with no knight inside draws none. The offsets are in the engine's node position:
+    // inferred, as the alignment of every object is.
+    static BorderMarkDraw? BorderMarkOf(Building hut, ushort counter, int x, int top)
+    {
+        if (hut.Constructing || hut.IsDemolishing || hut.Knights.Count == 0)
+        {
+            return null;
+        }
+
+        var (dx, dy, raise) =
+            hut.Type == BuildingType.GuardHut ? (-14, 2, hut.Knights.Count * 2)
+            : hut.Type == BuildingType.Watchtower ? (13, -18, hut.Knights.Count)
+            : hut.Type == BuildingType.LargeCastle ? (-12, -21, hut.Knights.Count / 2)
+            : (0, 0, -1);
+        return raise < 0
+            ? null
+            : new BorderMarkDraw
+            {
+                Row = hut.Y,
+                X = x + dx,
+                Y = top + dy - raise,
+                Distance = hut.EnemyDistance,
+                Phase = (counter >> 3) & 3,
+            };
     }
 
     // The flames of a burning building at its draw position, in the source's order. The first flame's phase follows the

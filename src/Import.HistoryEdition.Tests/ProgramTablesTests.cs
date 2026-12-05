@@ -1167,8 +1167,12 @@ public sealed class ProgramTablesTests
     public void TheScanOfTheEnemyDistanceOfTheInstallHoldsTheNodesOfTheEmulatorsOffsets()
     {
         // The recording's node offsets (enemy-scan-offsets.txt): the column in the low 6 bits, the row from bit 7, on the map of 64 by 32.
-        var line = File.ReadAllLines("enemy-scan-offsets.txt").Single(l => l.StartsWith("width=", StringComparison.Ordinal));
-        var nodes = line[(line.IndexOf("nodes=", StringComparison.Ordinal) + 6)..].Split(',').Select(int.Parse).ToArray();
+        var line = File.ReadAllLines("enemy-scan-offsets.txt")
+            .Single(l => l.StartsWith("width=", StringComparison.Ordinal));
+        var nodes = line[(line.IndexOf("nodes=", StringComparison.Ordinal) + 6)..]
+            .Split(',')
+            .Select(int.Parse)
+            .ToArray();
         (int, int) Of(int offset)
         {
             var (column, row) = (offset & 63, (offset >> 7) & 31);
@@ -1179,7 +1183,12 @@ public sealed class ProgramTablesTests
         var exe = TestProgram.OpenInstall().ReadAll(Install.Program);
         var words = Enumerable
             .Range(0, 93)
-            .Select(i => BitConverter.ToInt16(ProgramTablesImporter.Slice(exe, ProgramTablesImporter.EnemyScanAddress, 186), 2 * i))
+            .Select(i =>
+                BitConverter.ToInt16(
+                    ProgramTablesImporter.Slice(exe, ProgramTablesImporter.EnemyScanAddress, 186),
+                    2 * i
+                )
+            )
             .ToArray();
         var expected = new List<List<(int, int)>> { new() };
         foreach (var word in words)

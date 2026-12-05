@@ -82,6 +82,7 @@ sealed class ObjectGraphics
         AddSprites(Enumerable.Range(ObjectSprites.FlagEntry + 1, ObjectSprites.FlagFrames - 1), "the flag sprite");
         AddSprites(Enum.GetValues<BuildMarker>().Select(ObjectSprites.MarkerEntry), "the build marker sprite");
         AddSprites(Enumerable.Range(FlameLists.FirstEntry, 16), "the flame sprite");
+        AddSprites(Enumerable.Range(ObjectSprites.BorderMarkFirstEntry, 16), "the border mark sprite");
         AddSprites(
             Enumerable
                 .Range(

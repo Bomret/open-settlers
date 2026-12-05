@@ -51,6 +51,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
     readonly ObjectImage[] _settlers;
     readonly ObjectImage[] _markers;
     readonly ObjectImage[] _flameImages;
+    readonly ObjectImage[] _markImages;
     readonly IReadOnlyDictionary<BuildingType, IReadOnlyList<Flame>> _flames;
     readonly IReadOnlyList<Flame> _earlySiteFlames;
     readonly IReadOnlyDictionary<RoadMarker, ObjectImage> _roadMarkers;
@@ -74,6 +75,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
         ObjectImage[] settlers,
         ObjectImage[] markers,
         ObjectImage[] flameImages,
+        ObjectImage[] markImages,
         IReadOnlyDictionary<BuildingType, IReadOnlyList<Flame>> flames,
         IReadOnlyList<Flame> earlySiteFlames,
         IReadOnlyDictionary<RoadMarker, ObjectImage> roadMarkers,
@@ -83,6 +85,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
     )
     {
         _flameImages = flameImages;
+        _markImages = markImages;
         _flames = flames;
         _earlySiteFlames = earlySiteFlames;
         _settlers = settlers;
@@ -279,6 +282,13 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <summary>The manifest key of the image of a flame of a size at a phase, such as <c>flame/small/0</c>.</summary>
     public static string FlameKey(FlameSize size, int phase) => $"flame/{size.ToString().ToLowerInvariant()}/{phase}";
 
+    // The enemy distances and the phases of a mark.
+    const int MarkDistances = 4;
+    const int MarkPhases = 4;
+
+    /// <summary>The manifest key of the image of the mark of an enemy distance at a phase of its waving, such as <c>mark/2/0</c>.</summary>
+    public static string MarkKey(int distance, int phase) => $"mark/{distance}/{phase}";
+
     /// <summary>The manifest key of the flames of a burning finished small building (<see cref="SiteStages.ScaffoldIsLarge"/> false).</summary>
     public const string SmallFlamesKey = "flames/small";
 
@@ -431,6 +441,14 @@ public sealed class OpenSettlersSource : IGraphicsSource
             .. Enum.GetValues<FlameSize>()
                 .SelectMany(size => Enumerable.Range(0, FlamePhases).Select(phase => Image(FlameKey(size, phase)))),
         ];
+        ObjectImage[] markImages =
+        [
+            .. Enumerable
+                .Range(0, MarkDistances)
+                .SelectMany(distance =>
+                    Enumerable.Range(0, MarkPhases).Select(phase => Image(MarkKey(distance, phase)))
+                ),
+        ];
         var placements = FlamesKeys.ToDictionary(
             key => key,
             key => flameLists.TryGetValue(key, out var list) ? list : throw Fault(key, "no flames")
@@ -463,6 +481,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             settlers,
             markers,
             flameImages,
+            markImages,
             flames,
             placements[EarlySiteFlamesKey],
             roadMarkers,
@@ -786,6 +805,10 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <inheritdoc />
     public ObjectImage? Draw(FlameDraw flame) =>
         _flameImages[(int)flame.Size * FlamePhases + (flame.Phase & (FlamePhases - 1))];
+
+    /// <inheritdoc />
+    public ObjectImage? Draw(BorderMarkDraw mark) =>
+        _markImages[(mark.Distance & (MarkDistances - 1)) * MarkPhases + (mark.Phase & (MarkPhases - 1))];
 
     /// <inheritdoc />
     public ObjectImage? Draw(RoadMarker marker) => _roadMarkers.GetValueOrDefault(marker);
