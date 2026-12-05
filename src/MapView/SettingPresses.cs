@@ -48,8 +48,8 @@ public sealed class SettingPresses
 
     /// <summary>
     /// The command that moves the military setting by <paramref name="delta"/>, from the value its last queued command sets or else its
-    /// present value, held to the setting's range. A move the setting refuses at the other nibble (an occupation below the kept minimum) is
-    /// queued and changes nothing, as the original's click does.
+    /// present value, held to the setting's range and to the other nibble of its line (an occupation stops at the kept minimum, a kept
+    /// minimum at the occupation), as the original's click stops there. The press so queues a value the setting accepts.
     /// </summary>
     public Command Press(Game game, MilitarySetting setting, int delta)
     {
@@ -59,7 +59,15 @@ public sealed class SettingPresses
                 ? last.Step
                 : game.Players.Military[0].Value(setting);
 
-        return Set(game, setting, System.Math.Clamp(from + delta, setting.Minimum, setting.Maximum));
+        var settings = game.Players.Military[0];
+        var low = setting.IsOccupation
+            ? System.Math.Max(setting.Minimum, settings.KeptOf(setting.Line))
+            : setting.Minimum;
+        var high = setting.IsKept
+            ? System.Math.Min(setting.Maximum, settings.OccupationOf(setting.Line))
+            : setting.Maximum;
+
+        return Set(game, setting, System.Math.Clamp(from + delta, low, high));
     }
 
     /// <summary>The command that sets the military setting to the value, queued after any command of the setting still waiting.</summary>

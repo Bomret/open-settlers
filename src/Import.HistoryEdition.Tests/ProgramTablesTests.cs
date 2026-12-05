@@ -1143,6 +1143,17 @@ public sealed class ProgramTablesTests
     }
 
     [TestMethod]
+    [DataRow((byte)0x50, DisplayName = "an occupation above 4")]
+    [DataRow((byte)0x12, DisplayName = "a kept minimum above its occupation")]
+    [DataRow((byte)0x05, DisplayName = "a kept minimum above 4")]
+    public void APlayerSetupThatStoresAnOccupationOutsideTheRoomTableIsRefused(byte stored)
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.OccupationStoreAddress + 8 + 1)] = stored);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
     [TestCategory(Needs.Install)]
     public void TheMilitarySettingsOfTheInstallStartAtTheValuesOfThePlayerSetupAndTheRoomsOfTheTypesAreThePrograms()
     {

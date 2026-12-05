@@ -22,7 +22,9 @@ The building's item holds the bytes that the sections below name. The engine kee
   The value `0xff` marks the first castle.
 - **Settler inside:** the word at 10 of the item, the slot of the first settler in the building's list. The word 0 means none.
 - **Setting:** an index into the room table, from 0 to 4. It is the occupation of the building's line: the high nibble of the player's byte
-  at `-4` plus the enemy distance ([Military settings](military-settings.md)).
+  at `-4 + distance`, where the distance is the enemy distance of the status byte. The handlers load that byte with one indexed load
+  (`0x42ef83`, `0x42f007`, `0x42f08b`, below), so the distance indexes the four line bytes and is no number added to a nibble
+  ([Military settings](military-settings.md)).
 
 ## The three types
 
@@ -159,8 +161,9 @@ of their entries (INV-0014). `BuildingEntry.IsStorage` is true for the first cas
 [Military settings](military-settings.md)).
 
 The three handlers jump to one tail (`0x42f0d5`, `Building_HandleMilitary`) with the byte they picked in the register and the scratch word
-(2, 4, or 8). The byte is the number of knights the building wants. The setting is the high nibble of the player's byte at `-4`
-plus the building's enemy distance (0 to 3). It gains 5 where bit 4 of player byte 2 is set. No recovered code sets that bit.
+(2, 4, or 8). The byte is the number of knights the building wants. Each handler reads the setting before it jumps: the high nibble of the player's byte
+at `-4 + distance`, the building's enemy distance (0 to 3, the two low bits of its status byte) as the index of the load (`mov al, [ebx + esi - 4]` at
+`0x42ef83` in the guard hut's handler, `0x42f007` in the watchtower's, `0x42f08b` in the large castle's). It gains 5 where bit 4 of player byte 2 is set. No recovered code sets that bit.
 
 `0x42055e` writes the four line bytes (occupations 1 to 4, kept minima 0 to 3) for each player in the game
 ([Military settings](military-settings.md)). So a building with no enemy near (distance 0) reads the table at the setting 1. A building with an enemy

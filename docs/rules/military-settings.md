@@ -5,7 +5,7 @@ kept minimum of each of four lines, and the number of defenders the castle wants
 panels that change them, and the castle's handler that keeps its defenders. Addresses and routine names are in the
 [Program index](program-index.md#simulation). The buildings that ask for knights are in [Military buildings](military-buildings.md).
 
-**Emulated.** The start values and the castle's handler were emulated (`src/Adapters.Tests/castle-defenders.txt`, below). The panel clicks
+**Emulated.** The start values, the castle's handler, and the reading of the hinterland occupation were emulated (`src/Adapters.Tests/castle-defenders.txt`, `src/Adapters.Tests/hinterland-occupation.txt`, below). The panel clicks
 were read from the code and not emulated: their effect is a write of one value in the player block, which the engine's command
 makes in one step.
 
@@ -41,7 +41,7 @@ changes a value also redraws the panel (it writes the panel's redraw word `0x1f`
 **Start values.** The player setup (`0x42055e`) stores the four line bytes (the occupations 1 to 4 and the kept minima 0 to 3, from the
 hinterland to the front line) and the word of the castle's defenders (3). It stores no choice of attackers: the setup clears the player byte
 that holds the bit, so the attackers start weak. The importer reads the stored values from the program's code
-(`ProgramTablesImporter.MilitaryDefaults`) and refuses a program whose setup stores something else. The basic set states its own in
+(`ProgramTablesImporter.MilitaryDefaults`) and refuses a program whose setup stores something else, or a line byte whose occupation is above 4 or whose kept minimum is above its occupation (as the basic set's reader does). The basic set states its own in
 `content/basic/rules/buildings.jsonc`.
 
 ## The castle's handler
@@ -67,10 +67,38 @@ read at twice the knight's level.
 The routine has a countdown (`+0x174`) that repeats the request for a knight from other storages, and a tail that asks for a jobless
 settler and sums the gold the castle holds (`+0x180`). A game of one storage never meets the first, and the gold has no reader yet.
 
-**Emulated:** `src/Adapters.Tests/castle-defenders.txt` records a guard hut and the castle in three scenarios of 900 passes: 3 defenders from
-the start, 3 and then 5 from pass 300, and 5 and then 1 from pass 500. The player word was written before a pass, as a click does. The lines
-hold the castle's knights in the slots 6, 7, and 8, the hut's bytes, the nodes the player owns, the generator's words, and the words of the
-castle's storage. `KnightWalkTests` replays them with `SetSetting` commands at the same passes.
+**Emulated:** `src/Adapters.Tests/castle-defenders.txt` records a guard hut and the castle in five scenarios: 3 defenders from the start
+(900 passes), 3 and then 5 from pass 300, 5 and then 1 from pass 500, 5 wanted with no sword and no shield in the castle (600 passes), and a
+castle whose first two knights are promoted (job bytes written by hand: levels 3 and 2) with 3 defenders and then 2 from pass 600 (900 passes).
+The player word was written before a pass, as a click does. The lines hold the castle's knights in the slots 6, 7, and 8, the hut's bytes,
+the nodes the player owns, the generator's words, and the words of the castle's storage; the scenario without weapons lists the jobless word
+at each pass it moves. `KnightWalkTests` replays them with `SetSetting` commands at the same passes. The promoted scenario reaches the swap
+(equal counts, a waiting knight of level 0 and a defender of level 3: the defender's job and the waiting knight's exchange at pass 659) and
+the limit read at twice the level (the promotion turns of the defenders of the levels 2 and 3). `src/Adapters.Tests/hinterland-occupation.txt`
+records a watchtower in two scenarios of 400 passes with the hinterland occupation written as the player word at `-4`: 0 from the start
+(the watchtower wants 1 knight, not its default 2) and 3 and then 0 from pass 60 (it wants 4, then 1). The tests replay them with `SetSetting` of `hinterland-occupation`, so a building that
+reads another line's occupation, or the catalog's fixed room, differs from the original.
+
+**No weapons.** A castle that wants more defenders than stand, holds no waiting knight, and holds no sword or no shield clears the word of
+the waiting jobless settler at each pass and makes no knight of it (the scenario without weapons: the jobless word of the storage is 0 after
+the pass in which it would have been read, and no building's request finds a jobless settler). This is the original's behavior
+(`0x42e98f`), confirmed by the emulator, and the engine's `PostDefender` clears the word as it does.
+
+## Which games change
+
+A castle's defenders enter every game of both sets: the settings start at 3 defenders, so the castle posts its first knights as defenders in
+state `0x4b` at its first passes. The effects:
+
+- The knights' turns in that state draw from the generator, so a game's generator words, the settlers' states, and every outcome that
+  follows the generator (the geologist's signs) differ from a game without defenders.
+- A building asks the castle for a knight and finds none waiting while the three knights are defenders. A game that needs a knight for a
+  building sets the castle's defenders to 1 or gets knights from jobless settlers and weapons.
+- The digest mixes the defenders (`Defenders[0]`), so every digest of a game with a standing castle differs from one made before the
+  defenders were ported. The play scripts that pin a digest say so in their headers.
+- A castle that wants more defenders than its knights and holds no sword or no shield (the case above) takes the jobless word at each pass.
+  No building can then take a jobless settler for its work: a game that spends the castle's weapons on tools, or starts with none, and keeps
+  more defenders wanted than knights, starves the buildings of workers until the weapons or knights arrive. A game that keeps its defenders at
+  or below its knights, or holds a sword and a shield, is not touched.
 
 ## In the engine
 

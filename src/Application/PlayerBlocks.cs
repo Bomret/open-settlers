@@ -10,9 +10,9 @@ namespace OpenSettlers.Simulation;
 /// are not held, since no rule of player 0 reads them; a second party's are, since the mission start counts the knights it creates
 /// (<c>0x41f2d2</c>). Every player has its military settings (<see cref="Military"/>) and its count of knights defending the castle.
 /// </summary>
-/// <remarks>Blocks whose military settings start from <paramref name="militaryDefaults"/>; none given starts every setting at 0.</remarks>
+/// <remarks>Blocks whose military settings start from <paramref name="militaryDefaults"/>.</remarks>
 /// <param name="militaryDefaults">The start values of the military settings (<see cref="RuleTables.MilitaryDefaults"/>).</param>
-public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int>? militaryDefaults = null)
+public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> militaryDefaults)
 {
     /// <summary>The knights the player has made (the dword <c>+0x11a</c>).</summary>
     public int[] KnightsMade { get; } = new int[Territory.Players];
@@ -25,9 +25,5 @@ public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int>? mili
 
     /// <summary>The player's military settings (the bytes <c>-4</c> to <c>-1</c>, byte 2 bit 1, and the word <c>+0x18a</c>).</summary>
     public MilitarySettings[] Military { get; } =
-    [
-        .. Enumerable
-            .Range(0, Territory.Players)
-            .Select(_ => new MilitarySettings(militaryDefaults ?? new Dictionary<MilitarySetting, int>())),
-    ];
+    [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
 }

@@ -286,6 +286,25 @@ public sealed class SettingControlsTests
     }
 
     [TestMethod]
+    public void ARefusedMilitaryPressLeavesTheNextPressOfTheTickStartingFromTheValueTheSettingKeeps()
+    {
+        var game = NewGame();
+        var presses = new SettingPresses();
+        game.Enqueue(presses.Set(game, MilitarySetting.Kept(1), 2));
+        game.Tick();
+        game.Tick();
+
+        // The second line's occupation 2 may not fall below its kept minimum 2: the first press changes nothing, the second raises.
+        game.Enqueue(presses.Press(game, MilitarySetting.Occupation(1), -1));
+        game.Enqueue(presses.Press(game, MilitarySetting.Occupation(1), 1));
+        game.Tick();
+        game.Tick();
+        game.Tick();
+
+        game.Players.Military[0].OccupationOf(1).Should().Be(3, because: "the refused lowering never took");
+    }
+
+    [TestMethod]
     public void ARaiseThenALowerOfOneMilitarySettingInOneTickEndsWhereTheLastPressLeftIt()
     {
         var game = NewGame();

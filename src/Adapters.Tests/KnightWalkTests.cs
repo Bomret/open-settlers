@@ -26,7 +26,7 @@ namespace OpenSettlers.Tests;
 [TestCategory(Needs.Install)]
 public sealed class KnightWalkTests
 {
-    static readonly string[] Fixtures = ["knight-walks.txt", "castle-defenders.txt"];
+    static readonly string[] Fixtures = ["knight-walks.txt", "castle-defenders.txt", "hinterland-occupation.txt"];
     const int HutSlot = 1;
     static readonly int[] KnightSlots = [6, 7, 8];
 
@@ -172,11 +172,33 @@ public sealed class KnightWalkTests
             );
         }
 
-        // The SET field's pw@PASS,394,VALUE writes the castle's wanted defenders (+0x18a) before a pass: the click of the Settings control.
+        // The SET field: pw@PASS,394,VALUE writes the castle's wanted defenders (+0x18a) and pw@PASS,-4,VALUE the word of the hinterland's
+        // and the third line's bytes (the click of the Settings control for the hinterland occupation: the low byte holds the occupation in its
+        // high nibble and the kept minimum in its low nibble, the high byte the third line's default 0x21) before a pass; k@PASS,GOOD,COUNT
+        // sets the castle's stock of a good, and sj@PASS,SLOT,BYTE the job byte of a settler (the job times 4), both written straight into the game.
+        var writes = new List<int[]>();
         foreach (var set in parts.Length > 13 ? parts[13].Split(';') : [])
         {
-            var write = set["pw@".Length..].Split(',').Select(int.Parse).ToArray();
-            write[1].Should().Be(394, because: "the fixture's only player word is the castle's defenders");
+            var write = set[(set.IndexOf('@') + 1)..].Split(',').Select(int.Parse).ToArray();
+            if (!set.StartsWith("pw@", StringComparison.Ordinal))
+            {
+                writes.Add([set.StartsWith("k@", StringComparison.Ordinal) ? 0 : 1, .. write]);
+                continue;
+            }
+
+            var setting = write[1] switch
+            {
+                394 => MilitarySetting.CastleDefenders,
+                -4 => MilitarySetting.Occupation(0),
+                _ => throw new InvalidOperationException($"the fixture writes the player word {write[1]}"),
+            };
+            var value = write[1] == 394 ? write[2] : (write[2] & 0xff) >> 4;
+            if (write[1] == -4)
+            {
+                (write[2] & 0xf).Should().Be(0, because: "the fixture keeps the hinterland's kept minimum 0");
+                (write[2] >> 8).Should().Be(0x21, because: "the fixture keeps the third line's default byte");
+            }
+
             game.Enqueue(
                 new Command
                 {
@@ -185,8 +207,8 @@ public sealed class KnightWalkTests
                     Kind = CommandKind.SetSetting,
                     X = 0,
                     Y = 0,
-                    Military = MilitarySetting.CastleDefenders,
-                    Value = write[2],
+                    Military = setting,
+                    Value = value,
                 }
             );
         }
@@ -201,6 +223,20 @@ public sealed class KnightWalkTests
 
         for (var pass = 0; pass <= last; pass++)
         {
+            foreach (var write in writes.Where(write => write[1] == pass))
+            {
+                if (write[0] == 0)
+                {
+                    // The fixture writes the stock words of the goods 25 and 26, the sword and the shield.
+                    var good = write[2] == 25 ? Good.Sword : Good.Shield;
+                    while (game.CastleStock.Count(good) > write[3] && game.CastleStock.Take(good)) { }
+                }
+                else
+                {
+                    game.Settlers[write[2]].TakeUp(new Knight(write[3] / 4 - 22));
+                }
+            }
+
             game.Tick();
             var line = scenario.Lines.SingleOrDefault(candidate =>
                 candidate["pass"] == pass.ToString(CultureInfo.InvariantCulture)

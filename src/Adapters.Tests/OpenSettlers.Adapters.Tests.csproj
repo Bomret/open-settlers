@@ -50,6 +50,7 @@
     <None Include="weaponsmith-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="knight-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="castle-defenders.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="hinterland-occupation.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="military-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="building-sites.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="busy-road-walks.txt" CopyToOutputDirectory="PreserveNewest" />

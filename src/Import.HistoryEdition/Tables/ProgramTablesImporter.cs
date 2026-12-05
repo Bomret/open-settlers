@@ -888,6 +888,14 @@ static class ProgramTablesImporter
                 "stores the byte before the player block"
             );
             var value = Slice(exe, at + 1, 1)[0];
+            // The occupation indexes the five-entry room table, and the panels never leave a kept minimum above its occupation.
+            if (value >> 4 > MilitarySetting.MaxStep || (value & 0xf) > value >> 4)
+            {
+                throw new InvalidDataException(
+                    $"Siedler1.exe holds no figure routine as expected: the player setup stores 0x{value:x2} for the line {line}, which is no occupation of 0 to {MilitarySetting.MaxStep} with a kept minimum at most as high."
+                );
+            }
+
             defaults[MilitarySetting.Occupation(line)] = value >> 4;
             defaults[MilitarySetting.Kept(line)] = value & 0xf;
         }

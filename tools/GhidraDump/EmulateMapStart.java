@@ -90,7 +90,9 @@
 //                            code in decimal, as a stone heap's stage is set for the stonecutter's scenarios
 //                            (docs/rules/stonecutting.md). A SET of the form pw@PASS,OFFSET,VALUE (not the click w@O,V of the construct verb) writes the player word at +OFFSET (decimal,
 //                            negative for the tool weights at -0x80 to -0x70) to VALUE before a pass, as a click of the distribution panels does
-//                            (docs/rules/distribution.md). A SET of the form ld@PASS,X0,Y0,X1,Y1,VALUE writes a lake detail
+//                            (docs/rules/distribution.md); the hinterland occupation is the player word at -4 (the byte at -4 and the byte at -3), and the castle's
+//                            wanted defenders the word at 394 (docs/rules/military-settings.md). A SET of the form sj@PASS,SLOT,BYTE writes byte 0 of the settler of that slot (the job times 4, decimal) before a pass. A SET of the form k@PASS,GOOD,COUNT writes the castle storage's stock word of the
+//                            good GOOD (the word at +4 + 2 * GOOD of the storage item, decimal) before a pass. A SET of the form ld@PASS,X0,Y0,X1,Y1,VALUE writes a lake detail
 //                            (byte 0 of record B) into every node of the rectangle before a pass (docs/rules/fishing.md). A building of type 17 (the sawmill) or 12 (the farm) is a large building: its node takes
 //                            the object code 3 and its item the pointer to its flag at +0xe that a built site leaves (0x43ef82),
 //                            which its handler 0x42da0b reads (docs/rules/sawmilling.md). A building of type 15 (the mill) is a
@@ -1465,6 +1467,26 @@ public class EmulateMapStart extends GhidraScript {
                     String[] word = text.substring(3).split(",");
                     if (pass == Integer.parseInt(word[0])) {
                         putWord(player + Integer.parseInt(word[1]), Integer.parseInt(word[2]));
+                    }
+                    continue;
+                }
+                if (text.startsWith("sj@")) {
+                    // The job byte (byte 0, the job times 4) of a settler written by hand before a pass: sj@PASS,SLOT,BYTE in decimal, as
+                    // a knight of a higher level stands in the castle (the castle's three knights start at level 0, and no promotion
+                    // comes within a scenario's passes).
+                    String[] job = text.substring(3).split(",");
+                    if (pass == Integer.parseInt(job[0])) {
+                        emu.writeMemory(toAddr(TABLES + 0x40000 + 16L * Integer.parseInt(job[1])), new byte[] {(byte) Integer.parseInt(job[2])});
+                    }
+                    continue;
+                }
+                if (text.startsWith("k@")) {
+                    // A stock word of the castle's storage written by hand before a pass: k@PASS,GOOD,COUNT (the word at +4 + 2 * GOOD of
+                    // the storage item, decimal), as the k@G,N click of the remove verb writes it (the castle's scenarios without a sword
+                    // and a shield).
+                    String[] stockWord = text.substring(2).split(",");
+                    if (pass == Integer.parseInt(stockWord[0])) {
+                        putWord(TABLES + 0x60000 + 4 + 2L * Integer.parseInt(stockWord[1]), Integer.parseInt(stockWord[2]));
                     }
                     continue;
                 }

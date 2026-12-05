@@ -46,7 +46,14 @@ public sealed class MilitarySettings
     /// </summary>
     public bool TrySet(MilitarySetting setting, int value)
     {
-        if (!_values.ContainsKey(setting) || value < setting.Minimum || value > setting.Maximum)
+        // A setting built by name alone carries no line: the stable name's own setting does.
+        if (MilitarySetting.Named(setting.Name) is not { } known || !_values.ContainsKey(known))
+        {
+            return false;
+        }
+
+        setting = known;
+        if (value < setting.Minimum || value > setting.Maximum)
         {
             return false;
         }

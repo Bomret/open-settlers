@@ -32,7 +32,16 @@ public readonly record struct MilitarySetting
         init => _name = value;
     }
 
-    static MilitarySetting Make(string name) => new() { Name = name };
+    static MilitarySetting Make(string name) => new() { Name = name, Line = -1 };
+
+    static MilitarySetting OfLine(string name, int line, bool occupation) =>
+        new()
+        {
+            Name = name,
+            Line = line,
+            IsOccupation = occupation,
+            IsKept = !occupation,
+        };
 
     /// <summary>
     /// Which attackers a fight sends: 0 the weaker knights, 1 the stronger (bit 1 of the player block's byte 2, <c>0x4478e2</c>,
@@ -46,10 +55,10 @@ public readonly record struct MilitarySetting
     static readonly string[] LineNames = ["hinterland", "third-line", "second-line", "front-line"];
 
     /// <summary>The ideal occupation of a frontier line (0 the hinterland to 3 the front line): the high nibble of the player byte <c>-4 + line</c>.</summary>
-    public static MilitarySetting Occupation(int line) => Make(LineNames[line] + "-occupation");
+    public static MilitarySetting Occupation(int line) => OfLine(LineNames[line] + "-occupation", line, true);
 
     /// <summary>The minimum a frontier line keeps when it attacks: the low nibble of the player byte <c>-4 + line</c>.</summary>
-    public static MilitarySetting Kept(int line) => Make(LineNames[line] + "-kept");
+    public static MilitarySetting Kept(int line) => OfLine(LineNames[line] + "-kept", line, false);
 
     /// <summary>Every setting in the order of the player block: the attackers, the lines from the hinterland to the front, the castle's defenders.</summary>
     public static IReadOnlyList<MilitarySetting> All { get; } = BuildAll();
@@ -82,28 +91,20 @@ public readonly record struct MilitarySetting
         return null;
     }
 
+    readonly int _line1;
+
     /// <summary>The frontier line of an occupation or a kept minimum, 0 to 3; -1 for the attackers and the defenders.</summary>
     public int Line
     {
-        get
-        {
-            for (var line = 0; line < Lines; line++)
-            {
-                if (Name == Occupation(line).Name || Name == Kept(line).Name)
-                {
-                    return line;
-                }
-            }
-
-            return -1;
-        }
+        get => _line1 - 1;
+        private init => _line1 = value + 1;
     }
 
     /// <summary>Whether the setting is the ideal occupation of a line.</summary>
-    public bool IsOccupation => Line >= 0 && Name == Occupation(Line).Name;
+    public bool IsOccupation { get; private init; }
 
     /// <summary>Whether the setting is the minimum a line keeps.</summary>
-    public bool IsKept => Line >= 0 && Name == Kept(Line).Name;
+    public bool IsKept { get; private init; }
 
     /// <summary>The lowest value of the setting's own range.</summary>
     public int Minimum => Name == CastleDefenders.Name ? MinDefenders : 0;

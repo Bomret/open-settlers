@@ -8,7 +8,7 @@ namespace OpenSettlers.Tests;
 
 // The military settings (docs/rules/military-settings.md) on made-up tables: the start values, the command that sets one, what it refuses,
 // the order of two commands of a tick, the digest, and the history. The castle's defenders and the knights a building asks for are compared
-// with the original in CastleDefenderTests and KnightWalkTests, which replay emulator fixtures.
+// with the original in KnightWalkTests, which replays emulator fixtures.
 [TestClass]
 public sealed class MilitarySettingsCommandTests
 {
@@ -186,7 +186,7 @@ public sealed class MilitarySettingsCommandTests
     }
 
     [TestMethod]
-    public void AChangedMilitarySettingIsPartOfTheDigestAndAGameThatChangedNoneKeepsItsOwn()
+    public void AChangedMilitarySettingIsPartOfTheDigestAndTwoGamesThatChangedNoneDigestAlike()
     {
         var changed = NewGame();
         var fresh = NewGame();
