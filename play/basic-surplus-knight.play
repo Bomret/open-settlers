@@ -1,0 +1,32 @@
+# A building holds more knights than it wants and sends one out (layouts/military-knights-road.jsonc, the road from the castle to the hut's flag lets him find it): with no enemy near (distance 0) the guard hut at 12,14 wants 1 knight (the
+# default occupation) and holds 2, so the knight of the lowest level steps out, walks to the castle, and the hut keeps 1. Run it on the basic content set, with no install and no
+# SIEDLER_DIR (the History Edition's counterpart is play/surplus-knight.play):
+#   sh tools/play-run.sh basic-surplus-knight --layout layouts/military-knights-road.jsonc --content-set basic --fps 10
+# The digest covers the knights' states and the buildings' knight lists, so a change to the surplus rule (which knight leaves, when, and where he walks) moves it (INV-0007). It is the value
+# of this layout's run at 4000 ticks on the basic content set; re-pin it after a change to that rule.
+wait 0.3
+name hut 12 14 guard-hut
+expect hut.distance = 0
+expect hut.wanted = 1
+expect hut.knights = 2
+list before
+shot before 12 14 6 4
+fast-forward until ticks >= 300 max 5000
+wait 0.3
+list step1
+shot step1 12 14 6 4
+fast-forward until ticks >= 600 max 5000
+wait 0.3
+list step2
+shot step2 12 14 6 4
+fast-forward until ticks >= 900 max 5000
+wait 0.3
+list step3
+shot step3 12 14 6 4
+fast-forward until ticks >= 4000 max 8000
+wait 0.3
+list home
+dump home
+shot home 12 14 6 4
+expect hut.knights = 1
+expect digest = 42a205f4a31670eb

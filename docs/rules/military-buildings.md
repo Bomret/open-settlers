@@ -145,9 +145,9 @@ when a building is finished, placed finished by a layout, or captured. `Territor
 **Emulated:** `src/Adapters.Tests/enemy-distances.txt` (the `mission` verb with `dist`: the buildings of a second party after each placement, and the castle where no other
 owner stands near), `src/Adapters.Tests/castle-placement-distances.txt` (the `mission` verb with `distfirst`: the castle at its placement with another party's land in the first,
 second, and third group), and `src/Adapters.Tests/construction-scan.txt` (the `construct` verb with the click `e@`: the status bits of a site's building when its construction ends,
-with another party's land out of reach and in the first group). The importer test compares the 60, 12, and 18 offsets with the emulator's. The recordings put another
-party's land in the first, second, and third group of the castle and in the first group of a finished site's building; the second and third group of a finished site's building
-are the same scan over the same offsets and no recording of the site reaches them.
+with another party's land in the first group). The importer test compares the 60, 12, and 18 offsets with the emulator's. The recordings put another
+party's land in the first, second, and third group of the castle and in the first group of a finished site's building. No recording holds a finished site's building with
+no other owner in reach or with the other party's land in the second or third group: the scan is the same over the same offsets as the castle's.
 
 ## The first castle is another type
 

@@ -1,0 +1,30 @@
+# The enemy distance at 3 and 2 (layouts/enemy-distance.jsonc): the guard huts of a second party at 24,16 and 29,16 read the castle's land in the first and second group of their
+# scan (the offsets from the castle are the emulator's in src/Adapters.Tests/enemy-distances.txt: near-hut and second-group). Each flies the mark of its distance and keeps all 3
+# knights of its full room: the mission start sets the second party's occupation to 4 on every line (0x41eeeb), so the building wants 3 at each distance and sends none out over
+# 20000 ticks. Run it on the History Edition (SIEDLER_DIR set; the basic set's scan is a stand-in and reads other distances):
+#   sh tools/play-run.sh enemy-distances --layout layouts/enemy-distance.jsonc --fps 10
+# The digest covers the buildings' status bytes (the enemy distance in the two low bits) and the knights' lists, so a change to the scan, the rescan, or a second party's
+# occupation settings moves it (INV-0007). It is the value of this layout's run at 20000 ticks on the History Edition; re-pin it after a change to those rules.
+wait 0.3
+name near 24 16 guard-hut
+name middle 29 16 guard-hut
+expect near.distance = 3
+expect middle.distance = 2
+expect near.knights = 3
+expect middle.knights = 3
+expect near.wanted = 3
+expect middle.wanted = 3
+list start
+hold Right 1
+hold Down 0.5
+wait 0.5
+shot near 24 16 2 8
+hold Right 0.2
+wait 0.5
+shot middle 29 16 2 8
+fast-forward until ticks >= 20000 max 40000
+wait 0.3
+expect near.knights = 3
+expect middle.knights = 3
+list end
+expect digest = 6cf5c14d30fa2404

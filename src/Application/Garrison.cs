@@ -147,7 +147,6 @@ public sealed class Garrison(
         }
 
         // The mission start sets the second party's occupation bytes before its first building (0x41eeeb): occupation 4 on every line.
-        // The mission start sets the second party's occupation bytes before its first building (0x41eeeb): occupation 4 on every line.
         players.StartSecondParty(building.Player);
         var buildingSlot = buildings.SlotOf(building);
         foreach (var job in knights)
