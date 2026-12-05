@@ -69,7 +69,7 @@ public static class GameFactory
         // The history reads the tick count of the game, which exists once the parts are wired.
         Game? game = null;
         var history = new GameHistory(
-            new SnapshotExporter(settlers, buildings, flags, tables.Catalog),
+            new SnapshotExporter(settlers, buildings, flags, tables.Catalog, players),
             () => game!.TickCount
         );
         var supply = settlerSupply ? new SettlerSupply(settlerRate, clock, castle, settlers, history) : null;

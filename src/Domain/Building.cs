@@ -81,7 +81,16 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     const int SecondOfPairBit = 0x8;
 
     /// <summary>
-    /// The status bits of byte 5 that no property names (bits 0 and 1 have no recovered meaning; bit 3 is <see cref="SecondOfPair"/> and bit 4 is <see cref="AtWork"/>), kept so
+    /// How near another player's land is, 0 to 3 (CONTEXT.md, "Enemy distance"): the two low bits of byte 5 of a castle or a military
+    /// building. The scan <c>0x45f402</c> writes 3 where another player owns a node of its first group, 2 for the second group, 1 for the
+    /// third, and 0 for none; it runs when the building is finished, placed, or captured, and the rescan <c>0x45f154</c> runs it again
+    /// where the territory changes (<c>docs/rules/military-buildings.md</c>, "The enemy distance"). It indexes the player's four lines
+    /// of settings. Every other building holds 0.
+    /// </summary>
+    public int EnemyDistance { get; set; }
+
+    /// <summary>
+    /// The status bits of byte 5 that no property names (bits 0 and 1 are <see cref="EnemyDistance"/>; bit 3 is <see cref="SecondOfPair"/> and bit 4 is <see cref="AtWork"/>), kept so
     /// the exporters stay lossless.
     /// </summary>
     public int OtherStatus { get; set; }

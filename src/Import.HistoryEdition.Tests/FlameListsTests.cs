@@ -115,4 +115,13 @@ public sealed class FlameListsTests
     {
         FlameLists.Entry(size, phase).Should().Be(entry);
     }
+
+    [TestMethod]
+    [DataRow(0, 0, 502)]
+    [DataRow(1, 3, 509)]
+    [DataRow(3, 3, 517)]
+    public void AMarkDrawsTheEntryOf182PlusFourTimesTheDistancePlusThePhasePlus320(int distance, int phase, int entry)
+    {
+        ObjectSprites.DistanceMarkEntry(distance, phase).Should().Be(entry);
+    }
 }

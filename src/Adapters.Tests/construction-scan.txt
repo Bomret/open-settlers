@@ -1,0 +1,9 @@
+// Expected value for the enemy distance a military building learns when its construction ends (docs/rules/military-buildings.md, "The end of the construction"),
+// captured from the original program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb construct in the form of construction-military.txt (the
+// castle at 15,5, the roads, and the builder-guard-hut's site b@17,5,11 at pass 40), with the click e@x,y,11 before pass 100: a second party's guard hut at x,y, placed as the
+// mission start places it, with its land and its knights. When the site's builder is done (pass 1828) the original calls 0x45f402 (0x43ef20), which writes the two low bits of
+// the finished building's status byte (byte 5 of the item): the line "status=" gives them. The second party's land at 31,5 holds a node of the first group, so they read 3.
+// The same click at 25,5 and at 28,5 gave 0 in the emulator, but the engine's placement refuses a second party's building on the land of the first party there, so those
+// two runs have no engine counterpart. Not production code: no routine of the program is transcribed here, only values the program produced.
+# construction-scan-first-group construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:1850:b@17,5,11;100=e@31,5,11
+status=3

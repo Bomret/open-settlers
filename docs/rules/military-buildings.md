@@ -113,9 +113,18 @@ object and nothing else: 171 for the guard hut, 158 for the watchtower, and 152 
 table at `0x44fcfe`, then the finished object grown over it. The scaffold objects are 186 for the guard hut (the huts' small scaffold),
 179 for the watchtower, and 175 for the large castle.
 
+**The flag's mark.** **Status:** confirmed. With a knight inside (word 10 of the building not 0) each stub draws a second object after the building:
+the object 182 plus 4 times the enemy distance plus the clock's phase (the counter at `+0x206` shifted right by 3, masked to 0 to 3), the entries 502 to
+517 through `0x44de9a`. It stands at the node's column times 8 less 14 (guard hut, `0x44ec8f`), plus 13 (watchtower, `0x44f63d`), or less 12 (large
+castle, `0x44f72d`), and the node's row plus 2, less 18, or less 21, raised by the knights inside: 2 pixels each in the guard hut, 1 in the watchtower,
+and 1 for each 2 in the large castle (the high nibble of byte 8, shifted right by 3, 4, or 5). **Engine:** `ObjectDraws.DistanceMarkOf` builds a
+`DistanceMarkDraw`; the History Edition source draws the entries by `ObjectSprites.DistanceMarkEntry`, the basic set draws `mark/<distance>/<phase>`
+stand-ins. The engine places the mark for the three original types only (the offsets are the stubs' own constants, and no catalog entry holds a
+mark placement); a type a catalog adds flies none. Not recovered: the cross on an attackable building.
+
 ## The end of the construction
 
-**Status:** confirmed for the call, **inferred** for what it writes.
+**Status:** confirmed, **emulated** for what it writes (the next section).
 
 `0x43ef20` ends a site's construction ([Construction](construction.md#the-finished-building-asks-for-its-worker)). For the types 0xb, 0x15, and 0x16 it then calls `0x45f402`
 with the building's item, its column, and its row. The routine scans three groups of nodes around the building, of 60, 12, and 18
@@ -124,12 +133,21 @@ At the first group in which a node has an owner other than the building's player
 counting down into the two low bits of the status byte: 3 for the first group, 2 for the second, and 1 for the third.
 Where no node has another owner it writes 0. A node with no owner counts for nothing.
 
+## The enemy distance
+
+**Status:** confirmed, **emulated**.
+
 The two bits are the enemy's distance the manual describes on PDF page 41, the icon on the flag flown on the
 building. They are the building's two bits, and the flag item is not touched. The castle placement (`0x442630`, `0x442704`) calls the routine too.
 
-The engine keeps no such bits. It draws no flag with a distance and keeps the status byte only as far as its other bits are ported.
-So the comparison with the emulator leaves these two bits out. A building of the engine has no owner other than its player in range
-until a second player exists. Reading them is the work of the slice that draws the flag.
+The engine keeps the two bits as `Building.EnemyDistance`. `Territory.ScanEnemyDistance` runs the scan over the offsets the importer reads from `0x45f565` (`EnemyScan`),
+when a building is finished, placed finished by a layout, or captured. `Territory.Update` rescans every castle and military building in reach (territory.md).
+**Emulated:** `src/Adapters.Tests/enemy-distances.txt` (the `mission` verb with `dist`: the buildings of a second party after each placement, and the castle where no other
+owner stands near), `src/Adapters.Tests/castle-placement-distances.txt` (the `mission` verb with `distfirst`: the castle at its placement with another party's land in the first,
+second, and third group), and `src/Adapters.Tests/construction-scan.txt` (the `construct` verb with the click `e@`: the status bits of a site's building when its construction ends,
+with another party's land in the first group). The importer test compares the 60, 12, and 18 offsets with the emulator's. The recordings put another
+party's land in the first, second, and third group of the castle and in the first group of a finished site's building. No recording holds a finished site's building with
+no other owner in reach or with the other party's land in the second or third group: the scan is the same over the same offsets as the castle's.
 
 ## The first castle is another type
 
@@ -149,9 +167,9 @@ of their entries (INV-0014). `BuildingEntry.IsStorage` is true for the first cas
 - `BuildingPlacement.Types` lists the original's types the placement builds. `BuildingPlacement.PlaceableOf` adds the types a content set's catalog adds. The build panel, the placement command, the drawing, and the layout's
   `buildings` entry take that list ([Layouts](layouts.md)).
 - A finished military building asks the castle for knights (`CastleRoster.HandleMilitary`, `RequestKnight`). A knight that arrives occupies it
-  (`KnightRules.Start`). A layout can stand knights inside at once ([Territory](territory.md#occupied-buildings-in-a-layout)). The engine keeps no border bits.
+  (`KnightRules.Start`). A layout can stand knights inside at once ([Territory](territory.md#occupied-buildings-in-a-layout)). `Building.EnemyDistance` holds the border bits.
 - `BuildingEntry.OccupationRoom` is the room table of a type, the five values the occupation indexes, and `KnightsWantedAt` reads one. A finished building
-  asks for the value at the hinterland occupation of its player ([Military settings](military-settings.md)), 1, 2, or 3 at the start for the three types
+  asks for the value at the occupation of the line of its enemy distance ([Military settings](military-settings.md)), 1, 2, or 3 at the start for the three types
   of the program's tables. The basic set's `occupationRoom` states the table and is refused on a building without `knightRoom`.
 - `Building.KnightsComing` is the low nibble of byte 8. `KnightInside` is the state of a knight inside.
 
@@ -170,16 +188,31 @@ at `-4 + distance`, the building's enemy distance (0 to 3, the two low bits of i
 at distance 3 reads the setting 4. The setting 1 gives the **default occupation**: 1 knight in a guard hut, 2 in a watchtower, and 3 in a large
 castle. The room tables of the program give 1, 1, and 1 at the setting 0, 2, 3, and 6 at the setting 2, 2, 4, and 9 at the setting 3, and 3, 6, and 12
 at the setting 4 (`BuildingEntry.OccupationRoom`).
-The engine keeps no enemy distance, so it reads the table at the hinterland occupation of the player, which the player changes.
+The engine reads the table at the occupation of the line at the building's enemy distance (`Building.EnemyDistance`, `Players.Military.OccupationOf`).
 
 The tail adds the building's two counts, the knights on the way and the knights inside. Where the sum is below the wanted number
 and bit 2 of the status byte is clear, the tail calls `Building_RequestWorker` (`0x42be63`) with the job -1. It sets bit 2
 where the call finds nothing. The retry scan of the main pass clears bit 2 again, so a building with no knight to come asks again
 ([Settlers](settlers.md#the-pass)).
 
+Where bit 6 of the status byte is set, the tail also writes the rank of the flag's request (byte `0x45`). This is **not ported**.
+
+## The knight sent out
+
+**Status:** confirmed, **emulated**.
+
 Where more knights stand inside than the building wants, the tail sends the knight of the lowest level out
-(state 7, byte 11 `0xfe`, byte 8 less `0x10`). This is **not ported**, because it belongs to the knights' walk home. Where bit 6 of the status byte is set,
-the tail also writes the rank of the flag's request (byte `0x45`). This is **not ported**.
+(state 7, byte 11 `0xfe`, byte 8 less `0x10`), where the node of the building's flag (the south-east neighbor) holds no settler. It picks the lowest job byte (`& 0x7c`),
+the newest of the list first, with a strict compare. The knight leaves the list, takes mode `0xfe` and the next state 2, and walks home as a worker does. The tail tests
+no road, no storage, and no player: the same code runs for each building.
+**Emulated:** the scenario `watchtower-surplus-lowest` of `src/Adapters.Tests/military-tail.txt` (a road to the castle); the scenario `watchtower-no-road` of
+`src/Adapters.Tests/knight-no-road.txt` (the road is taken down after the three knights stand inside: the knight steps out in state 7, and its next states are 5 with mode
+`0xfe` again, where the knight with a road walks on in state 2); the scenario `second-party-surplus` of `src/Adapters.Tests/second-party-passes.txt` (a second party's
+guard hut, which has no road at all: the knight steps out in state 7 and is then in state 5). The engine's `CastleRoster.SendKnightOut` sends the knight the same way in each case.
+
+The second party's occupation bytes decide whether its building sends anyone out. The mission start writes `0x44444444` for player 1: occupation 4 on every line, so the
+building wants its full room at every enemy distance, and holds all its knights. **Emulated:** the scenarios `second-party-full-room-distance-1`, `-2`, and `-1-near` of
+`second-party-passes.txt` (120 passes, no knight moves).
 
 **The hand-out.** `0x42be63` with a negative job searches the flags as for a worker. At a storage's flag it takes the waiting knight of the highest
 level. It reads the storage's words at `0x76`, `0x74`, `0x72`, `0x70`, and `0x6e` (the jobs 26 to 22) in that order, and clears the word.
@@ -235,7 +268,9 @@ with the knights inside, as the original's does.
 The start of the training mission 6 (`Game_PlacePlayers`, `0x41eeeb`) sets up an enemy as a second party, player 1, with no castle. Before
 its first building it gives the node `(0x14, 0x1a)` and its six neighbors to player 1 (the owner bits), marks player 1's block as in the
 game (byte 2 bit 0, the word 0 is 1), and sets its counts: the owned nodes (`+0x112`) 7 for those nodes, a second counter (`+0x116`)
-`0x1d`, the knights made (`+0x11a`) 0, and its occupation settings (`-4`) as player 0's but one step higher. It then places four military
+`0x1d`, the knights made (`+0x11a`) 0, and its occupation settings (`-4`) to `0x44444444`: occupation 4 and kept minimum 4 on every line. In the same branch it writes
+`0x40404040` to player 0's settings (occupation 4, kept minimum 0), after the castles' placement and before the second party's setup; both writes are in the mission 6
+branch only, so a free game keeps the setup's values of `0x42055e` ([Military settings](military-settings.md)). It then places four military
 buildings through `Mission_PlaceMilitary` (`0x41f2d2`): a guard hut, a large castle, a watchtower, and a guard hut.
 
 `Mission_PlaceMilitary` takes the node from the player's block (`+0xfc`, `+0xfe`) and the type from the game state (`+0x27a`). It judges the node and places the building through
@@ -274,8 +309,10 @@ player there shifted left by 6: the flag has four frames for each player, with n
   `PlayerBlocks.Knights` of the player (`+0x11a`, `-0xe`). A building without a stated list takes the full room of level 0. These are the
   only values of the player's block the engine holds beyond the owned nodes and the supply's.
 - `CastleRoster.RequestKnight` and `RequestWorker` find nobody for a building of a player other than 0: the castle is player 0's only storage.
-- **Not ported:** the second counter (`+0x116`), the player's other counts of settlers, the occupation settings of player 1, and the player's
-  block byte 2 bit 0.
+- `PlayerBlocks.StartSecondParty` gives player 1 the settings `0x41eeeb` writes (occupation 4 and kept minimum 4 on every line), when the first knights of a
+  second party's building are created (`Garrison.StandKnights`); a game with no second party keeps its digest. The engine does not write player 0's
+  `0x40404040`, which only the mission 6 branch writes.
+- **Not ported:** the second counter (`+0x116`), the player's other counts of settlers, and the player's block byte 2 bit 0.
 
 ## The attack arrival (not ported)
 

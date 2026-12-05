@@ -165,6 +165,11 @@ public sealed class OpenSettlersSourceTests
                 select $"flame/{size}/{phase}"
             )
             .Concat(
+                from distance in Enumerable.Range(0, 4)
+                from phase in Enumerable.Range(0, 4)
+                select $"mark/{distance}/{phase}"
+            )
+            .Concat(
                 from job in new[]
                 {
                     "carrier",
@@ -584,6 +589,34 @@ public sealed class OpenSettlersSourceTests
             )!;
 
         (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY))).Should().Be((4, 9, -2, -8));
+    }
+
+    [TestMethod]
+    [DataRow(0, 0, "mark/0/0")]
+    [DataRow(2, 3, "mark/2/3")]
+    [DataRow(3, 1, "mark/3/1")]
+    public void AMarkDrawsTheImageOfItsEnemyDistanceAndPhase(int distance, int phase, string key)
+    {
+        using var folder = new ContentFolder();
+        folder.Entries[key] = ContentFolder.Entry("m.png", "0, -10");
+        folder.Png("m.png", "6x11:7");
+
+        var image = folder
+            .Load()
+            .Draw(
+                new DistanceMarkDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Distance = distance,
+                    Phase = phase,
+                }
+            )!;
+
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY)))
+            .Should()
+            .Be((6, 11, 0, -10));
     }
 
     // Every type a placement builds is drawn finished and at each stage of its site (INV-0015): the progress word alone picks the stage.

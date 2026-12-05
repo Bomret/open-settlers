@@ -26,7 +26,14 @@ namespace OpenSettlers.Tests;
 [TestCategory(Needs.Install)]
 public sealed class KnightWalkTests
 {
-    static readonly string[] Fixtures = ["knight-walks.txt", "castle-defenders.txt", "hinterland-occupation.txt"];
+    static readonly string[] Fixtures =
+    [
+        "knight-walks.txt",
+        "castle-defenders.txt",
+        "hinterland-occupation.txt",
+        "military-tail.txt",
+        "knight-no-road.txt",
+    ];
     const int HutSlot = 1;
     static readonly int[] KnightSlots = [6, 7, 8];
 
@@ -180,37 +187,65 @@ public sealed class KnightWalkTests
         foreach (var set in parts.Length > 13 ? parts[13].Split(';') : [])
         {
             var write = set[(set.IndexOf('@') + 1)..].Split(',').Select(int.Parse).ToArray();
-            if (!set.StartsWith("pw@", StringComparison.Ordinal))
+            if (set.StartsWith("rr@", StringComparison.Ordinal))
             {
-                writes.Add([set.StartsWith("k@", StringComparison.Ordinal) ? 0 : 1, .. write]);
+                // rr@PASS,X,Y: the road click on a node of a road before a pass, the command that takes the road down.
+                game.Enqueue(
+                    new Command
+                    {
+                        Tick = write[0],
+                        Player = 0,
+                        Kind = CommandKind.RemoveRoad,
+                        X = write[1],
+                        Y = write[2],
+                    }
+                );
                 continue;
             }
 
-            var setting = write[1] switch
+            if (!set.StartsWith("pw@", StringComparison.Ordinal))
             {
-                394 => MilitarySetting.CastleDefenders,
-                -4 => MilitarySetting.Occupation(0),
-                _ => throw new InvalidOperationException($"the fixture writes the player word {write[1]}"),
-            };
-            var value = write[1] == 394 ? write[2] : (write[2] & 0xff) >> 4;
-            if (write[1] == -4)
-            {
-                (write[2] & 0xf).Should().Be(0, because: "the fixture keeps the hinterland's kept minimum 0");
-                (write[2] >> 8).Should().Be(0x21, because: "the fixture keeps the third line's default byte");
+                writes.Add([
+                    set.StartsWith("k@", StringComparison.Ordinal) ? 0
+                    : set.StartsWith("bd@", StringComparison.Ordinal) ? 2
+                    : 1,
+                    .. write,
+                ]);
+                continue;
             }
 
-            game.Enqueue(
-                new Command
-                {
-                    Tick = write[0],
-                    Player = 0,
-                    Kind = CommandKind.SetSetting,
-                    X = 0,
-                    Y = 0,
-                    Military = setting,
-                    Value = value,
-                }
-            );
+            // The word at -4 holds the bytes of the hinterland (low) and the third line, the word at -2 those of the second line and the front
+            // line: the occupation in the high nibble of each byte, the kept minimum in its low nibble, which the fixtures keep at 0.
+            (MilitarySetting Setting, int Value)[] changes = write[1] switch
+            {
+                394 => [(MilitarySetting.CastleDefenders, write[2])],
+                -4 =>
+                [
+                    (MilitarySetting.Occupation(0), (write[2] & 0xff) >> 4),
+                    (MilitarySetting.Occupation(1), (write[2] >> 8) >> 4),
+                ],
+                -2 =>
+                [
+                    (MilitarySetting.Occupation(2), (write[2] & 0xff) >> 4),
+                    (MilitarySetting.Occupation(3), (write[2] >> 8) >> 4),
+                ],
+                _ => throw new InvalidOperationException($"the fixture writes the player word {write[1]}"),
+            };
+            foreach (var (setting, value) in changes)
+            {
+                game.Enqueue(
+                    new Command
+                    {
+                        Tick = write[0],
+                        Player = 0,
+                        Kind = CommandKind.SetSetting,
+                        X = 0,
+                        Y = 0,
+                        Military = setting,
+                        Value = value,
+                    }
+                );
+            }
         }
 
         game.ApplyCommands();
@@ -225,7 +260,12 @@ public sealed class KnightWalkTests
         {
             foreach (var write in writes.Where(write => write[1] == pass))
             {
-                if (write[0] == 0)
+                if (write[0] == 2)
+                {
+                    // The fixture writes the enemy distance of the building under test, as the scan leaves it.
+                    game.Buildings[HutSlot].EnemyDistance = write[2];
+                }
+                else if (write[0] == 0)
                 {
                     // The fixture writes the stock words of the goods 25 and 26, the sword and the shield.
                     var good = write[2] == 25 ? Good.Sword : Good.Shield;

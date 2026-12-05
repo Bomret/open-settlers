@@ -134,6 +134,9 @@ public static class EventType
     /// <summary>The castle sends a defender back to wait in its storage (<c>0x42e7e0</c>); the other thing is the castle or the knight.</summary>
     public const string DefenderReleased = "defender-released";
 
+    /// <summary>A military building that holds more knights than it wants sends the one of the lowest level out (<c>0x42f0d5</c>, state 7); the other thing is the building or the knight.</summary>
+    public const string KnightSentOut = "knight-sent-out";
+
     /// <summary>The castle exchanges the levels of its best defender and its weakest waiting knight (<c>0x42e7e0</c>); the other thing is the other knight.</summary>
     public const string DefendersSwapped = "defenders-swapped";
 
@@ -324,6 +327,7 @@ public static class EventType
         KnightIdled,
         KnightRequested,
         KnightEntered,
+        KnightSentOut,
         DefenderPosted,
         DefenderReleased,
         DefendersSwapped,

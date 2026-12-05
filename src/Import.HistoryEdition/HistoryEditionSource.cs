@@ -198,6 +198,10 @@ public sealed class HistoryEditionSource : IGraphicsSource
         Usable(_objects?.Sprites.GetValueOrDefault(FlameLists.Entry(flame.Size, flame.Phase)));
 
     /// <inheritdoc />
+    public ObjectImage? Draw(DistanceMarkDraw mark) =>
+        Usable(_objects?.Sprites.GetValueOrDefault(ObjectSprites.DistanceMarkEntry(mark.Distance, mark.Phase)));
+
+    /// <inheritdoc />
     public ObjectImage? Draw(BorderPost post) => Usable(_objects?.Sprites.GetValueOrDefault(BorderRules.Entry(post)));
 
     /// <inheritdoc />

@@ -1,0 +1,18 @@
+// Expected values for the enemy distance of the castle at its placement with another party's land near (docs/rules/military-buildings.md, "The enemy distance"),
+// captured from the original program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb mission with the sixth part "distfirst". The second party's
+// guard hut (x,y,11) is placed as the mission start places it, with its land and knights, before the castle of player 0 at 0,0 is placed (0x442704, which runs the scan
+// 0x45f402 and ends in the territory update), so the castle scans with the other party's nodes already on the map. Reduction: the harness prints "EMU <label> castle-placed dist=...";
+// the file keeps the label as the "# " line and writes the tag as a key=value field, "placed=castle", so the loader reads every field of a line alike. The line "placed=castle" gives, in the order of the
+// building table (the guard hut first, since it stands before the castle), the enemy distance of the guard hut and of the castle after the castle's placement (dist=:
+// the two low bits of the status byte, 3 for an owner of another player in the scan's first group of nodes, 2 for the second, 1 for the third, 0 for none): the hut at 14,6
+// puts the other party's land in the first group of the castle, the hut at 19,6 in the second, and the hut at 25,6 in the third. The hut at 26,6 also puts it in the
+// third (the castle's 1) and sees none of the castle's land (the hut's 0). Not production code: no routine of the program is transcribed here, only values the
+// program produced.
+# castle-first-group mission:2:1234,5678,9ABC:22:0,0:14,6,11:distfirst
+placed=castle dist=3,3
+# castle-second-group mission:2:1234,5678,9ABC:22:0,0:19,6,11:distfirst
+placed=castle dist=2,2
+# castle-third-group mission:2:1234,5678,9ABC:22:0,0:25,6,11:distfirst
+placed=castle dist=1,1
+# castle-third-group-hut-sees-none mission:2:1234,5678,9ABC:22:0,0:26,6,11:distfirst
+placed=castle dist=0,1

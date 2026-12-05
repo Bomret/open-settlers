@@ -268,14 +268,9 @@ public sealed class SecondPartyTests
         Apply(Castle, Enemy("guard-hut"), out _).Digest().Should().Be(with);
     }
 
-    // The item's 14 bytes without what the engine does not hold as the original does: the two low bits of the status (the enemy distance,
-    // not ported), the flag slot, and the head of the knights' list (the original's slots are one higher than the engine's).
-    static string Normal(string item)
-    {
-        var status = (Convert.ToInt32(item[10..12], 16) & ~3).ToString("X2", CultureInfo.InvariantCulture);
-
-        return item[..10] + status + item[16..20] + item[24..];
-    }
+    // The item's 14 bytes without what the engine does not hold as the original does: the flag slot, and the head of the knights' list (the
+    // original's slots are one higher than the engine's). The status byte holds the enemy distance as the original's scan writes it.
+    static string Normal(string item) => item[..12] + item[16..20] + item[24..];
 
     // The emulator's run of the mission placement 0x41f2d2 (mission-placements.txt) for the buildings of its command.
     [TestMethod]

@@ -838,6 +838,78 @@ public sealed class ObjectDrawsTests
         };
 
     [TestMethod]
+    [DataRow(2, 16, 2, -14, 2 - 4)]
+    [DataRow(3, 21, 3, 13, -18 - 3)]
+    [DataRow(6, 22, 1, -12, -21 - 3)]
+    public void AMilitaryBuildingWithKnightsFliesTheMarkOfItsEnemyDistanceRightAfterIt(
+        int knights,
+        int type,
+        int distance,
+        int dx,
+        int dy
+    )
+    {
+        var map = MadeMap();
+        BuildingType[] types = [BuildingType.GuardHut, BuildingType.Watchtower, BuildingType.LargeCastle];
+        var building = new Building(
+            types[
+                type switch
+                {
+                    16 => 0,
+                    21 => 1,
+                    _ => 2,
+                }
+            ],
+            16,
+            2,
+            1
+        )
+        {
+            EnemyDistance = distance,
+        };
+        for (var i = 0; i < knights; i++)
+        {
+            building.Knights.Add(1);
+        }
+
+        var (x, y) = Camera.NodePosition(16, 2);
+        y -= map.At(16, 2).Height * TerrainTriangles.HeightStep;
+
+        var draws = ObjectDraws
+            .Of(map, buildings: [building], counter: 8)
+            .Where(draw => draw is BuildingDraw or DistanceMarkDraw)
+            .ToList();
+
+        draws
+            .Should()
+            .Equal([
+                new BuildingDraw
+                {
+                    Row = 2,
+                    X = x,
+                    Y = y,
+                    Type = building.Type,
+                },
+                new DistanceMarkDraw
+                {
+                    Row = 2,
+                    X = x + dx,
+                    Y = y + dy,
+                    Distance = distance,
+                    Phase = 1,
+                },
+            ]);
+    }
+
+    [TestMethod]
+    public void AMilitaryBuildingWithNoKnightFliesNoMark()
+    {
+        var building = new Building(BuildingType.GuardHut, 16, 2, 1) { EnemyDistance = 3 };
+
+        ObjectDraws.Of(MadeMap(), buildings: [building]).OfType<DistanceMarkDraw>().Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void ABurningHutAndABurningEarlySiteAreDrawnEachWithItsFlamesRightAfterIt()
     {
         var map = MadeMap();
