@@ -78,7 +78,7 @@ public sealed record FlameDraw : ObjectTerm
 /// phase of its waving, 0 to 3. <c>X</c> and <c>Y</c> already hold the mark's place, raised with the knights inside. A source draws the mark
 /// with no shadow.
 /// </summary>
-public sealed record BorderMarkDraw : ObjectTerm
+public sealed record DistanceMarkDraw : ObjectTerm
 {
     /// <summary>The enemy distance of the building, 0 to 3.</summary>
     public required int Distance { get; init; }

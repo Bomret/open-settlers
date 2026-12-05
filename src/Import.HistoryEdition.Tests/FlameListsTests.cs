@@ -122,6 +122,6 @@ public sealed class FlameListsTests
     [DataRow(3, 3, 517)]
     public void AMarkDrawsTheEntryOf182PlusFourTimesTheDistancePlusThePhasePlus320(int distance, int phase, int entry)
     {
-        ObjectSprites.BorderMarkEntry(distance, phase).Should().Be(entry);
+        ObjectSprites.DistanceMarkEntry(distance, phase).Should().Be(entry);
     }
 }

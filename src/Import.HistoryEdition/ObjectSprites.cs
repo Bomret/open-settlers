@@ -148,7 +148,7 @@ static class ObjectSprites
     public static int? GoodEntry(Good good) => GoodTables.CodeOf(good) is { } code ? GoodsFirstEntry + code : null;
 
     /// <summary>The first sprite entry of the marks a military building flies, 182 plus 320.</summary>
-    public const int BorderMarkFirstEntry = 502;
+    public const int DistanceMarkFirstEntry = 502;
 
     /// <summary>
     /// The sprite entry of the mark of an enemy distance at a phase of its waving: <c>0x44ecfc</c>, <c>0x44f6aa</c>, and <c>0x44f79a</c> draw
@@ -156,8 +156,8 @@ static class ObjectSprites
     /// shifted right by 3, masked to 0 to 3) through <c>0x44de9a</c>, which adds 320: the entries 502 to 517
     /// (<c>docs/rules/military-buildings.md</c>, "The drawing"). The original draws no shadow for them.
     /// </summary>
-    public static int BorderMarkEntry(int distance, int phase) =>
-        BorderMarkFirstEntry + 4 * (distance & 3) + (phase & 3);
+    public static int DistanceMarkEntry(int distance, int phase) =>
+        DistanceMarkFirstEntry + 4 * (distance & 3) + (phase & 3);
 
     /// <summary>The sprite entry of the flag marker, the first of the four build markers.</summary>
     public const int MarkerFirstEntry = 367;

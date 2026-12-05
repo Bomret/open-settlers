@@ -694,18 +694,18 @@ def flame(size, phase):
 
 
 # The colour of the mark a military building flies for its enemy distance 0 to 3: none near, then the farthest ring to the nearest.
-BORDER_MARK_COLORS = ((150, 150, 150), (240, 220, 70), (240, 140, 40), (220, 50, 40))
+DISTANCE_MARK_COLORS = ((150, 150, 150), (240, 220, 70), (240, 140, 40), (220, 50, 40))
 
 
-def border_mark(distance, phase):
+def distance_mark(distance, phase):
     """The pennant of an enemy distance on its pole: a wedge in the distance's colour, one more notch long for each distance, whose tip
     sways with the phase of the waving."""
     length = 4 + 2 * distance
     c = Canvas(length + 2, 9 + 2)
     c.rect(0, 0, 1, 11, INK)
     sway = (0, 1, 2, 1)[phase]
-    c.triangle((1 + length // 2, 1), 4, 2, BORDER_MARK_COLORS[distance])
-    c.rect(1, 1, length, 3, BORDER_MARK_COLORS[distance])
+    c.triangle((1 + length // 2, 1), 4, 2, DISTANCE_MARK_COLORS[distance])
+    c.rect(1, 1, length, 3, DISTANCE_MARK_COLORS[distance])
     c.rect(1 + length - 1, 2 + sway // 2, 1, 1, INK)
     return c, (0, -10)
 
@@ -923,7 +923,7 @@ def main():
             add(f"flame/{size}/{phase}", f"flame/{size}-{phase}.png", flame(size, phase))
     for distance in range(4):
         for phase in range(4):
-            add(f"mark/{distance}/{phase}", f"mark/{distance}-{phase}.png", border_mark(distance, phase))
+            add(f"mark/{distance}/{phase}", f"mark/{distance}-{phase}.png", distance_mark(distance, phase))
     for name, flames in FLAMES.items():
         manifest[f"flames/{name}"] = {"flames": [{"size": size, "at": [x, y]} for size, x, y in flames]}
     # The manifest has LF line ends on every platform, as the checked-in copy has.

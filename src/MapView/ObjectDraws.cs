@@ -156,7 +156,7 @@ public static class ObjectDraws
                     SiteProgress = hut.Constructing ? hut.Progress : null,
                 }
             );
-            if (BorderMarkOf(hut, counter, x, top) is { } mark)
+            if (DistanceMarkOf(hut, counter, x, top) is { } mark)
             {
                 draws.Insert(at + 1, mark);
             }
@@ -175,28 +175,36 @@ public static class ObjectDraws
     // 3, 4, or 5 after the shift left by 4 that puts it in the high nibble), its image by the enemy distance and the phase of the clock's counter
     // (shifted right by 3, masked to 0 to 3). A building with no knight inside draws none. The offsets are in the engine's node position:
     // inferred, as the alignment of every object is.
-    static BorderMarkDraw? BorderMarkOf(Building hut, ushort counter, int x, int top)
+    // simplicity: the offsets and the raise are the three stubs' own constants (0x44ec8f, 0x44f63d, 0x44f72d), and no catalog entry holds
+    // a drawing fact for a military type, so a type the catalog adds flies no mark until its entry carries one. Upgrade path: a
+    // per-entry mark placement the graphics source reads, as the flame placements are.
+    static DistanceMarkDraw? DistanceMarkOf(Building hut, ushort counter, int x, int top)
     {
         if (hut.Constructing || hut.IsDemolishing || hut.Knights.Count == 0)
         {
             return null;
         }
 
-        var (dx, dy, raise) =
-            hut.Type == BuildingType.GuardHut ? (-14, 2, hut.Knights.Count * 2)
-            : hut.Type == BuildingType.Watchtower ? (13, -18, hut.Knights.Count)
-            : hut.Type == BuildingType.LargeCastle ? (-12, -21, hut.Knights.Count / 2)
-            : (0, 0, -1);
-        return raise < 0
-            ? null
-            : new BorderMarkDraw
-            {
-                Row = hut.Y,
-                X = x + dx,
-                Y = top + dy - raise,
-                Distance = hut.EnemyDistance,
-                Phase = (counter >> 3) & 3,
-            };
+        (int Dx, int Dy, int Raise)? place = hut.Type switch
+        {
+            var type when type == BuildingType.GuardHut => (-14, 2, hut.Knights.Count * 2),
+            var type when type == BuildingType.Watchtower => (13, -18, hut.Knights.Count),
+            var type when type == BuildingType.LargeCastle => (-12, -21, hut.Knights.Count / 2),
+            _ => null,
+        };
+        if (place is not { } found)
+        {
+            return null;
+        }
+
+        return new DistanceMarkDraw
+        {
+            Row = hut.Y,
+            X = x + found.Dx,
+            Y = top + found.Dy - found.Raise,
+            Distance = hut.EnemyDistance,
+            Phase = (counter >> 3) & 3,
+        };
     }
 
     // The flames of a burning building at its draw position, in the source's order. The first flame's phase follows the

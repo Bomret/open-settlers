@@ -604,7 +604,7 @@ public sealed class OpenSettlersSourceTests
         var image = folder
             .Load()
             .Draw(
-                new BorderMarkDraw
+                new DistanceMarkDraw
                 {
                     Row = 0,
                     X = 0,

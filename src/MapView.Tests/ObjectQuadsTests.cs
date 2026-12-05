@@ -50,7 +50,7 @@ public sealed class ObjectQuadsTests
 
         public ObjectImage? Draw(FlameDraw flame) => null;
 
-        public ObjectImage? Draw(BorderMarkDraw mark) => null;
+        public ObjectImage? Draw(DistanceMarkDraw mark) => null;
 
         public ObjectImage? Draw(RoadMarker marker) => null;
 
@@ -220,7 +220,7 @@ public sealed class ObjectQuadsTests
 
         public ObjectImage? Draw(FlameDraw flame) => null;
 
-        public ObjectImage? Draw(BorderMarkDraw mark) => null;
+        public ObjectImage? Draw(DistanceMarkDraw mark) => null;
 
         public ObjectImage? Draw(RoadMarker marker) => null;
 

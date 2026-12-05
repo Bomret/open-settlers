@@ -877,7 +877,7 @@ public sealed class ObjectDrawsTests
 
         var draws = ObjectDraws
             .Of(map, buildings: [building], counter: 8)
-            .Where(draw => draw is BuildingDraw or BorderMarkDraw)
+            .Where(draw => draw is BuildingDraw or DistanceMarkDraw)
             .ToList();
 
         draws
@@ -890,7 +890,7 @@ public sealed class ObjectDrawsTests
                     Y = y,
                     Type = building.Type,
                 },
-                new BorderMarkDraw
+                new DistanceMarkDraw
                 {
                     Row = 2,
                     X = x + dx,
@@ -906,7 +906,7 @@ public sealed class ObjectDrawsTests
     {
         var building = new Building(BuildingType.GuardHut, 16, 2, 1) { EnemyDistance = 3 };
 
-        ObjectDraws.Of(MadeMap(), buildings: [building]).OfType<BorderMarkDraw>().Should().BeEmpty();
+        ObjectDraws.Of(MadeMap(), buildings: [building]).OfType<DistanceMarkDraw>().Should().BeEmpty();
     }
 
     [TestMethod]

@@ -807,7 +807,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
         _flameImages[(int)flame.Size * FlamePhases + (flame.Phase & (FlamePhases - 1))];
 
     /// <inheritdoc />
-    public ObjectImage? Draw(BorderMarkDraw mark) =>
+    public ObjectImage? Draw(DistanceMarkDraw mark) =>
         _markImages[(mark.Distance & (MarkDistances - 1)) * MarkPhases + (mark.Phase & (MarkPhases - 1))];
 
     /// <inheritdoc />
