@@ -91,7 +91,7 @@
 //                            (docs/rules/stonecutting.md). A SET of the form pw@PASS,OFFSET,VALUE (not the click w@O,V of the construct verb) writes the player word at +OFFSET (decimal,
 //                            negative for the tool weights at -0x80 to -0x70) to VALUE before a pass, as a click of the distribution panels does
 //                            (docs/rules/distribution.md); the hinterland occupation is the player word at -4 (the byte at -4 and the byte at -3), and the castle's
-//                            wanted defenders the word at 394 (docs/rules/military-settings.md). A SET of the form sj@PASS,SLOT,BYTE writes byte 0 of the settler of that slot (the job times 4, decimal) before a pass. A SET of the form k@PASS,GOOD,COUNT writes the castle storage's stock word of the
+//                            wanted defenders the word at 394 (docs/rules/military-settings.md). A SET of the form sj@PASS,SLOT,BYTE writes byte 0 of the settler of that slot (the job times 4, decimal) before a pass. A SET of the form bd@PASS,DISTANCE writes the two low bits of the status byte of the building under test (its enemy distance, 0 to 3) before a pass. A SET of the form k@PASS,GOOD,COUNT writes the castle storage's stock word of the
 //                            good GOOD (the word at +4 + 2 * GOOD of the storage item, decimal) before a pass. A SET of the form ld@PASS,X0,Y0,X1,Y1,VALUE writes a lake detail
 //                            (byte 0 of record B) into every node of the rectangle before a pass (docs/rules/fishing.md). A building of type 17 (the sawmill) or 12 (the farm) is a large building: its node takes
 //                            the object code 3 and its item the pointer to its flag at +0xe that a built site leaves (0x43ef82),
@@ -212,8 +212,11 @@
 //                            the knights from the head of the list the building's word at 10 starts (knights=, the 16 bytes of each, the
 //                            first listed the last created), the owned-node counts of the four players (counts=), the knight counts of
 //                            player 1 (made=, the dword +0x11a, and held=, the word -0xe), and the nodes whose owner changed since the
-//                            line before, each as X,Y:OWNER (4 to 7 for the players 0 to 3, 0 for nobody; changed=)
-//   stockrows:x             the five rows of start stock numbers the placement interpolates (0x442e8a)
+//                            line before, each as X,Y:OWNER (4 to 7 for the players 0 to 3, 0 for nobody; changed=). A sixth part
+//                            "dist" after BUILDINGS adds dist=: the enemy distance (the two low bits of item byte 5) of every castle
+//                            and military building of the item table in table order, after the placement and its territory update
+//                            (the rescan 0x45f154 and the scan 0x45f402, docs/rules/military-buildings.md, "The enemy distance")
+//   stockrows:x            the five rows of start stock numbers the placement interpolates (0x442e8a)
 //   opponents:S0,S1,S2       FreeGame_RandomizeOpponents (0x4692d4) for a free-game seed: the 20 setting bytes
 //   peek:ADDRESS:COUNT       COUNT bytes of the program at the address (hexadecimal), for investigations
 //
@@ -272,6 +275,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "site" -> site(rest);
                     case "castle" -> castle(rest);
                     case "territory" -> territory(rest);
+                    case "offsets" -> offsets(rest);
                     case "flag" -> flag(rest);
                     case "flagput" -> flagput(rest);
                     case "road" -> road(rest);
@@ -1477,6 +1481,18 @@ public class EmulateMapStart extends GhidraScript {
                     String[] job = text.substring(3).split(",");
                     if (pass == Integer.parseInt(job[0])) {
                         emu.writeMemory(toAddr(TABLES + 0x40000 + 16L * Integer.parseInt(job[1])), new byte[] {(byte) Integer.parseInt(job[2])});
+                    }
+                    continue;
+                }
+                if (text.startsWith("bd@")) {
+                    // The enemy distance of the building under test (the two low bits of its status byte 5) written by hand before a pass:
+                    // bd@PASS,VALUE with the value 0 to 3 in decimal, as the scan 0x45f402 leaves it where another party's land is near
+                    // (docs/rules/military-buildings.md, "The enemy distance"). The first knight's entry runs the territory update, whose
+                    // rescan writes the bits again, so the value holds until then.
+                    String[] distance = text.substring(3).split(",");
+                    if (pass == Integer.parseInt(distance[0])) {
+                        int status = emu.readMemory(toAddr(item + 5), 1)[0] & 0xfc;
+                        emu.writeMemory(toAddr(item + 5), new byte[] {(byte) (status | Integer.parseInt(distance[1]))});
                     }
                     continue;
                 }
@@ -2817,6 +2833,10 @@ public class EmulateMapStart extends GhidraScript {
         putInt(player1 + 0x116, 0x1d);
         putInt(player1 + 0x11a, 0);
         putInt(player1 - 4, 0x44444444L);
+        if (parts.length > 5 && parts[5].equals("dist")) {
+            // The castle after its placement (0x442704 runs the scan), before the second party's land exists.
+            println("EMU " + label + " start dist=" + distances());
+        }
         for (String text : buildings) {
             String[] fields = text.split(",");
             int x = Integer.parseInt(fields[0]);
@@ -2854,8 +2874,43 @@ public class EmulateMapStart extends GhidraScript {
             }
             println("EMU " + label + " building=" + x + "," + y + "," + type + " eval=" + eval + " item=" + hex(item, 14)
                     + " knights=" + knights + " counts=" + counts + " made=" + getInt(player1 + 0x11a) + " held="
-                    + getWord(player1 - 0xe) + " changed=" + changed);
+                    + getWord(player1 - 0xe) + " changed=" + changed
+                    + (parts.length > 5 && parts[5].equals("dist") ? " dist=" + distances() : ""));
         }
+    }
+
+    /**
+     * The enemy distance of every castle and military building in the building table, in table order: the two low bits of
+     * item byte 5 for each item whose type byte (without the player bits) is the guard hut, watchtower, large castle, or
+     * a castle (finished or under construction), the types 0x45f154 rescans.
+     */
+    private String distances() throws Exception {
+        StringBuilder out = new StringBuilder();
+        for (int slot = 0; slot < 32; slot++) {
+            long item = TABLES + 0x20000 + 0x12L * slot;
+            int type = emu.readMemory(toAddr(item + 4), 1)[0] & 0xfc;
+            if (type == 0x2c || type == 0x54 || type == 0x58 || type == 0x60 || type == 0xe0) {
+                out.append(out.length() == 0 ? "" : ",").append(emu.readMemory(toAddr(item + 5), 1)[0] & 3);
+            }
+        }
+        return out.toString();
+    }
+
+    /**
+     * offsets:N:S0,S1,S2: the 295 masked node offsets that Map_BuildNeighborOffsets (0x41f6a5) builds from the spiral table on the map
+     * of the size N (the dwords at +0xc4, in node units: the byte offset divided by 4), each as a signed number of nodes from the node
+     * itself, and the map's width, for investigations (docs/rules/military-buildings.md, "The enemy distance").
+     */
+    private void offsets(String rest) throws Exception {
+        String[] parts = rest.split(":", 2);
+        int[] size = generate(parts[0] + ":" + parts[1], false);
+        putInt(STATE + OFFSETS_POINTER, OFFSETS);
+        call(0x41f6a5);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < 295; i++) {
+            out.append(i == 0 ? "" : ",").append(getInt(OFFSETS + 4L * i) / 4);
+        }
+        println("EMU offsets width=" + size[1] + " height=" + size[2] + " nodes=" + out);
     }
 
     /** The territory update on an empty map with the buildings the steps write; see the header. */

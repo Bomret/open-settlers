@@ -51,6 +51,7 @@ public sealed class ProgramTablesTests
         WriteWorkerTables(exe);
         WriteKnightRoomTables(exe);
         WriteClaimTables(exe);
+        WriteEnemyScan(exe);
         fill(exe);
 
         return exe;
@@ -191,6 +192,22 @@ public sealed class ProgramTablesTests
         byte[] load2 = [0x8d, 0x35, .. BitConverter.GetBytes(ProgramTablesImporter.ClaimMaskAddress)];
         load2.CopyTo(exe, FileOffset(ProgramTablesImporter.ClaimMaskLoadAddress));
         mask.CopyTo(exe, FileOffset(ProgramTablesImporter.ClaimMaskAddress));
+    }
+
+    // The scan of the enemy distance, made up: three groups of two, one, and two words (the entries 1 and 2, 3, and 7 and 8, times 4) each closed by -1,
+    // over seeds (g + 1, 0) for the 49 groups of the spiral table.
+    static void WriteEnemyScan(byte[] exe)
+    {
+        short[] words = [4, 8, -1, 12, -1, 28, 32, -1];
+        for (var i = 0; i < words.Length; i++)
+        {
+            BitConverter.GetBytes(words[i]).CopyTo(exe, FileOffset(ProgramTablesImporter.EnemyScanAddress) + (2 * i));
+        }
+
+        for (var group = 0; group < 49; group++)
+        {
+            exe[FileOffset(ProgramTablesImporter.SpiralSeedAddress) + (12 * group)] = (byte)(group + 1);
+        }
     }
 
     static void WriteWorkerTables(byte[] exe)
@@ -1132,6 +1149,71 @@ public sealed class ProgramTablesTests
                 .Be(line + 1, because: $"the high nibble of line {line}");
             defaults[MilitarySetting.Kept(line)].Should().Be(line, because: $"the low nibble of line {line}");
         }
+    }
+
+    [TestMethod]
+    public void TheScanOfTheEnemyDistanceHoldsTheNodesOfTheEntriesTheWordsNameInThreeGroups()
+    {
+        var scan = ProgramTablesImporter.Import(Executable(_ => { })).EnemyScan;
+
+        // The entries 1 to 3 of the spiral are the seed of the first group of six, 1,0, and its rotations 1,1 and 0,1; the entry 7 is the seed 2,0 and the entry 8 its rotation 2,2.
+        scan.Offsets[0].Should().Equal((1, 0), (1, 1));
+        scan.Offsets[1].Should().Equal((0, 1));
+        scan.Offsets[2].Should().Equal((2, 0), (2, 2));
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheScanOfTheEnemyDistanceOfTheInstallHoldsTheNodesOfTheEmulatorsOffsets()
+    {
+        // The recording's node offsets (enemy-scan-offsets.txt): the column in the low 6 bits, the row from bit 7, on the map of 64 by 32.
+        var line = File.ReadAllLines("enemy-scan-offsets.txt").Single(l => l.StartsWith("width=", StringComparison.Ordinal));
+        var nodes = line[(line.IndexOf("nodes=", StringComparison.Ordinal) + 6)..].Split(',').Select(int.Parse).ToArray();
+        (int, int) Of(int offset)
+        {
+            var (column, row) = (offset & 63, (offset >> 7) & 31);
+
+            return (column < 32 ? column : column - 64, row < 16 ? row : row - 32);
+        }
+
+        var exe = TestProgram.OpenInstall().ReadAll(Install.Program);
+        var words = Enumerable
+            .Range(0, 93)
+            .Select(i => BitConverter.ToInt16(ProgramTablesImporter.Slice(exe, ProgramTablesImporter.EnemyScanAddress, 186), 2 * i))
+            .ToArray();
+        var expected = new List<List<(int, int)>> { new() };
+        foreach (var word in words)
+        {
+            if (word < 0)
+            {
+                expected.Add([]);
+            }
+            else
+            {
+                expected[^1].Add(Of(nodes[word / 4]));
+            }
+        }
+
+        var scan = ProgramTablesImporter.EnemyScanTable(exe);
+
+        scan.Offsets.Select(group => group.Length).Should().Equal(60, 12, 18);
+        for (var group = 0; group < EnemyScan.Groups; group++)
+        {
+            scan.Offsets[group]
+                .Select(offset => ((offset.Dx + 32 + 64) % 64 - 32, (offset.Dy + 16 + 32) % 32 - 16))
+                .Should()
+                .Equal(expected[group], because: $"the group {group}");
+        }
+    }
+
+    [TestMethod]
+    public void AScanOfTheEnemyDistanceWithOnlyTwoGroupsIsRefused()
+    {
+        var exe = Executable(bytes =>
+            BitConverter.GetBytes((short)-1).CopyTo(bytes, FileOffset(ProgramTablesImporter.EnemyScanAddress) + 6)
+        );
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]

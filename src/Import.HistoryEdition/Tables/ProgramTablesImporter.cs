@@ -509,7 +509,8 @@ static class ProgramTablesImporter
             JobData(exe, modules),
             Catalog(exe),
             // The door of a place with no building is the first byte of the door table, which no type's entry holds.
-            DoorSpeedBytes(exe)[0]
+            DoorSpeedBytes(exe)[0],
+            EnemyScanTable(exe)
         );
     }
 
@@ -910,6 +911,77 @@ static class ProgramTablesImporter
         defaults[MilitarySetting.CastleDefenders] = BitConverter.ToUInt16(Slice(exe, DefendersStoreAddress + 2, 2));
 
         return defaults;
+    }
+
+    /// <summary>The words of the scan of the enemy distance (<c>0x45f402</c>): the byte offsets of the spiral's node offsets, three groups, each closed by the word -1.</summary>
+    internal const int EnemyScanAddress = 0x45f565;
+
+    /// <summary>The first group's seed of the spiral table, a pair of signed bytes: the table builder (<c>0x41e726</c>) takes 49 seeds, 12 bytes apart, after the first entry's two bytes.</summary>
+    internal const int SpiralSeedAddress = 0x6745d8;
+
+    const int SpiralSeedCount = 49;
+    const int SpiralSeedStride = 12;
+    const int EnemyScanWords = 93;
+
+    // The groups the scan of the enemy distance reads (0x45f402, docs/rules/military-buildings.md, "The enemy distance"): the words at 0x45f565 are
+    // four times an entry of the spiral table that 0x41f6a5 turns into node offsets, the entries 0 to 294. The builder 0x41e726 makes entry 0 the
+    // node itself and each of the 49 groups of six the six rotations of its seed (the engine's Spiral rule, which the seeds of the first 43
+    // groups follow; the seeds after them are the program's own and lie far out). A word below 0 closes a group. A table of another shape
+    // refuses the program.
+    internal static Domain.EnemyScan EnemyScanTable(byte[] exe)
+    {
+        var words = Words(Slice(exe, EnemyScanAddress, 2 * EnemyScanWords));
+        var entries = new List<(int Dx, int Dy)> { (0, 0) };
+        var seeds = Slice(exe, SpiralSeedAddress, (SpiralSeedStride * (SpiralSeedCount - 1)) + 2);
+        for (var group = 0; group < SpiralSeedCount; group++)
+        {
+            int x = (sbyte)seeds[SpiralSeedStride * group];
+            int y = (sbyte)seeds[(SpiralSeedStride * group) + 1];
+            for (var turn = 0; turn < 6; turn++)
+            {
+                entries.Add((x, y));
+                (x, y) = (x - y, x);
+            }
+        }
+
+        var groups = new List<List<(int Dx, int Dy)>> { new() };
+        foreach (var word in words)
+        {
+            if (word >= 0 && (word % 4 != 0 || word / 4 >= entries.Count))
+            {
+                throw new InvalidDataException(
+                    $"Siedler1.exe holds no figure routine as expected: the scan of the enemy distance at 0x{EnemyScanAddress:x} names no entry of the spiral table."
+                );
+            }
+
+            if (word >= 0)
+            {
+                groups[^1].Add(entries[word / 4]);
+            }
+            else if (groups[^1].Count == 0)
+            {
+                break;
+            }
+            else
+            {
+                groups.Add([]);
+            }
+
+            if (groups.Count > Domain.EnemyScan.Groups)
+            {
+                break;
+            }
+        }
+
+        // The word that closes the third group leaves a fourth, empty group behind.
+        if (groups.Count != Domain.EnemyScan.Groups + 1 || groups.Take(Domain.EnemyScan.Groups).Any(g => g.Count == 0))
+        {
+            throw new InvalidDataException(
+                $"Siedler1.exe holds no figure routine as expected: the scan of the enemy distance at 0x{EnemyScanAddress:x} holds no three groups."
+            );
+        }
+
+        return new Domain.EnemyScan(groups.Take(Domain.EnemyScan.Groups));
     }
 
     // The words of the pig growth table (0x433684), where the pig farmer's work ends at the address.

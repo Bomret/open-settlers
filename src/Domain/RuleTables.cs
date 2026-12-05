@@ -90,7 +90,8 @@ public sealed class RuleTables
         IReadOnlyDictionary<MilitarySetting, int>? militaryDefaults = null,
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
-        byte noBuildingDoor = 0
+        byte noBuildingDoor = 0,
+        EnemyScan? enemyScan = null
     )
     {
         if (classes.Length != ClassCount || startStock.Length != StartStockRows)
@@ -103,6 +104,8 @@ public sealed class RuleTables
         StartStock = [.. startStock.Select(row => row.ToImmutableDictionary())];
         StepTimes = [.. stepTimes ?? new ushort[StepTimeCount]];
         NoBuildingDoor = noBuildingDoor;
+        // stand-in: a table a test does not give scans the stand-in groups.
+        EnemyScan = enemyScan ?? EnemyScan.StandIn;
         _scanWindows = [.. scanWindows ?? new ushort[ScanWindowCount]];
         _walkRows = [.. walkRows ?? new byte[WalkRowCount * WalkRowSize]];
         _roadCapacities = [.. roadCapacities ?? new byte[RoadCapacityCount]];
@@ -342,6 +345,12 @@ public sealed class RuleTables
     /// table does not name starts at 0.
     /// </summary>
     public IReadOnlyDictionary<MilitarySetting, int> MilitaryDefaults { get; private set; }
+
+    /// <summary>
+    /// The groups of nodes a military building scans for another player's land (<see cref="OpenSettlers.Domain.EnemyScan"/>): the original's scan
+    /// (<c>0x45f402</c>) reads them from its table, and the basic set states its own (stand-ins).
+    /// </summary>
+    public EnemyScan EnemyScan { get; }
 
     /// <summary>The same tables with other start values for the military settings (a test plays the emulator's zeroed player block). Nothing else changes.</summary>
     public RuleTables WithMilitaryDefaults(IReadOnlyDictionary<MilitarySetting, int> defaults)

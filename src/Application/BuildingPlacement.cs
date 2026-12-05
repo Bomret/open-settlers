@@ -214,6 +214,13 @@ public sealed class BuildingPlacement(
             }
         );
 
+        // A finished military building learns how near another party's land is as soon as it stands (0x45f402): the mission start's placement
+        // ends in the territory update, whose rescan does it; a building no knight occupies yet scans on its own.
+        if (finished && tables.Catalog.EntryOf(type) is { KnightRoom: > 0 })
+        {
+            territory.ScanEnemyDistance(buildings[slot]);
+        }
+
         history.FillBuilding(slot);
         var cause = causes.Command(history.BuildingId(slot));
         if (cause.IsCommand)
