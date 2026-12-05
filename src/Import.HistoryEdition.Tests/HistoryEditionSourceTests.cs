@@ -1241,7 +1241,8 @@ public sealed class HistoryEditionSourceTests
         first.Shadow.Should().BeNull();
         Pixel(first.Image!, 0, 0).Should().Equal([0, 0, 0, 0]);
         Pixel(first.Image!, 1, 0).Should().Equal(palette.Rgba(0x40).ToArray());
-        Pixel(second.Image!, 2, 0).Should().Equal(palette.Rgba(0x44).ToArray());
+        // The player bits 1 and 2 are exchanged before the colour (0x44fff3): player 1 draws in 0x48.
+        Pixel(second.Image!, 2, 0).Should().Equal(palette.Rgba(0x48).ToArray());
     }
 
     // The second figure hangs from the settler's position by its own offsets moved by the header bytes 0 and 1 of the figure
