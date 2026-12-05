@@ -1,7 +1,8 @@
 // The enemy distance at each of its three values on a map of 64 by 32 tiles (size 2): the castle of player 0 at 10,10 with a guard hut of its own at 12,14
-// (2 knights), and two guard huts of a second party placed as the original's mission start places them, each at the offset from the castle where the emulator
-// records the distance in src/Adapters.Tests/enemy-distances.txt: 24,16 (the castle's land in the first group of its scan, distance 3) and 29,16 (the second group,
-// 2). The third group (distance 1) needs its hut alone, since a nearer hut takes the castle's border nodes: layouts/enemy-distance-far.jsonc.
+// (2 knights), and two guard huts of a second party. The offsets from the castle come from the emulator's recording in src/Adapters.Tests/enemy-distances.txt
+// (near-hut, second-group): 24,16 and 29,16. The emulator places one hut per run with no other building of player 0, so this layout is no emulator scenario: the
+// distances 3 (24,16) and 2 (29,16) are the engine's for this layout, and they agree with the recording's labels. The third group (distance 1) needs its hut
+// alone, since a nearer hut takes the castle's border nodes: layouts/enemy-distance-far.jsonc.
 // Play it with play/enemy-distances.play.
 {
   "size": 2,
