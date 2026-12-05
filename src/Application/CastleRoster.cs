@@ -348,24 +348,73 @@ public sealed class CastleRoster(
     // The storage slot the original keeps in the word at 0xe of a knight sent back to wait (the castle's storage, slot 0 of the engine).
     const int StorageSlot = 0;
 
-    // The handler of a military type after its table (0x42f0d5): the building wants the knights its room table gives for the player's
-    // occupation setting of the hinterland line (the engine keeps no enemy distance yet), and where the knights
-    // inside and on the way are fewer it asks for one knight unless its last request failed (status bit 2). A request that finds
-    // none sets the bit, and the main pass's retry scan clears it again, so the building asks again. **Not ported:** the
-    // knights sent out where more stand inside than the building wants (state 7), and the rank of the flag's request.
+    // The handler of a military type after its table (0x42f0d5): the building wants the knights its room table gives for the occupation
+    // setting of the line at its enemy distance (the byte at -4 plus the distance, 0 to 3: the hinterland to the front line). Where the
+    // knights inside and on the way are fewer it asks for one knight unless its last request failed (status bit 2); a request that finds
+    // none sets the bit, and the main pass's retry scan clears it again, so the building asks again. Otherwise, where more stand inside
+    // than it wants, it sends one knight out (SendKnightOut). **Not ported:** the rank of the flag's request (status bit 6).
     void HandleMilitary(Building building, BuildingEntry entry)
     {
-        var wanted = entry.KnightsWantedAt(players.Military[building.Player].OccupationOf(0));
-        if (building.Knights.Count + building.KnightsComing >= wanted || building.RequestFailed)
+        var wanted = entry.KnightsWantedAt(players.Military[building.Player].OccupationOf(building.EnemyDistance));
+        if (building.Knights.Count + building.KnightsComing < wanted)
+        {
+            if (!building.RequestFailed && !RequestKnight(building))
+            {
+                building.RequestFailed = true;
+                causes.RecordBuilding(building, EventType.BuildingHandled);
+            }
+
+            return;
+        }
+
+        if (wanted < building.Knights.Count)
+        {
+            SendKnightOut(building);
+        }
+    }
+
+    // The surplus of 0x42f0d5: where the node of the building's flag holds no settler, the knight of the lowest level inside (the first of the
+    // list from its head, the newest, with a strictly lower level than the knights before it) leaves the building's list, the building counts
+    // one knight fewer inside, and the knight takes state 7 with mode 0xfe and the walk home to a storage as its next state: it steps onto the
+    // flag and walks the roads home, as a builder does (docs/rules/military-buildings.md, "The knight sent out").
+    void SendKnightOut(Building building)
+    {
+        var flag = flags[building.Flag];
+        if (movement.Occupant(movement.Map.Index(flag.X, flag.Y)) != 0)
         {
             return;
         }
 
-        if (!RequestKnight(building))
+        var best = building.Knights[^1];
+        for (var i = building.Knights.Count - 1; i >= 0; i--)
         {
-            building.RequestFailed = true;
-            causes.RecordBuilding(building, EventType.BuildingHandled);
+            if (LevelOf(settlers[building.Knights[i]]) < LevelOf(settlers[best]))
+            {
+                best = building.Knights[i];
+            }
         }
+
+        building.Knights.Remove(best);
+        movement.Become(
+            settlers[best],
+            new StepsOntoFlag
+            {
+                Then = new Walks { Errand = new ToStorage(), Heading = new Heading { Value = 0 } },
+            }
+        );
+        var buildingSlot = buildings.SlotOf(building);
+        history.RecordSettler(
+            best,
+            EventType.KnightSentOut,
+            causes.OfBuilding(buildingSlot),
+            history.BuildingId(buildingSlot).ToString()
+        );
+        history.RecordBuilding(
+            buildingSlot,
+            EventType.KnightSentOut,
+            causes.OfBuilding(buildingSlot),
+            history.SettlerId(best).ToString()
+        );
     }
 
     /// <summary>
