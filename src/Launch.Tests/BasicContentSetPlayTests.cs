@@ -582,8 +582,16 @@ public sealed class BasicContentSetPlayTests
             [("charcoal-burner", 18, 10), ("iron-smelter", 21, 10)],
             [CastleEast, NextEast],
             lake: false,
-            jobless: 4
+            // The castle wants 3 defenders (the basic set's start value): with the swords and shields below it makes knights of 3 jobless
+            // settlers. Without them its handler would take the jobless settler at its turn each pass and no building could ask for one.
+            jobless: 7
         );
+        for (var weapon = 0; weapon < 3; weapon++)
+        {
+            game.CastleStock.Add(Good.Sword);
+            game.CastleStock.Add(Good.Shield);
+        }
+
         var smelter = game.Buildings.Single(building => building.Type == BuildingType.IronSmelter);
         var counter = game.Tables.FillCounterOf(Good.Coal);
 

@@ -429,7 +429,7 @@ script alone. Add a layout only where none of them holds the situation.
 - `layouts/military.jsonc` with `play/military-layout.play` (the install) and `play/basic-military-layout.play`
   (`--content-set basic`, no install): the three military types standing finished from a layout, a finished large castle
   taken down with the Remove button, and a large castle site and a watchtower site built to their ends from a castle stock of 20 planks and 20 stones.
-- `play/basic-construction.play`, `play/basic-production.play`, `play/basic-military-sites.play`, `play/basic-mining-sites.play`, `play/basic-geologist.play`, `play/basic-geologist-limits.play`, `play/basic-setting-presses.play`, `play/basic-military-build.play`, and `play/basic-large-castle-build.play` on the game view with `--content-set basic` and no install.
+- `play/basic-construction.play`, `play/basic-production.play`, `play/basic-military-sites.play`, `play/basic-mining-sites.play`, `play/basic-geologist.play`, `play/basic-geologist-limits.play`, `play/basic-setting-presses.play`, `play/basic-military-settings.play`, `play/basic-military-build.play`, and `play/basic-large-castle-build.play` on the game view with `--content-set basic` and no install.
   The construction loop uses seed `1234567812345634`. The castle's materials build the sawmill and the woodcutter's hut. The woodcutter's logs reach
   the sawmill, and its planks build a stonecutter's hut. The production chains use seed `4455544685788642` and one game each for bread, meat, and fish. In the bread game, farm, mill, and baker give
   bread from the farm's grain. The chain needs more settlers without a job than the castle's five. The settler supply adds them. Butcher and pig

@@ -63,7 +63,7 @@ the quit request returns.
 | `0x468717` | `Game_SetStartParams` | Fills the start parameters and the map seed from a mission record or from the free-game settings; returns the size class. | confirmed | game | Sites `0x4688f4`, `0x468b3d`. |
 | `0x41eeeb` | `Game_PlacePlayers` | After map generation, calls `0x41f1f4` once per player block with its start values. Where the start parameters name the mission type 1, number 6, it then sets up the mission's second party: it gives the node `(0x14, 0x1a)` and its six neighbors to player 1, marks player 1's block in the game and sets its counts, and places four military buildings through `0x41f2d2`. | confirmed | game | Called by `Game_Start`. See [Military buildings](military-buildings.md#a-second-partys-buildings). |
 | `0x42593a` | `Game_ResetCounters` | Zeroes the clock, the statistics, and other counters at a new game. | confirmed | game | Called by `Game_Start`. |
-| `0x42055e` | — | Sets up the player blocks at a new game and sets `Sim_PhaseCount`; with a player block at `+0x30` of the EDI block it calls `Player_SetTransportPriorities` among other routines that fill default orders. Its full role is unknown. | unknown | game | Called by `Game_Start`. |
+| `0x42055e` | — | Sets up the player blocks at a new game and sets `Sim_PhaseCount`; with a player block at `+0x30` of the EDI block it calls `Player_SetTransportPriorities` among other routines that fill default orders. Its full role is unknown. Its inline stores write the four line bytes of the military settings (the occupation in the high nibble, the kept minimum in the low one, from `0x4207a5`, 8 bytes each) and the castle's wanted defenders (the word at player `+0x18a`, from `0x42082f`); it clears the player byte that holds the attackers bit ([Military settings](military-settings.md#the-settings)). | unknown | game | Called by `Game_Start`; `ProgramTablesImporter.MilitaryDefaults` reads the stores. |
 | `0x445570` | `Player_SetTransportPriorities` | Writes the default transport priority of each good 1 to 26 into the player block of `+0x30` of the EDI block, at `-0x55 + good`: for each good, in steps of 8 bytes, a load of the rank as a constant and its store, so the rank of good g is the byte at `0x445571 + 8 * (g - 1)`. The ranks are 1 to 26, each once ([Goods](goods.md#transport-priorities)). | confirmed | game | Called by `0x42055e`. |
 | `0x467c03` | `StartScreen_HandleClick` | Click handler of the start screens; dispatches 42 actions through the table at `0x468148`. | inferred | game | Called by `0x440b01`. |
 | `0x467547` | `StartScreen_ShowSeed` | Cuts the seed at `+0x364` to `+0x369` into four overlapping 12-bit groups and shows each through `StartScreen_FormatSeedGroup` ([Map start](map-start.md)). | confirmed | game | Only caller is `0x4679e2`. |
@@ -515,7 +515,7 @@ entries per phase (see "Item tables").
 | `0x42a3f1` | `Player_UpdateSettlerCaps` | Counts the players in the game and sums their owned nodes (`+0x112`); where the settler table has at least as many free slots (`+0x48`) as players, shifts the sum into 16 bits and runs `Player_UpdateSettlerCap` for each player. | confirmed | game | Called by `0x42965c`. [New settlers](new-settlers.md#the-cap). |
 | `0x42a567` | `Player_UpdateSettlerCap` | The player's cap of settlers: its share of the owned nodes times `+0x4a`, plus `+0x58`; sets bit 2 of player byte 3 where the sum of the player's 27 counts at `-0x3a` to `-6` is below the cap, else clears it. | confirmed | game | Called by `Player_UpdateSettlerCaps`. [New settlers](new-settlers.md#the-cap). |
 | `0x42b1ce` | — | Writes player `+0x188` (sum of `+0x17c` and `+0x180`, capped) and `+0x184` (a ratio to `+0x4c` scaled by `+0x5a`, plus `0x400`, adjusted by `+0x15e`). | unknown | game | Called by `0x42b18d`. |
-| `0x42e7e0` | `Building_HandleCastle` | The handler of the building type 0x18, the castle (knights and defence). Not ported. Entry inferred. At its common tail (from `0x42edb9`) it sets the scratch word `+0x30` of the item block to a map-table address on every turn, and on some turns to a slot address after that, never to the player block: the pig farm's handler reads its rank through that word ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). | inferred | game | Entry 0x18 of `0x42cd1d` (jump at `0x42cddd`); follows a `ret`. |
+| `0x42e7e0` | `Building_HandleCastle` | The handler of the building type 0x18, the castle (knights and defence). Ported as far as it keeps the wanted defenders (`CastleRoster.HandleCastle`: it compares the player word `+0x18a` with the count standing at `+0x18c` and swaps, sends back, or posts a defender, [Military settings](military-settings.md#the-castles-handler)); its countdown at `+0x174` and its tail are not ported. Entry inferred. At its common tail (from `0x42edb9`) it sets the scratch word `+0x30` of the item block to a map-table address on every turn, and on some turns to a slot address after that, never to the player block: the pig farm's handler reads its rank through that word ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). | confirmed | game | Entry 0x18 of `0x42cd1d` (jump at `0x42cddd`); follows a `ret`. Emulated: `src/Adapters.Tests/castle-defenders.txt`. |
 | `0x42ef4c` | `Building_HandleGuardHut` | The handler of the building type 0xb, the guard hut. It picks a byte of the ten-byte table at `0x42efc6` by the building's setting, plus 5 where a table-half bit is set. It stores 2 in a scratch word and goes on to the military tail at `0x42f0d5`. It asks for no worker. Not ported beyond the type's facts. | confirmed | game | Entry 0xb of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights); the engine's `BuildingEntry.KnightRoom` reads the largest byte of the first five. |
 | `0x42efd0` | `Building_HandleWatchtower` | The handler of the building type 0x15, the watchtower. It works as the guard hut's handler does, with the table at `0x42f04a` and the scratch word 4. | confirmed | game | Entry 0x15 of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights). |
 | `0x42f054` | `Building_HandleLargeCastle` | The handler of the building type 0x16, the large castle. It works as the guard hut's handler does, with the table at `0x42f0cb` and the scratch word 8. | confirmed | game | Entry 0x16 of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights). |
@@ -565,6 +565,14 @@ entries per phase (see "Item tables").
 | `0x43cc5f` | `Settler_EnterStorageJob21` | The mode `0xfe` entry of job 21 into a storage; also counts the settler in word `0x40` of the storage item. Not ported. Entry inferred. | inferred | game | Job 21 entry of `0x43ca54` (jump at `0x43cafc`); follows a `ret`. |
 | `0x43ceea` | `Settler_EnterStorageJob4` | The mode `0xfe` entry of job 4 into a storage. Not ported. Entry inferred. | inferred | game | Job 4 entry of `0x43ca54` (jump at `0x43ca74`); follows a `ret`. |
 | `0x4457e6` | `Player_SetDefaults4` | Writes the nine tool weights into player `-0x80` to `-0x70`, one word each with a one-byte displacement ([Distribution settings](distribution.md#the-words)). | confirmed | game | Only caller is `0x42055e`; `ProgramTablesImporter.DistributionDefaults` reads the words. |
+| `0x447699` | `Panel_LowerDefenders` | The click that lowers the castle's wanted defenders (player word `+0x18a`) by 1, refused at 1, and asks for the panel redraw ([Military settings](military-settings.md#the-settings)). | confirmed | game | Reached through the panel's button table. |
+| `0x4476cc` | `Panel_RaiseDefenders` | The click that raises the castle's wanted defenders by 1, refused at 99, and asks for the panel redraw. | confirmed | game | Reached through the panel's button table. |
+| `0x4478e2` | `Panel_SetWeakAttackers` | The click that clears the attackers bit (bit 1 of player byte 2): weak attackers. | confirmed | game | Reached through the panel's button table. |
+| `0x44791c` | `Panel_SetStrongAttackers` | The click that sets the attackers bit (bit 1 of player byte 2): strong attackers. | confirmed | game | Reached through the panel's button table. |
+| `0x448c72` | `Panel_LowerOccupation` | The click that lowers the occupation (high nibble) of the line in the click's word by 1, refused where it equals the kept minimum. | confirmed | game | Reached through the panel's button table. |
+| `0x448cc7` | `Panel_RaiseOccupation` | The click that raises the occupation of a line by 1, refused at 4. | confirmed | game | Reached through the panel's button table. |
+| `0x448d10` | `Panel_LowerKept` | The click that lowers the kept minimum (low nibble) of a line by 1, refused at 0. | confirmed | game | Reached through the panel's button table. |
+| `0x448d55` | `Panel_RaiseKept` | The click that raises the kept minimum of a line by 1, refused where it equals the occupation. | confirmed | game | Reached through the panel's button table. |
 | `0x454c8d` | `Panel_DrawMineFood` | Draws the distribution panel of the food to the four mines: the title, then one bar for each of the player words `+0x140` to `+0x146` through `0x455861`. The panels of `+0x148` to `+0x150` (body at `0x454dcc`), of `+0x152` to `+0x15a` (`0x454ee9`), and of the nine tool weights (`0x4551d5`) have the same form. The panels draw and write nothing; the click handlers (`0x448abe` to `0x448b65` for the tools, `0x448daa` to `0x448f55` for the words) store the clicked bar's position times `0x51e` ([Distribution settings](distribution.md#what-the-panels-write)). | confirmed | game | Table `0x454d51` of its zones; the draws of the engine's Settings list stand in. |
 | `0x455861` | `Panel_DrawSettingBar` | Draws one bar of a distribution panel: the player word divided by `0x51e` is the number of cells, 0 to 50. | confirmed | game | Called from the four panels' bodies. |
 | `0x42e429` | `Building_HandleBoatBuilder` | The handler of the building type 3 (entry 3 of `0x42cd1d`): asks for a settler of job 17 with the hammer (`0x22`) when bits 2, 6, and 7 of its status are clear; with the worker inside it sets the rank of its flag's first request word from the high byte of the player word at `+0x14a`, shifted right by the goods the fill byte 8 counts. The name is inferred ([Distribution settings](distribution.md#the-words)). Not ported. | inferred | game | Entry 3 of `0x42cd1d`. |
@@ -1308,7 +1316,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x42e429` | `Building_HandleBoatBuilder` | inferred | Simulation |
 | `0x42e522` | `Building_HandleToolmaker` | confirmed | Simulation |
 | `0x42e68c` | `Building_HandleWeaponsmith` | confirmed | Simulation |
-| `0x42e7e0` | `Building_HandleCastle` | inferred | Simulation |
+| `0x42e7e0` | `Building_HandleCastle` | confirmed | Simulation |
 | `0x42ef4c` | `Building_HandleGuardHut` | confirmed | Simulation |
 | `0x42efc6` | `Building_MilitaryRoomTables` | inferred | Simulation |
 | `0x42efd0` | `Building_HandleWatchtower` | confirmed | Simulation |
@@ -1481,9 +1489,17 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4457e6` | `Player_SetDefaults4` | confirmed | Simulation |
 | `0x44591d` | `Panel_HandleClick` | inferred | Views, panels, and drawing |
 | `0x446f54` | — | unknown | Main loop |
+| `0x447699` | `Panel_LowerDefenders` | confirmed | Simulation |
+| `0x4476cc` | `Panel_RaiseDefenders` | confirmed | Simulation |
+| `0x4478e2` | `Panel_SetWeakAttackers` | confirmed | Simulation |
+| `0x44791c` | `Panel_SetStrongAttackers` | confirmed | Simulation |
 | `0x447d21` | `Geologist_Click` | confirmed | Simulation |
 | `0x448418` | `Game_ConfirmEnd` | inferred | Program start and game flow |
 | `0x448436` | `Game_EndToStartScreen` | confirmed | Program start and game flow |
+| `0x448c72` | `Panel_LowerOccupation` | confirmed | Simulation |
+| `0x448cc7` | `Panel_RaiseOccupation` | confirmed | Simulation |
+| `0x448d10` | `Panel_LowerKept` | confirmed | Simulation |
+| `0x448d55` | `Panel_RaiseKept` | confirmed | Simulation |
 | `0x449a63` | `Building_Place` | confirmed | Castle and build sites |
 | `0x449f18` | `Building_NeedsTable` | confirmed | Simulation |
 | `0x449f58` | `Flag_MoveDeposit` | confirmed | Castle and build sites |
@@ -1698,7 +1714,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 472 routines of the 513 functions in the dump's game code band and lists 59 more without a name: 421 confirmed, 69 inferred, 41 unknown.
+Coverage: the index names 480 routines of the 513 functions in the dump's game code band and lists 59 more without a name: 430 confirmed, 68 inferred, 41 unknown.
 <!-- coverage:end -->
 
 Open anchors:

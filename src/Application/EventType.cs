@@ -12,8 +12,8 @@ public static class EventType
     public const string PlaceCastle = "place-castle";
 
     /// <summary>
-    /// A distribution setting's change (<see cref="CommandKind.SetSetting"/>), recorded on the castle; the other thing is the setting's
-    /// stable name and its new word, <c>coal-mine-food=13100</c>.
+    /// A distribution or military setting's change (<see cref="CommandKind.SetSetting"/>), recorded on the castle; the other thing is the
+    /// setting's stable name and its new word or value, <c>coal-mine-food=13100</c> or <c>castle-defenders=5</c>.
     /// </summary>
     public const string SettingSet = "setting-set";
 

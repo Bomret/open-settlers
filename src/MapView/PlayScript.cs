@@ -149,14 +149,15 @@ public sealed record ButtonStep : PlayStep
 
 /// <summary>
 /// <c>set-setting &lt;name&gt; &lt;step&gt;</c>: sends the command that sets the distribution setting of the stable name to the slider step, 0 to
-/// 50 (<see cref="CommandKind.SetSetting"/>), as the stand-in controls of the game view do.
+/// 50, or the military setting of the stable name to the value in its range (<see cref="CommandKind.SetSetting"/>), as the stand-in
+/// controls of the game view do.
 /// </summary>
 public sealed record SetSettingStep : PlayStep
 {
-    /// <summary>The stable name of a setting (<see cref="DistributionSetting.Name"/>).</summary>
+    /// <summary>The stable name of a setting (<see cref="DistributionSetting.Name"/> or <see cref="MilitarySetting.Name"/>).</summary>
     public required string Name { get; init; }
 
-    /// <summary>The slider step, 0 to <see cref="DistributionSetting.MaxStep"/>.</summary>
+    /// <summary>The slider step, 0 to <see cref="DistributionSetting.MaxStep"/>, or the military setting's value.</summary>
     public required int Step { get; init; }
 }
 
@@ -166,7 +167,7 @@ public sealed record SetSettingStep : PlayStep
 /// </summary>
 public sealed record PressSettingStep : PlayStep
 {
-    /// <summary>The stable name of a setting (<see cref="DistributionSetting.Name"/>).</summary>
+    /// <summary>The stable name of a setting (<see cref="DistributionSetting.Name"/> or <see cref="MilitarySetting.Name"/>).</summary>
     public required string Name { get; init; }
 
     /// <summary>1 for the "+" button, -1 for the "-" button.</summary>

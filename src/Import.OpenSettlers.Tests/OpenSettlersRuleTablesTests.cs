@@ -398,6 +398,7 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         using var folder = new RuleFolder();
         folder.Replace(Buildings, "\"knightRoom\": 2,", "");
+        folder.Replace(Buildings, "\"claim\": { \"fullUpTo\": 1, \"weights\": [20, 12, 6, 3, 1] },", "");
 
         var message = FluentActions
             .Invoking(() => new OpenSettlersRuleTables(folder.Root).Read())

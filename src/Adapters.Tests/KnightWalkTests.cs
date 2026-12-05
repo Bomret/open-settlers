@@ -16,7 +16,9 @@ namespace OpenSettlers.Tests;
 // pass, the 16 bytes of the castle's knights (slots 6, 7, and 8: s6=, s7=, s8=) and the 18 bytes of the building (b=) where they changed,
 // the count of nodes the player owns (own=) where it moved, the generator's words (rng=) where they moved, and the words of the castle's
 // storage item (c=: the swords and shields, the settlers sent out, the jobless settler, and the knights of the levels 0 to 4 that wait).
-// The engine runs the same commands and must hold the same values at each listed pass (docs/rules/military-buildings.md).
+// The engine runs the same commands and must hold the same values at each listed pass (docs/rules/military-buildings.md). The scenarios of
+// castle-defenders.txt add the SET field's pw@PASS,394,VALUE: the engine sends a SetSetting command of the castle's defenders at that pass
+// (docs/rules/military-settings.md).
 //
 // **Inferred input:** the verb writes the marks the castle leaves on the building's node by hand, as the woodcutter's scenarios have
 // them, and the flag pointer a built site leaves in the building's item (0x43ef82).

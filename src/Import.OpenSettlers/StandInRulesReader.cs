@@ -484,11 +484,23 @@ static class StandInRulesReader
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
             var (standing, constructing) = Door(fields["door"]);
-            var knightRoom = 0;
-            var occupationRoom = ImmutableArray<int>.Empty;
-            if (fields.TryGetValue("knightRoom", out var room))
+            var knightRoom = fields.TryGetValue("knightRoom", out var room) ? room.Int(1, 15) : 0;
+
+            // Every type but the castle, which the castle entry reads, claims territory only while knights occupy it: a claim and a
+            // knightRoom go together.
+            if (knightRoom == 0 && fields.TryGetValue("claim", out var strayClaim))
             {
-                knightRoom = room.Int(1, 15);
+                throw strayClaim.Fault("claim needs knightRoom");
+            }
+
+            if (room is not null && !fields.ContainsKey("claim"))
+            {
+                throw room.Fault("knightRoom needs claim");
+            }
+
+            var occupationRoom = ImmutableArray<int>.Empty;
+            if (room is not null)
+            {
                 occupationRoom =
                 [
                     .. (
@@ -503,18 +515,6 @@ static class StandInRulesReader
             else if (fields.TryGetValue("occupationRoom", out var stray))
             {
                 throw stray.Fault("occupationRoom needs knightRoom");
-            }
-
-            // Every type but the castle, which the castle entry reads, claims territory only while knights occupy it: a claim and a
-            // knightRoom go together.
-            if (knightRoom == 0 && fields.TryGetValue("claim", out var strayClaim))
-            {
-                throw strayClaim.Fault("claim needs knightRoom");
-            }
-
-            if (room is not null && !fields.ContainsKey("claim"))
-            {
-                throw room.Fault("knightRoom needs claim");
             }
 
             result[type] = new StandInBuilding

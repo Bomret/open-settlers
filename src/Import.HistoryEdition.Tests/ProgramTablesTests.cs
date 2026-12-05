@@ -110,6 +110,21 @@ public sealed class ProgramTablesTests
                 index++;
             }
         }
+
+        // The player setup's military stores: the four occupation bytes (the ideal occupation in the high nibble, the kept minimum in the
+        // low one) and the castle's wanted defenders.
+        for (var line = 0; line < MilitarySetting.Lines; line++)
+        {
+            Write(
+                ProgramTablesImporter.OccupationStoreAddress + 8 * line,
+                [0xb0, (byte)(16 * (line + 1) + line), 0x8b, 0x5f, 0x30, 0x88, 0x43, (byte)(0xfc + line)]
+            );
+        }
+
+        Write(
+            ProgramTablesImporter.DefendersStoreAddress,
+            [0x66, 0xb8, 3, 0, 0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x8a, 1, 0, 0]
+        );
     }
 
     // The job a made-up handler asks for: a job the jobs' tables modules name, as the importer requires, a different one for each type.
@@ -1101,6 +1116,58 @@ public sealed class ProgramTablesTests
             .IsStorage.Should()
             .BeFalse(because: "the large castle is no storage");
         tables.Catalog.Require(BuildingType.Castle).IsStorage.Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void TheMilitaryDefaultsAreTheBytesAndTheWordThePlayerSetupStores()
+    {
+        var defaults = ProgramTablesImporter.Import(Executable(_ => { })).MilitaryDefaults;
+
+        defaults[MilitarySetting.Attackers].Should().Be(0, because: "the setup stores no choice of attackers");
+        defaults[MilitarySetting.CastleDefenders].Should().Be(3);
+        for (var line = 0; line < MilitarySetting.Lines; line++)
+        {
+            defaults[MilitarySetting.Occupation(line)]
+                .Should()
+                .Be(line + 1, because: $"the high nibble of line {line}");
+            defaults[MilitarySetting.Kept(line)].Should().Be(line, because: $"the low nibble of line {line}");
+        }
+    }
+
+    [TestMethod]
+    public void APlayerSetupThatDoesNotStoreItsOccupationByteBeforeThePlayerBlockIsRefused()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.OccupationStoreAddress + 8 + 7)] = 0x00);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheMilitarySettingsOfTheInstallStartAtTheValuesOfThePlayerSetupAndTheRoomsOfTheTypesAreThePrograms()
+    {
+        var exe = TestProgram.OpenInstall().ReadAll(Install.Program);
+        var defaults = ProgramTablesImporter.MilitaryDefaults(exe);
+
+        MilitarySetting
+            .All.Select(setting => (setting.Name, defaults[setting]))
+            .Should()
+            .Equal(
+                ("attackers", 0),
+                ("hinterland-occupation", 1),
+                ("hinterland-kept", 0),
+                ("third-line-occupation", 2),
+                ("third-line-kept", 1),
+                ("second-line-occupation", 3),
+                ("second-line-kept", 2),
+                ("front-line-occupation", 4),
+                ("front-line-kept", 3),
+                ("castle-defenders", 3)
+            );
+        var catalog = TestProgram.Tables().Catalog;
+        catalog.Require(BuildingType.GuardHut).OccupationRoom.Should().Equal(1, 1, 2, 2, 3);
+        catalog.Require(BuildingType.Watchtower).OccupationRoom.Should().Equal(1, 2, 3, 4, 6);
+        catalog.Require(BuildingType.LargeCastle).OccupationRoom.Should().Equal(1, 3, 6, 9, 12);
     }
 
     [TestMethod]
