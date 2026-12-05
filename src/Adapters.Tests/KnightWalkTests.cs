@@ -32,6 +32,7 @@ public sealed class KnightWalkTests
         "castle-defenders.txt",
         "hinterland-occupation.txt",
         "military-tail.txt",
+        "knight-no-road.txt",
     ];
     const int HutSlot = 1;
     static readonly int[] KnightSlots = [6, 7, 8];
@@ -186,6 +187,22 @@ public sealed class KnightWalkTests
         foreach (var set in parts.Length > 13 ? parts[13].Split(';') : [])
         {
             var write = set[(set.IndexOf('@') + 1)..].Split(',').Select(int.Parse).ToArray();
+            if (set.StartsWith("rr@", StringComparison.Ordinal))
+            {
+                // rr@PASS,X,Y: the road click on a node of a road before a pass, the command that takes the road down.
+                game.Enqueue(
+                    new Command
+                    {
+                        Tick = write[0],
+                        Player = 0,
+                        Kind = CommandKind.RemoveRoad,
+                        X = write[1],
+                        Y = write[2],
+                    }
+                );
+                continue;
+            }
+
             if (!set.StartsWith("pw@", StringComparison.Ordinal))
             {
                 writes.Add([

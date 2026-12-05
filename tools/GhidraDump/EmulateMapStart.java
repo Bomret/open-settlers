@@ -163,7 +163,8 @@
 //                            and the nodes player 0 owns (own=, hexadecimal) where the count moved. h:x,y,T stands a finished building of the
 //                            type T north-west of the flag x,y, as HUTS does, but at the pass of the click.
 //                            g:x,y the geologist's click (0x447d21 to the request 0x42bdab, docs/rules/geologist.md; the sound it asks for is
-//                            2 for a sent geologist and 4 for a refusal); the SETS also take tr@PASS,X0,Y0,X1,Y1,VALUE, the terrain byte of
+//                            2 for a sent geologist and 4 for a refusal); e:x,y,T places a second party's building of the type T (11, 21,
+//                            or 22) as mission does, the party set up before its first; the SETS also take tr@PASS,X0,Y0,X1,Y1,VALUE, the terrain byte of
 //                            every node of the rectangle (decimal), and the ld@ form writes a deposit byte as well as a lake detail
 //   construct:...           remove: (the same arguments and lines) with the phase routine 0x42965c run at the last phase of each
 //                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs: the castle's goods go out to the
@@ -205,7 +206,7 @@
 //                            player 0 at cx,cy, the start level L), then the setup of the mission 6 branch of 0x41eeeb for player 1 before
 //                            its first building (the seven nodes round the first building take the owner bits of player 1, 0xa0, the
 //                            player block gets byte 2 bit 0, the word 1, the counts +0x112 = 7, +0x116 = 0x1d, +0x11a = 0, and the four
-//                            bytes before it 0x44), and then for each building of BUILDINGS (x,y,T;..., T the building type 11, 21, or 22
+//                            bytes before it 0x44, as the same branch writes 0x40404040 before player 0's), and then for each building of BUILDINGS (x,y,T;..., T the building type 11, 21, or 22
 //                            for the guard hut, the watchtower, or the large castle) the player's node (+0xfc, +0xfe) and the type (+0x27a)
 //                            written as 0x41eeeb writes them and the start-of-mission placement 0x41f2d2 run. A line per building lists
 //                            the evaluator's verdict before the placement (eval=NODE.SITE), the building's item bytes 0 to 13 (item=),
@@ -215,8 +216,18 @@
 //                            line before, each as X,Y:OWNER (4 to 7 for the players 0 to 3, 0 for nobody; changed=). A sixth part
 //                            "dist" after BUILDINGS adds dist=: the enemy distance (the two low bits of item byte 5) of every castle
 //                            and military building of the item table in table order, after the placement and its territory update
-//                            (the rescan 0x45f154 and the scan 0x45f402, docs/rules/military-buildings.md, "The enemy distance")
-//   stockrows:x            the five rows of start stock numbers the placement interpolates (0x442e8a)
+//                            (the rescan 0x45f154 and the scan 0x45f402, docs/rules/military-buildings.md, "The enemy distance"). The sixth
+//                            part "distfirst" does the same but places the second party's buildings before the castle of player 0, so that
+//                            the scan at the castle's placement (0x442704) reads the other party's land; its line "castle-placed" lists
+//                            the distances after the castle (the buildings in table order). A seventh part PASSES runs that many passes of
+//                            the item tables after the placement (the retry scan, the phase step, the flag slice, the building slice, and
+//                            the settler slice) and an eighth part lists SETs pw@PASS,OFFSET,VALUE (player 1's word at +OFFSET, decimal,
+//                            written before that pass). A line "pass=start" and a line per pass where it changed list b8= (byte 8 of each
+//                            military building of player 1) and kn= (the state and mode bytes of each settler of player 1)
+//   stockrows:x             the five rows of start stock numbers the placement interpolates (0x442e8a)
+//   offsets:N:S0,S1,S2       the 295 masked node offsets Map_BuildNeighborOffsets (0x41f6a5) builds from the spiral table on the map of the
+//                            size N, each a signed number of nodes from the node itself (the offsets the enemy scan 0x45f402 reads), and the
+//                            map's width, for investigations (docs/rules/military-buildings.md, "The enemy distance")
 //   opponents:S0,S1,S2       FreeGame_RandomizeOpponents (0x4692d4) for a free-game seed: the 20 setting bytes
 //   peek:ADDRESS:COUNT       COUNT bytes of the program at the address (hexadecimal), for investigations
 //
@@ -356,6 +367,7 @@ public class EmulateMapStart extends GhidraScript {
         supplyRate = 0;
         objectPass = false;
         castleOffAt = -1;
+        beforeCastle = null;
         passesRun = 0;
     }
 
@@ -1221,6 +1233,12 @@ public class EmulateMapStart extends GhidraScript {
         if (settlerSupply) {
             startSettlerSupply(player, Integer.parseInt(parts[2]));
         }
+        if (beforeCastle != null) {
+            Step step = beforeCastle;
+            beforeCastle = null;
+            step.run();
+            putInt(REGISTERS + 0x30, player);
+        }
         call(0x442704);
         emu.writeMemory(toAddr(RECORD), new byte[0x100]);
         putInt(RECORD + 0x82, player);
@@ -1474,6 +1492,18 @@ public class EmulateMapStart extends GhidraScript {
                     }
                     continue;
                 }
+                if (text.startsWith("rr@")) {
+                    // The road click of the remove verb (0x462d88, the take-down 0x462e1d) on a node of a road before a pass:
+                    // rr@PASS,X,Y, so a building's flag loses its road to the castle after the knights stand inside.
+                    String[] road = text.substring(3).split(",");
+                    if (pass == Integer.parseInt(road[0])) {
+                        putWord(player + 0xfc, Integer.parseInt(road[1]));
+                        putWord(player + 0xfe, Integer.parseInt(road[2]));
+                        emu.writeMemory(toAddr(player + 0x100), new byte[4]);
+                        runClick(0x462d88L);
+                    }
+                    continue;
+                }
                 if (text.startsWith("sj@")) {
                     // The job byte (byte 0, the job times 4) of a settler written by hand before a pass: sj@PASS,SLOT,BYTE in decimal, as
                     // a knight of a higher level stands in the castle (the castle's three knights start at level 0, and no promotion
@@ -1487,7 +1517,7 @@ public class EmulateMapStart extends GhidraScript {
                 if (text.startsWith("bd@")) {
                     // The enemy distance of the building under test (the two low bits of its status byte 5) written by hand before a pass:
                     // bd@PASS,VALUE with the value 0 to 3 in decimal, as the scan 0x45f402 leaves it where another party's land is near
-                    // (docs/rules/military-buildings.md, "The enemy distance"). The first knight's entry runs the territory update, whose
+                    // (docs/rules/military-buildings.md, "The enemy distance"). A SET rr@PASS,X,Y runs the road click 0x462d88 on the node X,Y before a pass (a road's take-down). The first knight's entry runs the territory update, whose
                     // rescan writes the bits again, so the value holds until then.
                     String[] distance = text.substring(3).split(",");
                     if (pass == Integer.parseInt(distance[0])) {
@@ -1836,6 +1866,37 @@ public class EmulateMapStart extends GhidraScript {
         return line.toString();
     }
 
+    /** The click e@x,y,T of remove: a second party's building as the mission verb places it, the party set up before its first. */
+    private void placeEnemy(int x, int y, int type, int width, int height) throws Exception {
+        long player0 = PLAYERS + 0x1000;
+        long player1 = PLAYERS + 0x3000;
+        if ((emu.readMemory(toAddr(player1 + 2), 1)[0] & 1) == 0) {
+            long layer = getInt(STATE + MAP_BUFFER);
+            int bits = getWord(STATE + 0x30);
+            int[][] around = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
+            for (int[] step : around) {
+                int nx = (x + step[0] + width) % width;
+                int ny = (y + step[1] + height) % height;
+                long at = layer + (((long) ny << bits) + nx) * 4 + 1;
+                int old = emu.readMemory(toAddr(at), 1)[0] & 0xff;
+                emu.writeMemory(toAddr(at), new byte[] {(byte) ((old & 0x1f) | 0xa0)});
+            }
+            emu.writeMemory(toAddr(player1 + 2), new byte[] {(byte) (emu.readMemory(toAddr(player1 + 2), 1)[0] | 1)});
+            putWord(player1, 1);
+            putInt(player1 + 0x112, 7);
+            putInt(player1 + 0x116, 0x1d);
+            putInt(player1 + 0x11a, 0);
+            putInt(player1 - 4, 0x44444444L);
+        }
+        putInt(REGISTERS + 0x30, player1);
+        putWord(player1 + 0xfc, x);
+        putWord(player1 + 0xfe, y);
+        putWord(STATE + 0x27a, type);
+        call(0x44b6e6);
+        call(0x41f2d2);
+        putInt(REGISTERS + 0x30, player0);
+    }
+
     /** A finished building of the type T north-west of the flag fx,fy, with the marks the castle leaves as wood does. */
     private void standHut(String label, int width, int height, int fx, int fy, int type) throws Exception {
         int bits = getWord(STATE + 0x30);
@@ -2038,6 +2099,16 @@ public class EmulateMapStart extends GhidraScript {
                         Snapshot now = snapshot(width, height);
                         println("EMU " + label + " click=" + click + " class=0 sound=" + (built ? 2 : 4)
                                 + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
+                    if (kind.equals("e")) {
+                        // e@x,y,T places a second party's building of the type T (11, 21, or 22) at the node x,y, as the mission start does
+                        // (the mission verb): the first one also seeds the nodes round it for player 1 and marks player 1's block. Its land
+                        // and its knights arrive through the territory update the placement 0x41f2d2 ends in.
+                        placeEnemy(x, y, Integer.parseInt(xy[2]), width, height);
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=-1" + difference(seen, now, width, height));
                         seen = now;
                         continue;
                     }
@@ -2801,12 +2872,37 @@ public class EmulateMapStart extends GhidraScript {
     protected void mission(String rest) throws Exception {
         String[] parts = rest.split(":");
         String label = "mission size=" + parts[0] + " level=" + parts[2] + " castle=" + parts[3];
+        boolean enemyFirst = parts.length > 5 && parts[5].equals("distfirst");
+        if (enemyFirst) {
+            // The sixth part "distfirst": the second party's buildings stand before the castle is placed, so the scan 0x442704 runs
+            // at the castle's placement with the other party's land near. The line "castle-placed" gives the distances after it.
+            beforeCastle = () -> secondParty(label, parts);
+        }
         int[] size = startWorld(new String[] {parts[0], parts[1], parts[2], parts[3], ""}, label);
         if (size == null) {
             return;
         }
-        int width = size[1];
-        int height = size[2];
+        if (enemyFirst) {
+            println("EMU " + label + " castle-placed dist=" + distances());
+            return;
+        }
+        secondParty(label, parts);
+        secondPartyPasses(label, parts);
+    }
+
+    /** The code a verb runs in startWorld just before the castle's placement 0x442704, or null. */
+    private interface Step {
+        void run() throws Exception;
+    }
+
+    private Step beforeCastle;
+
+    /** The setup of the mission 6 branch of 0x41eeeb for player 1 and the placement of its buildings; see the header. */
+    private void secondParty(String label, String[] parts) throws Exception {
+        boolean dist = parts.length > 5 && parts[5].startsWith("dist");
+        boolean enemyFirst = parts.length > 5 && parts[5].equals("distfirst");
+        int width = getWord(STATE + 0x32) + 1;
+        int height = getWord(STATE + 0x34) + 1;
         long layer = getInt(STATE + MAP_BUFFER);
         int bits = getWord(STATE + 0x30);
         long player0 = PLAYERS + 0x1000;
@@ -2832,8 +2928,11 @@ public class EmulateMapStart extends GhidraScript {
         putInt(player1 + 0x112, 7);
         putInt(player1 + 0x116, 0x1d);
         putInt(player1 + 0x11a, 0);
+        // 0x41eeeb writes the occupation bytes of both parties in the mission 6 branch: 0x40404040 for player 0 (occupation 4, kept
+        // minimum 0 on every line, before the second party is set up) and 0x44444444 for player 1.
+        putInt(player0 - 4, 0x40404040L);
         putInt(player1 - 4, 0x44444444L);
-        if (parts.length > 5 && parts[5].equals("dist")) {
+        if (dist && !enemyFirst) {
             // The castle after its placement (0x442704 runs the scan), before the second party's land exists.
             println("EMU " + label + " start dist=" + distances());
         }
@@ -2875,8 +2974,62 @@ public class EmulateMapStart extends GhidraScript {
             println("EMU " + label + " building=" + x + "," + y + "," + type + " eval=" + eval + " item=" + hex(item, 14)
                     + " knights=" + knights + " counts=" + counts + " made=" + getInt(player1 + 0x11a) + " held="
                     + getWord(player1 - 0xe) + " changed=" + changed
-                    + (parts.length > 5 && parts[5].equals("dist") ? " dist=" + distances() : ""));
+                    + (dist ? " dist=" + distances() : ""));
         }
+    }
+
+    /** The passes of mission (the seventh part) with the SETs of the eighth; see the header. */
+    private void secondPartyPasses(String label, String[] parts) throws Exception {
+        long player1 = PLAYERS + 0x3000;
+        int passes = parts.length > 6 && !parts[6].isEmpty() ? Integer.parseInt(parts[6]) : 0;
+        String[] sets = parts.length > 7 && !parts[7].isEmpty() ? parts[7].split(";") : new String[0];
+        String seenState = null;
+        int clock = 0;
+        for (int pass = -1; pass < passes; pass++) {
+            for (String text : sets) {
+                // pw@PASS,OFFSET,VALUE writes player 1's word at +OFFSET (decimal, negative for the occupation bytes at -4 to -1) before
+                // the pass, as a click of the Settings controls writes a player's bytes.
+                if (pass >= 0 && text.startsWith("pw@")) {
+                    String[] word = text.substring(3).split(",");
+                    if (pass == Integer.parseInt(word[0])) {
+                        putWord(player1 + Integer.parseInt(word[1]), Integer.parseInt(word[2]));
+                    }
+                }
+            }
+            if (pass >= 0) {
+                clock += 8;
+                simulationPass(clock);
+            }
+            String state = secondPartyState();
+            if (!state.equals(seenState)) {
+                println("EMU " + label + " pass=" + (pass < 0 ? "start" : String.valueOf(pass)) + " " + state);
+                seenState = state;
+            }
+        }
+    }
+
+    /**
+     * Where the passes of mission leave player 1's military buildings: byte 8 of each item (the knights on the way in its low nibble,
+     * inside in its high nibble, b8=) and the state and mode bytes (+0xa, +0xb) of every settler of player 1 (the player bits of byte 0 are
+     * 1), in table order (kn=), each as four hexadecimal digits.
+     */
+    private String secondPartyState() throws Exception {
+        StringBuilder buildings = new StringBuilder();
+        for (int slot = 0; slot < 32; slot++) {
+            long item = TABLES + 0x20000 + 0x12L * slot;
+            int type = emu.readMemory(toAddr(item + 4), 1)[0] & 0xff;
+            if ((type & 3) == 1 && ((type & 0xfc) == 0x2c || (type & 0xfc) == 0x54 || (type & 0xfc) == 0x58)) {
+                buildings.append(buildings.length() == 0 ? "" : ",").append(hex(item + 8, 1));
+            }
+        }
+        StringBuilder knights = new StringBuilder();
+        for (int slot = 0; slot < 128; slot++) {
+            long settler = TABLES + 0x40000 + 16L * slot;
+            if ((emu.readMemory(toAddr(settler), 1)[0] & 3) == 1 && getWord(settler + 4) != 0) {
+                knights.append(knights.length() == 0 ? "" : ",").append(hex(settler + 10, 2));
+            }
+        }
+        return "b8=" + buildings + " kn=" + knights;
     }
 
     /**

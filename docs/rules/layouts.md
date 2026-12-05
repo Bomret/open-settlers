@@ -214,7 +214,9 @@ nobody owns is the second party's, and a node of player 0 refuses the entry. The
 - a node the placement refuses, or that player 0 owns;
 - the same node as an earlier building entry, whatever the player.
 
-A building of player 1 that wants more knights than it holds asks for them and gets none: the castle is player 0's storage.
+A building of player 1 that wants more knights than it holds asks for them and gets none: the castle is player 0's storage. Player 1 has the settings the
+mission start writes (occupation 4 on every line), so its building wants its full room and sends no knight out
+([Military buildings](military-buildings.md#the-knight-sent-out)).
 
 ## Not supported
 

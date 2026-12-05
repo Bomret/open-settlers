@@ -29,10 +29,13 @@ public sealed class EnemyDistanceTests
 
     public static IEnumerable<object[]> Scenarios => Load().Select(scenario => new object[] { scenario.Name });
 
-    static List<Scenario> Load()
+    public static IEnumerable<object[]> CastleScenarios =>
+        Load("castle-placement-distances.txt").Select(scenario => new object[] { scenario.Name });
+
+    static List<Scenario> Load(string file = "enemy-distances.txt")
     {
         var scenarios = new List<Scenario>();
-        foreach (var line in RecordingLines.WithoutSlashComments("enemy-distances.txt"))
+        foreach (var line in RecordingLines.WithoutSlashComments(file))
         {
             if (line.StartsWith("# ", StringComparison.Ordinal))
             {
@@ -128,5 +131,50 @@ public sealed class EnemyDistanceTests
                 );
             Distances(game).Should().Be(line["dist"], because: $"{name}: the distances after {line["building"]}");
         }
+    }
+
+    // castle-placement-distances.txt: the other party's building stands before the castle is placed, so only the scan at the castle's placement
+    // (and the update it ends in) reads the other party's land.
+    [TestMethod]
+    [DynamicData(nameof(CastleScenarios))]
+    public void TheCastleScansAtItsPlacementWithTheOtherPartysLandNear(string name)
+    {
+        var scenario = Load("castle-placement-distances.txt").Single(candidate => candidate.Name == name);
+        // mission:N:SEED:L:cx,cy:BUILDINGS:distfirst
+        var command = scenario.Command.Split(':');
+        MapSize.TryFromValue(int.Parse(command[1], CultureInfo.InvariantCulture), out var size, out _);
+        var seed = command[2].Split(',').Select(word => Convert.ToUInt16(word, 16)).ToArray();
+        var tables = TestProgram.Tables();
+        var map = MapGenerator.Generate(
+            tables,
+            new MapSeed
+            {
+                W0 = seed[0],
+                W1 = seed[1],
+                W2 = seed[2],
+            },
+            size!
+        );
+        var game = GameFactory.Create(tables, map, int.Parse(command[3], CultureInfo.InvariantCulture));
+        foreach (var at in command[5].Split(';').Select(text => text.Split(',').Select(int.Parse).ToArray()))
+        {
+            game.PlaceFinishedBuilding(Types[at[2]], at[0], at[1], 1).Should().BeTrue();
+            game.StandKnightsInBuilding(at[0], at[1], null).Should().BeNull();
+        }
+
+        var castle = command[4].Split(',').Select(int.Parse).ToArray();
+        game.Enqueue(
+            new Command
+            {
+                Tick = 0,
+                Player = 0,
+                Kind = CommandKind.PlaceCastle,
+                X = castle[0],
+                Y = castle[1],
+            }
+        );
+        game.ApplyCommands();
+
+        Distances(game).Should().Be(scenario.Lines.Single()["dist"], because: $"{name}: after the castle's placement");
     }
 }
