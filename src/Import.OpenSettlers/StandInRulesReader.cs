@@ -479,7 +479,7 @@ static class StandInRulesReader
             var fields = entries[name]
                 .Fields(
                     ["size", "needs", "door", "materials", "blows", "secondFigure", "tieRank"],
-                    ["worker", "digs", "recipe", "knightRoom", "occupationRoom", "claim"]
+                    ["worker", "digs", "recipe", "knightRoom", "goldRoom", "occupationRoom", "claim"]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
@@ -498,6 +498,19 @@ static class StandInRulesReader
                 throw room.Fault("knightRoom needs claim");
             }
 
+            // Only a military building holds gold, and every military building states how much.
+            fields.TryGetValue("goldRoom", out var goldNode);
+            if (room is null && goldNode is not null)
+            {
+                throw goldNode.Fault("goldRoom needs knightRoom");
+            }
+
+            if (room is not null && goldNode is null)
+            {
+                throw room.Fault("knightRoom needs goldRoom");
+            }
+
+            var goldRoom = goldNode?.Int(1, 15) ?? 0;
             var occupationRoom = ImmutableArray<int>.Empty;
             if (room is not null)
             {
@@ -536,6 +549,7 @@ static class StandInRulesReader
                 SecondFigure = fields["secondFigure"].Term(SecondFigureTerms, "second figure"),
                 TieRank = fields["tieRank"].Int(1, 255),
                 KnightRoom = knightRoom,
+                GoldRoom = goldRoom,
                 OccupationRoom = occupationRoom,
                 Claim = fields.TryGetValue("claim", out var claim) ? Claim(claim) : null,
             };

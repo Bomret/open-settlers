@@ -81,6 +81,14 @@ public sealed record BuildingEntry
     /// </summary>
     public ImmutableArray<int> OccupationRoom { get; init; } = [];
 
+    /// <summary>
+    /// How much gold the building holds, 1 to 15: the military building asks for gold until the gold inside and on the way reach it, and its
+    /// gold is counted in the player's morale (<c>docs/rules/military-gold.md</c>). 0 for a type that is no military building. A source of
+    /// the original's data reads it from the handler (the immediate its handler loads after the room table, <c>0x42efb7</c>, <c>0x42f03b</c>,
+    /// and <c>0x42f0bf</c>); a set of its own states it in its data.
+    /// </summary>
+    public int GoldRoom { get; init; }
+
     /// <summary>The knights the building asks for at the occupation step; 0 for a type that is no military building.</summary>
     public int KnightsWantedAt(int step) => OccupationRoom.IsDefaultOrEmpty ? 0 : OccupationRoom[step];
 

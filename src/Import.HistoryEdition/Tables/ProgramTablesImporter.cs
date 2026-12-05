@@ -414,6 +414,12 @@ static class ProgramTablesImporter
         (BuildingType.LargeCastle, 0x42f0b1, 0x42f0cb),
     ];
 
+    /// <summary>
+    /// The distance from the instruction that loads a room table to the <c>mov eax, imm32</c> that follows it (0x42efb7, 0x42f03b, 0x42f0bf):
+    /// the immediate is the gold the building holds, 2, 4, or 8 (<c>docs/rules/military-gold.md</c>).
+    /// </summary>
+    internal const int GoldRoomOffset = 14;
+
     /// <summary>The index of the byte of a room table that is the building's room: the count 4 with the status bit clear.</summary>
     internal const int KnightRoomIndex = 4;
 
@@ -618,7 +624,11 @@ static class ProgramTablesImporter
                     "loads the room table"
                 );
 
+                var goldAt = room.LoadAddress + GoldRoomOffset;
+                Expect(exe, goldAt, [0xb8], "moves the gold room into a register");
+
                 return (
+                    Gold: BitConverter.ToInt32(Slice(exe, goldAt + 1, 4)),
                     Room: (int)Slice(exe, room.Table + KnightRoomIndex, 1)[0],
                     Table: Slice(exe, room.Table, OccupationSteps).Select(step => (int)step).ToImmutableArray()
                 );
@@ -668,6 +678,7 @@ static class ProgramTablesImporter
                     SecondFigure = BuildingTables.TakesSecondFigure(type.Code),
                     IsStorage = BuildingTables.IsStorage(type.Code),
                     KnightRoom = rooms.GetValueOrDefault(type.Code).Room,
+                    GoldRoom = rooms.GetValueOrDefault(type.Code).Gold,
                     OccupationRoom = rooms.TryGetValue(type.Code, out var room) ? room.Table : [],
                     Claim = claims.GetValueOrDefault(type.Code),
                 };

@@ -73,6 +73,9 @@ sealed record StandInBuilding
     /// <summary>How many knights the building holds, 1 to 15; 0 for a type that is no military building.</summary>
     public int KnightRoom { get; init; }
 
+    /// <summary>How much gold the building holds, 1 to 15; 0 for a type that is no military building.</summary>
+    public int GoldRoom { get; init; }
+
     /// <summary>The knights the building asks for at each occupation step 0 to 4, each 1 to the room; empty for a type that is no military building.</summary>
     public ImmutableArray<int> OccupationRoom { get; init; } = [];
 
@@ -182,6 +185,7 @@ sealed record StandInRules
                 Name = entry.Key.Name,
                 TieRank = entry.Value.TieRank,
                 KnightRoom = entry.Value.KnightRoom,
+                GoldRoom = entry.Value.GoldRoom,
                 OccupationRoom = entry.Value.OccupationRoom,
                 Claim = entry.Value.Claim,
                 Size = entry.Value.Size,

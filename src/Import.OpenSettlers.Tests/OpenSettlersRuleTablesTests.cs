@@ -398,6 +398,7 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         using var folder = new RuleFolder();
         folder.Replace(Buildings, "\"knightRoom\": 2,", "");
+        folder.Replace(Buildings, "\"goldRoom\": 1,", "");
         folder.Replace(Buildings, "\"claim\": { \"fullUpTo\": 1, \"weights\": [20, 12, 6, 3, 1] },", "");
 
         var message = FluentActions
@@ -479,6 +480,43 @@ public sealed partial class OpenSettlersRuleTablesTests
             "buildings.guard-hut.knightRoom",
             "knightRoom needs claim"
         );
+
+    // The gold a military building holds is its own fact of the set: a stand-in the project made up, since the basic set invents its values.
+    [TestMethod]
+    public void TheBasicSetsMilitaryTypesStateTheGoldTheyHold()
+    {
+        var catalog = Checked().Catalog;
+
+        catalog.Require(BuildingType.GuardHut).GoldRoom.Should().Be(1);
+        catalog.Require(BuildingType.Watchtower).GoldRoom.Should().Be(3);
+        catalog.Require(BuildingType.LargeCastle).GoldRoom.Should().Be(5);
+        catalog.Require(BuildingType.Castle).GoldRoom.Should().Be(0);
+        catalog.Require(BuildingType.Baker).GoldRoom.Should().Be(0);
+    }
+
+    [TestMethod]
+    public void AGoldRoomOnABuildingWithoutKnightRoomIsRefusedNamingTheFile() =>
+        Refuses(
+            Buildings,
+            "\"worker\": { \"job\": \"baker\", \"tool\": \"none\" },",
+            "\"worker\": { \"job\": \"baker\", \"tool\": \"none\" }, \"goldRoom\": 2,",
+            "buildings.baker.goldRoom",
+            "goldRoom needs knightRoom"
+        );
+
+    [TestMethod]
+    public void AKnightRoomOnABuildingWithoutGoldRoomIsRefusedNamingTheFile() =>
+        Refuses(
+            Buildings,
+            "\"goldRoom\": 1,",
+            "",
+            "buildings.guard-hut.knightRoom",
+            "knightRoom needs goldRoom"
+        );
+
+    [TestMethod]
+    public void AGoldRoomOutsideOneToFifteenIsRefusedNamingTheFile() =>
+        Refuses(Buildings, "\"goldRoom\": 1,", "\"goldRoom\": 16,", "buildings.guard-hut.goldRoom", "goldRoom");
 
     [TestMethod]
     public void AJobNameThatIsNoJobOfTheEngineIsRefusedWithTheNamesItKnows()

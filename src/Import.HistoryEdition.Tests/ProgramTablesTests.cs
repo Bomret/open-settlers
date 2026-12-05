@@ -163,6 +163,8 @@ public sealed class ProgramTablesTests
             byte[] lea = [0x8d, 0x35, .. BitConverter.GetBytes(table)];
             lea.CopyTo(exe, FileOffset(load));
             new byte[] { 1, 1, 2, 3, (byte)(5 + at), 1, 1, 1, 1, 2 }.CopyTo(exe, FileOffset(table));
+            byte[] moveGoldRoom = [0xb8, (byte)(2 << at), 0, 0, 0];
+            moveGoldRoom.CopyTo(exe, FileOffset(load + ProgramTablesImporter.GoldRoomOffset));
         }
     }
 
@@ -1297,6 +1299,47 @@ public sealed class ProgramTablesTests
             .Which;
 
         refusal.Message.Should().Contain("radius mask");
+    }
+
+    [TestMethod]
+    public void TheMilitaryTypesTakeTheirGoldRoomFromTheImmediateTheirHandlerLoadsAfterTheRoomTable()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        tables.Catalog.Require(BuildingType.GuardHut).GoldRoom.Should().Be(2);
+        tables.Catalog.Require(BuildingType.Watchtower).GoldRoom.Should().Be(4);
+        tables.Catalog.Require(BuildingType.LargeCastle).GoldRoom.Should().Be(8);
+        tables
+            .Catalog.Require(BuildingType.Baker)
+            .GoldRoom.Should()
+            .Be(0, because: "a type that is no military building has no room for gold");
+    }
+
+    [TestMethod]
+    public void AProgramWhoseHandlerLoadsNoGoldRoomWhereExpectedIsRefused()
+    {
+        var exe = Executable(_ => { });
+        exe[FileOffset(ProgramTablesImporter.KnightRoomTables[2].LoadAddress + ProgramTablesImporter.GoldRoomOffset)] =
+            0x90;
+
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+
+        refusal.Message.Should().Contain("0x42f0bf");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheMilitaryTypesOfTheInstallHoldGoldUpTo2And4And8()
+    {
+        var tables = TestProgram.Tables();
+
+        tables.Catalog.Require(BuildingType.GuardHut).GoldRoom.Should().Be(2);
+        tables.Catalog.Require(BuildingType.Watchtower).GoldRoom.Should().Be(4);
+        tables.Catalog.Require(BuildingType.LargeCastle).GoldRoom.Should().Be(8);
     }
 
     [TestMethod]
