@@ -19,10 +19,7 @@ public sealed class SettlerPlayerColourTests
         foreach (var scenario in RecordedDraws.Load(Fixture))
         {
             // draw:WINDOWS:CX,CY/PLAYER:VERB:...
-            var player = int.Parse(
-                scenario.Command.Split(':')[2].Split('/')[1],
-                CultureInfo.InvariantCulture
-            );
+            var player = int.Parse(scenario.Command.Split(':')[2].Split('/')[1], CultureInfo.InvariantCulture);
             var colours = scenario
                 .Passes.SelectMany(pass => pass.Records)
                 .SelectMany(record => record.Sprites)
