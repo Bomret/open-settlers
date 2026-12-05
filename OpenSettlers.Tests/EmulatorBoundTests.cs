@@ -49,7 +49,7 @@ public sealed class EmulatorBoundTests
     static string Ended(int command) => Script($"EMU command={command} ended");
 
     // A foreground grandchild that writes its pid and runs on: a sleep, or a loop that prints Ghidra lines meanwhile.
-    // It runs past every bound of the class; the steps before it get HangBound.
+    // In the hang tests it runs past the bound, and the steps before it get HangBound.
     string Hang(bool printing = false) =>
         printing
             ? $"/bin/sh -c 'echo $$ > \"{Grandchild}\"; while :; do echo \"INFO  tick (Ghidra)\"; /bin/sleep 0.2; done'"

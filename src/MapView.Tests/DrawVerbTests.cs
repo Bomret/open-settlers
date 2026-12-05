@@ -20,6 +20,11 @@ public sealed class DrawVerbTests
     // The wait of a run that may hang: a bound that regressed fails the case instead of blocking the test run.
     static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
 
+    // The bound of the hang tests. The steps before the hang, Ghidra's start and the commands that end, finish at once
+    // in the stand-in, and the bound leaves each of them 3 s of slack, so a stalled host fails such a step only past
+    // 3 s (#531). The bound plus end()'s wait of up to 10 s stays under Limit.
+    const int HangBound = 3;
+
     static string _project = "";
 
     string _folder = "";
@@ -475,11 +480,6 @@ public sealed class DrawVerbTests
         calls[1].Should().Contain("-process Siedler1.exe");
         calls.All(call => call.Split("-postScript").Length == 3).Should().BeTrue();
     }
-
-    // The bound of the hang tests. The steps before the hang, Ghidra's start and the commands that end, finish at once
-    // in the stand-in, and the bound leaves each of them 3 s of slack, so a stalled host fails such a step only past
-    // 3 s (#531). The bound plus end()'s wait of up to 10 s stays under Limit.
-    const int HangBound = 3;
 
     // A draw command past the bound: the call ends shortly after it, names the command and the bound on stderr, and leaves
     // no process of the launch running.
