@@ -743,6 +743,30 @@ public sealed record KnightWalks : Activity
 }
 
 /// <summary>
+/// State 0x41: a knight sent to attack steps from the door of its building onto the building's flag south-east of it (<c>0x43de75</c>,
+/// <c>docs/rules/military-attack.md</c>), as the step of state 7 is, and then takes up <see cref="StepsBefore.Then"/>, its walk in state
+/// 0x35.
+/// </summary>
+public sealed record LeavesToAttack : StepsBefore
+{
+    /// <inheritdoc />
+    public override int Code => 0x41;
+}
+
+/// <summary>
+/// State 0x34: a knight sent to attack has used up its vector and stands on the flag of the enemy building (<c>0x43013b</c>,
+/// <c>docs/rules/military-attack.md</c>). The fight that follows is not ported.
+/// </summary>
+public sealed record AtEnemyFlag : Activity
+{
+    /// <summary>The walk that ended: its vector is used up, its memory 8.</summary>
+    public required Trip Trip { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x34;
+}
+
+/// <summary>
 /// States 0x46 to 0x48: a knight stands inside a guard hut, a watchtower, or a large castle in the state the mission start writes for
 /// the settlers of an occupied building (<c>0x41f2d2</c>, <c>docs/rules/territory.md</c>). Its turn is the promotion draw of the knight inside (<c>0x439635</c>, <c>docs/rules/military-buildings.md</c>).
 /// </summary>

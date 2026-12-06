@@ -85,6 +85,7 @@ public sealed class SimulationBoundaryTests
             Buildings = null!,
             Territory = null!,
             Garrison = null!,
+            Attacks = null!,
             Players = null!,
             Settlers = null!,
             History = null!,

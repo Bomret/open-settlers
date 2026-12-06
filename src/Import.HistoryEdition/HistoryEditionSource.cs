@@ -197,6 +197,11 @@ public sealed class HistoryEditionSource : IGraphicsSource
     public ObjectImage? Draw(FlameDraw flame) =>
         Usable(_objects?.Sprites.GetValueOrDefault(FlameLists.Entry(flame.Size, flame.Phase)));
 
+    // The original has no sprite of its own for the cross (docs/rules/military-attack.md, "The cross"): the flag a military building flies at the
+    // enemy distance 3 is the thick cross the manual names, and Draw(DistanceMarkDraw) draws it, so this source draws no second one.
+    /// <inheritdoc />
+    public ObjectImage? Draw(AttackCrossDraw cross) => null;
+
     /// <inheritdoc />
     public ObjectImage? Draw(DistanceMarkDraw mark) =>
         Usable(_objects?.Sprites.GetValueOrDefault(ObjectSprites.DistanceMarkEntry(mark.Distance, mark.Phase)));

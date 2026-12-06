@@ -154,6 +154,8 @@ public static class SettlerEncoder
                 Next = r.Next,
             },
             StepsOntoFlag a => Of(a.Then, catalog) with { State = a.Code, Next = a.Then.Code },
+            LeavesToAttack a => Of(a.Then, catalog) with { State = a.Code, Next = a.Then.Code },
+            AtEnemyFlag a => OfTrip(a.Code, a.Trip),
             Builds a => new()
             {
                 State = a.Code,
@@ -439,6 +441,7 @@ public static class SettlerEncoder
             ToField field => (field.Back.East & 0xff, field.Back.South),
             ToDeposit deposit => (deposit.Back.East & 0xff, deposit.Back.South),
             BackToHut back => (WayBackMark, back.Carrying ? 1 : 0),
+            Attacks => (0, 0),
             _ => (WayBackMark, -1),
         };
 

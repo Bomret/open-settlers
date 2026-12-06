@@ -61,6 +61,12 @@ public sealed record BackToHut : Purpose
 /// <summary>The walk home to the nearest flag of the settler's player, as a settler whose work was taken away takes it.</summary>
 public sealed record Home : Purpose;
 
+/// <summary>
+/// The walk of a knight sent to attack: the vector runs from the knight's building to the enemy building's flag (<c>docs/rules/military-attack.md</c>).
+/// The knight walking home is never this walk: it holds <see cref="Home"/>.
+/// </summary>
+public sealed record Attacks : Purpose;
+
 /// <summary>A free walk: the steps left to take, what they are for, and the walk's memory of its last step.</summary>
 public sealed record Trip
 {

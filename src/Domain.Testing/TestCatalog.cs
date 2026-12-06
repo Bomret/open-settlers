@@ -205,6 +205,7 @@ public static class TestCatalog
                 IsStorage = entry.Type == BuildingType.Castle || entry.Type == BuildingType.Storehouse,
                 KnightRoom = RoomOf(entry.Type),
                 GoldRoom = GoldRoomOf(entry.Type),
+                Attack = RoomOf(entry.Type) is var room and > 0 ? new AttackRule { Reach = 32, Offer = room } : null,
                 OccupationRoom = RoomTableOf(entry.Type),
                 Claim = ClaimOf(entry.Type),
                 Digs = DigOf(entry.Type),

@@ -512,6 +512,40 @@ public sealed partial class OpenSettlersRuleTablesTests
     public void AGoldRoomOutsideOneToFifteenIsRefusedNamingTheFile() =>
         Refuses(Buildings, "\"goldRoom\": 1,", "\"goldRoom\": 16,", "buildings.guard-hut.goldRoom", "goldRoom");
 
+    // The attack of a military building is its own fact of the set (INV-0014): the rings an attack window counts knights in, and the most
+    // knights it offers against the type. The values are stand-ins the project made up.
+    [TestMethod]
+    public void TheBasicSetsMilitaryTypesStateTheirAttack()
+    {
+        var catalog = Checked().Catalog;
+
+        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 2 });
+        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 5 });
+        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 10 });
+        catalog.Require(BuildingType.Castle).Attack.Should().BeNull();
+        catalog.Require(BuildingType.Baker).Attack.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void AnAttackOnABuildingWithoutKnightRoomIsRefusedNamingTheFile() =>
+        Refuses(
+            Buildings,
+            "\"worker\": { \"job\": \"baker\", \"tool\": \"none\" },",
+            "\"worker\": { \"job\": \"baker\", \"tool\": \"none\" }, \"attack\": { \"reach\": 12, \"offer\": 2 },",
+            "buildings.baker.attack",
+            "attack needs knightRoom"
+        );
+
+    [TestMethod]
+    public void AnAttackReachOutsideOneToThirtyTwoIsRefusedNamingTheFile() =>
+        Refuses(
+            Buildings,
+            "\"attack\": { \"reach\": 16, \"offer\": 2 }",
+            "\"attack\": { \"reach\": 33, \"offer\": 2 }",
+            "buildings.guard-hut.attack.reach",
+            "reach"
+        );
+
     [TestMethod]
     public void AJobNameThatIsNoJobOfTheEngineIsRefusedWithTheNamesItKnows()
     {

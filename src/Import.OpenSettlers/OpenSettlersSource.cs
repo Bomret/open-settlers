@@ -52,6 +52,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
     readonly ObjectImage[] _markers;
     readonly ObjectImage[] _flameImages;
     readonly ObjectImage[] _markImages;
+    readonly ObjectImage _crossImage;
     readonly IReadOnlyDictionary<BuildingType, IReadOnlyList<Flame>> _flames;
     readonly IReadOnlyList<Flame> _earlySiteFlames;
     readonly IReadOnlyDictionary<RoadMarker, ObjectImage> _roadMarkers;
@@ -76,6 +77,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
         ObjectImage[] markers,
         ObjectImage[] flameImages,
         ObjectImage[] markImages,
+        ObjectImage crossImage,
         IReadOnlyDictionary<BuildingType, IReadOnlyList<Flame>> flames,
         IReadOnlyList<Flame> earlySiteFlames,
         IReadOnlyDictionary<RoadMarker, ObjectImage> roadMarkers,
@@ -86,6 +88,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
     {
         _flameImages = flameImages;
         _markImages = markImages;
+        _crossImage = crossImage;
         _flames = flames;
         _earlySiteFlames = earlySiteFlames;
         _settlers = settlers;
@@ -289,6 +292,9 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <summary>The manifest key of the image of the mark of an enemy distance at a phase of its waving, such as <c>mark/2/0</c>.</summary>
     public static string MarkKey(int distance, int phase) => $"mark/{distance}/{phase}";
 
+    /// <summary>The manifest key of the image of the cross an attackable building shows.</summary>
+    public const string CrossKey = "attack-cross";
+
     /// <summary>The manifest key of the flames of a burning finished small building (<see cref="SiteStages.ScaffoldIsLarge"/> false).</summary>
     public const string SmallFlamesKey = "flames/small";
 
@@ -482,6 +488,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             markers,
             flameImages,
             markImages,
+            Image(CrossKey),
             flames,
             placements[EarlySiteFlamesKey],
             roadMarkers,
@@ -809,6 +816,9 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <inheritdoc />
     public ObjectImage? Draw(DistanceMarkDraw mark) =>
         _markImages[(mark.Distance & (MarkDistances - 1)) * MarkPhases + (mark.Phase & (MarkPhases - 1))];
+
+    /// <inheritdoc />
+    public ObjectImage? Draw(AttackCrossDraw cross) => _crossImage;
 
     /// <inheritdoc />
     public ObjectImage? Draw(RoadMarker marker) => _roadMarkers.GetValueOrDefault(marker);

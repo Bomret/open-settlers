@@ -80,6 +80,8 @@ public partial class MapViewControl(
     GridContainer _buildPanel = null!;
     Button _removeButton = null!;
     Button _geologistButton = null!;
+    Button _attackButton = null!;
+    SpinBox _attackCount = null!;
     Button _buildHelpButton = null!;
     Button _workAreasButton = null!;
     Button _settingsButton = null!;
@@ -180,6 +182,7 @@ public partial class MapViewControl(
                 .Concat(_buildButtons.Select(entry => entry.Button))
                 .Append(_removeButton)
                 .Append(_geologistButton)
+                .Append(_attackButton)
                 .Append(_buildHelpButton)
                 .Append(_workAreasButton)
                 .Append(_settingsButton)
@@ -476,6 +479,7 @@ public partial class MapViewControl(
                 ReleaseBuildButtons();
                 _removeButton.ButtonPressed = false;
                 _geologistButton.ButtonPressed = false;
+                _attackButton.ButtonPressed = false;
             }
             else
             {
@@ -490,6 +494,7 @@ public partial class MapViewControl(
                 ReleaseBuildButtons();
                 _removeButton.ButtonPressed = false;
                 _geologistButton.ButtonPressed = false;
+                _attackButton.ButtonPressed = false;
             }
         };
         buttons.AddChild(_roadButton);
@@ -516,9 +521,15 @@ public partial class MapViewControl(
                 _roadButton.ButtonPressed = false;
                 ReleaseBuildButtons();
                 _geologistButton.ButtonPressed = false;
+                _attackButton.ButtonPressed = false;
             }
         };
-        buttons.AddChild(_removeButton);
+        // Remove and Geologist share a row, and Attack and its count share the next, so that the column of buttons keeps the height that
+        // keeps the Speed button inside the window.
+        var toolRow = new HBoxContainer();
+        _removeButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        toolRow.AddChild(_removeButton);
+        buttons.AddChild(toolRow);
         // Stand-in for the original's geologist click (0x447d21): while it is pressed a click on a flag of the player's sends a geologist to it
         // (docs/rules/geologist.md).
         _geologistButton = new Button
@@ -536,9 +547,47 @@ public partial class MapViewControl(
                 _roadButton.ButtonPressed = false;
                 ReleaseBuildButtons();
                 _removeButton.ButtonPressed = false;
+                _attackButton.ButtonPressed = false;
             }
         };
-        buttons.AddChild(_geologistButton);
+        _geologistButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        toolRow.AddChild(_geologistButton);
+        // Stand-in for the original's attack window (0x443cf0, 0x44ad2b): while it is pressed a click on an enemy military building sends
+        // the knights the window would offer, or as many as the count beside the button says (0 for the offer). A click on any other node does
+        // nothing (docs/rules/military-attack.md).
+        _attackButton = new Button
+        {
+            Text = "Attack",
+            ToggleMode = true,
+            Visible = _gameView,
+            FocusMode = FocusModeEnum.None,
+        };
+        _attackButton.Toggled += pressed =>
+        {
+            if (pressed)
+            {
+                _flagButton.ButtonPressed = false;
+                _roadButton.ButtonPressed = false;
+                ReleaseBuildButtons();
+                _removeButton.ButtonPressed = false;
+                _geologistButton.ButtonPressed = false;
+            }
+        };
+        _attackCount = new SpinBox
+        {
+            MinValue = 0,
+            MaxValue = 100,
+            Step = 1,
+            Prefix = "Knights",
+            TooltipText = "The count an attack sends; 0 sends the window's offer.",
+            Visible = _gameView,
+            FocusMode = FocusModeEnum.None,
+        };
+        var attackRow = new HBoxContainer();
+        _attackButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        attackRow.AddChild(_attackButton);
+        attackRow.AddChild(_attackCount);
+        buttons.AddChild(attackRow);
         // Stand-in for the original's build-site overlay toggle (0x440d23): while it is pressed every node shows the build
         // marker of its judgment (docs/rules/build-sites.md, "The build-site overlay"). It starts off, stands apart from
         // the buttons above, and turns off when a game starts (StartGame).
@@ -751,6 +800,7 @@ public partial class MapViewControl(
             ReleaseBuildButtons();
             _removeButton.ButtonPressed = false;
             _geologistButton.ButtonPressed = false;
+            _attackButton.ButtonPressed = false;
             // The original clears the overlay's bit when it sets up a view at the start of a game (View_Setup, 0x41f86b).
             _buildHelpButton.ButtonPressed = false;
             _workAreasButton.ButtonPressed = false;
@@ -948,6 +998,8 @@ public partial class MapViewControl(
             Road = _roadButton.ButtonPressed,
             Remove = _removeButton.ButtonPressed,
             Geologist = _geologistButton.ButtonPressed,
+            Attack = _attackButton.ButtonPressed,
+            AttackCount = (int)_attackCount.Value,
             Flag = _flagButton.ButtonPressed,
             Buildings = _buildButtons.Where(entry => entry.Button.ButtonPressed).Select(entry => entry.Type).ToList(),
         };
@@ -995,6 +1047,7 @@ public partial class MapViewControl(
                             _roadButton.ButtonPressed = false;
                             _removeButton.ButtonPressed = false;
                             _geologistButton.ButtonPressed = false;
+                            _attackButton.ButtonPressed = false;
                             foreach (var other in _buildButtons.Where(other => other.Button != button))
                             {
                                 other.Button.ButtonPressed = false;

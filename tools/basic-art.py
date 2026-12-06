@@ -710,6 +710,17 @@ def distance_mark(distance, phase):
     return c, (0, -10)
 
 
+def attack_cross():
+    """The cross of an attackable building: two crossed strokes in the colour of the nearest enemy distance, with an ink edge, standing
+    on its anchor at the bottom of the lower stroke. The project's own art: a stand-in for the original's mark."""
+    c = Canvas(13, 13)
+    c.line(1, 1, 11, 11, INK, thick=3)
+    c.line(1, 11, 11, 1, INK, thick=3)
+    c.line(1, 1, 11, 11, DISTANCE_MARK_COLORS[3])
+    c.line(1, 11, 11, 1, DISTANCE_MARK_COLORS[3])
+    return c, (-6, -1)
+
+
 # The flames of a burning building as (size, x, y) from its node: two over a small building, three over a large one, and one
 # over a site below 16000 progress. OpenSettlersSource gives each building type the small or the large list by the size of its
 # scaffold. The places are the project's own.
@@ -924,6 +935,7 @@ def main():
     for distance in range(4):
         for phase in range(4):
             add(f"mark/{distance}/{phase}", f"mark/{distance}-{phase}.png", distance_mark(distance, phase))
+    add("attack-cross", "mark/attack-cross.png", attack_cross())
     for name, flames in FLAMES.items():
         manifest[f"flames/{name}"] = {"flames": [{"size": size, "at": [x, y]} for size, x, y in flames]}
     # The manifest has LF line ends on every platform, as the checked-in copy has.

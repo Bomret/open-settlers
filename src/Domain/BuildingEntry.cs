@@ -89,6 +89,13 @@ public sealed record BuildingEntry
     /// </summary>
     public int GoldRoom { get; init; }
 
+    /// <summary>
+    /// What the type is as the target of an attack (<see cref="AttackRule"/>, <c>docs/rules/military-attack.md</c>); null for a type no
+    /// attack aims at. A source of the original's data reads it from the program; a set of its own states it in its data and states none
+    /// for a type that is no military building.
+    /// </summary>
+    public AttackRule? Attack { get; init; }
+
     /// <summary>The knights the building asks for at the occupation step; 0 for a type that is no military building.</summary>
     public int KnightsWantedAt(int step) => OccupationRoom.IsDefaultOrEmpty ? 0 : OccupationRoom[step];
 

@@ -1,5 +1,7 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Domain;
+using OpenSettlers.Domain.Testing;
 using OpenSettlers.MapView;
 using OpenSettlers.Simulation;
 
@@ -98,6 +100,106 @@ public sealed class ClickDecisionTests
                     Y = 8,
                 }
             );
+    }
+
+    // The castle at 10,10 with an own watchtower of three knights at 14,10, and the second party's guard hut at 24,12: the hut is at the enemy
+    // distance 3, and the tower can send two knights above the kept minimum.
+    static Game AttackWorld()
+    {
+        var read = Layout.Read(
+            LayoutText.Text(
+                extra: """
+                "castle": {"x": 10, "y": 10},
+                "buildings": [
+                  {"type": "watchtower", "x": 14, "y": 10, "knights": {"knight-level-0": 3}},
+                  {"type": "guard-hut", "x": 24, "y": 12, "player": 1}
+                ]
+                """
+            ),
+            "test.jsonc"
+        );
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
+        var tables = MadeProgram.MadeTables(catalog: TestCatalog.StandIn(TestCatalog.Buildings()));
+        var game = GameFactory.Create(tables, read.Layout!.BuildMap());
+        read.Layout.Apply(game).Should().BeNull();
+        game.Players.Military[0].TrySet(MilitarySetting.Occupation(3), 4).Should().BeTrue();
+        game.Players.Military[0].TrySet(MilitarySetting.Kept(3), 0).Should().BeTrue();
+
+        return game;
+    }
+
+    [TestMethod]
+    public void WithTheAttackButtonPressedAClickOnAnEnemyMilitaryBuildingSendsTheOffer()
+    {
+        var game = AttackWorld();
+
+        var command = ClickDecision.Decide(
+            ClickMode.None with
+            {
+                Attack = true,
+            },
+            game,
+            game.Map,
+            null,
+            Refuses,
+            24,
+            12
+        );
+
+        command
+            .Should()
+            .Be(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.Attack,
+                    X = 24,
+                    Y = 12,
+                    Value = 2,
+                }
+            );
+    }
+
+    [TestMethod]
+    public void TheAttackCountOfTheModeReplacesTheOffer()
+    {
+        var game = AttackWorld();
+
+        var command = ClickDecision.Decide(
+            ClickMode.None with
+            {
+                Attack = true,
+                AttackCount = 1,
+            },
+            game,
+            game.Map,
+            null,
+            Refuses,
+            24,
+            12
+        );
+
+        command!.Value.Value.Should().Be(1);
+    }
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(true, true)]
+    public void WithTheAttackButtonPressedAClickElsewhereIssuesNothingAndNeverPlacesAnything(bool flag, bool building)
+    {
+        var game = AttackWorld();
+        var mode = ClickMode.None with
+        {
+            Attack = true,
+            Flag = flag,
+            Buildings = building ? [BuildingType.Sawmill] : null,
+        };
+
+        foreach (var (x, y) in new[] { (20, 20), (14, 10), (11, 11) })
+        {
+            ClickDecision.Decide(mode, game, game.Map, null, Refuses, x, y).Should().BeNull();
+        }
     }
 
     [TestMethod]

@@ -351,8 +351,15 @@ Sites:
 | `0x441ba2` | — | Byte-identical copy of `Panel_Reset`. | confirmed | game | Called by `View_RunButtonAction` and `0x441062`. |
 | `0x441d2e` | — | Byte-identical copy of `Panel_Reset`. | confirmed | game | Called by `View_RunButtonAction`. |
 | `0x442509` | — | Byte-identical copy of `Panel_Reset`. | confirmed | game | Called by `View_RunButtonAction`. |
-| `0x444780` | `Map_CountPlayerObjects` | Clears player `+0x12a` to `+0x130` and walks every node of the map through `0x444954`. | inferred | game | Called by `View_HandleClick`. |
-| `0x444954` | `Map_CountNodeObject` | For a node owned by the player (top bits of the height byte), counts objects of class 2 to 4 into the player's counters. | inferred | game | Called by `0x444780`. |
+| `0x443cf0` | `AttackWindow_Open` | The branch of `View_HandleClick` for a click on a node that holds a military building: it needs a guard hut, watchtower, large castle, or castle that is occupied at the enemy distance 3, runs `Map_CountPlayerObjects`, sets the offered count (the total, at most 3, 6, 12, or 20 by the type), and opens the attack window (panel screen `0x14`). The caps are the immediates at `0x443e92`, `0x443ea5`, `0x443eb8`, and `0x443ec4`. | confirmed | game | Inside `0x440c24`. [The attack](military-attack.md#the-click-on-an-enemy-building). |
+| `0x444780` | `Map_CountPlayerObjects` | Counts the knights the player can send against the clicked node: walks 32 rings of nodes around it (the ring limit is the compare at `0x4448ed`), calls `0x444954` for each node, and leaves the listed buildings, their number, the four group sums, and the total in player `+0x128` to `+0x132`. | confirmed | game | Called by `View_HandleClick`. [The attack](military-attack.md#the-count-of-knights). |
+| `0x444954` | `Map_CountNodeObject` | For a node owned by the player that holds a hut, tower, or large castle not listed yet and not marked as no source, lists the building and adds the knights above its kept minimum (the table at `0x444b1a`) to the ring's group. | confirmed | game | Called by `0x444780`. [The attack](military-attack.md#the-count-of-knights). |
+| `0x444b1a` | — | Data: 15 bytes, the kept minimum of each of the three source types at each of five steps; the room tables of the types. | confirmed | game | Read by `0x444954` and `0x44ad82`. [The attack](military-attack.md#the-count-of-knights). |
+| `0x44ab85` | `AttackWindow_Lower` | The window's lowering button: takes one off the count, down to 0. | confirmed | game | Action `0x4a` of the screen's button table (`0x446547`). [The attack](military-attack.md#the-windows-buttons). |
+| `0x44abba` | `AttackWindow_SetNear` | The quick button that sets the count to the near group. The next three (`0x44abef`, `0x44ac31`, `0x44ac80`) add the far, the very far, and the last group. | confirmed | game | Actions `0xd3` to `0xd6`. [The attack](military-attack.md#the-windows-buttons). |
+| `0x44acdc` | `AttackWindow_Raise` | The raising button: adds one to the count, up to the total and never above 100. | confirmed | game | Action `0x4b`. [The attack](military-attack.md#the-windows-buttons). |
+| `0x44ad2b` | `AttackWindow_Attack` | The Attack button: refuses a count of 0, otherwise runs `Attack_Launch`. | confirmed | game | Action `0x4c`. [The attack](military-attack.md#the-windows-buttons). |
+| `0x44ad82` | `Attack_Launch` | Visits the listed buildings in order and sends knights out one at a time while a building has knights above its kept minimum and the count is above 0: the weak attackers take the lowest level, the strong the highest. Each knight gets the vector to the target and the state `0x41`. | confirmed | game | Called by `0x44ad2b`. [The attack](military-attack.md#the-launch). |
 | `0x44c8cf` | `Panel_WriteButtonList` | Writes a short button list through the EDI block's `+0x24` pointer (0, then 0x10 or 7 by bit 0 of byte 2 of the `+0x30` record) and stores 0x20 and 0x21 through the `+0x28` pointer, the words of entries 0 and 2 of the road cursor's list. | confirmed | game | Only caller is `0x44c80f`; [M3](../milestones/m3-first-loop.md) guesses the build menu. |
 | `0x45080d` | `Render_MarkTwoDirty` | Sets bit 0x10 in the bytes that the game state block's `+0x78` and `+0x7c` pointers name, saving and restoring the EDI block's `+0x20`. Meaning of the bit unknown. | confirmed | game | Called by `Road_Cancel`, `Castle_Place`, and `Territory_Update`. |
 | `0x4513a8` | `Panel_UpdateView` | The part of `Panel_Update` for one view: runs the handler of the panel screen at view `+0x72`. | inferred | game | Only caller is `Panel_Update`. |
@@ -556,6 +563,7 @@ entries per phase (see "Item tables").
 | `0x45f402` | `Building_SetEnemyDistance` | Called at the end of a military building's construction (`0x43efa4` to `0x43efe7`, types 0xb, 0x15, 0x16). It scans three groups of 60, 12, and 18 nodes around the building. For the first group with a node of another owner it writes 3, 2, or 1 into the two low bits of the building's status byte, and 0 where no group has one. Ported: `Territory.ScanEnemyDistance`. | confirmed | game | Called by `0x43ef20`, `0x442630`, and `0x442704` (the castle placement). [Military buildings](military-buildings.md#the-end-of-the-construction). |
 | `0x43013b` | `Knight_ArriveAtFlag` | State 0x34, a knight on the flag of a military building. The building lies north-west of the flag. A building of another player is conquered: messages post, the owner changes, and `Territory_Update` runs at `0x430b61`. An own building of the types 0xb, 0x15, and 0x16 takes the knight as a reinforcement where its two counts are below the room 3, 6, or 12. The counts are the low and the high nibble of byte 8. The knight steps in, takes state 4, and the count of the low nibble rises. The first castle, a full building, and every other case send the knight home (state 0x19). The attack and reinforcement walk (state 0x35) leads here, not the walk of a requested knight. Not ported (M9). | confirmed | game | Entry 0x34 of `0x42fca1` (jump at `0x42fe41`); the dump holds no function, the Ghidra project holds `0x43013b` to `0x430c5a`. [Military buildings](military-buildings.md#the-attack-arrival-not-ported). |
 | `0x42f0d5` | `Building_HandleMilitary` | The tail the three military handlers jump to. The building wants the number of knights the room table gives for its setting. The setting is the high nibble of the player byte `-4 + distance` (the enemy distance is the index of the load at `0x42ef83`, `0x42f007`, or `0x42f08b` in the handlers), plus 5 where player byte 2 bit 4 is set. The bytes `0x10, 0x21, 0x32, 0x43` come from `0x42055e`. Where the knights on the way plus those inside are fewer, the tail calls `Building_RequestWorker` with the job -1 unless bit 2 of the status byte is set. It sets bit 2 where the call found none. Where more stand inside than it wants, it sends the lowest-level knight out (state 7). With bit 6 of the status byte it sums the gold the building holds and sets the rank of its flag's request for gold ([Gold and morale](military-gold.md#the-request-for-gold)). | confirmed | game | Jump target of `0x42ef4c`, `0x42efd0`, and `0x42f054`. [Military buildings](military-buildings.md#the-request-for-a-knight). |
+| `0x43de75` | `Knight_LeaveToAttack` | State `0x41`: the step from the building's door onto its flag, as state 7 is, into state 5 and then the state the launch stored. A settler of another player on the flag turns the knight back inside. | confirmed | game | Set by `Attack_Launch`. [The attack](military-attack.md#leaving-and-walking). |
 | `0x43d6e9` | `Knight_Start` | The start routine of the jobs 22 to 26 at a building's door (entries of `0x43ca54`, jump at `0x43cb04`). With byte 11 `0xfe` the knight goes into the storage. A burning building sends it home (state 0x19). Else it joins the building's list of settlers (word 10). A building whose byte 8 is `0xff` (the first castle) gets it as state `0x4b`. A military building takes it as state `0x46`, `0x47`, or `0x48` by type with the timer 6000, and adds 15 to byte 8 (one less on the way, one more inside). Where bit 4 of byte 5 was clear, the routine sets it, posts a message, sets the flag's request bytes `0x42`, `0x44`, `0x45` to 0, 8, 0, and calls `Territory_Update`. | confirmed | game | Entries of `0x43ca54` for the jobs 22 to 26. [Military buildings](military-buildings.md#the-knights-arrival). |
 | `0x43949a`, `0x4394cd`, `0x439500`, `0x439533` | `Knight_InsideTurn` | The states `0x46`, `0x47`, `0x48` (a knight inside a guard hut, a watchtower, a large castle) and `0x4b` (inside the first castle). Each reads the job's level and picks a limit from the dwords at `0x439569` (4000, 2000, 1000, 500, 250, 125, 62, 31, 0). Each picks a routine from the jumps at `0x43958d`. The routines draw for promotion as the idle knights do (`0x439635` read, the others by their shape). | confirmed | game | Entries `0x46`, `0x47`, `0x48`, `0x4b` of `0x42fca1`. [Military buildings](military-buildings.md#the-knights-inside). |
 | `0x434946` | `Settler_ClaimNode` | State 0x1c: takes the node it stands on when no other settler stands there (frame `0x52`, no timer, mode 0) and goes on as state 0x19; else waits. Entry inferred. | confirmed | game | Entry 0x1c of `0x42fca1`. [Settlers](settlers.md#walking-home). |
@@ -1427,6 +1435,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43dc83` | `Miner_DiggingTable` | confirmed | Simulation |
 | `0x43dceb` | `Settler_WaitStep` | confirmed | Simulation |
 | `0x43dd4a` | `Settler_LeaveBuilding` | confirmed | Simulation |
+| `0x43de75` | `Knight_LeaveToAttack` | confirmed | Simulation |
 | `0x43e008` | `Builder_LeaveSite` | confirmed | Simulation |
 | `0x43e036` | `Settler_StepToFlag` | confirmed | Simulation |
 | `0x43e1d0` | `Settler_StepOutWithGood` | confirmed | Simulation |
@@ -1483,9 +1492,11 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x442e8a` | `Castle_StartStockRows` | confirmed | Castle and build sites |
 | `0x442f0c` | `Castle_CreateSettlers` | inferred | Castle and build sites |
 | `0x44333d` | `Settler_CreateInStorage` | confirmed | Castle and build sites |
+| `0x443cf0` | `AttackWindow_Open` | confirmed | Views, panels, and drawing |
 | `0x443f62` | `Road_ClickStep` | confirmed | Roads |
-| `0x444780` | `Map_CountPlayerObjects` | inferred | Views, panels, and drawing |
-| `0x444954` | `Map_CountNodeObject` | inferred | Views, panels, and drawing |
+| `0x444780` | `Map_CountPlayerObjects` | confirmed | Views, panels, and drawing |
+| `0x444954` | `Map_CountNodeObject` | confirmed | Views, panels, and drawing |
+| `0x444b1a` | — | confirmed | Views, panels, and drawing |
 | `0x444b29` | `Road_WalkEnds` | inferred | Roads |
 | `0x444d24` | — | inferred | Roads |
 | `0x444e68` | `Road_Commit` | confirmed | Roads |
@@ -1513,6 +1524,11 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x449f18` | `Building_NeedsTable` | confirmed | Simulation |
 | `0x449f58` | `Flag_MoveDeposit` | confirmed | Castle and build sites |
 | `0x44a0aa` | `Deposit_MergeInto` | confirmed | Castle and build sites |
+| `0x44ab85` | `AttackWindow_Lower` | confirmed | Views, panels, and drawing |
+| `0x44abba` | `AttackWindow_SetNear` | confirmed | Views, panels, and drawing |
+| `0x44acdc` | `AttackWindow_Raise` | confirmed | Views, panels, and drawing |
+| `0x44ad2b` | `AttackWindow_Attack` | confirmed | Views, panels, and drawing |
+| `0x44ad82` | `Attack_Launch` | confirmed | Views, panels, and drawing |
 | `0x44b6ce` | `Road_UpdateCursor` | confirmed | Roads |
 | `0x44b6e6` | `BuildSite_Evaluate` | confirmed | Castle and build sites |
 | `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | inferred | Castle and build sites |
@@ -1727,7 +1743,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 487 routines of the 513 functions in the dump's game code band and lists 58 more without a name: 438 confirmed, 67 inferred, 40 unknown.
+Coverage: the index names 494 routines of the 513 functions in the dump's game code band and lists 59 more without a name: 448 confirmed, 65 inferred, 40 unknown.
 <!-- coverage:end -->
 
 Open anchors:

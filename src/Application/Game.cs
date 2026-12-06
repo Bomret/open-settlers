@@ -192,6 +192,12 @@ public sealed class Game(GameParts parts)
     }
 
     /// <summary>
+    /// What the attack window offers player 0 against the building on the node (<see cref="AttackLaunch.OfferAt"/>), or null where the node
+    /// is no target. It reads the game and changes nothing.
+    /// </summary>
+    public AttackOffer? AttackOffer(int x, int y) => _parts.Attacks.OfferAt(0, x, y);
+
+    /// <summary>
     /// Stands the worker of the finished hut of <paramref name="type"/> on the node inside it, as a layout's finished-building
     /// entry does where the type's job lets its settler stand in the hut (<see cref="WalkBehavior.StandsWorker"/>). Returns why it
     /// refused, or null where the worker stands or the type's worker does not stand in a hut.
@@ -206,6 +212,21 @@ public sealed class Game(GameParts parts)
     /// </summary>
     public string? StandKnightsInBuilding(int x, int y, IReadOnlyList<Job>? knights) =>
         _parts.Garrison.StandKnights(x, y, knights);
+
+    /// <summary>
+    /// Stands a knight of the player on the node, as a setup of a situation does where the emulator's attack recordings put a knight of
+    /// another player on a flag (the launch keeps its knights inside while one stands on the building's flag) or give the castle the
+    /// knights that the recorded buildings take. The knight waits in the castle and takes no turn that moves it. Returns its slot.
+    /// </summary>
+    public int StandKnight(int x, int y, int player)
+    {
+        var slot = _parts.Settlers.Add(
+            new Settler(new Knight(0), player, x, y, _parts.Movement.Clock, new WaitsInCastle())
+        );
+        _parts.Movement.Occupy(Map.Index(x, y), slot);
+
+        return slot;
+    }
 
     /// <summary>
     /// Places the carrier of the road that leaves the flag on the node in the direction, as a layout's settler entry does

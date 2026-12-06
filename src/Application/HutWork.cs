@@ -73,7 +73,13 @@ public sealed class HutWork(
             ?? throw new InvalidOperationException(
                 "an arrival is the end of a free walk, and the settler is not on one"
             );
-        if (settler.Job.ArrivesHomeGenerically || walk.Trip.Purpose is Home)
+        if (walk.Trip.Purpose is Attacks)
+        {
+            // State 0x34 (0x43013b): the knight stands on the target's flag. The fight is not ported.
+            settler.Activity = new AtEnemyFlag { Trip = walk.Trip };
+            RecordWork(slot, EventType.AttackerArrived);
+        }
+        else if (settler.Job.ArrivesHomeGenerically || walk.Trip.Purpose is Home)
         {
             ArriveHome(slot, settler);
         }
@@ -92,6 +98,8 @@ public sealed class HutWork(
         registry.Register<PutsDownGood>((slot, settler, _) => PutDownGood(slot, settler));
         registry.Register<WalksFree>((slot, settler, _) => FreeWalk(slot, settler));
         registry.Register<KnightWalks>((slot, settler, _) => KnightWalk(slot, settler));
+        registry.Register<LeavesToAttack>((slot, settler, _) => StepOut(slot, settler));
+        registry.Register<AtEnemyFlag>((_, _, _) => { });
     }
 
     // State 0x35 (0x435e5d), a knight's free walk: the free walk of state 0x10 (0x436c38) behind a check of the six neighbours for a knight
@@ -244,7 +252,7 @@ public sealed class HutWork(
             var speed = (byte)(movement.Tables.DoorSpeed(door) ^ 0x1f);
             settler.Timer = (ushort)((ushort)(movement.Tables.StepTime(shape) * speed) >> 5);
             settler.Stamp = movement.Clock;
-            settler.Activity = new WaitsOutStep { Then = ((StepsOntoFlag)settler.Activity).Then };
+            settler.Activity = new WaitsOutStep { Then = ((StepsBefore)settler.Activity).Then };
             RecordWork(slot, EventType.StepOut);
 
             return;
