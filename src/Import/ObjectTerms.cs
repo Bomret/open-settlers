@@ -91,6 +91,18 @@ public sealed record DistanceMarkDraw : ObjectTerm
         source.Draw(this) is { } image ? new ObjectDrawing { Image = image, Shadow = null } : null;
 }
 
+/// <summary>
+/// The cross of an attackable building: another player's finished, occupied military building at the enemy distance 3, judged from the
+/// building's own state (INV-0016). <c>X</c> and <c>Y</c> already hold the cross's place above the building. A source draws it with no shadow;
+/// a source with no cross image draws none.
+/// </summary>
+public sealed record AttackCrossDraw : ObjectTerm
+{
+    /// <inheritdoc />
+    public override ObjectDrawing? Ask(IGraphicsSource source) =>
+        source.Draw(this) is { } image ? new ObjectDrawing { Image = image, Shadow = null } : null;
+}
+
 /// <summary>A good lying at a place of a flag; <c>X</c> and <c>Y</c> already hold the place's offset from the flag.</summary>
 public sealed record GoodAtFlag : ObjectTerm
 {

@@ -121,7 +121,7 @@ castle, `0x44f72d`), and the node's row plus 2, less 18, or less 21, raised by t
 and 1 for each 2 in the large castle (the high nibble of byte 8, shifted right by 3, 4, or 5). **Engine:** `ObjectDraws.DistanceMarkOf` builds a
 `DistanceMarkDraw`; the History Edition source draws the entries by `ObjectSprites.DistanceMarkEntry`, the basic set draws `mark/<distance>/<phase>`
 stand-ins. The engine places the mark for the three original types only (the offsets are the stubs' own constants, and no catalog entry holds a
-mark placement); a type a catalog adds flies none. Not recovered: the cross on an attackable building.
+mark placement); a type a catalog adds flies none. The cross on an attackable building is not recovered ([The attack](military-attack.md)).
 
 ## The end of the construction
 
@@ -317,10 +317,10 @@ player there shifted left by 6: the flag has four frames for each player, with n
   `0x40404040`, which only the mission 6 branch writes.
 - **Not ported:** the second counter (`+0x116`), the player's other counts of settlers, and the player's block byte 2 bit 0.
 
-## The attack arrival (not ported)
+## The attack arrival (the fight not ported)
 
 State `0x34` (`0x43013b`, `Knight_ArriveAtFlag`) is a knight on the flag of a military building. It is reached from the knight's free walk (state `0x35`, the attack and
-reinforcement walk, M9). It is not the walk of a requested knight, which walks as a worker (state 2) and enters at the flag (state 4).
+reinforcement walk, M9). The engine ports the attack's launch and the walk to the state `0x34` ([The attack](military-attack.md)); the conquest and the reinforcement are not ported. It is not the walk of a requested knight, which walks as a worker (state 2) and enters at the flag (state 4).
 
 A building of another player is conquered there. The owner changes, `Territory_Update` runs at `0x430b61`, and the neighbours' buildings are taken down.
 An own building with fewer knights than its room takes the knight as a reinforcement. The engine's `KnightWalks` (state `0x35`) is the walk home of a knight, which is the free walk ([Removal](removal.md#taking-a-military-building-down)).

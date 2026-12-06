@@ -901,6 +901,50 @@ public sealed class ObjectDrawsTests
             ]);
     }
 
+    // The cross an attackable building shows (INV-0016: judged from the building's own state): another player's finished, occupied military
+    // building at the enemy distance 3.
+    static IEnumerable<AttackCrossDraw> Crosses(Building building) =>
+        ObjectDraws.Of(MadeMap(), buildings: [building]).OfType<AttackCrossDraw>();
+
+    static Building Enemy(int player = 1, int distance = 3, int knights = 1, BuildingType? type = null)
+    {
+        var building = new Building(type ?? BuildingType.GuardHut, 16, 2, 1)
+        {
+            EnemyDistance = distance,
+            Player = player,
+        };
+        for (var i = 0; i < knights; i++)
+        {
+            building.Knights.Add(1);
+        }
+
+        return building;
+    }
+
+    [TestMethod]
+    [DataRow("guard-hut")]
+    [DataRow("watchtower")]
+    [DataRow("large-castle")]
+    public void AnOccupiedEnemyMilitaryBuildingAtDistance3ShowsTheCrossAtItsNode(string type)
+    {
+        var building = Enemy(type: new BuildingType { Name = type });
+        var (x, y) = Camera.NodePosition(16, 2);
+        y -= MadeMap().At(16, 2).Height * TerrainTriangles.HeightStep;
+
+        Crosses(building).Should().ContainSingle().Which.Row.Should().Be(2);
+        Crosses(building).Single().X.Should().Be(x);
+        (Crosses(building).Single().Y < y).Should().BeTrue(because: "the cross stands above the building");
+    }
+
+    [TestMethod]
+    public void AnOwnBuildingAFarterOneAnEmptyOneAndASiteShowNoCross()
+    {
+        Crosses(Enemy(player: 0)).Should().BeEmpty();
+        Crosses(Enemy(distance: 2)).Should().BeEmpty();
+        Crosses(Enemy(knights: 0)).Should().BeEmpty();
+        Crosses(Enemy(type: BuildingType.Baker)).Should().BeEmpty();
+    }
+
     [TestMethod]
     public void AMilitaryBuildingWithNoKnightFliesNoMark()
     {

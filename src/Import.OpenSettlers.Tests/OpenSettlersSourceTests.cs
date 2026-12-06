@@ -169,6 +169,7 @@ public sealed class OpenSettlersSourceTests
                 from phase in Enumerable.Range(0, 4)
                 select $"mark/{distance}/{phase}"
             )
+            .Concat(["attack-cross"])
             .Concat(
                 from job in new[]
                 {
@@ -617,6 +618,20 @@ public sealed class OpenSettlersSourceTests
         (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY)))
             .Should()
             .Be((6, 11, 0, -10));
+    }
+
+    [TestMethod]
+    public void TheCrossOfAnAttackableBuildingDrawsItsImage()
+    {
+        using var folder = new ContentFolder();
+        folder.Entries["attack-cross"] = ContentFolder.Entry("c.png", "-6, -1");
+        folder.Png("c.png", "13x13:7");
+
+        var image = folder.Load().Draw(new AttackCrossDraw { Row = 0, X = 0, Y = 0 })!;
+
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY)))
+            .Should()
+            .Be((13, 13, -6, -1));
     }
 
     // Every type a placement builds is drawn finished and at each stage of its site (INV-0015): the progress word alone picks the stage.

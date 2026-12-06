@@ -161,6 +161,11 @@ public static class ObjectDraws
                 draws.Insert(at + 1, mark);
             }
 
+            if (AttackCrossOf(hut, x, top) is { } cross)
+            {
+                draws.Insert(at + 1, cross);
+            }
+
             if (hut.IsDemolishing && flames is not null)
             {
                 draws.InsertRange(at + 1, FlamesOf(hut, flames, countdown, hut.Y, x, top));
@@ -169,6 +174,31 @@ public static class ObjectDraws
 
         return draws;
     }
+
+    // The cross over a building the attack window offers knights against (docs/rules/military-attack.md): another player's finished, occupied
+    // guard hut, watchtower, or large castle at the enemy distance 3. Judged from the building's own state alone (INV-0016); the player is
+    // player 0, so any other player's building is the enemy's. Its place is above the building's node.
+    static AttackCrossDraw? AttackCrossOf(Building hut, int x, int top) =>
+        hut.Player != 0
+        && !hut.Constructing
+        && !hut.IsDemolishing
+        && hut.Occupied
+        && hut.EnemyDistance == 3
+        && (
+            hut.Type == BuildingType.GuardHut
+            || hut.Type == BuildingType.Watchtower
+            || hut.Type == BuildingType.LargeCastle
+        )
+            ? new AttackCrossDraw
+            {
+                Row = hut.Y,
+                X = x,
+                Y = top - CrossRaise,
+            }
+            : null;
+
+    // How far above a building's node its cross stands.
+    const int CrossRaise = 40;
 
     // The mark a military building that holds knights flies on its flag, drawn right after the building (0x44ec2f, 0x44f5dd, 0x44f6b0): its place
     // is at an offset of the building's node for each of the three types, raised by the knights inside (the high nibble of byte 8, shifted right by

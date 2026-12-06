@@ -36,6 +36,8 @@ public static class EdgeTerms
 
         public ObjectImage? Draw(DistanceMarkDraw mark) => null;
 
+        public ObjectImage? Draw(AttackCrossDraw cross) => null;
+
         public ObjectImage? Draw(RoadMarker marker) => null;
 
         public ObjectImage? Draw(RoadStrip strip)

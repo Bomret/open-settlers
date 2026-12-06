@@ -197,6 +197,10 @@ public sealed class HistoryEditionSource : IGraphicsSource
     public ObjectImage? Draw(FlameDraw flame) =>
         Usable(_objects?.Sprites.GetValueOrDefault(FlameLists.Entry(flame.Size, flame.Phase)));
 
+    // The original's cross is not recovered (docs/rules/military-attack.md): the source draws none.
+    /// <inheritdoc />
+    public ObjectImage? Draw(AttackCrossDraw cross) => null;
+
     /// <inheritdoc />
     public ObjectImage? Draw(DistanceMarkDraw mark) =>
         Usable(_objects?.Sprites.GetValueOrDefault(ObjectSprites.DistanceMarkEntry(mark.Distance, mark.Phase)));

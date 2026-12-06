@@ -39,7 +39,7 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons, the button of each building type the content set adds, and the Remove and Geologist buttons are on/off buttons. At most one is on: pressing one turns the others
+The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons, the button of each building type the content set adds, and the Remove, Geologist, and Attack buttons are on/off buttons. At most one is on: pressing one turns the others
 off. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
@@ -113,6 +113,18 @@ A miner eats the food the mine is sent and digs its deposit ([Mining](rules/mini
 A click takes down what stands on the node: a flag, a building, or the road through the node. The castle and its
 flag cannot be taken down. A building or a building site that is taken down burns: it stays drawn with flames over it until
 the burn frees its node.
+
+### Attack
+
+The Attack button stands below Geologist, with a Knights count beside it. A click on a military building of another player sends your
+knights against it ([The attack](rules/military-attack.md)). The target must be finished, occupied, and at the enemy distance 3. The
+knights are those of your buildings within 32 rings of the target that stand above each line's kept minimum. The Attackers setting picks
+the lowest levels or the highest. The count is the Knights number, or the number the original's window opens with where it is 0 (the
+knights found, at most 3, 6, or 12 by the target's type). A count above the knights available sends all of them.
+
+A click sends nobody and changes nothing where the node holds no such building, where no knight stands above a kept minimum, and with
+any other click. The Attack button never places a castle, a flag, or a building. The knights step out, walk to the target's flag, and stand
+there. A cross stands over an attackable building in the basic set; the History Edition set draws none.
 
 ### Geologist
 

@@ -2820,6 +2820,13 @@
       -10
     ]
   },
+  "attack-cross": {
+    "image": "mark/attack-cross.png",
+    "anchor": [
+      -6,
+      -1
+    ]
+  },
   "flames/small": {
     "flames": [
       {

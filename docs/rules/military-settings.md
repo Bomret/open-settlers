@@ -112,7 +112,8 @@ state `0x4b` at its first passes. The effects:
 - A building asks for the knights of the player's hinterland occupation: `BuildingEntry.OccupationRoom` is its room table, 5 values, and
   `KnightsWantedAt` reads it. A building reads the occupation of the line at its enemy distance. The basic set's
   `occupationRoom` states the table in data and is refused on a building without `knightRoom`.
-- The attackers have a value and no reader: the attack is not built.
+- The attackers setting picks the knights of the attack: the weak take the lowest levels, the strong the highest ([The attack](military-attack.md#the-launch)).
+  The kept minimums are read by the attack's count and launch.
 - The history of the castle names each change as `name=value` (`SettingSet`), and of the knights it names `DefenderPosted`, `DefenderReleased`,
   and `DefendersSwapped`.
 - A castle in a game of the History Edition set wants 3 defenders from the start. The tables the tests play (`TestProgram.Tables`) hold
