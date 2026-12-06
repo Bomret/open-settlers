@@ -130,7 +130,9 @@ and at the enemy distance 3 (below).
 The original has no sprite of its own for an attack marker. The routine `Building_Draw` (`0x44e329`) draws the flag mark of an occupied military
 building through the stubs `Building_DrawGuardHut` (`0x44ec2f`), `Building_DrawWatchtower` (`0x44f5dd`), and `Building_DrawLargeCastle`
 (`0x44f6b0`): the object 182 plus 4 times the enemy distance plus the clock's phase, entries 502 to 517. At the enemy distance 3 that mark is
-the thick cross the install's sprites show, and it is the distance the attack needs, so the cross and the window's condition coincide. The search covered the building
+the thick cross the install's sprites show, and it is the distance the attack needs, so the cross and the window's condition coincide. The
+manual says the same: an enemy building within reach of the player's knights is marked by a thick cross on its flag
+(`THE SETTLERS - Manual-EN.pdf`, pp. 61-62). The search covered the building
 draw routine, `Render_DrawFlag` (`0x44db26`) and its stubs, and the three stubs above; no other call draws a marker over a building. The
 Install test `TheCrossOfAnAttackableBuildingIsTheFlagMarkOfDistance3` compares the distance-3 mark with the distance-0 mark of the install.
 
