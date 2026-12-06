@@ -479,7 +479,7 @@ static class StandInRulesReader
             var fields = entries[name]
                 .Fields(
                     ["size", "needs", "door", "materials", "blows", "secondFigure", "tieRank"],
-                    ["worker", "digs", "recipe", "knightRoom", "goldRoom", "occupationRoom", "claim"]
+                    ["worker", "digs", "recipe", "knightRoom", "goldRoom", "occupationRoom", "claim", "attack"]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
@@ -530,6 +530,13 @@ static class StandInRulesReader
                 throw stray.Fault("occupationRoom needs knightRoom");
             }
 
+            // Only a military building is the target of an attack.
+            fields.TryGetValue("attack", out var attackNode);
+            if (room is null && attackNode is not null)
+            {
+                throw attackNode.Fault("attack needs knightRoom");
+            }
+
             result[type] = new StandInBuilding
             {
                 Size = fields["size"].Term(SizeTerms, "size"),
@@ -550,12 +557,22 @@ static class StandInRulesReader
                 TieRank = fields["tieRank"].Int(1, 255),
                 KnightRoom = knightRoom,
                 GoldRoom = goldRoom,
+                Attack = attackNode is null ? null : Attack(attackNode, knightRoom),
                 OccupationRoom = occupationRoom,
                 Claim = fields.TryGetValue("claim", out var claim) ? Claim(claim) : null,
             };
         }
 
         return (result, Door(castle["door"]), castle["tieRank"].Int(1, 255), Claim(castle["claim"]));
+    }
+
+    // What a military building is as the target of an attack: the rings its window counts knights in (1 to 32) and the most knights it offers
+    // against the type (1 to the building's room).
+    static AttackRule Attack(RuleNode node, int knightRoom)
+    {
+        var fields = node.Fields(["reach", "offer"]);
+
+        return new AttackRule(fields["reach"].Int(1, 32), fields["offer"].Int(1, knightRoom));
     }
 
     // What a building claims of the territory: the nodes up to "fullUpTo" steps away are held outright, and each node after them takes the

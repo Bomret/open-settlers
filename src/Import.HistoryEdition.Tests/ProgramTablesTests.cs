@@ -50,6 +50,7 @@ public sealed class ProgramTablesTests
         WriteConstructionTables(exe);
         WriteWorkerTables(exe);
         WriteKnightRoomTables(exe);
+        WriteAttackWindow(exe);
         WriteClaimTables(exe);
         WriteEnemyScan(exe);
         fill(exe);
@@ -165,6 +166,19 @@ public sealed class ProgramTablesTests
             new byte[] { 1, 1, 2, 3, (byte)(5 + at), 1, 1, 1, 1, 2 }.CopyTo(exe, FileOffset(table));
             byte[] moveGoldRoom = [0xb8, (byte)(2 << at), 0, 0, 0];
             moveGoldRoom.CopyTo(exe, FileOffset(load + ProgramTablesImporter.GoldRoomOffset));
+        }
+    }
+
+    // The attack window's count ends after a made-up 30 rings (cmp word ptr [edi+8], 30), and the click's offer moves a made-up cap into a
+    // register for each of the four types: 4, 7, 13, and 21.
+    static void WriteAttackWindow(byte[] exe)
+    {
+        byte[] ring = [0x66, 0x83, 0x7f, 0x08, 30];
+        ring.CopyTo(exe, FileOffset(ProgramTablesImporter.AttackReachAddress));
+        for (var at = 0; at < ProgramTablesImporter.AttackOffers.Length; at++)
+        {
+            byte[] move = [0xb8, (byte)(new[] { 4, 7, 13, 21 }[at]), 0, 0, 0];
+            move.CopyTo(exe, FileOffset(ProgramTablesImporter.AttackOffers[at].MoveAddress));
         }
     }
 
@@ -1340,6 +1354,58 @@ public sealed class ProgramTablesTests
         tables.Catalog.Require(BuildingType.GuardHut).GoldRoom.Should().Be(2);
         tables.Catalog.Require(BuildingType.Watchtower).GoldRoom.Should().Be(4);
         tables.Catalog.Require(BuildingType.LargeCastle).GoldRoom.Should().Be(8);
+    }
+
+    [TestMethod]
+    public void TheFourTargetTypesTakeTheirOfferFromTheClickAndTheReachFromTheCount()
+    {
+        var catalog = ProgramTablesImporter.Import(Executable(_ => { })).Catalog;
+
+        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule(30, 4));
+        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule(30, 7));
+        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule(30, 13));
+        catalog.Require(BuildingType.Castle).Attack.Should().Be(new AttackRule(30, 21));
+        catalog.Require(BuildingType.Baker).Attack.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void AProgramWhoseCountEndsNoRingLimitWhereExpectedIsRefused()
+    {
+        var exe = Executable(_ => { });
+        exe[FileOffset(ProgramTablesImporter.AttackReachAddress)] = 0x90;
+
+        FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which.Message.Should()
+            .Contain("0x4448ed");
+    }
+
+    [TestMethod]
+    public void AProgramWhoseClickMovesNoOfferWhereExpectedIsRefused()
+    {
+        var exe = Executable(_ => { });
+        exe[FileOffset(ProgramTablesImporter.AttackOffers[1].MoveAddress)] = 0x90;
+
+        FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which.Message.Should()
+            .Contain("0x443ea5");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheTargetTypesOfTheInstallOfferUpTo3And6And12And20Within32Rings()
+    {
+        var catalog = TestProgram.Tables().Catalog;
+
+        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule(32, 3));
+        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule(32, 6));
+        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule(32, 12));
+        catalog.Require(BuildingType.Castle).Attack.Should().Be(new AttackRule(32, 20));
     }
 
     [TestMethod]

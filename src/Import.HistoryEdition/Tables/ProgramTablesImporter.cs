@@ -420,6 +420,25 @@ static class ProgramTablesImporter
     /// </summary>
     internal const int GoldRoomOffset = 14;
 
+    /// <summary>
+    /// The instruction that ends the attack window's count of knights (<c>0x4448ed</c>, <c>cmp word ptr [edi+8], imm8</c>): the immediate
+    /// is the number of rings counted around the target, 32 (<c>docs/rules/military-attack.md</c>).
+    /// </summary>
+    internal const int AttackReachAddress = 0x4448ed;
+
+    /// <summary>
+    /// The <c>mov eax, imm32</c> of the click on an enemy military building for each target type (<c>0x443e92</c>, <c>0x443ea5</c>,
+    /// <c>0x443eb8</c>, and <c>0x443ec4</c>, the last the branch of every type but the three): the immediate is the most knights the window
+    /// offers against the type, 3, 6, 12, and 20 (<c>docs/rules/military-attack.md</c>).
+    /// </summary>
+    internal static readonly (BuildingType Type, int MoveAddress)[] AttackOffers =
+    [
+        (BuildingType.GuardHut, 0x443e92),
+        (BuildingType.Watchtower, 0x443ea5),
+        (BuildingType.LargeCastle, 0x443eb8),
+        (BuildingType.Castle, 0x443ec4),
+    ];
+
     /// <summary>The index of the byte of a room table that is the building's room: the count 4 with the status bit clear.</summary>
     internal const int KnightRoomIndex = 4;
 
@@ -635,6 +654,18 @@ static class ProgramTablesImporter
             }
         );
 
+        Expect(exe, AttackReachAddress, [0x66, 0x83, 0x7f, 0x08], "ends the count at a ring limit");
+        var reach = (int)Slice(exe, AttackReachAddress + 4, 1)[0];
+        var offers = AttackOffers.ToDictionary(
+            offer => BuildingTables.CodeOf(offer.Type),
+            offer =>
+            {
+                Expect(exe, offer.MoveAddress, [0xb8], "moves the most knights the window offers into a register");
+
+                return new AttackRule(reach, BitConverter.ToInt32(Slice(exe, offer.MoveAddress + 1, 4)));
+            }
+        );
+
         var claims = ClaimTables(exe);
         var diggingBytes = Slice(exe, MineDepositAddress, MineTypes);
         var yieldBytes = Slice(exe, DepositYieldAddress, MineTypes + 1);
@@ -679,6 +710,7 @@ static class ProgramTablesImporter
                     IsStorage = BuildingTables.IsStorage(type.Code),
                     KnightRoom = rooms.GetValueOrDefault(type.Code).Room,
                     GoldRoom = rooms.GetValueOrDefault(type.Code).Gold,
+                    Attack = offers.GetValueOrDefault(type.Code),
                     OccupationRoom = rooms.TryGetValue(type.Code, out var room) ? room.Table : [],
                     Claim = claims.GetValueOrDefault(type.Code),
                 };
