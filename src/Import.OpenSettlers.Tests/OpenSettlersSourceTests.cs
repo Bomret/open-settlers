@@ -169,7 +169,7 @@ public sealed class OpenSettlersSourceTests
                 from phase in Enumerable.Range(0, 4)
                 select $"mark/{distance}/{phase}"
             )
-            .Concat(["attack-cross", "settler/knight/fights", "settler/knight/dying"])
+            .Concat(["attack-cross", "settler/knight/fights", "settler/knight/defends", "settler/knight/dying"])
             .Concat(
                 from job in new[]
                 {
@@ -1330,16 +1330,20 @@ public sealed class OpenSettlersSourceTests
 
     [TestMethod]
     [DynamicData(nameof(FightingActivities))]
-    public void AKnightInTheBlowsOfAFightIsDrawnInTheFightingFrame(Activity activity)
+    public void AKnightInTheBlowsOfAFightIsDrawnInTheFrameOfItsSide(Activity activity)
     {
         using var folder = new ContentFolder();
         folder.Png("walks.png", "2x2:1");
         folder.Png("fights.png", "2x2:2");
+        folder.Png("defends.png", "2x2:4");
         folder.Entries["settler/knight/walks"] = ContentFolder.Entry("walks.png", "0, 0");
         folder.Entries["settler/knight/fights"] = ContentFolder.Entry("fights.png", "0, 0");
+        folder.Entries["settler/knight/defends"] = ContentFolder.Entry("defends.png", "0, 0");
         var source = folder.Load();
 
-        source.Draw(Settler(new Knight(2), activity))!.Image!.Rgba[0].Should().Be(2);
+        // The knight that began the fight (state 0x30 or 0x3c) has the first frame, the defender (0x31) and the walker (0x3d) the second.
+        var expected = activity is Fights ? 2 : 4;
+        source.Draw(Settler(new Knight(2), activity))!.Image!.Rgba[0].Should().Be((byte)expected);
     }
 
     [TestMethod]

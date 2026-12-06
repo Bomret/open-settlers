@@ -295,8 +295,17 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <summary>The manifest key of the image of the cross an attackable building shows.</summary>
     public const string CrossKey = "attack-cross";
 
-    /// <summary>The manifest key of the frame of a knight in the blows of a fight (a stand-in: the basic set has one frame for the fight).</summary>
+    /// <summary>
+    /// The manifest key of the frame of a knight in the blows of a fight (a stand-in: the basic set has one frame for every blow and level):
+    /// the knight that began the fight, standing left of its opponent with the sword raised.
+    /// </summary>
     public const string FightingKey = "settler/knight/fights";
+
+    /// <summary>
+    /// The manifest key of the frame of the other knight of a fight (a stand-in): standing right of its opponent, facing it, so the two
+    /// knights of one node do not cover each other.
+    /// </summary>
+    public const string DefendingKey = "settler/knight/defends";
 
     /// <summary>The manifest key of the frame of the dying figure of the knight that lost a fight (a stand-in).</summary>
     public const string DyingKey = "settler/knight/dying";
@@ -438,7 +447,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             name => new ObjectDrawing { Image = Image(GoodKey(name)), Shadow = null }
         );
 
-        var settlers = new ObjectImage[Jobs.Count * Kinds.Length + 2];
+        var settlers = new ObjectImage[Jobs.Count * Kinds.Length + 3];
         for (var job = 0; job < Jobs.Count; job++)
         {
             for (var kind = 0; kind < Kinds.Length; kind++)
@@ -447,7 +456,8 @@ public sealed class OpenSettlersSource : IGraphicsSource
             }
         }
 
-        settlers[^2] = Image(FightingKey);
+        settlers[^3] = Image(FightingKey);
+        settlers[^2] = Image(DefendingKey);
         settlers[^1] = Image(DyingKey);
 
         ObjectImage[] markers = [.. Enum.GetValues<BuildMarker>().Select(marker => Image(MarkerKey(marker)))];
@@ -780,11 +790,13 @@ public sealed class OpenSettlersSource : IGraphicsSource
         return drawing;
     }
 
-    // The frames of a fight come after the frames of the jobs in the settlers' images: a knight in the blows of a fight, and the dying figure
-    // of the knight that lost, whatever activity it keeps (the job 0x1b of docs/rules/military-fight.md). -1 for any other settler.
+    // The frames of a fight come after the frames of the jobs in the settlers' images: the knight in the blows of a fight that began it (the
+    // attacker at a flag, the neighbor of a meeting in the field), the other knight (the defender at a flag, the walker of a meeting), and the
+    // dying figure of the knight that lost, whatever activity it keeps (the job 0x1b of docs/rules/military-fight.md). -1 for any other settler.
     int FightFrameOf(SettlerDraw draw) =>
         draw.Job is UnportedJob { Raw: DyingJob } ? DyingFrame
-        : draw.Job is Knight && draw.Activity is Fights or DefenderFights or WalkerInFight { StateCode: 0x3d } ? FightingFrame
+        : draw.Job is Knight && draw.Activity is Fights ? FightingFrame
+        : draw.Job is Knight && draw.Activity is DefenderFights or WalkerInFight { StateCode: 0x3d } ? DefendingFrame
         : -1;
 
     // The job number of the figure the loser of a fight is drawn as (0x4322dd).
@@ -792,7 +804,9 @@ public sealed class OpenSettlersSource : IGraphicsSource
 
     int FightingFrame => Jobs.Count * Kinds.Length;
 
-    int DyingFrame => Jobs.Count * Kinds.Length + 1;
+    int DefendingFrame => Jobs.Count * Kinds.Length + 1;
+
+    int DyingFrame => Jobs.Count * Kinds.Length + 2;
 
     // The flag's cloth is drawn in the mark colour like a settler's art, and takes the colour of the player the flag belongs to.
     readonly Dictionary<int, ObjectDrawing> _flags = [];

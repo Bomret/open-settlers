@@ -827,25 +827,34 @@ def figure(job_color, kind, load=WOOD):
     return c, (-7, -21)
 
 
-def fighter(job_color, fallen):
-    """A knight in a fight, 18 by 22: the blow with a raised sword, or the fallen figure lying down. A stand-in: the
-    basic set has one frame for every blow and every level."""
+def fighter(job_color, side):
+    """A knight in a fight, 18 by 22: the blow with a raised sword, standing left of the node ("fights") or right of it facing left
+    ("defends"), or the fallen figure lying down ("dying"). The two knights of a fight share a node, so each side hangs from
+    the node by its own anchor. A stand-in: the basic set has one frame for every blow and every level."""
     c = Canvas(18, 22)
     skin = (235, 195, 160)
-    if fallen:
+    if side == "dying":
         c.disc(4, 17, 3, skin)
         c.rect(7, 15, 10, 6, job_color)
         c.rect(10, 16, 3, 3, MARK)
     else:
-        c.disc(6, 4, 3, skin)
-        c.rect(2, 8, 8, 10, job_color)
-        c.rect(4, 10, 4, 3, MARK)
-        c.rect(2, 18, 3, 4, INK)
-        c.rect(7, 18, 3, 4, INK)
-        c.line(9, 9, 16, 1, skin, 2)
-        c.line(14, 0, 17, 7, (200, 200, 205), 2)
+        left = side == "fights"
+        # The figure stands at the near edge of the canvas and its sword reaches towards the other side.
+        body = 2 if left else 6
+        c.disc(body + 4, 4, 3, skin)
+        c.rect(body, 8, 8, 10, job_color)
+        c.rect(body + 2, 10, 4, 3, MARK)
+        c.rect(body, 18, 3, 4, INK)
+        c.rect(body + 5, 18, 3, 4, INK)
+        if left:
+            c.line(body + 7, 9, 16, 1, skin, 2)
+            c.line(14, 0, 17, 7, (200, 200, 205), 2)
+        else:
+            c.line(body + 1, 9, 2, 1, skin, 2)
+            c.line(3, 0, 0, 7, (200, 200, 205), 2)
     c.outline(INK)
-    return c, (-6 if not fallen else -4, -21)
+    # The attacker's frame hangs left of the node, the defender's right of it, and the fallen figure lies beside the standing winner.
+    return c, {"fights": (-13, -21), "defends": (-4, -21), "dying": (2, -21)}[side]
 
 
 def main():
@@ -950,8 +959,8 @@ def main():
         for kind in KINDS:
             load = STONE if job == "stonecutter" else GRAIN if job == "farmer" else FISH if job == "fisher" else WOOD
             add(f"settler/{job}/{kind}", f"settler/{job}-{kind}.png", figure(color, kind, load))
-    add("settler/knight/fights", "settler/knight-fights.png", fighter(JOBS["knight"], False))
-    add("settler/knight/dying", "settler/knight-dying.png", fighter(JOBS["knight"], True))
+    for side in ("fights", "defends", "dying"):
+        add(f"settler/knight/{side}", f"settler/knight-{side}.png", fighter(JOBS["knight"], side))
     for size in ("small", "large"):
         for phase in range(8):
             add(f"flame/{size}/{phase}", f"flame/{size}-{phase}.png", flame(size, phase))

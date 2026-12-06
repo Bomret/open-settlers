@@ -2599,14 +2599,21 @@
   "settler/knight/fights": {
     "image": "settler/knight-fights.png",
     "anchor": [
-      -6,
+      -13,
+      -21
+    ]
+  },
+  "settler/knight/defends": {
+    "image": "settler/knight-defends.png",
+    "anchor": [
+      -4,
       -21
     ]
   },
   "settler/knight/dying": {
     "image": "settler/knight-dying.png",
     "anchor": [
-      -4,
+      2,
       -21
     ]
   },

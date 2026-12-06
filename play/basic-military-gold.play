@@ -26,4 +26,6 @@ expect tower.gold = 0
 expect gold-total = 4
 expect strength >= 10
 expect morale = 4096
-expect digest = f5191d804b4027db
+# The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
+# pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
+expect digest = bc8e70e0befbe14e
