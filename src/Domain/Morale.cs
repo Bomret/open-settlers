@@ -7,8 +7,11 @@ namespace OpenSettlers.Domain;
 /// forms it from the gold the player holds: <c>0x400</c> plus the player's share of the gold of the whole game, scaled by the
 /// state's share word (+0x5a), then moved by the player's adjustment (+0x15e). The arithmetic keeps the routine's word widths.
 /// </summary>
-public readonly record struct Morale(int Value)
+public readonly record struct Morale
 {
+    /// <summary>The morale word.</summary>
+    public required int Value { get; init; }
+
     /// <summary>The base morale, and the morale of a player holding none of the game's gold.</summary>
     public const int Base = 0x400;
 
@@ -51,7 +54,7 @@ public readonly record struct Morale(int Value)
             morale = morale < 0x3FF ? 1 : morale - 0x3FF;
         }
 
-        return new Morale(morale);
+        return new Morale { Value = morale };
     }
 
     /// <summary>The gold total of a player, the word at +0x188: the sum of its two accumulators, capped at a word.</summary>

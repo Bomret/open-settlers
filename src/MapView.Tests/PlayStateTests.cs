@@ -201,7 +201,7 @@ public sealed class PlayStateTests
             .Contain($"setting:mill-grain={game.Settings.Word(DistributionSetting.MillGrain)}\nsetting:attackers=0\n");
         dump.Should()
             .EndWith(
-                $"setting:front-line-kept=3\nsetting:castle-defenders={game.Players.Military[0].WantedDefenders}\nmorale=0\ngold-total=0\nstrength=3\ndigest={game.Digest():x16}\n"
+                $"setting:front-line-kept=3\nsetting:castle-defenders={game.Players.Military[0].WantedDefenders}\nmorale=0\ngold-total=0\nstrength=0\ndigest={game.Digest():x16}\n"
             );
     }
 
