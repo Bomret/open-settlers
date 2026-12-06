@@ -1,0 +1,69 @@
+# The war of the military scope on the History Edition set (layouts/war.jsonc; the basic set's counterpart is play/basic-war.play). The castle of player 0 holds
+# 4 pieces of gold. A knight walks over the road into the guard hut at 12,14, and the hut asks for gold: its room is 2 pieces (docs/rules/military-gold.md), so
+# the castle sends 2. The hut's room holds 3 knights (docs/rules/military-buildings.md). The script raises the attackers setting to strong and lowers the front
+# line's kept knights to 0, so the hut offers 2 knights against the second party's guard hut at 25,14 (one knight, enemy distance 3). A click sends both offered
+# knights; the strong setting sends the strongest first, a level 1 knight, and a level 0 knight follows. The level 1 knight reaches the enemy flag, fights,
+# wins, and takes the hut: its new owner is player 0 and the hut stands with no knight inside until the reinforcement is on its way.
+# The script asserts the hut's gold, the morale, the gold total, the strength, the knights that leave, the fight's winner, and the new owner, with a pinned digest.
+# Every asserted value is the engine's port of the original's routines (docs/rules/military-gold.md, military-settings.md, military-attack.md); the
+# outcomes of the fight and the capture are those of the ported fight, which draws from the generator.
+# The morale reads 0x1000 throughout: the layout's map holds no gold of its own, so the routine writes the value it writes where the game holds none
+# (docs/rules/military-gold.md, "The morale step"), and the capture's +0x15e adjustment is not ported.
+# The territory is not observable in the play language (no field names a node's owner); the shots "sent" and "captured" show the border posts that the
+# capture moves, and the owner of the captured hut is the checked consequence.
+# Run it with the install in SIEDLER_DIR:
+#   sh tools/play-run.sh war --layout layouts/war.jsonc --fps 10
+wait 0.3
+name own 12 14 guard-hut
+name post 25 14 guard-hut
+expect own.gold = 0
+fast-forward until ticks >= 3000 max 6000
+wait 0.3
+shot gold 12 14 6 4
+expect own.knights = 3
+expect own.gold = 2
+expect own.gold-coming = 0
+expect gold-total = 4
+expect morale = 4096
+expect strength >= 10
+set-setting attackers 1
+set-setting front-line-kept 0
+wait 0.5
+expect setting:attackers = 1
+expect setting:front-line-kept = 0
+expect post.distance = 3
+expect post.attackable = 2
+expect post.player = 1
+button Attack
+click-tile 25 14
+wait 0.3
+expect own.knights = 1
+expect post.under-attack = true
+expect-event post attack-launched
+shot sent 12 14 4 4
+list sent
+fast-forward knight-level-1 state 0x35 max 3000
+wait 0.3
+shot walking 18 14 8 2
+fast-forward knight-level-1 state 0x34 max 6000
+wait 0.3
+shot arrived 25 14 4 4
+fast-forward knight-level-1 state 0x2c max 200000
+wait 0.3
+name attacker 26 15 knight-level-1
+expect attacker.state = 0x2c
+fast-forward knight-level-1 state 0x30 max 3000
+wait 0.3
+shot fight 25 14 4 4
+expect-event attacker fight-started
+fast-forward knight-level-1 state 4 max 300000
+expect post.player = 0
+expect-event attacker fight-won
+expect-event post captured
+expect post.knights = 0
+expect post.coming = 1
+expect own.gold = 2
+expect morale = 4096
+wait 0.3
+shot captured 25 14 4 4
+expect digest = 99b92b2db48892da
