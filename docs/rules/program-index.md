@@ -567,7 +567,22 @@ entries per phase (see "Item tables").
 | `0x43d6e9` | `Knight_Start` | The start routine of the jobs 22 to 26 at a building's door (entries of `0x43ca54`, jump at `0x43cb04`). With byte 11 `0xfe` the knight goes into the storage. A burning building sends it home (state 0x19). Else it joins the building's list of settlers (word 10). A building whose byte 8 is `0xff` (the first castle) gets it as state `0x4b`. A military building takes it as state `0x46`, `0x47`, or `0x48` by type with the timer 6000, and adds 15 to byte 8 (one less on the way, one more inside). Where bit 4 of byte 5 was clear, the routine sets it, posts a message, sets the flag's request bytes `0x42`, `0x44`, `0x45` to 0, 8, 0, and calls `Territory_Update`. | confirmed | game | Entries of `0x43ca54` for the jobs 22 to 26. [Military buildings](military-buildings.md#the-knights-arrival). |
 | `0x43949a`, `0x4394cd`, `0x439500`, `0x439533` | `Knight_InsideTurn` | The states `0x46`, `0x47`, `0x48` (a knight inside a guard hut, a watchtower, a large castle) and `0x4b` (inside the first castle). Each reads the job's level and picks a limit from the dwords at `0x439569` (4000, 2000, 1000, 500, 250, 125, 62, 31, 0). Each picks a routine from the jumps at `0x43958d`. The routines draw for promotion as the idle knights do (`0x439635` read, the others by their shape). | confirmed | game | Entries `0x46`, `0x47`, `0x48`, `0x4b` of `0x42fca1`. [Military buildings](military-buildings.md#the-knights-inside). |
 | `0x434946` | `Settler_ClaimNode` | State 0x1c: takes the node it stands on when no other settler stands there (frame `0x52`, no timer, mode 0) and goes on as state 0x19; else waits. Entry inferred. | confirmed | game | Entry 0x1c of `0x42fca1`. [Settlers](settlers.md#walking-home). |
-| `0x435e5d` | `Knight_FreeWalk` | State 0x35, the free walk of a knight. The search of state `0x19` sends the jobs 22 to 26 here (`0x435821`). The routine takes the clock since its last turn off the timer. It tests the six neighbours for a knight of another player in state `0x35`, where a fight begins (states `0x36` and `0x37`, not ported). It then jumps into the body of `Settler_FreeWalk` at `0x436c70`. | confirmed | game | Entry 0x35 of `0x42fca1` (jump at `0x42fe49`); the dump holds no function. [Removal](removal.md#taking-a-military-building-down). |
+| `0x435e5d` | `Knight_FreeWalk` | State 0x35, the free walk of a knight. The search of state `0x19` sends the jobs 22 to 26 here (`0x435821`). The routine takes the clock since its last turn off the timer. It tests the six neighbours for a knight of another player in state `0x35`, where a fight begins (states `0x36` and `0x37`, [The fight](military-fight.md#two-ways-a-fight-begins)). It then jumps into the body of `Settler_FreeWalk` at `0x436c70`. | confirmed | game | Entry 0x35 of `0x42fca1` (jump at `0x42fe49`); the dump holds no function. [Removal](removal.md#taking-a-military-building-down). |
+| `0x43196a` | `Knight_AttackerAtFlag` | State `0x2c`, the attacker waiting at a building's flag. It tests the building again; with an empty list the attacker returns to state `0x34`. Else it clears bit 0 of building byte 12 (posting a message), takes state `0x2d`, lowers the building's byte 8 by `0xf` (the first castle: player `+0x18c` by 1), and unlinks the last knight of the building's list as the defender (state `0x2e`). | confirmed | game | Entry `0x2c` of `0x42fca1`. [The fight](military-fight.md#how-a-defender-comes-out). |
+| `0x431ce2` | `Knight_AttackerWaits` | State `0x2d`: waits for the defender to stand in state `0x2f` (running the defender's turn meanwhile), then sets the attacker to `0x30` and the defender to `0x31`. The code at `0x431d84` inside it is the resolution: the morale-weighted draw of the winner, the loser's weight leaving the strength (`0x431fcd`) and its count (`0x431fe7`), and the draw of a blow sequence from `0x43217f`. | confirmed | game | Entry `0x2d` of `0x42fca1`. [The fight](military-fight.md#the-resolution-who-wins). |
+| `0x432003` | `Knight_DefenderToFlag` | State `0x2e`: the defender steps onto the flag (through state 5) and takes state `0x2f`. | confirmed | game | Entry `0x2e` of `0x42fca1`. [The fight](military-fight.md#how-a-defender-comes-out). |
+| `0x43216a` | `Knight_DefenderStands` | State `0x2f`: the defender stands on the flag (frame `0x54`) and waits. | confirmed | game | Entry `0x2f` of `0x42fca1`. [The fight](military-fight.md#how-a-defender-comes-out). |
+| `0x43217f`, `0x432745`, `0x43274a` | `Fight_BlowTables` | Data: eight blow sequences of 16 entries (values 0 to 4, an end mark), the number of choices for each blow value, and the pose bytes of the blows. | inferred | game | Read by `0x4321ff`. [The fight](military-fight.md#the-blows). |
+| `0x4321ff` | `Knight_FightBlows` | States `0x30` and `0x3c`: one blow of the chosen sequence per turn, two generator draws each, the pose frames from the tables, `0x48 + (r & 0x18)` added to the timer. | confirmed | game | Entries `0x30` and `0x3c` of `0x42fca1`. [The fight](military-fight.md#the-blows). |
+| `0x43279a` | — | The no-op bodies of states `0x31` and `0x3d` (and `0x3b` at `0x43683a`). | confirmed | game | Entries `0x31`, `0x3d`, `0x3b`. |
+| `0x43279b` | `Knight_AttackerWon` | State `0x32`: the winning attacker frees the defender's slot, clears the link, and returns to state `0x2c`. | confirmed | game | Entry `0x32` of `0x42fca1`. [The fight](military-fight.md#at-the-end-at-a-flag). |
+| `0x432857` | `Knight_Dies` | State `0x33`: the dying figure clears its node word and frees its slot. | confirmed | game | Entry `0x33` of `0x42fca1`. [The fight](military-fight.md#at-the-end-at-a-flag). |
+| `0x4362ba`, `0x4362fc`, `0x43635a` | `Knight_FieldFightStart` | States `0x36`, `0x37`, `0x38`: the walker waits, the neighbor waits and turns to `0x38`, which sets N to `0x39` and W to `0x3a` and moves W onto N's node by the table of the six directions at `0x436409`. | confirmed | game | Entries `0x36` to `0x38` of `0x42fca1`. [The fight](military-fight.md#at-the-end-in-the-field). |
+| `0x4366a2` | `Knight_FieldFightStep` | The tail of the six direction bodies: W's step frame and time (table `0x43f248`). | inferred | game | Jumped to from `0x4364b9` to `0x436679`. [The fight](military-fight.md#at-the-end-in-the-field). |
+| `0x436748`, `0x4367ed` | `Knight_FieldFightWait` | States `0x39` and `0x3a`: N waits for W in `0x3b`, then N takes `0x3c` and W `0x3d` and the resolution runs; W's timer ends in `0x3b`. | confirmed | game | Entries `0x39`, `0x3a` of `0x42fca1`. [The fight](military-fight.md#at-the-end-in-the-field). |
+| `0x43683b`, `0x43693d`, `0x436a1a` | `Knight_FieldFightEnd` | States `0x3e` (N won), `0x3f` (W won), `0x40` (afterwards): the winner frees the loser's slot after its timer, restores or clears the vector bytes, and takes `0x40` or `0x35`; state `0x40` walks home or on. | confirmed | game | Entries `0x3e` to `0x40` of `0x42fca1`. [The fight](military-fight.md#at-the-end-in-the-field). |
+| `0x430c5b` | `Node_TakeDownForConquest` | Takes down the roads and the flag on a node a conquered building's new owner takes. Read, not emulated. | inferred | game | Called at `0x43077c`, `0x4307a4`, `0x4307eb`, `0x430813`, `0x43083f`. [The fight](military-fight.md#lead-for-the-conquest-not-read-in-full). |
+| `0x461b22` | — | The loop of a building's takedown over its settlers: a settler inside goes home (state `0x1c`), a knight's weight leaves the strength dword (`0x461bdf`) and its count falls. Read, not emulated. | inferred | game | Near `0x4617fd`. [The fight](military-fight.md#lead-for-the-conquest-not-read-in-full). |
 | `0x4350f8` | — | State 0x1a, the boatman's (water roads). Not ported. Entry inferred. | unknown | game | Entry 0x1a of `0x42fca1`. |
 | `0x4353ef` | `Settler_SearchFlag` | State 0x19: when the timer has run out, searches the spiral table (entries 1 to 258) for the nearest flag of the settler's player with a road and sets the vector to it; with none, a random offset. Entry inferred. | confirmed | game | Entry 0x19 of `0x42fca1`. [Settlers](settlers.md#walking-home). |
 | `0x4385ab` | `Settler_ArriveHome` | The generic arrival at the end of a free walk: on a flag of its player with a road the settler starts the walk to a storage (state 2, mode `0xfe`); elsewhere searches again (state 0x19). Entry inferred. | confirmed | game | Jumps from `Settler_ArrivalByJob` and the jobs' branches; follows a `ret`. [Settlers](settlers.md#walking-home). |
@@ -1351,10 +1366,22 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43007b` | `Settler_StateDismissed` | confirmed | Castle and build sites |
 | `0x4300f1` | `Settler_StateRejoined` | confirmed | Castle and build sites |
 | `0x43013b` | `Knight_ArriveAtFlag` | confirmed | Simulation |
+| `0x430c5b` | `Node_TakeDownForConquest` | inferred | Simulation |
 | `0x430ee9` | `Player_SwapInSecondView` | confirmed | Input |
 | `0x430fd3` | `Player_SwapOutSecondView` | confirmed | Input |
 | `0x4312ed` | `Flag_ReleaseGoods` | confirmed | Castle and build sites |
+| `0x43196a` | `Knight_AttackerAtFlag` | confirmed | Simulation |
 | `0x431c31` | `Msg_Post` | confirmed | Main loop |
+| `0x431ce2` | `Knight_AttackerWaits` | confirmed | Simulation |
+| `0x432003` | `Knight_DefenderToFlag` | confirmed | Simulation |
+| `0x43216a` | `Knight_DefenderStands` | confirmed | Simulation |
+| `0x43217f` | `Fight_BlowTables` | inferred | Simulation |
+| `0x4321ff` | `Knight_FightBlows` | confirmed | Simulation |
+| `0x432745` | `Fight_BlowTables` | inferred | Simulation |
+| `0x43274a` | `Fight_BlowTables` | inferred | Simulation |
+| `0x43279a` | — | confirmed | Simulation |
+| `0x43279b` | `Knight_AttackerWon` | confirmed | Simulation |
+| `0x432857` | `Knight_Dies` | confirmed | Simulation |
 | `0x4328a9` | `Geologist_TestGround` | confirmed | Simulation |
 | `0x432a3d` | `Geologist_SearchGround` | confirmed | Simulation |
 | `0x432e04` | `Toolmaker_Work` | confirmed | Simulation |
@@ -1378,6 +1405,15 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x435b17` | `Stonecutter_SearchHeap` | confirmed | Simulation |
 | `0x435c5c` | `Stonecutter_Cut` | confirmed | Simulation |
 | `0x435e5d` | `Knight_FreeWalk` | confirmed | Simulation |
+| `0x4362ba` | `Knight_FieldFightStart` | confirmed | Simulation |
+| `0x4362fc` | `Knight_FieldFightStart` | confirmed | Simulation |
+| `0x43635a` | `Knight_FieldFightStart` | confirmed | Simulation |
+| `0x4366a2` | `Knight_FieldFightStep` | inferred | Simulation |
+| `0x436748` | `Knight_FieldFightWait` | confirmed | Simulation |
+| `0x4367ed` | `Knight_FieldFightWait` | confirmed | Simulation |
+| `0x43683b` | `Knight_FieldFightEnd` | confirmed | Simulation |
+| `0x43693d` | `Knight_FieldFightEnd` | confirmed | Simulation |
+| `0x436a1a` | `Knight_FieldFightEnd` | confirmed | Simulation |
 | `0x436a84` | `Stonecutter_WalkToHeap` | confirmed | Simulation |
 | `0x436b46` | `Flag_PutGood` | confirmed | Simulation |
 | `0x436c38` | `Settler_FreeWalk` | confirmed | Simulation |
@@ -1643,6 +1679,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x461548` | `Table_ToPointers16` | confirmed | Save and load |
 | `0x4615cf` | `Click_Remove` | confirmed | Castle and build sites |
 | `0x4617fd` | `Building_Remove` | confirmed | Castle and build sites |
+| `0x461b22` | — | inferred | Simulation |
 | `0x462153` | `Flag_TakeDown` | confirmed | Castle and build sites |
 | `0x462acd` | `Road_CarrierCapacities` | confirmed | Roads |
 | `0x462ad5` | `Building_ClearPlayerRequests` | confirmed | Castle and build sites |
@@ -1743,7 +1780,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 494 routines of the 513 functions in the dump's game code band and lists 59 more without a name: 448 confirmed, 65 inferred, 40 unknown.
+Coverage: the index names 514 routines of the 513 functions in the dump's game code band and lists 61 more without a name: 464 confirmed, 71 inferred, 40 unknown.
 <!-- coverage:end -->
 
 Open anchors:

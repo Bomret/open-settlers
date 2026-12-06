@@ -319,6 +319,8 @@ player there shifted left by 6: the flag has four frames for each player, with n
 
 ## The attack arrival (the fight not ported)
 
+The fight that follows the arrival is in [The fight](military-fight.md).
+
 State `0x34` (`0x43013b`, `Knight_ArriveAtFlag`) is a knight on the flag of a military building. It is reached from the knight's free walk (state `0x35`, the attack and
 reinforcement walk, M9). The engine ports the attack's launch and the walk to the state `0x34` ([The attack](military-attack.md)); the conquest and the reinforcement are not ported. It is not the walk of a requested knight, which walks as a worker (state 2) and enters at the flag (state 4).
 

@@ -69,11 +69,10 @@ the castle's idle knights, `0x439192`, `0x439272`, `0x439352`, `0x439432`, and o
 start's placement (`0x41f485`). The knights' promotion is otherwise as [Military buildings](military-buildings.md#the-knights-inside)
 describes it.
 
-**Not ported:** a knight's loss. Two places subtract a knight's weight from the player's strength (`+0x11a`): `0x431fcd` and `0x461bdf`. Each takes
-the weight from a value its routine computed before, so the loss mirrors the creation. They belong to the fight and to the capture of a
-building, and no knight is lost before fights exist. Slice 06 (fight and capture) ports them, with the counts of the knights by level
-(`-0xe` to `-6`) that go down with the strength; those counts' writes in the two places were not read. **Inferred:** the loss lowers the count of the
-knight's level as the strength falls, by the symmetry with the creation and the promotion.
+**Not ported:** a knight's loss. Two places subtract a knight's weight from the player's strength (`+0x11a`): `0x431fcd` and `0x461bdf`. The first
+is the fight's resolution: it lowers the strength by the loser's weight and the count word of the loser's level by one (`0x431fe7`), as
+[The fight](military-fight.md#the-resolution-who-wins) records (emulated). The second lies in the takedown of a building, for each knight inside
+(inferred, not emulated).
 
 ## The morale step
 
