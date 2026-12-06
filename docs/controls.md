@@ -125,8 +125,7 @@ highest. The count is the Knights number, or the number the window opens with wh
 of them.
 
 A click sends nobody and changes nothing where the node holds no such building, where no knight stands above a kept minimum, and with
-any other click. The Attack button never places a castle, a flag, or a building. The knights step out, walk to the target's flag, and stand
-there. A cross stands over an attackable building: in the History Edition set it is the flag mark of the enemy distance 3, which the original
+any other click. The Attack button never places a castle, a flag, or a building. The knights step out, walk to the target's flag, and call out the defenders there; each fight ends with the death of the loser, the last attacker takes a building left without defenders, and the attackers that remain walk home ([`rules/military-fight.md`](rules/military-fight.md)). A cross stands over an attackable building: in the History Edition set it is the flag mark of the enemy distance 3, which the original
 draws on a military building there, and the basic set draws a cross of its own.
 
 ### Geologist
