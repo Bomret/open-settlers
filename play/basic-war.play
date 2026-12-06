@@ -1,0 +1,71 @@
+# The war of the military scope on the basic content set, with no install and no SIEDLER_DIR (layouts/war.jsonc; the History Edition's counterpart is
+# play/war.play). The castle of player 0 holds 4 pieces of gold. A knight walks over the road into the guard hut at 12,14 and the hut asks for gold: its room is 1
+# piece in the basic set (`goldRoom`, content/basic/rules/buildings.jsonc), so the castle sends 1. The script then raises the attackers setting to strong, lowers
+# the front line's kept knights to 0 so that the hut can send a knight, and sends one knight at the second party's guard hut at 25,14 (one knight, enemy distance 3).
+# The knight leaves the hut, walks to the enemy flag, fights, wins, and takes the hut: the new owner is player 0 and the hut stands with no knight inside
+# until the capturer's reinforcement is on its way.
+# The script asserts the hut's gold, the morale, the gold total, the strength, the knights that leave, the fight's winner, and the new owner, with a pinned digest.
+# Values are those of the basic set's data (stand-ins, content/basic/rules/buildings.jsonc), no value of the original.
+# The morale reads 0x1000 throughout: the layout's map holds no gold of its own, so the routine writes the value it writes where the game holds none
+# (docs/rules/military-gold.md, "The morale step"), and the capture's +0x15e adjustment is not ported.
+# The territory is not observable in the play language (no field names a node's owner); the shots "sent" and "captured" show the border posts that the
+# capture moves, and the owner of the captured hut is the checked consequence.
+# The strong attackers setting sends the castle's strongest knight, a level 1 knight (the one that leaves is named knight-level-1), against the enemy's level 0
+# knight. The fight is still drawn from the generator, which depends on the turns the game took before it, as in play/basic-attack.play (that script fast-forwards
+# to tick 3000 for the alignment); this script's click falls at tick 3000 as well. A change to the turns the settlers take can move the draw; the first expect after
+# the fight (post.player = 0, the fight-won and captured events) then names the misalignment, and the tick to click at is changed until it passes again. Run it with:
+#   sh tools/play-run.sh basic-war --layout layouts/war.jsonc --content-set basic --fps 10
+wait 0.3
+name own 12 14 guard-hut
+name post 25 14 guard-hut
+expect own.gold = 0
+fast-forward until ticks >= 3000 max 6000
+wait 0.3
+shot gold 12 14 6 4
+expect own.knights = 2
+expect own.gold = 1
+expect own.gold-coming = 0
+expect gold-total = 4
+expect morale = 4096
+expect strength >= 10
+set-setting attackers 1
+set-setting front-line-kept 0
+wait 0.5
+expect setting:attackers = 1
+expect setting:front-line-kept = 0
+expect post.distance = 3
+expect post.attackable = 1
+expect post.player = 1
+button Attack
+click-tile 25 14
+wait 0.3
+expect own.knights = 1
+expect post.under-attack = true
+expect-event post attack-launched
+shot sent 12 14 4 4
+list sent
+fast-forward knight-level-1 state 0x35 max 3000
+wait 0.3
+shot walking 18 14 8 2
+fast-forward knight-level-1 state 0x34 max 6000
+wait 0.3
+shot arrived 25 14 4 4
+fast-forward knight-level-1 state 0x2c max 200000
+wait 0.3
+name attacker 26 15 knight-level-1
+expect attacker.state = 0x2c
+fast-forward knight-level-1 state 0x30 max 3000
+wait 0.3
+shot fight 25 14 4 4
+expect-event attacker fight-started
+fast-forward knight-level-1 state 4 max 300000
+expect post.player = 0
+expect-event attacker fight-won
+expect-event post captured
+expect post.knights = 0
+expect post.coming = 1
+expect own.gold = 1
+expect morale = 4096
+wait 0.3
+shot captured 25 14 4 4
+expect digest = 92cc3120e4c8b764
