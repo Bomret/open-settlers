@@ -82,6 +82,9 @@ public sealed class AttackCommandTests
     static IEnumerable<int> Attackers(Game game) =>
         Enumerable.Range(1, game.Settlers.Count - 1).Where(slot => game.Settlers[slot].Activity is LeavesToAttack);
 
+    // What a refused command leaves unchanged: the digest of the game and the number of the history's events.
+    static (ulong Digest, int Events) Snapshot(Game game) => (game.Digest(), game.History.Events.All.Count());
+
     static int Level(Game game, int slot) => ((Knight)game.Settlers[slot].Job).Level;
 
     // The levels of the knights that left, in the order the history recorded them.
@@ -107,7 +110,7 @@ public sealed class AttackCommandTests
     }
 
     [TestMethod]
-    public void TheOfferIsTheKnightsAboveTheKeptMinimumCappedByTheTargetsType()
+    public void TheOfferIsTheKnightsAboveTheKeptMinimum()
     {
         var game = World(keep: 0);
 
@@ -129,7 +132,7 @@ public sealed class AttackCommandTests
     }
 
     [TestMethod]
-    public void TheOfferIsCappedByTheTargetsTypeWhereMoreKnightsAreFound()
+    public void AnUnoccupiedEnemyBuildingOffersNothing()
     {
         var game = World(keep: 0);
         game.Buildings.Single(b => b.Player == 1).Knights.Clear();
@@ -214,6 +217,7 @@ public sealed class AttackCommandTests
     {
         var game = World();
         var tower = game.Buildings.Single(b => b.Type == BuildingType.Watchtower);
+        var before = Snapshot(game);
 
         Send(game, 0).Should().BeFalse();
         Send(game, -1).Should().BeFalse();
@@ -221,6 +225,7 @@ public sealed class AttackCommandTests
 
         tower.Knights.Count.Should().Be(3);
         Attackers(game).Should().BeEmpty();
+        Snapshot(game).Should().Be(before);
     }
 
     [TestMethod]
@@ -228,21 +233,26 @@ public sealed class AttackCommandTests
     {
         var game = World();
         var tower = game.Buildings.Single(b => b.Type == BuildingType.Watchtower);
+        var before = Snapshot(game);
 
         Send(game, 1, 14, 10).Should().BeFalse();
         Send(game, 1, 20, 20).Should().BeFalse();
 
         tower.Knights.Count.Should().Be(3);
+        Snapshot(game).Should().Be(before);
     }
 
     [TestMethod]
     public void WithNoKnightToSendTheCommandIsRefused()
     {
         var game = World(keep: 4);
+        var before = Snapshot(game);
 
         Send(game, 1).Should().BeFalse();
 
         game.Buildings.Single(b => b.Type == BuildingType.Watchtower).Knights.Count.Should().Be(3);
+        Snapshot(game).Should().Be(before);
+        game.Buildings.Single(b => b.Player == 1).UnderAttack.Should().BeFalse();
     }
 
     [TestMethod]

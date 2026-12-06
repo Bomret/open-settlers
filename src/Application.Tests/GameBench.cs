@@ -213,7 +213,7 @@ static class GameBench
             EveryPassTurns = everyPassTurns,
         };
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
-        var attacks = new AttackLaunch(movement, settlers, buildings, tables.Catalog, players, history, causes);
+        var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
         var placement = new BuildingPlacement(
             tables,
             map,

@@ -16,9 +16,6 @@ public sealed record AttackOffer
 
     /// <summary>The count the window opens with: <see cref="Total"/>, at most the target type's offer.</summary>
     public required int Offered { get; init; }
-
-    /// <summary>The knights of each of the four groups: near, far, very far, and the last.</summary>
-    public required IReadOnlyList<int> Groups { get; init; }
 }
 
 /// <summary>
@@ -30,6 +27,7 @@ public sealed record AttackOffer
 /// <param name="movement">The settlers' movement: the map, the building on a node, and who stands on a node.</param>
 /// <param name="settlers">The settlers.</param>
 /// <param name="buildings">The building table.</param>
+/// <param name="flags">The flag table: a building's flag stands on its node.</param>
 /// <param name="catalog">The content catalog: a type's attack and its room table.</param>
 /// <param name="players">The players' settings: the kept minimums and the attackers setting.</param>
 /// <param name="history">The history.</param>
@@ -38,6 +36,7 @@ public sealed class AttackLaunch(
     SettlerMovement movement,
     SettlerTable settlers,
     BuildingTable buildings,
+    FlagTable flags,
     ContentCatalog catalog,
     PlayerBlocks players,
     GameHistory history,
@@ -50,12 +49,9 @@ public sealed class AttackLaunch(
     // Bit 5 of a building's status byte: the building is no source of knights (<c>0x444954</c>, <c>0x44ad82</c>).
     const int NoSourceBit = 0x20;
 
-    // The sides of a ring in the order the count walks them (<c>0x444780</c>): south-west, west, north-west, north-east, east, south-east.
+    // The sides of a ring in the order the count walks them (0x444780), by the repository's direction numbers: 2 south, 3 west,
+    // 4 north-west, 5 north, 0 east, 1 south-east.
     static readonly int[] SideDirections = [2, 3, 4, 5, 0, 1];
-
-    // Each four rings of eight make a group (the word at 0x12a plus twice the ring shifted right by 3).
-    const int RingsPerGroup = 8;
-    const int Groups = 4;
 
     /// <summary>
     /// What the window offers the player against the building on the node, or null where the node is no target: a finished, occupied
@@ -68,20 +64,13 @@ public sealed class AttackLaunch(
             return null;
         }
 
-        var groups = new int[Groups];
-        foreach (var (source, ring) in Sources(player, target.Building, target.Rule))
+        var total = 0;
+        foreach (var source in Sources(player, target.Building, target.Rule))
         {
-            groups[ring / RingsPerGroup] += Math.Max(0, Available(source, player));
+            total += Math.Max(0, Available(source, player));
         }
 
-        var total = groups[0] + groups[1] + groups[2] + groups[3];
-
-        return new AttackOffer
-        {
-            Total = total,
-            Offered = Math.Min(total, target.Rule.Offer),
-            Groups = groups,
-        };
+        return new AttackOffer { Total = total, Offered = Math.Min(total, target.Rule.Offer) };
     }
 
     /// <summary>
@@ -99,7 +88,7 @@ public sealed class AttackLaunch(
         var map = movement.Map;
         var strong = players.Military[player].StrongAttackers;
         var first = -1;
-        foreach (var (source, _) in Sources(player, target.Building, target.Rule))
+        foreach (var source in Sources(player, target.Building, target.Rule))
         {
             if (count == 0)
             {
@@ -107,8 +96,11 @@ public sealed class AttackLaunch(
             }
 
             // Another player's settler on the building's flag keeps its knights inside; the player's own does not.
-            var flag = map.Index(source.X + 1, source.Y + 1);
-            if (movement.Occupant(flag) is var standing and not 0 && settlers[standing].Player != player)
+            var flag = flags[source.Flag];
+            if (
+                movement.Occupant(map.Index(flag.X, flag.Y)) is var standing and not 0
+                && settlers[standing].Player != player
+            )
             {
                 continue;
             }
@@ -160,31 +152,33 @@ public sealed class AttackLaunch(
         return true;
     }
 
+    /// <summary>
+    /// The attack of a building the player can attack, or null: a finished, occupied military building of another player whose type states
+    /// an attack, at the enemy distance 3 (<c>0x443cf0</c>). The launch and the view's cross both judge a target by it, so the cross is drawn
+    /// exactly where the click offers knights.
+    /// </summary>
+    public static AttackRule? RuleOf(Building building, int player, ContentCatalog catalog) =>
+        building.Player == player
+        || building.Constructing
+        || building.Site is not null
+        || building.IsDemolishing
+        || !building.Occupied
+        || building.EnemyDistance != TargetDistance
+            ? null
+            : catalog.EntryOf(building.Type)?.Attack;
+
     // The target at the node and its attack, or null where the node is none (0x443cf0 and the check at the start of 0x44ad82).
-    (Building Building, AttackRule Rule)? TargetAt(int player, int x, int y)
-    {
-        if (
-            movement.BuildingAt(movement.Map.Index(x, y)) is not { } building
-            || building.Player == player
-            || building.Site is not null
-            || building.IsDemolishing
-            || !building.Occupied
-            || building.EnemyDistance != TargetDistance
-            || catalog.EntryOf(building.Type)?.Attack is not { } rule
-        )
-        {
-            return null;
-        }
+    (Building Building, AttackRule Rule)? TargetAt(int player, int x, int y) =>
+        movement.BuildingAt(movement.Map.Index(x, y)) is { } building && RuleOf(building, player, catalog) is { } rule
+            ? (building, rule)
+            : null;
 
-        return (building, rule);
-    }
-
-    // The player's military buildings in the order the count of the rings finds them, each with the ring it was found in: the six sides
-    // of ring r hold r + 1 nodes each, from the node r + 1 east of the target, counted before the step.
-    List<(Building Building, int Ring)> Sources(int player, Building target, AttackRule rule)
+    // The player's military buildings in the order the count of the rings finds them: the six sides of ring r hold r + 1 nodes each, from the
+    // node r + 1 east of the target, counted before the step.
+    List<Building> Sources(int player, Building target, AttackRule rule)
     {
         var map = movement.Map;
-        var found = new List<(Building, int)>();
+        var found = new List<Building>();
         for (var ring = 0; ring < rule.Reach; ring++)
         {
             var (x, y) = (target.X + ring + 1, target.Y);
@@ -193,7 +187,7 @@ public sealed class AttackLaunch(
                 var (dx, dy) = Direction.Steps[side];
                 for (var step = 0; step <= ring; step++)
                 {
-                    Visit(player, map.Index(x, y), ring, found);
+                    Visit(player, map.Index(x, y), found);
                     (x, y) = (x + dx, y + dy);
                 }
             }
@@ -204,7 +198,7 @@ public sealed class AttackLaunch(
 
     // A node the count looks at (0x444954): the player's own, with a finished military building of the player's on it that is a source and
     // not listed yet.
-    void Visit(int player, int index, int ring, List<(Building, int)> found)
+    void Visit(int player, int index, List<Building> found)
     {
         if (
             movement.Map.At(index).Owner != Owner.Player(player)
@@ -214,13 +208,13 @@ public sealed class AttackLaunch(
             || building.IsDemolishing
             || (building.OtherStatus & NoSourceBit) != 0
             || catalog.EntryOf(building.Type) is not { OccupationRoom.IsDefaultOrEmpty: false }
-            || found.Exists(item => item.Item1 == building)
+            || found.Contains(building)
         )
         {
             return;
         }
 
-        found.Add((building, ring));
+        found.Add(building);
     }
 
     // The knights a building can send: those inside above the kept minimum of its line (the room table at the kept step).

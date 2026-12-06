@@ -524,7 +524,12 @@ public partial class MapViewControl(
                 _attackButton.ButtonPressed = false;
             }
         };
-        buttons.AddChild(_removeButton);
+        // Remove and Geologist share a row, and Attack and its count share the next, so that the column of buttons keeps the height that
+        // keeps the Speed button inside the window.
+        var toolRow = new HBoxContainer();
+        _removeButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        toolRow.AddChild(_removeButton);
+        buttons.AddChild(toolRow);
         // Stand-in for the original's geologist click (0x447d21): while it is pressed a click on a flag of the player's sends a geologist to it
         // (docs/rules/geologist.md).
         _geologistButton = new Button
@@ -545,7 +550,8 @@ public partial class MapViewControl(
                 _attackButton.ButtonPressed = false;
             }
         };
-        buttons.AddChild(_geologistButton);
+        _geologistButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        toolRow.AddChild(_geologistButton);
         // Stand-in for the original's attack window (0x443cf0, 0x44ad2b): while it is pressed a click on an enemy military building sends
         // the knights the window would offer, or as many as the count beside the button says (0 for the offer). A click on any other node does
         // nothing (docs/rules/military-attack.md).
@@ -577,6 +583,11 @@ public partial class MapViewControl(
             Visible = _gameView,
             FocusMode = FocusModeEnum.None,
         };
+        var attackRow = new HBoxContainer();
+        _attackButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        attackRow.AddChild(_attackButton);
+        attackRow.AddChild(_attackCount);
+        buttons.AddChild(attackRow);
         // Stand-in for the original's build-site overlay toggle (0x440d23): while it is pressed every node shows the build
         // marker of its judgment (docs/rules/build-sites.md, "The build-site overlay"). It starts off, stands apart from
         // the buttons above, and turns off when a game starts (StartGame).
@@ -666,9 +677,6 @@ public partial class MapViewControl(
             speedButton.Text = SpeedText();
         };
         buttons.AddChild(speedButton);
-        // The attack controls close the column, so the buttons above keep their places.
-        buttons.AddChild(_attackButton);
-        buttons.AddChild(_attackCount);
 
         _canvas = new Control
         {

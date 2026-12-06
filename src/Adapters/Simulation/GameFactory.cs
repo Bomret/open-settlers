@@ -220,7 +220,7 @@ public static class GameFactory
             removal,
             territory
         );
-        var attacks = new AttackLaunch(movement, settlers, buildings, tables.Catalog, players, history, causes);
+        var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
         var planner = new RoadPlanner(tables, map, castle);
         var startStock = StartStock.At(tables, stockLevel);
         game = new Game(
