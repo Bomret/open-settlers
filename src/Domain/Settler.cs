@@ -50,5 +50,5 @@ public sealed class Settler(Job job, int player, int x, int y, ushort stamp, Act
     /// (<see cref="Activity.TakesEveryPassTurn"/>), and the dying figure of a fight (the job 0x1b) takes it whenever its activity is drawn,
     /// whatever state the fight left it in (<c>fight-draws.txt</c>).
     /// </summary>
-    public bool TakesEveryPassTurn => Job is UnportedJob { Raw: 0x1b } ? Activity.IsDrawn : Activity.TakesEveryPassTurn;
+    public bool TakesEveryPassTurn => Job.Equals(Dying.Figure) ? Activity.IsDrawn : Activity.TakesEveryPassTurn;
 }

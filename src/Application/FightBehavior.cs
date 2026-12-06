@@ -15,8 +15,8 @@ namespace OpenSettlers.Simulation;
 /// <param name="parts">The shared parts.</param>
 public sealed class FightBehavior(JobParts parts)
 {
-    // The state of a dying figure's job, the job byte the original writes (0x6c, 0x1b shifted left by 2) for the loser of a fight.
-    static readonly UnportedJob DyingFigure = new(0x1b);
+    // The dying figure's job (Dying.Figure), the job byte the original writes (0x6c, 0x1b shifted left by 2) for the loser of a fight.
+    static readonly UnportedJob DyingFigure = Dying.Figure;
 
     // The frames of the dying figures of a level 0 knight (0x4322dd, 0x4325b9): the winner's victim and the knight that lost the resolution, plus
     // the level. The program adds the job's number, 0x16 for the first knight, to the bases 0x93 and 0x98.

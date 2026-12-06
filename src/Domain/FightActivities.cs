@@ -125,6 +125,12 @@ public sealed record AttackerWon : Activity
 /// </summary>
 public sealed record Dying : Activity
 {
+    /// <summary>
+    /// The job of the dying figure (the job byte 0x6c of the original, <c>0x4322dd</c>), which the knight that lost a fight takes up whatever
+    /// activity it keeps. The engine has no job of its own for it.
+    /// </summary>
+    public static readonly UnportedJob Figure = new(0x1b);
+
     /// <inheritdoc />
     public override int Code => 0x33;
 

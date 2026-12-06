@@ -794,13 +794,10 @@ public sealed class OpenSettlersSource : IGraphicsSource
     // attacker at a flag, the neighbor of a meeting in the field), the other knight (the defender at a flag, the walker of a meeting), and the
     // dying figure of the knight that lost, whatever activity it keeps (the job 0x1b of docs/rules/military-fight.md). -1 for any other settler.
     int FightFrameOf(SettlerDraw draw) =>
-        draw.Job is UnportedJob { Raw: DyingJob } ? DyingFrame
+        draw.Job.Equals(Dying.Figure) ? DyingFrame
         : draw.Job is Knight && draw.Activity is Fights ? FightingFrame
         : draw.Job is Knight && draw.Activity is DefenderFights or WalkerInFight { StateCode: 0x3d } ? DefendingFrame
         : -1;
-
-    // The job number of the figure the loser of a fight is drawn as (0x4322dd).
-    const int DyingJob = 0x1b;
 
     int FightingFrame => Jobs.Count * Kinds.Length;
 

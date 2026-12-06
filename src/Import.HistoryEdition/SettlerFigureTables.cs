@@ -82,7 +82,7 @@ sealed class SettlerFigureTables
     public static SettlerFigureTables From(RuleTables tables, byte[] sequences) => new(tables, sequences);
 
     /// <summary>Whether the tables hold the figure handler of <paramref name="job"/>: a job without one has no drawn figure.</summary>
-    internal bool HasHandler(Job job) => _looks.ContainsKey(job.GetType());
+    internal bool HasHandler(Job job) => job.Equals(Dying.Figure) || _looks.ContainsKey(job.GetType());
 
     /// <summary>The palette index of a player's colour.</summary>
     public static int ColourOf(int player) => ColourBase + ColourStep * ExchangedPlayer(player);
@@ -140,7 +140,7 @@ sealed class SettlerFigureTables
             }
 
             var figure = _data[at];
-            if (draw.Job is UnportedJob { Raw: ProgramTablesImporter.DyingJob })
+            if (draw.Job.Equals(Dying.Figure))
             {
                 // The dying figure's handler adds one constant to every figure byte (0x440606); the knights' tables hold it.
                 word = figure + _tables.Get<FightFigureAdds>(new Knight()).Dying;
