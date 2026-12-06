@@ -37,9 +37,23 @@ public sealed class AttackEmulatorTests
     static List<EmulatorFixture.Scenario> Load() => EmulatorFixture.Load(Recording);
 
     // One own building of the recording: the engine's slots of its knights from the head of its list, and the emulator's.
-    sealed record Own(Building Building, List<int> EngineSlots, List<int> EmulatorSlots);
+    sealed record Own
+    {
+        public required Building Building { get; init; }
 
-    sealed record World(Game Game, List<Own> Own, EmulatorFixture.Scenario Scenario);
+        public required List<int> EngineSlots { get; init; }
+
+        public required List<int> EmulatorSlots { get; init; }
+    }
+
+    sealed record World
+    {
+        public required Game Game { get; init; }
+
+        public required List<Own> Own { get; init; }
+
+        public required EmulatorFixture.Scenario Scenario { get; init; }
+    }
 
     // attack:N:SEED:L:cx,cy:ENEMY:OWN:CLICK:COUNT:PASSES[:SETS], as the verb takes it.
     static World Build(string name)
@@ -113,7 +127,14 @@ public sealed class AttackEmulatorTests
                 game.Settlers[slots[at]].TakeUp(new Knight((Convert.ToInt32(knights[at][0], 16) - 0x58) / 4));
             }
 
-            own.Add(new Own(building, slots, [.. knights.Select(knight => int.Parse(knight[1]))]));
+            own.Add(
+                new Own
+                {
+                    Building = building,
+                    EngineSlots = slots,
+                    EmulatorSlots = [.. knights.Select(knight => int.Parse(knight[1]))],
+                }
+            );
         }
 
         // The verb's player block holds zero in the line bytes of the player's setup (0x42055e does not run), so the front line, which the own
@@ -125,7 +146,12 @@ public sealed class AttackEmulatorTests
             Apply(game, own, set);
         }
 
-        return new World(game, own, scenario);
+        return new World
+        {
+            Game = game,
+            Own = own,
+            Scenario = scenario,
+        };
     }
 
     // A SET of the verb (see its header): p0b@-1,V the occupation and kept bytes of the front line, p0o@2,2 the strong attackers, p0w@394,N the
