@@ -475,11 +475,7 @@ public partial class MapViewControl(
         {
             if (pressed)
             {
-                _flagButton.ButtonPressed = false;
-                ReleaseBuildButtons();
-                _removeButton.ButtonPressed = false;
-                _geologistButton.ButtonPressed = false;
-                _attackButton.ButtonPressed = false;
+                ReleaseToolsExcept(_roadButton);
             }
             else
             {
@@ -490,11 +486,7 @@ public partial class MapViewControl(
         {
             if (pressed)
             {
-                _roadButton.ButtonPressed = false;
-                ReleaseBuildButtons();
-                _removeButton.ButtonPressed = false;
-                _geologistButton.ButtonPressed = false;
-                _attackButton.ButtonPressed = false;
+                ReleaseToolsExcept(_flagButton);
             }
         };
         buttons.AddChild(_roadButton);
@@ -517,11 +509,7 @@ public partial class MapViewControl(
         {
             if (pressed)
             {
-                _flagButton.ButtonPressed = false;
-                _roadButton.ButtonPressed = false;
-                ReleaseBuildButtons();
-                _geologistButton.ButtonPressed = false;
-                _attackButton.ButtonPressed = false;
+                ReleaseToolsExcept(_removeButton);
             }
         };
         // Remove and Geologist share a row, and Attack and its count share the next, so that the column of buttons keeps the height that
@@ -543,11 +531,7 @@ public partial class MapViewControl(
         {
             if (pressed)
             {
-                _flagButton.ButtonPressed = false;
-                _roadButton.ButtonPressed = false;
-                ReleaseBuildButtons();
-                _removeButton.ButtonPressed = false;
-                _attackButton.ButtonPressed = false;
+                ReleaseToolsExcept(_geologistButton);
             }
         };
         _geologistButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -566,11 +550,7 @@ public partial class MapViewControl(
         {
             if (pressed)
             {
-                _flagButton.ButtonPressed = false;
-                _roadButton.ButtonPressed = false;
-                ReleaseBuildButtons();
-                _removeButton.ButtonPressed = false;
-                _geologistButton.ButtonPressed = false;
+                ReleaseToolsExcept(_attackButton);
             }
         };
         _attackCount = new SpinBox
@@ -795,12 +775,7 @@ public partial class MapViewControl(
             _objectWatch = new();
             _roadsDrawn = 0;
             _buildingsDrawn = 0;
-            _flagButton.ButtonPressed = false;
-            _roadButton.ButtonPressed = false;
-            ReleaseBuildButtons();
-            _removeButton.ButtonPressed = false;
-            _geologistButton.ButtonPressed = false;
-            _attackButton.ButtonPressed = false;
+            ReleaseToolsExcept(null);
             // The original clears the overlay's bit when it sets up a view at the start of a game (View_Setup, 0x41f86b).
             _buildHelpButton.ButtonPressed = false;
             _workAreasButton.ButtonPressed = false;
@@ -1043,15 +1018,7 @@ public partial class MapViewControl(
                     {
                         if (pressed)
                         {
-                            _flagButton.ButtonPressed = false;
-                            _roadButton.ButtonPressed = false;
-                            _removeButton.ButtonPressed = false;
-                            _geologistButton.ButtonPressed = false;
-                            _attackButton.ButtonPressed = false;
-                            foreach (var other in _buildButtons.Where(other => other.Button != button))
-                            {
-                                other.Button.ButtonPressed = false;
-                            }
+                            ReleaseToolsExcept(button);
                         }
 
                         // The reach markers follow the pressed build button.
@@ -1067,12 +1034,21 @@ public partial class MapViewControl(
         ];
     }
 
-    // Releases every toggle of the build panel.
-    void ReleaseBuildButtons()
+    // Releases the flag, road, build, remove, geologist, and attack toggles but the one kept (none where it is null): at most one tool is on.
+    void ReleaseToolsExcept(BaseButton? keep)
     {
-        foreach (var (button, _) in _buildButtons)
+        BaseButton[] tools =
+        [
+            _flagButton,
+            _roadButton,
+            .. _buildButtons.Select(entry => entry.Button),
+            _removeButton,
+            _geologistButton,
+            _attackButton,
+        ];
+        foreach (var tool in tools.Where(tool => tool != keep))
         {
-            button.ButtonPressed = false;
+            tool.ButtonPressed = false;
         }
     }
 
