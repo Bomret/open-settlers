@@ -126,6 +126,12 @@ public sealed record Door : Activity
     /// <summary>Whether the settler came home to a storage and enters it (the walk home).</summary>
     public bool EnteringStorage { get; init; } = false;
 
+    /// <summary>
+    /// Whether the settler is a defender that won its fight at the flag and steps back into its building (<c>0x432003</c>, byte 11 0xff):
+    /// the building is still occupied, so its entry is no first entry.
+    /// </summary>
+    public bool Defends { get; init; } = false;
+
     /// <inheritdoc />
     public override int Code => 4;
 

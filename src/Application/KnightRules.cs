@@ -49,9 +49,12 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
     // The time a knight's timer is set to after a promotion and grows by for each draw that does not promote it.
     const ushort TimerStep = 6000;
 
-    /// <summary>Registers the behaviour of a knight inside a military building.</summary>
-    public override void Register(ActivityRegistry registry) =>
+    /// <summary>Registers the behaviour of a knight inside a military building, and of the knights' fights (<see cref="FightBehavior"/>).</summary>
+    public override void Register(ActivityRegistry registry)
+    {
         registry.Register<KnightInside>((slot, settler, _) => Inside(slot, settler));
+        new FightBehavior(Parts).Register(registry);
+    }
 
     // The turn of a knight inside (0x439635 and its four siblings by level): its timer runs down by the clock units since its last turn and,
     // where that wraps it, it draws until a draw is below the limit of its level and building, which promotes it (job plus one, timer 6000,
@@ -128,7 +131,8 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
 
         var node = movement.Map.Index(building.X, building.Y);
         movement.Release(node);
-        var first = !building.Occupied;
+        // A defender that won its fight steps back into a building the original still counts occupied (the sortie only moves byte 8).
+        var first = !building.Occupied && settler.Activity is not Door { Defends: true };
         var previous = building.Knights.Count > 0 ? building.Knights[^1] : 0;
         building.Knights.Add(slot);
         building.KnightsComing = System.Math.Max(0, building.KnightsComing - 1);

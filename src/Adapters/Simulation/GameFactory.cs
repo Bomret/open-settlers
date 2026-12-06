@@ -143,6 +143,7 @@ public static class GameFactory
         var parts = new JobParts
         {
             Territory = territory,
+            Settlers = settlers,
             Players = players,
             Settings = settings,
             Movement = movement,
