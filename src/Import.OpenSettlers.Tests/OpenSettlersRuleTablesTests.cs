@@ -519,9 +519,9 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         var catalog = Checked().Catalog;
 
-        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule { Reach = 12, Offer = 2 });
-        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule { Reach = 12, Offer = 5 });
-        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule { Reach = 12, Offer = 10 });
+        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 2 });
+        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 5 });
+        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 10 });
         catalog.Require(BuildingType.Castle).Attack.Should().BeNull();
         catalog.Require(BuildingType.Baker).Attack.Should().BeNull();
     }
@@ -540,7 +540,7 @@ public sealed partial class OpenSettlersRuleTablesTests
     public void AnAttackReachOutsideOneToThirtyTwoIsRefusedNamingTheFile() =>
         Refuses(
             Buildings,
-            "\"attack\": { \"reach\": 12, \"offer\": 2 }",
+            "\"attack\": { \"reach\": 16, \"offer\": 2 }",
             "\"attack\": { \"reach\": 33, \"offer\": 2 }",
             "buildings.guard-hut.attack.reach",
             "reach"

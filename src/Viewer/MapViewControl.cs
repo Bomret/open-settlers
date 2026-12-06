@@ -567,7 +567,6 @@ public partial class MapViewControl(
                 _geologistButton.ButtonPressed = false;
             }
         };
-        buttons.AddChild(_attackButton);
         _attackCount = new SpinBox
         {
             MinValue = 0,
@@ -578,7 +577,6 @@ public partial class MapViewControl(
             Visible = _gameView,
             FocusMode = FocusModeEnum.None,
         };
-        buttons.AddChild(_attackCount);
         // Stand-in for the original's build-site overlay toggle (0x440d23): while it is pressed every node shows the build
         // marker of its judgment (docs/rules/build-sites.md, "The build-site overlay"). It starts off, stands apart from
         // the buttons above, and turns off when a game starts (StartGame).
@@ -668,6 +666,9 @@ public partial class MapViewControl(
             speedButton.Text = SpeedText();
         };
         buttons.AddChild(speedButton);
+        // The attack controls close the column, so the buttons above keep their places.
+        buttons.AddChild(_attackButton);
+        buttons.AddChild(_attackCount);
 
         _canvas = new Control
         {
