@@ -72,6 +72,12 @@ public sealed class GameDigest : IGameDigest
             {
                 hash = Mix(Mix(Mix(hash, player), (long)Fnv1a.Of("defenders")), game.Players.Defenders[player]);
             }
+
+            // The morale adjustment a captured castle raised (+0x15e); 0 in every game with no such capture.
+            if (game.Players.Adjustment[player] != 0)
+            {
+                hash = Mix(Mix(Mix(hash, player), (long)Fnv1a.Of("adjustment")), game.Players.Adjustment[player]);
+            }
         }
 
         // A game without the supply mixes nothing for it, so its digest stays as it was.

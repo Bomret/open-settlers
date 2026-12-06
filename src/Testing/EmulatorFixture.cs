@@ -51,12 +51,15 @@ public static class EmulatorFixture
                 continue;
             }
 
-            scenarios[^1]
-                .Lines.Add(
-                    line.Split(' ')
-                        .Select(field => field.Split('=', 2))
-                        .ToDictionary(pair => pair[0], pair => pair.Length > 1 ? pair[1] : "")
-                );
+            // A line of the capture recording holds the two players' blocks, whose fields repeat a name (w=, str=): the last one stays, and
+            // a test that needs a field of the first reads the line as text.
+            var fields = new Dictionary<string, string>();
+            foreach (var pair in line.Split(' ').Select(field => field.Split('=', 2)))
+            {
+                fields[pair[0]] = pair.Length > 1 ? pair[1] : "";
+            }
+
+            scenarios[^1].Lines.Add(fields);
         }
 
         return scenarios;

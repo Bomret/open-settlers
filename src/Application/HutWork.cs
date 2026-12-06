@@ -75,8 +75,10 @@ public sealed class HutWork(
             );
         if (walk.Trip.Purpose is Attacks)
         {
-            // State 0x34 (0x43013b): the knight stands on the target's flag. The fight starts from here (FightBehavior).
+            // State 0x34 (0x43013b): the knight stands on the target's flag. The arrival of the knight's jobs (0x43858f) sets the state and
+            // clears the timer, so the fight or the capture starts at the knight's next turn (FightBehavior).
             settler.Activity = new AtEnemyFlag { Trip = walk.Trip };
+            settler.Timer = 0;
             RecordWork(slot, EventType.AttackerArrived);
         }
         else if (settler.Job.ArrivesHomeGenerically || walk.Trip.Purpose is Home)

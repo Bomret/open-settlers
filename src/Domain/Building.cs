@@ -21,7 +21,7 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     public BuildingType Type { get; } = type;
 
     /// <summary>The player the building belongs to, 0 to 3 (the low two bits of byte 4). A game of one player has buildings of player 0 only.</summary>
-    public int Player { get; init; }
+    public int Player { get; set; }
 
     /// <summary>True while the building is built: the castle at the start, and every building site.</summary>
     public bool Constructing { get; set; } = constructing;
@@ -117,10 +117,18 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     public int KnightsComing { get; set; }
 
     /// <summary>
-    /// Whether the building holds at least one knight (CONTEXT.md, "Occupied"). The original keeps it as bit 4 of byte 5, the bit
-    /// <see cref="AtWork"/> reads for a worker of another kind of building.
+    /// Whether a knight has occupied the building (CONTEXT.md, "Occupied"). The original keeps it as bit 4 of byte 5, the bit
+    /// <see cref="AtWork"/> reads for a worker of another kind of building. The bit stays set while the building's knights are out
+    /// (a defender at a fight, an attacker on the way in after a capture) and goes with the building's take-down, so the flag is
+    /// true where a knight is inside and where it was set (<c>docs/rules/military-fight.md</c>, "The capture").
     /// </summary>
-    public bool Occupied => Knights.Count > 0;
+    public bool Occupied
+    {
+        get => _occupied || Knights.Count > 0;
+        set => _occupied = value;
+    }
+
+    bool _occupied;
 
     /// <summary>The clock units left of a building that burns, from 0x7ff when it is taken down (<c>docs/rules/removal.md</c>).</summary>
     public ushort BurnLeft { get; set; }

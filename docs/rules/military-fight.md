@@ -21,12 +21,12 @@ the recordings do not reach is marked **not emulated**: it was read from the pro
 
 - **At a building's flag.** An attacker arrives on the flag in state `0x34` (`0x43013b`, `Knight_ArriveAtFlag`). Where the building has
   knights in its list (the head, word `+0xa` of the building's item, is not 0), the attacker takes state `0x2c` with frame `0xa7` and timer
-  `0xbf`, and a defender comes out (below). Where the list is empty the building is captured (a lead for the conquest slice, below).
+  `0xbf`, and a defender comes out (below). Where the list is empty the building is captured ([The capture](#the-capture)).
 - **In the field.** Two knights of different players that meet in state `0x35` fight (`0x435e5d`, `Knight_FreeWalk`). The routine tests
   the six neighbors of the node, one after the other; a neighbor in state `0x35` that belongs to another player starts a fight. The walker that
   found it takes state `0x36` (frame `0x63`, timer `0xff`) and keeps the neighbor's vector bytes in its own `+0xe` and `+0xf` and the
   value 1 in `+0xd`; the neighbor takes state `0x37` with the walker's slot in its link word (`+0xe`) and its direction in `+0xd`. A neighbor
-  that is a knight in state 2 branches to `0x43628c`, which was **not read**.
+  that is a knight in state 2 branches to `0x43628c`: the look ends and the walk goes on ([The races](#the-races)).
 
 ## How a defender comes out
 
@@ -132,22 +132,75 @@ A winning defender at a flag goes back into its building (above). A winning atta
 winner in the field walks on (`0x35`) or home (`0x19`) as the table says. A knight that fought keeps its level and gains nothing for the win.
 **Inferred:** the program has no experience for fights; the recordings show every level unchanged at the end.
 
-## Lead for the conquest (not read in full)
+## The capture
 
-The capture at `0x43013b` (list empty) posts two messages (`0x4304c8`, `0x4304f6`). A castle (type `0x60`) is taken down (`0x430595`), and the
-conqueror's player word `+0x15e` rises by 1 (a morale adjustment, [Military gold](military-gold.md#the-morale-step)). Any other
-building changes hands: the flag's goods are released (`0x4305a9`), the owner counts move (`+0x116`, `+0x112`, the count word of the type), the
-buildings on the second ring around it are taken down (`0x430719`), the roads of the building's flag are taken down (`0x430985`), and the
-seven nodes around it take the new owner's bits (`0x430c5b` takes down the roads and flag on each). The building's byte 4 takes the owner
-bits, its byte 8 becomes 1, and the attacker enters (state 4, mode `0xff`). `Territory_Update` (`0x430b61`) follows, then an entry of a list at
-the player's `+0x1bc` where player byte 2 bit 7 is set (its purpose is unknown). The emulator run of the capture left the building standing
-(type byte `0x2d` to `0x2c`, owner 0, byte 8 `0x10`, the attacker inside as state `0x46`). `Territory_Assign` runs the take-down `0x45ed5f` for a
-node that changes owner (see [Territory](territory.md)); whether that take-down reaches the captured building itself was **not shown** beyond this
-run. The branch for an own building is as the program index says.
+**Status:** confirmed by reading `Knight_ArriveAtFlag` (`0x43013b`) and **emulated** with the verb `capture:` of
+`tools/GhidraDump/EmulateMapStart.java` (recordings in `src/Adapters.Tests/military-capture.txt`; the fixture's header says how to read a
+line). The verb starts the attack's world, cuts the target's list of knights, places attackers on the flag in state `0x34` (or a few nodes west
+in state `0x35`, so they arrive later), and runs only the attackers' turns at their slots.
 
-The takedown loop at `0x461b22` to `0x461c3e` (in the neighborhood of `Building_Remove`, `0x4617fd`) sends a settler inside the building home (state
-`0x1c`), and for each knight inside it lowers the strength dword (`0x461bdf`) by its weight and the count of its level by one and frees its
-slot: a building taken down loses its knights. **Inferred** from reading; not emulated.
+**The test at the flag.** After its timer ends the attacker looks at the building north-west of the flag. The node must hold a building (object
+code 2 to 4) that is not marked for take-down and is one of the four military types (guard hut, watchtower, large castle, castle). Any other
+node sends the attacker home (state `0x19`, mode 0, timer 0, `0x43044e`). **Emulated** with a burning target (`capture-burn`).
+
+**Two owners, list not empty:** the attacker calls a defender out, as above. **Two owners, list empty:** the capture below.
+
+**The building of the attacker's own player** (`0x43028d`, **emulated** by `capture-own`, `capture-own-full`). A castle sends the attacker home. The
+room is 3 for a guard hut, 6 for a watchtower, and 12 for a large castle; where the high nibble of byte 8 (knights inside) plus the low
+nibble (knights on the way) reaches it, the attacker goes home. Else it reinforces: byte 8 rises by 1, the attacker takes the building's node, and
+it steps in (frame `0x28` plus the height difference, state 4, mode `0xff`, the door's time scaled by the door speed); `Knight_Start` enters it.
+
+**The capture** (`0x430469` onward):
+
+1. Two messages go through `Msg_Post` (`0x431c31`): to the building's old owner the code of the attacker's player shifted by 5 plus 2 with
+   the building's node as the position (`0x4304c8`), and to the attacker's player the same shift plus 3 with the attacker's node, the flag
+   (`0x4304f6`). `Msg_Post` sets bit 3 of the player's byte 2 and writes the code and position into one of 64 slots of the player (codes at
+   `+0x1df4`, positions at `+0x1e34`). The recordings read `msg0=3:<flag>` and `msg1=2:<building>` and bit 3 of both players' byte 2 set.
+2. **A castle** (`0x60`): the attacker's timer becomes 0, the conqueror's `+0x15e` rises by 1 (the morale adjustment, [Military
+   gold](military-gold.md#the-morale-step)), and `Building_Remove` (`0x4617fd`) takes the castle down. The castle burns and the attacker goes
+   home (`capture-castle`). Where the owner's byte 5 bit 6 is set `Building_Remove` lowers the owner's `+0x15e` again; the recording had it clear.
+3. **Any other type:** the flag's goods are released (`Flag_ReleaseGoods`, `0x4312ed`); each owner's `+0x116` and `+0x112` move by the
+   building's weight (a table byte, 0 for a hut) and 7, and each owner's count of that type moves by 1 (the old owner's falls to 65535 where it held 0, as
+   the mission's placement does not count its huts); every building on the second ring, 12 nodes, is taken down with `Building_Remove`
+   whoever owns it (`0x430719`); the seven nodes of the building (its flag south-east, then south-west, west, the node, east, north-east,
+   north-west) take the conqueror's owner bits; the roads and a flag on the five nodes other than the flag and the building are taken
+   down (`0x430c5b`); the flag's owner bits change; the roads that leave the flag are taken down by their direction bits (`0x430985`); the
+   attacker's node link is cleared and it takes the building's node; the building's byte 4 takes the conqueror's owner bits and byte 8
+   becomes 1; the attacker takes state 4, mode `0xff`. `Territory_Update` (`0x45e375`) runs for the building. Where player byte 2 bit 7 is set (a
+   computer player) an entry with the flag's position joins a list at `+0x1bc`; no recording and no engine path reaches it.
+4. The building stays standing with its flag. The recordings show the owner bits 1 to 0, byte 5 `0x10` (occupied, distance 0), byte 8 `0x10`
+   after the attacker's entry, the list head the attacker's slot, the flag's owner bits changed, the conqueror's owned count up by what the
+   other player lost (217 to 407 and 190 to 0 in `capture-hut`), and every building's enemy distance 0. Strength and counts of knights, the gold
+   total of the game, and `+0x15e` (outside the castle) stay.
+
+**What a captured building does.** The new owner's settings drive its handler, so it asks the new owner's castle for knights at its enemy
+distance (**not emulated**: the verb runs no building handler, and the castle's stock of knights was empty). Its gold stays in byte 9 and counts for
+the new owner where byte 5 bit 6 (the worker inside) is set (`capture-gold`, `capture-gold-worker`; without the bit the handler's tail does not
+count it). Only a castle's take-down loses gold; a hut's does not. The building's knights sent home are the takedown's (the loop of
+`0x461b22` to `0x461c3e` is the castle branch of `Building_Remove`: it acts on settlers on the castle's node in state 1 or `0xf` and
+lowers the strength at `0x461bdf`; it is not the knight-list loop of a hut, which sends each knight home with no loss).
+
+**Does the update take the captured building down?** No. The capture writes the owner bits of the building's seven nodes before the update,
+so `Territory_Assign` finds them the conqueror's and leaves them; where the other player's claim still outweighs the conqueror's on those nodes the
+update would take the building down again. An idle building of the second party (its list cut and its occupied bit clear) on the lost land is
+taken down by the update's pass `0x45ed5f` (`capture-lost`: byte 5 `0x23`, the countdown word `0x7ff`). A ring-2 building of the second party,
+occupied or not, is burn-marked and its owner's count of the type falls by 1 more (`capture-ring`); its knights keep their counts.
+
+### The races
+
+| Race | What the program does | Evidence |
+| --- | --- | --- |
+| An attacker arrives after the building was captured | It finds the building its own player's: with room it reinforces (byte 8 plus 1, state 4, mode `0xff`), without room it goes home (`0x19`, then the walk home). The late attackers of `capture-spare` enter one by one, the fourth finds no room (byte 8 ends `0x30`) | emulated (`capture-spare`) |
+| An attacker arrives at a burning building (marked for take-down) | State `0x19`, mode 0, timer 0; nothing else changes | emulated (`capture-burn`) |
+| An attacker arrives at a building that became its own party's | The own-building branch above | emulated (`capture-own`, `capture-own-full`) |
+| An attacker whose home is lost | Its walk home does not read the home: the walks of `capture-home` (home razed before pass 100) and `capture-home-kept` are identical, and the razed home gets the burn mark and its byte 8 low nibble goes to 0. Nothing else differs | emulated, but alone it checks only what the verb sees; the engine ports the walk home, which reads no home building |
+| A second attacker while a fight is in progress | It waits in state `0x35` mode 0 on the flag's neighbor node until the flag is free (the walk's node test), reaches state `0x34` and takes `0x2c`. In `capture-second` the first attacker lost, the defender returned inside (mode `0xff`), the second attacker called it out, fought and lost; both attackers' strength is gone | emulated (`capture-second`) |
+| The state-2 knight branch at `0x43628c` | The look at the six neighbors ends when a neighbor is another player's knight in state 2 (a knight on the road or in the door's step); the walk goes on with no fight. No verb reaches state 2 in a free walk | read only, **not emulated** |
+| Every knight counted once | A fight lowers strength and counts at the resolution (above); the capture lowers none; the attacker that enters is the same knight and is not counted again. A castle's take-down loop lowers strength for knights of the castle only | emulated (counts in every recording) |
+
+**Cases that cannot run alone:** the first castle's byte 8 value `0xff` and a capture of a castle by an attacker that arrives while the castle's
+defenders (state `0x4b`) stand inside are not reachable by the verb; the engine has no castle of a second party. The capture's effect on the
+building's request for knights, and the messages' effect on the game view, are **not emulated**.
 
 ## Port notes
 
@@ -155,8 +208,8 @@ slot: a building taken down loses its knights. **Inferred** from reading; not em
   every draw with the pass it falls at.
 - The loss lowers the strength and the count at the resolution's pass; the figures fall later by their timers.
 - A fight needs the knights' turns at their slots (slot modulo 16, as in the settler slice), not a step of its own.
-- **Not emulated:** the state-2 knight branch at `0x43628c`, a fight with several knights meeting in one walk, the capture with a castle, the
-  message codes, and any fight of a knight that is not at full health (the program has none).
+- **Not emulated:** the state-2 knight branch at `0x43628c`, a fight with several knights meeting in one walk, and any fight of a knight that
+  is not at full health (the program has none).
 
 ## In the engine
 
@@ -169,9 +222,24 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
 
 - A fight at a flag (states `0x2c` to `0x33`) and in the field (states `0x36` to `0x40`) are both ported. `FightStarted` is recorded on the knight
   that runs the resolution, `FightWon` on the winner at the end of the blows; both change no state.
-- **Not ported:** the capture where an attacker that won finds the list empty (state `0x34` stays, the seam for the conquest), and the first
-  castle's byte 8 value `0xff` in the defender's step back in.
-- A defender that won steps back in through `Door { Defends: true }` and skips the first entry's effects, because the engine counts a building
-  occupied by its list of knights where the original reads a bit that the sortie leaves set.
+- **The capture** is `FightBehavior.AtFlag` (the branches of the test at the flag), `FightBehavior.Capture`, `Removal.HandOver` (the goods, the ring
+  of two, the roads, the flag's roads), and `Territory.HandOver` (the seven nodes and the blind counts, then `Territory.Update` and
+  `ScanEnemyDistance`). The building's owner is `Building.Player`, which is writable. The attacker goes in through `Door { Defends: true }` (state 4,
+  mode `0xff`). `src/Adapters.Tests/CaptureEmulatorTests.cs` replays seven recordings (hut, tower, large castle, own, own with a full list, burning, spare
+  attackers) and compares each building's owner, burn mark, occupied bit and byte 8, both players' owned nodes, and which attackers end inside;
+  `CaptureLogicTests.cs` holds the ring of two, the event, the counts, and the morale adjustment in made-up worlds. The recordings with a second
+  building on the second party's land (`capture-ring`, `capture-lost`), the gold, the home, the second attacker, and the castle are not replayed: the engine
+  refuses the second placement, the verb's morale words are its own, and the engine has no second-party castle.
+- **Events and readouts:** `Captured` is recorded on the building after the hand-over, naming the old and the new owner; the building's readout
+  names `player` live, and the digest mixes the owner, the occupied bit, byte 8, and the morale adjustment (`PlayerBlocks.Adjustment`, written by
+  `CastleConquered`, read by the morale step).
+- **The arrival** of a knight at the flag clears its timer (`0x43858f`), so the attacker acts at its next turn; the first port left the timer of the last
+  step (up to a full word).
+- **Not ported:** the messages (`Msg_Post`), the castle's take-down (the engine's castle branch of `Building_Remove` is not ported, so an attacker at
+  another player's castle raises the conqueror's adjustment and goes home, and no engine path reaches it), the owner's type counts (`+0x116`, `+0x112`
+  weights and the type count word: only the node count is blind), the `+0x1bc` list of a computer player, and the first castle's byte 8 value `0xff` in
+  the defender's step back in. The state-2 knight branch is ported in part: the look ends on a knight of another player in a `Walks` activity (slice 06, part B).
+- `Building.Occupied` is a stored flag, true while a knight is inside and from the first entry until the take-down, as the original's bit; a defender
+  out in a fight and an attacker on its way in leave it set.
 - A dying figure and a fight's finished slot: the figure is the unported job `0x1b`, and a slot freed by a fight is reused by the next settler
   and trimmed at the end of the table, as the building table does.

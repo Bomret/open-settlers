@@ -158,6 +158,13 @@ public static class EventType
     /// </summary>
     public const string FightWon = "fight-won";
 
+    /// <summary>
+    /// An attacker took a building whose list of knights was empty (<c>0x43013b</c> to <c>0x430a8d</c>, <c>docs/rules/military-fight.md</c>, "The
+    /// capture"). Recorded on the building after the hand-over, so its state names the new owner; the other thing is the old owner's number and the
+    /// new owner's, "old new".
+    /// </summary>
+    public const string Captured = "captured";
+
     /// <summary>The castle exchanges the levels of its best defender and its weakest waiting knight (<c>0x42e7e0</c>); the other thing is the other knight.</summary>
     public const string DefendersSwapped = "defenders-swapped";
 
@@ -354,6 +361,7 @@ public static class EventType
         AttackerArrived,
         FightStarted,
         FightWon,
+        Captured,
         DefenderPosted,
         DefenderReleased,
         DefendersSwapped,

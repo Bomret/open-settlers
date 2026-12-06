@@ -30,7 +30,7 @@ public static class BuildingEncoder
     /// </summary>
     public static int Worker(Building building) =>
         building.IsDemolishing ? building.BurnLeft
-        : building.Occupied ? building.Knights[^1]
+        : building.Knights.Count > 0 ? building.Knights[^1]
         : building.Worker;
 
     /// <summary>

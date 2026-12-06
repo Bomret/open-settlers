@@ -54,6 +54,27 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
         return true;
     }
 
+    /// <summary>
+    /// The land of a captured building (<c>0x430a8d</c> onward, <c>docs/rules/military-fight.md</c>, "The capture"): the seven nodes of the
+    /// building (its flag south-east, the south-west, west, east, north-east, and north-west neighbors, and the node itself) take the new
+    /// owner's bits, and the counts follow blind: 7 off the old owner's and 7 on the new owner's, whatever the nodes held. The update that
+    /// follows (<see cref="Update"/>) makes the counts exact again.
+    /// </summary>
+    public void HandOver(Building building, int player)
+    {
+        var old = building.Player;
+        _owned[old] -= HandedNodes.Length;
+        _owned[player] += HandedNodes.Length;
+        foreach (var (dx, dy) in HandedNodes)
+        {
+            map.At(building.X + dx, building.Y + dy).Owner = Owner.Player(player);
+        }
+    }
+
+    // The building's node and its six neighbors, as the capture writes their owner bits: the flag (south-east), south-west, west, the node, east,
+    // north-east, north-west.
+    static readonly (int Dx, int Dy)[] HandedNodes = [(1, 1), (0, 1), (-1, 0), (0, 0), (1, 0), (0, -1), (-1, -1)];
+
     /// <summary>Takes back a node <see cref="Give"/> gave, where a placement that seeded it was refused.</summary>
     public void TakeBack(int x, int y)
     {

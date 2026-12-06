@@ -79,8 +79,11 @@ public sealed class FightBehavior(JobParts parts)
     }
 
     // State 0x34 (0x43013b): at the end of its timer the attacker tests the building north-west of the flag (a building that is not marked
-    // for take-down, a military type, another player's); with knights in its list it takes state 0x2c, frame 0xa7, timer 0xbf, and calls one out.
-    // **Not ported:** the capture where the list is empty and the branches for a building that is none of these (state 0x34 stays).
+    // for take-down and is a military type or the castle). Any other node sends it home (state 0x19, mode 0, timer 0, 0x43044e). A building of
+    // its own player takes it in as a reinforcement where the building has room (0x43028d), else it goes home. Another player's building with
+    // knights in its list makes it take state 0x2c, frame 0xa7, timer 0xbf, and call one out; with an empty list it is captured (0x430469).
+    // The castle of another player raises the conqueror's morale adjustment and sends the attacker home. **Not ported:** the castle's take-down
+    // (the engine's second party has no castle), the messages the capture posts to both players, and the entry for a computer player's list at +0x1bc.
     void AtFlag(int slot, Settler settler, AtEnemyFlag at)
     {
         if (!Movement.TimerRan(settler))
@@ -88,13 +91,104 @@ public sealed class FightBehavior(JobParts parts)
             return;
         }
 
-        if (HostileBuilding(settler, mustStand: true) is { Knights.Count: > 0 })
+        var (_, _, node) = Movement.Neighbour(settler, 4);
+        var building = Movement.BuildingAt(node);
+        var room = building is null ? 0 : Movement.Tables.Catalog.EntryOf(building.Type)?.KnightRoom ?? 0;
+        if (building is null || building.IsDemolishing || building.Constructing)
+        {
+            GoHome(settler);
+        }
+        else if (building.Type == BuildingType.Castle)
+        {
+            if (building.Player != settler.Player)
+            {
+                parts.Players?.CastleConquered(settler.Player);
+            }
+
+            GoHome(settler);
+        }
+        else if (room == 0)
+        {
+            GoHome(settler);
+        }
+        else if (building.Player == settler.Player)
+        {
+            if (building.Knights.Count + building.KnightsComing >= room)
+            {
+                GoHome(settler);
+            }
+            else
+            {
+                building.KnightsComing++;
+                StepIn(slot, settler, node);
+            }
+        }
+        else if (building.Knights.Count > 0)
         {
             settler.Frame = 0xa7;
             settler.Timer = 0xbf;
             Movement.Become(settler, new AttackerCalls());
             settler.Stamp = Movement.Clock;
         }
+        else
+        {
+            Capture(slot, settler, building, node);
+        }
+    }
+
+    // State 0x19 with mode 0 and timer 0 (0x43044e): the knight walks home.
+    void GoHome(Settler settler)
+    {
+        settler.Timer = 0;
+        Movement.Become(settler, new SearchesHome(), Movement.ResidueOf(settler.Activity) with { Mode = 0 });
+    }
+
+    // The capture (0x430469 onward, docs/rules/military-fight.md, "The capture"): the building's goods, its neighbors, and the roads at it go
+    // (Removal.HandOver), the building takes the attacker's player, stays occupied, and counts the attacker as on its way in (byte 8 is 1); the
+    // enemy distance is scanned and the territory updated for the new owner, and the attacker steps through the door (state 4, mode 0xff). Its gold
+    // and its list stay as they are, and the building asks its new owner's castle for knights from the next turn of its handler.
+    void Capture(int slot, Settler settler, Building building, int node)
+    {
+        var old = building.Player;
+        var territory = parts.Territory ?? throw new InvalidOperationException("a capture needs the territory");
+        (parts.Removal ?? throw new InvalidOperationException("a capture needs the removal")).HandOver(
+            building,
+            settler.Player
+        );
+        building.Player = settler.Player;
+        building.Occupied = true;
+        building.KnightsComing = 1;
+        StepIn(slot, settler, node);
+        territory.ScanEnemyDistance(building);
+        territory.Update(building.X, building.Y);
+        parts.History.RecordBuilding(
+            parts.Buildings.SlotOf(building),
+            EventType.Captured,
+            Cause.Settlers,
+            $"{old} {settler.Player}"
+        );
+    }
+
+    // The step through the door of the building north-west of the flag (0x430469 and 0x43028d): the frame 0x28 plus the height difference, the
+    // timer of the step, state 4 with mode 0xff. The door's turn ends it in the knight's start routine (HutWork.PassDoor, KnightRules.Start).
+    void StepIn(int slot, Settler settler, int node)
+    {
+        var here = Map.Index(settler.X, settler.Y);
+        var (x, y, _) = Movement.Neighbour(settler, 4);
+        var shape = 0x28 + Movement.Height(node) - Movement.Height(here);
+        Movement.Move(slot, settler, x, y, node);
+        settler.Frame = (byte)shape;
+        var time = Movement.Tables.StepTime(shape);
+        settler.Timer = time;
+        settler.Stamp = Movement.Clock;
+        Movement.Become(
+            settler,
+            new Door
+            {
+                TimeLeft = (ushort)(time * Movement.Tables.DoorSpeed(Movement.BuildingAt(node))) >> 5,
+                Defends = true,
+            }
+        );
     }
 
     // State 0x2c (0x43196a): the building is tested again; with an empty list the attacker goes back to state 0x34 (frame 0xb3, timer 0x7f),

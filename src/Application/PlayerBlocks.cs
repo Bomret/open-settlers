@@ -44,6 +44,12 @@ public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> milit
     /// <summary>The gold total each morale step wrote (the word <c>+0x188</c>).</summary>
     public int[] GoldTotal { get; } = new int[Territory.Players];
 
+    /// <summary>
+    /// The adjustment of the morale (the word <c>+0x15e</c>): the morale step adds it to the player's morale. The capture of a castle
+    /// raises the conqueror's by one (<see cref="CastleConquered"/>, <c>0x4304f6</c> to <c>0x430540</c>); it starts at 0.
+    /// </summary>
+    public short[] Adjustment { get; } = new short[Territory.Players];
+
     /// <summary>The knights that stand as defenders in the player's castle, state <c>0x4b</c> (the word <c>+0x18c</c>).</summary>
     public int[] Defenders { get; } = new int[Territory.Players];
 
@@ -64,6 +70,9 @@ public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> milit
         Strength[player] += 1 << level;
     }
 
+    /// <summary>A player takes another player's castle: the adjustment of the player's morale rises by one (<see cref="Adjustment"/>).</summary>
+    public void CastleConquered(int player) => Adjustment[player]++;
+
     /// <summary>A knight is promoted from a level (<c>0x439635</c> and its siblings): its count moves up a level and its weight doubles.</summary>
     public void KnightPromoted(int player, int level)
     {
@@ -83,8 +92,7 @@ public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> milit
         {
             var held = (long)GoldInBuildings[player] + CastleGold[player];
             GoldTotal[player] = Domain.Morale.GoldTotal(GoldInBuildings[player], CastleGold[player]);
-            // The adjustment of the morale (+0x15e) is 0: no rule of the engine writes it.
-            var morale = Domain.Morale.Of(held, totalGold, Share, 0);
+            var morale = Domain.Morale.Of(held, totalGold, Share, Adjustment[player]);
             Morale[player] = morale;
             var others = Enumerable
                 .Range(0, Territory.Players)
