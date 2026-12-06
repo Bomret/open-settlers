@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
@@ -43,6 +44,13 @@ public sealed class CaptureEmulatorTests
         "capture-own-full",
         "capture-burn",
         "capture-spare",
+        "capture-lost",
+        "capture-ring",
+        "capture-home",
+        "capture-home-kept",
+        "capture-second",
+        "capture-gold",
+        "capture-gold-worker",
     ];
 
     public static IEnumerable<object[]> Scenarios => Replayed.Select(name => new object[] { name });
@@ -75,6 +83,12 @@ public sealed class CaptureEmulatorTests
         public required bool Occupied { get; init; }
 
         public required int Byte8 { get; init; }
+
+        // Byte 5 bits 0 and 1: the enemy distance the capture's scan wrote (0x45f402).
+        public required int Distance { get; init; }
+
+        // The gold nibble of byte 9.
+        public required int Gold { get; init; }
     }
 
     static List<BuildingEnd> BuildingEnds(List<string> lines, int count)
@@ -121,6 +135,8 @@ public sealed class CaptureEmulatorTests
                     Burns = (item[5] & 0x20) != 0,
                     Occupied = (item[5] & 0x10) != 0,
                     Byte8 = item[8],
+                    Distance = item[5] & 3,
+                    Gold = item[9] >> 4,
                 }),
         ];
     }
@@ -144,6 +160,12 @@ public sealed class CaptureEmulatorTests
         public required List<int> Attackers { get; init; }
 
         public required int Passes { get; init; }
+
+        public Building? Home { get; init; }
+
+        public int? RazeAt { get; init; }
+
+        public int Full { get; init; }
 
         public List<string> Log { get; } = [];
     }
@@ -211,10 +233,18 @@ public sealed class CaptureEmulatorTests
         }
 
         var listed = command[6].Split(';').Select(entry => entry.Split(',')).ToList();
-        foreach (var entry in listed.AsEnumerable().Reverse())
+        // The mission start places the buildings in the order of the list and the knights go in with each (0x41f2d2): the first is the target,
+        // whose land the buildings after it stand on, as the second building of a layout's second party does.
+        foreach (var entry in listed)
         {
             var (x, y, type) = (int.Parse(entry[0]), int.Parse(entry[1]), int.Parse(entry[2]));
+            // The mission start puts a building where its list says and does not judge the node (the verb records the verdict and places on
+            // it), so an object of the generated map on the node goes first, as the engine's placement refuses a node that holds one.
+            game.Map.At(x, y).Object = MapObject.None;
             game.PlaceFinishedBuilding(Types[type], x, y, 1).Should().BeTrue($"{name}: the building at {x},{y}");
+            game.StandKnightsInBuilding(x, y, [.. Enumerable.Range(0, 3).Select(_ => (Job)new Knight(0))])
+                .Should()
+                .BeNull();
         }
 
         var buildings = listed
@@ -225,18 +255,6 @@ public sealed class CaptureEmulatorTests
                 )
             )
             .ToList();
-
-        // The mission start places every building before a knight goes in.
-        foreach (var building in buildings)
-        {
-            game.StandKnightsInBuilding(
-                    building.X,
-                    building.Y,
-                    [.. Enumerable.Range(0, 3).Select(_ => (Job)new Knight(0))]
-                )
-                .Should()
-                .BeNull();
-        }
 
         game.Enqueue(
             new Command
@@ -255,10 +273,16 @@ public sealed class CaptureEmulatorTests
         {
             var idle = listed[index].ElementAtOrDefault(3) == "e";
             var keep =
-                index == 0 ? fill
-                : idle ? 0
-                : int.Parse(listed[index].ElementAtOrDefault(3) ?? "3", CultureInfo.InvariantCulture);
-            building.Occupied = !idle;
+                idle ? 0
+                : listed[index].ElementAtOrDefault(3) is { } kept ? int.Parse(kept, CultureInfo.InvariantCulture)
+                : index == 0 ? fill
+                : 3;
+            if (idle)
+            {
+                // The verb clears the occupied bit of an idle building, which the first entry set.
+                building.Occupied = false;
+            }
+
             foreach (var slot in building.Knights.Skip(keep).ToList())
             {
                 game.Settlers[slot].Activity = new RawState { StateCode = 0 };
@@ -279,13 +303,63 @@ public sealed class CaptureEmulatorTests
             buildings[0].OtherStatus &= ~0x18;
         }
 
+        // The gold a building holds is the high nibble of byte 9; the worker option sets bit 6 of byte 5 on the target.
+        foreach (var (building, index) in buildings.Select((building, index) => (building, index)))
+        {
+            if (listed[index].ElementAtOrDefault(4) is { } gold)
+            {
+                building.FillHigh = int.Parse(gold, CultureInfo.InvariantCulture) << 4;
+            }
+        }
+
+        buildings[0].WorkerInside = options.Contains("worker");
+
+        // home=x/y/T/SENT: a building of player 0 whose knights are SENT out (the attackers' home), placed once the castle stands.
+        Building? home = null;
+        if (options.FirstOrDefault(option => option.StartsWith("home=", StringComparison.Ordinal)) is { } homeOption)
+        {
+            var spec = homeOption["home=".Length..]
+                .Split('/')
+                .Select(word => int.Parse(word, CultureInfo.InvariantCulture))
+                .ToArray();
+            var room =
+                spec[2] == 11 ? 3
+                : spec[2] == 21 ? 6
+                : 12;
+            game.Map.At(spec[0], spec[1]).Object = MapObject.None;
+            game.PlaceFinishedBuilding(Types[spec[2]], spec[0], spec[1], 0)
+                .Should()
+                .BeTrue($"{name}: the home at {spec[0]},{spec[1]}");
+            game.StandKnightsInBuilding(
+                    spec[0],
+                    spec[1],
+                    [.. Enumerable.Range(0, room).Select(_ => (Job)new Knight(0))]
+                )
+                .Should()
+                .BeNull();
+            home = game.Buildings.Single(candidate => candidate.X == spec[0] && candidate.Y == spec[1]);
+            foreach (var slot in home.Knights.Skip(room - spec[3]).ToList())
+            {
+                game.Settlers[slot].Activity = new RawState { StateCode = 0 };
+            }
+
+            home.Knights.RemoveRange(room - spec[3], spec[3]);
+            home.KnightsComing = spec[3];
+        }
+
         var flag = game.Flags[buildings[0].Flag];
         var attackers = new List<int>();
         var wanted = command[7].Split(';');
         var first = int.Parse(
-            raw.Single(line => line.StartsWith("start a=", StringComparison.Ordinal))["start a=".Length..].Split('@')[
-                0
-            ],
+            Regex
+                .Match(
+                    raw.Single(line =>
+                        line.StartsWith("start ", StringComparison.Ordinal) && Regex.IsMatch(line, @" a=\d+@")
+                    ),
+                    @" a=(\d+)@"
+                )
+                .Groups[1]
+                .Value,
             CultureInfo.InvariantCulture
         );
         PadTo(game, first & 15);
@@ -338,19 +412,48 @@ public sealed class CaptureEmulatorTests
             Buildings = buildings,
             Attackers = attackers,
             Passes = int.Parse(command[8], CultureInfo.InvariantCulture),
+            Home = home,
+            RazeAt = options
+                .Where(option => option.StartsWith("raze@", StringComparison.Ordinal))
+                .Select(option => (int?)int.Parse(option[5..], CultureInfo.InvariantCulture))
+                .SingleOrDefault(),
+            Full = options
+                .Where(option => option.StartsWith("full=", StringComparison.Ordinal))
+                .Select(option => int.Parse(option[5..], CultureInfo.InvariantCulture))
+                .SingleOrDefault(),
         };
     }
+
+    // The activity of a settler's slot, or Freed where the slot is gone (a dying figure frees it and the table's end is trimmed).
+    static string Describe(Game game, int slot) =>
+        slot >= game.Settlers.Count ? nameof(Freed) : game.Settlers[slot].Activity.GetType().Name;
 
     static Staged Run(string name)
     {
         var staged = Stage(name);
         var last = new string[staged.Attackers.Count];
-        for (var pass = 0; pass <= staged.Passes; pass++)
+        for (var pass = 0; pass <= staged.Passes + staged.Full; pass++)
         {
+            if (pass == staged.RazeAt && staged.Home is { } home)
+            {
+                // 0x4617fd takes the home down before the pass.
+                staged.Game.Enqueue(
+                    new Command
+                    {
+                        Tick = staged.Game.TickCount,
+                        Player = 0,
+                        Kind = CommandKind.RemoveBuilding,
+                        X = home.X,
+                        Y = home.Y,
+                    }
+                );
+                staged.Game.ApplyCommands();
+            }
+
             staged.Game.Tick();
             for (var index = 0; index < last.Length; index++)
             {
-                var now = staged.Game.Settlers[staged.Attackers[index]].Activity.GetType().Name;
+                var now = Describe(staged.Game, staged.Attackers[index]);
                 if (now != last[index])
                 {
                     staged.Log.Add($"{pass}:a{index}={now}");
@@ -377,12 +480,22 @@ public sealed class CaptureEmulatorTests
                 Burns = building.IsDemolishing || building.IsFree,
                 Occupied = building.Occupied,
                 Byte8 = building.IsFree ? 0 : BuildingEncoder.Fill(building) & 0xff,
+                Distance = building.EnemyDistance,
+                Gold = building.FillHigh >> 4,
             })
             .ToList();
 
         for (var index = 0; index < got.Count; index++)
         {
-            var expected = ends[index] with { Byte8 = ends[index].Burns ? got[index].Byte8 : ends[index].Byte8 };
+            // A building that burns keeps no byte 8 or distance the replay compares (its fields are the take-down's).
+            var expected = ends[index].Burns
+                ? ends[index] with
+                {
+                    Byte8 = got[index].Byte8,
+                    Distance = got[index].Distance,
+                    Gold = got[index].Gold,
+                }
+                : ends[index];
             got[index].Should().Be(expected, because: $"{name}: building {index} of the command");
         }
     }
@@ -399,6 +512,28 @@ public sealed class CaptureEmulatorTests
             .Be((Own(raw, 0), Own(raw, 1)), because: $"{name}: the nodes of player 0 and player 1");
     }
 
+    public static IEnumerable<object[]> GoldScenarios =>
+        new[] { "capture-gold", "capture-gold-worker" }.Select(name => new object[] { name });
+
+    // The gold the captured building holds follows it to its new owner where its worker is inside (byte 5 bit 6), and counts for nobody
+    // where it is not (docs/rules/military-fight.md, "What a captured building does"): the game's gold total of each player at the end of
+    // the passes of the whole simulation (the word +0x188, the morale step's) is the emulator's.
+    [TestMethod]
+    [DynamicData(nameof(GoldScenarios))]
+    public void TheGoldOfACapturedBuildingCountsForItsNewOwnerAsTheEmulatorsDoes(string name)
+    {
+        var raw = Raw(name);
+        var staged = Run(name);
+        var totals = Regex
+            .Matches(raw.Single(line => line.StartsWith("end ", StringComparison.Ordinal)), @" gt=(\d+)")
+            .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))
+            .ToArray();
+
+        (staged.Game.Players.GoldTotal[0], staged.Game.Players.GoldTotal[1])
+            .Should()
+            .Be((totals[0], totals[1]), because: $"{name}: the gold total of player 0 and player 1");
+    }
+
     [TestMethod]
     [DynamicData(nameof(Scenarios))]
     public void AnAttackerIsInsideTheBuildingWhereTheEmulatorsIs(string name)
@@ -406,14 +541,16 @@ public sealed class CaptureEmulatorTests
         var raw = Raw(name);
         var staged = Run(name);
         var fin = raw.Single(line => line.StartsWith("fin=", StringComparison.Ordinal))["fin=".Length..].Split(' ');
-        var inside = fin.Select(token => token.Split('=')[1][20..22] is "46" or "47" or "48").ToList();
+        var inside = fin.Where(token => token.StartsWith('a'))
+            .Select(token => token.Split('=')[1][20..22] is "46" or "47" or "48")
+            .ToList();
 
         staged
             .Attackers.Select(slot => staged.Buildings[0].Knights.Contains(slot))
             .Should()
             .Equal(
                 inside,
-                because: $"{name}: which attackers stand in the building's list (they end as {string.Join(", ", staged.Attackers.Select(slot => $"{staged.Game.Settlers[slot].Activity.GetType().Name} timer {staged.Game.Settlers[slot].Timer} stamp {staged.Game.Settlers[slot].Stamp}"))}; {string.Join(" ", staged.Log)})"
+                because: $"{name}: which attackers stand in the building's list (they end as {string.Join(", ", staged.Attackers.Select(slot => Describe(staged.Game, slot)))}; {string.Join(" ", staged.Log)})"
             );
     }
 }

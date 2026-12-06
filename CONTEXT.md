@@ -335,8 +335,22 @@ castle, each with room for its own number of knights. The castle claims territor
 _Avoid_: barracks, fort, garrison building, soldier building
 
 **Occupied**
-The state of a military building that holds at least one knight. Only an occupied military building claims territory.
+The state of a military building that a knight has entered. It stays so while the building's knights are out, for example
+defenders at a fight, and ends when the building is taken down. Only an occupied military building claims territory.
 _Avoid_: manned, garrisoned, staffed
+
+**Fight**
+The contest of two knights of different players, to the death of one. An attacker on the flag of a building calls its
+defenders out one at a time, and two knights of different players that meet on a walk fight where they stand. The game's
+random draw picks the winner in proportion to the knights' strength, which the level and the player's morale set. The
+loser dies and leaves its player's count of knights, and the winner goes on.
+_Avoid_: battle, duel, combat
+
+**Capture**
+An attacker takes a military building of another player that holds no knight. The building changes owner and stays
+standing with its flag, the attacker goes in as its knight, and the territory is claimed anew. The other player's
+buildings on the land it lost fall.
+_Avoid_: conquest, occupation (for the taking), takeover
 
 **Enemy distance**
 The number 0 to 3 that a military building or castle holds for how near a node of another player lies: 3 where one lies in

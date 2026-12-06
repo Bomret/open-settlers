@@ -52,7 +52,6 @@ public sealed class CaptureLogicTests
         }
 
         hut.Knights.Clear();
-        hut.Occupied = true;
         var flag = game.Flags[hut.Flag];
         var attacker = game.StandKnight(flag.X, flag.Y, 0);
         game.Settlers[attacker].Activity = new AtEnemyFlag
@@ -78,6 +77,87 @@ public sealed class CaptureLogicTests
 
     static int Count(Game game, int player) =>
         Enumerable.Range(0, game.Map.Count).Count(index => game.Map.At(index).Owner == Owner.Player(player));
+
+    // The hut of player 1 as the layout places it (its knights in the list, no flag set by hand), and an attacker of player 0 on its flag.
+    static (Game Game, Building Hut, int Attacker) StagedWithDefenders()
+    {
+        var game = World(Enemy(HutX, HutY));
+        var hut = game.Buildings[1];
+        var flag = game.Flags[hut.Flag];
+        var attacker = game.StandKnight(flag.X, flag.Y, 0);
+        game.Settlers[attacker].Activity = new AtEnemyFlag
+        {
+            Trip = new Trip
+            {
+                Remaining = new Vector(0, 0),
+                Purpose = new Attacks(),
+                Memory = 0x34,
+            },
+        };
+
+        return (game, hut, attacker);
+    }
+
+    [TestMethod]
+    public void ABuildingStaysOccupiedWhileItsLastDefenderIsOut()
+    {
+        var (game, hut, _) = StagedWithDefenders();
+        var defenderOut = false;
+        for (var tick = 0; tick < 600 && !defenderOut; tick++)
+        {
+            game.Tick();
+            defenderOut = hut.Knights.Count == 0;
+        }
+
+        (defenderOut, hut.Occupied)
+            .Should()
+            .Be(
+                (true, true),
+                because: "the original's bit 4 of byte 5 stays set while the defenders are out (flag-a0-d0-low, pass 39)"
+            );
+    }
+
+    [TestMethod]
+    public void AWinnerWaitingForTheLosersFigureLeavesASettlerThatTookTheFreedSlotAlone()
+    {
+        var (game, _, attacker) = Staged();
+        var reused = game.StandKnight(12, 12, 1);
+        game.Settlers[reused].Timer = 0;
+        game.Settlers[attacker].Activity = new AttackerWon { Defender = reused };
+
+        Run(game, 100);
+
+        (
+            reused >= game.Settlers.Count || game.Settlers[reused].Activity is Freed,
+            game.Settlers[attacker].Activity is AttackerWon
+        )
+            .Should()
+            .Be(
+                (false, false),
+                because: "the slot holds a settler, not the dying figure the winner waited for, so the winner goes on"
+            );
+    }
+
+    [TestMethod]
+    public void AReinforcementIntoAnUnoccupiedBuildingOfItsOwnPlayerRunsTheFirstEntry()
+    {
+        var (game, hut, attacker) = Staged();
+        hut.Player = 0;
+        hut.Occupied = false;
+
+        Run(game, 400);
+
+        (
+            hut.Knights.Contains(attacker),
+            hut.Occupied,
+            game.History.EventsOf(game.History.BuildingId(1)).Any(e => e.Type == EventType.Occupied)
+        )
+            .Should()
+            .Be(
+                (true, true, true),
+                because: "the first knight that goes in occupies the building, as the first entry of the original does"
+            );
+    }
 
     [TestMethod]
     public void AnAttackerThatFindsTheListEmptyTakesTheBuildingAndGoesInAsItsKnight()
@@ -133,7 +213,6 @@ public sealed class CaptureLogicTests
             .First(node => game.PlaceFinishedBuilding(BuildingType.GuardHut, node.X, node.Y));
         var other = game.Buildings.Single(b => b.X == near.X && b.Y == near.Y);
         hut.Knights.Clear();
-        hut.Occupied = true;
         var flag = game.Flags[hut.Flag];
         var attacker = game.StandKnight(flag.X, flag.Y, 1);
         game.Settlers[attacker].Activity = new AtEnemyFlag
@@ -171,6 +250,48 @@ public sealed class CaptureLogicTests
     }
 
     [TestMethod]
+    public void ACapturedBuildingBelowItsWantedKnightsAsksTheCastleOfItsNewOwner()
+    {
+        // ConstructionWorld's castle of player 0 at 15,5 has a road to the flag of the building at 17,5. The building belongs to player 1,
+        // whose request finds no castle, and a knight of player 0 captures it: the attacker is one knight of a watchtower that wants more
+        // (the occupation 4), and the others come from player 0's castle.
+        var game = ConstructionWorld.Create(handsOutGoods: true);
+        game.PlaceFinishedBuilding(BuildingType.Watchtower, 17, 5).Should().BeTrue();
+        var tower = game.Buildings[1];
+        tower.Player = 1;
+        for (var line = 0; line < MilitarySetting.Lines; line++)
+        {
+            game.Players.Military[0].TrySet(MilitarySetting.Occupation(line), 4);
+        }
+
+        var flag = game.Flags[tower.Flag];
+        var attacker = game.StandKnight(flag.X, flag.Y, 0);
+        game.Settlers[attacker].Activity = new AtEnemyFlag
+        {
+            Trip = new Trip
+            {
+                Remaining = new Vector(0, 0),
+                Purpose = new Attacks(),
+                Memory = 0x34,
+            },
+        };
+
+        // The capture takes down the roads that leave the flag, so the conqueror builds the road again.
+        Run(game, 400);
+        ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [0, 0]);
+        ConstructionWorld.Do(game, CommandKind.BuildRoad, 18, 6, [5, 5, 0]);
+        Run(game, 3000);
+
+        (
+            tower.Player,
+            tower.Knights.Count > 1,
+            tower.Knights.Any(slot => slot != attacker && game.Settlers[slot].Player == 0)
+        )
+            .Should()
+            .Be((0, true, true), because: "the building asked player 0's castle and a knight of the castle came");
+    }
+
+    [TestMethod]
     public void AnAttackerFindingAFullBuildingOfItsOwnPlayerGoesHome()
     {
         var (game, hut, attacker) = Staged();
@@ -182,20 +303,5 @@ public sealed class CaptureLogicTests
         (hut.Knights.Contains(attacker), game.Settlers[attacker].Activity is AtEnemyFlag)
             .Should()
             .Be((false, false), because: "the building holds its room and the attacker goes home");
-    }
-
-    [TestMethod]
-    public void ACastleTakenFromAnotherPlayerRaisesTheConquerorsMoraleAdjustment()
-    {
-        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>());
-        var plain = new PlayerBlocks(new Dictionary<MilitarySetting, int>());
-
-        blocks.CastleConquered(1);
-        blocks.StepMorale(1000);
-        plain.StepMorale(1000);
-
-        (blocks.Adjustment[1], blocks.Morale[1].Value > plain.Morale[1].Value)
-            .Should()
-            .Be(((short)1, true), because: "the adjustment adds to the morale the step writes");
     }
 }

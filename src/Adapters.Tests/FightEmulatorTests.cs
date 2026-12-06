@@ -44,6 +44,9 @@ public sealed class FightEmulatorTests
 
         public required List<string> Byte8 { get; init; }
 
+        // Bit 4 of byte 5: the occupied bit, which stays set while the defenders are out.
+        public List<bool> Occupied { get; } = [];
+
         public required string Winner { get; init; }
     }
 
@@ -58,8 +61,12 @@ public sealed class FightEmulatorTests
 
         public required List<string> Byte8 { get; init; }
 
+        public List<bool> Occupied { get; } = [];
+
         public required string Winner { get; init; }
     }
+
+    static bool OccupiedBit(string item) => (Convert.ToInt32(item[2..4], 16) & 0x10) != 0;
 
     static Expected ExpectedOf(EmulatorFixture.Scenario scenario)
     {
@@ -71,6 +78,7 @@ public sealed class FightEmulatorTests
         var tokens = Names.Where(start.ContainsKey).ToDictionary(name => name, name => start[name]);
         var counts = start["counts"];
         var byte8 = start["b"][8..10];
+        var occupied = OccupiedBit(start["b"]);
         var expected = new Expected
         {
             Tokens = [],
@@ -106,6 +114,7 @@ public sealed class FightEmulatorTests
 
                 counts = line.GetValueOrDefault("counts", counts);
                 byte8 = line.TryGetValue("b", out var b) ? b[8..10] : byte8;
+                occupied = line.TryGetValue("b", out var item) ? OccupiedBit(item) : occupied;
                 draws = line.GetValueOrDefault("draws", "");
             }
 
@@ -113,6 +122,7 @@ public sealed class FightEmulatorTests
             expected.Draws.Add(draws);
             expected.Counts.Add(counts);
             expected.Byte8.Add(byte8);
+            expected.Occupied.Add(occupied);
         }
 
         return expected;
@@ -423,6 +433,7 @@ public sealed class FightEmulatorTests
                     );
                     timeline.Counts.Add(Counts(game));
                     timeline.Byte8.Add($"{staged.Hut.Knights.Count * 16 + staged.Hut.KnightsComing:X2}");
+                    timeline.Occupied.Add(staged.Hut.Occupied);
                 }
 
                 return timeline with
@@ -495,6 +506,10 @@ public sealed class FightEmulatorTests
                 .Byte8.Take(expected.Byte8.Count)
                 .Should()
                 .Equal(expected.Byte8, because: $"{name}: the building's byte 8");
+            timeline
+                .Occupied.Take(expected.Occupied.Count)
+                .Should()
+                .Equal(expected.Occupied, because: $"{name}: the building's occupied bit (byte 5 bit 4)");
         }
     }
 }

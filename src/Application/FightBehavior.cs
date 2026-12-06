@@ -9,15 +9,12 @@ namespace OpenSettlers.Simulation;
 /// meet in the free walk (state 0x35 to 0x40). The knight that runs the resolution draws the winner from the game's generator
 /// (<see cref="IRandomDraws"/>) and the sequence of blows; each blow draws twice more, in the original's order (INV-0002). The loser's weight and
 /// count leave the loser's player at the resolution (<see cref="PlayerBlocks"/>), the loser becomes a dying figure, and the winner goes on.
-/// **Not ported:** the capture of the building where its list is empty (state 0x34 stays as the arrival left it), the first castle's defenders
-/// (byte 8 0xff), and the messages the original posts.
+/// A building whose list is empty when the attacker stands on its flag is captured (<see cref="Capture"/>). **Not ported:** the first castle's
+/// defenders (byte 8 0xff), the capture of a castle, and the messages the original posts.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class FightBehavior(JobParts parts)
 {
-    // The dying figure's job (Dying.Figure), the job byte the original writes (0x6c, 0x1b shifted left by 2) for the loser of a fight.
-    static readonly UnportedJob DyingFigure = Dying.Figure;
-
     // The frames of the dying figures of a level 0 knight (0x4322dd, 0x4325b9): the winner's victim and the knight that lost the resolution, plus
     // the level. The program adds the job's number, 0x16 for the first knight, to the bases 0x93 and 0x98.
     const int VictimFrame = 0x93 + 0x16;
@@ -82,8 +79,9 @@ public sealed class FightBehavior(JobParts parts)
     // for take-down and is a military type or the castle). Any other node sends it home (state 0x19, mode 0, timer 0, 0x43044e). A building of
     // its own player takes it in as a reinforcement where the building has room (0x43028d), else it goes home. Another player's building with
     // knights in its list makes it take state 0x2c, frame 0xa7, timer 0xbf, and call one out; with an empty list it is captured (0x430469).
-    // The castle of another player raises the conqueror's morale adjustment and sends the attacker home. **Not ported:** the castle's take-down
-    // (the engine's second party has no castle), the messages the capture posts to both players, and the entry for a computer player's list at +0x1bc.
+    // A castle sends the attacker home. **Not ported:** the capture of a castle (the engine's second party has no castle: the raise of the
+    // conqueror's morale adjustment at +0x15e and the castle's take-down), the messages the capture posts to both players, and the entry for a
+    // computer player's list at +0x1bc.
     void AtFlag(int slot, Settler settler, AtEnemyFlag at)
     {
         if (!Movement.TimerRan(settler))
@@ -98,16 +96,7 @@ public sealed class FightBehavior(JobParts parts)
         {
             GoHome(settler);
         }
-        else if (building.Type == BuildingType.Castle)
-        {
-            if (building.Player != settler.Player)
-            {
-                parts.Players?.CastleConquered(settler.Player);
-            }
-
-            GoHome(settler);
-        }
-        else if (room == 0)
+        else if (building.Type == BuildingType.Castle || room == 0)
         {
             GoHome(settler);
         }
@@ -171,12 +160,23 @@ public sealed class FightBehavior(JobParts parts)
 
     // The step through the door of the building north-west of the flag (0x430469 and 0x43028d): the frame 0x28 plus the height difference, the
     // timer of the step, state 4 with mode 0xff. The door's turn ends it in the knight's start routine (HutWork.PassDoor, KnightRules.Start).
-    void StepIn(int slot, Settler settler, int node)
+    // A defender that won steps back in the same way (0x432426); its flag's node word stays the attacker's, which the original clears with the
+    // attacker's dying figure, so it takes the building's node (Occupy) where an attacker leaves the flag (Move).
+    void StepIn(int slot, Settler settler, int node, bool leavesFlag = true)
     {
         var here = Map.Index(settler.X, settler.Y);
         var (x, y, _) = Movement.Neighbour(settler, 4);
         var shape = 0x28 + Movement.Height(node) - Movement.Height(here);
-        Movement.Move(slot, settler, x, y, node);
+        if (leavesFlag)
+        {
+            Movement.Move(slot, settler, x, y, node);
+        }
+        else
+        {
+            (settler.X, settler.Y) = (x, y);
+            Movement.Occupy(node, slot);
+        }
+
         settler.Frame = (byte)shape;
         var time = Movement.Tables.StepTime(shape);
         settler.Timer = time;
@@ -186,7 +186,7 @@ public sealed class FightBehavior(JobParts parts)
             new Door
             {
                 TimeLeft = (ushort)(time * Movement.Tables.DoorSpeed(Movement.BuildingAt(node))) >> 5,
-                Defends = true,
+                IntoBuilding = true,
             }
         );
     }
@@ -304,10 +304,11 @@ public sealed class FightBehavior(JobParts parts)
         settler.Timer = 0;
     }
 
-    // The dying figure's timer is counted down from its own stamp; true where it ran out, and the slot is freed then.
+    // The dying figure's timer is counted down from its own stamp; true where it ran out, and the slot is freed then. A slot that no longer
+    // holds the dying figure (its figure went and another settler took the slot) is gone: that settler is left alone.
     bool LoserRanOut(int loserSlot)
     {
-        if (Settlers.IsFree(loserSlot) || loserSlot >= Settlers.Count)
+        if (loserSlot >= Settlers.Count || Settlers.IsFree(loserSlot) || !Settlers[loserSlot].Job.Equals(Dying.Figure))
         {
             return true;
         }
@@ -445,11 +446,11 @@ public sealed class FightBehavior(JobParts parts)
         if (fights.Won)
         {
             Slay(opponent, VictimFrame);
+            knight.Frame = 0xa8;
+            knight.Timer = 0;
             if (fights.InField)
             {
                 var saved = ((WalkerInFight)opponent.Activity).Word;
-                knight.Frame = 0xa8;
-                knight.Timer = 0;
                 Movement.Become(
                     knight,
                     new WonField
@@ -461,8 +462,6 @@ public sealed class FightBehavior(JobParts parts)
             }
             else
             {
-                knight.Frame = 0xa8;
-                knight.Timer = 0;
                 Movement.Become(knight, new AttackerWon { Defender = opponentSlot });
                 if (HostileBuilding(knight, mustStand: false) is { } building && building.KnightsComing > 0)
                 {
@@ -484,7 +483,8 @@ public sealed class FightBehavior(JobParts parts)
         }
         else
         {
-            StepBackIn(opponentSlot, opponent);
+            var (_, _, doorNode) = Movement.Neighbour(opponent, 4);
+            StepIn(opponentSlot, opponent, doorNode, leavesFlag: false);
         }
 
         Slay(knight, LostFrame);
@@ -496,32 +496,8 @@ public sealed class FightBehavior(JobParts parts)
     {
         loser.Frame = frameBase + LevelOf(loser);
         loser.Timer = DyingTimer;
-        loser.TakeUp(DyingFigure);
+        loser.TakeUp(Dying.Figure);
         loser.Stamp = Movement.Clock;
-    }
-
-    // The defender that won steps back into its building north-west of the flag (0x432426): as the entry into a hut is (HutWork.EnterHut), with
-    // the byte 11 0xff of a defender.
-    void StepBackIn(int slot, Settler defender)
-    {
-        var here = Map.Index(defender.X, defender.Y);
-        var (x, y, node) = Movement.Neighbour(defender, 4);
-        var shape = 0x28 + Movement.Height(node) - Movement.Height(here);
-        // The flag's node word stays the attacker's: the original clears it with the attacker's dying figure.
-        (defender.X, defender.Y) = (x, y);
-        Movement.Occupy(node, slot);
-        defender.Frame = (byte)shape;
-        var time = Movement.Tables.StepTime(shape);
-        defender.Timer = time;
-        defender.Stamp = Movement.Clock;
-        Movement.Become(
-            defender,
-            new Door
-            {
-                TimeLeft = (ushort)(time * Movement.Tables.DoorSpeed(Movement.BuildingAt(node))) >> 5,
-                Defends = true,
-            }
-        );
     }
 
     // ---- In the field ----

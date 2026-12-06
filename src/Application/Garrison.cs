@@ -109,6 +109,7 @@ public sealed class Garrison(
             (settler.X, settler.Y) = (building.X, building.Y);
             settler.Timer = EntryTimer;
             building.Knights.Add(slot);
+            building.Occupied = true;
             history.RecordSettler(
                 slot,
                 EventType.LayoutInHut,
@@ -169,6 +170,7 @@ public sealed class Garrison(
             var slot = settlers.Add(settler);
             history.FillSettler(slot);
             building.Knights.Add(slot);
+            building.Occupied = true;
             players.KnightMade(building.Player, job is Knight made ? made.Level : 0);
             history.RecordSettler(
                 slot,

@@ -105,9 +105,18 @@ public sealed record Thing
             WaitsOutStep { Then: KnightWalks { Trip.Purpose: Attacks } } => "leaving",
             KnightWalks { Trip.Purpose: Attacks } => "walking",
             AtEnemyFlag => "arrived",
-            AttackerCalls or AttackerAwaits or DefenderComesOut or DefenderStands or DefenderFights => "fighting",
-            AttackerWon or Dying or WonField or ResumesWalk or WalkerInFight or MetInFight => "fighting",
-            Fights => "fighting",
+            AttackerCalls
+            or AttackerAwaits
+            or DefenderComesOut
+            or DefenderStands
+            or DefenderFights
+            or AttackerWon
+            or Dying
+            or WonField
+            or ResumesWalk
+            or WalkerInFight
+            or MetInFight
+            or Fights => "fighting",
             _ => null,
         };
 

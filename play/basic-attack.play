@@ -5,7 +5,9 @@
 # the fight's resolution is recorded; and that the Attack button places nothing. The shots "blows" and "captured" show the two knights of the fight at the flag
 # (the stand-in frames of the basic set) and the captured hut with its new owner's flag. The attacker wins by the generator's draw at the resolution, and the draws made
 # before it depend on the turns of the game; the script fast-forwards to tick 3000 before the click so that the draw falls to the attacker, and a change to the turns the
-# settlers take before the fight (which activities take the view pass's extra turn) can move it, then the tick to start at changes. Run it on the basic content set, with no install and no SIEDLER_DIR:
+# settlers take before the fight (which activities take the view pass's extra turn) can move it, then the tick to start at changes. A run where the
+# attacker loses fails at the first expect after the fight (post.player = 0 and the captured event name the misalignment): change the tick to start at
+# until it passes again. Run it on the basic content set, with no install and no SIEDLER_DIR:
 #   sh tools/play-run.sh basic-attack --layout layouts/second-party-weak.jsonc --content-set basic --fps 10
 wait 0.3
 name own 12 14 guard-hut

@@ -131,8 +131,9 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
 
         var node = movement.Map.Index(building.X, building.Y);
         movement.Release(node);
-        // A defender that won its fight steps back into a building the original still counts occupied (the sortie only moves byte 8).
-        var first = !building.Occupied && settler.Activity is not Door { Defends: true };
+        // The bit stays set while a building's knights are out (the sortie only moves byte 8), so a defender that won is no first entry.
+        var first = !building.Occupied;
+        building.Occupied = true;
         var previous = building.Knights.Count > 0 ? building.Knights[^1] : 0;
         building.Knights.Add(slot);
         building.KnightsComing = System.Math.Max(0, building.KnightsComing - 1);

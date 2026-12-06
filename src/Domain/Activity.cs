@@ -127,10 +127,10 @@ public sealed record Door : Activity
     public bool EnteringStorage { get; init; } = false;
 
     /// <summary>
-    /// Whether the settler is a defender that won its fight at the flag and steps back into its building (<c>0x432003</c>, byte 11 0xff):
-    /// the building is still occupied, so its entry is no first entry.
+    /// Whether the step goes into a military building from its flag, with byte 11 0xff (the building mode, <c>0x432426</c> for a defender
+    /// that won, <c>0x430469</c> and <c>0x43028d</c> for an attacker); the encoder writes it so.
     /// </summary>
-    public bool Defends { get; init; } = false;
+    public bool IntoBuilding { get; init; } = false;
 
     /// <inheritdoc />
     public override int Code => 4;
@@ -767,7 +767,8 @@ public sealed record LeavesToAttack : StepsBefore
 
 /// <summary>
 /// State 0x34: a knight sent to attack has used up its vector and stands on the flag of the enemy building (<c>0x43013b</c>,
-/// <c>docs/rules/military-attack.md</c>). With knights in the building the fight follows (<see cref="AttackerCalls"/>); the capture of an empty building is not ported.
+/// <c>docs/rules/military-attack.md</c>). With knights in the building the fight follows (<see cref="AttackerCalls"/>); with none the attacker
+/// captures it (<c>docs/rules/military-fight.md</c>, "The capture").
 /// </summary>
 public sealed record AtEnemyFlag : Activity
 {

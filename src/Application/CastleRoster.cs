@@ -339,6 +339,7 @@ public sealed class CastleRoster(
 
         var previous = building.Knights.Count > 0 ? building.Knights[^1] : 0;
         building.Knights.Add(slot);
+        building.Occupied = true;
         movement.Become(
             settlers[slot],
             new KnightInside { StateCode = KnightRules.DefenderState, Previous = previous }
