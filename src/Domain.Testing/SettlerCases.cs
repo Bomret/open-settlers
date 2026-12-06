@@ -159,5 +159,6 @@ public static class SettlerCases
         new Toolmaker(),
         new Weaponsmith(),
         new Geologist(),
+        Dying.Figure,
     ];
 }

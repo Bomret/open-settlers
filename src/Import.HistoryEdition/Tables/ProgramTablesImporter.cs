@@ -154,6 +154,18 @@ static class ProgramTablesImporter
     public const int KnightHighOffset = 0x1d;
     public const int KnightWalkOffset = 0x28;
 
+    /// <summary>The offset in a knight handler of the instruction that adds to the figure word for a figure byte from 0x80 below 0xc0: a fight's pose (after the call of <c>0x440611</c>).</summary>
+    public const int KnightFightOffset = 0x12;
+
+    /// <summary>The number of the dying figure's job, the state of the loser of a fight (<c>0x4322dd</c>); its figure stub lies in the table of <see cref="JobStubAddress"/>.</summary>
+    public const int DyingJob = 27;
+
+    /// <summary>The figure handler of the dying job (<c>0x4405aa</c>, the target of the stub of job 27).</summary>
+    public const int DyingHandlerAddress = 0x4405aa;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the dying figure's handler, which every figure byte takes.</summary>
+    public const int DyingAddAddress = 0x440606;
+
     /// <summary>The <c>add word [edi+8], imm16</c> of the digger's handler for a figure byte from 0x80.</summary>
     public const int DiggerHighAddress = 0x43fade;
 
@@ -535,8 +547,38 @@ static class ProgramTablesImporter
             Catalog(exe),
             // The door of a place with no building is the first byte of the door table, which no type's entry holds.
             DoorSpeedBytes(exe)[0],
-            EnemyScanTable(exe)
+            EnemyScanTable(exe),
+            FightBlowsTable(exe)
         );
+    }
+
+    /// <summary>The blow sequences of a fight: eight rows of 16 bytes, an entry with the top bit set ends a row (<c>0x4321ff</c> reads them, <c>docs/rules/military-fight.md</c>).</summary>
+    internal const int FightSequenceAddress = 0x43217f;
+
+    /// <summary>The number of poses each blow value draws from: one byte for each of the values 0 to 4.</summary>
+    internal const int FightChoiceAddress = 0x432745;
+
+    /// <summary>The poses of the blows: a row of 16 bytes for each blow value, a nibble for each of the two knights' frame offsets.</summary>
+    internal const int FightPoseAddress = 0x43274a;
+
+    // The tables of the blows (0x4321ff): the program holds them as data between the routines of the fight states. A table of another
+    // shape refuses the program.
+    internal static Domain.FightBlows FightBlowsTable(byte[] exe)
+    {
+        try
+        {
+            return new Domain.FightBlows(
+                Slice(exe, FightSequenceAddress, Domain.FightBlows.Sequences * Domain.FightBlows.RowSize),
+                Slice(exe, FightChoiceAddress, Domain.FightBlows.Values),
+                Slice(exe, FightPoseAddress, Domain.FightBlows.Values * Domain.FightBlows.RowSize)
+            );
+        }
+        catch (ArgumentException problem)
+        {
+            throw new InvalidDataException(
+                $"Siedler1.exe holds no figure routine as expected: the blow tables of a fight at 0x{FightSequenceAddress:x} are malformed ({problem.Message})."
+            );
+        }
     }
 
     /// <summary>The door speed table as the program holds it: one byte for each building type and for each type with the constructing bit (<see cref="DoorSpeedAddress"/>).</summary>

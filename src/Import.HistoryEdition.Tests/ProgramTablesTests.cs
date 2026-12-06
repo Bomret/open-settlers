@@ -53,6 +53,7 @@ public sealed class ProgramTablesTests
         WriteAttackWindow(exe);
         WriteClaimTables(exe);
         WriteEnemyScan(exe);
+        WriteFightBlows(exe);
         fill(exe);
 
         return exe;
@@ -223,6 +224,26 @@ public sealed class ProgramTablesTests
         for (var group = 0; group < 49; group++)
         {
             exe[FileOffset(ProgramTablesImporter.SpiralSeedAddress) + (12 * group)] = (byte)(group + 1);
+        }
+    }
+
+    // The tables of the blows of a fight, made up: eight sequences that start with their own number and end with 0xff after it, the
+    // numbers of poses 1 to 5, and in each row of poses the first pose the value itself in both nibbles.
+    static void WriteFightBlows(byte[] exe)
+    {
+        for (var sequence = 0; sequence < FightBlows.Sequences; sequence++)
+        {
+            var at = FileOffset(ProgramTablesImporter.FightSequenceAddress) + (FightBlows.RowSize * sequence);
+            exe[at] = (byte)(sequence % FightBlows.Values);
+            exe[at + 1] = 0xff;
+        }
+
+        for (var value = 0; value < FightBlows.Values; value++)
+        {
+            exe[FileOffset(ProgramTablesImporter.FightChoiceAddress) + value] = (byte)(value + 1);
+            exe[FileOffset(ProgramTablesImporter.FightPoseAddress) + (FightBlows.RowSize * value)] = (byte)(
+                (value << 4) | value
+            );
         }
     }
 
@@ -443,7 +464,13 @@ public sealed class ProgramTablesTests
             Write(knightStub, [0xe9, .. BitConverter.GetBytes(handler - (knightStub + 5))]);
             Add(handler + ProgramTablesImporter.KnightWalkOffset, 0x7800 + 0x100 * level);
             Add(handler + ProgramTablesImporter.KnightHighOffset, 0x7d90 + 0x100 * level);
+            Add(handler + ProgramTablesImporter.KnightFightOffset, 0x7cd0 + 0x100 * level);
         }
+
+        var dyingStub =
+            ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * ProgramTablesImporter.DyingJob;
+        Write(dyingStub, [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.DyingHandlerAddress - (dyingStub + 5))]);
+        Add(ProgramTablesImporter.DyingAddAddress, 0x8700);
 
         Write(ProgramTablesImporter.PigGrowthAddress, [.. Enumerable.Range(0, 16).Select(i => (byte)(i * 3))]);
     }
@@ -1242,6 +1269,50 @@ public sealed class ProgramTablesTests
     }
 
     [TestMethod]
+    public void TheBlowsOfAFightAreTheTablesOfTheProgram()
+    {
+        var blows = ProgramTablesImporter.Import(Executable(_ => { })).FightBlows;
+
+        blows.Blow(3, 0).Should().Be(3, because: "the made-up sequence 3 starts with its number");
+        blows.Blow(3, 1).Should().BeGreaterThanOrEqualTo(FightBlows.EndOfSequence, because: "and ends after it");
+        blows.Choices(4).Should().Be(5);
+        blows.Pose(2, 0).Should().Be(0x22);
+    }
+
+    [TestMethod]
+    public void ABlowSequenceWithNoEndIsRefused()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.FightSequenceAddress) + 1] = 0x01);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheBlowsOfAFightOfTheInstallAreTheTablesTheEmulatorsRunReads()
+    {
+        // The rows of 0x43217f read from Siedler1.exe (docs/rules/military-fight.md, "The blows"): 0xff ends a row, the bytes after it are
+        // the next row's padding or its first entry.
+        var blows = ProgramTablesImporter.FightBlowsTable(TestProgram.OpenInstall().ReadAll(Install.Program));
+
+        int[] firstRow = [1, 2, 4, 2, 0, 2, 4, 2, 1, 0, 2, 2, 3, 0, 0, 0xff];
+        int[] lastRow = [1, 4, 3, 2, 2, 1, 2, 0, 0, 4, 3, 0, 0xff];
+        Enumerable.Range(0, firstRow.Length).Select(index => blows.Blow(0, index)).Should().Equal(firstRow);
+        Enumerable.Range(0, lastRow.Length).Select(index => blows.Blow(7, index)).Should().Equal(lastRow);
+        Enumerable.Range(0, FightBlows.Values).Select(blows.Choices).Should().Equal(10, 11, 14, 11, 10);
+        Enumerable
+            .Range(0, 10)
+            .Select(pick => blows.Pose(0, pick))
+            .Should()
+            .Equal(0x18, 0x23, 0x29, 0x38, 0x43, 0x48, 0x53, 0x59, 0x64, 0x79);
+        Enumerable
+            .Range(0, 14)
+            .Select(pick => blows.Pose(2, pick))
+            .Should()
+            .Equal(0x11, 0x12, 0x17, 0x21, 0x22, 0x26, 0x27, 0x62, 0x66, 0x67, 0x71, 0x72, 0x76, 0x77);
+    }
+
+    [TestMethod]
     public void APlayerSetupThatDoesNotStoreItsOccupationByteBeforeThePlayerBlockIsRefused()
     {
         var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.OccupationStoreAddress + 8 + 7)] = 0x00);
@@ -1725,6 +1796,59 @@ public sealed class ProgramTablesTests
             .Be(new WorkerRequest { Job = new Digger(), Tool = TestCatalog.GoodOf(16) });
         ((int)tables.Get<FigureAdds>(new Digger()).Walk).Should().Be(0x300);
         ((int)tables.Get<FigureAdds>(new Digger()).Cutting).Should().Be(0x380);
+    }
+
+    [TestMethod]
+    public void TheKnightsFightAddIsReadFromEachLevelsHandlerAndTheDyingFigureAddFromItsHandler()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        for (var level = 0; level <= Knight.LastLevel; level++)
+        {
+            tables
+                .Get<FightFigureAdds>(new Knight(level))
+                .Should()
+                .Be(
+                    new FightFigureAdds { Fight = (ushort)(0x7cd0 + 0x100 * level), Dying = 0x8700 },
+                    because: $"level {level}"
+                );
+        }
+    }
+
+    [TestMethod]
+    public void ADyingFigureHandlerTheStubOfItsJobDoesNotReachIsRefused()
+    {
+        var stub =
+            ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * ProgramTablesImporter.DyingJob;
+        var exe = Executable(bytes => bytes[FileOffset(stub)] = 0x90);
+
+        FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which.Message.Should()
+            .Contain("dying");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheKnightsFightAddsAndTheDyingFigureAddOfTheInstallAreTheProgramsImmediates()
+    {
+        // The disassembly of the handlers at 0x4404ab (the first level, 0x33 bytes a level): add word [edi+8], 0x7cd0 at 0x4404bd for a figure byte
+        // from 0x80 below 0xc0 (after the sound call 0x440611), 0x7d90 at 0x4404c8 from 0xc0, 0x7800 at 0x4404d3 below 0x80; and the dying
+        // figure's handler at 0x4405aa (the stub of job 27): add word [edi+8], 0x8700 at 0x440606.
+        var tables = TestProgram.Tables();
+
+        for (var level = 0; level <= Knight.LastLevel; level++)
+        {
+            tables
+                .Get<FightFigureAdds>(new Knight(level))
+                .Should()
+                .Be(
+                    new FightFigureAdds { Fight = (ushort)(0x7cd0 + 0x200 * level), Dying = 0x8700 },
+                    because: $"level {level}"
+                );
+        }
     }
 
     [TestMethod]

@@ -1,8 +1,8 @@
-# The attack (docs/rules/military-attack.md) on layouts/second-party.jsonc with the History Edition's art and rules: the guard hut of player 0 at 12,14
-# holds 2 knights, and the second party's guard hut at 25,14 is at the enemy distance 3. The front line keeps no knight, so the own hut keeps the first
-# step of its room table (1) and can send 1. The checks are those of play/basic-attack.play; the History Edition's source draws the cross as the
+# The attack (docs/rules/military-attack.md) on layouts/second-party-weak.jsonc with the History Edition's art and rules: the guard hut of player 0 at 12,14
+# holds 2 knights, and the second party's guard hut at 25,14 holds one knight and is at the enemy distance 3. The front line keeps no knight, so the own hut keeps the first
+# step of its room table (1) and can send 1. The checks are those of play/basic-attack.play, the fight at the flag and the capture included; the History Edition's source draws the cross as the
 # flag mark of the enemy distance 3 (the shot "target"). Run it with the install in SIEDLER_DIR:
-#   sh tools/play-run.sh attack --layout layouts/second-party.jsonc --fps 10
+#   sh tools/play-run.sh attack --layout layouts/second-party-weak.jsonc --fps 10
 wait 0.3
 name own 12 14 guard-hut
 name post 25 14 guard-hut
@@ -31,9 +31,31 @@ expect-event post attack-launched
 expect-count guard-hut = 2
 shot sent 12 14 4 4
 fast-forward knight-level-0 state 0x35 max 3000
+wait 0.3
 shot walking 18 14 8 2
 list walking
 fast-forward knight-level-0 state 0x34 max 6000
+wait 0.3
 shot arrived 25 14 4 4
 list arrived
+fast-forward knight-level-0 state 0x2c max 200000
+wait 0.3
+shot fight 25 14 4 4
+list fight
+name attacker 26 15 knight-level-0
+expect attacker.state = 0x2c
+fast-forward knight-level-0 state 0x30 max 3000
+wait 0.3
+shot blows 25 14 4 4
+list blows
+expect-event attacker fight-started
 expect-count guard-hut = 2
+fast-forward knight-level-0 state 4 max 300000
+expect post.player = 0
+expect post.distance = 3
+expect-event post captured
+expect post.knights = 0
+expect post.coming = 1
+expect-count guard-hut = 2
+wait 0.3
+shot captured 25 14 4 4

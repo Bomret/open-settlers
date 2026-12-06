@@ -146,6 +146,25 @@ public static class EventType
     /// <summary>An attacker has used up its vector and stands on the flag of the target building (state <c>0x34</c>, <c>0x43013b</c>); the other thing is the target building.</summary>
     public const string AttackerArrived = "attacker-arrived";
 
+    /// <summary>
+    /// The fight's resolution (<c>0x431d84</c>, <c>docs/rules/military-fight.md</c>, "The resolution"): the knight that runs it draws the winner and
+    /// takes the blows' state. Recorded on that knight; the other thing is its opponent.
+    /// </summary>
+    public const string FightStarted = "fight-started";
+
+    /// <summary>
+    /// The blows of a fight are over (<c>0x4322c2</c>): the winner stands, the loser becomes a dying figure. Recorded on the winner; the other thing
+    /// is the loser.
+    /// </summary>
+    public const string FightWon = "fight-won";
+
+    /// <summary>
+    /// An attacker took a building whose list of knights was empty (<c>0x43013b</c> to <c>0x430a8d</c>, <c>docs/rules/military-fight.md</c>, "The
+    /// capture"). Recorded on the building after the hand-over, so its state names the new owner; the other thing is the old owner's number and the
+    /// new owner's, "old new".
+    /// </summary>
+    public const string Captured = "captured";
+
     /// <summary>The castle exchanges the levels of its best defender and its weakest waiting knight (<c>0x42e7e0</c>); the other thing is the other knight.</summary>
     public const string DefendersSwapped = "defenders-swapped";
 
@@ -340,6 +359,9 @@ public static class EventType
         KnightSentToAttack,
         AttackLaunched,
         AttackerArrived,
+        FightStarted,
+        FightWon,
+        Captured,
         DefenderPosted,
         DefenderReleased,
         DefendersSwapped,

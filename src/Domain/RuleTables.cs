@@ -91,7 +91,8 @@ public sealed class RuleTables
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
         byte noBuildingDoor = 0,
-        EnemyScan? enemyScan = null
+        EnemyScan? enemyScan = null,
+        FightBlows? fightBlows = null
     )
     {
         if (classes.Length != ClassCount || startStock.Length != StartStockRows)
@@ -106,6 +107,7 @@ public sealed class RuleTables
         NoBuildingDoor = noBuildingDoor;
         // stand-in: a table a test does not give scans the stand-in groups.
         EnemyScan = enemyScan ?? EnemyScan.StandIn;
+        FightBlows = fightBlows ?? FightBlows.StandIn;
         _scanWindows = [.. scanWindows ?? new ushort[ScanWindowCount]];
         _walkRows = [.. walkRows ?? new byte[WalkRowCount * WalkRowSize]];
         _roadCapacities = [.. roadCapacities ?? new byte[RoadCapacityCount]];
@@ -352,6 +354,12 @@ public sealed class RuleTables
     /// </summary>
     public EnemyScan EnemyScan { get; }
 
+    /// <summary>
+    /// The tables that shape the blows of a fight (<see cref="OpenSettlers.Domain.FightBlows"/>): the original's (<c>0x43217f</c>, <c>0x432745</c>,
+    /// <c>0x43274a</c>), and the basic set states stand-ins.
+    /// </summary>
+    public FightBlows FightBlows { get; }
+
     /// <summary>The same tables with other start values for the military settings (a test plays the emulator's zeroed player block). Nothing else changes.</summary>
     public RuleTables WithMilitaryDefaults(IReadOnlyDictionary<MilitarySetting, int> defaults)
     {
@@ -442,6 +450,20 @@ public readonly record struct FigureAdds
 
     /// <summary>The add for a figure byte from 0x80: the cut.</summary>
     public required ushort Cutting { get; init; }
+}
+
+/// <summary>
+/// What a knight's figure handler adds to the figure byte of a fight's frames, which lie between the walk's and the high frames
+/// (<c>docs/rules/military-fight.md</c>, "Drawing the fight"): <see cref="Fight"/> for a figure byte from 0x80 below 0xc0, the knight's own
+/// level, and <see cref="Dying"/> for the figure of the dying job, which every figure byte takes.
+/// </summary>
+public readonly record struct FightFigureAdds
+{
+    /// <summary>The add for a figure byte from 0x80 below 0xc0: the fight's poses of the knight's level.</summary>
+    public required ushort Fight { get; init; }
+
+    /// <summary>The add of the dying figure's handler, whatever the figure byte (the same for every level).</summary>
+    public required ushort Dying { get; init; }
 }
 
 /// <summary>

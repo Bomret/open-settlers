@@ -135,7 +135,9 @@ public sealed class AttackCommandTests
     public void AnUnoccupiedEnemyBuildingOffersNothing()
     {
         var game = World(keep: 0);
-        game.Buildings.Single(b => b.Player == 1).Knights.Clear();
+        var building = game.Buildings.Single(b => b.Player == 1);
+        building.Knights.Clear();
+        building.Occupied = false;
 
         game.AttackOffer(TargetX, TargetY).Should().BeNull(because: "an unoccupied building is no target");
     }

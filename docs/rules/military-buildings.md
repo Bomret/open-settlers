@@ -317,10 +317,12 @@ player there shifted left by 6: the flag has four frames for each player, with n
   `0x40404040`, which only the mission 6 branch writes.
 - **Not ported:** the second counter (`+0x116`), the player's other counts of settlers, and the player's block byte 2 bit 0.
 
-## The attack arrival (the fight not ported)
+## The attack arrival
+
+The fight that follows the arrival is in [The fight](military-fight.md), and the capture and the reinforcement in [The capture](military-fight.md#the-capture).
 
 State `0x34` (`0x43013b`, `Knight_ArriveAtFlag`) is a knight on the flag of a military building. It is reached from the knight's free walk (state `0x35`, the attack and
-reinforcement walk, M9). The engine ports the attack's launch and the walk to the state `0x34` ([The attack](military-attack.md)); the conquest and the reinforcement are not ported. It is not the walk of a requested knight, which walks as a worker (state 2) and enters at the flag (state 4).
+reinforcement walk, M9). The engine ports the attack's launch and the walk to the state `0x34` ([The attack](military-attack.md)), and the capture and the reinforcement (`FightBehavior.AtFlag`). It is not the walk of a requested knight, which walks as a worker (state 2) and enters at the flag (state 4).
 
 A building of another player is conquered there. The owner changes, `Territory_Update` runs at `0x430b61`, and the neighbours' buildings are taken down.
 An own building with fewer knights than its room takes the knight as a reinforcement. The engine's `KnightWalks` (state `0x35`) is the walk home of a knight, which is the free walk ([Removal](removal.md#taking-a-military-building-down)).

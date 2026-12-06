@@ -139,7 +139,10 @@ public static class SettlerEncoder
             Door a => new()
             {
                 State = a.Code,
-                Mode = a.EnteringStorage ? StorageMode : r.Mode,
+                Mode =
+                    a.EnteringStorage ? StorageMode
+                    : a.IntoBuilding ? BuildingMode
+                    : r.Mode,
                 Target = a.TimeLeft,
                 Heading = r.Heading,
                 Next = r.Next,
@@ -327,6 +330,57 @@ public static class SettlerEncoder
                 Heading = a.Previous & 0xff,
                 Next = a.Previous >> 8,
             },
+            // The states of a fight (docs/rules/military-fight.md): the word at 14 is the opponent's slot where the state has one.
+            AttackerAwaits a => LinkedTo(a.Code, r, a.Defender),
+            AttackerWon a => LinkedTo(a.Code, r, a.Defender),
+            DefenderComesOut a => new()
+            {
+                State = a.Code,
+                Mode = r.Mode,
+                Target = r.Target,
+                Heading = r.Heading,
+                Next = 0x2f,
+            },
+            Fights a => new()
+            {
+                State = a.Code,
+                Mode = a.Position,
+                Target = (a.Blow << 8) | (a.Won ? 1 : 0),
+                Heading = a.Opponent & 0xff,
+                Next = a.Opponent >> 8,
+            },
+            WalkerInFight a => new()
+            {
+                State = a.Code,
+                Mode = a.Remaining.East & 0xff,
+                Target = (1 << 8) | (a.Remaining.South & 0xff),
+                Heading = a.Word & 0xff,
+                Next = a.Word >> 8,
+            },
+            MetInFight a => new()
+            {
+                State = a.Code,
+                Mode = a.Remaining.East & 0xff,
+                Target = (a.Direction << 8) | (a.Remaining.South & 0xff),
+                Heading = a.Walker & 0xff,
+                Next = a.Walker >> 8,
+            },
+            WonField a => new()
+            {
+                State = a.Code,
+                Mode = 1,
+                Target = ((a.Remaining.South & 0xff) << 8) | (a.Remaining.East & 0xff),
+                Heading = a.Walker & 0xff,
+                Next = a.Walker >> 8,
+            },
+            ResumesWalk a => new()
+            {
+                State = a.Code,
+                Mode = a.Remaining.East & 0xff,
+                Target = a.Remaining.South & 0xff,
+                Heading = 0,
+                Next = 1,
+            },
             Cuts a => new()
             {
                 State = a.Code,
@@ -416,6 +470,17 @@ public static class SettlerEncoder
             },
         };
     }
+
+    // A state whose only named byte is the word at 14, the slot of the knight it fights.
+    static Raw LinkedTo(int state, Residue r, int slot) =>
+        new()
+        {
+            State = state,
+            Mode = r.Mode,
+            Target = r.Target,
+            Heading = slot & 0xff,
+            Next = slot >> 8,
+        };
 
     static int ModeOf(Errand errand) =>
         errand switch

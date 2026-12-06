@@ -24,6 +24,7 @@
     <None Include="site-draws.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="settler-draws.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="settler-draws-players.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="fight-draws.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="road-strips.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="enemy-scan-offsets.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

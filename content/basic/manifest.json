@@ -2596,6 +2596,27 @@
       -21
     ]
   },
+  "settler/knight/fights": {
+    "image": "settler/knight-fights.png",
+    "anchor": [
+      -13,
+      -21
+    ]
+  },
+  "settler/knight/defends": {
+    "image": "settler/knight-defends.png",
+    "anchor": [
+      -4,
+      -21
+    ]
+  },
+  "settler/knight/dying": {
+    "image": "settler/knight-dying.png",
+    "anchor": [
+      2,
+      -21
+    ]
+  },
   "flame/small/0": {
     "image": "flame/small-0.png",
     "anchor": [

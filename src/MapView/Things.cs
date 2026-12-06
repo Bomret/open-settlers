@@ -88,13 +88,16 @@ public sealed record Thing
                 ("stamp", raw.Stamp.ToString(CultureInfo.InvariantCulture)),
                 .. CarriedGood(settler, catalog),
                 .. AttackPhase(settler) is { } phase ? new[] { ("attack", phase) } : [],
+                .. OpponentOf(settler) is { } opponent
+                    ? new[] { ("opponent", opponent.ToString(CultureInfo.InvariantCulture)) }
+                    : [],
             ],
             Name = SettlerName(settler, raw.State),
         };
     }
 
     // Where a knight sent to attack is: leaving its building (state 0x41), walking to the target's flag (0x35 with the attack purpose),
-    // or arrived there (0x34); null for any other settler.
+    // arrived there (0x34), or in a fight (0x2c to 0x33 at a flag, 0x36 to 0x40 in the field); null for any other settler.
     static string? AttackPhase(Settler settler) =>
         settler.Activity switch
         {
@@ -102,6 +105,29 @@ public sealed record Thing
             WaitsOutStep { Then: KnightWalks { Trip.Purpose: Attacks } } => "leaving",
             KnightWalks { Trip.Purpose: Attacks } => "walking",
             AtEnemyFlag => "arrived",
+            AttackerCalls
+            or AttackerAwaits
+            or DefenderComesOut
+            or DefenderStands
+            or DefenderFights
+            or AttackerWon
+            or Dying
+            or WonField
+            or ResumesWalk
+            or WalkerInFight
+            or MetInFight
+            or Fights => "fighting",
+            _ => null,
+        };
+
+    // The slot of the knight a fighting knight fights, where its activity holds it.
+    static int? OpponentOf(Settler settler) =>
+        settler.Activity switch
+        {
+            Fights fights => fights.Opponent,
+            AttackerAwaits awaits => awaits.Defender,
+            AttackerWon won => won.Defender,
+            MetInFight met => met.Walker,
             _ => null,
         };
 

@@ -69,11 +69,11 @@ the castle's idle knights, `0x439192`, `0x439272`, `0x439352`, `0x439432`, and o
 start's placement (`0x41f485`). The knights' promotion is otherwise as [Military buildings](military-buildings.md#the-knights-inside)
 describes it.
 
-**Not ported:** a knight's loss. Two places subtract a knight's weight from the player's strength (`+0x11a`): `0x431fcd` and `0x461bdf`. Each takes
-the weight from a value its routine computed before, so the loss mirrors the creation. They belong to the fight and to the capture of a
-building, and no knight is lost before fights exist. Slice 06 (fight and capture) ports them, with the counts of the knights by level
-(`-0xe` to `-6`) that go down with the strength; those counts' writes in the two places were not read. **Inferred:** the loss lowers the count of the
-knight's level as the strength falls, by the symmetry with the creation and the promotion.
+A knight's loss. Two places subtract a knight's weight from the player's strength (`+0x11a`): `0x431fcd` and `0x461bdf`. The first
+is the fight's resolution: it lowers the strength by the loser's weight and the count word of the loser's level by one (`0x431fe7`), as
+[The fight](military-fight.md#the-resolution-who-wins) records (emulated, ported in `FightBehavior.Resolve`). The second is the castle branch of
+`Building_Remove` (the loop of `0x461b22` to `0x461c3e`, as [The capture](military-fight.md#the-capture) reads it): the take-down of a hut loses no
+knight. **Not ported:** the castle's take-down, which the engine's second party has no castle to reach.
 
 ## The morale step
 
@@ -106,8 +106,9 @@ morale of `0x400`), a total of 0, and the morale after a building holding gold b
 
 **In the engine:** `Morale` (`src/Domain/Morale.cs`) holds the arithmetic, `PlayerBlocks.StepMorale` runs it for the four players at the phase
 `MainPass` calls the routine, and the readouts (`morale`, `gold-total`, and `strength` of the game view, each building's `gold` and
-`gold-coming`) name the words. The engine holds no adjustment: the step reads it as 0. **Not ported:** the adjustment's writers (a capture moves
-it, slice 06 of M9, which adds the word with its writer), and the statistics that read
+`gold-coming`) name the words. The engine's adjustment (the word `+0x15e`) is 0: the capture of a castle raises it
+([The capture](military-fight.md#the-capture)), and the engine's second party has no castle to capture. **Not ported:** that raise, the
+decrement where a taken-down castle's owner had its byte 5 bit 6 set (the castle's take-down is not ported), and the statistics that read
 strength times morale (`0x425cb9`).
 
 ## The gold a building loses

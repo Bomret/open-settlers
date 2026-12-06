@@ -75,8 +75,10 @@ public sealed class HutWork(
             );
         if (walk.Trip.Purpose is Attacks)
         {
-            // State 0x34 (0x43013b): the knight stands on the target's flag. The fight is not ported.
+            // State 0x34 (0x43013b): the knight stands on the target's flag. The arrival of the knight's jobs (0x43858f) sets the state and
+            // clears the timer, so the fight or the capture starts at the knight's next turn (FightBehavior).
             settler.Activity = new AtEnemyFlag { Trip = walk.Trip };
+            settler.Timer = 0;
             RecordWork(slot, EventType.AttackerArrived);
         }
         else if (settler.Job.ArrivesHomeGenerically || walk.Trip.Purpose is Home)
@@ -97,18 +99,15 @@ public sealed class HutWork(
         registry.Register<StepsOutWithGood>((slot, settler, _) => StepOutWithGood(slot, settler));
         registry.Register<PutsDownGood>((slot, settler, _) => PutDownGood(slot, settler));
         registry.Register<WalksFree>((slot, settler, _) => FreeWalk(slot, settler));
-        registry.Register<KnightWalks>((slot, settler, _) => KnightWalk(slot, settler));
         registry.Register<LeavesToAttack>((slot, settler, _) => StepOut(slot, settler));
-        registry.Register<AtEnemyFlag>((_, _, _) => { });
     }
 
-    // State 0x35 (0x435e5d), a knight's free walk: the free walk of state 0x10 (0x436c38) behind a check of the six neighbours for a knight
-    // of another player in state 0x35, which starts a fight. A game of one player has no such knight, so the walk is the free walk.
-    // **Not ported:** the fight check (M9).
-    void KnightWalk(int slot, Settler settler)
+    // The rest of state 0x35 (0x435e5d) once the timer's check and the look at the neighbors (FightBehavior) are done: the free walk of state
+    // 0x10 (0x436c38) behind them. <paramref name="timerRan"/> is the result of the timer's check, which the caller made.
+    internal void KnightWalkOn(int slot, Settler settler, bool timerRan)
     {
         settler.Activity = new WalksFree { Trip = ((KnightWalks)settler.Activity).Trip };
-        FreeWalk(slot, settler);
+        FreeWalk(slot, settler, timerRan);
         if (settler.Activity is WalksFree walk)
         {
             settler.Activity = new KnightWalks { Trip = walk.Trip };
@@ -269,9 +268,9 @@ public sealed class HutWork(
     // time into the timer, and goes on while that does not wrap it.
     // **Not ported:** the passing of settlers when every direction is taken (the settler waits 0x7f units with the
     // frame 0x52 as it does when a blocked step is tried again), and the checks of a target node marked solid.
-    void FreeWalk(int slot, Settler settler)
+    void FreeWalk(int slot, Settler settler, bool? timerRan = null)
     {
-        var arrived = FreeWalkTurn(slot, settler);
+        var arrived = FreeWalkTurn(slot, settler, timerRan);
         RecordWork(slot, EventType.FreeWalk);
         if (arrived)
         {
@@ -286,10 +285,11 @@ public sealed class HutWork(
         }
     }
 
-    // One turn of the free walk; true where the vector is used up and the settler has arrived.
-    bool FreeWalkTurn(int slot, Settler settler)
+    // One turn of the free walk; true where the vector is used up and the settler has arrived. A caller that checked the timer itself
+    // passes the result, and the check is not made twice.
+    bool FreeWalkTurn(int slot, Settler settler, bool? timerRan = null)
     {
-        if (!movement.TimerRan(settler))
+        if (!(timerRan ?? movement.TimerRan(settler)))
         {
             return false;
         }

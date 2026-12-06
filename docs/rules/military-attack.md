@@ -2,7 +2,7 @@
 
 This note records how the original sends knights against an enemy military building: the click that opens the attack window, the count of
 knights the window offers, the window's buttons, the launch that picks the knights and sends them out, and the knights' walk to the target's
-flag. The fight at the flag and the knights' return are not ported. Addresses and routine names are in the
+flag. The fight ([The fight](military-fight.md)) and the capture after it ([The capture](military-fight.md#the-capture)) are ported; the knights' return is not. Addresses and routine names are in the
 [Program index](program-index.md#simulation). The settings that shape the pick (the attackers and the kept minimum of each line) are in
 [Military settings](military-settings.md); the buildings and their knights are in [Military buildings](military-buildings.md).
 
@@ -103,12 +103,12 @@ settler of another player on the flag, and the walk of several knights.
 State 0x41 (`0x43de75`) is the step from the building's door onto its flag, south-east of it, as state 7 is: the knight waits the step out in
 state 5 and takes up its next state, 0x35. Where a settler of another player stands on the flag the original turns the knight back inside
 (**not ported**, **not emulated**). In state 0x35 the knight walks the free walk along its vector, the walk of [Woodcutting](woodcutting.md#the-free-walk) behind
-the check for a knight of another player (the fight, **not ported**). The vector is applied from the building's flag, so a vector from node to
+the check for a knight of another player (the fight, [The fight](military-fight.md)). The vector is applied from the building's flag, so a vector from node to
 node ends the walk on the target's flag.
 
 When the vector is used up the knight takes state 0x34 (`0x43013b`), its bytes holding the used-up walk with the memory 8. The routine that ends
 the walk is the generic free walk's arrival; the decompiled reading of that arrival names another state, and the emulator's run decides: 0x34.
-The states that follow, the fight and the defenders that come out to meet it (from state 0x2c on), are the next slice's.
+The states that follow, the fight and the defenders that come out to meet it (from state 0x2c on), are in [The fight](military-fight.md).
 
 The walk home is a different walk: a knight that walks home holds state 0x35 with the purpose of walking home, and the engine routes by that
 purpose, so an attacker and a knight walking home are never confused (`Attacks` and `Home`).

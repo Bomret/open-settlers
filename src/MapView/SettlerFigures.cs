@@ -59,7 +59,9 @@ public sealed class SettlerFigures(IWalkSteps steps, FigureTables figures)
 
             // The time left runs down with the clock between the settler's turns (the view pass gives a settler in view a
             // turn every pass, which runs its timer down by the clock units since its stamp).
-            var elapsed = (ushort)(clock - settler.Stamp);
+            // A settler in an activity that takes no such turn (a knight in the stub of a fight) keeps its timer as it is, and the
+            // timer is the time left.
+            var elapsed = settler.TakesEveryPassTurn ? (ushort)(clock - settler.Stamp) : (ushort)0;
             var left = settler.Timer >= elapsed ? settler.Timer - elapsed : 0;
             if (steps.At(settler.Frame, left) is not { } step)
             {

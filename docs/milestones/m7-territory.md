@@ -19,7 +19,7 @@ Goal and done condition: [roadmap, M7](../roadmap.md#m7-territory). Marks: [Lead
 - The request for a knight, the knight's arrival (`Knight_Start`, `0x43d6e9`), and the knights inside: [Military
   buildings](../rules/military-buildings.md#the-knights-arrival). known
 - `0x43013b` is `Knight_ArriveAtFlag`, state `0x34`: the attack and reinforcement arrival of M9, not the walk of a requested
-  knight ([Military buildings](../rules/military-buildings.md#the-attack-arrival-not-ported)). known
+  knight ([Military buildings](../rules/military-buildings.md#the-attack-arrival)). known
 - `Building_Remove`'s military branch (`0x4617fd`): [Removal](../rules/removal.md#taking-a-military-building-down). known
 
 ## Knights

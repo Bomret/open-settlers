@@ -34,6 +34,8 @@
     <None Include="territory-updates.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="enemy-distances.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="military-tail.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="military-capture.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="military-fight.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="military-gold.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
       Include="..\Domain.Tests\morale-formula.txt"
