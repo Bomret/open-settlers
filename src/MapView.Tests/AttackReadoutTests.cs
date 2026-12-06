@@ -81,7 +81,9 @@ public sealed class AttackReadoutTests
         Launch(game, 1);
 
         At(game, Thing.BuildingKind, 24, 12).Values.Should().Contain(("under-attack", "true"));
-        var attacker = Thing.Of(game, null).Single(thing => thing.Kind == Thing.SettlerKind && thing.Values.Contains(("attack", "leaving")));
+        var attacker = Thing
+            .Of(game, null)
+            .Single(thing => thing.Kind == Thing.SettlerKind && thing.Values.Contains(("attack", "leaving")));
         attacker.Values.Should().Contain(("state", "0x41"));
     }
 
@@ -95,6 +97,8 @@ public sealed class AttackReadoutTests
         var target = game.Buildings.Single(building => building.Player == 1);
         var id = game.History.BuildingId(game.Buildings.ToList().IndexOf(target));
         game.History.EventsOf(id).Select(e => e.Type).Should().Contain(EventType.AttackLaunched);
-        game.History.Events.All.Count(e => e.Type == EventType.KnightSentToAttack).Should().Be(2, because: "the knight's and the building's");
+        game.History.Events.All.Count(e => e.Type == EventType.KnightSentToAttack)
+            .Should()
+            .Be(2, because: "the knight's and the building's");
     }
 }

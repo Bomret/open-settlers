@@ -627,7 +627,16 @@ public sealed class OpenSettlersSourceTests
         folder.Entries["attack-cross"] = ContentFolder.Entry("c.png", "-6, -1");
         folder.Png("c.png", "13x13:7");
 
-        var image = folder.Load().Draw(new AttackCrossDraw { Row = 0, X = 0, Y = 0 })!;
+        var image = folder
+            .Load()
+            .Draw(
+                new AttackCrossDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                }
+            )!;
 
         (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY)))
             .Should()

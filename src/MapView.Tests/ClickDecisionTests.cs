@@ -134,7 +134,10 @@ public sealed class ClickDecisionTests
         var game = AttackWorld();
 
         var command = ClickDecision.Decide(
-            ClickMode.None with { Attack = true },
+            ClickMode.None with
+            {
+                Attack = true,
+            },
             game,
             game.Map,
             null,
@@ -164,7 +167,11 @@ public sealed class ClickDecisionTests
         var game = AttackWorld();
 
         var command = ClickDecision.Decide(
-            ClickMode.None with { Attack = true, AttackCount = 1 },
+            ClickMode.None with
+            {
+                Attack = true,
+                AttackCount = 1,
+            },
             game,
             game.Map,
             null,

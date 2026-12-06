@@ -123,7 +123,9 @@ public sealed class AttackCommandTests
     {
         var game = World(keep: 1);
 
-        game.AttackOffer(TargetX, TargetY)!.Total.Should().Be(1, because: "the second step of the tower's room table keeps two");
+        game.AttackOffer(TargetX, TargetY)!
+            .Total.Should()
+            .Be(1, because: "the second step of the tower's room table keeps two");
     }
 
     [TestMethod]
@@ -202,7 +204,9 @@ public sealed class AttackCommandTests
         steps.Code.Should().Be(0x41);
         steps.Then.Should().BeOfType<KnightWalks>().Which.Trip.Purpose.Should().BeOfType<Attacks>();
         // The vector runs from the building's node to the target's: 24 - 14 east, 12 - 10 south.
-        ((KnightWalks)steps.Then).Trip.Remaining.Should().Be(new Vector(10, 2));
+        ((KnightWalks)steps.Then)
+            .Trip.Remaining.Should()
+            .Be(new Vector(10, 2));
     }
 
     [TestMethod]
