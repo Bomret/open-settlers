@@ -13,7 +13,7 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class AttackReadoutTests
 {
-    static Game World()
+    static Game World(string hutKnights = "")
     {
         var read = Layout.Read(
             LayoutText.Text(
@@ -21,9 +21,9 @@ public sealed class AttackReadoutTests
                 "castle": {"x": 10, "y": 10},
                 "buildings": [
                   {"type": "watchtower", "x": 14, "y": 10, "knights": {"knight-level-0": 3}},
-                  {"type": "guard-hut", "x": 24, "y": 12, "player": 1}
+                  {"type": "guard-hut", "x": 24, "y": 12, "player": 1HUT}
                 ]
-                """
+                """.Replace("HUT", hutKnights)
             ),
             "test.jsonc"
         );
@@ -85,6 +85,34 @@ public sealed class AttackReadoutTests
             .Of(game, null)
             .Single(thing => thing.Kind == Thing.SettlerKind && thing.Values.Contains(("attack", "leaving")));
         attacker.Values.Should().Contain(("state", "0x41"));
+    }
+
+    [TestMethod]
+    public void AKnightInAFightShowsItsFightStateAndItsOpponentAndTheHistoryNamesTheFightAndItsWinner()
+    {
+        var game = World(", \"knights\": {\"knight-level-0\": 1}");
+        Launch(game, 1);
+
+        Thing? fighter = null;
+        // The attacker waits at the flag for its timer (18752 clock units at its arrival), one turn in 33 passes.
+        for (var pass = 0; pass < 200_000 && fighter is null; pass++)
+        {
+            game.Tick();
+            fighter = Thing
+                .Of(game, null)
+                .Where(thing => thing.Kind == Thing.SettlerKind && thing.Values.Contains(("attack", "fighting")))
+                .FirstOrDefault(thing => thing.Values.Any(value => value.Item1 == "opponent"));
+        }
+
+        fighter.Should().NotBeNull();
+        fighter!.Values.Should().Contain(value => value.Item1 == "state");
+        for (var pass = 0; pass < 20_000 && !game.History.Events.All.Any(e => e.Type == EventType.FightWon); pass++)
+        {
+            game.Tick();
+        }
+
+        game.History.Events.All.Should().Contain(e => e.Type == EventType.FightStarted);
+        game.History.Events.All.Should().Contain(e => e.Type == EventType.FightWon);
     }
 
     [TestMethod]
