@@ -193,6 +193,12 @@ public sealed class GameDigest : IGameDigest
             {
                 applied = Mix(Mix(applied, (long)Fnv1a.Of(military.Name)), command.Value ?? -1);
             }
+
+            // The count of an attack is the command's value.
+            if (command.Kind == CommandKind.Attack)
+            {
+                applied = Mix(applied, command.Value ?? -1);
+            }
         }
 
         return applied;

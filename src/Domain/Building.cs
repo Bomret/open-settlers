@@ -95,6 +95,12 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// </summary>
     public int OtherStatus { get; set; }
 
+    /// <summary>
+    /// Whether an attack has sent knights to the building: the launch sets bit 0 of the building's flag word (byte 12, <c>0x44ad82</c>,
+    /// <c>docs/rules/military-attack.md</c>). The building's own handler reads it: that is not ported, and the exporters do not write it.
+    /// </summary>
+    public bool UnderAttack { get; set; }
+
     /// <summary>The slot of the worker inside; 0 for none.</summary>
     public int Worker { get; set; }
 

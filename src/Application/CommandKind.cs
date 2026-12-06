@@ -79,6 +79,16 @@ public static class CommandKind
     /// </summary>
     public const int SendGeologist = 9;
 
+    /// <summary>
+    /// Send the player's knights against the enemy military building on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>), as the
+    /// attack window's Attack button does (<c>0x44ad2b</c> into the launch <c>0x44ad82</c>, <c>docs/rules/military-attack.md</c>);
+    /// <see cref="Command.Value"/> is the count of knights. The knights are the player's pick of those above each building's kept minimum,
+    /// the lowest levels or the highest by the attackers setting, and they walk to the target's flag. A count above the knights the
+    /// buildings offer sends all of them. Refused, with no change, for a node that holds no finished, occupied military building of another
+    /// player at the enemy distance 3, for a count of none or no count, and where no knight is above a kept minimum.
+    /// </summary>
+    public const int Attack = 10;
+
     /// <summary>Whether the command of this kind aims at a node of the map (<see cref="Command.X"/>, <see cref="Command.Y"/>).</summary>
     public static bool TargetsNode(int kind) => kind != SetSetting;
 
@@ -94,5 +104,6 @@ public static class CommandKind
         RemoveRoad,
         SetSetting,
         SendGeologist,
+        Attack,
     ];
 }

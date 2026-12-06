@@ -220,6 +220,7 @@ public static class GameFactory
             removal,
             territory
         );
+        var attacks = new AttackLaunch(movement, settlers, buildings, tables.Catalog, players, history, causes);
         var planner = new RoadPlanner(tables, map, castle);
         var startStock = StartStock.At(tables, stockLevel);
         game = new Game(
@@ -234,6 +235,7 @@ public static class GameFactory
                 Buildings = buildings,
                 Territory = territory,
                 Garrison = garrison,
+                Attacks = attacks,
                 Players = players,
                 Settlers = settlers,
                 History = history,
@@ -276,6 +278,7 @@ public static class GameFactory
                     new RemoveRoadHandler(removal),
                     new SetSettingHandler(settings, players, castle, history, causes),
                     new SendGeologistHandler(tables, map, castle, roster, history, causes),
+                    new AttackHandler(attacks),
                 ],
                 Supply = supply,
                 Digest = digest ?? new GameDigest(),

@@ -137,6 +137,15 @@ public static class EventType
     /// <summary>A military building that holds more knights than it wants sends the one of the lowest level out (<c>0x42f0d5</c>, state 7); the other thing is the building or the knight.</summary>
     public const string KnightSentOut = "knight-sent-out";
 
+    /// <summary>A knight leaves its military building to attack (<c>0x44ad82</c>, state <c>0x41</c>); the other thing is the target building.</summary>
+    public const string KnightSentToAttack = "knight-sent-to-attack";
+
+    /// <summary>An attack's launch reaches the target building (<c>0x44ad82</c> sets bit 0 of its flag word); the other thing is the attacker that left first.</summary>
+    public const string AttackLaunched = "attack-launched";
+
+    /// <summary>An attacker has used up its vector and stands on the flag of the target building (state <c>0x34</c>, <c>0x43013b</c>); the other thing is the target building.</summary>
+    public const string AttackerArrived = "attacker-arrived";
+
     /// <summary>The castle exchanges the levels of its best defender and its weakest waiting knight (<c>0x42e7e0</c>); the other thing is the other knight.</summary>
     public const string DefendersSwapped = "defenders-swapped";
 
@@ -328,6 +337,9 @@ public static class EventType
         KnightRequested,
         KnightEntered,
         KnightSentOut,
+        KnightSentToAttack,
+        AttackLaunched,
+        AttackerArrived,
         DefenderPosted,
         DefenderReleased,
         DefendersSwapped,
