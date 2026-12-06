@@ -469,10 +469,7 @@ public sealed class ProgramTablesTests
 
         var dyingStub =
             ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * ProgramTablesImporter.DyingJob;
-        Write(
-            dyingStub,
-            [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.DyingHandlerAddress - (dyingStub + 5))]
-        );
+        Write(dyingStub, [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.DyingHandlerAddress - (dyingStub + 5))]);
         Add(ProgramTablesImporter.DyingAddAddress, 0x8700);
 
         Write(ProgramTablesImporter.PigGrowthAddress, [.. Enumerable.Range(0, 16).Select(i => (byte)(i * 3))]);
@@ -1811,7 +1808,10 @@ public sealed class ProgramTablesTests
             tables
                 .Get<FightFigureAdds>(new Knight(level))
                 .Should()
-                .Be(new FightFigureAdds { Fight = (ushort)(0x7cd0 + 0x100 * level), Dying = 0x8700 }, because: $"level {level}");
+                .Be(
+                    new FightFigureAdds { Fight = (ushort)(0x7cd0 + 0x100 * level), Dying = 0x8700 },
+                    because: $"level {level}"
+                );
         }
     }
 
@@ -1844,7 +1844,10 @@ public sealed class ProgramTablesTests
             tables
                 .Get<FightFigureAdds>(new Knight(level))
                 .Should()
-                .Be(new FightFigureAdds { Fight = (ushort)(0x7cd0 + 0x200 * level), Dying = 0x8700 }, because: $"level {level}");
+                .Be(
+                    new FightFigureAdds { Fight = (ushort)(0x7cd0 + 0x200 * level), Dying = 0x8700 },
+                    because: $"level {level}"
+                );
         }
     }
 

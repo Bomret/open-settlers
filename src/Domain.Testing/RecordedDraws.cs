@@ -258,10 +258,9 @@ public static class RecordedDraws
             5 => new WaitsOutStep
             {
                 Then =
-                    next == 0xd
-                        ? new PutsDownGood { Good = TestCatalog.GoodOf(mode) }
-                        : next == 0x2f ? new DefenderStands()
-                        : new Walks { Errand = new ToStorage(), Heading = heading },
+                    next == 0xd ? new PutsDownGood { Good = TestCatalog.GoodOf(mode) }
+                    : next == 0x2f ? new DefenderStands()
+                    : new Walks { Errand = new ToStorage(), Heading = heading },
             },
             0xb => new StepsOutWithGood { Good = TestCatalog.GoodOf(mode) },
             0xd => new PutsDownGood { Good = TestCatalog.GoodOf(mode) },

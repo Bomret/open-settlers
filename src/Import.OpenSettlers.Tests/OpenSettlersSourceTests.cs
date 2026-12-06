@@ -1372,7 +1372,10 @@ public sealed class OpenSettlersSourceTests
             },
         ];
 
-        activities.Select(activity => source.Draw(Settler(new Knight(0), activity))!.Image!.Rgba[0]).Should().OnlyContain(r => r == 1);
+        activities
+            .Select(activity => source.Draw(Settler(new Knight(0), activity))!.Image!.Rgba[0])
+            .Should()
+            .OnlyContain(r => r == 1);
     }
 
     [TestMethod]
