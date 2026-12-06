@@ -11,10 +11,10 @@
 # tool, the forge's worker, and the castle's new knight.
 # The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
 # differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
-# the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
-# Re-pinned for the gold of the military buildings (docs/rules/military-gold.md): a military building asks for gold once its first knight has entered it, so the
-# request words of its flag, which the digest covers, carry the class of gold (the basic set gives gold a request class of its own, content/basic/rules/goods.jsonc).
-# No gold reached a hut in this run (its list names gold=0), so no other word moved.
+# the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes. It also holds the gold of the military buildings
+# (docs/rules/military-gold.md): a military building asks for gold once its first knight has entered it, so the request words of its flag carry the class of gold
+# (the basic set gives gold a request class of its own, content/basic/rules/goods.jsonc). No gold reached a hut in this run (its list names gold=0), so no other
+# word moved.
 expect seed = 4455544685788647
 expect size = 1
 # The castle wants 3 defenders from the start and posts its three knights as such, and a fresh game has no settler without a job for the guard
@@ -164,7 +164,9 @@ expect stock:pliers >= 1
 dump pliers-made
 list tools
 
-# The coal mine is fed from the castle's food and digs: its miner mines, and its coal goes to the smelter.
+# The coal mine is fed from the castle's food and digs: its miner mines, and its coal goes to the smelter. A stock check on the castle's coal cannot
+# stand here: the smelter is built by now and takes the coal its flag carries before the castle's stock holds any. That the coal reaches the smelter
+# is checked below, where the smelter's `smelts` event needs one coal for each iron.
 name coalminer 0 3 miner
 expect-event coalminer mines
 dump coal-dug

@@ -74,8 +74,9 @@ castle whose first two knights are promoted (job bytes written by hand: levels 3
 The player word was written before a pass, as a click does. The lines hold the castle's knights in the slots 6, 7, and 8, the hut's bytes,
 the nodes the player owns, the generator's words, and the words of the castle's storage; the scenario without weapons lists the jobless word
 at each pass it moves. `KnightWalkTests` replays them with `SetSetting` commands at the same passes. The promoted scenario reaches the swap
-(equal counts, a waiting knight of level 0 and a defender of level 3: the defender's job and the waiting knight's exchange at pass 659) and
-the limit read at twice the level (the promotion turns of the defenders of the levels 2 and 3). `src/Adapters.Tests/hinterland-occupation.txt`
+(equal counts, a waiting knight of level 0 and a defender of level 2, slot 7: the defender's job and the waiting knight's exchange at pass 659;
+the level 3 knight of slot 6 is inside the guard hut in the state `0x46` by then) and the limit read at twice the level (compared at level 2 only: the
+promotion turn of the defender of slot 7). `src/Adapters.Tests/hinterland-occupation.txt`
 records a watchtower in two scenarios of 400 passes with the hinterland occupation written as the player word at `-4`: 0 from the start
 (the watchtower wants 1 knight, not its default 2) and 3 and then 0 from pass 60 (it wants 4, then 1). The tests replay them with `SetSetting` of `hinterland-occupation`, so a building that
 reads another line's occupation, or the catalog's fixed room, differs from the original.
@@ -94,8 +95,9 @@ state `0x4b` at its first passes. The effects:
   follows the generator (the geologist's signs) differ from a game without defenders.
 - A building asks the castle for a knight and finds none waiting while the three knights are defenders. A game that needs a knight for a
   building sets the castle's defenders to 1 or gets knights from jobless settlers and weapons.
-- The digest mixes the defenders (`Defenders[0]`), so every digest of a game with a standing castle differs from one made before the
-  defenders were ported. The play scripts that pin a digest say so in their headers.
+- The digest mixes the defenders (`Defenders[0]`) only where the count is not zero, so a game whose castle posts defenders has a digest that
+  differs from one made before the defenders were ported, and a game whose castle posts none keeps its digest. The play scripts that pin a digest
+  say so in their headers.
 - A castle that wants more defenders than its knights and holds no sword or no shield (the case above) takes the jobless word at each pass.
   No building can then take a jobless settler for its work: a game that spends the castle's weapons on tools, or starts with none, and keeps
   more defenders wanted than knights, starves the buildings of workers until the weapons or knights arrive. A game that keeps its defenders at

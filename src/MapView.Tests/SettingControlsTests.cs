@@ -305,6 +305,26 @@ public sealed class SettingControlsTests
     }
 
     [TestMethod]
+    public void AKeptPressIsHeldToTheOccupationValueQueuedForTheTickNotToThePresentOne()
+    {
+        var game = NewGame();
+        var presses = new SettingPresses();
+        game.Enqueue(presses.Set(game, MilitarySetting.Occupation(2), 3));
+        game.Enqueue(presses.Set(game, MilitarySetting.Kept(2), 3));
+        game.Tick();
+        game.Tick();
+
+        // "occupation +" then "kept +" in one tick: the kept press stops at the occupation the first press queued, 4, not at the present 3.
+        game.Enqueue(presses.Press(game, MilitarySetting.Occupation(2), 1));
+        game.Enqueue(presses.Press(game, MilitarySetting.Kept(2), 1));
+        game.Tick();
+        game.Tick();
+        game.Tick();
+
+        game.Players.Military[0].KeptOf(2).Should().Be(4, because: "the occupation raised to 4 in the same tick");
+    }
+
+    [TestMethod]
     public void ARaiseThenALowerOfOneMilitarySettingInOneTickEndsWhereTheLastPressLeftIt()
     {
         var game = NewGame();
