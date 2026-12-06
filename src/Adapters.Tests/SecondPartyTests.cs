@@ -89,7 +89,9 @@ public sealed class SecondPartyTests
         game.Settlers.Count(settler => settler.Job is Knight && settler.Activity is WaitsInCastle).Should().Be(3);
         game.Players.Strength[1].Should().Be(3);
         game.Players.KnightsAt[1][0].Should().Be(3);
-        game.Players.Strength[0].Should().Be(3, because: "the castle's three first knights are counted as the player's own");
+        game.Players.Strength[0]
+            .Should()
+            .Be(3, because: "the castle's three first knights are counted as the player's own");
     }
 
     [TestMethod]

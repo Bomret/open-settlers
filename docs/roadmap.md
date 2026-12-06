@@ -176,7 +176,11 @@ M9 adds combat and the knight levels.
 - **Runnable mode:** a game with a second party that does not act, whose military buildings a person can
   attack.
 - **Done when:** an attack captures a building of the other party, and gold raises the level of knights.
-  Checking the game needs an install.
+  Military buildings ask for gold up to the capacity of their type and keep what arrives. A player's
+  morale is `0x400` plus the player's share of the gold of the whole game (the gold in its buildings
+  and in its castle, over the game's total of gold), scaled by the share of the game's players;
+  where the game holds no gold it is `0x1000`. A building's gold, the player's morale, gold total, and
+  strength show in the game view. Checking the game needs an install.
 - **Depends on:** M8.
 - **Investigate:** the knight levels and gold, and the combat rules. Scope: [M9 scope](milestones/m9-military.md).
 

@@ -65,7 +65,8 @@ A defender in the state `0x4b` keeps the castle: its timer wraps draw from the g
 read at twice the knight's level.
 
 The routine has a countdown (`+0x174`) that repeats the request for a knight from other storages, and a tail that asks for a jobless
-settler and sums the gold the castle holds (`+0x180`). A game of one storage never meets the first, and the gold has no reader yet.
+settler and sums the gold the castle holds (`+0x180`). A game of one storage never meets the first. The sum is read by the morale step
+([Gold and morale](military-gold.md#the-morale-step)).
 
 **Emulated:** `src/Adapters.Tests/castle-defenders.txt` records a guard hut and the castle in five scenarios: 3 defenders from the start
 (900 passes), 3 and then 5 from pass 300, 5 and then 1 from pass 500, 5 wanted with no sword and no shield in the castle (600 passes), and a

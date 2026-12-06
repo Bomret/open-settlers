@@ -197,6 +197,14 @@ setup of the mission 6 branch of `0x41eeeb` for player 1, and the start-of-missi
 A line per building lists the knights, the item bytes, the owned-node counts, and the nodes that changed hands.
 `src/Adapters.Tests/mission-placements.txt` holds its game, and `docs/rules/military-buildings.md` the rules it checks.
 
+### The gold and morale verbs
+
+`gold:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS` is the `remove:` game with the phase routine running. Its lines also list the
+words of the players' blocks that the gold of the military buildings, the knights' counts, and the morale step write. The click `z@V,0`
+writes the state's share word, `k@X,V` sets the castle's stock of gold. `src/Adapters.Tests/military-gold.txt` holds its games.
+`morale:G,C,T,K,A,W,O1,O2,O3` runs the player routine `0x42b1ce` alone on hexadecimal words and prints the morale, the strength ratio,
+and the gold total. `src/Domain.Tests/morale-formula.txt` holds its runs. `docs/rules/military-gold.md` holds the rules they check.
+
 ### The draw verb
 
 `draw:WINDOWS:CX,CY:VERB:ARGS...` runs the settler draw path of the original's main loop. That is `0x42f4f1`, then `0x44ffe7` for

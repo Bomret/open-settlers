@@ -200,6 +200,17 @@
 //                            nodes whose owner the update changed, each as X,Y:OWNER (the top three bits of the height byte, 0 for
 //                            nobody, 4 to 7 for the players 0 to 3), in the order of the node table. The takedown pass
 //                            0x45ed5f runs where an owned node changes hands: build no object on such a node.
+//   gold:N:S0,S1,S2:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
+//                            the verb remove (below) with the phase routine running, which also lists the words of the players'
+//                            blocks (docs/rules/military-gold.md): per pass the accumulators +0x17c, +0x178, +0x180, the words +0x184,
+//                            +0x186, +0x188, the knight strength +0x11a, and the counts of knights by level (-0xe to -6). The click
+//                            z@V,0 writes the word +0x5a (the share, decimal V); k@X,V sets the castle's stock of gold; the click
+//                            kinds of remove (f@, e@) are as there.
+//   morale:G,C,T,K,A,W,O1,O2,O3
+//                            the player routine 0x42b1ce alone for player 0 on words written into its block (hexadecimal): the
+//                            accumulators +0x17c = G and +0x180 = C, the total of resource 1 T, the share K, the adjustment A, the
+//                            strength W, and the other players' strengths O1 to O3. It prints the morale, the strength ratio, the
+//                            gold total, and the accumulators the routine clears.
 //   mission:N:S0,S1,S2:L:cx,cy:BUILDINGS
 //                            the placement of a mission enemy's buildings (docs/rules/military-buildings.md, "A second party's
 //                            buildings"): a game started as supply starts it (the map, the item tables with their dummies, the castle of

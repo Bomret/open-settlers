@@ -91,7 +91,10 @@ public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> milit
             GoldTotal[player] = Domain.Morale.GoldTotal(GoldInBuildings[player], CastleGold[player]);
             var morale = Domain.Morale.Of(held, totalGold, Share, Adjustment[player]);
             Morale[player] = morale;
-            var others = Enumerable.Range(0, Territory.Players).Where(other => other != player).Sum(other => (long)Strength[other]);
+            var others = Enumerable
+                .Range(0, Territory.Players)
+                .Where(other => other != player)
+                .Sum(other => (long)Strength[other]);
             StrengthRatio[player] = Domain.Morale.StrengthOf(Strength[player], morale, others);
             GoldInBuildings[player] = 0;
             GoldRoom[player] = 0;

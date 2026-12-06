@@ -58,7 +58,8 @@ public readonly record struct Morale
     }
 
     /// <summary>The gold total of a player, the word at +0x188: the sum of its two accumulators, capped at a word.</summary>
-    public static int GoldTotal(long buildingGold, long castleGold) => (int)Math.Min(0xFFFF, (uint)(buildingGold + castleGold));
+    public static int GoldTotal(long buildingGold, long castleGold) =>
+        (int)Math.Min(0xFFFF, (uint)(buildingGold + castleGold));
 
     /// <summary>
     /// The strength ratio of a player, the word at +0x186: its knight <paramref name="strength"/> (+0x11a) weighted by

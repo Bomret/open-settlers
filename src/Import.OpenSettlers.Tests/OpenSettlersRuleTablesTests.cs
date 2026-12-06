@@ -506,13 +506,7 @@ public sealed partial class OpenSettlersRuleTablesTests
 
     [TestMethod]
     public void AKnightRoomOnABuildingWithoutGoldRoomIsRefusedNamingTheFile() =>
-        Refuses(
-            Buildings,
-            "\"goldRoom\": 1,",
-            "",
-            "buildings.guard-hut.knightRoom",
-            "knightRoom needs goldRoom"
-        );
+        Refuses(Buildings, "\"goldRoom\": 1,", "", "buildings.guard-hut.knightRoom", "knightRoom needs goldRoom");
 
     [TestMethod]
     public void AGoldRoomOutsideOneToFifteenIsRefusedNamingTheFile() =>

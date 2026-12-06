@@ -144,7 +144,8 @@ public sealed record Thing
             values.Add(
                 (
                     "wanted",
-                    entry.KnightsWantedAt(military.OccupationOf(building.EnemyDistance))
+                    entry
+                        .KnightsWantedAt(military.OccupationOf(building.EnemyDistance))
                         .ToString(CultureInfo.InvariantCulture)
                 )
             );

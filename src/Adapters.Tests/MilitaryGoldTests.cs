@@ -62,8 +62,7 @@ public sealed class MilitaryGoldTests
     static string RequestBytes(Game game)
     {
         var flag = game.Flags[HutFlag];
-        byte ClassBits(RequestWord word) =>
-            flag.RequestOf(word).Asks is { } asks ? (byte)(1 << asks.Class) : (byte)0;
+        byte ClassBits(RequestWord word) => flag.RequestOf(word).Asks is { } asks ? (byte)(1 << asks.Class) : (byte)0;
 
         return Convert.ToHexString([
             ClassBits(RequestWord.First),
@@ -149,12 +148,20 @@ public sealed class MilitaryGoldTests
             if (line is not null)
             {
                 SetCastleGold(game, int.Parse(line["cg"], CultureInfo.InvariantCulture));
-                if (hasHut && line.TryGetValue("b", out var item) && HutSlot < game.Buildings.Count && !game.Buildings[HutSlot].IsDemolishing)
+                if (
+                    hasHut
+                    && line.TryGetValue("b", out var item)
+                    && HutSlot < game.Buildings.Count
+                    && !game.Buildings[HutSlot].IsDemolishing
+                )
                 {
                     // The gold nibbles are the byte 9 of the item (the high fill byte). A gold the castle hands out counts on its way in
                     // them and takes the rank of the request it served (0x42a2f4), which StorageDistribution does where the engine hands out.
                     var gold = Convert.ToInt32(item[18..20], 16);
-                    if (game.Buildings[HutSlot].FillHigh != gold && (game.Buildings[HutSlot].FillHigh & 0xf) < (gold & 0xf))
+                    if (
+                        game.Buildings[HutSlot].FillHigh != gold
+                        && (game.Buildings[HutSlot].FillHigh & 0xf) < (gold & 0xf)
+                    )
                     {
                         game.Flags[HutFlag].RankRequest(RequestWord.Second, 0);
                     }
@@ -169,25 +176,41 @@ public sealed class MilitaryGoldTests
                 continue;
             }
 
-            game.Map.Resource1Total.Should().Be(Convert.ToInt32(line["tot"], 16), because: $"{name}: the total of resource 1 after pass {pass}");
+            game.Map.Resource1Total.Should()
+                .Be(Convert.ToInt32(line["tot"], 16), because: $"{name}: the total of resource 1 after pass {pass}");
             var expectedPlayers = line["gm"].Split(';').Select(text => text.Split(':')[1]).ToArray();
             if (goldFlows)
             {
                 // The gold's carriers draw from the generator at other passes than the original's (the hand-out stand-in), so the knights'
                 // promotion draws fall at other passes: the sums and the words the routine wrote are compared, and the knights' words must agree
                 // with each other (the strength is the sum of the weights of the counted knights).
-                Words(game, 0).Split(',')[..6].Should().Equal(expectedPlayers[0].Split(',')[..6], because: $"{name}: the gold words of player 0 after pass {pass}");
-                game.Players.Strength[0].Should().Be(game.Players.KnightsAt[0].Select((count, level) => (int)count << level).Sum(), because: $"{name}: the strength of player 0 after pass {pass}");
+                Words(game, 0)
+                    .Split(',')[..6]
+                    .Should()
+                    .Equal(
+                        expectedPlayers[0].Split(',')[..6],
+                        because: $"{name}: the gold words of player 0 after pass {pass}"
+                    );
+                game.Players.Strength[0]
+                    .Should()
+                    .Be(
+                        game.Players.KnightsAt[0].Select((count, level) => (int)count << level).Sum(),
+                        because: $"{name}: the strength of player 0 after pass {pass}"
+                    );
             }
             else
             {
-                Words(game, 0).Should().Be(expectedPlayers[0], because: $"{name}: the words of player 0 after pass {pass}");
+                Words(game, 0)
+                    .Should()
+                    .Be(expectedPlayers[0], because: $"{name}: the words of player 0 after pass {pass}");
             }
 
             Words(game, 1).Should().Be(expectedPlayers[1], because: $"{name}: the words of player 1 after pass {pass}");
             if (line.TryGetValue("fl", out var flag))
             {
-                RequestBytes(game).Should().Be(flag, because: $"{name}: the request words of the building's flag after pass {pass}");
+                RequestBytes(game)
+                    .Should()
+                    .Be(flag, because: $"{name}: the request words of the building's flag after pass {pass}");
             }
         }
     }

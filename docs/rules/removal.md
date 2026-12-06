@@ -247,7 +247,7 @@ A site has bit 7 and is no military building yet. The branch runs after the rout
 byte) and cleared the marks of its node and its flag, as [above](#taking-a-building-down):
 
 - **The player's count.** The count at state `+0x4c` falls by the high nibble of byte 9 of the item. A finished military building holds 0 there.
-  **Not ported.**
+  The gold a finished military building holds is lost the same way: [Gold and morale](military-gold.md#the-gold-a-building-loses).
 - **The territory.** The word at 10 of the item is the head of the list of knights inside. Where it is not 0, the routine calls `Territory_Update`
   (`0x45e375`) for the building's node. The building is marked, so the update counts it among the buildings that claim nothing. Each node that
   only its claim held loses its owner ([Territory](territory.md#the-owner-assignment)). Where the word is 0, the knights are still on their way or

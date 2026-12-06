@@ -60,6 +60,9 @@ public sealed class MoraleTests
         var input = Inputs(scenario);
         var morale = Hex(scenario.Lines[0]["morale"]);
 
-        Morale.StrengthOf(input[5], new Morale { Value = morale }, input[6] + input[7] + input[8]).Should().Be(Hex(scenario.Lines[0]["strength"]));
+        Morale
+            .StrengthOf(input[5], new Morale { Value = morale }, input[6] + input[7] + input[8])
+            .Should()
+            .Be(Hex(scenario.Lines[0]["strength"]));
     }
 }

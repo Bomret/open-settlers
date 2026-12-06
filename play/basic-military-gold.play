@@ -1,0 +1,29 @@
+# A military building asks for gold and keeps what the castle sends (layouts/military-gold.jsonc: the castle holds 4 pieces of gold, a road leads to
+# the guard hut at 12,14). The hut's room is 1 piece in the basic set (its `goldRoom`, content/basic/rules/buildings.jsonc), so the castle hands out
+# 1 and the hut holds 1. The game view's readouts name the hut's gold, its gold on the way, and the player's morale, gold total, and strength
+# (docs/controls.md). Run it on the basic content set, with no install and no SIEDLER_DIR (the History Edition's counterpart is play/military-gold.play):
+#   sh tools/play-run.sh basic-military-gold --layout layouts/military-gold.jsonc --content-set basic --fps 10
+# The layout's map counts no gold of its own (the castle's stock is no part of the game's total of resource 1), so the morale is 0x1000, the value the
+# routine writes where the game holds no gold (docs/rules/military-gold.md, "The morale step"); the gold total is the castle's 3 pieces and the hut's 1.
+# The digest covers the gold of the buildings, the player's morale, gold total, and strength, and the knights' counts (INV-0007). Re-pin it after a
+# change to the gold request or the morale step.
+wait 0.3
+name hut 12 14 guard-hut
+name tower 10 5 watchtower
+expect hut.gold = 0
+list before
+shot before 12 14 6 4
+fast-forward until ticks >= 1500 max 6000
+list arrived
+fast-forward until ticks >= 3000 max 6000
+wait 0.3
+list home
+dump home
+shot home 12 14 6 4
+expect hut.gold = 1
+expect hut.gold-coming = 0
+expect tower.gold = 0
+expect gold-total = 4
+expect strength >= 10
+expect morale = 4096
+expect digest = f5191d804b4027db
