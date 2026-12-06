@@ -38,7 +38,9 @@ public sealed class FightBlows
     {
         if (sequences.Length != Sequences * RowSize || choices.Length != Values || poses.Length != Values * RowSize)
         {
-            throw new ArgumentException("A fight's tables hold 8 sequences of 16, 5 choice counts, and 5 rows of 16 poses.");
+            throw new ArgumentException(
+                "A fight's tables hold 8 sequences of 16, 5 choice counts, and 5 rows of 16 poses."
+            );
         }
 
         for (var row = 0; row < Sequences; row++)

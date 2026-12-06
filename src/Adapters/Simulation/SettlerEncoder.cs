@@ -139,7 +139,10 @@ public static class SettlerEncoder
             Door a => new()
             {
                 State = a.Code,
-                Mode = a.EnteringStorage ? StorageMode : a.Defends ? BuildingMode : r.Mode,
+                Mode =
+                    a.EnteringStorage ? StorageMode
+                    : a.Defends ? BuildingMode
+                    : r.Mode,
                 Target = a.TimeLeft,
                 Heading = r.Heading,
                 Next = r.Next,

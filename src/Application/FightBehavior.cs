@@ -69,7 +69,8 @@ public sealed class FightBehavior(JobParts parts)
         var (_, _, node) = Movement.Neighbour(knight, 4);
         var building = Movement.BuildingAt(node);
 
-        return building is not null
+        return
+            building is not null
             && (!mustStand || !building.IsDemolishing)
             && (Movement.Tables.Catalog.EntryOf(building.Type)?.KnightRoom ?? 0) > 0
             && building.Player != knight.Player
@@ -196,7 +197,15 @@ public sealed class FightBehavior(JobParts parts)
             return;
         }
 
-        Movement.Become(settler, new AttackerCalls(), Movement.ResidueOf(settler.Activity) with { Heading = 0, Next = 0 });
+        Movement.Become(
+            settler,
+            new AttackerCalls(),
+            Movement.ResidueOf(settler.Activity) with
+            {
+                Heading = 0,
+                Next = 0,
+            }
+        );
         settler.Stamp = Movement.Clock;
         settler.Timer = 0;
     }
@@ -349,7 +358,11 @@ public sealed class FightBehavior(JobParts parts)
                 knight.Timer = 0;
                 Movement.Become(
                     knight,
-                    new WonField { Remaining = new Vector((sbyte)(saved & 0xff), (sbyte)(saved >> 8)), Walker = opponentSlot }
+                    new WonField
+                    {
+                        Remaining = new Vector((sbyte)(saved & 0xff), (sbyte)(saved >> 8)),
+                        Walker = opponentSlot,
+                    }
                 );
             }
             else
@@ -409,7 +422,11 @@ public sealed class FightBehavior(JobParts parts)
         defender.Stamp = Movement.Clock;
         Movement.Become(
             defender,
-            new Door { TimeLeft = (ushort)(time * Movement.Tables.DoorSpeed(Movement.BuildingAt(node))) >> 5, Defends = true }
+            new Door
+            {
+                TimeLeft = (ushort)(time * Movement.Tables.DoorSpeed(Movement.BuildingAt(node))) >> 5,
+                Defends = true,
+            }
         );
     }
 
@@ -464,7 +481,15 @@ public sealed class FightBehavior(JobParts parts)
 
     // The walker takes state 0x36 (frame 0x63, timer 0xff) and keeps the neighbor's vector bytes; the neighbor takes state 0x37 with the walker's
     // slot and the direction of the step that leads to it.
-    static void Begin(int slot, Settler walker, KnightWalks walk, int otherSlot, Settler other, KnightWalks met, int direction)
+    static void Begin(
+        int slot,
+        Settler walker,
+        KnightWalks walk,
+        int otherSlot,
+        Settler other,
+        KnightWalks met,
+        int direction
+    )
     {
         walker.Activity = new WalkerInFight
         {

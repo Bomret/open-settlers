@@ -241,7 +241,9 @@ public sealed class ProgramTablesTests
         for (var value = 0; value < FightBlows.Values; value++)
         {
             exe[FileOffset(ProgramTablesImporter.FightChoiceAddress) + value] = (byte)(value + 1);
-            exe[FileOffset(ProgramTablesImporter.FightPoseAddress) + (FightBlows.RowSize * value)] = (byte)((value << 4) | value);
+            exe[FileOffset(ProgramTablesImporter.FightPoseAddress) + (FightBlows.RowSize * value)] = (byte)(
+                (value << 4) | value
+            );
         }
     }
 
@@ -1274,9 +1276,7 @@ public sealed class ProgramTablesTests
     [TestMethod]
     public void ABlowSequenceWithNoEndIsRefused()
     {
-        var exe = Executable(bytes =>
-            bytes[FileOffset(ProgramTablesImporter.FightSequenceAddress) + 1] = 0x01
-        );
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.FightSequenceAddress) + 1] = 0x01);
 
         FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
     }
@@ -1294,8 +1294,16 @@ public sealed class ProgramTablesTests
         Enumerable.Range(0, firstRow.Length).Select(index => blows.Blow(0, index)).Should().Equal(firstRow);
         Enumerable.Range(0, lastRow.Length).Select(index => blows.Blow(7, index)).Should().Equal(lastRow);
         Enumerable.Range(0, FightBlows.Values).Select(blows.Choices).Should().Equal(10, 11, 14, 11, 10);
-        Enumerable.Range(0, 10).Select(pick => blows.Pose(0, pick)).Should().Equal(0x18, 0x23, 0x29, 0x38, 0x43, 0x48, 0x53, 0x59, 0x64, 0x79);
-        Enumerable.Range(0, 14).Select(pick => blows.Pose(2, pick)).Should().Equal(0x11, 0x12, 0x17, 0x21, 0x22, 0x26, 0x27, 0x62, 0x66, 0x67, 0x71, 0x72, 0x76, 0x77);
+        Enumerable
+            .Range(0, 10)
+            .Select(pick => blows.Pose(0, pick))
+            .Should()
+            .Equal(0x18, 0x23, 0x29, 0x38, 0x43, 0x48, 0x53, 0x59, 0x64, 0x79);
+        Enumerable
+            .Range(0, 14)
+            .Select(pick => blows.Pose(2, pick))
+            .Should()
+            .Equal(0x11, 0x12, 0x17, 0x21, 0x22, 0x26, 0x27, 0x62, 0x66, 0x67, 0x71, 0x72, 0x76, 0x77);
     }
 
     [TestMethod]

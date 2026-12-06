@@ -64,7 +64,10 @@ public sealed class FightEmulatorTests
     static Expected ExpectedOf(EmulatorFixture.Scenario scenario)
     {
         var start = scenario.Lines.Single(line => line.ContainsKey("start"));
-        var last = int.Parse(scenario.Lines.Single(line => line.ContainsKey("end"))["pass"], CultureInfo.InvariantCulture);
+        var last = int.Parse(
+            scenario.Lines.Single(line => line.ContainsKey("end"))["pass"],
+            CultureInfo.InvariantCulture
+        );
         var tokens = Names.Where(start.ContainsKey).ToDictionary(name => name, name => start[name]);
         var counts = start["counts"];
         var byte8 = start["b"][8..10];
@@ -76,16 +79,18 @@ public sealed class FightEmulatorTests
             Byte8 = [],
             Winner = scenario.Lines.Single(line => line.ContainsKey("end"))["winner"],
         };
-        var passes = scenario.Lines.Where(line => line.ContainsKey("pass") && !line.ContainsKey("end")).ToDictionary(
-            line => int.Parse(line["pass"], CultureInfo.InvariantCulture)
-        );
+        var passes = scenario
+            .Lines.Where(line => line.ContainsKey("pass") && !line.ContainsKey("end"))
+            .ToDictionary(line => int.Parse(line["pass"], CultureInfo.InvariantCulture));
         // Where the attacker wins every fight the recording goes on into the capture of the building (the conquest, which the fight does not
         // reach): the passes up to the attacker's next change after its last state 0x2c are the fight's.
         var through = last;
         if (!scenario.Name.StartsWith("field-", StringComparison.Ordinal) && expected.Winner == "attacker")
         {
             var attackerLines = passes.Where(pair => pair.Value.ContainsKey("a")).OrderBy(pair => pair.Key).ToList();
-            var lastCall = attackerLines.FindLastIndex(pair => pair.Value["a"].Split('.')[1].StartsWith("2C", StringComparison.Ordinal));
+            var lastCall = attackerLines.FindLastIndex(pair =>
+                pair.Value["a"].Split('.')[1].StartsWith("2C", StringComparison.Ordinal)
+            );
             through = attackerLines[lastCall + 1].Key - 1;
         }
 
@@ -140,7 +145,12 @@ public sealed class FightEmulatorTests
         var tail = Link(passes.First(line => In(line, "a", "2D"))["a"]);
         var count = scenario.Command.Split(':')[7].Split(',')[1].Length;
 
-        return ((first + 1) & 15, tail & 15, [.. Enumerable.Range(0, count).Select(index => tail + count - 1 - index)], -1);
+        return (
+            (first + 1) & 15,
+            tail & 15,
+            [.. Enumerable.Range(0, count).Select(index => tail + count - 1 - index)],
+            -1
+        );
     }
 
     sealed record Staged
@@ -187,7 +197,11 @@ public sealed class FightEmulatorTests
             },
             size!
         );
-        var words = scenario.Lines.Single(line => line.ContainsKey("start"))["rng"].Split(',').Select(word => Convert.ToUInt16(word, 16)).ToArray();
+        var words = scenario
+            .Lines.Single(line => line.ContainsKey("start"))["rng"]
+            .Split(',')
+            .Select(word => Convert.ToUInt16(word, 16))
+            .ToArray();
         // The generator the passes start from: nothing of the staging draws, which the end of it checks.
         var generator = new RandomGenerator
         {
@@ -214,7 +228,11 @@ public sealed class FightEmulatorTests
         if (!field)
         {
             PadTo(game, defenderPhase);
-            game.StandKnightsInBuilding(building[0], building[1], [.. Enumerable.Range(0, levels.Count).Select(index => (Job)new Knight(levels[^(index + 1)]))])
+            game.StandKnightsInBuilding(
+                    building[0],
+                    building[1],
+                    [.. Enumerable.Range(0, levels.Count).Select(index => (Job)new Knight(levels[^(index + 1)]))]
+                )
                 .Should()
                 .BeNull();
         }
@@ -314,9 +332,11 @@ public sealed class FightEmulatorTests
         {
             ref var node = ref map2.At(index);
             node.LakeDetail = 0;
-            if (node.Object.Kind is MapObjectKind.Stump or MapObjectKind.FallingTree or MapObjectKind.Sapling
+            if (
+                node.Object.Kind is MapObjectKind.Stump or MapObjectKind.FallingTree or MapObjectKind.Sapling
                 || node.Object.AfterObjectPass is not null
-                || node.Object.Code is >= MapObject.FirstDecayingCode and < MapObject.EndDecayingCode)
+                || node.Object.Code is >= MapObject.FirstDecayingCode and < MapObject.EndDecayingCode
+            )
             {
                 node.Object = MapObject.None;
             }
@@ -348,7 +368,9 @@ public sealed class FightEmulatorTests
     static string Counts(Game game) =>
         string.Join(
             ",",
-            new[] { 0, 1 }.Select(player => $"{game.Players.Strength[player]}/{string.Join(".", game.Players.KnightsAt[player])}")
+            new[] { 0, 1 }.Select(player =>
+                $"{game.Players.Strength[player]}/{string.Join(".", game.Players.KnightsAt[player])}"
+            )
         );
 
     static Timeline Run(string name) =>
@@ -359,7 +381,10 @@ public sealed class FightEmulatorTests
                 var staged = Stage(name);
                 var game = staged.Game;
                 var scenario = Load().Single(candidate => candidate.Name == name);
-                var last = int.Parse(scenario.Lines.Single(line => line.ContainsKey("end"))["pass"], CultureInfo.InvariantCulture);
+                var last = int.Parse(
+                    scenario.Lines.Single(line => line.ContainsKey("end"))["pass"],
+                    CultureInfo.InvariantCulture
+                );
                 var timeline = new Timeline
                 {
                     Tokens = [],
@@ -379,7 +404,11 @@ public sealed class FightEmulatorTests
                     game.Tick();
                     var after = game.RandomState;
                     var draws = new List<string>();
-                    for (var walk = before; walk != after && draws.Count < 300; draws.Add(walk.W0.ToString("X4", CultureInfo.InvariantCulture)))
+                    for (
+                        var walk = before;
+                        walk != after && draws.Count < 300;
+                        draws.Add(walk.W0.ToString("X4", CultureInfo.InvariantCulture))
+                    )
                     {
                         walk = walk.Step();
                     }
@@ -387,18 +416,21 @@ public sealed class FightEmulatorTests
                     timeline.Draws.Add(string.Join(",", draws));
                     timeline.Tokens.Add(
                         staged
-                            .Slots.Where(slot => slot.Value < game.Settlers.Count && game.Settlers[slot.Value].Activity.Code != 0)
+                            .Slots.Where(slot =>
+                                slot.Value < game.Settlers.Count && game.Settlers[slot.Value].Activity.Code != 0
+                            )
                             .ToDictionary(slot => slot.Key, slot => Token(staged, slot.Value))
                     );
                     timeline.Counts.Add(Counts(game));
-                    timeline.Byte8.Add(
-                        $"{staged.Hut.Knights.Count * 16 + staged.Hut.KnightsComing:X2}"
-                    );
+                    timeline.Byte8.Add($"{staged.Hut.Knights.Count * 16 + staged.Hut.KnightsComing:X2}");
                 }
 
                 return timeline with
                 {
-                    Winner = game.Players.Strength[0] == 0 ? "defender" : game.Players.Strength[1] == 0 ? "attacker" : "none",
+                    Winner =
+                        game.Players.Strength[0] == 0 ? "defender"
+                        : game.Players.Strength[1] == 0 ? "attacker"
+                        : "none",
                 };
             }
         );
@@ -424,7 +456,9 @@ public sealed class FightEmulatorTests
         {
             foreach (var (knight, token) in timeline.Tokens[pass])
             {
-                token.Should().Be(expected.Tokens[pass][knight], because: $"{name}: the knight {knight} after pass {pass}");
+                token
+                    .Should()
+                    .Be(expected.Tokens[pass][knight], because: $"{name}: the knight {knight} after pass {pass}");
             }
         }
     }
@@ -437,7 +471,10 @@ public sealed class FightEmulatorTests
         var expected = ExpectedOf(scenario);
         var timeline = Run(name);
 
-        timeline.Draws.Take(expected.Draws.Count).Should().Equal(expected.Draws, because: $"{name}: the draws of each pass");
+        timeline
+            .Draws.Take(expected.Draws.Count)
+            .Should()
+            .Equal(expected.Draws, because: $"{name}: the draws of each pass");
     }
 
     [TestMethod]
@@ -448,10 +485,16 @@ public sealed class FightEmulatorTests
         var expected = ExpectedOf(scenario);
         var timeline = Run(name);
 
-        timeline.Counts.Take(expected.Counts.Count).Should().Equal(expected.Counts, because: $"{name}: the players' strength and counts of knights");
+        timeline
+            .Counts.Take(expected.Counts.Count)
+            .Should()
+            .Equal(expected.Counts, because: $"{name}: the players' strength and counts of knights");
         if (!name.StartsWith("field-", StringComparison.Ordinal))
         {
-            timeline.Byte8.Take(expected.Byte8.Count).Should().Equal(expected.Byte8, because: $"{name}: the building's byte 8");
+            timeline
+                .Byte8.Take(expected.Byte8.Count)
+                .Should()
+                .Equal(expected.Byte8, because: $"{name}: the building's byte 8");
         }
     }
 }

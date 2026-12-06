@@ -157,3 +157,21 @@ slot: a building taken down loses its knights. **Inferred** from reading; not em
 - A fight needs the knights' turns at their slots (slot modulo 16, as in the settler slice), not a step of its own.
 - **Not emulated:** the state-2 knight branch at `0x43628c`, a fight with several knights meeting in one walk, the capture with a castle, the
   message codes, and any fight of a knight that is not at full health (the program has none).
+
+## In the engine
+
+`src/Application/FightBehavior.cs` holds the fight's handlers, `src/Domain/FightActivities.cs` the typed states (each cites its states and
+addresses), and `src/Domain/FightBlows.cs` the blow tables. The importer reads the three tables into `RuleTables.FightBlows`
+(`ProgramTablesImporter`); the basic set gives a marked **stand-in**. `src/Adapters.Tests/FightEmulatorTests.cs` replays the 64 scenarios of the
+recordings and compares the winner, the bytes of both knights and the draws at each pass, and the counts. The engine takes the original's
+draws in the original's order (INV-0002) and applies the loser's weight and count at the resolution to `PlayerBlocks.Strength` and
+`KnightsAt`.
+
+- A fight at a flag (states `0x2c` to `0x33`) and in the field (states `0x36` to `0x40`) are both ported. `FightStarted` is recorded on the knight
+  that runs the resolution, `FightWon` on the winner at the end of the blows; both change no state.
+- **Not ported:** the capture where an attacker that won finds the list empty (state `0x34` stays, the seam for the conquest), and the first
+  castle's byte 8 value `0xff` in the defender's step back in.
+- A defender that won steps back in through `Door { Defends: true }` and skips the first entry's effects, because the engine counts a building
+  occupied by its list of knights where the original reads a bit that the sortie leaves set.
+- A dying figure and a fight's finished slot: the figure is the unported job `0x1b`, and a slot freed by a fight is reused by the next settler
+  and trimmed at the end of the table, as the building table does.

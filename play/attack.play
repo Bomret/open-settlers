@@ -1,6 +1,6 @@
 # The attack (docs/rules/military-attack.md) on layouts/second-party.jsonc with the History Edition's art and rules: the guard hut of player 0 at 12,14
 # holds 2 knights, and the second party's guard hut at 25,14 is at the enemy distance 3. The front line keeps no knight, so the own hut keeps the first
-# step of its room table (1) and can send 1. The checks are those of play/basic-attack.play; the History Edition's source draws the cross as the
+# step of its room table (1) and can send 1. The checks are those of play/basic-attack.play, the fight at the flag included; the History Edition's source draws the cross as the
 # flag mark of the enemy distance 3 (the shot "target"). Run it with the install in SIEDLER_DIR:
 #   sh tools/play-run.sh attack --layout layouts/second-party.jsonc --fps 10
 wait 0.3
@@ -36,4 +36,11 @@ list walking
 fast-forward knight-level-0 state 0x34 max 6000
 shot arrived 25 14 4 4
 list arrived
+fast-forward knight-level-0 state 0x2c max 200000
+shot fight 25 14 4 4
+list fight
+name attacker 26 15 knight-level-0
+expect attacker.state = 0x2c
+fast-forward knight-level-0 state 0x30 max 3000
+expect-event attacker fight-started
 expect-count guard-hut = 2

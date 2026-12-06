@@ -761,7 +761,7 @@ public sealed record LeavesToAttack : StepsBefore
 
 /// <summary>
 /// State 0x34: a knight sent to attack has used up its vector and stands on the flag of the enemy building (<c>0x43013b</c>,
-/// <c>docs/rules/military-attack.md</c>). The fight that follows is not ported.
+/// <c>docs/rules/military-attack.md</c>). With knights in the building the fight follows (<see cref="AttackerCalls"/>); the capture of an empty building is not ported.
 /// </summary>
 public sealed record AtEnemyFlag : Activity
 {

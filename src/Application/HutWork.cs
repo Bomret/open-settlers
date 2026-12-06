@@ -75,7 +75,7 @@ public sealed class HutWork(
             );
         if (walk.Trip.Purpose is Attacks)
         {
-            // State 0x34 (0x43013b): the knight stands on the target's flag. The fight is not ported.
+            // State 0x34 (0x43013b): the knight stands on the target's flag. The fight starts from here (FightBehavior).
             settler.Activity = new AtEnemyFlag { Trip = walk.Trip };
             RecordWork(slot, EventType.AttackerArrived);
         }
