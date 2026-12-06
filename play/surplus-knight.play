@@ -11,6 +11,8 @@ name hut 12 14 guard-hut
 expect hut.distance = 0
 expect hut.wanted = 1
 expect hut.knights = 2
+name tower 10 5 watchtower
+expect tower.knights = 3
 list before
 shot before 12 14 6 4
 shot hut-before 12 14 2 8
@@ -32,9 +34,10 @@ wait 0.3
 list home
 dump home
 shot home 12 14 6 4
+expect hut.knights = 1
+expect tower.knights = 2
 shot hut-after 12 14 2 8
 shot tower-after 10 5 2 8
-expect hut.knights = 1
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
 expect digest = 526435d0d0181576

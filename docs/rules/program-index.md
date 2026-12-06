@@ -720,8 +720,8 @@ nothing. The call order of `MapGen_Generate`:
 | `0x421530` | `MapGen_InitParams` | Sets the water level (20) and the lake radius (14) and clears other generator fields. | inferred | game | Called by `Game_Start`. Only the first two stores (water level, lake radius) are ported and emulated. |
 | `0x4216e9` | `MapGen_Generate` | Seeds the generator from `Map_Seed` and runs the generation passes. | confirmed | game | Called by `Game_Start` at `0x41eeb9`. |
 | `0x4218ca` | `MapGen_ResetProgress` | Zeroes the progress counter. | confirmed | game | Called by `MapGen_Generate`. |
-| `0x421cdc` | `Game_SetMoraleShare` | Sets the state word `+0x5a`: `0x2800` for each player in the game, counted from four bytes of the state (`+0x1d6`, `+0x1da`, `+0x1de`, `+0x1e2`). Whether a second party counts is **inferred**. | confirmed | game | [Gold and morale](military-gold.md#the-morale-step). |
 | `0x4218d8` | `MapGen_StepProgress` | Draws segments of the progress bar. | inferred | game | Called between the passes. |
+| `0x421cdc` | `Game_SetMoraleShare` | Sets the state word `+0x5a`: `0x2800` for each player in the game, counted from four bytes of the state (`+0x1d6`, `+0x1da`, `+0x1de`, `+0x1e2`). Whether a second party counts is **inferred**. | confirmed | game | [Gold and morale](military-gold.md#the-morale-step). |
 | `0x421d3a` | `MapGen_ClearMap` | Zeroes the map buffer. | confirmed | game | Pass. |
 | `0x421d71` | `MapGen_SeedHeights` | Sets one random height on every 16th column and row. | confirmed | game | Pass; calls `Rng_Step`. |
 | `0x421e75` | `MapGen_SubdivideHeights` | Fills the heights by midpoint subdivision from step 16 down to 1. | confirmed | game | Pass; calls `Rng_Step`. |

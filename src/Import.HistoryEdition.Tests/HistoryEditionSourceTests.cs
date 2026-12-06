@@ -688,11 +688,12 @@ public sealed class HistoryEditionSourceTests
             .BeSameAs(second);
     }
 
-    // The attackable building's thick cross is the flag mark of the enemy distance 3 (docs/rules/military-attack.md, "The cross"): the mark of
-    // distance 3 holds more dark pixels than the plain flag of distance 0, and the source draws no cross of its own over it.
+    // The attackable building's thick cross is the flag mark of the enemy distance 3 (docs/rules/military-attack.md, "The cross"). This test
+    // checks that the mark of distance 3 holds more dark pixels than the plain flag of distance 0, and that the source draws no cross of its own
+    // over it; it does not pin the entries 514 to 517 as the mark.
     [TestMethod]
     [TestCategory(Needs.Install)]
-    public void TheCrossOfAnAttackableBuildingIsTheFlagMarkOfDistance3()
+    public void TheFlagMarkOfDistance3HasMoreDarkPixelsThanThatOfDistance0AndTheSourceDrawsNoCrossOfItsOwn()
     {
         var source = HistoryEditionSource.Load(TestProgram.OpenInstall(), TestProgram.Tables());
         static int Dark(ObjectImage? image) =>

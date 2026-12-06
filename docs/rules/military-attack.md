@@ -81,7 +81,8 @@ buildings in the order of the list and, for each, takes knights while the buildi
 0:
 
 - A building is skipped where its status bit 5 is set, where its node no longer belongs to the player, and where a settler of another player
-  stands on its flag (south-east of it). A settler of the player's own on the flag does not stop it.
+  stands on its flag (south-east of it). A settler of the player's own on the flag does not stop it (**not emulated**: the recordings hold none;
+the engine's `AttackCommandTests` pin the case).
 - The pick runs over the building's list of knights from its head, the newest. The weak attackers (the attackers setting 0) take the knight of
   the lowest level, the strong ones the knight of the highest level, each with a strict comparison, so a tie goes to the first knight met.
 - The knight leaves the building's list, the building counts one knight fewer inside, and bit 0 of the target's flag word is set.
@@ -96,8 +97,10 @@ The castle's defenders setting plays no part: the first castle is no source.
 **Status:** confirmed. **Emulated:** one knight from a guard hut at (6,6) to a target at (14,6): the states 0x41, 0x05, 0x35, and 0x34
 at the sampled passes of the recording (state 0x41 at pass 0, 0x05 at passes 8 and 24, 0x35 from pass 41 to 387, 0x34 at pass 404). The
 recording samples every 16 or 17 passes (a sample after pass n is taken after n + 1 passes), so a state's first pass lies between two
-samples. A settler takes its turn at the pass of its slot modulo 16 (**inferred**: the recording's slot 25 acts at pass 9, the engine's slot 11 at pass 11), so the recording and the engine, whose knights stand in other slots,
-differ by that many passes, which `AttackEmulatorTests` accounts for. **Not emulated:** the knight turned back by a
+samples. The recording's turns of the knight come every 16 or 17 passes, alternating, so "the pass of its slot modulo 16" alone, which gives a fixed
+16, does not fit it. A settler's turn at the pass of its slot modulo 16 is **inferred** from one scenario (the recording's slot 25 acts at pass 9, the
+engine's slot 11 at pass 11), and the alternation is observed, not explained: the recording and the engine, whose knights stand in other slots,
+differ by a few passes, which `AttackEmulatorTests` accounts for. **Not emulated:** the knight turned back by a
 settler of another player on the flag, and the walk of several knights.
 
 State 0x41 (`0x43de75`) is the step from the building's door onto its flag, south-east of it, as state 7 is: the knight waits the step out in
@@ -134,7 +137,8 @@ the thick cross the install's sprites show, and it is the distance the attack ne
 manual says the same: an enemy building within reach of the player's knights is marked by a thick cross on its flag
 (`THE SETTLERS - Manual-EN.pdf`, pp. 61-62). The search covered the building
 draw routine, `Render_DrawFlag` (`0x44db26`) and its stubs, and the three stubs above; no other call draws a marker over a building. The
-Install test `TheCrossOfAnAttackableBuildingIsTheFlagMarkOfDistance3` compares the distance-3 mark with the distance-0 mark of the install.
+Install test `TheFlagMarkOfDistance3HasMoreDarkPixelsThanThatOfDistance0AndTheSourceDrawsNoCrossOfItsOwn` compares the distance-3 mark with the
+distance-0 mark of the install; it does not pin the entries that the mark draws.
 
 The engine draws the cross from the catalog's `attack` fact. The History Edition's source resolves it to the distance-3 flag mark
 (`DistanceMarkDraw`); the basic set draws its own cross (**stand-in**).

@@ -151,6 +151,20 @@ public sealed class AttackCommandTests
         game.AttackOffer(14, 10).Should().BeNull(because: "an own building is no target");
     }
 
+    // Not emulated: the original's recordings hold no settler of the player's own on a flag (docs/rules/military-attack.md, "The launch").
+    [TestMethod]
+    public void ASettlerOfThePlayersOwnOnASourcesFlagDoesNotBlockTheSource()
+    {
+        var game = World();
+        var tower = game.Buildings.Single(b => b.Type == BuildingType.Watchtower);
+        var flag = game.Flags[tower.Flag];
+        game.StandKnight(flag.X, flag.Y, 0);
+
+        Send(game, 2).Should().BeTrue();
+
+        Attackers(game).Count().Should().Be(2, because: "the tower keeps one knight and offers the other two");
+    }
+
     [TestMethod]
     public void TheWeakAttackersTakeTheLowestLevelsFirst()
     {

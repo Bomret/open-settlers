@@ -17,7 +17,8 @@ knights' own routines draw from the generator: it records a promotion's effect o
 
 **Status:** confirmed. The names are **inferred** (INV-0006): the program holds no text for them.
 
-The handler of each military type (`0x42efa9`, `0x42f02d`, `0x42f0b1`) loads, with its table of the room for knights, one more number into the
+The handler of each military type (`Building_HandleGuardHut` at `0x42ef4c`, `Building_HandleWatchtower` at `0x42efd0`, and
+`Building_HandleLargeCastle` at `0x42f054`) loads, at the gold-request sites `0x42efa9`, `0x42f02d`, and `0x42f0b1` inside them, with its table of the room for knights, one more number into the
 scratch word of the shared tail (`0x42f0d5`): 2 for the guard hut, 4 for the watchtower, and 8 for the large castle. The word is the number
 of pieces of gold the building holds, its **gold room**. It is no smaller room for knights: the manual (`THE SETTLERS - Manual-EN.pdf`, page
 79) names the same 2, 4, and 8 for the gold a building keeps. The engine holds it as a fact of the type's catalog entry
