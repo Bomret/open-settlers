@@ -28,6 +28,13 @@ expect setting:second-line-occupation = 2
 press-setting second-line-occupation -
 wait 1
 expect setting:second-line-occupation = 2
+# The second line holds occupation 2 and kept 2. An occupation press and a kept press in one tick both take: the kept press is held to the occupation the
+# first press queued (3), not to the present 2 (SettingPresses).
+press-setting second-line-occupation +
+press-setting second-line-kept +
+wait 1
+expect setting:second-line-occupation = 3
+expect setting:second-line-kept = 3
 set-setting castle-defenders 1
 wait 1
 expect setting:castle-defenders = 1
