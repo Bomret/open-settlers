@@ -3,7 +3,7 @@
 // emulate.py (see README.md), which picks this script for draw: and passes the install folder in EMU_GAME.
 //
 //   draw:WINDOWS:CX,CY:VERB:ARGS...
-//                            VERB:ARGS is a command of carrier, wood, goods, home, remove, or construct (EmulateMapStart.java): the same game
+//                            VERB:ARGS is a command of carrier, wood, goods, home, remove, construct, fight, or attack (EmulateMapStart.java): the same game
 //                            and the same passes. After each pass from the first of WINDOWS (FROM-TO,FROM-TO,..., pass numbers from
 //                            0, both ends included) the verb runs the original's settler draw path as the main loop 0x425a10
 //                            does after the simulation: the view pass 0x42f4f1 (each settler on a shown tile takes one
@@ -64,8 +64,14 @@ public class EmulateDraw extends EmulateMapStart {
     // The record builder 0x43f537, which 0x42f512 calls at 0x42f7a0: its settler is the item at +0x24 of the register block.
     private static final long RECORD_BUILDER = 0x43f537L;
     private static final long RECORD_BUILT = 0x42f7a5L;
+    // A knight's figure handler (0x440611, reached for the figure bytes 0x80 to 0xbf) builds its opponent's record too: it calls the body of
+    // the record builder (0x43f551, past the test of the node's settler word) for the opponent's item at 0x4408e8, which returns to 0x4408ed.
+    // The opponent's record is appended before the knight's own.
+    private static final long OPPONENT_BUILDER = 0x43f551L;
+    private static final long OPPONENT_BUILT = 0x4408edL;
     private static final long[] STOPS = {
-        RETURN, DRAW_SETTLER, BLIT, BLIT_COLOUR, SHADOW, SOUND, RECORD_BUILDER, RECORD_BUILT
+        RETURN, DRAW_SETTLER, BLIT, BLIT_COLOUR, SHADOW, SOUND, RECORD_BUILDER, RECORD_BUILT, OPPONENT_BUILDER,
+        OPPONENT_BUILT
     };
 
     // The building draw of a tile (0x44e329, which 0x44d5b4 calls for the object codes 2 and 3) and the routines it reaches that draw:
@@ -110,6 +116,7 @@ public class EmulateDraw extends EmulateMapStart {
     // row whose list pointer moved), and the records drawn: the settler's slot and the sprites of the draw being run.
     private final List<List<Integer>> rowSettlers = new ArrayList<>();
     private int builderSlot;
+    private int opponentSlot = -1;
     private byte[] listPointers;
     private int row;
     private int rowIndex;
@@ -172,8 +179,20 @@ public class EmulateDraw extends EmulateMapStart {
                 reserveBuildingZero = true;
                 home(args);
             }
+            case "fight" -> {
+                reserveFlagZero = true;
+                defaultPriorities = true;
+                reserveBuildingZero = true;
+                fight(args);
+            }
+            case "attack" -> {
+                reserveFlagZero = true;
+                defaultPriorities = true;
+                reserveBuildingZero = true;
+                attack(args);
+            }
             default -> throw new IllegalArgumentException(
-                    "draw: runs carrier, wood, goods, remove, construct, or home, not " + verb);
+                    "draw: runs carrier, wood, goods, remove, construct, home, fight, or attack, not " + verb);
         }
         for (String line : noise) {
             if (line.contains("REFUSED")) {
@@ -430,14 +449,17 @@ public class EmulateDraw extends EmulateMapStart {
                     listPointers = emu.readMemory(toAddr(ROW_LISTS), 4 * (VIEW_ROWS + 1));
                     emu.step(monitor);
                 } else if (pc == RECORD_BUILT) {
-                    byte[] after = emu.readMemory(toAddr(ROW_LISTS), 4 * (VIEW_ROWS + 1));
-                    for (int i = 0; i <= VIEW_ROWS; i++) {
-                        for (int k = 0; k < 4; k++) {
-                            if (after[4 * i + k] != listPointers[4 * i + k]) {
-                                rowSettlers.get(i).add(builderSlot);
-                                break;
-                            }
-                        }
+                    attribute(builderSlot);
+                    emu.step(monitor);
+                } else if (pc == OPPONENT_BUILDER) {
+                    opponentSlot = (int) ((getInt(REGISTERS + 0x24) - (TABLES + 0x40000)) / 16);
+                    listPointers = emu.readMemory(toAddr(ROW_LISTS), 4 * (VIEW_ROWS + 1));
+                    emu.step(monitor);
+                } else if (pc == OPPONENT_BUILT) {
+                    // Also reached by the jump past the call, where the knight has no opponent to draw.
+                    if (opponentSlot >= 0) {
+                        attribute(opponentSlot);
+                        opponentSlot = -1;
                     }
                     emu.step(monitor);
                 } else {
@@ -450,6 +472,20 @@ public class EmulateDraw extends EmulateMapStart {
             }
         }
         emu.writeRegister("ESP", esp + 4);
+    }
+
+    /** Gives the settler the record a build appended: each row list whose pointer moved since listPointers holds it, in the order of the appends. */
+    private void attribute(int settler) throws Exception {
+        byte[] after = emu.readMemory(toAddr(ROW_LISTS), 4 * (VIEW_ROWS + 1));
+        for (int i = 0; i <= VIEW_ROWS; i++) {
+            for (int k = 0; k < 4; k++) {
+                if (after[4 * i + k] != listPointers[4 * i + k]) {
+                    rowSettlers.get(i).add(settler);
+                    break;
+                }
+            }
+        }
+        listPointers = after;
     }
 
     /** Returns from the routine the program counter stands at the entry of, as its ret does. */

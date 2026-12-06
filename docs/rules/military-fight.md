@@ -202,6 +202,38 @@ occupied or not, is burn-marked and its owner's count of the type falls by 1 mor
 defenders (state `0x4b`) stand inside are not reachable by the verb; the engine has no castle of a second party. The capture's effect on the
 building's request for knights, and the messages' effect on the game view, are **not emulated**.
 
+## Drawing the fight
+
+A knight in a fight is drawn as any settler is: the view pass builds a record from the settler's frame and the time left of its step
+(`Settler_BuildRecord` at `0x43f537`), and the job's figure handler turns the figure byte of the frame's sequence into the sprite. The fight adds
+one thing to the walk: where the frames lie and which add a figure byte takes.
+
+**Emulated.** The `draw:` verb with the verbs `fight` and `attack` (`tools/GhidraDump/README.md`) runs the view pass's settler draw over the
+passes of a fight and records each settler's sprite entries and positions. The recordings are `src/Import.HistoryEdition.Tests/fight-draws.txt`: seven
+fights at a flag (attacker and defender levels 0 to 4, the defender in state `0x31`) and in the field (the walker and the neighbor), each from the
+walk to the flag through the call of the defender, the blows, the dying figure, and the winner's step through the door.
+
+- **The adds of a knight's figure handler** (`Knight_FigureLevel0` at `0x4404ab`, one handler for each level): a figure byte below `0x80` takes
+  the level's walk add, one from `0x80` below `0xc0` the level's fight add after the sound call (`Knight_FightSound` at `0x440611`), one from `0xc0`
+  the level's high add. The fight frames of the knight's own blows and its stance use the first two bands; the bytes from `0xc0` of the frames
+  `0x9d` to `0xa6` are the dying-and-hit frames of the stub states. **Status:** confirmed by the recordings.
+- **The dying figure** is the job `0x1b` (the loser keeps its state, `0x31` or `0x33`, with the job byte `0x6c`): its handler (`Knight_FigureDying` at
+  `0x4405aa`) adds one constant to every figure byte, whatever the knight's level. The frames are the loser's `0x93` or `0x98` plus its level, as
+  the fight sets them. **Status:** confirmed by the recordings. The dying figure takes the view pass's extra turn each pass in every state.
+- **Which states have a record.** The attacker at the flag (`0x2c` to `0x30`, `0x32`, `0x34`) and the knights of a meeting in the field have a
+  record of their own. The defender that steps out of the building (state `0x2e`, frame 0) has none. The defender in the stub `0x31` and the walker in
+  the stub `0x3d` have none of their own either: the blow state of the other knight builds their record through the opponent entry of the record
+  builder (`0x43f551`, finished at `0x4408ed`), and the stubs take no view turn, so the time left of that record is the timer as it stands,
+  not the timer run down by the clock. **Status:** confirmed by the recordings.
+- **One pass without a record.** A defender that won takes up the step through its door (state 4) in the other knight's turn, after its own turn of
+  that pass; the view pass draws nothing for it until the next pass. **Status:** confirmed by the recordings; the engine, whose settlers take one turn
+  each pass, has no such gap, and the replay leaves that settler out for that pass.
+- **Not ported:** the hit effect (a second figure of the frames `0x92` to `0x9b`, words from `0xc6`, kept in a list at the view's `+0x1aa`) and
+  the sound of `Knight_FightSound`. **Inferred:** the knights' walk (state `0x35`) and the step from the door (state `0x41`) are drawn as the other
+  walkers are, with the frame and the time left they hold; no recording reaches them, the `attack` verb's passes before the launch draw no settler.
+- The engine draws a knight in these states the same way: each fight activity is a drawn activity (`Activity.IsDrawn`) except the defender's step
+  out, and the stubs take no extra view turn (`Settler.TakesEveryPassTurn`, which is true for the dying figure).
+
 ## Port notes
 
 - Order of the draws in one resolution: draw 1 (the winner), draw 2 (the sequence), then two draws per blow (INV-0002). The recordings list
@@ -243,3 +275,7 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
   out in a fight and an attacker on its way in leave it set.
 - A dying figure and a fight's finished slot: the figure is the unported job `0x1b`, and a slot freed by a fight is reused by the next settler
   and trimmed at the end of the table, as the building table does.
+- **Drawing:** the History Edition source picks each fight figure from the frame alone (`KnightLook`, `SettlerFigureTables.Pick`, the adds in
+  `RuleTables.FightFigureAdds`); `FightDrawTests` and `src/Launch.Tests/SettlerDrawTests.cs` replay `fight-draws.txt`. The basic set draws three
+  **stand-in** frames made by `tools/basic-art.py` (`settler/knight/fights`, `settler/knight/defends`, `settler/knight/dying`): one for every blow and
+  level, the two knights of a node on its two sides.

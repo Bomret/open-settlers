@@ -343,6 +343,9 @@ Sites:
 | `0x421021` | `View_DrawFrameBorders` | Draws the screen frame pieces 600 to 603 at fixed positions, with a variant when `Game_Flags` bit 7 is set and extra pieces 3880 to 3882 when `Game_ModeFlags` bit 2 is clear. | confirmed | game | Called by `0x420fff`. |
 | `0x4213ef` | `View_DrawPanelFrames` | Draws pieces 660 to 663 into the surface records `0x67457e` and `0x674592`. | confirmed | game | Called by `0x420fff`. |
 | `0x43fed8` | `Settler_FigureJob11` | The figure handler of job 11, the fisher: adds `0x2c00`, `0x2f00`, `0x2c80`, or `0x2d80` to the figure byte. | confirmed | game | Reached by the stub at `0x43f79c` from `0x43f537`. The walk is confirmed by the `job11` recording of the `draw:` verb. The other adds are read from the code only. |
+| `0x4404ab` | `Knight_FigureLevel0` | The figure handler of the knight of level 0, the first of five that follow at 0x33 bytes (the stubs of jobs 22 to 26): a figure byte below 0x80 takes the level's walk add, one from 0x80 below 0xc0 the call `0x440611` and then the level's fight add, one from 0xc0 the level's high add. | confirmed | game | Reached by the stub of job 22 from `0x43f537`. The fight and high adds are confirmed by the `fight` recordings of the `draw:` verb (`src/Import.HistoryEdition.Tests/fight-draws.txt`). |
+| `0x4405aa` | `Knight_FigureDying` | The figure handler of job 27, the dying figure of the knight that lost a fight: adds one constant to every figure byte (the immediate at `0x440606`). | confirmed | game | Confirmed by the `fight` recordings. |
+| `0x440611` | `Knight_FightSound` | Called by a knight's figure handler for a figure byte of the fight band: where the knight's opponent is in a blow state (0x30 or 0x3c) it starts a sound once, by the opponent's timer and a bit of its first byte. | inferred | game | Read from the code only; it changes no figure word. |
 | `0x441062` | `Msg_HandleOpenClick` | While the game runs, opens the current message (`0x4415c0`, then `0x441ba2`); on some panel screens (`0x17` to `0x1a`, `0x22`, `0x23`, `0x25`) asks for sound 4 instead. | inferred | game | Called by `View_HandleClick`. |
 | `0x44126d` | `Msg_StepNext` | Steps the player's message index (`+0x172`, up to `0x40`) and reads the next slot; sound 4 where a second view swap blocks it. | inferred | game | Called by `View_HandleClick`. |
 | `0x4415c0` | `Msg_Open` | Reads the first message slot of the player block (`+0x1df4`) and sets the view up by its type. | inferred | game | Called by `0x441062`. |
@@ -377,6 +380,7 @@ Sites:
 Sites:
 
 - `0x43f742`: jumps by job through the table of 8-byte jumps at `0x43f744` to the job's figure routine (in `0x43f537`).
+- `0x43f551`: the entry of `0x43f537` that builds the record of another settler (the opponent), taken from a knight's figure handler in a blow state; `0x4408ed` is where that record is finished (in `Settler_BuildRecord`).
 - `0x43f904`: loads the carried-goods table at `0x43f4b7`; `0x43f92a`: the jump out at the end (in `Carrier_FigureWord`).
 
 ### Simulation
@@ -1513,6 +1517,9 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4401e1` | `Toolmaker_FigureWord` | confirmed | Simulation |
 | `0x44034c` | `Weaponsmith_FigureWord` | confirmed | Simulation |
 | `0x4403f5` | `Geologist_FigureWord` | confirmed | Simulation |
+| `0x4404ab` | `Knight_FigureLevel0` | confirmed | Views, panels, and drawing |
+| `0x4405aa` | `Knight_FigureDying` | confirmed | Views, panels, and drawing |
+| `0x440611` | `Knight_FightSound` | inferred | Views, panels, and drawing |
 | `0x440aae` | `Ui_HandleViews` | inferred | Views, panels, and drawing |
 | `0x440b01` | — | confirmed | Views, panels, and drawing |
 | `0x440c24` | `View_HandleClick` | inferred | Roads |
@@ -1786,7 +1793,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 517 routines of the 513 functions in the dump's game code band and lists 61 more without a name: 468 confirmed, 70 inferred, 40 unknown.
+Coverage: the index names 520 routines of the 513 functions in the dump's game code band and lists 61 more without a name: 470 confirmed, 71 inferred, 40 unknown.
 <!-- coverage:end -->
 
 Open anchors:

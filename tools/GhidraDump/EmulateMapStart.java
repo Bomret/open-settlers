@@ -2692,7 +2692,7 @@ public class EmulateMapStart extends GhidraScript {
         return marks.toString();
     }
 
-    /** Runs after each pass of worker, carrier, remove, and home, with the pass number and the clock; EmulateDraw overrides it. */
+    /** Runs after each pass of worker, carrier, remove, home, and fight, with the pass number and the clock; EmulateDraw overrides it. */
     protected void afterPass(int pass, int clock) throws Exception {
     }
 
@@ -3308,6 +3308,7 @@ public class EmulateMapStart extends GhidraScript {
                 println("EMU " + label + " pass=" + pass + " " + now);
                 seen = now;
             }
+            afterPass(pass, clock);
         }
     }
 
@@ -3539,6 +3540,7 @@ public class EmulateMapStart extends GhidraScript {
             } else if (last >= 0) {
                 quiet++;
             }
+            afterPass(pass, clock);
         }
         // The attacker wins where its weight is still in the strength of player 0 and all the defenders' weight left player 1's.
         String winner = getInt(player0 + 0x11a) == 0 ? "defender" : getInt(player1 + 0x11a) == 0 ? "attacker" : "none";
