@@ -157,7 +157,6 @@ public sealed class SettlerFiguresTests
             new AtEnemyFlag { Trip = AttackTrip },
             new AttackerCalls(),
             new AttackerAwaits { Defender = 3 },
-            new DefenderComesOut(),
             new DefenderStands(),
             new Fights
             {
@@ -208,6 +207,46 @@ public sealed class SettlerFiguresTests
         };
 
         Figures().Draws(Map(), [knight], 0).Should().HaveCount(3, because: activity.GetType().Name);
+    }
+
+    // Confirmed (fight-draws.txt, pass 25 of every fight): the defender that steps out of its building (state 0x2e, frame 0) has no record.
+    [TestMethod]
+    public void ADefenderThatComesOutOfItsBuildingIsNotDrawn()
+    {
+        var knight = new Settler(new Knight(0), 0, 4, 3, 0, new DefenderComesOut()) { Frame = 7 };
+
+        Figures().Draws(Map(), [knight], 0).Should().BeEmpty();
+    }
+
+    // Confirmed (fight-draws.txt, passes 48 and 49 of the fights at a flag, pass 81 of the meetings in the field): the original's view pass gives
+    // the knight in the stub of a fight no turn, and the draw takes the timer it holds as the time left, where a walking settler's time
+    // left runs down with the clock since its stamp.
+    [TestMethod]
+    public void AKnightInTheStubOfAFightIsDrawnWithItsTimerAsTheTimeLeft()
+    {
+        var knight = new Settler(new Knight(0), 0, 4, 3, 0, new DefenderFights())
+        {
+            Frame = 7,
+            Timer = 16,
+            Stamp = 0,
+        };
+
+        Figures().Draws(Map(), [knight], 8)[0].Step.Should().Be(16);
+    }
+
+    // Confirmed (fight-draws.txt, the dying figure in state 0x31): the knight that lost keeps the stub's state with the job 0x1b, and its
+    // turn runs every pass like a walking settler's.
+    [TestMethod]
+    public void TheDyingFigureInTheStubOfAFightHasItsTimeLeftRunDownWithTheClock()
+    {
+        var dying = new Settler(new UnportedJob(0x1b), 0, 4, 3, 0, new DefenderFights())
+        {
+            Frame = 7,
+            Timer = 16,
+            Stamp = 0,
+        };
+
+        Figures().Draws(Map(), [dying], 8)[0].Step.Should().Be(8);
     }
 
     // Confirmed (draw runs walk-home, dismissed, dismissed-with-log): a settler that searches for the nearest flag (0x19) on its
