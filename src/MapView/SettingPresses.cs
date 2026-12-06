@@ -66,7 +66,10 @@ public sealed class SettingPresses
         var high = setting.Maximum;
         if (setting.IsOccupation)
         {
-            low = System.Math.Max(low, Other(game, MilitarySetting.Kept(setting.Line), settings.KeptOf(setting.Line), ref after));
+            low = System.Math.Max(
+                low,
+                Other(game, MilitarySetting.Kept(setting.Line), settings.KeptOf(setting.Line), ref after)
+            );
         }
         else if (setting.IsKept)
         {
