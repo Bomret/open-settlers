@@ -34,6 +34,7 @@ public sealed class GameSurfaceTests
             "RemovalCommandAt",
             "SearchOf",
             "SetLayoutMode",
+            "StandKnight",
             "StandKnightsInBuilding",
             "StandWorkerInFinishedHut",
             "Tick",

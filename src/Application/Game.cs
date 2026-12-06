@@ -214,6 +214,21 @@ public sealed class Game(GameParts parts)
         _parts.Garrison.StandKnights(x, y, knights);
 
     /// <summary>
+    /// Stands a knight of the player on the node, as a setup of a situation does where the emulator's attack recordings put a knight of
+    /// another player on a flag (the launch keeps its knights inside while one stands on the building's flag) or give the castle the
+    /// knights that the recorded buildings take. The knight waits in the castle and takes no turn that moves it. Returns its slot.
+    /// </summary>
+    public int StandKnight(int x, int y, int player)
+    {
+        var slot = _parts.Settlers.Add(
+            new Settler(new Knight(0), player, x, y, _parts.Movement.Clock, new WaitsInCastle())
+        );
+        _parts.Movement.Occupy(Map.Index(x, y), slot);
+
+        return slot;
+    }
+
+    /// <summary>
     /// Places the carrier of the road that leaves the flag on the node in the direction, as a layout's settler entry does
     /// (<see cref="CarrierBehavior.PlaceCarrierOnRoad"/>). Returns why it refused, or null.
     /// </summary>

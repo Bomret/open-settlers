@@ -247,7 +247,10 @@
 //                            job byte). SETS are written into player 0's block before the click: p0w@OFFSET,VALUE (a word), p0b@OFFSET,VALUE
 //                            (a byte) and p0o@OFFSET,VALUE (bits or-ed into a byte), and the word nodefend, which clears the target's byte 12
 //                            bit 0 before each pass so that the building sends no defender (the fight is M9 slice 06), the offset decimal and negative for the bytes at -4 to -1 (the occupation and kept minima), for example
-//                            p0b@2,2 for strong attackers. Then CLICK x,y, the click on the building of the second party at that node: the original's
+//                            p0b@2,2 for strong attackers. Two more SETs act on player 0's own buildings by their place in OWN (0 first): bo@INDEX,OFFSET,VALUE
+//                            or-s bits into the byte at +OFFSET of the building's item (bo@0,5,32 sets bit 5 of byte 5, which makes the building no source of
+//                            knights), and foe@INDEX stands a settler of player 1 (slot 100 of the settler table) on the building's flag, the settler the
+//                            launch 0x44ad82 looks for there. Then CLICK x,y, the click on the building of the second party at that node: the original's
 //                            click handler runs from the building lookup (0x443cf0) to its return, which opens the attack window (the screen
 //                            0x14), counts the knights near by 0x444780, and sets the offered count. COUNT is how the window's count is changed
 //                            before the Attack button 0x44ad2b runs: "offer" leaves it, a number presses the arrows (0x44acdc raises by one up to the
@@ -255,7 +258,8 @@
 //                            buttons (0x44abba, 0x44abef, 0x44ac31, 0x44ac80). The lines: placements as mission prints them (own=), dist=, the
 //                            click's sound and the window's words (window=: sound, screen, target building, offer, listed buildings, then the
 //                            counts near, far, very far, and the fourth group, and the total), the attack (launch=: sound, the offer left, then the
-//                            16 bytes of each settler of player 0 in state 0x41, in table order, and b8= of player 0's buildings), and per pass of PASSES
+//                            16 bytes of each settler of player 0 in state 0x41, in table order, each followed by @ and its slot, and b8= of player 0's
+//                            buildings), and per pass of PASSES
 //                            where it changed the state: b8= and kn= (the 16 bytes of each settler of player 0 that is no knight inside a building)
 //   stockrows:x             the five rows of start stock numbers the placement interpolates (0x442e8a)
 //   offsets:N:S0,S1,S2       the 295 masked node offsets Map_BuildNeighborOffsets (0x41f6a5) builds from the spiral table on the map of the
@@ -3123,6 +3127,7 @@ public class EmulateMapStart extends GhidraScript {
         secondParty(label, new String[] {parts[0], parts[1], parts[2], parts[3], parts[4], "dist"});
         int width = getWord(STATE + 0x32) + 1;
         int bits = getWord(STATE + 0x30);
+        java.util.List<Long> ownItems = new java.util.ArrayList<>();
         for (String text : parts[5].isEmpty() ? new String[0] : parts[5].split(";")) {
             String[] fields = text.split(",");
             int x = Integer.parseInt(fields[0]);
@@ -3149,6 +3154,7 @@ public class EmulateMapStart extends GhidraScript {
                 knights.append(i == 0 ? "" : ",").append(hex(settler, 1)).append("@").append(slot);
                 slot = getWord(settler + 0xe);
             }
+            ownItems.add(item);
             println("EMU " + label + " own=" + x + "," + y + "," + type + " eval=" + (verdict[0] & 0xff) + "." + (verdict[1] & 0xff)
                     + " item=" + hex(item, 14) + " knights=" + knights);
         }
@@ -3158,6 +3164,26 @@ public class EmulateMapStart extends GhidraScript {
                 continue;
             }
             String[] set = text.substring(text.indexOf('@') + 1).split(",");
+            if (text.startsWith("bo@")) {
+                // bo@INDEX,OFFSET,VALUE: bits or-ed into the byte at +OFFSET of the item of player 0's INDEXth own building (0 first),
+                // for example bo@0,5,32 sets bit 5 of its byte 5, the bit that makes the building no source of knights.
+                long item = ownItems.get(Integer.parseInt(set[0]));
+                long at = item + Integer.parseInt(set[1]);
+                emu.writeMemory(toAddr(at), new byte[] {(byte) (emu.readMemory(toAddr(at), 1)[0] | Integer.parseInt(set[2]))});
+                continue;
+            }
+            if (text.startsWith("foe@")) {
+                // foe@INDEX: a settler of player 1 (the table's slot 100) stands on the flag, south-east, of player 0's INDEXth own
+                // building: the settler's byte 0 names player 1 and the flag node's second word names the settler's slot, as the
+                // launch 0x44ad82 reads them.
+                long item = ownItems.get(Integer.parseInt(set[0]));
+                long flagNode = (getInt(item) + getInt(STATE + 8)) & getInt(STATE);
+                long recordB = getInt(STATE + 0x24) + (short) getWord(STATE + 0x36) + flagNode;
+                int slot = 100;
+                emu.writeMemory(toAddr(getInt(STATE + 0xa0) + 16L * slot), new byte[] {1});
+                putWord(recordB + 2, slot);
+                continue;
+            }
             int offset = Integer.parseInt(set[0]);
             int value = Integer.parseInt(set[1]);
             if (text.startsWith("p0o@")) {
@@ -3248,7 +3274,7 @@ public class EmulateMapStart extends GhidraScript {
             boolean knight = (bytes[0] & 3) == 0 && job >= 22 && job <= 26 && getWord(settler + 4) != 0;
             boolean inside = state == 0x46 || state == 0x47 || state == 0x48 || state == 0x4b || state == 0;
             if (knight && (launched ? state == 0x41 : !inside)) {
-                knights.append(knights.length() == 0 ? "" : ",").append(hex(settler, 16));
+                knights.append(knights.length() == 0 ? "" : ",").append(hex(settler, 16)).append("@").append(slot);
             }
         }
         return "b8=" + buildings + " kn=" + knights;

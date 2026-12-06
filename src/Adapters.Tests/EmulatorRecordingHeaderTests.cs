@@ -15,6 +15,7 @@ public sealed partial class EmulatorRecordingHeaderTests
     // The recordings that tests read through EmulatorFixture.Load. morale-formula.txt is read by Domain.Tests; this project links it in.
     static readonly string[] Recordings =
     [
+        "attack-launches.txt",
         "baker-materials.txt",
         "baker-removals.txt",
         "building-sites.txt",
