@@ -16,7 +16,9 @@ namespace OpenSettlers.Tests;
 // pass, the 16 bytes of the castle's knights (slots 6, 7, and 8: s6=, s7=, s8=) and the 18 bytes of the building (b=) where they changed,
 // the count of nodes the player owns (own=) where it moved, the generator's words (rng=) where they moved, and the words of the castle's
 // storage item (c=: the swords and shields, the settlers sent out, the jobless settler, and the knights of the levels 0 to 4 that wait).
-// The engine runs the same commands and must hold the same values at each listed pass (docs/rules/military-buildings.md).
+// The engine runs the same commands and must hold the same values at each listed pass (docs/rules/military-buildings.md). The scenarios of
+// castle-defenders.txt add the SET field's pw@PASS,394,VALUE: the engine sends a SetSetting command of the castle's defenders at that pass
+// (docs/rules/military-settings.md).
 //
 // **Inferred input:** the verb writes the marks the castle leaves on the building's node by hand, as the woodcutter's scenarios have
 // them, and the flag pointer a built site leaves in the building's item (0x43ef82).
@@ -24,7 +26,14 @@ namespace OpenSettlers.Tests;
 [TestCategory(Needs.Install)]
 public sealed class KnightWalkTests
 {
-    const string Fixture = "knight-walks.txt";
+    static readonly string[] Fixtures =
+    [
+        "knight-walks.txt",
+        "castle-defenders.txt",
+        "hinterland-occupation.txt",
+        "military-tail.txt",
+        "knight-no-road.txt",
+    ];
     const int HutSlot = 1;
     static readonly int[] KnightSlots = [6, 7, 8];
 
@@ -42,7 +51,7 @@ public sealed class KnightWalkTests
     static List<Scenario> Load()
     {
         var scenarios = new List<Scenario>();
-        foreach (var line in RecordingLines.WithoutSlashComments(Fixture))
+        foreach (var line in Fixtures.SelectMany(RecordingLines.WithoutSlashComments))
         {
             if (line.StartsWith("# ", StringComparison.Ordinal))
             {
@@ -106,12 +115,9 @@ public sealed class KnightWalkTests
         );
 
     static BuildingType TypeOf(string name) =>
-        name switch
-        {
-            "guard-hut" => BuildingType.GuardHut,
-            "watchtower" => BuildingType.Watchtower,
-            _ => BuildingType.LargeCastle,
-        };
+        name.StartsWith("guard-hut", StringComparison.Ordinal) ? BuildingType.GuardHut
+        : name.StartsWith("watchtower", StringComparison.Ordinal) ? BuildingType.Watchtower
+        : BuildingType.LargeCastle;
 
     [TestMethod]
     [DynamicData(nameof(Scenarios))]
@@ -173,6 +179,75 @@ public sealed class KnightWalkTests
             );
         }
 
+        // The SET field: pw@PASS,394,VALUE writes the castle's wanted defenders (+0x18a) and pw@PASS,-4,VALUE the word of the hinterland's
+        // and the third line's bytes (the click of the Settings control for the hinterland occupation: the low byte holds the occupation in its
+        // high nibble and the kept minimum in its low nibble, the high byte the third line's default 0x21) before a pass; k@PASS,GOOD,COUNT
+        // sets the castle's stock of a good, and sj@PASS,SLOT,BYTE the job byte of a settler (the job times 4), both written straight into the game.
+        var writes = new List<int[]>();
+        foreach (var set in parts.Length > 13 ? parts[13].Split(';') : [])
+        {
+            var write = set[(set.IndexOf('@') + 1)..].Split(',').Select(int.Parse).ToArray();
+            if (set.StartsWith("rr@", StringComparison.Ordinal))
+            {
+                // rr@PASS,X,Y: the road click on a node of a road before a pass, the command that takes the road down.
+                game.Enqueue(
+                    new Command
+                    {
+                        Tick = write[0],
+                        Player = 0,
+                        Kind = CommandKind.RemoveRoad,
+                        X = write[1],
+                        Y = write[2],
+                    }
+                );
+                continue;
+            }
+
+            if (!set.StartsWith("pw@", StringComparison.Ordinal))
+            {
+                writes.Add([
+                    set.StartsWith("k@", StringComparison.Ordinal) ? 0
+                    : set.StartsWith("bd@", StringComparison.Ordinal) ? 2
+                    : 1,
+                    .. write,
+                ]);
+                continue;
+            }
+
+            // The word at -4 holds the bytes of the hinterland (low) and the third line, the word at -2 those of the second line and the front
+            // line: the occupation in the high nibble of each byte, the kept minimum in its low nibble, which the fixtures keep at 0.
+            (MilitarySetting Setting, int Value)[] changes = write[1] switch
+            {
+                394 => [(MilitarySetting.CastleDefenders, write[2])],
+                -4 =>
+                [
+                    (MilitarySetting.Occupation(0), (write[2] & 0xff) >> 4),
+                    (MilitarySetting.Occupation(1), (write[2] >> 8) >> 4),
+                ],
+                -2 =>
+                [
+                    (MilitarySetting.Occupation(2), (write[2] & 0xff) >> 4),
+                    (MilitarySetting.Occupation(3), (write[2] >> 8) >> 4),
+                ],
+                _ => throw new InvalidOperationException($"the fixture writes the player word {write[1]}"),
+            };
+            foreach (var (setting, value) in changes)
+            {
+                game.Enqueue(
+                    new Command
+                    {
+                        Tick = write[0],
+                        Player = 0,
+                        Kind = CommandKind.SetSetting,
+                        X = 0,
+                        Y = 0,
+                        Military = setting,
+                        Value = value,
+                    }
+                );
+            }
+        }
+
         game.ApplyCommands();
         var hut = parts[7].Split(',').Select(int.Parse).ToArray();
         Huts.Place(game, hut[0] - 1, hut[1] - 1, TypeOf(name))
@@ -183,6 +258,25 @@ public sealed class KnightWalkTests
 
         for (var pass = 0; pass <= last; pass++)
         {
+            foreach (var write in writes.Where(write => write[1] == pass))
+            {
+                if (write[0] == 2)
+                {
+                    // The fixture writes the enemy distance of the building under test, as the scan leaves it.
+                    game.Buildings[HutSlot].EnemyDistance = write[2];
+                }
+                else if (write[0] == 0)
+                {
+                    // The fixture writes the stock words of the goods 25 and 26, the sword and the shield.
+                    var good = write[2] == 25 ? Good.Sword : Good.Shield;
+                    while (game.CastleStock.Count(good) > write[3] && game.CastleStock.Take(good)) { }
+                }
+                else
+                {
+                    game.Settlers[write[2]].TakeUp(new Knight(write[3] / 4 - 22));
+                }
+            }
+
             game.Tick();
             var line = scenario.Lines.SingleOrDefault(candidate =>
                 candidate["pass"] == pass.ToString(CultureInfo.InvariantCulture)

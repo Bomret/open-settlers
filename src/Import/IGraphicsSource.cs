@@ -79,6 +79,12 @@ public interface IGraphicsSource
     /// <summary>The image of a flame, or null where the source draws none. A flame has no shadow.</summary>
     ObjectImage? Draw(FlameDraw flame);
 
+    /// <summary>The image of the mark a military building flies for its enemy distance, or null where the source draws none. A mark has no shadow.</summary>
+    ObjectImage? Draw(DistanceMarkDraw mark);
+
+    /// <summary>The image of the cross an attackable building shows, or null where the source has none.</summary>
+    ObjectImage? Draw(AttackCrossDraw cross);
+
     /// <summary>
     /// The image of a road marker, or null where the source draws none. A marker has no shadow: the original draws none
     /// (<c>docs/rules/roads.md</c>, "The road markers").

@@ -1,0 +1,31 @@
+# A military building asks for gold and keeps what the castle sends (layouts/military-gold.jsonc: the castle holds 4 pieces of gold, a road leads to
+# the guard hut at 12,14). The hut's room is 2 pieces on the History Edition (the handler's gold room, docs/rules/military-gold.md), so the castle
+# hands out 2 and the hut holds 2. The game view's readouts name the hut's gold, its gold on the way, and the player's morale, gold total, and strength
+# (docs/controls.md). Run it on the History Edition (SIEDLER_DIR set; the basic set's counterpart is play/basic-military-gold.play):
+#   sh tools/play-run.sh military-gold --layout layouts/military-gold.jsonc --fps 10
+# The layout's map counts no gold of its own (the castle's stock is no part of the game's total of resource 1), so the morale is 0x1000, the value the
+# routine writes where the game holds no gold (docs/rules/military-gold.md, "The morale step"); the gold total is the castle's 2 pieces and the hut's 2.
+# The digest covers the buildings' bytes (the gold of the hut is in the fill byte), the castle's stock, the flags' request words, and the game's total of
+# resource 1. It mixes no morale, gold total, or strength of player 0. Re-pin it after a change to the gold request.
+wait 0.3
+name hut 12 14 guard-hut
+name tower 10 5 watchtower
+expect hut.gold = 0
+list before
+shot before 12 14 6 4
+fast-forward until ticks >= 1500 max 6000
+list arrived
+fast-forward until ticks >= 3000 max 6000
+wait 0.3
+list home
+dump home
+shot home 12 14 6 4
+expect hut.gold = 2
+expect hut.gold-coming = 0
+expect tower.gold = 0
+expect gold-total = 4
+expect strength >= 10
+expect morale = 4096
+# The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
+# pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
+expect digest = 6557eaf38893f26d

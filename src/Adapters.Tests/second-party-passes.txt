@@ -1,0 +1,24 @@
+// Expected values for the passes over a second party's military building (docs/rules/military-buildings.md, "A second party's buildings"), captured from
+// the original program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb mission with the sixth part "dist" and the passes (the seventh
+// part, and the eighth part's SETs pw@PASS,OFFSET,VALUE, which write player 1's occupation bytes before that pass). The game starts as the verb supply starts it
+// (the map of the seed, the castle of player 0 at 0,0, the start level 22), the mission 6 branch of 0x41eeeb is written for both parties (0x40404040 for player 0,
+// 0x44444444 for player 1), and the start-of-mission placement 0x41f2d2 runs for the building (x,y,type: 11 the guard hut). The passes are the original's passes over the
+// item tables (the retry scan, the phase step, the flag slice, the building slice, and the settler slice). The second party has no storage and no road.
+// Reduction: the line without its leading "EMU mission size=2 level=22 castle=0,0 ". A line "pass=start" is the state after the placement, a line "pass=N" the
+// state after pass N where it changed: b8= byte 8 of each building of player 1 (the knights on the way in the low nibble, inside in the high nibble), kn= the
+// state byte and the mode byte of each settler of player 1 in table order. The three scenarios with no SET leave the building at its full room for 120 passes:
+// the guard hut at 40,2 and at 25,6 sees the castle's land in the third group (the enemy distance 1), the one at 19,6 in the second group (2), and no knight
+// moves although the hinterland's occupation would give a smaller wanted number than 3 (the start values 1, 2, 3, 4 of the lines). The scenario with the SET
+// lowers the occupation of the line at distance 1 (the byte at -3) to 1 from pass 5 (4164 is 0x1044): the building holds 3 and wants 1, and at pass 32 the knight
+// of the lowest level, the last of the list, steps out (state 7, mode 0xfe), and at pass 38 it is in state 5 (mode 0xfe). Not production code: no routine of the program is
+// transcribed here, only values the program produced.
+# second-party-full-room-distance-1 mission:2:1234,5678,9ABC:22:0,0:40,2,11:dist:120
+pass=start b8=30 kn=4600,4600,4600
+# second-party-full-room-distance-2 mission:2:1234,5678,9ABC:22:0,0:19,6,11:dist:120
+pass=start b8=30 kn=4600,4600,4600
+# second-party-full-room-distance-1-near mission:2:1234,5678,9ABC:22:0,0:25,6,11:dist:120
+pass=start b8=30 kn=4600,4600,4600
+# second-party-surplus mission:2:1234,5678,9ABC:22:0,0:40,2,11:dist:40:pw@5,-4,4164
+pass=start b8=30 kn=4600,4600,4600
+pass=32 b8=20 kn=4600,4600,07FE
+pass=38 b8=20 kn=4600,4600,05FE

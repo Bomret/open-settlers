@@ -44,6 +44,12 @@ public sealed class NamedThings
         "progress",
         "knights",
         "coming",
+        "gold",
+        "gold-coming",
+        "distance",
+        "wanted",
+        "attackable",
+        "under-attack",
         .. Enumerable.Range(0, 6).Select(d => $"road{d}"),
         .. Enumerable.Range(0, 8).Select(p => $"good{p}"),
     ];

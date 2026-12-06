@@ -30,6 +30,19 @@ public sealed class ThingTests
     }
 
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    public void ABuildingNamesItsPlayer(int player)
+    {
+        var building = new Building(BuildingType.GuardHut, 5, 6, 1) { Player = player };
+
+        Thing
+            .Of(building, TestCatalog.Default)
+            .Values.Should()
+            .Contain(("player", player.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
+    [TestMethod]
     public void ACodeWithNoNameShowsOnlyItsRawCode()
     {
         Thing

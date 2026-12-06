@@ -1,0 +1,37 @@
+// Expected values for the enemy distance of the castle and the military buildings (docs/rules/military-buildings.md, "The enemy distance"),
+// captured from the original program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb mission with the sixth part "dist". A game
+// starts as the verb supply starts it (the map of the seed, the castle of player 0, the start level), the setup of the mission 6 branch of 0x41eeeb is
+// written for player 1, and the start-of-mission placement 0x41f2d2 runs for each building (x,y,type: 11 the guard hut, 21 the watchtower, 22 the large
+// castle), which ends in Territory_Update (0x45e375) and so in the rescan 0x45f154 and the scan 0x45f402 for every castle and military building in reach.
+// Reduction: a scenario is a "#" line with its name and its verb command; the line "start=castle" gives the distances of the castle before any other party's land
+// stands (the scan 0x442704 runs at its placement); a "building" line gives, after the placement of that building, the owned-node counts of the four
+// players (counts=) and the enemy distance of every castle and military building in the order of the building table, the castle first (dist=: the two low
+// bits of the status byte, 3 for an owner of another player in the scan's first group of nodes, 2 for the second, 1 for the third, 0 for none). The
+// distances of the buildings placed before change as the later land arrives (the rescan). Not production code: no routine of the program is
+// transcribed here, only values the program produced.
+# far-hut mission:2:1234,5678,9ABC:22:0,0:40,2,11:dist
+start=castle dist=0
+building=40,2,11 counts=217,217,0,0 dist=0,1
+# near-hut mission:2:1234,5678,9ABC:22:0,0:14,6,11:dist
+start=castle dist=0
+building=14,6,11 counts=217,190,0,0 dist=3,3
+# second-group mission:2:1234,5678,9ABC:22:0,0:19,6,11:dist
+start=castle dist=0
+building=19,6,11 counts=217,217,0,0 dist=2,2
+# third-group mission:2:1234,5678,9ABC:22:0,0:25,6,11:dist
+start=castle dist=0
+building=25,6,11 counts=217,217,0,0 dist=1,1
+# castle-sees-none mission:2:1234,5678,9ABC:22:0,0:26,6,11:dist
+start=castle dist=0
+building=26,6,11 counts=217,217,0,0 dist=0,1
+# rescan-chain mission:2:1234,5678,9ABC:22:0,0:34,4,11;29,6,11;23,6,11:dist
+start=castle dist=0
+building=34,4,11 counts=217,217,0,0 dist=0,1
+building=29,6,11 counts=217,326,0,0 dist=0,1,1
+building=23,6,11 counts=217,428,0,0 dist=2,1,1,2
+# four-buildings mission:1:1234,5678,9ABC:30:15,5:20,26,11;14,22,22;18,20,21;23,27,11:dist
+start=castle dist=0
+building=20,26,11 counts=217,211,0,0 dist=3,3
+building=14,22,22 counts=214,304,0,0 dist=3,3,3
+building=18,20,21 counts=214,355,0,0 dist=3,3,3,3
+building=23,27,11 counts=214,395,0,0 dist=3,3,3,3,2

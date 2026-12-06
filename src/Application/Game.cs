@@ -61,6 +61,9 @@ public sealed class Game(GameParts parts)
     /// <summary>The finished roads in the order they were built, and the questions the rules ask of them.</summary>
     public RoadNetwork Network => _parts.Network;
 
+    /// <summary>The values of the players' blocks the rules read: the counts of knights a second party's building made.</summary>
+    public PlayerBlocks Players => _parts.Players;
+
     /// <summary>The number of nodes the player (0 to 3) owns, as the territory update counted them (each node's owner is in <see cref="Map"/>).</summary>
     public int OwnedNodes(int player) => _parts.Territory.OwnedNodes(player);
 
@@ -69,6 +72,9 @@ public sealed class Game(GameParts parts)
 
     /// <summary>The settlers in the order of their slots: the castle's first 20, then each created one.</summary>
     public IReadOnlyList<Settler> Settlers => _parts.Settlers;
+
+    /// <summary>The number of settlers the settler table still takes (<see cref="SettlerTable.Room"/>).</summary>
+    public int SettlerRoom => _parts.Settlers.Room;
 
     /// <summary>
     /// The history of the game: the thing IDs, the causes, and the events the rules recorded (ADR 0011). It is outside
@@ -167,9 +173,9 @@ public sealed class Game(GameParts parts)
     /// building. Stand-in: the placement is logged among the commands applied, as the placement command it replaces, with no type,
     /// so the digests the layouts and scenarios of M3 gave stay.
     /// </summary>
-    public bool PlaceFinishedBuilding(BuildingType type, int x, int y)
+    public bool PlaceFinishedBuilding(BuildingType type, int x, int y, int player = 0)
     {
-        if (!_parts.Placement.PlaceFinished(type, x, y))
+        if (!_parts.Placement.PlaceFinished(type, x, y, player))
         {
             return false;
         }
@@ -178,7 +184,7 @@ public sealed class Game(GameParts parts)
             new Command
             {
                 Tick = TickCount,
-                Player = 0,
+                Player = player,
                 Kind = CommandKind.PlaceBuilding,
                 X = x,
                 Y = y,
@@ -187,6 +193,12 @@ public sealed class Game(GameParts parts)
 
         return true;
     }
+
+    /// <summary>
+    /// What the attack window offers player 0 against the building on the node (<see cref="AttackLaunch.OfferAt"/>), or null where the node
+    /// is no target. It reads the game and changes nothing.
+    /// </summary>
+    public AttackOffer? AttackOffer(int x, int y) => _parts.Attacks.OfferAt(0, x, y);
 
     /// <summary>
     /// Stands the worker of the finished hut of <paramref name="type"/> on the node inside it, as a layout's finished-building
@@ -201,8 +213,23 @@ public sealed class Game(GameParts parts)
     /// for it, as a layout's building entry with <c>knights</c> does (<see cref="Garrison.StandKnights"/>). Returns why it refused, with no
     /// change, or null.
     /// </summary>
-    public string? StandKnightsInBuilding(int x, int y, IReadOnlyList<Job> knights) =>
+    public string? StandKnightsInBuilding(int x, int y, IReadOnlyList<Job>? knights) =>
         _parts.Garrison.StandKnights(x, y, knights);
+
+    /// <summary>
+    /// Stands a knight of the player on the node, as a setup of a situation does where the emulator's attack recordings put a knight of
+    /// another player on a flag (the launch keeps its knights inside while one stands on the building's flag) or give the castle the
+    /// knights that the recorded buildings take. The knight waits in the castle and takes no turn that moves it. Returns its slot.
+    /// </summary>
+    public int StandKnight(int x, int y, int player)
+    {
+        var slot = _parts.Settlers.Add(
+            new Settler(new Knight(0), player, x, y, _parts.Movement.Clock, new WaitsInCastle())
+        );
+        _parts.Movement.Occupy(Map.Index(x, y), slot);
+
+        return slot;
+    }
 
     /// <summary>
     /// Places the carrier of the road that leaves the flag on the node in the direction, as a layout's settler entry does

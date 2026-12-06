@@ -7,7 +7,7 @@ buildings (fisher, farm, baker, mill, pig farm, butcher), the three military bui
 (a pole on land and a post in water), one pose per job and kind of activity for the
 settlers, and a flame per size and phase, all drawn here from nothing but numbers. The flames of a small and of a large building that burns,
 and of an early site, stand at places of the project's own choosing, read from nothing (ADR 0021). It holds nothing derived from an install (ADR 0015). A settler's
-player shows as the pixels of the mark color (255, 0, 255), which OpenSettlersSource replaces with the player's color.
+and a flag's player shows as the pixels of the mark color (255, 0, 255), which OpenSettlersSource replaces with the player's color.
 The water ripple and the shadows have no art: the source draws nothing for them. Run it from the repository root:
 
     python3 tools/basic-art.py [<folder>]
@@ -294,7 +294,7 @@ def flag():
     """The flag, 16 by 19 with its foot at the term's position: ObjectDraws.FlagGeometry is this box."""
     c = Canvas(16, 19)
     c.rect(0, 0, 2, 19, INK)
-    c.rect(2, 0, 14, 9, (210, 50, 50))
+    c.rect(2, 0, 14, 9, MARK)
     c.outline(INK)
     return c, (0, -18)
 
@@ -693,6 +693,34 @@ def flame(size, phase):
     return c, (-(width // 2), -(height - 1))
 
 
+# The colour of the mark a military building flies for its enemy distance 0 to 3: none near, then the farthest ring to the nearest.
+DISTANCE_MARK_COLORS = ((150, 150, 150), (240, 220, 70), (240, 140, 40), (220, 50, 40))
+
+
+def distance_mark(distance, phase):
+    """The pennant of an enemy distance on its pole: a wedge in the distance's colour, one more notch long for each distance, whose tip
+    sways with the phase of the waving."""
+    length = 4 + 2 * distance
+    c = Canvas(length + 2, 9 + 2)
+    c.rect(0, 0, 1, 11, INK)
+    sway = (0, 1, 2, 1)[phase]
+    c.triangle((1 + length // 2, 1), 4, 2, DISTANCE_MARK_COLORS[distance])
+    c.rect(1, 1, length, 3, DISTANCE_MARK_COLORS[distance])
+    c.rect(1 + length - 1, 2 + sway // 2, 1, 1, INK)
+    return c, (0, -10)
+
+
+def attack_cross():
+    """The cross of an attackable building: two crossed strokes in the colour of the nearest enemy distance, with an ink edge, standing
+    on its anchor at the bottom of the lower stroke. The project's own art: a stand-in for the original's mark."""
+    c = Canvas(13, 13)
+    c.line(1, 1, 11, 11, INK, thick=3)
+    c.line(1, 11, 11, 1, INK, thick=3)
+    c.line(1, 1, 11, 11, DISTANCE_MARK_COLORS[3])
+    c.line(1, 11, 11, 1, DISTANCE_MARK_COLORS[3])
+    return c, (-6, -1)
+
+
 # The flames of a burning building as (size, x, y) from its node: two over a small building, three over a large one, and one
 # over a site below 16000 progress. OpenSettlersSource gives each building type the small or the large list by the size of its
 # scaffold. The places are the project's own.
@@ -799,6 +827,36 @@ def figure(job_color, kind, load=WOOD):
     return c, (-7, -21)
 
 
+def fighter(job_color, side):
+    """A knight in a fight, 18 by 22: the blow with a raised sword, standing left of the node ("fights") or right of it facing left
+    ("defends"), or the fallen figure lying down ("dying"). The two knights of a fight share a node, so each side hangs from
+    the node by its own anchor. A stand-in: the basic set has one frame for every blow and every level."""
+    c = Canvas(18, 22)
+    skin = (235, 195, 160)
+    if side == "dying":
+        c.disc(4, 17, 3, skin)
+        c.rect(7, 15, 10, 6, job_color)
+        c.rect(10, 16, 3, 3, MARK)
+    else:
+        left = side == "fights"
+        # The figure stands at the near edge of the canvas and its sword reaches towards the other side.
+        body = 2 if left else 6
+        c.disc(body + 4, 4, 3, skin)
+        c.rect(body, 8, 8, 10, job_color)
+        c.rect(body + 2, 10, 4, 3, MARK)
+        c.rect(body, 18, 3, 4, INK)
+        c.rect(body + 5, 18, 3, 4, INK)
+        if left:
+            c.line(body + 7, 9, 16, 1, skin, 2)
+            c.line(14, 0, 17, 7, (200, 200, 205), 2)
+        else:
+            c.line(body + 1, 9, 2, 1, skin, 2)
+            c.line(3, 0, 0, 7, (200, 200, 205), 2)
+    c.outline(INK)
+    # The attacker's frame hangs left of the node, the defender's right of it, and the fallen figure lies beside the standing winner.
+    return c, {"fights": (-13, -21), "defends": (-4, -21), "dying": (2, -21)}[side]
+
+
 def main():
     manifest = {}
     for code, color in enumerate(TERRAIN_COLORS):
@@ -901,9 +959,15 @@ def main():
         for kind in KINDS:
             load = STONE if job == "stonecutter" else GRAIN if job == "farmer" else FISH if job == "fisher" else WOOD
             add(f"settler/{job}/{kind}", f"settler/{job}-{kind}.png", figure(color, kind, load))
+    for side in ("fights", "defends", "dying"):
+        add(f"settler/knight/{side}", f"settler/knight-{side}.png", fighter(JOBS["knight"], side))
     for size in ("small", "large"):
         for phase in range(8):
             add(f"flame/{size}/{phase}", f"flame/{size}-{phase}.png", flame(size, phase))
+    for distance in range(4):
+        for phase in range(4):
+            add(f"mark/{distance}/{phase}", f"mark/{distance}-{phase}.png", distance_mark(distance, phase))
+    add("attack-cross", "mark/attack-cross.png", attack_cross())
     for name, flames in FLAMES.items():
         manifest[f"flames/{name}"] = {"flames": [{"size": size, "at": [x, y]} for size, x, y in flames]}
     # The manifest has LF line ends on every platform, as the checked-in copy has.

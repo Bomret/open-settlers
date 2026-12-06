@@ -37,4 +37,13 @@ public sealed record JobParts
 
     /// <summary>The territory, which a knight's arrival in a military building updates; null in a bench that builds no knights' rules.</summary>
     public Territory? Territory { get; init; }
+
+    /// <summary>The removal, whose take-down a capture of a building runs (<see cref="Removal.HandOver"/>); null in a bench that builds no knights' rules.</summary>
+    public Removal? Removal { get; init; }
+
+    /// <summary>The settler table, which a fight reads the opponent from and frees the slot of its dying figure in; null in a bench that builds no knights' rules.</summary>
+    public SettlerTable? Settlers { get; init; }
+
+    /// <summary>The player blocks, whose counts of knights a promotion moves; null in a bench that builds no knights' rules.</summary>
+    public PlayerBlocks? Players { get; init; }
 }

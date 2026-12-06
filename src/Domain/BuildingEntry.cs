@@ -75,10 +75,29 @@ public sealed record BuildingEntry
     public int KnightRoom { get; init; }
 
     /// <summary>
-    /// How many knights the building asks for where no enemy lies near: the byte of the handler's table at the count 1
-    /// (<c>docs/rules/military-buildings.md</c>), 1 to <see cref="KnightRoom"/>; 0 for a type that is no military building.
+    /// The room table: the knights the building asks for at each occupation step 0 to 4, each 1 to <see cref="KnightRoom"/> (the first
+    /// five bytes of the handler's table, <c>docs/rules/military-buildings.md</c>, "The room for knights"); empty for a type that is no
+    /// military building. The player's occupation setting picks the step (<see cref="MilitarySettings.OccupationOf"/>).
     /// </summary>
-    public int KnightsWanted { get; init; }
+    public ImmutableArray<int> OccupationRoom { get; init; } = [];
+
+    /// <summary>
+    /// How much gold the building holds, 1 to 15: the military building asks for gold until the gold inside and on the way reach it, and its
+    /// gold is counted in the player's morale (<c>docs/rules/military-gold.md</c>). 0 for a type that is no military building. A source of
+    /// the original's data reads it from the handler (the immediate its handler loads after the room table, <c>0x42efb7</c>, <c>0x42f03b</c>,
+    /// and <c>0x42f0bf</c>); a set of its own states it in its data.
+    /// </summary>
+    public int GoldRoom { get; init; }
+
+    /// <summary>
+    /// What the type is as the target of an attack (<see cref="AttackRule"/>, <c>docs/rules/military-attack.md</c>); null for a type no
+    /// attack aims at. A source of the original's data reads it from the program; a set of its own states it in its data and states none
+    /// for a type that is no military building.
+    /// </summary>
+    public AttackRule? Attack { get; init; }
+
+    /// <summary>The knights the building asks for at the occupation step; 0 for a type that is no military building.</summary>
+    public int KnightsWantedAt(int step) => OccupationRoom.IsDefaultOrEmpty ? 0 : OccupationRoom[step];
 
     /// <summary>
     /// What the type claims of the territory (<c>docs/rules/territory.md</c>): null for a type that claims none. A military building claims

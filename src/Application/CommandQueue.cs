@@ -83,6 +83,11 @@ public sealed class CommandQueue
 
         if (order == 0)
         {
+            order = string.CompareOrdinal(a.Military?.Name, b.Military?.Name);
+        }
+
+        if (order == 0)
+        {
             order = Nullable.Compare(a.Value, b.Value);
         }
 

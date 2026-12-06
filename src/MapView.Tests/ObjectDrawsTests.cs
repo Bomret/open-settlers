@@ -412,6 +412,21 @@ public sealed class ObjectDrawsTests
             );
     }
 
+    // Flag_Place stores the placing player in the flag (0x4422c5) and the draw reads it back (0x44db26): the flag stands on its player's land.
+    [TestMethod]
+    public void AFlagIsDrawnForThePlayerWhoOwnsItsNode()
+    {
+        var (map, game) = CastleWorld();
+        map.At(16, 6).Owner = Owner.Player(1);
+
+        var flag = ObjectDraws
+            .Of(map, game.CastleStock.Castle)
+            .OfType<MapObjectDraw>()
+            .Single(draw => draw.Object == MapObject.Flag);
+
+        flag.Player.Should().Be(1);
+    }
+
     [TestMethod]
     public void AFlagIsDrawnOnTheNodeWhereItsRoadsMeet()
     {
@@ -821,6 +836,151 @@ public sealed class ObjectDrawsTests
             Size = size,
             Phase = phase,
         };
+
+    [TestMethod]
+    [DataRow(2, 16, 2, -14, 2 - 4)]
+    [DataRow(3, 21, 3, 13, -18 - 3)]
+    [DataRow(6, 22, 1, -12, -21 - 3)]
+    public void AMilitaryBuildingWithKnightsFliesTheMarkOfItsEnemyDistanceRightAfterIt(
+        int knights,
+        int type,
+        int distance,
+        int dx,
+        int dy
+    )
+    {
+        var map = MadeMap();
+        BuildingType[] types = [BuildingType.GuardHut, BuildingType.Watchtower, BuildingType.LargeCastle];
+        var building = new Building(
+            types[
+                type switch
+                {
+                    16 => 0,
+                    21 => 1,
+                    _ => 2,
+                }
+            ],
+            16,
+            2,
+            1
+        )
+        {
+            EnemyDistance = distance,
+        };
+        for (var i = 0; i < knights; i++)
+        {
+            building.Knights.Add(1);
+            building.Occupied = true;
+        }
+
+        var (x, y) = Camera.NodePosition(16, 2);
+        y -= map.At(16, 2).Height * TerrainTriangles.HeightStep;
+
+        var draws = ObjectDraws
+            .Of(map, buildings: [building], counter: 8)
+            .Where(draw => draw is BuildingDraw or DistanceMarkDraw)
+            .ToList();
+
+        draws
+            .Should()
+            .Equal([
+                new BuildingDraw
+                {
+                    Row = 2,
+                    X = x,
+                    Y = y,
+                    Type = building.Type,
+                },
+                new DistanceMarkDraw
+                {
+                    Row = 2,
+                    X = x + dx,
+                    Y = y + dy,
+                    Distance = distance,
+                    Phase = 1,
+                },
+            ]);
+    }
+
+    // The cross an attackable building shows (INV-0016: judged from the building's own state): another player's finished, occupied military
+    // building at the enemy distance 3.
+    static IEnumerable<AttackCrossDraw> Crosses(Building building, ContentCatalog? catalog = null) =>
+        ObjectDraws
+            .Of(MadeMap(), buildings: [building], catalog: catalog ?? TestCatalog.StandIn(TestCatalog.Buildings()))
+            .OfType<AttackCrossDraw>();
+
+    // A catalog whose guard hut states no attack, as a content set may state it (INV-0014).
+    static ContentCatalog GuardHutWithNoAttack() =>
+        TestCatalog.StandIn(
+            TestCatalog
+                .Buildings()
+                .Select(entry => entry.Name == BuildingType.GuardHut.Name ? entry with { Attack = null } : entry)
+        );
+
+    static Building Enemy(int player = 1, int distance = 3, int knights = 1, BuildingType? type = null)
+    {
+        var building = new Building(type ?? BuildingType.GuardHut, 16, 2, 1)
+        {
+            EnemyDistance = distance,
+            Player = player,
+        };
+        for (var i = 0; i < knights; i++)
+        {
+            building.Knights.Add(1);
+            building.Occupied = true;
+        }
+
+        return building;
+    }
+
+    [TestMethod]
+    [DataRow("guard-hut")]
+    [DataRow("watchtower")]
+    [DataRow("large-castle")]
+    public void AnOccupiedEnemyMilitaryBuildingAtDistance3ShowsTheCrossAtItsNode(string type)
+    {
+        var building = Enemy(type: new BuildingType { Name = type });
+        var (x, y) = Camera.NodePosition(16, 2);
+        y -= MadeMap().At(16, 2).Height * TerrainTriangles.HeightStep;
+
+        Crosses(building).Should().ContainSingle().Which.Row.Should().Be(2);
+        Crosses(building).Single().X.Should().Be(x);
+        (Crosses(building).Single().Y < y).Should().BeTrue(because: "the cross stands above the building");
+    }
+
+    [TestMethod]
+    public void AnOwnBuildingAFarterOneAnEmptyOneAConstructingOneAndAWorkshopShowNoCross()
+    {
+        var constructing = Enemy();
+        constructing.Constructing = true;
+
+        Crosses(Enemy(player: 0)).Should().BeEmpty();
+        Crosses(Enemy(distance: 2)).Should().BeEmpty();
+        Crosses(Enemy(knights: 0)).Should().BeEmpty();
+        Crosses(constructing).Should().BeEmpty();
+        Crosses(Enemy(type: BuildingType.Baker)).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void TheCrossFollowsTheCatalogsAttackNotTheBuildingsType()
+    {
+        Crosses(Enemy(), GuardHutWithNoAttack()).Should().BeEmpty(because: "the guard hut's entry states no attack");
+        Crosses(Enemy(type: BuildingType.Watchtower), GuardHutWithNoAttack()).Should().ContainSingle();
+    }
+
+    [TestMethod]
+    public void WithNoCatalogNoCrossIsDrawn()
+    {
+        ObjectDraws.Of(MadeMap(), buildings: [Enemy()]).OfType<AttackCrossDraw>().Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void AMilitaryBuildingWithNoKnightFliesNoMark()
+    {
+        var building = new Building(BuildingType.GuardHut, 16, 2, 1) { EnemyDistance = 3 };
+
+        ObjectDraws.Of(MadeMap(), buildings: [building]).OfType<DistanceMarkDraw>().Should().BeEmpty();
+    }
 
     [TestMethod]
     public void ABurningHutAndABurningEarlySiteAreDrawnEachWithItsFlamesRightAfterIt()

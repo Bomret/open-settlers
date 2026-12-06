@@ -79,6 +79,7 @@ static class GameBench
         var clock = new GameClock();
         var castle = new CastleStock(tables.Catalog);
         var settings = new DistributionSettings(tables.DistributionDefaults);
+        var players = new PlayerBlocks(tables.MilitaryDefaults);
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -115,7 +116,8 @@ static class GameBench
             draws,
             clock,
             castle,
-            tables
+            tables,
+            players
         );
         var roadStep = new RoadStep(movement, settlers, history, causes);
         var carriers = new CarrierBehavior(
@@ -210,8 +212,19 @@ static class GameBench
         {
             EveryPassTurns = everyPassTurns,
         };
-        var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog);
-        var placement = new BuildingPlacement(tables, map, castle, flags, buildings, history, causes, removal);
+        var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
+        var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
+        var placement = new BuildingPlacement(
+            tables,
+            map,
+            castle,
+            flags,
+            buildings,
+            history,
+            causes,
+            removal,
+            territory
+        );
         var planner = new RoadPlanner(tables, map, castle);
         // simplicity: the castle's stock is the row 0 of the tables as it stands; StartStock in the adapters also takes away what the
         // castle's construction and first settlers use. A test that needs a stock names it in its castle command (Command.Stock).
@@ -228,6 +241,8 @@ static class GameBench
                 Buildings = buildings,
                 Territory = territory,
                 Garrison = garrison,
+                Attacks = attacks,
+                Players = players,
                 Settlers = settlers,
                 History = history,
                 Causes = causes,
@@ -267,8 +282,9 @@ static class GameBench
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
-                    new SetSettingHandler(settings, castle, history, causes),
+                    new SetSettingHandler(settings, players, castle, history, causes),
                     new SendGeologistHandler(tables, map, castle, roster, history, causes),
+                    new AttackHandler(attacks),
                 ],
                 Supply = supply,
                 Digest = new NoDigest(),

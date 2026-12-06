@@ -875,12 +875,21 @@ public sealed class Removal(
         hutNode.Roads = hutNode.Roads.Without(1);
         Map.At(flagNode).Roads = Map.At(flagNode).Roads.Without(4);
         building.OtherStatus &= ~0x18;
+        building.Occupied = false;
         var knights = building.Knights.ToList();
         if (knights.Count > 0)
         {
-            // **Not ported:** the player's count of resource 1 falls by the high nibble of byte 9 (0x4617fd), which a finished military
-            // building holds at 0.
             territory?.Update(building.X, building.Y);
+        }
+
+        // The gold a military building holds (the high nibble of byte 9) is lost with it: the game's total of resource 1 falls by it
+        // (0x46199c, for the finished types 11, 21, 22, and the castle, docs/rules/military-gold.md). A site keeps its type but takes no
+        // part in it (it has bit 7 and is no military building yet, docs/rules/removal.md), and the high nibble of its byte 9 counts
+        // the stones on site.
+        var isMilitary = building.Site is null && movement.Tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 };
+        if (isMilitary)
+        {
+            Map.Resource1Total -= building.FillHigh >> 4;
         }
 
         building.Knights.Clear();
@@ -913,7 +922,7 @@ public sealed class Removal(
         TouchBuilding(building, EventType.TookBuildingDown);
         if (wasWorking)
         {
-            if (movement.Tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 })
+            if (isMilitary)
             {
                 // The list of knights, from the head the building held (the last to enter) along each knight's link. A knight at
                 // the door is no member of it yet: the door's turn sends it home.
@@ -979,6 +988,79 @@ public sealed class Removal(
             var neighbour = NodeAfter(index, direction);
             TakeBuildingAt(neighbour);
             if (flagNode && Map.At(neighbour).Roads.Has((direction + 3) % 6))
+            {
+                TakeRoadDownAt(neighbour);
+            }
+        }
+
+        if (Map.At(index).Object.Kind == MapObjectKind.Flag)
+        {
+            TakeFlagDown(index);
+        }
+    }
+
+    /// <summary>
+    /// The take-down half of a capture (<c>0x4312ed</c> to <c>0x430a8d</c>, <c>docs/rules/military-fight.md</c>, "The capture"): the goods
+    /// that wait for the building lose their destination, every building within two nodes of it is taken down whoever it belongs to, the seven
+    /// nodes of the building take the conqueror's land (<see cref="Territory.HandOver"/>), the roads that touch the building's node or its
+    /// four free neighbors are taken down (and a flag on one of them), and so are the roads that leave the building's flag. The building
+    /// stays, with its flag. The caller changes the owner.
+    /// </summary>
+    /// <param name="building">The captured building.</param>
+    /// <param name="player">The conqueror.</param>
+    public void HandOver(Building building, int player)
+    {
+        var flag = flags[building.Flag];
+        var flagNode = Map.Index(flag.X, flag.Y);
+        ReleaseGoodsFor(building.Flag);
+        var (width, height) = (Map.Size.Width, Map.Size.Height);
+        for (var dy = -2; dy <= 2; dy++)
+        {
+            for (var dx = -2; dx <= 2; dx++)
+            {
+                if (TerritoryClaim.Distance(dx, dy) == 2)
+                {
+                    TakeBuildingAt(Map.Index((building.X + dx) & (width - 1), (building.Y + dy) & (height - 1)));
+                }
+            }
+        }
+
+        territory?.HandOver(building, player);
+        foreach (var (dx, dy) in AroundTheBuilding)
+        {
+            ClearForCapture(Map.Index((building.X + dx) & (width - 1), (building.Y + dy) & (height - 1)));
+        }
+
+        // The roads that leave the flag, by the direction bits of its node; the bit towards the building is the building's mark.
+        for (var direction = 0; direction < 6; direction++)
+        {
+            if (direction != 4 && Map.At(flagNode).Roads.Has(direction))
+            {
+                TakeRoadDownAt(NodeAfter(flagNode, direction));
+            }
+        }
+    }
+
+    // The neighbors of a captured building that 0x430c5b clears: south-west, west, east, north-east, north-west (not the flag, not the node).
+    static readonly (int Dx, int Dy)[] AroundTheBuilding = [(0, 1), (-1, 0), (1, 0), (0, -1), (-1, -1)];
+
+    // 0x430c5b: a road through the node is taken down; a flag on it loses the roads of its neighbors that lead to it, and is taken down.
+    void ClearForCapture(int index)
+    {
+        if (!Map.At(index).FlagMark)
+        {
+            if (!Map.At(index).Roads.IsEmpty)
+            {
+                TakeRoadDownAt(index);
+            }
+
+            return;
+        }
+
+        for (var direction = 0; direction < 6; direction++)
+        {
+            var neighbour = NodeAfter(index, direction);
+            if (Map.At(neighbour).Roads.Has((direction + 3) % 6))
             {
                 TakeRoadDownAt(neighbour);
             }

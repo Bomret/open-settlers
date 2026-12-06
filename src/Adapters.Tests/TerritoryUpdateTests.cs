@@ -108,6 +108,7 @@ public sealed class TerritoryUpdateTests
         if ((status & 0x10) != 0)
         {
             building.Knights.Add(1);
+            building.Occupied = true;
         }
 
         return building;

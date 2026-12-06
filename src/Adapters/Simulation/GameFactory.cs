@@ -59,6 +59,7 @@ public static class GameFactory
         var clock = new GameClock();
         var castle = new CastleStock(tables.Catalog);
         var settings = new DistributionSettings(tables.DistributionDefaults);
+        var players = new PlayerBlocks(tables.MilitaryDefaults);
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -68,10 +69,10 @@ public static class GameFactory
         // The history reads the tick count of the game, which exists once the parts are wired.
         Game? game = null;
         var history = new GameHistory(
-            new SnapshotExporter(settlers, buildings, flags, tables.Catalog),
+            new SnapshotExporter(settlers, buildings, flags, tables.Catalog, players),
             () => game!.TickCount
         );
-        var supply = settlerSupply ? new SettlerSupply(settlerRate, clock, castle, settlers, history) : null;
+        var supply = settlerSupply ? new SettlerSupply(settlerRate, clock, castle, settlers, history, players) : null;
         var movement = new SettlerMovement(
             map,
             buildings,
@@ -105,7 +106,8 @@ public static class GameFactory
             draws,
             clock,
             castle,
-            tables
+            tables,
+            players
         );
         var roadStep = new RoadStep(movement, settlers, history, causes);
         var carriers = new CarrierBehavior(
@@ -141,6 +143,9 @@ public static class GameFactory
         var parts = new JobParts
         {
             Territory = territory,
+            Removal = removal,
+            Settlers = settlers,
+            Players = players,
             Settings = settings,
             Movement = movement,
             Buildings = buildings,
@@ -199,13 +204,25 @@ public static class GameFactory
             handsOutGoods
                 ? new StorageDistribution(tables, castle, flags, network, buildings, goods, draws, history)
                 : null,
-            supply
+            supply,
+            players
         )
         {
             EveryPassTurns = everyPassTurns,
         };
-        var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog);
-        var placement = new BuildingPlacement(tables, map, castle, flags, buildings, history, causes, removal);
+        var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
+        var placement = new BuildingPlacement(
+            tables,
+            map,
+            castle,
+            flags,
+            buildings,
+            history,
+            causes,
+            removal,
+            territory
+        );
+        var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
         var planner = new RoadPlanner(tables, map, castle);
         var startStock = StartStock.At(tables, stockLevel);
         game = new Game(
@@ -220,6 +237,8 @@ public static class GameFactory
                 Buildings = buildings,
                 Territory = territory,
                 Garrison = garrison,
+                Attacks = attacks,
+                Players = players,
                 Settlers = settlers,
                 History = history,
                 Causes = causes,
@@ -259,8 +278,9 @@ public static class GameFactory
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
-                    new SetSettingHandler(settings, castle, history, causes),
+                    new SetSettingHandler(settings, players, castle, history, causes),
                     new SendGeologistHandler(tables, map, castle, roster, history, causes),
+                    new AttackHandler(attacks),
                 ],
                 Supply = supply,
                 Digest = digest ?? new GameDigest(),

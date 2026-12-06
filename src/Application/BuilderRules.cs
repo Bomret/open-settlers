@@ -8,8 +8,8 @@ namespace OpenSettlers.Simulation;
 /// turns of state 9 (<c>0x43ec82</c>) in which he takes the site's materials in the order of the type's order word and makes eight blows
 /// for each, every blow adding a step to the site's progress word, and the end of the building (<c>0x43ef20</c>), after which state 0x4a
 /// (<c>0x43e008</c>) lets him step onto the flag and go home. A blow needs the material on site: he waits for it, a quarter of a step
-/// at a time. **Not ported:** the player's counts of buildings and the call of <c>0x45f402</c> for the types 0xb, 0x15, and 0x16, the
-/// buildings of a mission's start. It is the rules module of the builder job (<see cref="JobRules{TJob}"/>) and takes the movement, the
+/// at a time. The end of a military building's construction scans for the enemy distance (<c>0x45f402</c>, types 0xb, 0x15, and 0x16).
+/// **Not ported:** the player's counts of buildings. It is the rules module of the builder job (<see cref="JobRules{TJob}"/>) and takes the movement, the
 /// building table (the site he works in), the flag table (the finished building's flag stops asking for materials), the history, the random
 /// generator (each blow draws one value that picks the figure), and the step out (which the end of the building runs at once) from the
 /// <see cref="JobParts"/>.
@@ -23,6 +23,7 @@ public sealed class BuilderRules(JobParts parts) : JobRules<Builder>(parts)
     readonly GameHistory _history = parts.History;
     readonly IRandomDraws _draws = parts.Draws;
     readonly HutWork _hut = parts.Hut;
+    readonly Territory? _territory = parts.Territory;
 
     // The frame of the builder looking for a material (0x62, and 0x64 for the second figure), the frame of a blow (0x66 to 0x69 by the
     // draw's low two bits, four more for the second figure), and the timer the start routine gives.
@@ -208,6 +209,12 @@ public sealed class BuilderRules(JobParts parts) : JobRules<Builder>(parts)
         site.Worker = 0;
         site.Constructing = false;
         site.Site = null;
+        if (_movement.Tables.Catalog.EntryOf(site.Type) is { KnightRoom: > 0 })
+        {
+            // 0x43ef20 calls the scan of the enemy distance for the types 0xb, 0x15, and 0x16 (0x45f402).
+            _territory?.ScanEnemyDistance(site);
+        }
+
         var flag = _flags[site.Flag];
         flag.ClearAsk(RequestWord.First);
         flag.ClearAsk(RequestWord.Second);

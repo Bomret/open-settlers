@@ -688,6 +688,47 @@ public sealed class HistoryEditionSourceTests
             .BeSameAs(second);
     }
 
+    // The attackable building's thick cross is the flag mark of the enemy distance 3 (docs/rules/military-attack.md, "The cross"). This test
+    // checks that the mark of distance 3 holds more dark pixels than the plain flag of distance 0, and that the source draws no cross of its own
+    // over it; it does not pin the entries 514 to 517 as the mark.
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheFlagMarkOfDistance3HasMoreDarkPixelsThanThatOfDistance0AndTheSourceDrawsNoCrossOfItsOwn()
+    {
+        var source = HistoryEditionSource.Load(TestProgram.OpenInstall(), TestProgram.Tables());
+        static int Dark(ObjectImage? image) =>
+            Enumerable
+                .Range(0, image!.Width * image.Height)
+                .Count(pixel =>
+                    image.Rgba[4 * pixel + 3] != 0
+                    && image.Rgba[4 * pixel] + image.Rgba[4 * pixel + 1] + image.Rgba[4 * pixel + 2] <= 384
+                );
+        ObjectImage? Mark(int distance) =>
+            source.Draw(
+                new DistanceMarkDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Distance = distance,
+                    Phase = 0,
+                }
+            );
+
+        (Dark(Mark(3)) > Dark(Mark(0))).Should().BeTrue();
+        source
+            .Draw(
+                new AttackCrossDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                }
+            )
+            .Should()
+            .BeNull();
+    }
+
     // The install's program holds a flame list for every type the game can take down and for an early site, and its archive the
     // flames' sprites (docs/rules/removal.md, "The burning draw").
     [TestMethod]
@@ -1241,7 +1282,9 @@ public sealed class HistoryEditionSourceTests
         first.Shadow.Should().BeNull();
         Pixel(first.Image!, 0, 0).Should().Equal([0, 0, 0, 0]);
         Pixel(first.Image!, 1, 0).Should().Equal(palette.Rgba(0x40).ToArray());
-        Pixel(second.Image!, 2, 0).Should().Equal(palette.Rgba(0x44).ToArray());
+        // The player bits 1 and 2 are exchanged before the colour (0x44fff3): player 1 draws in 0x48, as the emulator's recording
+        // settler-draws-players.txt shows.
+        Pixel(second.Image!, 2, 0).Should().Equal(palette.Rgba(0x48).ToArray());
     }
 
     // The second figure hangs from the settler's position by its own offsets moved by the header bytes 0 and 1 of the figure

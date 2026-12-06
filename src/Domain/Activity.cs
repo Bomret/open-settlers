@@ -126,6 +126,12 @@ public sealed record Door : Activity
     /// <summary>Whether the settler came home to a storage and enters it (the walk home).</summary>
     public bool EnteringStorage { get; init; } = false;
 
+    /// <summary>
+    /// Whether the step goes into a military building from its flag, with byte 11 0xff (the building mode, <c>0x432426</c> for a defender
+    /// that won, <c>0x430469</c> and <c>0x43028d</c> for an attacker); the encoder writes it so.
+    /// </summary>
+    public bool IntoBuilding { get; init; } = false;
+
     /// <inheritdoc />
     public override int Code => 4;
 
@@ -740,6 +746,40 @@ public sealed record KnightWalks : Activity
 
     /// <inheritdoc />
     public override int Code => 0x35;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
+}
+
+/// <summary>
+/// State 0x41: a knight sent to attack steps from the door of its building onto the building's flag south-east of it (<c>0x43de75</c>,
+/// <c>docs/rules/military-attack.md</c>), as the step of state 7 is, and then takes up <see cref="StepsBefore.Then"/>, its walk in state
+/// 0x35.
+/// </summary>
+public sealed record LeavesToAttack : StepsBefore
+{
+    /// <inheritdoc />
+    public override int Code => 0x41;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
+}
+
+/// <summary>
+/// State 0x34: a knight sent to attack has used up its vector and stands on the flag of the enemy building (<c>0x43013b</c>,
+/// <c>docs/rules/military-attack.md</c>). With knights in the building the fight follows (<see cref="AttackerCalls"/>); with none the attacker
+/// captures it (<c>docs/rules/military-fight.md</c>, "The capture").
+/// </summary>
+public sealed record AtEnemyFlag : Activity
+{
+    /// <summary>The walk that ended: its vector is used up, its memory 8.</summary>
+    public required Trip Trip { get; init; }
+
+    /// <inheritdoc />
+    public override int Code => 0x34;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>

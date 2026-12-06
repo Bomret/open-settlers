@@ -36,6 +36,63 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
     public int OwnedNodes(int player) => _owned[player];
 
     /// <summary>
+    /// Gives a node that nobody owns to the player and counts it for the player, as the mission start does with the nodes round a second
+    /// party's first building (<c>0x41eeeb</c>, <c>docs/rules/military-buildings.md</c>). Returns false and changes nothing where the node
+    /// has an owner.
+    /// </summary>
+    public bool Give(int x, int y, int player)
+    {
+        ref var node = ref map.At(x, y);
+        if (!node.Owner.IsNobody)
+        {
+            return false;
+        }
+
+        node.Owner = Owner.Player(player);
+        _owned[player]++;
+
+        return true;
+    }
+
+    /// <summary>
+    /// The land of a captured building (<c>0x430a8d</c> onward, <c>docs/rules/military-fight.md</c>, "The capture"): the seven nodes of the
+    /// building (its flag south-east, the south-west, west, east, north-east, and north-west neighbors, and the node itself) take the new
+    /// owner's bits, and the counts follow blind: 7 off the old owner's and 7 on the new owner's, whatever the nodes held. The update that
+    /// follows (<see cref="Update"/>) makes the counts exact again.
+    /// </summary>
+    public void HandOver(Building building, int player)
+    {
+        var old = building.Player;
+        _owned[old] -= BuildingNodes.Length;
+        _owned[player] += BuildingNodes.Length;
+        foreach (var (dx, dy) in BuildingNodes)
+        {
+            map.At(building.X + dx, building.Y + dy).Owner = Owner.Player(player);
+        }
+    }
+
+    // The building's node and its six neighbors, the nodes the capture (0x430a8d) and the second party's seeding (0x41eeeb) write the owner
+    // bits of: the flag (south-east), south-west, west, the node, east, north-east, north-west. No use depends on the order.
+    internal static readonly (int Dx, int Dy)[] BuildingNodes =
+    [
+        (1, 1),
+        (0, 1),
+        (-1, 0),
+        (0, 0),
+        (1, 0),
+        (0, -1),
+        (-1, -1),
+    ];
+
+    /// <summary>Takes back a node <see cref="Give"/> gave, where a placement that seeded it was refused.</summary>
+    public void TakeBack(int x, int y)
+    {
+        ref var node = ref map.At(x, y);
+        _owned[node.Owner.PlayerNumber]--;
+        node.Owner = Owner.Nobody;
+    }
+
+    /// <summary>
     /// Whether a building claims territory: a castle from its placement, and a military building once a knight occupies it. A site, a
     /// building that burns, and a military building no knight occupies claim nothing.
     /// </summary>
@@ -72,6 +129,79 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
                 Assign(weights, row, column, x - Reach + column, y - Reach + row);
             }
         }
+
+        RescanEnemyDistance(x, y);
+    }
+
+    // The window of the rescan (0x45f154): the nodes within 25 steps of the changed node, 51 rows long, which wrap at the map's edge.
+    const int RescanReach = 25;
+
+    /// <summary>
+    /// Whether the scan of the enemy distance reads the building: the castle (finished or not) and a finished military building, a building
+    /// that burns included (<c>0x45f154</c> tests the type byte, which a site's bit 7 and no other state changes).
+    /// </summary>
+    bool Scans(Building building) =>
+        !building.IsFree
+        && tables.Catalog.EntryOf(building.Type) is { Claim: not null } entry
+        && (entry.KnightRoom == 0 || !building.Constructing);
+
+    /// <summary>
+    /// The scan of the enemy distance for one building (<c>Building_SetEnemyDistance</c>, <c>0x45f402</c>,
+    /// <c>docs/rules/military-buildings.md</c>, "The enemy distance"): it reads the nodes of the three groups of the rule tables' scan around
+    /// the building in order. At the first node another player owns it stops and writes the number of groups left, 3 for the first group,
+    /// 2 for the second, and 1 for the third; where no node of any group has such an owner it writes 0. A node nobody owns counts for
+    /// nothing. It runs when a military building's construction ends (<c>0x43ef20</c>), at the castle's placement (<c>0x442630</c>,
+    /// <c>0x442704</c>), where a layout places a finished building, and at a capture; the rescan runs it again at every territory update.
+    /// </summary>
+    public void ScanEnemyDistance(Building building)
+    {
+        var groups = tables.EnemyScan.Offsets;
+        for (var group = 0; group < groups.Length; group++)
+        {
+            foreach (var (dx, dy) in groups[group])
+            {
+                var owner = map.At(building.X + dx, building.Y + dy).Owner;
+                if (!owner.IsNobody && owner.PlayerNumber != building.Player)
+                {
+                    building.EnemyDistance = EnemyScan.Groups - group;
+
+                    return;
+                }
+            }
+        }
+
+        building.EnemyDistance = 0;
+    }
+
+    // The last pass of the update (0x45f154): every castle and military building within reach of the changed node scans again.
+    void RescanEnemyDistance(int x, int y)
+    {
+        foreach (var building in buildings)
+        {
+            if (Scans(building) && InRescanReach(building, x, y))
+            {
+                ScanEnemyDistance(building);
+            }
+        }
+    }
+
+    // The window is a hexagon of 51 rows on a map that may be narrower than it, so a building is in it where any of its images is.
+    bool InRescanReach(Building building, int x, int y)
+    {
+        var (width, height) = (map.Size.Width, map.Size.Height);
+        var (dx, dy) = (building.X - x, building.Y - y);
+        for (var column = -2; column <= 2; column++)
+        {
+            for (var row = -2; row <= 2; row++)
+            {
+                if (TerritoryClaim.Distance(dx + (column * width), dy + (row * height)) <= RescanReach)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // The building weighs on the square once for each place of the window it stands at: a map of 32 columns holds the window's first

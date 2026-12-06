@@ -51,6 +51,8 @@ public sealed class OpenSettlersSource : IGraphicsSource
     readonly ObjectImage[] _settlers;
     readonly ObjectImage[] _markers;
     readonly ObjectImage[] _flameImages;
+    readonly ObjectImage[] _markImages;
+    readonly ObjectImage _crossImage;
     readonly IReadOnlyDictionary<BuildingType, IReadOnlyList<Flame>> _flames;
     readonly IReadOnlyList<Flame> _earlySiteFlames;
     readonly IReadOnlyDictionary<RoadMarker, ObjectImage> _roadMarkers;
@@ -74,6 +76,8 @@ public sealed class OpenSettlersSource : IGraphicsSource
         ObjectImage[] settlers,
         ObjectImage[] markers,
         ObjectImage[] flameImages,
+        ObjectImage[] markImages,
+        ObjectImage crossImage,
         IReadOnlyDictionary<BuildingType, IReadOnlyList<Flame>> flames,
         IReadOnlyList<Flame> earlySiteFlames,
         IReadOnlyDictionary<RoadMarker, ObjectImage> roadMarkers,
@@ -83,6 +87,8 @@ public sealed class OpenSettlersSource : IGraphicsSource
     )
     {
         _flameImages = flameImages;
+        _markImages = markImages;
+        _crossImage = crossImage;
         _flames = flames;
         _earlySiteFlames = earlySiteFlames;
         _settlers = settlers;
@@ -279,6 +285,31 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <summary>The manifest key of the image of a flame of a size at a phase, such as <c>flame/small/0</c>.</summary>
     public static string FlameKey(FlameSize size, int phase) => $"flame/{size.ToString().ToLowerInvariant()}/{phase}";
 
+    // The enemy distances and the phases of a mark.
+    const int MarkDistances = 4;
+    const int MarkPhases = 4;
+
+    /// <summary>The manifest key of the image of the mark of an enemy distance at a phase of its waving, such as <c>mark/2/0</c>.</summary>
+    public static string MarkKey(int distance, int phase) => $"mark/{distance}/{phase}";
+
+    /// <summary>The manifest key of the image of the cross an attackable building shows.</summary>
+    public const string CrossKey = "attack-cross";
+
+    /// <summary>
+    /// The manifest key of the frame of a knight in the blows of a fight (a stand-in: the basic set has one frame for every blow and level):
+    /// the knight that began the fight, standing left of its opponent with the sword raised.
+    /// </summary>
+    public const string FightingKey = "settler/knight/fights";
+
+    /// <summary>
+    /// The manifest key of the frame of the other knight of a fight (a stand-in): standing right of its opponent, facing it, so the two
+    /// knights of one node do not cover each other.
+    /// </summary>
+    public const string DefendingKey = "settler/knight/defends";
+
+    /// <summary>The manifest key of the frame of the dying figure of the knight that lost a fight (a stand-in).</summary>
+    public const string DyingKey = "settler/knight/dying";
+
     /// <summary>The manifest key of the flames of a burning finished small building (<see cref="SiteStages.ScaffoldIsLarge"/> false).</summary>
     public const string SmallFlamesKey = "flames/small";
 
@@ -416,7 +447,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
             name => new ObjectDrawing { Image = Image(GoodKey(name)), Shadow = null }
         );
 
-        var settlers = new ObjectImage[Jobs.Count * Kinds.Length];
+        var settlers = new ObjectImage[Jobs.Count * Kinds.Length + 3];
         for (var job = 0; job < Jobs.Count; job++)
         {
             for (var kind = 0; kind < Kinds.Length; kind++)
@@ -425,11 +456,23 @@ public sealed class OpenSettlersSource : IGraphicsSource
             }
         }
 
+        settlers[^3] = Image(FightingKey);
+        settlers[^2] = Image(DefendingKey);
+        settlers[^1] = Image(DyingKey);
+
         ObjectImage[] markers = [.. Enum.GetValues<BuildMarker>().Select(marker => Image(MarkerKey(marker)))];
         ObjectImage[] flameImages =
         [
             .. Enum.GetValues<FlameSize>()
                 .SelectMany(size => Enumerable.Range(0, FlamePhases).Select(phase => Image(FlameKey(size, phase)))),
+        ];
+        ObjectImage[] markImages =
+        [
+            .. Enumerable
+                .Range(0, MarkDistances)
+                .SelectMany(distance =>
+                    Enumerable.Range(0, MarkPhases).Select(phase => Image(MarkKey(distance, phase)))
+                ),
         ];
         var placements = FlamesKeys.ToDictionary(
             key => key,
@@ -463,6 +506,8 @@ public sealed class OpenSettlersSource : IGraphicsSource
             settlers,
             markers,
             flameImages,
+            markImages,
+            Image(CrossKey),
             flames,
             placements[EarlySiteFlamesKey],
             roadMarkers,
@@ -698,7 +743,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
 
     /// <inheritdoc />
     public ObjectDrawing? Draw(MapObjectDraw draw) =>
-        draw.Object == MapObject.Flag ? _flag
+        draw.Object == MapObject.Flag ? FlagOf(draw.Player)
         : draw.Object.Code is >= FirstObjectCode and <= LastObjectCode ? _objects[draw.Object.Code - FirstObjectCode]
         : null;
 
@@ -718,18 +763,58 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <inheritdoc />
     public ObjectDrawing? Draw(SettlerDraw draw)
     {
-        var job = IndexOfLook(draw.Job);
-        if (draw.Part != SettlerPart.Figure || job < 0)
+        if (draw.Part != SettlerPart.Figure)
         {
             return null;
         }
 
-        var index = job * Kinds.Length + KindOf(draw);
+        var index = FightFrameOf(draw);
+        if (index < 0)
+        {
+            var job = IndexOfLook(draw.Job);
+            if (job < 0)
+            {
+                return null;
+            }
+
+            index = job * Kinds.Length + KindOf(draw);
+        }
+
         var key = (index, ColourIndex(draw.Player));
         if (!_marked.TryGetValue(key, out var drawing))
         {
             drawing = new ObjectDrawing { Image = Marked(_settlers[index], PlayerColour(draw.Player)), Shadow = null };
             _marked[key] = drawing;
+        }
+
+        return drawing;
+    }
+
+    // The frames of a fight come after the frames of the jobs in the settlers' images: the knight in the blows of a fight that began it (the
+    // attacker at a flag, the neighbor of a meeting in the field), the other knight (the defender at a flag, the walker of a meeting), and the
+    // dying figure of the knight that lost, whatever activity it keeps (the job 0x1b of docs/rules/military-fight.md). -1 for any other settler.
+    int FightFrameOf(SettlerDraw draw) =>
+        draw.Job.Equals(Dying.Figure) ? DyingFrame
+        : draw.Job is Knight && draw.Activity is Fights ? FightingFrame
+        : draw.Job is Knight && draw.Activity is DefenderFights or WalkerInFight { StateCode: 0x3d } ? DefendingFrame
+        : -1;
+
+    int FightingFrame => Jobs.Count * Kinds.Length;
+
+    int DefendingFrame => Jobs.Count * Kinds.Length + 1;
+
+    int DyingFrame => Jobs.Count * Kinds.Length + 2;
+
+    // The flag's cloth is drawn in the mark colour like a settler's art, and takes the colour of the player the flag belongs to.
+    readonly Dictionary<int, ObjectDrawing> _flags = [];
+
+    ObjectDrawing FlagOf(int player)
+    {
+        var colour = ColourIndex(player);
+        if (!_flags.TryGetValue(colour, out var drawing))
+        {
+            drawing = _flag with { Image = _flag.Image is null ? null : Marked(_flag.Image, PlayerColour(player)) };
+            _flags[colour] = drawing;
         }
 
         return drawing;
@@ -771,6 +856,13 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <inheritdoc />
     public ObjectImage? Draw(FlameDraw flame) =>
         _flameImages[(int)flame.Size * FlamePhases + (flame.Phase & (FlamePhases - 1))];
+
+    /// <inheritdoc />
+    public ObjectImage? Draw(DistanceMarkDraw mark) =>
+        _markImages[(mark.Distance & (MarkDistances - 1)) * MarkPhases + (mark.Phase & (MarkPhases - 1))];
+
+    /// <inheritdoc />
+    public ObjectImage? Draw(AttackCrossDraw cross) => _crossImage;
 
     /// <inheritdoc />
     public ObjectImage? Draw(RoadMarker marker) => _roadMarkers.GetValueOrDefault(marker);

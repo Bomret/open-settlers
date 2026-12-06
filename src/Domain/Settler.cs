@@ -44,4 +44,11 @@ public sealed class Settler(Job job, int player, int x, int y, ushort stamp, Act
 
     /// <summary>What the settler does now.</summary>
     public Activity Activity { get; set; } = activity;
+
+    /// <summary>
+    /// Whether the settler takes one more turn every pass where the game gives the settlers in view their turns: its activity says so
+    /// (<see cref="Activity.TakesEveryPassTurn"/>), and the dying figure of a fight (the job 0x1b) takes it whenever its activity is drawn,
+    /// whatever state the fight left it in (<c>fight-draws.txt</c>).
+    /// </summary>
+    public bool TakesEveryPassTurn => Job.Equals(Dying.Figure) ? Activity.IsDrawn : Activity.TakesEveryPassTurn;
 }

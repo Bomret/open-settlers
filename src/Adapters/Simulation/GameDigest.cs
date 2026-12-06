@@ -59,6 +59,21 @@ public sealed class GameDigest : IGameDigest
             hash = Mix(Mix(hash, (long)Fnv1a.Of(setting.Name)), word);
         }
 
+        // The military settings that differ from the start values, and the defenders a castle holds: a game that changed none and holds no
+        // defender mixes nothing, so its digest stays as it was.
+        for (var player = 0; player < Territory.Players; player++)
+        {
+            foreach (var (setting, value) in game.Players.Military[player].Changed())
+            {
+                hash = Mix(Mix(Mix(hash, player), (long)Fnv1a.Of(setting.Name)), value);
+            }
+
+            if (game.Players.Defenders[player] != 0)
+            {
+                hash = Mix(Mix(Mix(hash, player), (long)Fnv1a.Of("defenders")), game.Players.Defenders[player]);
+            }
+        }
+
         // A game without the supply mixes nothing for it, so its digest stays as it was.
         if (game.SupplyState is { } supply)
         {
@@ -173,6 +188,17 @@ public sealed class GameDigest : IGameDigest
             {
                 applied = Mix(Mix(applied, (long)Fnv1a.Of(setting.Name)), command.Value ?? -1);
             }
+
+            if (command.Military is { } military)
+            {
+                applied = Mix(Mix(applied, (long)Fnv1a.Of(military.Name)), command.Value ?? -1);
+            }
+
+            // The count of an attack is the command's value.
+            if (command.Kind == CommandKind.Attack)
+            {
+                applied = Mix(applied, command.Value ?? -1);
+            }
         }
 
         return applied;
@@ -226,6 +252,22 @@ public sealed class GameDigest : IGameDigest
             if (building.Site is { } site)
             {
                 hash = Mix(Mix(Mix(hash, site.Planks), site.Stones), site.TargetHeight);
+            }
+
+            // A building of a second party mixes its player in; player 0's leaves the hash as a game of one player has it.
+            if (building.Player != 0)
+            {
+                hash = Mix(hash, building.Player);
+            }
+        }
+
+        for (var player = 1; player < Territory.Players; player++)
+        {
+            // A second party's knights tell its games apart: the strength is the sum of its knights' weights (2 to the level) and the
+            // count of level 0 is the first of its counts by level. Player 0's knights, morale, and gold total are not mixed.
+            if (game.Players.Strength[player] != 0 || game.Players.KnightsAt[player][0] != 0)
+            {
+                hash = Mix(Mix(Mix(hash, player), game.Players.Strength[player]), game.Players.KnightsAt[player][0]);
             }
         }
 

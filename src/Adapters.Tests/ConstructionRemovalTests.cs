@@ -35,6 +35,7 @@ public sealed class ConstructionRemovalTests
     [TestMethod]
     [DataRow("fill-on-the-way")]
     [DataRow("fill-on-site")]
+    [DataRow("military-site-on-site")]
     public void RemovingASiteThatHoldsGoodsClearsItsCountsAsTheOriginalDoes(string name) =>
         Replay(name, construct: true);
 

@@ -2,6 +2,9 @@
 # Geologist button sends a geologist to that flag, and he tests the mountain nodes around it and puts his signs. It needs the install (SIEDLER_DIR). Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh geologist --game-view --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and the mountain lies to the south. The rules are the original's.
+# The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
+# differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
+# the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -41,4 +44,4 @@ expect-at 27 11 sign-type-1-large
 shot signs 27 11 4 3
 list world
 dump world
-expect digest = 776b6295c45c0b67
+expect digest = 9407b0f3e27fa8a9

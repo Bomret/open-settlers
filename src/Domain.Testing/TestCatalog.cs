@@ -204,7 +204,9 @@ public static class TestCatalog
                     || entry.Type == BuildingType.Toolmaker,
                 IsStorage = entry.Type == BuildingType.Castle || entry.Type == BuildingType.Storehouse,
                 KnightRoom = RoomOf(entry.Type),
-                KnightsWanted = WantedOf(entry.Type),
+                GoldRoom = GoldRoomOf(entry.Type),
+                Attack = RoomOf(entry.Type) is var room and > 0 ? new AttackRule { Reach = 32, Offer = room } : null,
+                OccupationRoom = RoomTableOf(entry.Type),
                 Claim = ClaimOf(entry.Type),
                 Digs = DigOf(entry.Type),
             };
@@ -213,10 +215,17 @@ public static class TestCatalog
     // Made-up room and claim of the military types and the castle, which no test restates from the program: the castle and the large
     // castle hold the node and its neighbors outright and weigh 9 less 1 for each step out to 8, the watchtower and the guard hut reach
     // 7 and 6 steps with lighter weights.
-    static int WantedOf(BuildingType type) =>
-        type == BuildingType.GuardHut ? 1
-        : type == BuildingType.Watchtower ? 2
-        : type == BuildingType.LargeCastle ? 3
+    static System.Collections.Immutable.ImmutableArray<int> RoomTableOf(BuildingType type) =>
+        type == BuildingType.GuardHut ? [1, 1, 2, 2, 3]
+        : type == BuildingType.Watchtower ? [1, 2, 3, 4, 6]
+        : type == BuildingType.LargeCastle ? [1, 3, 6, 9, 12]
+        : [];
+
+    // The gold the military types hold, the values of the original's handlers (docs/rules/military-gold.md).
+    static int GoldRoomOf(BuildingType type) =>
+        type == BuildingType.GuardHut ? 2
+        : type == BuildingType.Watchtower ? 4
+        : type == BuildingType.LargeCastle ? 8
         : 0;
 
     static int RoomOf(BuildingType type) =>

@@ -147,6 +147,18 @@ static class ObjectSprites
     /// <b>Inferred:</b> read from the decompile of <c>0x44de9a</c>; no emulator or debugger run of the draw confirms it.</summary>
     public static int? GoodEntry(Good good) => GoodTables.CodeOf(good) is { } code ? GoodsFirstEntry + code : null;
 
+    /// <summary>The first sprite entry of the marks a military building flies, 182 plus 320.</summary>
+    public const int DistanceMarkFirstEntry = 502;
+
+    /// <summary>
+    /// The sprite entry of the mark of an enemy distance at a phase of its waving: <c>0x44ecfc</c>, <c>0x44f6aa</c>, and <c>0x44f79a</c> draw
+    /// the object 182 plus 4 times the two low bits of the building's status byte plus the clock's phase (the counter at <c>+0x206</c>
+    /// shifted right by 3, masked to 0 to 3) through <c>0x44de9a</c>, which adds 320: the entries 502 to 517
+    /// (<c>docs/rules/military-buildings.md</c>, "The drawing"). The original draws no shadow for them.
+    /// </summary>
+    public static int DistanceMarkEntry(int distance, int phase) =>
+        DistanceMarkFirstEntry + 4 * (distance & 3) + (phase & 3);
+
     /// <summary>The sprite entry of the flag marker, the first of the four build markers.</summary>
     public const int MarkerFirstEntry = 367;
 
@@ -202,14 +214,18 @@ static class ObjectSprites
     /// game clock in clock units), or null where the view draws none (a code of 2 to 7 or above 127; 0 is no object).
     /// Indexes 0 to 15 (codes 8 to 23) run through 8 frames and indexes 16 to 23 (codes 24 to 31) through 4, with the
     /// phase <c>(counter + index) &gt;&gt; 4</c> (<c>docs/rules/map-objects.md</c>). A flag waves through
-    /// <see cref="FlagFrames"/> frames, <c>(counter &gt;&gt; 3) &amp; 3</c> (<c>0x44db26</c>).
+    /// <see cref="FlagFrames"/> frames, <c>(counter &gt;&gt; 3) &amp; 3</c> (<c>0x44db26</c>), in the four frames after the first player's for
+    /// each further <paramref name="player"/>.
     /// </summary>
-    public static int? Entry(MapObject mapObject, ushort counter = 0)
+    public static int? Entry(MapObject mapObject, ushort counter = 0, int player = 0)
     {
         var code = mapObject.Code;
         if (mapObject == MapObject.Flag)
         {
-            return FlagEntry + ((counter >> 3) & (FlagFrames - 1));
+            // Inferred, read from the code and recorded by no emulator run, so no test pins it: the object number adds the top two bits of
+            // the flag item's byte 3 shifted right by 4, the player Flag_Place stored there (0x4422c5) times 4, so each player has its
+            // own four frames (0x44db26, docs/rules/flags.md).
+            return FlagEntry + 4 * (player & 3) + ((counter >> 3) & (FlagFrames - 1));
         }
 
         if (code is < FirstCode or > LastCode)

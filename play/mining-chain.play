@@ -19,6 +19,12 @@
 # iron smelter at 10,8 (flag 11,9), the toolmaker at 6,10 (flag 7,11), and the weaponsmith at 12,11 (flag 13,12). The rules are the original's. The
 # digest covers the whole run: the guard hut's knight, the signs, the mine's food and ore, the smelter's iron, the toolmaker's pliers, the forge's
 # sword, and the castle's knights.
+# The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
+# differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
+# the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
+# Re-pinned for the gold of the military buildings (docs/rules/military-gold.md): the guard hut asks for gold once its first knight has entered it, so the request
+# words of its flag, which the digest covers, carry the class of gold, and the gold the smelter makes goes to the hut (its list names gold=2 at the end) instead of
+# staying in the castle, which moves the castle's stock and the goods on the roads that the digest covers.
 expect seed = 4455544685788647
 expect size = 1
 wait 0.3
@@ -175,11 +181,13 @@ dump forge-flag
 name smith 12 11 settler
 expect-event smith makes-weapons
 
-# The castle's swords and shields are equal. A knight takes one of each, then the forge's sword arrives: one sword more than shields.
+# The castle's swords and shields are equal. A knight takes one of each, then the forge's sword arrives: one sword more than shields. The
+# castle's three defenders (docs/rules/military-settings.md) are no waiting knights, so the count of the knights that wait is 3 below the one it
+# would be without them.
 expect swords = 128
 expect shields = 128
-expect knights = 71
-fast-forward until knights >= 72 max 100000
+expect knights = 68
+fast-forward until knights >= 69 max 100000
 wait 0.3
 expect swords = 127
 expect shields = 127
@@ -190,9 +198,9 @@ expect shields = 127
 dump sword-home
 
 # The castle makes its next knight of one sword and one shield, and the forge's shield arrives after it: the two are equal again.
-fast-forward until knights >= 73 max 100000
+fast-forward until knights >= 70 max 100000
 wait 0.3
-expect knights = 73
+expect knights = 70
 expect swords = 127
 expect shields = 126
 dump knight-made
@@ -201,4 +209,4 @@ wait 0.3
 expect swords = 127
 expect shields = 127
 dump chain-done
-expect digest = e68644b30b4c7c00
+expect digest = 8991d9c2378603bd

@@ -61,9 +61,9 @@ the quit request returns.
 | `0x41e706` | `Game_Restart` | Calls `Game_StartClock` and jumps to `Game_Start`. | confirmed | game | `Main_Loop` at `0x425a9c` and `0x425b51`. |
 | `0x41f4d7` | `Game_ResumeLoaded` | Continues a game read from a save game, without map generation, then jumps to `Main_Loop`. | inferred | game | `Main_Loop` at `0x425b8f`; request set by `StartScreen_ResumeLoaded`. |
 | `0x468717` | `Game_SetStartParams` | Fills the start parameters and the map seed from a mission record or from the free-game settings; returns the size class. | confirmed | game | Sites `0x4688f4`, `0x468b3d`. |
-| `0x41eeeb` | — | After map generation, calls `0x41f1f4` once per player block with its start values. Inferred: places the players. | unknown | game | Called by `Game_Start`. |
+| `0x41eeeb` | `Game_PlacePlayers` | After map generation, calls `0x41f1f4` once per player block with its start values. Where the start parameters name the mission type 1, number 6, it then sets up the mission's second party: it gives the node `(0x14, 0x1a)` and its six neighbors to player 1, marks player 1's block in the game and sets its counts and its occupation bytes (`0x44444444`; player 0 gets `0x40404040` in the same branch), and places four military buildings through `0x41f2d2`. | confirmed | game | Called by `Game_Start`. See [Military buildings](military-buildings.md#a-second-partys-buildings). |
 | `0x42593a` | `Game_ResetCounters` | Zeroes the clock, the statistics, and other counters at a new game. | confirmed | game | Called by `Game_Start`. |
-| `0x42055e` | — | Sets up the player blocks at a new game and sets `Sim_PhaseCount`; with a player block at `+0x30` of the EDI block it calls `Player_SetTransportPriorities` among other routines that fill default orders. Its full role is unknown. | unknown | game | Called by `Game_Start`. |
+| `0x42055e` | — | Sets up the player blocks at a new game and sets `Sim_PhaseCount`; with a player block at `+0x30` of the EDI block it calls `Player_SetTransportPriorities` among other routines that fill default orders. Its full role is unknown. Its inline stores write the four line bytes of the military settings (the occupation in the high nibble, the kept minimum in the low one, from `0x4207a5`, 8 bytes each) and the castle's wanted defenders (the word at player `+0x18a`, from `0x42082f`); it clears the player byte that holds the attackers bit ([Military settings](military-settings.md#the-settings)). | unknown | game | Called by `Game_Start`; `ProgramTablesImporter.MilitaryDefaults` reads the stores. |
 | `0x445570` | `Player_SetTransportPriorities` | Writes the default transport priority of each good 1 to 26 into the player block of `+0x30` of the EDI block, at `-0x55 + good`: for each good, in steps of 8 bytes, a load of the rank as a constant and its store, so the rank of good g is the byte at `0x445571 + 8 * (g - 1)`. The ranks are 1 to 26, each once ([Goods](goods.md#transport-priorities)). | confirmed | game | Called by `0x42055e`. |
 | `0x467c03` | `StartScreen_HandleClick` | Click handler of the start screens; dispatches 42 actions through the table at `0x468148`. | inferred | game | Called by `0x440b01`. |
 | `0x467547` | `StartScreen_ShowSeed` | Cuts the seed at `+0x364` to `+0x369` into four overlapping 12-bit groups and shows each through `StartScreen_FormatSeedGroup` ([Map start](map-start.md)). | confirmed | game | Only caller is `0x4679e2`. |
@@ -343,6 +343,9 @@ Sites:
 | `0x421021` | `View_DrawFrameBorders` | Draws the screen frame pieces 600 to 603 at fixed positions, with a variant when `Game_Flags` bit 7 is set and extra pieces 3880 to 3882 when `Game_ModeFlags` bit 2 is clear. | confirmed | game | Called by `0x420fff`. |
 | `0x4213ef` | `View_DrawPanelFrames` | Draws pieces 660 to 663 into the surface records `0x67457e` and `0x674592`. | confirmed | game | Called by `0x420fff`. |
 | `0x43fed8` | `Settler_FigureJob11` | The figure handler of job 11, the fisher: adds `0x2c00`, `0x2f00`, `0x2c80`, or `0x2d80` to the figure byte. | confirmed | game | Reached by the stub at `0x43f79c` from `0x43f537`. The walk is confirmed by the `job11` recording of the `draw:` verb. The other adds are read from the code only. |
+| `0x4404ab` | `Knight_FigureLevel0` | The figure handler of the knight of level 0, the first of five that follow at 0x33 bytes (the stubs of jobs 22 to 26): a figure byte below 0x80 takes the level's walk add, one from 0x80 below 0xc0 the call `0x440611` and then the level's fight add, one from 0xc0 the level's high add. | confirmed | game | Reached by the stub of job 22 from `0x43f537`. The fight and high adds are confirmed by the `fight` recordings of the `draw:` verb (`src/Import.HistoryEdition.Tests/fight-draws.txt`). |
+| `0x4405aa` | `Knight_FigureDying` | The figure handler of job 27, the dying figure of the knight that lost a fight: adds one constant to every figure byte (the immediate at `0x440606`). | confirmed | game | Confirmed by the `fight` recordings. |
+| `0x440611` | `Knight_FightSound` | Called by a knight's figure handler for a figure byte of the fight band: where the knight's opponent is in a blow state (0x30 or 0x3c) it starts a sound once, by the opponent's timer and a bit of its first byte. | inferred | game | Read from the code only; it changes no figure word. |
 | `0x441062` | `Msg_HandleOpenClick` | While the game runs, opens the current message (`0x4415c0`, then `0x441ba2`); on some panel screens (`0x17` to `0x1a`, `0x22`, `0x23`, `0x25`) asks for sound 4 instead. | inferred | game | Called by `View_HandleClick`. |
 | `0x44126d` | `Msg_StepNext` | Steps the player's message index (`+0x172`, up to `0x40`) and reads the next slot; sound 4 where a second view swap blocks it. | inferred | game | Called by `View_HandleClick`. |
 | `0x4415c0` | `Msg_Open` | Reads the first message slot of the player block (`+0x1df4`) and sets the view up by its type. | inferred | game | Called by `0x441062`. |
@@ -351,8 +354,15 @@ Sites:
 | `0x441ba2` | — | Byte-identical copy of `Panel_Reset`. | confirmed | game | Called by `View_RunButtonAction` and `0x441062`. |
 | `0x441d2e` | — | Byte-identical copy of `Panel_Reset`. | confirmed | game | Called by `View_RunButtonAction`. |
 | `0x442509` | — | Byte-identical copy of `Panel_Reset`. | confirmed | game | Called by `View_RunButtonAction`. |
-| `0x444780` | `Map_CountPlayerObjects` | Clears player `+0x12a` to `+0x130` and walks every node of the map through `0x444954`. | inferred | game | Called by `View_HandleClick`. |
-| `0x444954` | `Map_CountNodeObject` | For a node owned by the player (top bits of the height byte), counts objects of class 2 to 4 into the player's counters. | inferred | game | Called by `0x444780`. |
+| `0x443cf0` | `AttackWindow_Open` | The branch of `View_HandleClick` for a click on a node that holds a military building: it needs a guard hut, watchtower, large castle, or castle that is occupied at the enemy distance 3, runs `Map_CountPlayerObjects`, sets the offered count (the total, at most 3, 6, 12, or 20 by the type), and opens the attack window (panel screen `0x14`). The caps are the immediates at `0x443e92`, `0x443ea5`, `0x443eb8`, and `0x443ec4`. | confirmed | game | Inside `0x440c24`. [The attack](military-attack.md#the-click-on-an-enemy-building). |
+| `0x444780` | `Map_CountPlayerObjects` | Counts the knights the player can send against the clicked node: walks 32 rings of nodes around it (the ring limit is the compare at `0x4448ed`), calls `0x444954` for each node, and leaves the listed buildings, their number, the four group sums, and the total in player `+0x128` to `+0x132`. | confirmed | game | Called by `View_HandleClick`. [The attack](military-attack.md#the-count-of-knights). |
+| `0x444954` | `Map_CountNodeObject` | For a node owned by the player that holds a hut, tower, or large castle not listed yet and not marked as no source, lists the building and adds the knights above its kept minimum (the table at `0x444b1a`) to the ring's group. | confirmed | game | Called by `0x444780`. [The attack](military-attack.md#the-count-of-knights). |
+| `0x444b1a` | — | Data: 15 bytes, the kept minimum of each of the three source types at each of five steps; the room tables of the types. | confirmed | game | Read by `0x444954` and `0x44ad82`. [The attack](military-attack.md#the-count-of-knights). |
+| `0x44ab85` | `AttackWindow_Lower` | The window's lowering button: takes one off the count, down to 0. | confirmed | game | Action `0x4a` of the screen's button table (`0x446547`). [The attack](military-attack.md#the-windows-buttons). |
+| `0x44abba` | `AttackWindow_SetNear` | The quick button that sets the count to the near group. The next three (`0x44abef`, `0x44ac31`, `0x44ac80`) add the far, the very far, and the last group. | confirmed | game | Actions `0xd3` to `0xd6`. [The attack](military-attack.md#the-windows-buttons). |
+| `0x44acdc` | `AttackWindow_Raise` | The raising button: adds one to the count, up to the total and never above 100. | confirmed | game | Action `0x4b`. [The attack](military-attack.md#the-windows-buttons). |
+| `0x44ad2b` | `AttackWindow_Attack` | The Attack button: refuses a count of 0, otherwise runs `Attack_Launch`. | confirmed | game | Action `0x4c`. [The attack](military-attack.md#the-windows-buttons). |
+| `0x44ad82` | `Attack_Launch` | Visits the listed buildings in order and sends knights out one at a time while a building has knights above its kept minimum and the count is above 0: the weak attackers take the lowest level, the strong the highest. Each knight gets the vector to the target and the state `0x41`. | confirmed | game | Called by `0x44ad2b`. [The attack](military-attack.md#the-launch). |
 | `0x44c8cf` | `Panel_WriteButtonList` | Writes a short button list through the EDI block's `+0x24` pointer (0, then 0x10 or 7 by bit 0 of byte 2 of the `+0x30` record) and stores 0x20 and 0x21 through the `+0x28` pointer, the words of entries 0 and 2 of the road cursor's list. | confirmed | game | Only caller is `0x44c80f`; [M3](../milestones/m3-first-loop.md) guesses the build menu. |
 | `0x45080d` | `Render_MarkTwoDirty` | Sets bit 0x10 in the bytes that the game state block's `+0x78` and `+0x7c` pointers name, saving and restoring the EDI block's `+0x20`. Meaning of the bit unknown. | confirmed | game | Called by `Road_Cancel`, `Castle_Place`, and `Territory_Update`. |
 | `0x4513a8` | `Panel_UpdateView` | The part of `Panel_Update` for one view: runs the handler of the panel screen at view `+0x72`. | inferred | game | Only caller is `Panel_Update`. |
@@ -370,6 +380,7 @@ Sites:
 Sites:
 
 - `0x43f742`: jumps by job through the table of 8-byte jumps at `0x43f744` to the job's figure routine (in `0x43f537`).
+- `0x43f551`: the entry of `0x43f537` that builds the record of another settler (the opponent), taken from a knight's figure handler in a blow state; `0x4408ed` is where that record is finished (in `Settler_BuildRecord`).
 - `0x43f904`: loads the carried-goods table at `0x43f4b7`; `0x43f92a`: the jump out at the end (in `Carrier_FigureWord`).
 
 ### Simulation
@@ -395,7 +406,7 @@ entries per phase (see "Item tables").
 | `0x43f402` | `Settler_FrameRows` | Data: 181 signed bytes, one for each frame of a settler (up to the table at `0x43f4b7`): what `0x43f537` adds to the row of the record; -1 for the frames 9 to 26, 63 to 80, 121 and 122, and 125 to 128, else 0. | confirmed | game | Read by `0x43f537`. `RuleTables.FrameRows`. |
 | `0x4286d8` | — | Runs `0x428728`, `Sound_RunAmbient`, and `0x428d10`, then `Player_MakeSettlers` for each player block. | unknown | game | Called by `Main_Loop`. |
 | `0x428728` | `Sim_ClearRetryBits` | Each pass clears bit 2 of the status of a window of `Table18` buildings from a cursor (`+0x54`, the window `+0x52`, stops after 10 set bits), and bit 7 of the flag status of a window of `Table70` (cursor `+0x56`). | confirmed | game | Called by `0x4286d8`. [Settlers](settlers.md#the-retry-scan). |
-| `0x42be63` | `Building_RequestWorker` | A building asks the storages for a settler of the job in the registers. The search runs over the flags from the building's flag. At a storage flag it takes the waiting settler of the job (state 15, mode 255, target the building's flag). It can also make one of a jobless settler and a tool from the stock ([the worker request](construction.md#the-worker-request)). With the job -1 (a military building's request) it takes the waiting knight of the highest level (words `0x76` down to `0x6e` of the storage item). Else it makes a knight of a jobless settler with a sword and a shield ([Military buildings](military-buildings.md#the-request-for-a-knight)). | confirmed | game | Called by the building handlers (`0x42e0b8` and its siblings through `0x42cd1d`) and by `0x42d55f`. [Settlers](settlers.md#the-request). |
+| `0x42be63` | `Building_RequestWorker` | A building asks the storages for a settler of the job in the registers. The search runs over the flags from the building's flag. At a storage flag it takes the waiting settler of the job (state 15, mode 255, target the building's flag). It can also make one of a jobless settler and a tool from the stock ([the worker request](construction.md#the-worker-request)). It tests no player: the search follows the roads from the building's flag, and the player of the building's item (byte 4, two low bits) only picks the block whose counts it moves. With the job -1 (a military building's request) it takes the waiting knight of the highest level (words `0x76` down to `0x6e` of the storage item). Else it makes a knight of a jobless settler with a sword and a shield ([Military buildings](military-buildings.md#the-request-for-a-knight)). | confirmed | game | Called by the building handlers (`0x42e0b8` and its siblings through `0x42cd1d`) and by `0x42d55f`. [Settlers](settlers.md#the-request). |
 | `0x42b455` | `Road_RequestCarrier` | A land road asks the storages for a carrier: the search of `0x42be63` started at both ends of the road marks every flag with the end it was reached from; at a storage's flag it takes the waiting settler of job 0, or makes one of a waiting settler of job 21 (no tool), sends it (state 15, mode the direction of the road at the end the storage's flag was reached from, target that end's flag), and sets bit 7 of the road byte at both ends. | confirmed | game | Called by `0x464c36`. [Carriers](carriers.md#the-request). |
 | `0x42b4bc` | `Road_RequestBoatman` | The same search for a water road (the flag item's `+4` bit of the direction clear): it asks for a settler of job 1 and, failing that, for a settler of job 21 and a unit of good 8 (the count at `+0x16` of the storage item). Not ported. | inferred | game | Called by `0x464c36`. [Carriers](carriers.md#the-request). |
 | `0x43ad78` | `Settler_WalkRoad` | State 3: a carrier on its road. When the timer has run out it steps from a flag in the direction of its heading or from a road node in the road's other direction, through `0x43b788` and its siblings (the entries of the table at `0x43b508`); a step that would end at a flag is its last, and a carrier that carries a good, or finds a good waiting for its road at that flag, steps onto the flag. On a flag it delivers a good it carries to the flag's own destination (`0x43c45e`, state 0xe) or swaps goods with the flag (`0x43af07`). | confirmed | game | Entry 3 of `0x42fca1`. [Carriers](carriers.md#the-carriers-walk), [Goods at a flag](goods.md#the-carriers-exchange-at-a-flag). |
@@ -514,8 +525,9 @@ entries per phase (see "Item tables").
 | `0x429580` | `Ai_PhaseUpdate` | Phase-table entry: runs `Ai_UpdatePlayer` when the player block at `+0x64` has bits 7 and 6 of byte 2 set. | confirmed | game | Entry of the phase table at `0x42923c`. |
 | `0x42a3f1` | `Player_UpdateSettlerCaps` | Counts the players in the game and sums their owned nodes (`+0x112`); where the settler table has at least as many free slots (`+0x48`) as players, shifts the sum into 16 bits and runs `Player_UpdateSettlerCap` for each player. | confirmed | game | Called by `0x42965c`. [New settlers](new-settlers.md#the-cap). |
 | `0x42a567` | `Player_UpdateSettlerCap` | The player's cap of settlers: its share of the owned nodes times `+0x4a`, plus `+0x58`; sets bit 2 of player byte 3 where the sum of the player's 27 counts at `-0x3a` to `-6` is below the cap, else clears it. | confirmed | game | Called by `Player_UpdateSettlerCaps`. [New settlers](new-settlers.md#the-cap). |
-| `0x42b1ce` | — | Writes player `+0x188` (sum of `+0x17c` and `+0x180`, capped) and `+0x184` (a ratio to `+0x4c` scaled by `+0x5a`, plus `0x400`, adjusted by `+0x15e`). | unknown | game | Called by `0x42b18d`. |
-| `0x42e7e0` | `Building_HandleCastle` | The handler of the building type 0x18, the castle (knights and defence). Not ported. Entry inferred. At its common tail (from `0x42edb9`) it sets the scratch word `+0x30` of the item block to a map-table address on every turn, and on some turns to a slot address after that, never to the player block: the pig farm's handler reads its rank through that word ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). | inferred | game | Entry 0x18 of `0x42cd1d` (jump at `0x42cddd`); follows a `ret`. |
+| `0x42b18d` | `Player_StepMorale` | Calls `0x42b1ce` for each of the four player blocks. | confirmed | game | Called by `0x42965c`. [Gold and morale](military-gold.md#the-morale-step). |
+| `0x42b1ce` | `Player_FormMorale` | Writes player `+0x188` (the gold total: sum of `+0x17c` and `+0x180`, capped), `+0x184` (the morale: the player's share of the game's gold, `+0x4c`, scaled by `+0x5a`, plus `0x400`, adjusted by `+0x15e`; `0x1000` where the total is 0), and `+0x186` (the strength ratio against the other players); clears `+0x178`, `+0x17c`, and `+0x180`. | confirmed | game | Called by `0x42b18d`. [Gold and morale](military-gold.md#the-morale-step). |
+| `0x42e7e0` | `Building_HandleCastle` | The handler of the building type 0x18, the castle (knights and defence). Ported as far as it keeps the wanted defenders (`CastleRoster.HandleCastle`: it compares the player word `+0x18a` with the count standing at `+0x18c` and swaps, sends back, or posts a defender, [Military settings](military-settings.md#the-castles-handler)); its countdown at `+0x174` and its tail are not ported. Entry inferred. At its common tail (from `0x42edb9`) it sets the scratch word `+0x30` of the item block to a map-table address on every turn, and on some turns to a slot address after that, never to the player block: the pig farm's handler reads its rank through that word ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). | confirmed | game | Entry 0x18 of `0x42cd1d` (jump at `0x42cddd`); follows a `ret`. Emulated: `src/Adapters.Tests/castle-defenders.txt`. |
 | `0x42ef4c` | `Building_HandleGuardHut` | The handler of the building type 0xb, the guard hut. It picks a byte of the ten-byte table at `0x42efc6` by the building's setting, plus 5 where a table-half bit is set. It stores 2 in a scratch word and goes on to the military tail at `0x42f0d5`. It asks for no worker. Not ported beyond the type's facts. | confirmed | game | Entry 0xb of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights); the engine's `BuildingEntry.KnightRoom` reads the largest byte of the first five. |
 | `0x42efd0` | `Building_HandleWatchtower` | The handler of the building type 0x15, the watchtower. It works as the guard hut's handler does, with the table at `0x42f04a` and the scratch word 4. | confirmed | game | Entry 0x15 of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights). |
 | `0x42f054` | `Building_HandleLargeCastle` | The handler of the building type 0x16, the large castle. It works as the guard hut's handler does, with the table at `0x42f0cb` and the scratch word 8. | confirmed | game | Entry 0x16 of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights). |
@@ -552,19 +564,46 @@ entries per phase (see "Item tables").
 | `0x42efc6` | `Building_MilitaryRoomTables` | Data: ten bytes for each of the types 0xb, 0x15, and 0x16. Each half of five bytes holds the settings 0 to 4, one half for each state of a table-half bit of the building. The largest byte of the first five is 3, 6, and 12, the manual's knights of a hut, a watch tower, and a castle. | inferred | game | Read by the three handlers; `ProgramTablesImporter` reads the fifth byte of each (`BuildingEntry.KnightRoom`). [Military buildings](military-buildings.md#the-room-for-knights). |
 | `0x42f04a` | `Building_MilitaryRoomTables` | Data: ten bytes for each of the types 0xb, 0x15, and 0x16. Each half of five bytes holds the settings 0 to 4, one half for each state of a table-half bit of the building. The largest byte of the first five is 3, 6, and 12, the manual's knights of a hut, a watch tower, and a castle. | inferred | game | Read by the three handlers; `ProgramTablesImporter` reads the fifth byte of each (`BuildingEntry.KnightRoom`). [Military buildings](military-buildings.md#the-room-for-knights). |
 | `0x42f0cb` | `Building_MilitaryRoomTables` | Data: ten bytes for each of the types 0xb, 0x15, and 0x16. Each half of five bytes holds the settings 0 to 4, one half for each state of a table-half bit of the building. The largest byte of the first five is 3, 6, and 12, the manual's knights of a hut, a watch tower, and a castle. | inferred | game | Read by the three handlers; `ProgramTablesImporter` reads the fifth byte of each (`BuildingEntry.KnightRoom`). [Military buildings](military-buildings.md#the-room-for-knights). |
-| `0x45f402` | `Building_SetEnemyDistance` | Called at the end of a military building's construction (`0x43efa4` to `0x43efe7`, types 0xb, 0x15, 0x16). It scans three groups of 60, 12, and 18 nodes around the building. For the first group with a node of another owner it writes 3, 2, or 1 into the two low bits of the building's status byte, and 0 where no group has one. Not ported. | inferred | game | Called by `0x43ef20`, `0x442630`, and `0x442704` (the castle placement). [Military buildings](military-buildings.md#the-end-of-the-construction). |
-| `0x43013b` | `Knight_ArriveAtFlag` | State 0x34, a knight on the flag of a military building. The building lies north-west of the flag. A building of another player is conquered: messages post, the owner changes, and `Territory_Update` runs at `0x430b61`. An own building of the types 0xb, 0x15, and 0x16 takes the knight as a reinforcement where its two counts are below the room 3, 6, or 12. The counts are the low and the high nibble of byte 8. The knight steps in, takes state 4, and the count of the low nibble rises. The first castle, a full building, and every other case send the knight home (state 0x19). The attack and reinforcement walk (state 0x35) leads here, not the walk of a requested knight. Not ported (M9). | confirmed | game | Entry 0x34 of `0x42fca1` (jump at `0x42fe41`); the dump holds no function, the Ghidra project holds `0x43013b` to `0x430c5a`. [Military buildings](military-buildings.md#the-attack-arrival-not-ported). |
-| `0x42f0d5` | `Building_HandleMilitary` | The tail the three military handlers jump to. The building wants the number of knights the room table gives for its setting. The setting is the high nibble of the player byte `-4` plus the enemy distance, plus 5 where player byte 2 bit 4 is set. The bytes `0x10, 0x21, 0x32, 0x43` come from `0x42055e`. Where the knights on the way plus those inside are fewer, the tail calls `Building_RequestWorker` with the job -1 unless bit 2 of the status byte is set. It sets bit 2 where the call found none. Where more stand inside than it wants, it sends the lowest-level knight out (state 7). With bit 6 of the status byte it sets the rank of its flag's request. | confirmed | game | Jump target of `0x42ef4c`, `0x42efd0`, and `0x42f054`. [Military buildings](military-buildings.md#the-request-for-a-knight). |
+| `0x45f402` | `Building_SetEnemyDistance` | Called at the end of a military building's construction (`0x43efa4` to `0x43efe7`, types 0xb, 0x15, 0x16). It scans three groups of 60, 12, and 18 nodes around the building. For the first group with a node of another owner it writes 3, 2, or 1 into the two low bits of the building's status byte, and 0 where no group has one. Ported: `Territory.ScanEnemyDistance`. | confirmed | game | Called by `0x43ef20`, `0x442630`, and `0x442704` (the castle placement). [Military buildings](military-buildings.md#the-end-of-the-construction). |
+| `0x43013b` | `Knight_ArriveAtFlag` | State 0x34, a knight on the flag of a military building. The building lies north-west of the flag. A building of another player is conquered: messages post, the owner changes, and `Territory_Update` runs at `0x430b61`. An own building of the types 0xb, 0x15, and 0x16 takes the knight as a reinforcement where its two counts are below the room 3, 6, or 12. The counts are the low and the high nibble of byte 8. The knight steps in, takes state 4, and the count of the low nibble rises. The first castle, a full building, and every other case send the knight home (state 0x19). The attack and reinforcement walk (state 0x35) leads here, not the walk of a requested knight. A building of another player with an empty list is captured at `0x430469` ([The capture](military-fight.md#the-capture)). Ported: `FightBehavior.AtFlag`. | confirmed | game | Entry 0x34 of `0x42fca1` (jump at `0x42fe41`); the dump holds no function, the Ghidra project holds `0x43013b` to `0x430c5a`. [Military buildings](military-buildings.md#the-attack-arrival). |
+| `0x42f0d5` | `Building_HandleMilitary` | The tail the three military handlers jump to. The building wants the number of knights the room table gives for its setting. The setting is the high nibble of the player byte `-4 + distance` (the enemy distance is the index of the load at `0x42ef83`, `0x42f007`, or `0x42f08b` in the handlers), plus 5 where player byte 2 bit 4 is set. The bytes `0x10, 0x21, 0x32, 0x43` come from `0x42055e`. Where the knights on the way plus those inside are fewer, the tail calls `Building_RequestWorker` with the job -1 unless bit 2 of the status byte is set. It sets bit 2 where the call found none. Where more stand inside than it wants, it sends the lowest-level knight out (state 7). With bit 6 of the status byte it sums the gold the building holds and sets the rank of its flag's request for gold ([Gold and morale](military-gold.md#the-request-for-gold)). | confirmed | game | Jump target of `0x42ef4c`, `0x42efd0`, and `0x42f054`. [Military buildings](military-buildings.md#the-request-for-a-knight). |
+| `0x43de75` | `Knight_LeaveToAttack` | State `0x41`: the step from the building's door onto its flag, as state 7 is, into state 5 and then the state the launch stored. A settler of another player on the flag turns the knight back inside. | confirmed | game | Set by `Attack_Launch`. [The attack](military-attack.md#leaving-and-walking). |
 | `0x43d6e9` | `Knight_Start` | The start routine of the jobs 22 to 26 at a building's door (entries of `0x43ca54`, jump at `0x43cb04`). With byte 11 `0xfe` the knight goes into the storage. A burning building sends it home (state 0x19). Else it joins the building's list of settlers (word 10). A building whose byte 8 is `0xff` (the first castle) gets it as state `0x4b`. A military building takes it as state `0x46`, `0x47`, or `0x48` by type with the timer 6000, and adds 15 to byte 8 (one less on the way, one more inside). Where bit 4 of byte 5 was clear, the routine sets it, posts a message, sets the flag's request bytes `0x42`, `0x44`, `0x45` to 0, 8, 0, and calls `Territory_Update`. | confirmed | game | Entries of `0x43ca54` for the jobs 22 to 26. [Military buildings](military-buildings.md#the-knights-arrival). |
 | `0x43949a`, `0x4394cd`, `0x439500`, `0x439533` | `Knight_InsideTurn` | The states `0x46`, `0x47`, `0x48` (a knight inside a guard hut, a watchtower, a large castle) and `0x4b` (inside the first castle). Each reads the job's level and picks a limit from the dwords at `0x439569` (4000, 2000, 1000, 500, 250, 125, 62, 31, 0). Each picks a routine from the jumps at `0x43958d`. The routines draw for promotion as the idle knights do (`0x439635` read, the others by their shape). | confirmed | game | Entries `0x46`, `0x47`, `0x48`, `0x4b` of `0x42fca1`. [Military buildings](military-buildings.md#the-knights-inside). |
 | `0x434946` | `Settler_ClaimNode` | State 0x1c: takes the node it stands on when no other settler stands there (frame `0x52`, no timer, mode 0) and goes on as state 0x19; else waits. Entry inferred. | confirmed | game | Entry 0x1c of `0x42fca1`. [Settlers](settlers.md#walking-home). |
-| `0x435e5d` | `Knight_FreeWalk` | State 0x35, the free walk of a knight. The search of state `0x19` sends the jobs 22 to 26 here (`0x435821`). The routine takes the clock since its last turn off the timer. It tests the six neighbours for a knight of another player in state `0x35`, where a fight begins (states `0x36` and `0x37`, not ported). It then jumps into the body of `Settler_FreeWalk` at `0x436c70`. | confirmed | game | Entry 0x35 of `0x42fca1` (jump at `0x42fe49`); the dump holds no function. [Removal](removal.md#taking-a-military-building-down). |
+| `0x435e5d` | `Knight_FreeWalk` | State 0x35, the free walk of a knight. The search of state `0x19` sends the jobs 22 to 26 here (`0x435821`). The routine takes the clock since its last turn off the timer. It tests the six neighbours for a knight of another player in state `0x35`, where a fight begins (states `0x36` and `0x37`, [The fight](military-fight.md#two-ways-a-fight-begins)). It then jumps into the body of `Settler_FreeWalk` at `0x436c70`. | confirmed | game | Entry 0x35 of `0x42fca1` (jump at `0x42fe49`); the dump holds no function. [Removal](removal.md#taking-a-military-building-down). |
+| `0x43196a` | `Knight_AttackerAtFlag` | State `0x2c`, the attacker waiting at a building's flag. It tests the building again; with an empty list the attacker returns to state `0x34`. Else it clears bit 0 of building byte 12 (posting a message), takes state `0x2d`, lowers the building's byte 8 by `0xf` (the first castle: player `+0x18c` by 1), and unlinks the last knight of the building's list as the defender (state `0x2e`). | confirmed | game | Entry `0x2c` of `0x42fca1`. [The fight](military-fight.md#how-a-defender-comes-out). |
+| `0x431ce2` | `Knight_AttackerWaits` | State `0x2d`: waits for the defender to stand in state `0x2f` (running the defender's turn meanwhile), then sets the attacker to `0x30` and the defender to `0x31`. The code at `0x431d84` inside it is the resolution: the morale-weighted draw of the winner, the loser's weight leaving the strength (`0x431fcd`) and its count (`0x431fe7`), and the draw of a blow sequence from `0x43217f`. | confirmed | game | Entry `0x2d` of `0x42fca1`. [The fight](military-fight.md#the-resolution-who-wins). |
+| `0x432003` | `Knight_DefenderToFlag` | State `0x2e`: the defender steps onto the flag (through state 5) and takes state `0x2f`. | confirmed | game | Entry `0x2e` of `0x42fca1`. [The fight](military-fight.md#how-a-defender-comes-out). |
+| `0x43216a` | `Knight_DefenderStands` | State `0x2f`: the defender stands on the flag (frame `0x54`) and waits. | confirmed | game | Entry `0x2f` of `0x42fca1`. [The fight](military-fight.md#how-a-defender-comes-out). |
+| `0x43217f`, `0x432745`, `0x43274a` | `Fight_BlowTables` | Data: eight blow sequences of 16 entries (values 0 to 4, an end mark), the number of choices for each blow value, and the pose bytes of the blows. | inferred | game | Read by `0x4321ff`. [The fight](military-fight.md#the-blows). |
+| `0x4321ff` | `Knight_FightBlows` | States `0x30` and `0x3c`: one blow of the chosen sequence per turn, two generator draws each, the pose frames from the tables, `0x48 + (r & 0x18)` added to the timer. | confirmed | game | Entries `0x30` and `0x3c` of `0x42fca1`. [The fight](military-fight.md#the-blows). |
+| `0x43279a` | — | The no-op bodies of states `0x31` and `0x3d` (and `0x3b` at `0x43683a`). | confirmed | game | Entries `0x31`, `0x3d`, `0x3b`. |
+| `0x43279b` | `Knight_AttackerWon` | State `0x32`: the winning attacker frees the defender's slot, clears the link, and returns to state `0x2c`. | confirmed | game | Entry `0x32` of `0x42fca1`. [The fight](military-fight.md#at-the-end-at-a-flag). |
+| `0x432857` | `Knight_Dies` | State `0x33`: the dying figure clears its node word and frees its slot. | confirmed | game | Entry `0x33` of `0x42fca1`. [The fight](military-fight.md#at-the-end-at-a-flag). |
+| `0x4362ba`, `0x4362fc`, `0x43635a` | `Knight_FieldFightStart` | States `0x36`, `0x37`, `0x38`: the walker waits, the neighbor waits and turns to `0x38`, which sets N to `0x39` and W to `0x3a` and moves W onto N's node by the table of the six directions at `0x436409`. | confirmed | game | Entries `0x36` to `0x38` of `0x42fca1`. [The fight](military-fight.md#at-the-end-in-the-field). |
+| `0x4366a2` | `Knight_FieldFightStep` | The tail of the six direction bodies: W's step frame and time (table `0x43f248`). | inferred | game | Jumped to from `0x4364b9` to `0x436679`. [The fight](military-fight.md#at-the-end-in-the-field). |
+| `0x436748`, `0x4367ed` | `Knight_FieldFightWait` | States `0x39` and `0x3a`: N waits for W in `0x3b`, then N takes `0x3c` and W `0x3d` and the resolution runs; W's timer ends in `0x3b`. | confirmed | game | Entries `0x39`, `0x3a` of `0x42fca1`. [The fight](military-fight.md#at-the-end-in-the-field). |
+| `0x43683b`, `0x43693d`, `0x436a1a` | `Knight_FieldFightEnd` | States `0x3e` (N won), `0x3f` (W won), `0x40` (afterwards): the winner frees the loser's slot after its timer, restores or clears the vector bytes, and takes `0x40` or `0x35`; state `0x40` walks home or on. | confirmed | game | Entries `0x3e` to `0x40` of `0x42fca1`. [The fight](military-fight.md#at-the-end-in-the-field). |
+| `0x43028d` | `Knight_ReinforceOwnBuilding` | The branch of `Knight_ArriveAtFlag` for a building of the attacker's own player: a castle sends it home; a hut, tower, or large castle whose knights inside plus on the way reach the room 3, 6, or 12 sends it home; else byte 8 rises by 1 and the knight steps in (frame `0x28` plus the height difference, state 4, mode `0xff`). Ported: `FightBehavior.AtFlag`. | confirmed | game | Reached from `0x43013b`. [The capture](military-fight.md#the-capture). |
+| `0x430469` | `Knight_CaptureBuilding` | The branch of `Knight_ArriveAtFlag` for a building of another player with an empty list: two messages (`0x4304c8`, `0x4304f6`); a castle raises the conqueror's `+0x15e` and is taken down; any other building has its goods released, the owner and type counts moved, the ring of two taken down (`0x430719`), its seven nodes given to the conqueror with the roads on five of them taken down (`0x430c5b`), the flag's roads taken down (`0x430985`), its owner bits and byte 8 written, the attacker sent in (state 4, mode `0xff`), and `Territory_Update` run. Ported: `FightBehavior.Capture`, `Removal.HandOver`, `Territory.HandOver`. | confirmed | game | Reached from `0x43013b`. [The capture](military-fight.md#the-capture). |
+| `0x43858f` | `Knight_ArriveAtFlagWalk` | The arrival of the knights' jobs 22 to 26 at the end of the free walk (entry of `0x437dfb`): where byte 13 is `0x80` the knight takes the generic arrival (`0x4385ab`, home); else it takes state `0x34` with the timer 0. Ported: `HutWork.ArriveByDefault`. | confirmed | game | Reached from `0x437ddd`. [The capture](military-fight.md#the-capture). |
+| `0x430c5b` | `Node_TakeDownForConquest` | Takes down the roads and the flag on a node a conquered building's new owner takes (the five nodes other than the flag and the building). Ported: `Removal.HandOver`. | confirmed | game | Called at `0x43077c`, `0x4307a4`, `0x4307eb`, `0x430813`, `0x43083f`. [The capture](military-fight.md#the-capture). |
+| `0x461b22` | — | The loop of a castle's takedown over the settlers on its node in state 1 or `0xf`: the first twelve go to state `0x1c`, further ones are freed with their weight leaving the strength dword (`0x461bdf`) and the job count falling. It is the castle branch of `Building_Remove`, not the knight list of a hut. Read, not emulated. | inferred | game | Near `0x4617fd`. [The capture](military-fight.md#the-capture). |
 | `0x4350f8` | — | State 0x1a, the boatman's (water roads). Not ported. Entry inferred. | unknown | game | Entry 0x1a of `0x42fca1`. |
 | `0x4353ef` | `Settler_SearchFlag` | State 0x19: when the timer has run out, searches the spiral table (entries 1 to 258) for the nearest flag of the settler's player with a road and sets the vector to it; with none, a random offset. Entry inferred. | confirmed | game | Entry 0x19 of `0x42fca1`. [Settlers](settlers.md#walking-home). |
 | `0x4385ab` | `Settler_ArriveHome` | The generic arrival at the end of a free walk: on a flag of its player with a road the settler starts the walk to a storage (state 2, mode `0xfe`); elsewhere searches again (state 0x19). Entry inferred. | confirmed | game | Jumps from `Settler_ArrivalByJob` and the jobs' branches; follows a `ret`. [Settlers](settlers.md#walking-home). |
 | `0x43cc5f` | `Settler_EnterStorageJob21` | The mode `0xfe` entry of job 21 into a storage; also counts the settler in word `0x40` of the storage item. Not ported. Entry inferred. | inferred | game | Job 21 entry of `0x43ca54` (jump at `0x43cafc`); follows a `ret`. |
 | `0x43ceea` | `Settler_EnterStorageJob4` | The mode `0xfe` entry of job 4 into a storage. Not ported. Entry inferred. | inferred | game | Job 4 entry of `0x43ca54` (jump at `0x43ca74`); follows a `ret`. |
 | `0x4457e6` | `Player_SetDefaults4` | Writes the nine tool weights into player `-0x80` to `-0x70`, one word each with a one-byte displacement ([Distribution settings](distribution.md#the-words)). | confirmed | game | Only caller is `0x42055e`; `ProgramTablesImporter.DistributionDefaults` reads the words. |
+| `0x447699` | `Panel_LowerDefenders` | The click that lowers the castle's wanted defenders (player word `+0x18a`) by 1, refused at 1, and asks for the panel redraw ([Military settings](military-settings.md#the-settings)). | confirmed | game | Reached through the panel's button table. |
+| `0x4476cc` | `Panel_RaiseDefenders` | The click that raises the castle's wanted defenders by 1, refused at 99, and asks for the panel redraw. | confirmed | game | Reached through the panel's button table. |
+| `0x4478e2` | `Panel_SetWeakAttackers` | The click that clears the attackers bit (bit 1 of player byte 2): weak attackers. | confirmed | game | Reached through the panel's button table. |
+| `0x44791c` | `Panel_SetStrongAttackers` | The click that sets the attackers bit (bit 1 of player byte 2): strong attackers. | confirmed | game | Reached through the panel's button table. |
+| `0x448c72` | `Panel_LowerOccupation` | The click that lowers the occupation (high nibble) of the line in the click's word by 1, refused where it equals the kept minimum. | confirmed | game | Reached through the panel's button table. |
+| `0x448cc7` | `Panel_RaiseOccupation` | The click that raises the occupation of a line by 1, refused at 4. | confirmed | game | Reached through the panel's button table. |
+| `0x448d10` | `Panel_LowerKept` | The click that lowers the kept minimum (low nibble) of a line by 1, refused at 0. | confirmed | game | Reached through the panel's button table. |
+| `0x448d55` | `Panel_RaiseKept` | The click that raises the kept minimum of a line by 1, refused where it equals the occupation. | confirmed | game | Reached through the panel's button table. |
 | `0x454c8d` | `Panel_DrawMineFood` | Draws the distribution panel of the food to the four mines: the title, then one bar for each of the player words `+0x140` to `+0x146` through `0x455861`. The panels of `+0x148` to `+0x150` (body at `0x454dcc`), of `+0x152` to `+0x15a` (`0x454ee9`), and of the nine tool weights (`0x4551d5`) have the same form. The panels draw and write nothing; the click handlers (`0x448abe` to `0x448b65` for the tools, `0x448daa` to `0x448f55` for the words) store the clicked bar's position times `0x51e` ([Distribution settings](distribution.md#what-the-panels-write)). | confirmed | game | Table `0x454d51` of its zones; the draws of the engine's Settings list stand in. |
 | `0x455861` | `Panel_DrawSettingBar` | Draws one bar of a distribution panel: the player word divided by `0x51e` is the number of cells, 0 to 50. | confirmed | game | Called from the four panels' bodies. |
 | `0x42e429` | `Building_HandleBoatBuilder` | The handler of the building type 3 (entry 3 of `0x42cd1d`): asks for a settler of job 17 with the hammer (`0x22`) when bits 2, 6, and 7 of its status are clear; with the worker inside it sets the rank of its flag's first request word from the high byte of the player word at `+0x14a`, shifted right by the goods the fill byte 8 counts. The name is inferred ([Distribution settings](distribution.md#the-words)). Not ported. | inferred | game | Entry 3 of `0x42cd1d`. |
@@ -682,6 +721,7 @@ nothing. The call order of `MapGen_Generate`:
 | `0x4216e9` | `MapGen_Generate` | Seeds the generator from `Map_Seed` and runs the generation passes. | confirmed | game | Called by `Game_Start` at `0x41eeb9`. |
 | `0x4218ca` | `MapGen_ResetProgress` | Zeroes the progress counter. | confirmed | game | Called by `MapGen_Generate`. |
 | `0x4218d8` | `MapGen_StepProgress` | Draws segments of the progress bar. | inferred | game | Called between the passes. |
+| `0x421cdc` | `Game_SetMoraleShare` | Sets the state word `+0x5a`: `0x2800` for each player in the game, counted from four bytes of the state (`+0x1d6`, `+0x1da`, `+0x1de`, `+0x1e2`). Whether a second party counts is **inferred**. | confirmed | game | [Gold and morale](military-gold.md#the-morale-step). |
 | `0x421d3a` | `MapGen_ClearMap` | Zeroes the map buffer. | confirmed | game | Pass. |
 | `0x421d71` | `MapGen_SeedHeights` | Sets one random height on every 16th column and row. | confirmed | game | Pass; calls `Rng_Step`. |
 | `0x421e75` | `MapGen_SubdivideHeights` | Fills the heights by midpoint subdivision from step 16 down to 1. | confirmed | game | Pass; calls `Rng_Step`. |
@@ -744,7 +784,8 @@ The rules are in [Build sites](build-sites.md) and [Castle](castle.md).
 
 | Address | Name | Role | Status | Layer | Anchor |
 | --- | --- | --- | --- | --- | --- |
-| `0x41f1f4` | `Castle_PlaceAtStart` | For one player: when the start position is not negative, copies it to the player block, centers the view, judges the node, and calls `Castle_Place`. Skips every player of a free game. | confirmed | game | Called by `0x41eeeb` once for each player; start positions at state `+0x1e6` to `+0x1ed`. |
+| `0x41f1f4` | `Castle_PlaceAtStart` | For one player: when the start position is not negative, copies it to the player block, centers the view, judges the node, and calls `Castle_Place`. Skips every player of a free game. | confirmed | game | Called by `Game_PlacePlayers` once for each player; start positions at state `+0x1e6` to `+0x1ed`. |
+| `0x41f2d2` | `Mission_PlaceMilitary` | Places a finished military building of the game state's type (`+0x27a`: 11 the guard hut, 21 the watchtower, 22 the large castle) on the player block's node (`+0xfc`, `+0xfe`): judges the node, places the building through `Building_Place` with the object code 2 for the guard hut and 3 for the others, sets its occupied bit and clears its site bit, then creates one knight of job 22 (the player's bits in byte 0) inside it for each place of its room (3, 6, or 12) in the state `0x46`, `0x47`, or `0x48` with the timer 6000, each pointing to the one before it, raises the player's knight counts (`-0xe`, `+0x11a`) for each, and runs `Territory_Update`. | confirmed | game | Called by `Game_PlacePlayers` four times. Emulated by the verb `mission:`. [Military buildings](military-buildings.md#a-second-partys-buildings). |
 | `0x41f6a5` | `Map_BuildNeighborOffsets` | Turns the spiral table into the masked node offsets at state `+0xc4`, 295 of them. | confirmed | game | Called by `Game_Start` and `Game_ResumeLoaded`. |
 | `0x442630` | `Castle_PlaceFromClick` | The click action for the castle: judges the node under the cursor and places the castle where the node state is 7 and the site is 5, else asks for the error sound. | confirmed | game | Called by `0x440d23` for build action 5. |
 | `0x442704` | `Castle_Place` | Takes the first slots of the storage, building, and flag tables, writes the castle, its flag, the heights, and the start stock, and calls `Castle_CreateSettlers`. | confirmed | game | Called by `Castle_PlaceAtStart`. |
@@ -785,7 +826,11 @@ The rules are in [Build sites](build-sites.md) and [Castle](castle.md).
 | `0x45ed5f` | `Territory_TakeDown` | Takes down what a player had on a node that lost its owner: the building on the node and on its neighbors (`Building_Remove`), and the roads and the flag round it (`Road_TakeDown`, `Flag_TakeDown`). The order is the node, then its six neighbours east, south-east, south, west, north-west, north, then the flag. | confirmed | game | Called by `Territory_Assign`. [Territory](territory.md#the-owner-assignment), [Removal](removal.md#the-take-down-of-a-lost-node). |
 | `0x45e881`, `0x45e88b`, `0x45e895` | `Territory_WeightRows` | Data: ten bytes for each of the castle (and the large castle), the watchtower, and the guard hut: the weight at each value of the radius mask, 0 to 9, where 0xff holds the node outright. | confirmed | game | Loaded by `Territory_Influence` at `0x45e625`, `0x45e648`, and `0x45e66b`; read by `ProgramTablesImporter` (`TerritoryClaim`). [Territory](territory.md#the-influence-scan). |
 | `0x45e89f` | `Territory_RadiusMask` | Data: 289 bytes, a mask of 17 by 17 nodes: 9 less the distance from the middle out to 8 steps, 0 beyond. | confirmed | game | Loaded by `Territory_Influence` at `0x45e6cd`; checked by `ProgramTablesImporter`. [Territory](territory.md#the-influence-scan). |
-| `0x45f154` | `Territory_EnemyDistance` | Over the 51 by 51 nodes around the changed node, runs the `Building_SetEnemyDistance` scan for each castle and military building. Not ported. | confirmed | game | Only caller is `Territory_Update`. [Territory](territory.md#the-enemy-distance-rescan). |
+| `0x45f154` | `Territory_EnemyDistance` | Over the 51 rows of the hexagon within 25 steps of the changed node, runs the `Building_SetEnemyDistance` scan for each castle and military building. Ported: `Territory.Update` ends with it. | confirmed | game | Only caller is `Territory_Update`. [Territory](territory.md#the-enemy-distance-rescan). |
+| `0x45f565` | `Building_EnemyScanOffsets` | Data: the words of the three scan groups of `Building_SetEnemyDistance`, 60, 12, and 18 words, each closed by a word of -1. A word divided by 4 is an entry of the spiral table (`0x6745d8`, the seeds from entry 259 on). **Emulated:** the importer reads them as `EnemyScan`. | confirmed | game | Read by `Building_SetEnemyDistance`. [Military buildings](military-buildings.md#the-end-of-the-construction). |
+| `0x44ec2f` | `Building_DrawGuardHut` | With a knight inside draws the building (object 171), then the flag's mark: the object 182 plus 4 times the enemy distance plus the clock's phase, at the node's column times 8 less 14, raised by 2 pixels for each knight. Stub of the jump table `0x44e3aa`. | confirmed | game | Calls `0x44da4d`, `0x44de9a`. [Military buildings](military-buildings.md#the-drawing). |
+| `0x44f5dd` | `Building_DrawWatchtower` | As `Building_DrawGuardHut` for object 158: the mark at the column times 8 plus 13 and the row less 18, raised by 1 pixel for each knight. | confirmed | game | Calls `0x44da4d`, `0x44de9a`. [Military buildings](military-buildings.md#the-drawing). |
+| `0x44f6b0` | `Building_DrawLargeCastle` | As `Building_DrawGuardHut` for object 152: the building twice, then the mark at the column times 8 less 12 and the row less 21, raised by 1 pixel for each 2 knights. | confirmed | game | Calls `0x44da4d`, `0x44de9a`. [Military buildings](military-buildings.md#the-drawing). |
 | `0x674a30` | `BuildSite_NeighborTiles` | Data: a list of tile pointers around a node; the build-site checks read the object byte of each; game state `+0x98e`. | inferred | game | Read by `BuildSite_EvaluateFromSouthEast`, `Road_UpdateCursor`, `BuildSite_Evaluate`, `0x44bd72`. |
 
 Sites:
@@ -793,8 +838,7 @@ Sites:
 - `Building_Draw` (`0x44e329`) draws a building by byte 4 of its item through the jump table at `0x44e3aa`. The castle that stands
   (`0x60`) reaches `Gfx_DrawCastle` (`0x44f91d`) and the castle under construction (`0xe0`) reaches
   `Gfx_DrawCastleGrowing` (`0x44fd2f`); both draw object 178, entry 1428 ([the castle under construction](construction.md#the-castle-under-construction)).
-- `0x45f402` sets the two low status bits of a finished military building from the owners around it ([Military buildings](military-buildings.md#the-end-of-the-construction)); not ported.
-- `0x41f2d2`: places a group of 3, 6, or 12 settlers on the start node of a mission start; not recovered further.
+- `0x45f402` sets the two low status bits of a finished military building from the owners around it ([Military buildings](military-buildings.md#the-end-of-the-construction)); ported as `Building.EnemyDistance`.
 - `0x44e62b` to `0x44fd2f`: the building stubs that the jump table at `0x44e3aa` in `0x44e329` reaches; each stores an object number and jumps or calls into `Gfx_DrawObjectSprite` or `Gfx_DrawSpriteBase320`. `0x44e62b` stores object 0xa7 (entry 1417), `0x44e63b` object 0xa8 (entry 1418); `0x44e636` and on to `0x44f928` are the jumps into `Gfx_DrawObjectSprite` for objects 152 to 171 and 174; `0x44e653` tests object byte 9 before `0x44e6c5` draws byte 9 plus 174 plus 320; `0x44e720`, `0x44e86d`, `0x44e9ba`, `0x44eb07` and `0x44e781`, `0x44e8ce`, `0x44ea1b`, `0x44eb68` draw 152 and 153 plus 320; `0x44ecfc`, `0x44f6aa`, `0x44f79a`, `0x44f82d` draw entries 502 to 517; `0x44ee56`, `0x44eeda`, `0x44ef5e`, `0x44efd8`, `0x44f05c`, `0x44f0e0`, `0x44f160`, `0x44f1e3` draw the first byte of a pair of the table `0x44f225` plus 320 (data after the jump at `0x44f220`, code again at `0x44f325`); `0x44f42e` and `0x44f528`, `0x44f5c8`, `0x44f908` are tail jumps for 474 to 481 and 448 to 455; `0x44f3a8` forms 188 plus 0 to 3 and jumps at `0x44f3ae`; `0x44ec2a` jumps with 192; `0x44f933` to `0x44fa5d` store an index of 1 to 23 for the table that `0x44fc87` reads before the call at `0x44fcac`; `0x44fa74` jumps for object 144; `0x44faf3`, `0x44fba7` draw 330 and 328. Source: [Graphics archives](graphics-archives.md#entries-no-routine-reads), [Graphics images](graphics-images.md).
 - `0x461b77`: a settler inside the building is sent home: its state byte (`+0xa`) is set to `0x1c` and nothing else (in `Building_Remove`).
 
@@ -940,6 +984,7 @@ from `+0x21e` to `+0x237`) are in the dump, not here.
 | `+0x36` | `Map_ResourceLayerOffset` | 4 | Offset from a tile to its byte in the resource layer: width × 4. | confirmed |
 | `+0x44`, `+0x46` | `MapGen_WaterLevel`, `MapGen_LakeRadius` | 2 each | 20 and 14. | confirmed |
 | `+0x4c` | `Map_Resource1Total` | 4 | Sum of the amounts of resource type 1. | confirmed |
+| `+0x5a` | `Game_MoraleShare` | 2 | The share each player's gold is scaled by in the morale (`0x2800` for each player in the game), set once by `0x421cdc`; `Player_FormMorale` reads it. | confirmed |
 | `+0x64`, `+0x68`, `+0x6c`, `+0x70` | `Player_Blocks` | 4 each | Pointers to the four player blocks of 8628 bytes. The save copies each from 128 bytes before the pointer. | confirmed |
 | `+0x74` | `Save_Buffer` | 4 | Pointer to the save buffer. | confirmed |
 | `+0x78`, `+0x7c` | `View_Records` | 4 each | Pointers to the two view records, one per player screen; bit 0 of byte 0 marks a view inactive. | confirmed |
@@ -985,7 +1030,7 @@ from `+0x21e` to `+0x237`) are in the dump, not here.
 
 ### Player blocks
 
-`Player_Blocks` points to four blocks of 8628 bytes, one per player. Known fields: byte `+2` (bit 6
+`Player_Blocks` points to four blocks of 8628 bytes, one per player. The word at `+0` is the player's number and the four bytes at `-4` are the military occupation settings (the mission 6 branch of `0x41eeeb` writes `0x40404040` for player 0 and `0x44444444` for the mission's second party; the player setup `0x42055e` writes the start values of every other game). Known fields: byte `+2` (bit 0 set by the mission start for its second party; bit 6
 active and bit 7 computer, both inferred; bit 3 set by `Msg_Post`), the message slots at `+0x1df4`, and
 the timed messages at `+0x1f34`. The bytes `-0x54` to `-0x3b` (good g at `-0x55 + g`) hold the transport priorities that
 `Player_SetTransportPriorities` writes; the carrier's exchange (`0x43b054`, in `Settler_WalkRoad`) and the direction step of
@@ -994,7 +1039,7 @@ and `-0x36`, which those reads reach for the goods 27 and 31, are counters that 
 counts of settlers). The 27 words from `-0x3a` to `-6` are the counts that `Player_UpdateSettlerCap` sums (inferred: the
 player's settlers by kind; a new settler counts in `-0x10`, a knight in `-0xe`). Byte 3 bit 2 lets
 `Settler_CreateInStorage` make settlers. The settler timer and the knights owed are at `+0x10c` to `+0x126`, the owned
-nodes at `+0x112`, the knights made at `+0x11a` ([New settlers](new-settlers.md)). The 14 request words at `+0x140` to `+0x15a` and the nine tool weights at `-0x80` to `-0x70` are the player's distribution settings ([Distribution settings](distribution.md)).
+nodes at `+0x112`, the knights' strength at `+0x11a` (2 to the power of the level for each knight) and their counts by level at `-0xe` to `-6` ([Gold and morale](military-gold.md#the-knights-counts-and-their-weight), [New settlers](new-settlers.md)). The 14 request words at `+0x140` to `+0x15a` and the nine tool weights at `-0x80` to `-0x70` are the player's distribution settings ([Distribution settings](distribution.md)).
 
 ### View records
 
@@ -1160,8 +1205,9 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x41edf0` | `StartScreen_DrawList` | confirmed | Program start and game flow |
 | `0x41ee3b` | `FreeGame_NewSeed` | confirmed | Random generator and map start |
 | `0x41ee84` | `Game_Start` | confirmed | Program start and game flow |
-| `0x41eeeb` | — | unknown | Program start and game flow |
+| `0x41eeeb` | `Game_PlacePlayers` | confirmed | Program start and game flow |
 | `0x41f1f4` | `Castle_PlaceAtStart` | confirmed | Castle and build sites |
+| `0x41f2d2` | `Mission_PlaceMilitary` | confirmed | Castle and build sites |
 | `0x41f4d7` | `Game_ResumeLoaded` | inferred | Program start and game flow |
 | `0x41f6a5` | `Map_BuildNeighborOffsets` | confirmed | Castle and build sites |
 | `0x41f86b` | `View_Setup` | confirmed | Views, panels, and drawing |
@@ -1176,6 +1222,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4218ca` | `MapGen_ResetProgress` | confirmed | Map generation |
 | `0x4218d8` | `MapGen_StepProgress` | inferred | Map generation |
 | `0x42195c` | `Map_SetGeometry` | confirmed | Map generation |
+| `0x421cdc` | `Game_SetMoraleShare` | confirmed | Map generation |
 | `0x421d28` | `Map_ScanWindowTable` | confirmed | Map generation |
 | `0x421d3a` | `MapGen_ClearMap` | confirmed | Map generation |
 | `0x421d71` | `MapGen_SeedHeights` | confirmed | Map generation |
@@ -1275,7 +1322,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x42a567` | `Player_UpdateSettlerCap` | confirmed | Simulation |
 | `0x42a74a` | — | unknown | Simulation |
 | `0x42abed` | `Player_CheckWarnings` | confirmed | Simulation |
-| `0x42b1ce` | — | unknown | Simulation |
+| `0x42b18d` | `Player_StepMorale` | confirmed | Simulation |
+| `0x42b1ce` | `Player_FormMorale` | confirmed | Simulation |
 | `0x42b455` | `Road_RequestCarrier` | confirmed | Simulation |
 | `0x42b4bc` | `Road_RequestBoatman` | inferred | Simulation |
 | `0x42bdab` | `Geologist_Request` | confirmed | Simulation |
@@ -1307,7 +1355,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x42e429` | `Building_HandleBoatBuilder` | inferred | Simulation |
 | `0x42e522` | `Building_HandleToolmaker` | confirmed | Simulation |
 | `0x42e68c` | `Building_HandleWeaponsmith` | confirmed | Simulation |
-| `0x42e7e0` | `Building_HandleCastle` | inferred | Simulation |
+| `0x42e7e0` | `Building_HandleCastle` | confirmed | Simulation |
 | `0x42ef4c` | `Building_HandleGuardHut` | confirmed | Simulation |
 | `0x42efc6` | `Building_MilitaryRoomTables` | inferred | Simulation |
 | `0x42efd0` | `Building_HandleWatchtower` | confirmed | Simulation |
@@ -1325,10 +1373,24 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43007b` | `Settler_StateDismissed` | confirmed | Castle and build sites |
 | `0x4300f1` | `Settler_StateRejoined` | confirmed | Castle and build sites |
 | `0x43013b` | `Knight_ArriveAtFlag` | confirmed | Simulation |
+| `0x43028d` | `Knight_ReinforceOwnBuilding` | confirmed | Simulation |
+| `0x430469` | `Knight_CaptureBuilding` | confirmed | Simulation |
+| `0x430c5b` | `Node_TakeDownForConquest` | confirmed | Simulation |
 | `0x430ee9` | `Player_SwapInSecondView` | confirmed | Input |
 | `0x430fd3` | `Player_SwapOutSecondView` | confirmed | Input |
 | `0x4312ed` | `Flag_ReleaseGoods` | confirmed | Castle and build sites |
+| `0x43196a` | `Knight_AttackerAtFlag` | confirmed | Simulation |
 | `0x431c31` | `Msg_Post` | confirmed | Main loop |
+| `0x431ce2` | `Knight_AttackerWaits` | confirmed | Simulation |
+| `0x432003` | `Knight_DefenderToFlag` | confirmed | Simulation |
+| `0x43216a` | `Knight_DefenderStands` | confirmed | Simulation |
+| `0x43217f` | `Fight_BlowTables` | inferred | Simulation |
+| `0x4321ff` | `Knight_FightBlows` | confirmed | Simulation |
+| `0x432745` | `Fight_BlowTables` | inferred | Simulation |
+| `0x43274a` | `Fight_BlowTables` | inferred | Simulation |
+| `0x43279a` | — | confirmed | Simulation |
+| `0x43279b` | `Knight_AttackerWon` | confirmed | Simulation |
+| `0x432857` | `Knight_Dies` | confirmed | Simulation |
 | `0x4328a9` | `Geologist_TestGround` | confirmed | Simulation |
 | `0x432a3d` | `Geologist_SearchGround` | confirmed | Simulation |
 | `0x432e04` | `Toolmaker_Work` | confirmed | Simulation |
@@ -1352,6 +1414,15 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x435b17` | `Stonecutter_SearchHeap` | confirmed | Simulation |
 | `0x435c5c` | `Stonecutter_Cut` | confirmed | Simulation |
 | `0x435e5d` | `Knight_FreeWalk` | confirmed | Simulation |
+| `0x4362ba` | `Knight_FieldFightStart` | confirmed | Simulation |
+| `0x4362fc` | `Knight_FieldFightStart` | confirmed | Simulation |
+| `0x43635a` | `Knight_FieldFightStart` | confirmed | Simulation |
+| `0x4366a2` | `Knight_FieldFightStep` | inferred | Simulation |
+| `0x436748` | `Knight_FieldFightWait` | confirmed | Simulation |
+| `0x4367ed` | `Knight_FieldFightWait` | confirmed | Simulation |
+| `0x43683b` | `Knight_FieldFightEnd` | confirmed | Simulation |
+| `0x43693d` | `Knight_FieldFightEnd` | confirmed | Simulation |
+| `0x436a1a` | `Knight_FieldFightEnd` | confirmed | Simulation |
 | `0x436a84` | `Stonecutter_WalkToHeap` | confirmed | Simulation |
 | `0x436b46` | `Flag_PutGood` | confirmed | Simulation |
 | `0x436c38` | `Settler_FreeWalk` | confirmed | Simulation |
@@ -1362,6 +1433,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x438232` | `Fisher_FreeWalkArrived` | confirmed | Simulation |
 | `0x438391` | `Farmer_FreeWalkArrived` | confirmed | Simulation |
 | `0x43848f` | `Geologist_FreeWalkArrived` | confirmed | Simulation |
+| `0x43858f` | `Knight_ArriveAtFlagWalk` | confirmed | Simulation |
 | `0x4385ab` | `Settler_ArriveHome` | confirmed | Simulation |
 | `0x4388ff` | `Settler_WalkRows` | confirmed | Simulation |
 | `0x4389bf` | `Forester_Plant` | confirmed | Simulation |
@@ -1409,6 +1481,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43dc83` | `Miner_DiggingTable` | confirmed | Simulation |
 | `0x43dceb` | `Settler_WaitStep` | confirmed | Simulation |
 | `0x43dd4a` | `Settler_LeaveBuilding` | confirmed | Simulation |
+| `0x43de75` | `Knight_LeaveToAttack` | confirmed | Simulation |
 | `0x43e008` | `Builder_LeaveSite` | confirmed | Simulation |
 | `0x43e036` | `Settler_StepToFlag` | confirmed | Simulation |
 | `0x43e1d0` | `Settler_StepOutWithGood` | confirmed | Simulation |
@@ -1444,6 +1517,9 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4401e1` | `Toolmaker_FigureWord` | confirmed | Simulation |
 | `0x44034c` | `Weaponsmith_FigureWord` | confirmed | Simulation |
 | `0x4403f5` | `Geologist_FigureWord` | confirmed | Simulation |
+| `0x4404ab` | `Knight_FigureLevel0` | confirmed | Views, panels, and drawing |
+| `0x4405aa` | `Knight_FigureDying` | confirmed | Views, panels, and drawing |
+| `0x440611` | `Knight_FightSound` | inferred | Views, panels, and drawing |
 | `0x440aae` | `Ui_HandleViews` | inferred | Views, panels, and drawing |
 | `0x440b01` | — | confirmed | Views, panels, and drawing |
 | `0x440c24` | `View_HandleClick` | inferred | Roads |
@@ -1465,9 +1541,11 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x442e8a` | `Castle_StartStockRows` | confirmed | Castle and build sites |
 | `0x442f0c` | `Castle_CreateSettlers` | inferred | Castle and build sites |
 | `0x44333d` | `Settler_CreateInStorage` | confirmed | Castle and build sites |
+| `0x443cf0` | `AttackWindow_Open` | confirmed | Views, panels, and drawing |
 | `0x443f62` | `Road_ClickStep` | confirmed | Roads |
-| `0x444780` | `Map_CountPlayerObjects` | inferred | Views, panels, and drawing |
-| `0x444954` | `Map_CountNodeObject` | inferred | Views, panels, and drawing |
+| `0x444780` | `Map_CountPlayerObjects` | confirmed | Views, panels, and drawing |
+| `0x444954` | `Map_CountNodeObject` | confirmed | Views, panels, and drawing |
+| `0x444b1a` | — | confirmed | Views, panels, and drawing |
 | `0x444b29` | `Road_WalkEnds` | inferred | Roads |
 | `0x444d24` | — | inferred | Roads |
 | `0x444e68` | `Road_Commit` | confirmed | Roads |
@@ -1480,13 +1558,26 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4457e6` | `Player_SetDefaults4` | confirmed | Simulation |
 | `0x44591d` | `Panel_HandleClick` | inferred | Views, panels, and drawing |
 | `0x446f54` | — | unknown | Main loop |
+| `0x447699` | `Panel_LowerDefenders` | confirmed | Simulation |
+| `0x4476cc` | `Panel_RaiseDefenders` | confirmed | Simulation |
+| `0x4478e2` | `Panel_SetWeakAttackers` | confirmed | Simulation |
+| `0x44791c` | `Panel_SetStrongAttackers` | confirmed | Simulation |
 | `0x447d21` | `Geologist_Click` | confirmed | Simulation |
 | `0x448418` | `Game_ConfirmEnd` | inferred | Program start and game flow |
 | `0x448436` | `Game_EndToStartScreen` | confirmed | Program start and game flow |
+| `0x448c72` | `Panel_LowerOccupation` | confirmed | Simulation |
+| `0x448cc7` | `Panel_RaiseOccupation` | confirmed | Simulation |
+| `0x448d10` | `Panel_LowerKept` | confirmed | Simulation |
+| `0x448d55` | `Panel_RaiseKept` | confirmed | Simulation |
 | `0x449a63` | `Building_Place` | confirmed | Castle and build sites |
 | `0x449f18` | `Building_NeedsTable` | confirmed | Simulation |
 | `0x449f58` | `Flag_MoveDeposit` | confirmed | Castle and build sites |
 | `0x44a0aa` | `Deposit_MergeInto` | confirmed | Castle and build sites |
+| `0x44ab85` | `AttackWindow_Lower` | confirmed | Views, panels, and drawing |
+| `0x44abba` | `AttackWindow_SetNear` | confirmed | Views, panels, and drawing |
+| `0x44acdc` | `AttackWindow_Raise` | confirmed | Views, panels, and drawing |
+| `0x44ad2b` | `AttackWindow_Attack` | confirmed | Views, panels, and drawing |
+| `0x44ad82` | `Attack_Launch` | confirmed | Views, panels, and drawing |
 | `0x44b6ce` | `Road_UpdateCursor` | confirmed | Roads |
 | `0x44b6e6` | `BuildSite_Evaluate` | confirmed | Castle and build sites |
 | `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | inferred | Castle and build sites |
@@ -1514,8 +1605,11 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x44e329` | `Building_Draw` | confirmed | Views, panels, and drawing |
 | `0x44e385` | `Building_DrawByType` | confirmed | Views, panels, and drawing |
 | `0x44e3aa` | `Building_DrawJumpTable` | confirmed | Simulation |
+| `0x44ec2f` | `Building_DrawGuardHut` | confirmed | Castle and build sites |
 | `0x44ed02` | `Gfx_DrawFarm` | confirmed | Simulation |
 | `0x44f225` | `Gfx_BuildingPairTable` | confirmed | Graphics images |
+| `0x44f5dd` | `Building_DrawWatchtower` | confirmed | Castle and build sites |
+| `0x44f6b0` | `Building_DrawLargeCastle` | confirmed | Castle and build sites |
 | `0x44f91d` | `Gfx_DrawCastle` | confirmed | Simulation |
 | `0x44fa79` | `Gfx_DrawBuildingSite` | confirmed | Simulation |
 | `0x44fd16` | `Gfx_ObjectNumberTable` | confirmed | Graphics images |
@@ -1570,7 +1664,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x45eb4c` | `Territory_Assign` | confirmed | Castle and build sites |
 | `0x45ed5f` | `Territory_TakeDown` | confirmed | Castle and build sites |
 | `0x45f154` | `Territory_EnemyDistance` | confirmed | Castle and build sites |
-| `0x45f402` | `Building_SetEnemyDistance` | inferred | Simulation |
+| `0x45f402` | `Building_SetEnemyDistance` | confirmed | Simulation |
+| `0x45f565` | `Building_EnemyScanOffsets` | confirmed | Castle and build sites |
 | `0x45f755` | `Save_WriteArchiveIndex` | confirmed | Save and load |
 | `0x45f7ab` | `Load_LoadSlot` | confirmed | Save and load |
 | `0x45f961` | `Panel_DrawStateImage` | confirmed | Views, panels, and drawing |
@@ -1597,6 +1692,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x461548` | `Table_ToPointers16` | confirmed | Save and load |
 | `0x4615cf` | `Click_Remove` | confirmed | Castle and build sites |
 | `0x4617fd` | `Building_Remove` | confirmed | Castle and build sites |
+| `0x461b22` | — | inferred | Simulation |
 | `0x462153` | `Flag_TakeDown` | confirmed | Castle and build sites |
 | `0x462acd` | `Road_CarrierCapacities` | confirmed | Roads |
 | `0x462ad5` | `Building_ClearPlayerRequests` | confirmed | Castle and build sites |
@@ -1697,7 +1793,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 470 routines of the 513 functions in the dump's game code band and lists 60 more without a name: 419 confirmed, 69 inferred, 42 unknown.
+Coverage: the index names 520 routines of the 513 functions in the dump's game code band and lists 61 more without a name: 470 confirmed, 71 inferred, 40 unknown.
 <!-- coverage:end -->
 
 Open anchors:

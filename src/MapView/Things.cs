@@ -87,10 +87,49 @@ public sealed record Thing
                 ("timer", settler.Timer.ToString(CultureInfo.InvariantCulture)),
                 ("stamp", raw.Stamp.ToString(CultureInfo.InvariantCulture)),
                 .. CarriedGood(settler, catalog),
+                .. AttackPhase(settler) is { } phase ? new[] { ("attack", phase) } : [],
+                .. OpponentOf(settler) is { } opponent
+                    ? new[] { ("opponent", opponent.ToString(CultureInfo.InvariantCulture)) }
+                    : [],
             ],
             Name = SettlerName(settler, raw.State),
         };
     }
+
+    // Where a knight sent to attack is: leaving its building (state 0x41), walking to the target's flag (0x35 with the attack purpose),
+    // arrived there (0x34), or in a fight (0x2c to 0x33 at a flag, 0x36 to 0x40 in the field); null for any other settler.
+    static string? AttackPhase(Settler settler) =>
+        settler.Activity switch
+        {
+            LeavesToAttack => "leaving",
+            WaitsOutStep { Then: KnightWalks { Trip.Purpose: Attacks } } => "leaving",
+            KnightWalks { Trip.Purpose: Attacks } => "walking",
+            AtEnemyFlag => "arrived",
+            AttackerCalls
+            or AttackerAwaits
+            or DefenderComesOut
+            or DefenderStands
+            or DefenderFights
+            or AttackerWon
+            or Dying
+            or WonField
+            or ResumesWalk
+            or WalkerInFight
+            or MetInFight
+            or Fights => "fighting",
+            _ => null,
+        };
+
+    // The slot of the knight a fighting knight fights, where its activity holds it.
+    static int? OpponentOf(Settler settler) =>
+        settler.Activity switch
+        {
+            Fights fights => fights.Opponent,
+            AttackerAwaits awaits => awaits.Defender,
+            AttackerWon won => won.Defender,
+            MetInFight met => met.Walker,
+            _ => null,
+        };
 
     static string? SettlerName(Settler settler, int state)
     {
@@ -104,27 +143,56 @@ public sealed record Thing
 
     /// <summary>
     /// The building as a thing: its raw type, never the walk's type index, and its raw status. A type with no original code shows its
-    /// stable name alone, with no raw value beside it (INV-0006).
+    /// stable name alone, with no raw value beside it (INV-0006). A military building and the castle show their enemy distance; a
+    /// military building also shows the knights it wants at that distance where <paramref name="military"/>, its player's settings, is given.
     /// </summary>
-    public static Thing Of(Building building, ContentCatalog catalog)
+    public static Thing Of(Building building, ContentCatalog catalog, MilitarySettings? military = null)
     {
         List<(string, string)> values =
         [
             .. BuildingWords.HasCode(catalog, building.Type)
                 ? new[] { ("type", Hex(BuildingWords.Of(catalog, building.Type))) }
                 : [],
+            ("player", building.Player.ToString(CultureInfo.InvariantCulture)),
             ("constructing", building.Constructing ? "true" : "false"),
             ("status", Hex(BuildingEncoder.Status(building))),
             ("flag", building.Flag.ToString(CultureInfo.InvariantCulture)),
             ("worker", BuildingEncoder.Worker(building).ToString(CultureInfo.InvariantCulture)),
         ];
-        if (catalog.EntryOf(building.Type) is { KnightRoom: > 0 })
+        var entry = catalog.EntryOf(building.Type);
+        if (entry is { KnightRoom: > 0 })
         {
             // A military building's knights inside and on their way (the high and the low nibble of its byte 8).
             values.AddRange([
                 ("knights", building.Knights.Count.ToString(CultureInfo.InvariantCulture)),
                 ("coming", building.KnightsComing.ToString(CultureInfo.InvariantCulture)),
+                // The gold it holds and the gold on its way (the high and the low nibble of its byte 9).
+                ("gold", (building.FillHigh >> 4).ToString(CultureInfo.InvariantCulture)),
+                ("gold-coming", (building.FillHigh & 0xf).ToString(CultureInfo.InvariantCulture)),
             ]);
+        }
+
+        if (entry is { KnightRoom: > 0 } || building.Type == BuildingType.Castle)
+        {
+            values.Add(("distance", building.EnemyDistance.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        if (building.UnderAttack)
+        {
+            values.Add(("under-attack", "true"));
+        }
+
+        if (entry is { KnightRoom: > 0 } && military is not null)
+        {
+            // The knights the building asks for: its room table at the occupation of the line at its enemy distance.
+            values.Add(
+                (
+                    "wanted",
+                    entry
+                        .KnightsWantedAt(military.OccupationOf(building.EnemyDistance))
+                        .ToString(CultureInfo.InvariantCulture)
+                )
+            );
         }
 
         if (building.Site is { } site)
@@ -255,7 +323,7 @@ public sealed record Thing
     // worker word, so it has no worker link; no worker is slot 0.
     static Thing Of(Game game, Building building, int slot)
     {
-        var thing = Of(building, game.Tables.Catalog);
+        var thing = Of(building, game.Tables.Catalog, game.Players.Military[building.Player]);
         var worker = !building.IsDemolishing && building.Worker > 0 && building.Worker < game.Settlers.Count;
         var flag = FlagLink(game, building.Flag);
 
@@ -268,6 +336,10 @@ public sealed record Thing
                 .. flag is { } flagId ? [("flag-id", flagId)] : Array.Empty<(string, string)>(),
                 .. worker
                     ? [("worker-id", game.History.SettlerId(building.Worker).ToString())]
+                    : Array.Empty<(string, string)>(),
+                // The knights the attack window offers player 0 against the building.
+                .. game.AttackOffer(building.X, building.Y) is { } offer
+                    ? [("attackable", offer.Offered.ToString(CultureInfo.InvariantCulture))]
                     : Array.Empty<(string, string)>(),
             ],
         };

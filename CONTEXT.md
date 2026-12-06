@@ -335,8 +335,34 @@ castle, each with room for its own number of knights. The castle claims territor
 _Avoid_: barracks, fort, garrison building, soldier building
 
 **Occupied**
-The state of a military building that holds at least one knight. Only an occupied military building claims territory.
+The state of a military building that a knight has entered. It stays so while the building's knights are out, for example
+defenders at a fight, and ends when the building is taken down. Only an occupied military building claims territory.
 _Avoid_: manned, garrisoned, staffed
+
+**Fight**
+The contest of two knights of different players, to the death of one. An attacker on the flag of a building calls its
+defenders out one at a time, and two knights of different players that meet on a walk fight where they stand. The game's
+random draw picks the winner in proportion to the knights' strength, which the level and the player's morale set. The
+loser dies and leaves its player's count of knights, and the winner goes on.
+_Avoid_: battle, duel, combat
+
+**Capture**
+An attacker takes a military building of another player that holds no knight. The building changes owner and stays
+standing with its flag, the attacker goes in as its knight, and the territory is claimed anew. The other player's
+buildings on the land it lost fall.
+_Avoid_: conquest, occupation (for the taking), takeover
+
+**Enemy distance**
+The number 0 to 3 that a military building or castle holds for how near a node of another player lies: 3 where one lies in
+the nearest ring, 2 in the middle ring, 1 in the outer ring, 0 where none does. The building's line (hinterland, third
+line, second line, front line) is its enemy distance, and the player's occupation of that line sets the knights it wants.
+_Avoid_: border distance, threat level, danger
+
+**Morale**
+A player's fighting spirit, which weighs in its knights' attacks. The gold the player holds in its castle and its
+military buildings sets it, as a share of all the gold in the game, and taking or losing a castle moves it. It changes no
+knight's level.
+_Avoid_: motivation, moral, fighting strength, gold bonus
 
 **Deposit**
 What a mountain node holds in the ground: its type (gold, iron ore, coal, or stone) and an amount that a mine's digging

@@ -169,7 +169,7 @@ byte 14 is the heading and byte 15 is 0.
 
 What follows in state 3 is below. The bytes `0x42fca1` to `0x42fef9` are the table of eight-byte jumps that the state byte
 indexes (`0x42fc88`), and `Knight_ArriveAtFlag` at `0x43013b` is the handler of state 0x34 (a knight on the flag of a military
-building, [Military buildings](military-buildings.md#the-attack-arrival-not-ported)), so
+building, [Military buildings](military-buildings.md#the-attack-arrival)), so
 neither holds carrier code; the carrier's states are `0x42`, `0x43`, 3 and 0xe.
 
 ## The carrier's exchange at a flag

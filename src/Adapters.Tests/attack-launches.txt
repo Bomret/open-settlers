@@ -1,0 +1,171 @@
+# Expected values for the attack (docs/rules/military-attack.md), captured from the original program in the emulator (ADR 0008).
+# tools/GhidraDump/emulate.py, the verb attack. Each scenario starts a game on the map of the seed, places the castle of player 0, places the
+# second party's building (x,y,type) as the target, and places player 0's own military buildings (x,y,type[,levels]) by the placement of the
+# mission start. The levels are written into the job bytes of each building's knights from the head of its list. SETS change the player's
+# block before the click. p0o@2,2 sets the strong attackers, p0b@-1,V the front line's occupation and kept minimum (the high and the low nibble of
+# V; a block the verb makes holds 0 there), p0w@394,N the castle's defenders, bo@I,5,32 the bit that makes own building I no source of
+# knights, and foe@I puts a settler of player 1 on the flag of own building I. The click on the target opens the attack window, COUNT changes the
+# count it opens with (offer leaves it, a number presses the arrows, all presses the quick button of all knights found), and the Attack
+# button launches. Not production code, no routine of the program is transcribed here, only values the program produced.
+# The lines are reduced to these. The prefix that every line of a scenario shares and the lines of the start, the target's placement and the
+# enemy distances are left out, and so are the fields eval= and item= of a placement. own= is a placement of an own building with its knights
+# (the job byte, 0x58 plus 4 for each level, and the settler's slot, from the head of the building's list), window= is the window's words
+# (the sound, the screen, which is 20 where the window opened, the target, the offer, the buildings listed, the four groups of distance, and
+# the total), and launch= is the sound of the Attack button and the count left in the window, b8= the byte 8 of each own building after the
+# launch (the knights inside in its high nibble), and kn= the 16 bytes of each settler of player 0 in state 0x41 with its slot. A scenario of
+# passes lists pass= with state=, the state byte of the knight on its way, at each pass the recording sampled, up to the pass of its first state 0x34.
+# A scenario with several own guard huts holds two: a third one, placed next to them by the verb, was neither listed in the window nor in the
+# verb's b8= (the cause is not investigated). The click on an own building is not here: the verb opens the window there before the program's own
+# ownership test (it is not emulated).
+# weak-two-huts attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:offer:0
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,0 b8=10,20 kn=58007017180A00000000410801000035@23,5C007017180A00000000410801000035@25,58007017140E000000004109FF000035@28
+# strong-two-huts attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:offer:0:p0o@2,2
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,0 b8=10,20 kn=60007017180A00000000410801000035@24,5C007017180A00000000410801000035@25,60007017140E000000004109FF000035@26
+# count-1 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:1:0
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,0 b8=20,30 kn=58007017180A00000000410801000035@23
+# count-2 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:2:0
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,0 b8=10,30 kn=58007017180A00000000410801000035@23,5C007017180A00000000410801000035@25
+# count-3 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:3:0
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,0 b8=10,20 kn=58007017180A00000000410801000035@23,5C007017180A00000000410801000035@25,58007017140E000000004109FF000035@28
+# count-4 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:4:0
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,0 b8=10,10 kn=58007017180A00000000410801000035@23,5C007017180A00000000410801000035@25,5C007017140E000000004109FF000035@27,58007017140E000000004109FF000035@28
+# count-9 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:9:0
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,0 b8=10,10 kn=58007017180A00000000410801000035@23,5C007017180A00000000410801000035@25,5C007017140E000000004109FF000035@27,58007017140E000000004109FF000035@28
+# kept-0 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:offer:0:p0b@-1,64
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,0 b8=10,20 kn=58007017180A00000000410801000035@23,5C007017180A00000000410801000035@25,58007017140E000000004109FF000035@28
+# kept-2 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:offer:0:p0b@-1,66
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,2,2,1,1,0,0,2
+launch=2,0 b8=20,20 kn=58007017180A00000000410801000035@23,58007017140E000000004109FF000035@28
+# kept-4 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:offer:0:p0b@-1,68
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,0,2,0,0,0,0,0
+launch=4,0 b8=30,30 kn=
+# tie-weak attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,111;5,7,11,111:14,6:1:0
+own=6,5,11 knights=5C@25,5C@24,5C@23
+own=5,7,11 knights=5C@28,5C@27,5C@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,0 b8=20,30 kn=5C007017180A00000000410801000035@25
+# tie-strong attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,111;5,7,11,111:14,6:1:0:p0o@2,2
+own=6,5,11 knights=5C@25,5C@24,5C@23
+own=5,7,11 knights=5C@28,5C@27,5C@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,0 b8=20,30 kn=5C007017180A00000000410801000035@25
+# tie-weak-middle attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,6,11,100:14,6:1:0
+own=6,6,11 knights=5C@25,58@24,58@23
+window=8,20,2,2,1,2,0,0,0,2
+launch=2,0 b8=20 kn=58007017180C00000000410800000035@24
+# tie-strong-middle attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,6,11,011:14,6:1:0:p0o@2,2
+own=6,6,11 knights=58@25,5C@24,5C@23
+window=8,20,2,2,1,2,0,0,0,2
+launch=2,0 b8=20 kn=5C007017180C00000000410800000035@24
+# no-source-bit-0 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:offer:0:bo@0,5,32
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,2,1,0,2,0,0,2
+launch=2,0 b8=30,10 kn=5C007017140E000000004109FF000035@27,58007017140E000000004109FF000035@28
+# no-source-bit-1 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:offer:0:bo@1,5,32
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,2,1,2,0,0,0,2
+launch=2,0 b8=10,30 kn=58007017180A00000000410801000035@23,5C007017180A00000000410801000035@25
+# foe-on-flag-0 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:offer:0:foe@0
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,1 b8=30,10 kn=5C007017140E000000004109FF000035@27,58007017140E000000004109FF000035@28
+# foe-on-flag-1 attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,5,11,120;5,7,11,012:14,6:offer:0:foe@1
+own=6,5,11 knights=5C@25,60@24,58@23
+own=5,7,11 knights=58@28,5C@27,60@26
+window=8,20,2,3,2,2,2,0,0,4
+launch=2,1 b8=10,30 kn=58007017180A00000000410801000035@23,5C007017180A00000000410801000035@25
+# far-target attack:2:1234,5678,9ABC:22:0,0:19,6,11:6,6,11,012:19,6:offer:0
+own=6,6,11 knights=58@25,5C@24,60@23
+window=8,20,2,2,1,0,2,0,0,2
+launch=2,0 b8=10 kn=5C007017180C00000000410D00000035@24,58007017180C00000000410D00000035@25
+# far-enemy attack:2:1234,5678,9ABC:22:0,0:40,2,11:6,6,11,012:40,2:offer:0
+own=6,6,11 knights=58@25,5C@24,60@23
+window=4,0,2,0,0,0,0,0,0,0
+launch=4,0 b8=30 kn=
+# empty-click attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,6,11,012:20,10:offer:0
+own=6,6,11 knights=58@25,5C@24,60@23
+window=-1,0,0,0,0,0,0,0,0,0
+launch=4,0 b8=30 kn=
+# walk-arrival attack:2:1234,5678,9ABC:22:0,0:14,6,11:6,6,11,012:14,6:1:500:nodefend
+own=6,6,11 knights=58@25,5C@24,60@23
+window=8,20,2,2,1,2,0,0,0,2
+launch=2,0 b8=20 kn=58007017180C00000000410800000035@25
+pass=0 state=41
+pass=8 state=05
+pass=24 state=05
+pass=41 state=35
+pass=57 state=35
+pass=74 state=35
+pass=90 state=35
+pass=107 state=35
+pass=123 state=35
+pass=140 state=35
+pass=156 state=35
+pass=173 state=35
+pass=189 state=35
+pass=206 state=35
+pass=222 state=35
+pass=239 state=35
+pass=255 state=35
+pass=272 state=35
+pass=288 state=35
+pass=305 state=35
+pass=321 state=35
+pass=338 state=35
+pass=354 state=35
+pass=371 state=35
+pass=387 state=35
+pass=404 state=34
+# castle-near attack:2:1234,5678,9ABC:22:0,0:12,6,11::12,6:offer:0
+window=8,20,2,0,0,0,0,0,0,0
+launch=4,0 b8= kn=
+# castle-near-defenders attack:2:1234,5678,9ABC:22:0,0:12,6,11::12,6:offer:0:p0w@394,6
+window=8,20,2,0,0,0,0,0,0,0
+launch=4,0 b8= kn=
+# large-castle-source attack:2:1234,5678,9ABC:22:0,0:14,6,11:7,7,22,012012012012:14,6:offer:0
+own=7,7,22 knights=58@34,5C@33,60@32,58@31,5C@30,60@29,58@28,5C@27,60@26,58@25,5C@24,60@23
+window=8,20,2,3,1,11,0,0,0,11
+launch=2,0 b8=90 kn=580070171C0E000000004107FF000035@28,580070171C0E000000004107FF000035@31,580070171C0E000000004107FF000035@34
+# tower-source attack:2:1234,5678,9ABC:22:0,0:14,6,11:5,4,21,012012:14,6:offer:0
+own=5,4,21 knights=58@28,5C@27,60@26,58@25,5C@24,60@23
+window=8,20,2,3,1,0,5,0,0,5
+launch=2,0 b8=30 kn=58007017140800000000410902000035@25,5C007017140800000000410902000035@27,58007017140800000000410902000035@28
+# tower-target attack:2:1234,5678,9ABC:22:0,0:16,6,21:6,6,11,012:16,6:offer:0
+own=6,6,11 knights=58@28,5C@27,60@26
+window=8,20,2,2,1,0,2,0,0,2
+launch=2,0 b8=10 kn=5C007017180C00000000410A00000035@27,58007017180C00000000410A00000035@28
+# large-castle-target attack:2:1234,5678,9ABC:22:0,0:16,6,22:6,6,11,012:16,6:offer:0
+own=6,6,11 knights=58@34,5C@33,60@32
+window=8,20,2,2,1,0,2,0,0,2
+launch=2,0 b8=10 kn=5C007017180C00000000410A00000035@33,58007017180C00000000410A00000035@34

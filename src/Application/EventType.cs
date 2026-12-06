@@ -12,8 +12,8 @@ public static class EventType
     public const string PlaceCastle = "place-castle";
 
     /// <summary>
-    /// A distribution setting's change (<see cref="CommandKind.SetSetting"/>), recorded on the castle; the other thing is the setting's
-    /// stable name and its new word, <c>coal-mine-food=13100</c>.
+    /// A distribution or military setting's change (<see cref="CommandKind.SetSetting"/>), recorded on the castle; the other thing is the
+    /// setting's stable name and its new word or value, <c>coal-mine-food=13100</c> or <c>castle-defenders=5</c>.
     /// </summary>
     public const string SettingSet = "setting-set";
 
@@ -127,6 +127,46 @@ public static class EventType
 
     /// <summary>A knight's step through the door of a military building and into its list (<c>0x43d6e9</c>); the other thing is the building.</summary>
     public const string KnightEntered = "knight-entered";
+
+    /// <summary>The castle posts a knight as a defender, into state <c>0x4b</c> (<c>0x42e7e0</c>); the other thing is the castle or the knight.</summary>
+    public const string DefenderPosted = "defender-posted";
+
+    /// <summary>The castle sends a defender back to wait in its storage (<c>0x42e7e0</c>); the other thing is the castle or the knight.</summary>
+    public const string DefenderReleased = "defender-released";
+
+    /// <summary>A military building that holds more knights than it wants sends the one of the lowest level out (<c>0x42f0d5</c>, state 7); the other thing is the building or the knight.</summary>
+    public const string KnightSentOut = "knight-sent-out";
+
+    /// <summary>A knight leaves its military building to attack (<c>0x44ad82</c>, state <c>0x41</c>); the other thing is the target building.</summary>
+    public const string KnightSentToAttack = "knight-sent-to-attack";
+
+    /// <summary>An attack's launch reaches the target building (<c>0x44ad82</c> sets bit 0 of its flag word); the other thing is the attacker that left first.</summary>
+    public const string AttackLaunched = "attack-launched";
+
+    /// <summary>An attacker has used up its vector and stands on the flag of the target building (state <c>0x34</c>, <c>0x43013b</c>); the other thing is the target building.</summary>
+    public const string AttackerArrived = "attacker-arrived";
+
+    /// <summary>
+    /// The fight's resolution (<c>0x431d84</c>, <c>docs/rules/military-fight.md</c>, "The resolution"): the knight that runs it draws the winner and
+    /// takes the blows' state. Recorded on that knight; the other thing is its opponent.
+    /// </summary>
+    public const string FightStarted = "fight-started";
+
+    /// <summary>
+    /// The blows of a fight are over (<c>0x4322c2</c>): the winner stands, the loser becomes a dying figure. Recorded on the winner; the other thing
+    /// is the loser.
+    /// </summary>
+    public const string FightWon = "fight-won";
+
+    /// <summary>
+    /// An attacker took a building whose list of knights was empty (<c>0x43013b</c> to <c>0x430a8d</c>, <c>docs/rules/military-fight.md</c>, "The
+    /// capture"). Recorded on the building after the hand-over, so its state names the new owner; the other thing is the old owner's number and the
+    /// new owner's, "old new".
+    /// </summary>
+    public const string Captured = "captured";
+
+    /// <summary>The castle exchanges the levels of its best defender and its weakest waiting knight (<c>0x42e7e0</c>); the other thing is the other knight.</summary>
+    public const string DefendersSwapped = "defenders-swapped";
 
     /// <summary>The first knight's entry sets the building occupied and runs the territory update (<c>0x43d6e9</c>).</summary>
     public const string Occupied = "occupied";
@@ -315,6 +355,16 @@ public static class EventType
         KnightIdled,
         KnightRequested,
         KnightEntered,
+        KnightSentOut,
+        KnightSentToAttack,
+        AttackLaunched,
+        AttackerArrived,
+        FightStarted,
+        FightWon,
+        Captured,
+        DefenderPosted,
+        DefenderReleased,
+        DefendersSwapped,
         Occupied,
         CastleSettlerBuilds,
         Left,

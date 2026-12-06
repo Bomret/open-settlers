@@ -34,10 +34,19 @@ public sealed class SettlerSupply
     readonly CastleStock _stock;
     readonly SettlerTable _settlers;
     readonly GameHistory _history;
+    readonly PlayerBlocks? _players;
 
     /// <summary>A supply at the settler rate <paramref name="rate"/>, 0 to 40; any other rate is refused.</summary>
-    public SettlerSupply(int rate, GameClock clock, CastleStock stock, SettlerTable settlers, GameHistory history)
+    public SettlerSupply(
+        int rate,
+        GameClock clock,
+        CastleStock stock,
+        SettlerTable settlers,
+        GameHistory history,
+        PlayerBlocks? players = null
+    )
     {
+        _players = players;
         ArgumentOutOfRangeException.ThrowIfLessThan(rate, LowestRate);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(rate, HighestRate);
         _clock = clock;
@@ -157,6 +166,7 @@ public sealed class SettlerSupply
         if (KnightsOwed > 0 && _stock.Count(Good.Sword) > 0 && _stock.Count(Good.Shield) > 0)
         {
             settler.TakeUp(NewKnight);
+            _players?.KnightMade(settler.Player);
             _stock.Take(Good.Sword);
             _stock.Take(Good.Shield);
             KnightsOwed--;

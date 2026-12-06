@@ -92,6 +92,20 @@ public sealed record PlayState
                     .Append('\n');
             }
 
+            foreach (var setting in MilitarySetting.All)
+            {
+                text.Append(PlayFields.Setting)
+                    .Append(setting.Name)
+                    .Append('=')
+                    .Append(Game.Players.Military[0].Value(setting))
+                    .Append('\n');
+            }
+
+            foreach (var field in PlayFields.Player)
+            {
+                text.Append(field).Append('=').Append(Text(field)).Append('\n');
+            }
+
             text.Append(PlayFields.Digest)
                 .Append('=')
                 .Append(Game.Digest().ToString("x16", CultureInfo.InvariantCulture))
@@ -199,10 +213,18 @@ public sealed record PlayState
             PlayFields.Shields => Shields ?? throw new InvalidOperationException("the map view has no shields"),
             _ when Array.IndexOf(PlayFields.Food, field) is >= 0 and var food => Food?[food]
                 ?? throw new InvalidOperationException($"the map view has no {field}"),
+            PlayFields.Morale => (Game ?? throw new InvalidOperationException("no game runs")).Players.Morale[0].Value,
+            PlayFields.GoldTotal => (Game ?? throw new InvalidOperationException("no game runs")).Players.GoldTotal[0],
+            PlayFields.Strength => (Game ?? throw new InvalidOperationException("no game runs")).Players.Strength[0],
             _ when PlayFields.StockOf(field) is { } named => StockCount(named),
             _ when PlayFields.SettingOf(field) is { } setting => (
                 Game ?? throw new InvalidOperationException("no game runs")
             ).Settings.Word(setting),
+            _ when PlayFields.MilitarySettingOf(field) is { } military => (
+                Game ?? throw new InvalidOperationException("no game runs")
+            )
+                .Players.Military[0]
+                .Value(military),
             _ when PlayFields.FlagRankNode(field) is { } at => (
                 Game ?? throw new InvalidOperationException("no game runs")
             )
@@ -304,6 +326,18 @@ public static class PlayFields
     /// </summary>
     public const string Digest = "digest";
 
+    /// <summary>Player 0's morale as the last phase routine wrote it (<c>Players.Morale</c>, the word <c>+0x184</c>), in the game view where a game runs.</summary>
+    public const string Morale = "morale";
+
+    /// <summary>Player 0's gold total as the last phase routine wrote it (<c>Players.GoldTotal</c>, the word <c>+0x188</c>), in the game view where a game runs.</summary>
+    public const string GoldTotal = "gold-total";
+
+    /// <summary>Player 0's knight strength (<c>Players.Strength</c>, the dword <c>+0x11a</c>), in the game view where a game runs.</summary>
+    public const string Strength = "strength";
+
+    /// <summary>The fields of player 0's block, which a dump lists after the military settings where a game runs.</summary>
+    public static readonly string[] Player = [Morale, GoldTotal, Strength];
+
     /// <summary>Every field of both views, in the order a dump lists them.</summary>
     public static readonly string[] All = [CameraX, CameraY, Zoom, Seed, Size];
 
@@ -368,6 +402,13 @@ public static class PlayFields
         field.StartsWith(Setting, StringComparison.Ordinal) ? DistributionSetting.Named(field[Setting.Length..]) : null;
 
     /// <summary>
+    /// The military setting a <see cref="Setting"/> field names (<c>setting:front-line-occupation</c>), whose value is the setting's value
+    /// (<see cref="MilitarySettings.Value"/>); null for any other field and for a name that is no military setting's.
+    /// </summary>
+    public static MilitarySetting? MilitarySettingOf(string field) =>
+        field.StartsWith(Setting, StringComparison.Ordinal) ? MilitarySetting.Named(field[Setting.Length..]) : null;
+
+    /// <summary>
     /// The start of the field of the castle's count of a good, in the game view only: <c>stock:&lt;name&gt;</c> is the count of the good the
     /// stable name names (<c>stock:iron</c>, <c>stock:coal</c>), whatever the good is.
     /// </summary>
@@ -383,10 +424,12 @@ public static class PlayFields
     /// <summary>Whether the field belongs to the game view only.</summary>
     public static bool IsGame(string field) =>
         Game.Contains(field)
+        || Player.Contains(field)
         || field == Digest
         || FlagNode(field) is not null
         || FlagRankNode(field) is not null
         || SettingOf(field) is not null
+        || MilitarySettingOf(field) is not null
         || StockOf(field) is not null;
 
     /// <summary>Whether the field is a number; the seed and the digest are text and take only <c>=</c>.</summary>

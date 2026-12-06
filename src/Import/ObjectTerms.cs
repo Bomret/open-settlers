@@ -31,6 +31,9 @@ public sealed record MapObjectDraw : ObjectTerm
     /// <summary>The animation step (the game's frame counter) the object is drawn at.</summary>
     public required ushort Step { get; init; }
 
+    /// <summary>The player a flag belongs to, 0 to 3, which picks its colour; 0 for every other object.</summary>
+    public int Player { get; init; }
+
     /// <inheritdoc />
     public override ObjectDrawing? Ask(IGraphicsSource source) => source.Draw(this);
 }
@@ -65,6 +68,36 @@ public sealed record FlameDraw : ObjectTerm
     /// <summary>The flame's phase, 0 to 7.</summary>
     public required int Phase { get; init; }
 
+    /// <inheritdoc />
+    public override ObjectDrawing? Ask(IGraphicsSource source) =>
+        source.Draw(this) is { } image ? new ObjectDrawing { Image = image, Shadow = null } : null;
+}
+
+/// <summary>
+/// The mark a military building flies on its flag (<c>CONTEXT.md</c>, "Enemy distance"): the building's <c>EnemyDistance</c>, 0 to 3, and the
+/// phase of its waving, 0 to 3. <c>X</c> and <c>Y</c> already hold the mark's place, raised with the knights inside. A source draws the mark
+/// with no shadow.
+/// </summary>
+public sealed record DistanceMarkDraw : ObjectTerm
+{
+    /// <summary>The enemy distance of the building, 0 to 3.</summary>
+    public required int Distance { get; init; }
+
+    /// <summary>The phase of the waving, 0 to 3.</summary>
+    public required int Phase { get; init; }
+
+    /// <inheritdoc />
+    public override ObjectDrawing? Ask(IGraphicsSource source) =>
+        source.Draw(this) is { } image ? new ObjectDrawing { Image = image, Shadow = null } : null;
+}
+
+/// <summary>
+/// The cross of an attackable building: another player's finished, occupied building at the enemy distance 3 whose catalog entry states an
+/// attack (INV-0014), judged from the building's own state (INV-0016). <c>X</c> and <c>Y</c> already hold the cross's place above the building. A source draws it with no shadow;
+/// a source with no cross image draws none.
+/// </summary>
+public sealed record AttackCrossDraw : ObjectTerm
+{
     /// <inheritdoc />
     public override ObjectDrawing? Ask(IGraphicsSource source) =>
         source.Draw(this) is { } image ? new ObjectDrawing { Image = image, Shadow = null } : null;

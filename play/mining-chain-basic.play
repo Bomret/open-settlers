@@ -9,8 +9,18 @@
 # and the coal mine at 0,3 (flag 1,4). The iron smelter stands at 10,8, the toolmaker at 6,10, and the weaponsmith at 12,11. The rules are the basic set's
 # stand-ins (ADR 0018). The digest covers the whole chain: the guard huts' knights, the signs, the mines' food, the smelter's metal, the toolmaker's
 # tool, the forge's worker, and the castle's new knight.
+# The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
+# differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
+# the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes. It also holds the gold of the military buildings
+# (docs/rules/military-gold.md): a military building asks for gold once its first knight has entered it, so the request words of its flag carry the class of gold
+# (the basic set gives gold a request class of its own, content/basic/rules/goods.jsonc). No gold reached a hut in this run (its list names gold=0), so no other
+# word moved.
 expect seed = 4455544685788647
 expect size = 1
+# The castle wants 3 defenders from the start and posts its three knights as such, and a fresh game has no settler without a job for the guard
+# huts' knights (docs/rules/military-settings.md): the script sets the castle's defenders to 1, so two knights wait for the huts. The
+# digest holds the defender, the settlers' states, and the generator's draws of the knight that keeps the castle.
+set-setting castle-defenders 1
 wait 0.3
 click-tile 7 8
 wait 0.3
@@ -70,8 +80,8 @@ list signs
 shot signs 5 2 6 2
 expect-at 7 0 sign-type-2-small
 expect-at 11 2 sign-type-2-small
-expect-at 30 3 sign-type-3-large
-expect-at 29 5 sign-type-3-large
+expect-at 30 4 sign-type-3-large
+expect-at 29 6 sign-type-3-large
 dump signs
 
 # The mines stand on the signed ground, the smelter, the toolmaker, and the weaponsmith on large sites near the castle.
@@ -137,27 +147,31 @@ set-setting pliers-weight 0
 wait 0.3
 expect setting:hammer-weight = 32750
 list before-tools
-expect knights = 2
+expect knights = 1
 
-# The coal mine is fed from the castle's food and digs: its coal reaches the castle. The iron ore goes to the smelter.
-fast-forward until stock:coal >= 1 max 200000
-wait 0.3
-expect stock:coal >= 1
-dump coal-dug
-list mines
-shot mines 5 2 6 2
-
-# The toolmaker has planks for two tools: the first is a hammer, which a weaponsmith needs beside the pliers, and the second the pliers.
+# The toolmaker has planks for two tools: the first is a hammer, which a weaponsmith needs beside the pliers, and the second the pliers. The toolmaker's
+# own worker took the castle's one hammer, so the first hammer in the castle is the toolmaker's.
+fast-forward until count makes-tools >= 1 max 200000
 fast-forward until stock:hammer >= 1 max 200000
 wait 0.3
 dump hammer-made
 set-setting hammer-weight 0
 set-setting pliers-weight 25
+
 fast-forward until stock:pliers >= 1 max 200000
 wait 0.3
 expect stock:pliers >= 1
 dump pliers-made
 list tools
+
+# The coal mine is fed from the castle's food and digs: its miner mines, and its coal goes to the smelter. A stock check on the castle's coal cannot
+# stand here: the smelter is built by now and takes the coal its flag carries before the castle's stock holds any. That the coal reaches the smelter
+# is checked below, where the smelter's `smelts` event needs one coal for each iron.
+name coalminer 0 3 miner
+expect-event coalminer mines
+dump coal-dug
+list mines
+shot mines 5 2 6 2
 
 # The smelter smelts the ore with the coal into iron: with the toolmaker's and the weaponsmith's requests for iron at their lowest rank, the iron
 # stays in the castle. The iron miner has dug the ore.
@@ -183,15 +197,15 @@ shot forge 12 11 3 3
 fast-forward until stock:sword >= 1 max 200000
 wait 0.3
 expect stock:sword = 1
-expect knights = 2
+expect knights = 1
 dump sword-made
 
 # The castle makes a new knight of the sword and the shield and a settler without a job.
-fast-forward until knights >= 3 max 200000
+fast-forward until knights >= 2 max 200000
 wait 0.3
-expect knights = 3
+expect knights = 2
 expect stock:sword = 0
 expect stock:shield = 0
 dump knight-made
 list knight-made
-expect digest = 524aee2ef9cf636d
+expect digest = 574190dcf51255ad

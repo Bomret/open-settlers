@@ -12,11 +12,13 @@ namespace OpenSettlers.Simulation;
 /// <param name="buildings">The building list.</param>
 /// <param name="flags">The flag list.</param>
 /// <param name="catalog">The content catalog of the game: it gives each good its original code, or the word of the hash of its name.</param>
+/// <param name="players">The players' military settings, which give a military building the knights it wants; none leaves the field out.</param>
 public sealed class SnapshotExporter(
     SettlerTable settlers,
     BuildingTable buildings,
     FlagTable flags,
-    ContentCatalog catalog
+    ContentCatalog catalog,
+    PlayerBlocks? players = null
 ) : IThingSnapshots
 {
     /// <inheritdoc/>
@@ -39,10 +41,30 @@ public sealed class SnapshotExporter(
             ("fill", BuildingEncoder.Fill(b)),
             ("progress", b.Progress),
         ];
-        if (catalog.EntryOf(b.Type) is { KnightRoom: > 0 })
+        if (b.Player != 0)
+        {
+            // A second party's building names its player; a building of player 0 keeps the fields of a game of one player.
+            fields.Add(("player", b.Player));
+        }
+
+        var entry = catalog.EntryOf(b.Type);
+        if (entry is { KnightRoom: > 0 })
         {
             // The knights inside (the high nibble of byte 8) and on their way (the low nibble): what a military building's readout shows.
-            fields.AddRange([("knights", b.Knights.Count), ("coming", b.KnightsComing)]);
+            fields.AddRange([
+                ("knights", b.Knights.Count),
+                ("coming", b.KnightsComing),
+                // The gold inside and on its way (the high and the low nibble of byte 9).
+                ("gold", b.FillHigh >> 4),
+                ("gold-coming", b.FillHigh & 0xf),
+                ("distance", b.EnemyDistance),
+            ]);
+        }
+
+        if (entry is { KnightRoom: > 0 } && players is not null)
+        {
+            // The knights the building asks for: its room table at the occupation of the line at its enemy distance.
+            fields.Add(("wanted", entry.KnightsWantedAt(players.Military[b.Player].OccupationOf(b.EnemyDistance))));
         }
 
         if (b.Site is { } site)

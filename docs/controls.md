@@ -39,8 +39,8 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons, the button of each building type the content set adds, and the Remove and Geologist buttons are on/off buttons. At most one is on: pressing one turns the others
-off. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
+The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons, the button of each building type the content set adds, and the Remove, Geologist, and Attack buttons are on/off buttons. At most one is on: pressing one turns the others
+off. The Remove and Geologist buttons share a row, and the Attack button shares the next with the Knights count. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
 
@@ -88,7 +88,9 @@ They need a site for a small or a large building. The sawmill, the farm, the pig
 buildings. They need a site for a large building. Such a site has, for example, no tree or stone on it,
 and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road. A
 building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
-that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
+that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). An occupied building
+then asks the castle for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
+military building's `gold` and `gold-coming`, and the game's dump ends with the player's `morale`, `gold-total`, and `strength`. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
 The History Edition set has the 21 building buttons above, in that order. A content set that adds building types has one more
 button for each. The added buttons follow Weaponsmith, sorted among themselves by stable name. A button's text is the stable
@@ -111,6 +113,29 @@ A miner eats the food the mine is sent and digs its deposit ([Mining](rules/mini
 A click takes down what stands on the node: a flag, a building, or the road through the node. The castle and its
 flag cannot be taken down. A building or a building site that is taken down burns: it stays drawn with flames over it until
 the burn frees its node.
+
+### Attack
+
+The Attack button stands below Remove and Geologist, with a Knights count beside it. A click on a military building of another player
+sends your knights against it ([The attack](rules/military-attack.md)).
+
+The target must be finished and occupied. It must stand at the enemy distance 3. Its catalog entry must state an attack.
+
+The knights are those of your buildings within the reach of that entry that stand above each line's kept minimum. The reach is 32 rings in
+the History Edition and 16 in the basic set. The Attackers setting picks the lowest levels or the highest.
+
+The count is the Knights number. Where it is 0, the count is the number the window opens with: the knights found, at most the entry's
+offer. The offer is 3, 6, 12, or 20 in the History Edition and 2, 5, or 10 in the basic set, by the target's type. A count above the
+knights available sends all of them.
+
+A click sends nobody and changes nothing where the node holds no such building, where no knight stands above a kept minimum, and with
+any other click. The Attack button never places a castle, a flag, or a building.
+
+The knights step out, walk to the target's flag, and call out the defenders there. Each fight ends with the death of the loser. The last
+attacker takes a building left without defenders. The attackers that remain walk on or home ([The fight](rules/military-fight.md)).
+
+A cross stands over an attackable building. The History Edition set shows the flag mark of the enemy distance 3, which the original draws
+on a military building there. The basic set draws a cross of its own.
 
 ### Geologist
 
@@ -190,8 +215,16 @@ A "-" button and a "+" button follow the row. A press queues the command that se
 The step starts from the step the word divides to. While a press of the setting still waits, it starts from the step that press queued.
 The step stays between 0 and 50. A press at either end changes nothing.
 
+The list ends with the military settings ([Military settings](rules/military-settings.md)), each a row with its stable name and its value and a "-" and a "+"
+button: `attackers` (`weak` or `strong`), the occupation and the kept minimum of each of the four lines (`hinterland-occupation`,
+`hinterland-kept`, and so on to `front-line-kept`, 0 to 4), and `castle-defenders` (1 to 99, shown with the knights standing in the castle, as in
+`castle-defenders: 3 (standing 3)`). A press moves the value by 1 and stays inside the range. A press that the setting refuses changes nothing: an
+occupation below the kept minimum of its line, or a kept minimum above its occupation. In the play script `press-setting` and `set-setting` take
+these names too, and `expect setting:<name> = <value>` reads the value (the attackers as 0 or 1).
+
 The command applies at the next tick, and the row shows the new word after it.
-Two presses of one setting in one tick both count, and the second applies one tick later than the first.
+Two presses of one setting in one tick both count, and the second applies one tick later than the first. A military press that the other
+value of its line holds back (an occupation press and a kept press of one line) counts the value the first press queued and applies one tick after it.
 Pressing Settings leaves the other buttons as they are. Settings changes nothing in the game itself. The map view has no Settings button.
 
 ### Speed

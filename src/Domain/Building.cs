@@ -21,7 +21,7 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     public BuildingType Type { get; } = type;
 
     /// <summary>The player the building belongs to, 0 to 3 (the low two bits of byte 4). A game of one player has buildings of player 0 only.</summary>
-    public int Player { get; init; }
+    public int Player { get; set; }
 
     /// <summary>True while the building is built: the castle at the start, and every building site.</summary>
     public bool Constructing { get; set; } = constructing;
@@ -81,10 +81,25 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     const int SecondOfPairBit = 0x8;
 
     /// <summary>
-    /// The status bits of byte 5 that no property names (bits 0 and 1 have no recovered meaning; bit 3 is <see cref="SecondOfPair"/> and bit 4 is <see cref="AtWork"/>), kept so
+    /// How near another player's land is, 0 to 3 (CONTEXT.md, "Enemy distance"): the two low bits of byte 5 of a castle or a military
+    /// building. The scan <c>0x45f402</c> writes 3 where another player owns a node of its first group, 2 for the second group, 1 for the
+    /// third, and 0 for none; it runs when the building is finished, placed, or captured, and the rescan <c>0x45f154</c> runs it again
+    /// where the territory changes (<c>docs/rules/military-buildings.md</c>, "The enemy distance"). It indexes the player's four lines
+    /// of settings. Every other building holds 0.
+    /// </summary>
+    public int EnemyDistance { get; set; }
+
+    /// <summary>
+    /// The status bits of byte 5 that no property names (bits 0 and 1 are <see cref="EnemyDistance"/>; bit 3 is <see cref="SecondOfPair"/> and bit 4 is <see cref="AtWork"/>), kept so
     /// the exporters stay lossless.
     /// </summary>
     public int OtherStatus { get; set; }
+
+    /// <summary>
+    /// Whether an attack has sent knights to the building: the launch sets bit 0 of the building's flag word (byte 12, <c>0x44ad82</c>,
+    /// <c>docs/rules/military-attack.md</c>). The building's own handler reads it: that is not ported, and the exporters do not write it.
+    /// </summary>
+    public bool UnderAttack { get; set; }
 
     /// <summary>The slot of the worker inside; 0 for none.</summary>
     public int Worker { get; set; }
@@ -102,10 +117,13 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     public int KnightsComing { get; set; }
 
     /// <summary>
-    /// Whether the building holds at least one knight (CONTEXT.md, "Occupied"). The original keeps it as bit 4 of byte 5, the bit
-    /// <see cref="AtWork"/> reads for a worker of another kind of building.
+    /// Whether a knight has occupied the building (CONTEXT.md, "Occupied"). The original keeps it as bit 4 of byte 5, the bit
+    /// <see cref="AtWork"/> reads for a worker of another kind of building. The bit stays set while the building's knights are out
+    /// (a defender at a fight, an attacker on the way in after a capture) and goes with the building's take-down, so the flag is
+    /// stored here alone: a knight in <see cref="Knights"/> does not set it, the rules that put a knight in set it
+    /// (<c>docs/rules/military-fight.md</c>, "The capture").
     /// </summary>
-    public bool Occupied => Knights.Count > 0;
+    public bool Occupied { get; set; }
 
     /// <summary>The clock units left of a building that burns, from 0x7ff when it is taken down (<c>docs/rules/removal.md</c>).</summary>
     public ushort BurnLeft { get; set; }

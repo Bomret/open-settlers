@@ -154,6 +154,18 @@ static class ProgramTablesImporter
     public const int KnightHighOffset = 0x1d;
     public const int KnightWalkOffset = 0x28;
 
+    /// <summary>The offset in a knight handler of the instruction that adds to the figure word for a figure byte from 0x80 below 0xc0: a fight's pose (after the call of <c>0x440611</c>).</summary>
+    public const int KnightFightOffset = 0x12;
+
+    /// <summary>The number of the dying figure's job, the state of the loser of a fight (<c>0x4322dd</c>); its figure stub lies in the table of <see cref="JobStubAddress"/>.</summary>
+    public const int DyingJob = 27;
+
+    /// <summary>The figure handler of the dying job (<c>0x4405aa</c>, the target of the stub of job 27).</summary>
+    public const int DyingHandlerAddress = 0x4405aa;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the dying figure's handler, which every figure byte takes.</summary>
+    public const int DyingAddAddress = 0x440606;
+
     /// <summary>The <c>add word [edi+8], imm16</c> of the digger's handler for a figure byte from 0x80.</summary>
     public const int DiggerHighAddress = 0x43fade;
 
@@ -414,11 +426,36 @@ static class ProgramTablesImporter
         (BuildingType.LargeCastle, 0x42f0b1, 0x42f0cb),
     ];
 
+    /// <summary>
+    /// The distance from the instruction that loads a room table to the <c>mov eax, imm32</c> that follows it (0x42efb7, 0x42f03b, 0x42f0bf):
+    /// the immediate is the gold the building holds, 2, 4, or 8 (<c>docs/rules/military-gold.md</c>).
+    /// </summary>
+    internal const int GoldRoomOffset = 14;
+
+    /// <summary>
+    /// The instruction that ends the attack window's count of knights (<c>0x4448ed</c>, <c>cmp word ptr [edi+8], imm8</c>): the immediate
+    /// is the number of rings counted around the target, 32 (<c>docs/rules/military-attack.md</c>).
+    /// </summary>
+    internal const int AttackReachAddress = 0x4448ed;
+
+    /// <summary>
+    /// The <c>mov eax, imm32</c> of the click on an enemy military building for each target type (<c>0x443e92</c>, <c>0x443ea5</c>,
+    /// <c>0x443eb8</c>, and <c>0x443ec4</c>, the last the branch of every type but the three): the immediate is the most knights the window
+    /// offers against the type, 3, 6, 12, and 20 (<c>docs/rules/military-attack.md</c>).
+    /// </summary>
+    internal static readonly (BuildingType Type, int MoveAddress)[] AttackOffers =
+    [
+        (BuildingType.GuardHut, 0x443e92),
+        (BuildingType.Watchtower, 0x443ea5),
+        (BuildingType.LargeCastle, 0x443eb8),
+        (BuildingType.Castle, 0x443ec4),
+    ];
+
     /// <summary>The index of the byte of a room table that is the building's room: the count 4 with the status bit clear.</summary>
     internal const int KnightRoomIndex = 4;
 
-    /// <summary>The index of the byte of a room table the building asks for where no enemy lies near: the count 1 (setting 1, <c>0x42f0d5</c>).</summary>
-    internal const int KnightsWantedIndex = 1;
+    /// <summary>The occupation steps of a room table: the first five bytes are the knights wanted at the steps 0 to 4 (<c>0x42f0d5</c>).</summary>
+    internal const int OccupationSteps = 5;
 
     /// <summary>
     /// The territory update's weight rows (<c>docs/rules/territory.md</c>): for each claiming type the instruction of the influence scan
@@ -505,11 +542,43 @@ static class ProgramTablesImporter
             [.. Slice(exe, IdleOffsetAddress, RuleTables.IdleOffsetCount).Select(offset => (sbyte)offset)],
             [.. DistributionAddresses.Select(address => DistributionOrder(exe, address))],
             DistributionDefaults(exe),
+            MilitaryDefaults(exe),
             JobData(exe, modules),
             Catalog(exe),
             // The door of a place with no building is the first byte of the door table, which no type's entry holds.
-            DoorSpeedBytes(exe)[0]
+            DoorSpeedBytes(exe)[0],
+            EnemyScanTable(exe),
+            FightBlowsTable(exe)
         );
+    }
+
+    /// <summary>The blow sequences of a fight: eight rows of 16 bytes, an entry with the top bit set ends a row (<c>0x4321ff</c> reads them, <c>docs/rules/military-fight.md</c>).</summary>
+    internal const int FightSequenceAddress = 0x43217f;
+
+    /// <summary>The number of poses each blow value draws from: one byte for each of the values 0 to 4.</summary>
+    internal const int FightChoiceAddress = 0x432745;
+
+    /// <summary>The poses of the blows: a row of 16 bytes for each blow value, a nibble for each of the two knights' frame offsets.</summary>
+    internal const int FightPoseAddress = 0x43274a;
+
+    // The tables of the blows (0x4321ff): the program holds them as data between the routines of the fight states. A table of another
+    // shape refuses the program.
+    internal static Domain.FightBlows FightBlowsTable(byte[] exe)
+    {
+        try
+        {
+            return new Domain.FightBlows(
+                Slice(exe, FightSequenceAddress, Domain.FightBlows.Sequences * Domain.FightBlows.RowSize),
+                Slice(exe, FightChoiceAddress, Domain.FightBlows.Values),
+                Slice(exe, FightPoseAddress, Domain.FightBlows.Values * Domain.FightBlows.RowSize)
+            );
+        }
+        catch (ArgumentException problem)
+        {
+            throw new InvalidDataException(
+                $"Siedler1.exe holds no figure routine as expected: the blow tables of a fight at 0x{FightSequenceAddress:x} are malformed ({problem.Message})."
+            );
+        }
     }
 
     /// <summary>The door speed table as the program holds it: one byte for each building type and for each type with the constructing bit (<see cref="DoorSpeedAddress"/>).</summary>
@@ -616,10 +685,30 @@ static class ProgramTablesImporter
                     "loads the room table"
                 );
 
+                var goldAt = room.LoadAddress + GoldRoomOffset;
+                Expect(exe, goldAt, [0xb8], "moves the gold room into a register");
+
                 return (
+                    Gold: BitConverter.ToInt32(Slice(exe, goldAt + 1, 4)),
                     Room: (int)Slice(exe, room.Table + KnightRoomIndex, 1)[0],
-                    Wanted: (int)Slice(exe, room.Table + KnightsWantedIndex, 1)[0]
+                    Table: Slice(exe, room.Table, OccupationSteps).Select(step => (int)step).ToImmutableArray()
                 );
+            }
+        );
+
+        Expect(exe, AttackReachAddress, [0x66, 0x83, 0x7f, 0x08], "ends the count at a ring limit");
+        var reach = (int)Slice(exe, AttackReachAddress + 4, 1)[0];
+        var offers = AttackOffers.ToDictionary(
+            offer => BuildingTables.CodeOf(offer.Type),
+            offer =>
+            {
+                Expect(exe, offer.MoveAddress, [0xb8], "moves the most knights the window offers into a register");
+
+                return new AttackRule
+                {
+                    Reach = reach,
+                    Offer = BitConverter.ToInt32(Slice(exe, offer.MoveAddress + 1, 4)),
+                };
             }
         );
 
@@ -666,7 +755,9 @@ static class ProgramTablesImporter
                     SecondFigure = BuildingTables.TakesSecondFigure(type.Code),
                     IsStorage = BuildingTables.IsStorage(type.Code),
                     KnightRoom = rooms.GetValueOrDefault(type.Code).Room,
-                    KnightsWanted = rooms.GetValueOrDefault(type.Code).Wanted,
+                    GoldRoom = rooms.GetValueOrDefault(type.Code).Gold,
+                    Attack = offers.GetValueOrDefault(type.Code),
+                    OccupationRoom = rooms.TryGetValue(type.Code, out var room) ? room.Table : [],
                     Claim = claims.GetValueOrDefault(type.Code),
                 };
             }),
@@ -862,6 +953,124 @@ static class ProgramTablesImporter
         }
 
         return defaults;
+    }
+
+    /// <summary>The first of the four byte stores of the occupation settings in the player setup (<c>0x42055e</c>): <c>mov al, imm8; mov ebx, [edi+0x30]; mov [ebx-4+line], al</c>, 8 bytes each.</summary>
+    internal const int OccupationStoreAddress = 0x4207a5;
+
+    /// <summary>The word store of the castle's wanted defenders in the player setup: <c>mov ax, imm16; mov ebx, [edi+0x30]; mov [ebx+0x18a], ax</c>.</summary>
+    internal const int DefendersStoreAddress = 0x42082f;
+
+    // The military settings a player starts with (0x42055e, docs/rules/military-settings.md): each line's byte holds the ideal occupation in its
+    // high nibble and the kept minimum in its low nibble, and the castle wants the stored count of defenders. The setup stores no
+    // choice of attackers: it clears the player byte 2, so the attackers start weak (0).
+    internal static IReadOnlyDictionary<MilitarySetting, int> MilitaryDefaults(byte[] exe)
+    {
+        var defaults = new Dictionary<MilitarySetting, int> { [MilitarySetting.Attackers] = 0 };
+        for (var line = 0; line < MilitarySetting.Lines; line++)
+        {
+            var at = OccupationStoreAddress + 8 * line;
+            Expect(exe, at, [0xb0], "loads the occupation byte of the player's default");
+            Expect(
+                exe,
+                at + 2,
+                [0x8b, 0x5f, 0x30, 0x88, 0x43, (byte)(0xfc + line)],
+                "stores the byte before the player block"
+            );
+            var value = Slice(exe, at + 1, 1)[0];
+            // The occupation indexes the five-entry room table, and the panels never leave a kept minimum above its occupation.
+            if (value >> 4 > MilitarySetting.MaxStep || (value & 0xf) > value >> 4)
+            {
+                throw new InvalidDataException(
+                    $"Siedler1.exe holds no figure routine as expected: the player setup stores 0x{value:x2} for the line {line}, which is no occupation of 0 to {MilitarySetting.MaxStep} with a kept minimum at most as high."
+                );
+            }
+
+            defaults[MilitarySetting.Occupation(line)] = value >> 4;
+            defaults[MilitarySetting.Kept(line)] = value & 0xf;
+        }
+
+        Expect(exe, DefendersStoreAddress, [0x66, 0xb8], "loads the castle's defenders");
+        Expect(
+            exe,
+            DefendersStoreAddress + 4,
+            [0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x8a, 0x01, 0x00, 0x00],
+            "stores the defenders in the player block"
+        );
+        defaults[MilitarySetting.CastleDefenders] = BitConverter.ToUInt16(Slice(exe, DefendersStoreAddress + 2, 2));
+
+        return defaults;
+    }
+
+    /// <summary>The words of the scan of the enemy distance (<c>0x45f402</c>): the byte offsets of the spiral's node offsets, three groups, each closed by the word -1.</summary>
+    internal const int EnemyScanAddress = 0x45f565;
+
+    /// <summary>The first group's seed of the spiral table, a pair of signed bytes: the table builder (<c>0x41e726</c>) takes 49 seeds, 12 bytes apart, after the first entry's two bytes.</summary>
+    internal const int SpiralSeedAddress = 0x6745d8;
+
+    const int SpiralSeedCount = 49;
+    const int SpiralSeedStride = 12;
+    const int EnemyScanWords = 93;
+
+    // The groups the scan of the enemy distance reads (0x45f402, docs/rules/military-buildings.md, "The enemy distance"): the words at 0x45f565 are
+    // four times an entry of the spiral table that 0x41f6a5 turns into node offsets, the entries 0 to 294. The builder 0x41e726 makes entry 0 the
+    // node itself and each of the 49 groups of six the six rotations of its seed (the engine's Spiral rule, which the seeds of the first 43
+    // groups follow; the seeds after them are the program's own and lie far out). A word below 0 closes a group. A table of another shape
+    // refuses the program.
+    internal static Domain.EnemyScan EnemyScanTable(byte[] exe)
+    {
+        var words = Words(Slice(exe, EnemyScanAddress, 2 * EnemyScanWords));
+        var entries = new List<(int Dx, int Dy)> { (0, 0) };
+        var seeds = Slice(exe, SpiralSeedAddress, (SpiralSeedStride * (SpiralSeedCount - 1)) + 2);
+        for (var group = 0; group < SpiralSeedCount; group++)
+        {
+            int x = (sbyte)seeds[SpiralSeedStride * group];
+            int y = (sbyte)seeds[(SpiralSeedStride * group) + 1];
+            for (var turn = 0; turn < 6; turn++)
+            {
+                entries.Add((x, y));
+                (x, y) = (x - y, x);
+            }
+        }
+
+        var groups = new List<List<(int Dx, int Dy)>> { new() };
+        foreach (var word in words)
+        {
+            if (word >= 0 && (word % 4 != 0 || word / 4 >= entries.Count))
+            {
+                throw new InvalidDataException(
+                    $"Siedler1.exe holds no figure routine as expected: the scan of the enemy distance at 0x{EnemyScanAddress:x} names no entry of the spiral table."
+                );
+            }
+
+            if (word >= 0)
+            {
+                groups[^1].Add(entries[word / 4]);
+            }
+            else if (groups[^1].Count == 0)
+            {
+                break;
+            }
+            else
+            {
+                groups.Add([]);
+            }
+
+            if (groups.Count > Domain.EnemyScan.Groups)
+            {
+                break;
+            }
+        }
+
+        // The word that closes the third group leaves a fourth, empty group behind.
+        if (groups.Count != Domain.EnemyScan.Groups + 1 || groups.Take(Domain.EnemyScan.Groups).Any(g => g.Count == 0))
+        {
+            throw new InvalidDataException(
+                $"Siedler1.exe holds no figure routine as expected: the scan of the enemy distance at 0x{EnemyScanAddress:x} holds no three groups."
+            );
+        }
+
+        return new Domain.EnemyScan(groups.Take(Domain.EnemyScan.Groups));
     }
 
     // The words of the pig growth table (0x433684), where the pig farmer's work ends at the address.

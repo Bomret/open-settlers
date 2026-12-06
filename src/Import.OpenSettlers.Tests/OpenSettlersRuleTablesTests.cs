@@ -394,10 +394,12 @@ public sealed partial class OpenSettlersRuleTablesTests
     }
 
     [TestMethod]
-    public void AKnightsWantedOnABuildingWithoutKnightRoomIsRefusedNamingTheFile()
+    public void AnOccupationRoomOnABuildingWithoutKnightRoomIsRefusedNamingTheFile()
     {
         using var folder = new RuleFolder();
-        folder.Replace(Buildings, "\"knightRoom\": 2,", "\"knightsWanted\": 1,");
+        folder.Replace(Buildings, "\"knightRoom\": 2,", "");
+        folder.Replace(Buildings, "\"goldRoom\": 1,", "");
+        folder.Replace(Buildings, "\"claim\": { \"fullUpTo\": 1, \"weights\": [20, 12, 6, 3, 1] },", "");
 
         var message = FluentActions
             .Invoking(() => new OpenSettlersRuleTables(folder.Root).Read())
@@ -406,7 +408,60 @@ public sealed partial class OpenSettlersRuleTablesTests
             .Which.Message;
 
         message.Should().StartWith($"{Buildings}: ");
-        message.Should().Contain("knightsWanted");
+        message.Should().Contain("occupationRoom");
+    }
+
+    [TestMethod]
+    public void AnOccupationRoomOfTheWrongLengthOrAboveTheRoomIsRefusedNamingTheFile()
+    {
+        foreach (var table in new[] { "[1, 1, 1, 2]", "[1, 1, 1, 2, 3]" })
+        {
+            using var folder = new RuleFolder();
+            folder.Replace(Buildings, "[1, 1, 1, 2, 2]", table);
+
+            var message = FluentActions
+                .Invoking(() => new OpenSettlersRuleTables(folder.Root).Read())
+                .Should()
+                .ThrowExactly<InvalidDataException>()
+                .Which.Message;
+
+            message.Should().StartWith($"{Buildings}: ");
+            message.Should().Contain("occupationRoom");
+        }
+    }
+
+    [TestMethod]
+    public void TheBasicSetStatesItsMilitarySettingsAndItsRoomTables()
+    {
+        using var folder = new RuleFolder();
+        var tables = new OpenSettlersRuleTables(folder.Root).Read();
+
+        tables.MilitaryDefaults[MilitarySetting.CastleDefenders].Should().Be(3);
+        tables.MilitaryDefaults[MilitarySetting.Occupation(3)].Should().Be(4);
+        tables.MilitaryDefaults[MilitarySetting.Kept(3)].Should().Be(3);
+        tables.MilitaryDefaults[MilitarySetting.Attackers].Should().Be(0);
+        tables.Catalog.Require(BuildingType.GuardHut).OccupationRoom.Should().Equal(1, 1, 1, 2, 2);
+        tables.Catalog.Require(BuildingType.Castle).OccupationRoom.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void AKeptMinimumAboveItsOccupationIsRefusedNamingTheFile()
+    {
+        using var folder = new RuleFolder();
+        folder.Replace(
+            Buildings,
+            "\"hinterland\": { \"occupation\": 1, \"kept\": 0 }",
+            "\"hinterland\": { \"occupation\": 1, \"kept\": 2 }"
+        );
+
+        var message = FluentActions
+            .Invoking(() => new OpenSettlersRuleTables(folder.Root).Read())
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which.Message;
+
+        message.Should().StartWith($"{Buildings}: ");
+        message.Should().Contain("kept");
     }
 
     // Only a building that knights occupy claims territory, so a claim on a type other than the castle without a knightRoom would
@@ -424,6 +479,71 @@ public sealed partial class OpenSettlersRuleTablesTests
             "",
             "buildings.guard-hut.knightRoom",
             "knightRoom needs claim"
+        );
+
+    // The gold a military building holds is its own fact of the set: a stand-in the project made up, since the basic set invents its values.
+    [TestMethod]
+    public void TheBasicSetsMilitaryTypesStateTheGoldTheyHold()
+    {
+        var catalog = Checked().Catalog;
+
+        catalog.Require(BuildingType.GuardHut).GoldRoom.Should().Be(1);
+        catalog.Require(BuildingType.Watchtower).GoldRoom.Should().Be(3);
+        catalog.Require(BuildingType.LargeCastle).GoldRoom.Should().Be(5);
+        catalog.Require(BuildingType.Castle).GoldRoom.Should().Be(0);
+        catalog.Require(BuildingType.Baker).GoldRoom.Should().Be(0);
+    }
+
+    [TestMethod]
+    public void AGoldRoomOnABuildingWithoutKnightRoomIsRefusedNamingTheFile() =>
+        Refuses(
+            Buildings,
+            "\"worker\": { \"job\": \"baker\", \"tool\": \"none\" },",
+            "\"worker\": { \"job\": \"baker\", \"tool\": \"none\" }, \"goldRoom\": 2,",
+            "buildings.baker.goldRoom",
+            "goldRoom needs knightRoom"
+        );
+
+    [TestMethod]
+    public void AKnightRoomOnABuildingWithoutGoldRoomIsRefusedNamingTheFile() =>
+        Refuses(Buildings, "\"goldRoom\": 1,", "", "buildings.guard-hut.knightRoom", "knightRoom needs goldRoom");
+
+    [TestMethod]
+    public void AGoldRoomOutsideOneToFifteenIsRefusedNamingTheFile() =>
+        Refuses(Buildings, "\"goldRoom\": 1,", "\"goldRoom\": 16,", "buildings.guard-hut.goldRoom", "goldRoom");
+
+    // The attack of a military building is its own fact of the set (INV-0014): the rings an attack window counts knights in, and the most
+    // knights it offers against the type. The values are stand-ins the project made up.
+    [TestMethod]
+    public void TheBasicSetsMilitaryTypesStateTheirAttack()
+    {
+        var catalog = Checked().Catalog;
+
+        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 2 });
+        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 5 });
+        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 10 });
+        catalog.Require(BuildingType.Castle).Attack.Should().BeNull();
+        catalog.Require(BuildingType.Baker).Attack.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void AnAttackOnABuildingWithoutKnightRoomIsRefusedNamingTheFile() =>
+        Refuses(
+            Buildings,
+            "\"worker\": { \"job\": \"baker\", \"tool\": \"none\" },",
+            "\"worker\": { \"job\": \"baker\", \"tool\": \"none\" }, \"attack\": { \"reach\": 12, \"offer\": 2 },",
+            "buildings.baker.attack",
+            "attack needs knightRoom"
+        );
+
+    [TestMethod]
+    public void AnAttackReachOutsideOneToThirtyTwoIsRefusedNamingTheFile() =>
+        Refuses(
+            Buildings,
+            "\"attack\": { \"reach\": 16, \"offer\": 2 }",
+            "\"attack\": { \"reach\": 33, \"offer\": 2 }",
+            "buildings.guard-hut.attack.reach",
+            "reach"
         );
 
     [TestMethod]

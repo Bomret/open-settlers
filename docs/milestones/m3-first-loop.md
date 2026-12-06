@@ -19,7 +19,7 @@ left open:
 - `Table16`: the states other than 1 to 6, 10, 12, 15, 0xe, 0x42 to 0x45, 0x19, 0x1c, and the fields they use (state 3 and 0x42 are
   settled for a carrier, with and without goods: [Carriers](../rules/carriers.md#the-carriers-walk),
   [Goods at a flag](../rules/goods.md)). `0x43013b` is `Knight_ArriveAtFlag`, the handler of state 0x34 (a knight on the flag of a
-  military building, [Military buildings](../rules/military-buildings.md#the-attack-arrival-not-ported)), not carrier code. guess
+  military building, [Military buildings](../rules/military-buildings.md#the-attack-arrival)), not carrier code. guess
 - The player block's transport priority table (`+good - 0x55` from the pointer at `+0x64` of the state): it reads 0 in the verb
   `goods:`, so a second good that waits for a road never takes the road's byte again, **inferred**. Open lead.
 - A carrier carrying a log is drawn with the figure word plus the word of the table at `0x43f4b7`. The word is `0x1400` for the

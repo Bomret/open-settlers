@@ -17,6 +17,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="territory">The territory, updated for the building.</param>
 /// <param name="history">The history.</param>
 /// <param name="catalog">The content catalog, which gives a type its room for knights.</param>
+/// <param name="players">The players' counts of knights, which a second party's new knights raise.</param>
 public sealed class Garrison(
     SettlerMovement movement,
     SettlerTable settlers,
@@ -24,7 +25,8 @@ public sealed class Garrison(
     CastleRoster roster,
     Territory territory,
     GameHistory history,
-    ContentCatalog catalog
+    ContentCatalog catalog,
+    PlayerBlocks players
 )
 {
     // The timer of a settler the mission start creates inside a building (0x41f2d2 stores 6000 in the word at 2 of the item).
@@ -35,7 +37,7 @@ public sealed class Garrison(
     /// updates the territory for it. Returns why it refused, with no change, or null: no finished building on the node, a type that holds
     /// no knights, more knights than the building has room for, or fewer knights of a job waiting in the castle than asked.
     /// </summary>
-    public string? StandKnights(int x, int y, IReadOnlyList<Job> knights)
+    public string? StandKnights(int x, int y, IReadOnlyList<Job>? knights)
     {
         var node = movement.Map.Index(x, y);
         if (movement.BuildingAt(node) is not { IsDemolishing: false, Site: null } building)
@@ -48,6 +50,19 @@ public sealed class Garrison(
         if (room == 0)
         {
             return $"the {name} has room for no knights: only a military building takes knights";
+        }
+
+        if (building.Player != 0)
+        {
+            return StandNewKnights(
+                building,
+                knights ?? [.. Enumerable.Repeat<Job>(new Knight(0), room - building.Knights.Count)]
+            );
+        }
+
+        if (knights is null)
+        {
+            return "a building of player 0 takes the castle's knights: name them";
         }
 
         if (building.Knights.Count + knights.Count > room)
@@ -94,6 +109,69 @@ public sealed class Garrison(
             (settler.X, settler.Y) = (building.X, building.Y);
             settler.Timer = EntryTimer;
             building.Knights.Add(slot);
+            building.Occupied = true;
+            history.RecordSettler(
+                slot,
+                EventType.LayoutInHut,
+                Cause.Layout,
+                history.BuildingId(buildingSlot).ToString()
+            );
+            history.RecordBuilding(
+                buildingSlot,
+                EventType.LayoutInHut,
+                Cause.Layout,
+                history.SettlerId(slot).ToString()
+            );
+        }
+
+        territory.Update(building.X, building.Y);
+
+        return null;
+    }
+
+    // A second party's building (INV-0005, as amended): the knights are created inside it as 0x41f2d2 creates them, one settler of the
+    // building's player for each, in the state of the building's type with the timer 6000, the stamp 0 the routine leaves, on the
+    // building's node, each pointing to the one that went in before it. The routine raises the player's knight strength (+0x11a) and
+    // its count of level 0 (-0xe) for each, and runs the territory update for the building last.
+    string? StandNewKnights(Building building, IReadOnlyList<Job> knights)
+    {
+        var name = building.Type.Name;
+        var room = catalog.EntryOf(building.Type)!.KnightRoom;
+        if (building.Knights.Count + knights.Count > room)
+        {
+            return $"{building.Knights.Count + knights.Count} knights are more than the {room} that the {name} has room for";
+        }
+
+        if (settlers.Count + knights.Count > settlers.Capacity - 1)
+        {
+            return $"{knights.Count} knights are more than the settler table has room for";
+        }
+
+        // The mission start sets the second party's occupation bytes before its first building (0x41eeeb): occupation 4 on every line.
+        players.StartSecondParty(building.Player);
+        var buildingSlot = buildings.SlotOf(building);
+        foreach (var job in knights)
+        {
+            var settler = new Settler(
+                job,
+                building.Player,
+                building.X,
+                building.Y,
+                0,
+                new KnightInside
+                {
+                    StateCode = KnightRules.StateOf(building.Type),
+                    Previous = building.Knights.Count > 0 ? building.Knights[^1] : 0,
+                }
+            )
+            {
+                Timer = EntryTimer,
+            };
+            var slot = settlers.Add(settler);
+            history.FillSettler(slot);
+            building.Knights.Add(slot);
+            building.Occupied = true;
+            players.KnightMade(building.Player, job is Knight made ? made.Level : 0);
             history.RecordSettler(
                 slot,
                 EventType.LayoutInHut,

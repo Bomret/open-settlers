@@ -5,8 +5,16 @@
 # Run it on the basic set, with no install (the History Edition's counterpart is play/military-removal.play):
 #   sh tools/play-run.sh basic-military-removal --layout layouts/military-border.jsonc --content-set basic --fps 10
 # The castle's start settlers include geologists, miners, and a toolmaker. The basic set names these jobs without a number, so the digest takes their job and their place in the castle's waiting list by stable name.
+# The castle wants 3 defenders from the start and posts its three knights as such, so none would be left for the guard hut
+# (docs/rules/military-settings.md): the script sets the castle's defenders to 1, so one knight stands in the castle, two wait, and the hut
+# takes one and gives it back. The castle posts its knights in the state 0x4b, so the digest differs from the one pinned before they were ported.
+# Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle), the generator's words (their turns
+# draw, among them the knight that keeps the castle), what follows the generator, and the defenders the digest mixes. It also holds the gold of the
+# military buildings (docs/rules/military-gold.md): a military building asks for gold once its first knight has entered it, so the request words of its
+# flag carry the class of gold. The game holds no gold here, so the request is never served and no other word moved.
 wait 0.3
 expect knights = 3
+set-setting castle-defenders 1
 button Guard hut
 click-tile 17 10
 button Guard hut
@@ -15,7 +23,7 @@ fast-forward until ticks >= 9000 max 20000
 wait 0.3
 name hut 17 10 guard-hut
 expect hut.knights = 1
-expect knights = 2
+expect knights = 1
 shot occupied 14 10 12 2
 button Woodcutter
 click-tile 21 10
@@ -30,10 +38,10 @@ button Remove
 wait 0.3
 expect-at 21 10 woodcutter-hut
 shot razed 14 10 12 2
-fast-forward until knights = 3 max 20000
+fast-forward until knights = 2 max 20000
 fast-forward until count woodcutter-hut = 0 max 20000
 wait 0.3
-expect knights = 3
+expect knights = 2
 expect-gone cutter
 expect-gone hut
 button Woodcutter
@@ -43,4 +51,6 @@ wait 0.3
 expect-count woodcutter-hut = 0
 shot shrunk 14 10 12 2
 list shrunk
-expect digest = 74708935f585ec17
+# The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
+# pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
+expect digest = 155b6f9aa6f17abb

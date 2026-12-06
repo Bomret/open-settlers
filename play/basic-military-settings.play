@@ -1,0 +1,45 @@
+# The military settings of the Settings list (src/MapView/SettingControls.cs, docs/rules/military-settings.md), on the basic content set with no
+# install: each starts at the basic set's own value (buildings.jsonc, "military"), a press moves it by one, the attackers toggle between weak
+# and strong, and a press the setting refuses (an occupation below its kept minimum of 2) changes nothing. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-military-settings --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+# The basic set's castle wants 3 defenders and its hinterland occupation is 1, kept 0; the second line holds 3 and keeps 2.
+# This script changes the castle's wanted defenders, so the digest of a game of the basic set that plays it differs from one that does not:
+# the castle makes knights of jobless settlers or sends them back (castle-defenders in docs/rules/military-settings.md).
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+button Settings
+wait 0.3
+expect setting:castle-defenders = 3
+expect setting:attackers = 0
+expect setting:hinterland-occupation = 1
+press-setting castle-defenders +
+press-setting hinterland-occupation +
+press-setting attackers +
+wait 1
+expect setting:castle-defenders = 4
+expect setting:hinterland-occupation = 2
+expect setting:attackers = 1
+press-setting second-line-occupation -
+wait 1
+expect setting:second-line-occupation = 2
+press-setting second-line-occupation -
+wait 1
+expect setting:second-line-occupation = 2
+# The second line holds occupation 2 and kept 2. An occupation press and a kept press in one tick both take: the kept press is held to the occupation the
+# first press queued (3), not to the present 2 (SettingPresses).
+press-setting second-line-occupation +
+press-setting second-line-kept +
+wait 1
+expect setting:second-line-occupation = 3
+expect setting:second-line-kept = 3
+set-setting castle-defenders 1
+wait 1
+expect setting:castle-defenders = 1
+press-setting castle-defenders -
+wait 1
+expect setting:castle-defenders = 1
+scroll down 40 200 270
+wait 0.5

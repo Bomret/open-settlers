@@ -32,11 +32,27 @@
     <None Include="build-sites.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="castle-placements.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="territory-updates.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="enemy-distances.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="military-tail.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="military-capture.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="military-fight.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="military-gold.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="..\Domain.Tests\morale-formula.txt"
+      Link="morale-formula.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="castle-placement-distances.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="construction-scan.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="knight-no-road.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="second-party-passes.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="mission-placements.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="castle-sites.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="flag-verdicts.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="worker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="carrier-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="golden.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="attack-launches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="baker-materials.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="baker-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="baker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
@@ -48,6 +64,8 @@
     <None Include="weaponsmith-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="weaponsmith-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="knight-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="castle-defenders.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="hinterland-occupation.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="military-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="building-sites.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="busy-road-walks.txt" CopyToOutputDirectory="PreserveNewest" />

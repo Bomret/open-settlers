@@ -87,9 +87,12 @@ public sealed class RuleTables
         sbyte[]? idleOffsets = null,
         DistributionStep[][]? distribution = null,
         IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null,
+        IReadOnlyDictionary<MilitarySetting, int>? militaryDefaults = null,
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
-        byte noBuildingDoor = 0
+        byte noBuildingDoor = 0,
+        EnemyScan? enemyScan = null,
+        FightBlows? fightBlows = null
     )
     {
         if (classes.Length != ClassCount || startStock.Length != StartStockRows)
@@ -102,6 +105,9 @@ public sealed class RuleTables
         StartStock = [.. startStock.Select(row => row.ToImmutableDictionary())];
         StepTimes = [.. stepTimes ?? new ushort[StepTimeCount]];
         NoBuildingDoor = noBuildingDoor;
+        // stand-in: a table a test does not give scans the stand-in groups.
+        EnemyScan = enemyScan ?? EnemyScan.StandIn;
+        FightBlows = fightBlows ?? FightBlows.StandIn;
         _scanWindows = [.. scanWindows ?? new ushort[ScanWindowCount]];
         _walkRows = [.. walkRows ?? new byte[WalkRowCount * WalkRowSize]];
         _roadCapacities = [.. roadCapacities ?? new byte[RoadCapacityCount]];
@@ -134,6 +140,8 @@ public sealed class RuleTables
         DistributionDefaults = (
             distributionDefaults ?? new Dictionary<DistributionSetting, ushort>()
         ).ToImmutableDictionary();
+        // stand-in: a table a test does not give starts a player as the original's setup does, but with no castle defenders.
+        MilitaryDefaults = (militaryDefaults ?? BareMilitaryDefaults).ToImmutableDictionary();
         // A job's data is exactly what is given: a job's data that is missing is an error when read (see Get).
         _jobData = [];
         foreach (var (job, data) in jobData ?? [])
@@ -319,6 +327,48 @@ public sealed class RuleTables
     /// </summary>
     public IReadOnlyDictionary<DistributionSetting, ushort> DistributionDefaults { get; }
 
+    static readonly IReadOnlyDictionary<MilitarySetting, int> BareMilitaryDefaults = new Dictionary<
+        MilitarySetting,
+        int
+    >
+    {
+        [MilitarySetting.Occupation(0)] = 1,
+        [MilitarySetting.Occupation(1)] = 2,
+        [MilitarySetting.Occupation(2)] = 3,
+        [MilitarySetting.Occupation(3)] = 4,
+        [MilitarySetting.Kept(1)] = 1,
+        [MilitarySetting.Kept(2)] = 2,
+        [MilitarySetting.Kept(3)] = 3,
+    };
+
+    /// <summary>
+    /// The values each player's military settings start from, by setting (<see cref="MilitarySettings"/>): the original's player setup
+    /// writes them (<c>0x42055e</c>, <c>docs/rules/military-settings.md</c>), and the basic set states its own (stand-ins). A setting the
+    /// table does not name starts at 0.
+    /// </summary>
+    public IReadOnlyDictionary<MilitarySetting, int> MilitaryDefaults { get; private set; }
+
+    /// <summary>
+    /// The groups of nodes a military building scans for another player's land (<see cref="OpenSettlers.Domain.EnemyScan"/>): the original's scan
+    /// (<c>0x45f402</c>) reads them from its table, and the basic set states its own (stand-ins).
+    /// </summary>
+    public EnemyScan EnemyScan { get; }
+
+    /// <summary>
+    /// The tables that shape the blows of a fight (<see cref="OpenSettlers.Domain.FightBlows"/>): the original's (<c>0x43217f</c>, <c>0x432745</c>,
+    /// <c>0x43274a</c>), and the basic set states stand-ins.
+    /// </summary>
+    public FightBlows FightBlows { get; }
+
+    /// <summary>The same tables with other start values for the military settings (a test plays the emulator's zeroed player block). Nothing else changes.</summary>
+    public RuleTables WithMilitaryDefaults(IReadOnlyDictionary<MilitarySetting, int> defaults)
+    {
+        var copy = (RuleTables)MemberwiseClone();
+        copy.MilitaryDefaults = defaults.ToImmutableDictionary();
+
+        return copy;
+    }
+
     /// <summary>
     /// What a finished building of <paramref name="type"/> asks for as its worker (the handlers of the jump table <c>0x42cd1d</c>): the
     /// worker of its entry; null for a type whose handler asks for none of this kind, the castle included, and for no building. A type
@@ -400,6 +450,20 @@ public readonly record struct FigureAdds
 
     /// <summary>The add for a figure byte from 0x80: the cut.</summary>
     public required ushort Cutting { get; init; }
+}
+
+/// <summary>
+/// What a knight's figure handler adds to the figure byte of a fight's frames, which lie between the walk's and the high frames
+/// (<c>docs/rules/military-fight.md</c>, "Drawing the fight"): <see cref="Fight"/> for a figure byte from 0x80 below 0xc0, the knight's own
+/// level, and <see cref="Dying"/> for the figure of the dying job, which every figure byte takes.
+/// </summary>
+public readonly record struct FightFigureAdds
+{
+    /// <summary>The add for a figure byte from 0x80 below 0xc0: the fight's poses of the knight's level.</summary>
+    public required ushort Fight { get; init; }
+
+    /// <summary>The add of the dying figure's handler, whatever the figure byte (the same for every level).</summary>
+    public required ushort Dying { get; init; }
 }
 
 /// <summary>

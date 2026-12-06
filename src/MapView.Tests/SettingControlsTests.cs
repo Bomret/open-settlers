@@ -259,4 +259,150 @@ public sealed class SettingControlsTests
         state.Check(Expect("stock:iron", count.ToString())).Should().BeNull();
         state.Check(Expect("stock:iron", (count + 1).ToString())).Should().NotBeNull();
     }
+
+    [TestMethod]
+    public void AMilitaryPressMovesTheValueByOneAndStopsAtTheRange()
+    {
+        var game = NewGame();
+        var presses = new SettingPresses();
+
+        presses
+            .Press(game, MilitarySetting.CastleDefenders, 1)
+            .Value.Should()
+            .Be(1, because: "up from 0 is held to the range's 1");
+        new SettingPresses().Press(game, MilitarySetting.Attackers, 1).Value.Should().Be(1);
+        new SettingPresses()
+            .Press(game, MilitarySetting.Attackers, 2)
+            .Value.Should()
+            .Be(1, because: "held to the range");
+        new SettingPresses()
+            .Press(game, MilitarySetting.Occupation(3), 1)
+            .Value.Should()
+            .Be(4, because: "up from 4 stays at 4");
+        new SettingPresses()
+            .Press(game, MilitarySetting.Kept(0), -1)
+            .Value.Should()
+            .Be(0, because: "down from 0 stays at 0");
+    }
+
+    [TestMethod]
+    public void ARefusedMilitaryPressLeavesTheNextPressOfTheTickStartingFromTheValueTheSettingKeeps()
+    {
+        var game = NewGame();
+        var presses = new SettingPresses();
+        game.Enqueue(presses.Set(game, MilitarySetting.Kept(1), 2));
+        game.Tick();
+        game.Tick();
+
+        // The second line's occupation 2 may not fall below its kept minimum 2: the first press changes nothing, the second raises.
+        game.Enqueue(presses.Press(game, MilitarySetting.Occupation(1), -1));
+        game.Enqueue(presses.Press(game, MilitarySetting.Occupation(1), 1));
+        game.Tick();
+        game.Tick();
+        game.Tick();
+
+        game.Players.Military[0].OccupationOf(1).Should().Be(3, because: "the refused lowering never took");
+    }
+
+    [TestMethod]
+    public void AKeptPressIsHeldToTheOccupationValueQueuedForTheTickNotToThePresentOne()
+    {
+        var game = NewGame();
+        var presses = new SettingPresses();
+        game.Enqueue(presses.Set(game, MilitarySetting.Occupation(2), 3));
+        game.Enqueue(presses.Set(game, MilitarySetting.Kept(2), 3));
+        game.Tick();
+        game.Tick();
+
+        // "occupation +" then "kept +" in one tick: the kept press stops at the occupation the first press queued, 4, not at the present 3.
+        game.Enqueue(presses.Press(game, MilitarySetting.Occupation(2), 1));
+        game.Enqueue(presses.Press(game, MilitarySetting.Kept(2), 1));
+        game.Tick();
+        game.Tick();
+        game.Tick();
+
+        game.Players.Military[0].KeptOf(2).Should().Be(4, because: "the occupation raised to 4 in the same tick");
+    }
+
+    [TestMethod]
+    public void ARaiseThenALowerOfOneMilitarySettingInOneTickEndsWhereTheLastPressLeftIt()
+    {
+        var game = NewGame();
+        var presses = new SettingPresses();
+
+        game.Enqueue(presses.Set(game, MilitarySetting.CastleDefenders, 5));
+        game.Enqueue(presses.Press(game, MilitarySetting.CastleDefenders, 1));
+        game.Enqueue(presses.Press(game, MilitarySetting.CastleDefenders, -1));
+        game.Tick();
+        game.Tick();
+        game.Tick();
+
+        game.Players.Military[0].WantedDefenders.Should().Be(5, because: "5, then up, then down");
+    }
+
+    [TestMethod]
+    public void TheMilitaryReadoutNamesTheSettingAndShowsItsValueTheAttackersAsAWordAndTheDefendersWithTheCountStanding()
+    {
+        var game = NewGame();
+        game.Enqueue(SettingControls.To(game, MilitarySetting.CastleDefenders, 7));
+        game.Enqueue(SettingControls.To(game, MilitarySetting.Attackers, 1));
+        game.Tick();
+
+        SettingControls.Readout(game, MilitarySetting.CastleDefenders).Should().Be("castle-defenders: 7 (standing 0)");
+        SettingControls.Readout(game, MilitarySetting.Attackers).Should().Be("attackers: strong");
+        SettingControls.Readout(game, MilitarySetting.Occupation(2)).Should().Be("second-line-occupation: 3");
+    }
+
+    [TestMethod]
+    public void AMilitarySetSettingStepNamesTheSettingAndTheValueAndAPressSettingStepTheDirection()
+    {
+        var script = Parse(
+            "set-setting castle-defenders 12\npress-setting front-line-kept +\npress-setting attackers -"
+        );
+
+        script.Problems.Should().BeEmpty();
+        var set = (SetSettingStep)script.Steps[0];
+        (((string, int))((set.Name, set.Step))).Should().Be(("castle-defenders", 12));
+        script
+            .Steps[1]
+            .Should()
+            .Be(
+                new PressSettingStep
+                {
+                    Line = 2,
+                    Name = "front-line-kept",
+                    Delta = 1,
+                }
+            );
+        script
+            .Steps[2]
+            .Should()
+            .Be(
+                new PressSettingStep
+                {
+                    Line = 3,
+                    Name = "attackers",
+                    Delta = -1,
+                }
+            );
+    }
+
+    [TestMethod]
+    [DataRow("set-setting castle-defenders 0")]
+    [DataRow("set-setting castle-defenders 100")]
+    [DataRow("set-setting attackers 2")]
+    [DataRow("set-setting front-line-occupation 5")]
+    [DataRow("press-setting castle-defenders up")]
+    public void AMilitarySettingStepWithAValueOutOfItsRangeIsAProblem(string line)
+    {
+        Parse(line).Problems.Should().HaveCount(1);
+    }
+
+    [TestMethod]
+    public void ThePlayStateReadsAMilitarySettingAsAGameField()
+    {
+        PlayFields.IsGame("setting:castle-defenders").Should().BeTrue();
+        PlayFields.MilitarySettingOf("setting:front-line-kept").Should().Be(MilitarySetting.Kept(3));
+        PlayFields.MilitarySettingOf("setting:no-such").Should().BeNull();
+    }
 }

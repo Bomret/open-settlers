@@ -23,6 +23,7 @@ public sealed class GameSurfaceTests
         string[] expected =
         [
             "ApplyCommands",
+            "AttackOffer",
             "CastleWaitingSlot",
             "Digest",
             "Enqueue",
@@ -33,6 +34,7 @@ public sealed class GameSurfaceTests
             "RemovalCommandAt",
             "SearchOf",
             "SetLayoutMode",
+            "StandKnight",
             "StandKnightsInBuilding",
             "StandWorkerInFinishedHut",
             "Tick",
@@ -75,10 +77,12 @@ public sealed class GameSurfaceTests
             "OccupiedMovementSlots",
             "PassPhase",
             "PassScanCursor",
+            "Players",
             "RandomState",
             "Revision",
             "RoadPlanner",
             "Settings",
+            "SettlerRoom",
             "Settlers",
             "SupplyState",
             "Tables",

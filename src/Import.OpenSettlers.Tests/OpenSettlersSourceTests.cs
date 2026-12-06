@@ -165,6 +165,12 @@ public sealed class OpenSettlersSourceTests
                 select $"flame/{size}/{phase}"
             )
             .Concat(
+                from distance in Enumerable.Range(0, 4)
+                from phase in Enumerable.Range(0, 4)
+                select $"mark/{distance}/{phase}"
+            )
+            .Concat(["attack-cross", "settler/knight/fights", "settler/knight/defends", "settler/knight/dying"])
+            .Concat(
                 from job in new[]
                 {
                     "carrier",
@@ -401,6 +407,41 @@ public sealed class OpenSettlersSourceTests
     }
 
     [TestMethod]
+    public void TheFlagsClothTakesTheColourOfItsPlayer()
+    {
+        using var folder = new ContentFolder();
+        folder.Png("flag.png", "2x1:mark");
+        folder.Entries["object/flag"] = ContentFolder.Entry("flag.png", "0, -3");
+        var source = folder.Load();
+
+        Rgba(source, player: 1).Should().Equal([.. Pixel(1), 10, 20, 30, 255]);
+        Rgba(source, player: 0).Should().Equal([.. Pixel(0), 10, 20, 30, 255]);
+
+        static byte[] Pixel(int player) =>
+            [
+                OpenSettlersSource.PlayerColour(player).R,
+                OpenSettlersSource.PlayerColour(player).G,
+                OpenSettlersSource.PlayerColour(player).B,
+                255,
+            ];
+
+        static byte[] Rgba(OpenSettlersSource source, int player) =>
+            source
+                .Draw(
+                    new MapObjectDraw
+                    {
+                        Row = 0,
+                        X = 0,
+                        Y = 0,
+                        Object = MapObject.Flag,
+                        Step = 0,
+                        Player = player,
+                    }
+                )!
+                .Image!.Rgba;
+    }
+
+    [TestMethod]
     public void TheFlagDrawsItsOwnImage()
     {
         using var folder = new ContentFolder();
@@ -549,6 +590,57 @@ public sealed class OpenSettlersSourceTests
             )!;
 
         (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY))).Should().Be((4, 9, -2, -8));
+    }
+
+    [TestMethod]
+    [DataRow(0, 0, "mark/0/0")]
+    [DataRow(2, 3, "mark/2/3")]
+    [DataRow(3, 1, "mark/3/1")]
+    public void AMarkDrawsTheImageOfItsEnemyDistanceAndPhase(int distance, int phase, string key)
+    {
+        using var folder = new ContentFolder();
+        folder.Entries[key] = ContentFolder.Entry("m.png", "0, -10");
+        folder.Png("m.png", "6x11:7");
+
+        var image = folder
+            .Load()
+            .Draw(
+                new DistanceMarkDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                    Distance = distance,
+                    Phase = phase,
+                }
+            )!;
+
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY)))
+            .Should()
+            .Be((6, 11, 0, -10));
+    }
+
+    [TestMethod]
+    public void TheCrossOfAnAttackableBuildingDrawsItsImage()
+    {
+        using var folder = new ContentFolder();
+        folder.Entries["attack-cross"] = ContentFolder.Entry("c.png", "-6, -1");
+        folder.Png("c.png", "13x13:7");
+
+        var image = folder
+            .Load()
+            .Draw(
+                new AttackCrossDraw
+                {
+                    Row = 0,
+                    X = 0,
+                    Y = 0,
+                }
+            )!;
+
+        (((int, int, int, int))((image.Width, image.Height, image.OffsetX, image.OffsetY)))
+            .Should()
+            .Be((13, 13, -6, -1));
     }
 
     // Every type a placement builds is drawn finished and at each stage of its site (INV-0015): the progress word alone picks the stage.
@@ -1203,6 +1295,127 @@ public sealed class OpenSettlersSourceTests
 
         other.Should().BeSameAs(first);
         waiting.Should().BeSameAs(first);
+    }
+
+    // A knight in the blows of a fight (state 0x30 at a flag, 0x3c in the field, 0x31 for the defender, 0x3d for the walker) is drawn in a frame of its
+    // own, and so is the dying figure (the job of the loser, 0x1b, whatever the state it keeps); the other knights' states keep the walking frame.
+    // The basic set draws one frame for each, a stand-in (docs/rules/military-fight.md, "Drawing the fight").
+    static IEnumerable<object[]> FightingActivities =>
+        new Activity[]
+        {
+            new Fights
+            {
+                InField = false,
+                Opponent = 3,
+                Position = 0,
+                Won = true,
+                Blow = 0,
+            },
+            new Fights
+            {
+                InField = true,
+                Opponent = 3,
+                Position = 0,
+                Won = false,
+                Blow = 0,
+            },
+            new DefenderFights(),
+            new WalkerInFight
+            {
+                StateCode = 0x3d,
+                Remaining = new Vector(0, 0),
+                Word = 0,
+            },
+        }.Select(activity => new object[] { activity });
+
+    [TestMethod]
+    [DynamicData(nameof(FightingActivities))]
+    public void AKnightInTheBlowsOfAFightIsDrawnInTheFrameOfItsSide(Activity activity)
+    {
+        using var folder = new ContentFolder();
+        folder.Png("walks.png", "2x2:1");
+        folder.Png("fights.png", "2x2:2");
+        folder.Png("defends.png", "2x2:4");
+        folder.Entries["settler/knight/walks"] = ContentFolder.Entry("walks.png", "0, 0");
+        folder.Entries["settler/knight/fights"] = ContentFolder.Entry("fights.png", "0, 0");
+        folder.Entries["settler/knight/defends"] = ContentFolder.Entry("defends.png", "0, 0");
+        var source = folder.Load();
+
+        // The knight that began the fight (state 0x30 or 0x3c) has the first frame, the defender (0x31) and the walker (0x3d) the second.
+        var expected = activity is Fights ? 2 : 4;
+        source.Draw(Settler(new Knight(2), activity))!.Image!.Rgba[0].Should().Be((byte)expected);
+    }
+
+    [TestMethod]
+    public void AKnightThatWaitsOrWalksOnTheWayToAFightIsDrawnInTheWalkingFrame()
+    {
+        using var folder = new ContentFolder();
+        folder.Png("walks.png", "2x2:1");
+        folder.Png("fights.png", "2x2:2");
+        folder.Entries["settler/knight/walks"] = ContentFolder.Entry("walks.png", "0, 0");
+        folder.Entries["settler/knight/fights"] = ContentFolder.Entry("fights.png", "0, 0");
+        var source = folder.Load();
+        Activity[] activities =
+        [
+            new AttackerCalls(),
+            new AttackerAwaits { Defender = 3 },
+            new DefenderStands(),
+            new AttackerWon { Defender = 3 },
+            new KnightWalks
+            {
+                Trip = new Trip
+                {
+                    Remaining = new Vector(1, 0),
+                    Purpose = new Attacks(),
+                    Memory = 8,
+                },
+            },
+        ];
+
+        activities
+            .Select(activity => source.Draw(Settler(new Knight(0), activity))!.Image!.Rgba[0])
+            .Should()
+            .OnlyContain(r => r == 1);
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(FightingActivities))]
+    public void TheDyingFigureIsDrawnInTheDyingFrameWhateverTheActivityItKeeps(Activity activity)
+    {
+        using var folder = new ContentFolder();
+        folder.Png("walks.png", "2x2:1");
+        folder.Png("dying.png", "2x2:3");
+        folder.Entries["settler/knight/walks"] = ContentFolder.Entry("walks.png", "0, 0");
+        folder.Entries["settler/knight/dying"] = ContentFolder.Entry("dying.png", "0, 0");
+        var source = folder.Load();
+
+        source.Draw(Settler(new UnportedJob(0x1b), activity))!.Image!.Rgba[0].Should().Be(3);
+        source.Draw(Settler(new UnportedJob(0x1b), new Dying()))!.Image!.Rgba[0].Should().Be(3);
+    }
+
+    [TestMethod]
+    public void AnotherUnportedJobDrawsNothing()
+    {
+        using var folder = new ContentFolder();
+        var source = folder.Load();
+
+        source.Draw(Settler(new UnportedJob(17), new Dying())).Should().BeNull();
+    }
+
+    [TestMethod]
+    public void TheFightingAndTheDyingFramesTakeThePlayersColour()
+    {
+        using var folder = new ContentFolder();
+        var source = folder.Load();
+        Activity fights = new DefenderFights();
+
+        foreach (var job in new Job[] { new Knight(1), new UnportedJob(0x1b) })
+        {
+            var first = source.Draw(Settler(job, fights, player: 0))!.Image!;
+            var second = source.Draw(Settler(job, fights, player: 1))!.Image!;
+            second.Should().NotBeSameAs(first, because: job.ToString());
+            source.Draw(Settler(job, fights, player: 1))!.Image.Should().BeSameAs(second, because: job.ToString());
+        }
     }
 
     [TestMethod]

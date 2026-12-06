@@ -4,8 +4,16 @@
 # knight walks out and occupies it, which grows the territory; the woodcutter's hut is then placed on the node that was outside it.
 # Run it with the install (the basic set's counterpart is play/basic-military-border.play):
 #   sh tools/play-run.sh military-border --layout layouts/military-border.jsonc --fps 10
+# The castle wants 3 defenders from the start and posts its three knights as such, so none would be left for the guard hut
+# (docs/rules/military-settings.md): the script sets the castle's defenders to 1, so one knight stands in the castle, two wait, and the hut
+# takes one. The castle posts its knights in the state 0x4b, so the digest differs from the one pinned before they were ported.
+# Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle), the generator's words (their turns
+# draw, among them the knight that keeps the castle), what follows the generator, and the defenders the digest mixes. It also holds the gold of the
+# military buildings (docs/rules/military-gold.md): a military building asks for gold once its first knight has entered it, so the request words of its
+# flag carry the class of gold. The game holds no gold here, so the request is never served and no other word moved.
 wait 0.3
 expect knights = 3
+set-setting castle-defenders 1
 button Woodcutter
 click-tile 21 10
 button Woodcutter
@@ -21,7 +29,7 @@ wait 0.3
 name hut 17 10 guard-hut
 expect hut.constructing = false
 expect hut.knights = 1
-expect knights = 2
+expect knights = 1
 shot occupied 14 10 12 2
 button Woodcutter
 click-tile 21 10
@@ -30,4 +38,4 @@ wait 0.3
 expect-at 21 10 woodcutter-hut
 shot placed 14 10 12 2
 list placed
-expect digest = 8bcedbdfb75b72c4
+expect digest = 6fc48e63577c8cb4

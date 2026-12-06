@@ -80,12 +80,16 @@ public partial class MapViewControl(
     GridContainer _buildPanel = null!;
     Button _removeButton = null!;
     Button _geologistButton = null!;
+    Button _attackButton = null!;
+    SpinBox _attackCount = null!;
     Button _buildHelpButton = null!;
     Button _workAreasButton = null!;
     Button _settingsButton = null!;
     VBoxContainer _settingsPanel = null!;
     PanelContainer _settingsOverlay = null!;
     readonly System.Collections.Generic.Dictionary<DistributionSetting, Label> _settingLabels = [];
+    readonly System.Collections.Generic.Dictionary<MilitarySetting, Label> _militaryLabels = [];
+    readonly System.Collections.Generic.Dictionary<MilitarySetting, Button[]> _militaryButtons = [];
     readonly SettingPresses _settingPresses = new();
     readonly System.Collections.Generic.Dictionary<DistributionSetting, Button[]> _settingButtons = [];
 
@@ -178,6 +182,7 @@ public partial class MapViewControl(
                 .Concat(_buildButtons.Select(entry => entry.Button))
                 .Append(_removeButton)
                 .Append(_geologistButton)
+                .Append(_attackButton)
                 .Append(_buildHelpButton)
                 .Append(_workAreasButton)
                 .Append(_settingsButton)
@@ -221,6 +226,52 @@ public partial class MapViewControl(
         return null;
     }
 
+    /// <summary>
+    /// A play run's <c>set-setting</c> step for a military setting: queues the command that sets it to the value, as the stand-in controls do.
+    /// Returns the problem where no game runs.
+    /// </summary>
+    public string? SetSetting(MilitarySetting setting, int value)
+    {
+        if (_game is null || !_gameView)
+        {
+            return "set-setting: no game runs, use --game-view";
+        }
+
+        _game.Enqueue(_settingPresses.Set(_game, setting, value));
+
+        return null;
+    }
+
+    /// <summary>
+    /// A play run's <c>press-setting</c> step for a military setting: presses the "-" or "+" button of its row in the Settings list.
+    /// Returns the problem where no game runs or the Settings list is hidden.
+    /// </summary>
+    public string? PressSetting(MilitarySetting setting, int delta)
+    {
+        if (_game is null || !_gameView)
+        {
+            return "press-setting: no game runs, use --game-view";
+        }
+
+        if (!_settingsOverlay.Visible)
+        {
+            return "press-setting: the Settings list is hidden, press the Settings button first";
+        }
+
+        _militaryButtons[setting][delta < 0 ? 0 : 1].EmitSignal(BaseButton.SignalName.Pressed);
+
+        return null;
+    }
+
+    // A press of a military setting's "-" or "+": one step, or the other choice, down or up.
+    void MoveSetting(MilitarySetting setting, int delta)
+    {
+        if (_game is not null)
+        {
+            _game.Enqueue(_settingPresses.Press(_game, setting, delta));
+        }
+    }
+
     // A press of a setting's "-" or "+": one slider step down or up.
     void MoveSetting(DistributionSetting setting, int delta)
     {
@@ -241,6 +292,11 @@ public partial class MapViewControl(
         foreach (var (setting, label) in _settingLabels)
         {
             label.Text = SettingControls.Readout(_game.Settings, setting);
+        }
+
+        foreach (var (setting, label) in _militaryLabels)
+        {
+            label.Text = SettingControls.Readout(_game, setting);
         }
     }
 
@@ -419,10 +475,7 @@ public partial class MapViewControl(
         {
             if (pressed)
             {
-                _flagButton.ButtonPressed = false;
-                ReleaseBuildButtons();
-                _removeButton.ButtonPressed = false;
-                _geologistButton.ButtonPressed = false;
+                ReleaseToolsExcept(_roadButton);
             }
             else
             {
@@ -433,10 +486,7 @@ public partial class MapViewControl(
         {
             if (pressed)
             {
-                _roadButton.ButtonPressed = false;
-                ReleaseBuildButtons();
-                _removeButton.ButtonPressed = false;
-                _geologistButton.ButtonPressed = false;
+                ReleaseToolsExcept(_flagButton);
             }
         };
         buttons.AddChild(_roadButton);
@@ -459,13 +509,15 @@ public partial class MapViewControl(
         {
             if (pressed)
             {
-                _flagButton.ButtonPressed = false;
-                _roadButton.ButtonPressed = false;
-                ReleaseBuildButtons();
-                _geologistButton.ButtonPressed = false;
+                ReleaseToolsExcept(_removeButton);
             }
         };
-        buttons.AddChild(_removeButton);
+        // Remove and Geologist share a row, and Attack and its count share the next, so that the column of buttons keeps the height that
+        // keeps the Speed button inside the window.
+        var toolRow = new HBoxContainer();
+        _removeButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        toolRow.AddChild(_removeButton);
+        buttons.AddChild(toolRow);
         // Stand-in for the original's geologist click (0x447d21): while it is pressed a click on a flag of the player's sends a geologist to it
         // (docs/rules/geologist.md).
         _geologistButton = new Button
@@ -479,13 +531,43 @@ public partial class MapViewControl(
         {
             if (pressed)
             {
-                _flagButton.ButtonPressed = false;
-                _roadButton.ButtonPressed = false;
-                ReleaseBuildButtons();
-                _removeButton.ButtonPressed = false;
+                ReleaseToolsExcept(_geologistButton);
             }
         };
-        buttons.AddChild(_geologistButton);
+        _geologistButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        toolRow.AddChild(_geologistButton);
+        // Stand-in for the original's attack window (0x443cf0, 0x44ad2b): while it is pressed a click on an enemy military building sends
+        // the knights the window would offer, or as many as the count beside the button says (0 for the offer). A click on any other node does
+        // nothing (docs/rules/military-attack.md).
+        _attackButton = new Button
+        {
+            Text = "Attack",
+            ToggleMode = true,
+            Visible = _gameView,
+            FocusMode = FocusModeEnum.None,
+        };
+        _attackButton.Toggled += pressed =>
+        {
+            if (pressed)
+            {
+                ReleaseToolsExcept(_attackButton);
+            }
+        };
+        _attackCount = new SpinBox
+        {
+            MinValue = 0,
+            MaxValue = 100,
+            Step = 1,
+            Prefix = "Knights",
+            TooltipText = "The count an attack sends; 0 sends the window's offer.",
+            Visible = _gameView,
+            FocusMode = FocusModeEnum.None,
+        };
+        var attackRow = new HBoxContainer();
+        _attackButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        attackRow.AddChild(_attackButton);
+        attackRow.AddChild(_attackCount);
+        buttons.AddChild(attackRow);
         // Stand-in for the original's build-site overlay toggle (0x440d23): while it is pressed every node shows the build
         // marker of its judgment (docs/rules/build-sites.md, "The build-site overlay"). It starts off, stands apart from
         // the buttons above, and turns off when a game starts (StartGame).
@@ -529,6 +611,23 @@ public partial class MapViewControl(
             var lower = new Button { Text = "-", FocusMode = FocusModeEnum.None };
             var raise = new Button { Text = "+", FocusMode = FocusModeEnum.None };
             _settingButtons[setting] = [lower, raise];
+            lower.Pressed += () => MoveSetting(setting, -1);
+            raise.Pressed += () => MoveSetting(setting, 1);
+            settingRow.AddChild(label);
+            settingRow.AddChild(lower);
+            settingRow.AddChild(raise);
+            _settingsPanel.AddChild(settingRow);
+        }
+
+        // The military settings follow in the same list (the knight menus of the original, 0x454fcb, 0x4554ba, docs/rules/military-settings.md).
+        foreach (var setting in MilitarySetting.All)
+        {
+            var settingRow = new HBoxContainer();
+            var label = new Label { Text = setting.Name, CustomMinimumSize = new Vector2(260, 0) };
+            _militaryLabels[setting] = label;
+            var lower = new Button { Text = "-", FocusMode = FocusModeEnum.None };
+            var raise = new Button { Text = "+", FocusMode = FocusModeEnum.None };
+            _militaryButtons[setting] = [lower, raise];
             lower.Pressed += () => MoveSetting(setting, -1);
             raise.Pressed += () => MoveSetting(setting, 1);
             settingRow.AddChild(label);
@@ -676,11 +775,7 @@ public partial class MapViewControl(
             _objectWatch = new();
             _roadsDrawn = 0;
             _buildingsDrawn = 0;
-            _flagButton.ButtonPressed = false;
-            _roadButton.ButtonPressed = false;
-            ReleaseBuildButtons();
-            _removeButton.ButtonPressed = false;
-            _geologistButton.ButtonPressed = false;
+            ReleaseToolsExcept(null);
             // The original clears the overlay's bit when it sets up a view at the start of a game (View_Setup, 0x41f86b).
             _buildHelpButton.ButtonPressed = false;
             _workAreasButton.ButtonPressed = false;
@@ -878,6 +973,8 @@ public partial class MapViewControl(
             Road = _roadButton.ButtonPressed,
             Remove = _removeButton.ButtonPressed,
             Geologist = _geologistButton.ButtonPressed,
+            Attack = _attackButton.ButtonPressed,
+            AttackCount = (int)_attackCount.Value,
             Flag = _flagButton.ButtonPressed,
             Buildings = _buildButtons.Where(entry => entry.Button.ButtonPressed).Select(entry => entry.Type).ToList(),
         };
@@ -921,14 +1018,7 @@ public partial class MapViewControl(
                     {
                         if (pressed)
                         {
-                            _flagButton.ButtonPressed = false;
-                            _roadButton.ButtonPressed = false;
-                            _removeButton.ButtonPressed = false;
-                            _geologistButton.ButtonPressed = false;
-                            foreach (var other in _buildButtons.Where(other => other.Button != button))
-                            {
-                                other.Button.ButtonPressed = false;
-                            }
+                            ReleaseToolsExcept(button);
                         }
 
                         // The reach markers follow the pressed build button.
@@ -944,12 +1034,21 @@ public partial class MapViewControl(
         ];
     }
 
-    // Releases every toggle of the build panel.
-    void ReleaseBuildButtons()
+    // Releases the flag, road, build, remove, geologist, and attack toggles but the one kept (none where it is null): at most one tool is on.
+    void ReleaseToolsExcept(BaseButton? keep)
     {
-        foreach (var (button, _) in _buildButtons)
+        BaseButton[] tools =
+        [
+            _flagButton,
+            _roadButton,
+            .. _buildButtons.Select(entry => entry.Button),
+            _removeButton,
+            _geologistButton,
+            _attackButton,
+        ];
+        foreach (var tool in tools.Where(tool => tool != keep))
         {
-            button.ButtonPressed = false;
+            tool.ButtonPressed = false;
         }
     }
 

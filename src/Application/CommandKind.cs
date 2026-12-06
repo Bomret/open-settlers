@@ -63,9 +63,12 @@ public static class CommandKind
 
     /// <summary>
     /// Set the distribution setting <see cref="Command.Setting"/> names to the slider step <see cref="Command.Value"/>
-    /// (<c>docs/rules/distribution.md</c>), as a click on the original's distribution panels does. It aims at no node: its
+    /// (<c>docs/rules/distribution.md</c>), or the military setting <see cref="Command.Military"/> names to the value
+    /// (<c>docs/rules/military-settings.md</c>), as a click on the original's panels does. It aims at no node: its
     /// <see cref="Command.X"/> and <see cref="Command.Y"/> are 0 and the map's size does not bound them. Refused, with no change, where
-    /// no setting is named, the name is no setting's, or the value is no step of 0 to <see cref="DistributionSetting.MaxStep"/>.
+    /// no setting or both kinds are named, the name is no setting's, the value is missing, or the value is outside the setting's range
+    /// (a distribution step of 0 to <see cref="DistributionSetting.MaxStep"/>; a military setting's own range, an occupation never below
+    /// its line's kept minimum).
     /// </summary>
     public const int SetSetting = 8;
 
@@ -75,6 +78,16 @@ public static class CommandKind
     /// reaches the flag, and no waiting geologist and no jobless settler with the tool can fill the request.
     /// </summary>
     public const int SendGeologist = 9;
+
+    /// <summary>
+    /// Send the player's knights against the enemy military building on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>), as the
+    /// attack window's Attack button does (<c>0x44ad2b</c> into the launch <c>0x44ad82</c>, <c>docs/rules/military-attack.md</c>);
+    /// <see cref="Command.Value"/> is the count of knights. The knights are the player's pick of those above each building's kept minimum,
+    /// the lowest levels or the highest by the attackers setting, and they walk to the target's flag. A count above the knights the
+    /// buildings offer sends all of them. Refused, with no change, for a node that holds no finished, occupied military building of another
+    /// player at the enemy distance 3, for a count of none or no count, and where no knight is above a kept minimum.
+    /// </summary>
+    public const int Attack = 10;
 
     /// <summary>Whether the command of this kind aims at a node of the map (<see cref="Command.X"/>, <see cref="Command.Y"/>).</summary>
     public static bool TargetsNode(int kind) => kind != SetSetting;
@@ -91,5 +104,6 @@ public static class CommandKind
         RemoveRoad,
         SetSetting,
         SendGeologist,
+        Attack,
     ];
 }

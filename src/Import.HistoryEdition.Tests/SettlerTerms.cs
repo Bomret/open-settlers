@@ -56,8 +56,9 @@ static class SettlerTerms
                 continue;
             }
 
-            // The time left runs down with the clock since the settler's stamp, to 0 at the least.
-            var elapsed = (ushort)(clock - settler.Stamp);
+            // The time left runs down with the clock since the settler's stamp, to 0 at the least; a settler in an activity that takes
+            // no turn of the view pass keeps its timer as the time left.
+            var elapsed = settler.TakesEveryPassTurn ? (ushort)(clock - settler.Stamp) : (ushort)0;
             var left = settler.Timer >= elapsed ? settler.Timer - elapsed : 0;
             if (steps.At(settler.Frame, left) is null)
             {

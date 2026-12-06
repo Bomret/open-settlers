@@ -17,6 +17,7 @@ public static class BuildingEncoder
     /// <summary>The status byte (byte 5): the building's flags and the bits with no recovered meaning.</summary>
     public static int Status(Building building) =>
         building.OtherStatus
+        | building.EnemyDistance
         | (building.RequestFailed ? RequestFailedBit : 0)
         | (building.IsDemolishing ? DemolishingBit : 0)
         | (building.Occupied ? OccupiedBit : 0)
@@ -29,7 +30,7 @@ public static class BuildingEncoder
     /// </summary>
     public static int Worker(Building building) =>
         building.IsDemolishing ? building.BurnLeft
-        : building.Occupied ? building.Knights[^1]
+        : building.Knights.Count > 0 ? building.Knights[^1]
         : building.Worker;
 
     /// <summary>

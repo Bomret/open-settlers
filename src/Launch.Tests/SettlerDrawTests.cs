@@ -25,26 +25,39 @@ public sealed class SettlerDrawTests
     const int OffsetX = 0x10;
     const int OffsetY = 8;
 
-    static readonly string ReferenceSha256 = RecordedDraws.ReferenceSha256(Fixture);
+    // The recordings of knights in a fight (the emulator verb draw with the verb fight); its command names the map size one part later.
+    const string FightFixture = "fight-draws.txt";
 
     public static IEnumerable<object[]> Scenarios =>
         RecordedDraws.Load(Fixture).Select(scenario => new object[] { scenario.Name });
+
+    public static IEnumerable<object[]> FightScenarios =>
+        RecordedDraws.Load(FightFixture).Select(scenario => new object[] { scenario.Name });
 
     static string Describe(IEnumerable<RecordedSprite> sprites) => string.Join(" ", sprites);
 
     [TestMethod]
     [DynamicData(nameof(Scenarios))]
     [TestCategory(Needs.Install)]
-    public void TheEnginesDrawsAreTheOriginalsPassForPass(string name)
+    public void TheEnginesDrawsAreTheOriginalsPassForPass(string name) => Replay(Fixture, name, 4);
+
+    [TestMethod]
+    [DynamicData(nameof(FightScenarios))]
+    [TestCategory(Needs.Install)]
+    public void TheEnginesDrawsOfAFightAreTheOriginalsPassForPass(string name) => Replay(FightFixture, name, 5);
+
+    // draw:WINDOWS:CX,CY:VERB:...: the map size stands at the part sizeAt, the seed after it.
+    static void Replay(string fixture, string name, int sizeAt)
     {
-        var scenario = RecordedDraws.Load(Fixture).Single(candidate => candidate.Name == name);
+        var referenceSha256 = RecordedDraws.ReferenceSha256(fixture);
+        var scenario = RecordedDraws.Load(fixture).Single(candidate => candidate.Name == name);
         var install = TestProgram.OpenInstall();
         var program = Directory
             .EnumerateFiles(Environment.GetEnvironmentVariable("SIEDLER_DIR")!)
             .First(file => string.Equals(Path.GetFileName(file), Install.Program, StringComparison.OrdinalIgnoreCase));
         if (
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(program)))
-            != ReferenceSha256.ToUpperInvariant()
+            != referenceSha256.ToUpperInvariant()
         )
         {
             Assert.Inconclusive(
@@ -55,10 +68,9 @@ public sealed class SettlerDrawTests
         var tables = TestProgram.Tables();
         var figures = new SettlerFigures(StepOffsets.Load(install), tables.Figures);
         var source = HistoryEditionSource.Load(install, tables);
-        // draw:WINDOWS:CX,CY:VERB:N:SEED:...
         var parts = scenario.Command.Split(':');
-        MapSize.TryFromValue(int.Parse(parts[4], CultureInfo.InvariantCulture), out var size, out _);
-        var seed = parts[5].Split(',').Select(word => Convert.ToUInt16(word, 16)).ToArray();
+        MapSize.TryFromValue(int.Parse(parts[sizeAt], CultureInfo.InvariantCulture), out var size, out _);
+        var seed = parts[sizeAt + 1].Split(',').Select(word => Convert.ToUInt16(word, 16)).ToArray();
         var map = MapGenerator.Generate(
             tables,
             new MapSeed
@@ -108,7 +120,21 @@ public sealed class SettlerDrawTests
 
             void Check(string where, SortedDictionary<int, byte[]> state)
             {
-                var settlers = state.Values.Select(bytes => RecordedDraws.FromBytes(bytes, width)).ToList();
+                // A knight that stood in the stub of a fight takes up the step through its door in the other knight's turn, after its own
+                // turn of that pass has passed: the original's view pass draws nothing for it until the next pass (fight-draws.txt). The
+                // engine's passes run each settler's turn once, so it has no such gap; the settler is left out for that one pass.
+                var settlers = state
+                    .Where(pair =>
+                        !(
+                            pair.Value[10] == 4
+                            && pass.Number != scenario.Passes[0].Number
+                            && pass.Changed.ContainsKey(pair.Key)
+                            && !pass.Held.ContainsKey(pair.Key)
+                            && pass.Records.All(record => record.Slot != pair.Key)
+                        )
+                    )
+                    .Select(pair => RecordedDraws.FromBytes(pair.Value, width))
+                    .ToList();
                 // The draw verb runs the settlers' draw path only (0x42f4f1, 0x44ffe7), not the tile pass, which draws the
                 // carriers that wait off their node (states 0x42 to 0x45): those are left out.
                 var drawing = settlers.Where(s => s.Job != new Carrier() || s.Activity is not WaitsOffRoad).ToList();

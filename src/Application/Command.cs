@@ -57,8 +57,17 @@ public readonly record struct Command : IEquatable<Command>
     public DistributionSetting? Setting { get; init; }
 
     /// <summary>
-    /// The slider step a <see cref="CommandKind.SetSetting"/> sets the setting to, 0 to <see cref="DistributionSetting.MaxStep"/>; null for
-    /// every other action. A command with no value, or one out of that range, changes nothing.
+    /// The military setting a <see cref="CommandKind.SetSetting"/> changes, by stable name; null for every other action and for a command
+    /// that names a distribution setting. A command that names both kinds of setting, or one that names a setting of no game, changes
+    /// nothing.
+    /// </summary>
+    public MilitarySetting? Military { get; init; }
+
+    /// <summary>
+    /// The value a <see cref="CommandKind.SetSetting"/> sets the setting to: for a distribution setting the slider step, 0 to
+    /// <see cref="DistributionSetting.MaxStep"/>; for a military setting a value of that setting's own range
+    /// (<see cref="MilitarySetting.Minimum"/> to <see cref="MilitarySetting.Maximum"/>); null for every other action.
+    /// A command with no value, or one out of that range, changes nothing.
     /// </summary>
     public int? Value { get; init; }
 
@@ -71,6 +80,7 @@ public readonly record struct Command : IEquatable<Command>
         && Y == other.Y
         && Building == other.Building
         && Setting == other.Setting
+        && Military == other.Military
         && Value == other.Value
         && (Directions ?? []).SequenceEqual(other.Directions ?? [])
         && (Stock is null) == (other.Stock is null)
@@ -88,7 +98,7 @@ public readonly record struct Command : IEquatable<Command>
     /// <inheritdoc/>
     public override int GetHashCode()
     {
-        var hash = HashCode.Combine(Tick, Player, Kind, X, Y, Building, HashCode.Combine(Setting, Value));
+        var hash = HashCode.Combine(Tick, Player, Kind, X, Y, Building, HashCode.Combine(Setting, Military, Value));
         foreach (var direction in Directions ?? [])
         {
             hash = HashCode.Combine(hash, direction);

@@ -50,7 +50,10 @@ public sealed class ProgramTablesTests
         WriteConstructionTables(exe);
         WriteWorkerTables(exe);
         WriteKnightRoomTables(exe);
+        WriteAttackWindow(exe);
         WriteClaimTables(exe);
+        WriteEnemyScan(exe);
+        WriteFightBlows(exe);
         fill(exe);
 
         return exe;
@@ -110,6 +113,21 @@ public sealed class ProgramTablesTests
                 index++;
             }
         }
+
+        // The player setup's military stores: the four occupation bytes (the ideal occupation in the high nibble, the kept minimum in the
+        // low one) and the castle's wanted defenders.
+        for (var line = 0; line < MilitarySetting.Lines; line++)
+        {
+            Write(
+                ProgramTablesImporter.OccupationStoreAddress + 8 * line,
+                [0xb0, (byte)(16 * (line + 1) + line), 0x8b, 0x5f, 0x30, 0x88, 0x43, (byte)(0xfc + line)]
+            );
+        }
+
+        Write(
+            ProgramTablesImporter.DefendersStoreAddress,
+            [0x66, 0xb8, 3, 0, 0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83, 0x8a, 1, 0, 0]
+        );
     }
 
     // The job a made-up handler asks for: a job the jobs' tables modules name, as the importer requires, a different one for each type.
@@ -147,6 +165,21 @@ public sealed class ProgramTablesTests
             byte[] lea = [0x8d, 0x35, .. BitConverter.GetBytes(table)];
             lea.CopyTo(exe, FileOffset(load));
             new byte[] { 1, 1, 2, 3, (byte)(5 + at), 1, 1, 1, 1, 2 }.CopyTo(exe, FileOffset(table));
+            byte[] moveGoldRoom = [0xb8, (byte)(2 << at), 0, 0, 0];
+            moveGoldRoom.CopyTo(exe, FileOffset(load + ProgramTablesImporter.GoldRoomOffset));
+        }
+    }
+
+    // The attack window's count ends after a made-up 30 rings (cmp word ptr [edi+8], 30), and the click's offer moves a made-up cap into a
+    // register for each of the four types: 4, 7, 13, and 21.
+    static void WriteAttackWindow(byte[] exe)
+    {
+        byte[] ring = [0x66, 0x83, 0x7f, 0x08, 30];
+        ring.CopyTo(exe, FileOffset(ProgramTablesImporter.AttackReachAddress));
+        for (var at = 0; at < ProgramTablesImporter.AttackOffers.Length; at++)
+        {
+            byte[] move = [0xb8, (byte)(new[] { 4, 7, 13, 21 }[at]), 0, 0, 0];
+            move.CopyTo(exe, FileOffset(ProgramTablesImporter.AttackOffers[at].MoveAddress));
         }
     }
 
@@ -176,6 +209,42 @@ public sealed class ProgramTablesTests
         byte[] load2 = [0x8d, 0x35, .. BitConverter.GetBytes(ProgramTablesImporter.ClaimMaskAddress)];
         load2.CopyTo(exe, FileOffset(ProgramTablesImporter.ClaimMaskLoadAddress));
         mask.CopyTo(exe, FileOffset(ProgramTablesImporter.ClaimMaskAddress));
+    }
+
+    // The scan of the enemy distance, made up: three groups of two, one, and two words (the entries 1 and 2, 3, and 7 and 8, times 4) each closed by -1,
+    // over seeds (g + 1, 0) for the 49 groups of the spiral table.
+    static void WriteEnemyScan(byte[] exe)
+    {
+        short[] words = [4, 8, -1, 12, -1, 28, 32, -1];
+        for (var i = 0; i < words.Length; i++)
+        {
+            BitConverter.GetBytes(words[i]).CopyTo(exe, FileOffset(ProgramTablesImporter.EnemyScanAddress) + (2 * i));
+        }
+
+        for (var group = 0; group < 49; group++)
+        {
+            exe[FileOffset(ProgramTablesImporter.SpiralSeedAddress) + (12 * group)] = (byte)(group + 1);
+        }
+    }
+
+    // The tables of the blows of a fight, made up: eight sequences that start with their own number and end with 0xff after it, the
+    // numbers of poses 1 to 5, and in each row of poses the first pose the value itself in both nibbles.
+    static void WriteFightBlows(byte[] exe)
+    {
+        for (var sequence = 0; sequence < FightBlows.Sequences; sequence++)
+        {
+            var at = FileOffset(ProgramTablesImporter.FightSequenceAddress) + (FightBlows.RowSize * sequence);
+            exe[at] = (byte)(sequence % FightBlows.Values);
+            exe[at + 1] = 0xff;
+        }
+
+        for (var value = 0; value < FightBlows.Values; value++)
+        {
+            exe[FileOffset(ProgramTablesImporter.FightChoiceAddress) + value] = (byte)(value + 1);
+            exe[FileOffset(ProgramTablesImporter.FightPoseAddress) + (FightBlows.RowSize * value)] = (byte)(
+                (value << 4) | value
+            );
+        }
     }
 
     static void WriteWorkerTables(byte[] exe)
@@ -395,7 +464,13 @@ public sealed class ProgramTablesTests
             Write(knightStub, [0xe9, .. BitConverter.GetBytes(handler - (knightStub + 5))]);
             Add(handler + ProgramTablesImporter.KnightWalkOffset, 0x7800 + 0x100 * level);
             Add(handler + ProgramTablesImporter.KnightHighOffset, 0x7d90 + 0x100 * level);
+            Add(handler + ProgramTablesImporter.KnightFightOffset, 0x7cd0 + 0x100 * level);
         }
+
+        var dyingStub =
+            ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * ProgramTablesImporter.DyingJob;
+        Write(dyingStub, [0xe9, .. BitConverter.GetBytes(ProgramTablesImporter.DyingHandlerAddress - (dyingStub + 5))]);
+        Add(ProgramTablesImporter.DyingAddAddress, 0x8700);
 
         Write(ProgramTablesImporter.PigGrowthAddress, [.. Enumerable.Range(0, 16).Select(i => (byte)(i * 3))]);
     }
@@ -1104,6 +1179,187 @@ public sealed class ProgramTablesTests
     }
 
     [TestMethod]
+    public void TheMilitaryDefaultsAreTheBytesAndTheWordThePlayerSetupStores()
+    {
+        var defaults = ProgramTablesImporter.Import(Executable(_ => { })).MilitaryDefaults;
+
+        defaults[MilitarySetting.Attackers].Should().Be(0, because: "the setup stores no choice of attackers");
+        defaults[MilitarySetting.CastleDefenders].Should().Be(3);
+        for (var line = 0; line < MilitarySetting.Lines; line++)
+        {
+            defaults[MilitarySetting.Occupation(line)]
+                .Should()
+                .Be(line + 1, because: $"the high nibble of line {line}");
+            defaults[MilitarySetting.Kept(line)].Should().Be(line, because: $"the low nibble of line {line}");
+        }
+    }
+
+    [TestMethod]
+    public void TheScanOfTheEnemyDistanceHoldsTheNodesOfTheEntriesTheWordsNameInThreeGroups()
+    {
+        var scan = ProgramTablesImporter.Import(Executable(_ => { })).EnemyScan;
+
+        // The entries 1 to 3 of the spiral are the seed of the first group of six, 1,0, and its rotations 1,1 and 0,1; the entry 7 is the seed 2,0 and the entry 8 its rotation 2,2.
+        scan.Offsets[0].Should().Equal((1, 0), (1, 1));
+        scan.Offsets[1].Should().Equal((0, 1));
+        scan.Offsets[2].Should().Equal((2, 0), (2, 2));
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheScanOfTheEnemyDistanceOfTheInstallHoldsTheNodesOfTheEmulatorsOffsets()
+    {
+        // The recording's node offsets (enemy-scan-offsets.txt): the column in the low 6 bits, the row from bit 7, on the map of 64 by 32.
+        var line = File.ReadAllLines("enemy-scan-offsets.txt")
+            .Single(l => l.StartsWith("width=", StringComparison.Ordinal));
+        var nodes = line[(line.IndexOf("nodes=", StringComparison.Ordinal) + 6)..]
+            .Split(',')
+            .Select(int.Parse)
+            .ToArray();
+        (int, int) Of(int offset)
+        {
+            var (column, row) = (offset & 63, (offset >> 7) & 31);
+
+            return (column < 32 ? column : column - 64, row < 16 ? row : row - 32);
+        }
+
+        var exe = TestProgram.OpenInstall().ReadAll(Install.Program);
+        var words = Enumerable
+            .Range(0, 93)
+            .Select(i =>
+                BitConverter.ToInt16(
+                    ProgramTablesImporter.Slice(exe, ProgramTablesImporter.EnemyScanAddress, 186),
+                    2 * i
+                )
+            )
+            .ToArray();
+        var expected = new List<List<(int, int)>> { new() };
+        foreach (var word in words)
+        {
+            if (word < 0)
+            {
+                expected.Add([]);
+            }
+            else
+            {
+                expected[^1].Add(Of(nodes[word / 4]));
+            }
+        }
+
+        var scan = ProgramTablesImporter.EnemyScanTable(exe);
+
+        scan.Offsets.Select(group => group.Length).Should().Equal(60, 12, 18);
+        for (var group = 0; group < EnemyScan.Groups; group++)
+        {
+            scan.Offsets[group]
+                .Select(offset => ((offset.Dx + 32 + 64) % 64 - 32, (offset.Dy + 16 + 32) % 32 - 16))
+                .Should()
+                .Equal(expected[group], because: $"the group {group}");
+        }
+    }
+
+    [TestMethod]
+    public void AScanOfTheEnemyDistanceWithOnlyTwoGroupsIsRefused()
+    {
+        var exe = Executable(bytes =>
+            BitConverter.GetBytes((short)-1).CopyTo(bytes, FileOffset(ProgramTablesImporter.EnemyScanAddress) + 6)
+        );
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    public void TheBlowsOfAFightAreTheTablesOfTheProgram()
+    {
+        var blows = ProgramTablesImporter.Import(Executable(_ => { })).FightBlows;
+
+        blows.Blow(3, 0).Should().Be(3, because: "the made-up sequence 3 starts with its number");
+        blows.Blow(3, 1).Should().BeGreaterThanOrEqualTo(FightBlows.EndOfSequence, because: "and ends after it");
+        blows.Choices(4).Should().Be(5);
+        blows.Pose(2, 0).Should().Be(0x22);
+    }
+
+    [TestMethod]
+    public void ABlowSequenceWithNoEndIsRefused()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.FightSequenceAddress) + 1] = 0x01);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheBlowsOfAFightOfTheInstallAreTheTablesTheEmulatorsRunReads()
+    {
+        // The rows of 0x43217f read from Siedler1.exe (docs/rules/military-fight.md, "The blows"): 0xff ends a row, the bytes after it are
+        // the next row's padding or its first entry.
+        var blows = ProgramTablesImporter.FightBlowsTable(TestProgram.OpenInstall().ReadAll(Install.Program));
+
+        int[] firstRow = [1, 2, 4, 2, 0, 2, 4, 2, 1, 0, 2, 2, 3, 0, 0, 0xff];
+        int[] lastRow = [1, 4, 3, 2, 2, 1, 2, 0, 0, 4, 3, 0, 0xff];
+        Enumerable.Range(0, firstRow.Length).Select(index => blows.Blow(0, index)).Should().Equal(firstRow);
+        Enumerable.Range(0, lastRow.Length).Select(index => blows.Blow(7, index)).Should().Equal(lastRow);
+        Enumerable.Range(0, FightBlows.Values).Select(blows.Choices).Should().Equal(10, 11, 14, 11, 10);
+        Enumerable
+            .Range(0, 10)
+            .Select(pick => blows.Pose(0, pick))
+            .Should()
+            .Equal(0x18, 0x23, 0x29, 0x38, 0x43, 0x48, 0x53, 0x59, 0x64, 0x79);
+        Enumerable
+            .Range(0, 14)
+            .Select(pick => blows.Pose(2, pick))
+            .Should()
+            .Equal(0x11, 0x12, 0x17, 0x21, 0x22, 0x26, 0x27, 0x62, 0x66, 0x67, 0x71, 0x72, 0x76, 0x77);
+    }
+
+    [TestMethod]
+    public void APlayerSetupThatDoesNotStoreItsOccupationByteBeforeThePlayerBlockIsRefused()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.OccupationStoreAddress + 8 + 7)] = 0x00);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    [DataRow((byte)0x50, DisplayName = "an occupation above 4")]
+    [DataRow((byte)0x12, DisplayName = "a kept minimum above its occupation")]
+    [DataRow((byte)0x05, DisplayName = "a kept minimum above 4")]
+    public void APlayerSetupThatStoresAnOccupationOutsideTheRoomTableIsRefused(byte stored)
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.OccupationStoreAddress + 8 + 1)] = stored);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheMilitarySettingsOfTheInstallStartAtTheValuesOfThePlayerSetupAndTheRoomsOfTheTypesAreThePrograms()
+    {
+        var exe = TestProgram.OpenInstall().ReadAll(Install.Program);
+        var defaults = ProgramTablesImporter.MilitaryDefaults(exe);
+
+        MilitarySetting
+            .All.Select(setting => (setting.Name, defaults[setting]))
+            .Should()
+            .Equal(
+                ("attackers", 0),
+                ("hinterland-occupation", 1),
+                ("hinterland-kept", 0),
+                ("third-line-occupation", 2),
+                ("third-line-kept", 1),
+                ("second-line-occupation", 3),
+                ("second-line-kept", 2),
+                ("front-line-occupation", 4),
+                ("front-line-kept", 3),
+                ("castle-defenders", 3)
+            );
+        var catalog = TestProgram.Tables().Catalog;
+        catalog.Require(BuildingType.GuardHut).OccupationRoom.Should().Equal(1, 1, 2, 2, 3);
+        catalog.Require(BuildingType.Watchtower).OccupationRoom.Should().Equal(1, 2, 3, 4, 6);
+        catalog.Require(BuildingType.LargeCastle).OccupationRoom.Should().Equal(1, 3, 6, 9, 12);
+    }
+
+    [TestMethod]
     public void TheClaimOfEachTypeIsItsWeightRowReadByDistanceAndAMaskOfAnotherShapeIsRefused()
     {
         var tables = ProgramTablesImporter.Import(Executable(_ => { }));
@@ -1128,6 +1384,99 @@ public sealed class ProgramTablesTests
             .Which;
 
         refusal.Message.Should().Contain("radius mask");
+    }
+
+    [TestMethod]
+    public void TheMilitaryTypesTakeTheirGoldRoomFromTheImmediateTheirHandlerLoadsAfterTheRoomTable()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        tables.Catalog.Require(BuildingType.GuardHut).GoldRoom.Should().Be(2);
+        tables.Catalog.Require(BuildingType.Watchtower).GoldRoom.Should().Be(4);
+        tables.Catalog.Require(BuildingType.LargeCastle).GoldRoom.Should().Be(8);
+        tables
+            .Catalog.Require(BuildingType.Baker)
+            .GoldRoom.Should()
+            .Be(0, because: "a type that is no military building has no room for gold");
+    }
+
+    [TestMethod]
+    public void AProgramWhoseHandlerLoadsNoGoldRoomWhereExpectedIsRefused()
+    {
+        var exe = Executable(_ => { });
+        exe[FileOffset(ProgramTablesImporter.KnightRoomTables[2].LoadAddress + ProgramTablesImporter.GoldRoomOffset)] =
+            0x90;
+
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+
+        refusal.Message.Should().Contain("0x42f0bf");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheMilitaryTypesOfTheInstallHoldGoldUpTo2And4And8()
+    {
+        var tables = TestProgram.Tables();
+
+        tables.Catalog.Require(BuildingType.GuardHut).GoldRoom.Should().Be(2);
+        tables.Catalog.Require(BuildingType.Watchtower).GoldRoom.Should().Be(4);
+        tables.Catalog.Require(BuildingType.LargeCastle).GoldRoom.Should().Be(8);
+    }
+
+    [TestMethod]
+    public void TheFourTargetTypesTakeTheirOfferFromTheClickAndTheReachFromTheCount()
+    {
+        var catalog = ProgramTablesImporter.Import(Executable(_ => { })).Catalog;
+
+        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule { Reach = 30, Offer = 4 });
+        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule { Reach = 30, Offer = 7 });
+        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule { Reach = 30, Offer = 13 });
+        catalog.Require(BuildingType.Castle).Attack.Should().Be(new AttackRule { Reach = 30, Offer = 21 });
+        catalog.Require(BuildingType.Baker).Attack.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void AProgramWhoseCountEndsNoRingLimitWhereExpectedIsRefused()
+    {
+        var exe = Executable(_ => { });
+        exe[FileOffset(ProgramTablesImporter.AttackReachAddress)] = 0x90;
+
+        FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which.Message.Should()
+            .Contain("0x4448ed");
+    }
+
+    [TestMethod]
+    public void AProgramWhoseClickMovesNoOfferWhereExpectedIsRefused()
+    {
+        var exe = Executable(_ => { });
+        exe[FileOffset(ProgramTablesImporter.AttackOffers[1].MoveAddress)] = 0x90;
+
+        FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which.Message.Should()
+            .Contain("0x443ea5");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheTargetTypesOfTheInstallOfferUpTo3And6And12And20Within32Rings()
+    {
+        var catalog = TestProgram.Tables().Catalog;
+
+        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule { Reach = 32, Offer = 3 });
+        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule { Reach = 32, Offer = 6 });
+        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule { Reach = 32, Offer = 12 });
+        catalog.Require(BuildingType.Castle).Attack.Should().Be(new AttackRule { Reach = 32, Offer = 20 });
     }
 
     [TestMethod]
@@ -1447,6 +1796,59 @@ public sealed class ProgramTablesTests
             .Be(new WorkerRequest { Job = new Digger(), Tool = TestCatalog.GoodOf(16) });
         ((int)tables.Get<FigureAdds>(new Digger()).Walk).Should().Be(0x300);
         ((int)tables.Get<FigureAdds>(new Digger()).Cutting).Should().Be(0x380);
+    }
+
+    [TestMethod]
+    public void TheKnightsFightAddIsReadFromEachLevelsHandlerAndTheDyingFigureAddFromItsHandler()
+    {
+        var tables = ProgramTablesImporter.Import(Executable(_ => { }));
+
+        for (var level = 0; level <= Knight.LastLevel; level++)
+        {
+            tables
+                .Get<FightFigureAdds>(new Knight(level))
+                .Should()
+                .Be(
+                    new FightFigureAdds { Fight = (ushort)(0x7cd0 + 0x100 * level), Dying = 0x8700 },
+                    because: $"level {level}"
+                );
+        }
+    }
+
+    [TestMethod]
+    public void ADyingFigureHandlerTheStubOfItsJobDoesNotReachIsRefused()
+    {
+        var stub =
+            ProgramTablesImporter.JobStubAddress + ProgramTablesImporter.JobStubSize * ProgramTablesImporter.DyingJob;
+        var exe = Executable(bytes => bytes[FileOffset(stub)] = 0x90);
+
+        FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which.Message.Should()
+            .Contain("dying");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheKnightsFightAddsAndTheDyingFigureAddOfTheInstallAreTheProgramsImmediates()
+    {
+        // The disassembly of the handlers at 0x4404ab (the first level, 0x33 bytes a level): add word [edi+8], 0x7cd0 at 0x4404bd for a figure byte
+        // from 0x80 below 0xc0 (after the sound call 0x440611), 0x7d90 at 0x4404c8 from 0xc0, 0x7800 at 0x4404d3 below 0x80; and the dying
+        // figure's handler at 0x4405aa (the stub of job 27): add word [edi+8], 0x8700 at 0x440606.
+        var tables = TestProgram.Tables();
+
+        for (var level = 0; level <= Knight.LastLevel; level++)
+        {
+            tables
+                .Get<FightFigureAdds>(new Knight(level))
+                .Should()
+                .Be(
+                    new FightFigureAdds { Fight = (ushort)(0x7cd0 + 0x200 * level), Dying = 0x8700 },
+                    because: $"level {level}"
+                );
+        }
     }
 
     [TestMethod]

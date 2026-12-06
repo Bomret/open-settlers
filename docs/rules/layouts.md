@@ -180,7 +180,8 @@ site and never a finished building.
 ## Knights in a military building
 
 A finished-building entry of a guard hut, a watchtower, or a large castle can name `knights`, shaped as the castle's `settlers`:
-`{"knight-level-0": 2}`. The count runs from 1 up to the building's room. The knights are the castle's own (INV-0005). They leave the castle's waiting
+`{"knight-level-0": 2}`. The count runs from 1 up to the building's room. The knights are the castle's own (INV-0005); a [second
+party's](#a-second-partys-buildings) are created in their building. They leave the castle's waiting
 settlers, so the castle's count falls by as many.
 
 Each knight stands inside the building in the state the mission start writes for an occupied building's settlers (`0x41f2d2`). The state is in
@@ -188,6 +189,34 @@ Each knight stands inside the building in the state the mission start writes for
 
 The load fails and names the limit for more knights than the room or than the castle holds. It also fails for `knights` on a type with no room for knights.
 An entry without `knights` stands a building that claims nothing.
+
+## A second party's buildings
+
+**Status:** the engine's own form for the key, a stand-in. The placement and the knights are the original's mission start
+([Military buildings](military-buildings.md#a-second-partys-buildings)).
+
+A finished-building entry takes `"player": 1` (0 by default): the building belongs to a second party, as the enemy of the training mission 6
+does. The second party has no castle, no storage, and sends no commands: `Game.Apply` refuses a command whose player is not 0. Its buildings are
+military buildings (`guard-hut`, `watchtower`, `large-castle`, or a type the content set gives room for knights).
+
+The knights are created inside the building, not taken from the castle (INV-0005, as amended). With no `knights` object the building is filled
+as the original fills it, to its full room with knights of level 0. With `knights` (the object of knight job names and counts, as above) it holds
+those knights, the levels a stand-in, up to its room. The building is occupied and claims territory for player 1 through the territory update.
+Where both parties' claims meet, the update gives the node to the party of the higher weight and to player 0 on a tie.
+
+The entry names a node the placement judges for player 1 where the original's mission start has given the nodes round it to the party: a node that
+nobody owns is the second party's, and a node of player 0 refuses the entry. The entries of one file refuse with the entry named and no change:
+
+- a `player` other than 0 and 1;
+- a type with no room for knights, the castle and the storehouse included;
+- more knights than the building's room;
+- more knights than the places left in the settler table (judged before the placement, so the building, its flag, and the nodes stay unplaced);
+- a node the placement refuses, or that player 0 owns;
+- the same node as an earlier building entry, whatever the player.
+
+A building of player 1 that wants more knights than it holds asks for them and gets none: the castle is player 0's storage. Player 1 has the settings the
+mission start writes (occupation 4 on every line), so its building wants its full room and sends no knight out
+([Military buildings](military-buildings.md#the-knight-sent-out)).
 
 ## Not supported
 

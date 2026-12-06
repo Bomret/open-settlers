@@ -27,6 +27,7 @@ public sealed class TerritoryTests
             if (knight)
             {
                 building.Knights.Add(1);
+                building.Occupied = true;
             }
 
             buildings.Add(building);

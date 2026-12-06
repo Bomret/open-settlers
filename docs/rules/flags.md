@@ -92,8 +92,11 @@ clear the entry is 1378, a sprite of 16 by 19 pixels in the install's `loca/SPAD
 road direction, the goods that wait (the bytes at `+0xc` to `+0x13` of the flag's item); the road itself is a strip
 drawn with the terrain ([Roads](roads.md#how-a-road-is-drawn)).
 
-**Inferred:** the top bits of the object byte pick the colour of the flag. A flag on a node whose object byte has
-bit 7 set (a water triangle) would draw entry 1386 in the original; the engine always draws 1378.
+**Inferred:** the colour is the player. The routine reads the byte 3 of the flag's own item, not the node's object byte, and `Flag_Place`
+(`0x4422c5`) stores there the number of the player that places the flag, shifted left by 6. So the object number adds 4 for each player, and
+the flag of player 1 draws entry 1382 and on. This is read from the code: no emulator or debugger run draws a flag of another player than 0,
+so no test pins the entries. The engine's flag carries no player: the History Edition source draws the flag of the player
+who owns its node (`ObjectSprites.Entry`), and the basic set colors its flag's cloth in the player's color.
 
 ## In the engine
 

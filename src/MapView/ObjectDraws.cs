@@ -94,6 +94,12 @@ public static class ObjectDraws
                     Y = top,
                     Object = item.Object,
                     Step = counter,
+                    // A flag has no player of its own: it stands on its player's land (the placement needs the node's owner), so the
+                    // node's owner is the player Flag_Place stored in the flag (0x4422c5) and the colour reads.
+                    Player =
+                        item.Object == MapObject.Flag && !map.At(item.X, item.Y).Owner.IsNobody
+                            ? map.At(item.X, item.Y).Owner.PlayerNumber
+                            : 0,
                 }
             );
             AddGoods(draws, goods, item.Y, x, top, GoodsBeforeFlag, GoodPlaces.Length);
@@ -150,6 +156,16 @@ public static class ObjectDraws
                     SiteProgress = hut.Constructing ? hut.Progress : null,
                 }
             );
+            if (DistanceMarkOf(hut, counter, x, top) is { } mark)
+            {
+                draws.Insert(at + 1, mark);
+            }
+
+            if (AttackCrossOf(hut, catalog, x, top) is { } cross)
+            {
+                draws.Insert(at + 1, cross);
+            }
+
             if (hut.IsDemolishing && flames is not null)
             {
                 draws.InsertRange(at + 1, FlamesOf(hut, flames, countdown, hut.Y, x, top));
@@ -157,6 +173,59 @@ public static class ObjectDraws
         }
 
         return draws;
+    }
+
+    // The cross over a building the attack window offers knights against (docs/rules/military-attack.md): the building the launch takes as a
+    // target (AttackLaunch.RuleOf, from the catalog's attack, INV-0014) for player 0, so any other player's building is the enemy's. Judged
+    // from the building's own state and the catalog alone (INV-0016); no catalog means no cross. Its place is above the building's node.
+    static AttackCrossDraw? AttackCrossOf(Building hut, ContentCatalog? catalog, int x, int top) =>
+        catalog is not null && AttackLaunch.RuleOf(hut, 0, catalog) is not null
+            ? new AttackCrossDraw
+            {
+                Row = hut.Y,
+                X = x,
+                Y = top - CrossRaise,
+            }
+            : null;
+
+    // How far above a building's node its cross stands.
+    const int CrossRaise = 40;
+
+    // The mark a military building that holds knights flies on its flag, drawn right after the building (0x44ec2f, 0x44f5dd, 0x44f6b0): its place
+    // is at an offset of the building's node for each of the three types, raised by the knights inside (the high nibble of byte 8, shifted right by
+    // 3, 4, or 5 after the shift left by 4 that puts it in the high nibble), its image by the enemy distance and the phase of the clock's counter
+    // (shifted right by 3, masked to 0 to 3). A building with no knight inside draws none. The offsets are in the engine's node position:
+    // inferred, as the alignment of every object is.
+    // simplicity: the offsets and the raise are the three stubs' own constants (0x44ec8f, 0x44f63d, 0x44f72d), and no catalog entry holds
+    // a drawing fact for a military type, so a type the catalog adds flies no mark until its entry carries one. Upgrade path: a
+    // per-entry mark placement the graphics source reads, as the flame placements are.
+    static DistanceMarkDraw? DistanceMarkOf(Building hut, ushort counter, int x, int top)
+    {
+        if (hut.Constructing || hut.IsDemolishing || hut.Knights.Count == 0)
+        {
+            return null;
+        }
+
+        (int Dx, int Dy, int Raise)? place = hut.Type switch
+        {
+            var type when type == BuildingType.GuardHut => (-14, 2, hut.Knights.Count * 2),
+            var type when type == BuildingType.Watchtower => (13, -18, hut.Knights.Count),
+            var type when type == BuildingType.LargeCastle => (-12, -21, hut.Knights.Count / 2),
+            _ => null,
+        };
+        if (place is not { } found)
+        {
+            return null;
+        }
+
+        return new DistanceMarkDraw
+        {
+            Row = hut.Y,
+            X = x + found.Dx,
+            Y = top + found.Dy - found.Raise,
+            Distance = hut.EnemyDistance,
+            Phase = (counter >> 3) & 3,
+        };
     }
 
     // The flames of a burning building at its draw position, in the source's order. The first flame's phase follows the
