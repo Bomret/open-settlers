@@ -213,6 +213,7 @@ static class GameBench
             EveryPassTurns = everyPassTurns,
         };
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
+        var attacks = new AttackLaunch(movement, settlers, buildings, tables.Catalog, players, history, causes);
         var placement = new BuildingPlacement(
             tables,
             map,
@@ -240,6 +241,7 @@ static class GameBench
                 Buildings = buildings,
                 Territory = territory,
                 Garrison = garrison,
+                Attacks = attacks,
                 Players = players,
                 Settlers = settlers,
                 History = history,
@@ -282,6 +284,7 @@ static class GameBench
                     new RemoveRoadHandler(removal),
                     new SetSettingHandler(settings, players, castle, history, causes),
                     new SendGeologistHandler(tables, map, castle, roster, history, causes),
+                    new AttackHandler(attacks),
                 ],
                 Supply = supply,
                 Digest = new NoDigest(),

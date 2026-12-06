@@ -9,10 +9,17 @@ namespace OpenSettlers.Simulation;
 /// in four groups by distance (the rings 0 to 7, 8 to 15, 16 to 23, and 24 to 31 around the target), the total, and the count the window
 /// opens with.
 /// </summary>
-/// <param name="Total">The knights above each building's kept minimum, all four groups together.</param>
-/// <param name="Offered">The count the window opens with: <paramref name="Total"/>, at most the target type's offer.</param>
-/// <param name="Groups">The knights of each of the four groups: near, far, very far, and the last.</param>
-public sealed record AttackOffer(int Total, int Offered, IReadOnlyList<int> Groups);
+public sealed record AttackOffer
+{
+    /// <summary>The knights above each building's kept minimum, all four groups together.</summary>
+    public required int Total { get; init; }
+
+    /// <summary>The count the window opens with: <see cref="Total"/>, at most the target type's offer.</summary>
+    public required int Offered { get; init; }
+
+    /// <summary>The knights of each of the four groups: near, far, very far, and the last.</summary>
+    public required IReadOnlyList<int> Groups { get; init; }
+}
 
 /// <summary>
 /// The attack (<c>docs/rules/military-attack.md</c>): the count of knights the window offers against an enemy military building, and the
@@ -69,7 +76,12 @@ public sealed class AttackLaunch(
 
         var total = groups[0] + groups[1] + groups[2] + groups[3];
 
-        return new AttackOffer(total, Math.Min(total, target.Rule.Offer), groups);
+        return new AttackOffer
+        {
+            Total = total,
+            Offered = Math.Min(total, target.Rule.Offer),
+            Groups = groups,
+        };
     }
 
     /// <summary>

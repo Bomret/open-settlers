@@ -1361,10 +1361,10 @@ public sealed class ProgramTablesTests
     {
         var catalog = ProgramTablesImporter.Import(Executable(_ => { })).Catalog;
 
-        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule(30, 4));
-        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule(30, 7));
-        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule(30, 13));
-        catalog.Require(BuildingType.Castle).Attack.Should().Be(new AttackRule(30, 21));
+        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule { Reach = 30, Offer = 4 });
+        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule { Reach = 30, Offer = 7 });
+        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule { Reach = 30, Offer = 13 });
+        catalog.Require(BuildingType.Castle).Attack.Should().Be(new AttackRule { Reach = 30, Offer = 21 });
         catalog.Require(BuildingType.Baker).Attack.Should().BeNull();
     }
 
@@ -1402,10 +1402,10 @@ public sealed class ProgramTablesTests
     {
         var catalog = TestProgram.Tables().Catalog;
 
-        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule(32, 3));
-        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule(32, 6));
-        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule(32, 12));
-        catalog.Require(BuildingType.Castle).Attack.Should().Be(new AttackRule(32, 20));
+        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule { Reach = 32, Offer = 3 });
+        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule { Reach = 32, Offer = 6 });
+        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule { Reach = 32, Offer = 12 });
+        catalog.Require(BuildingType.Castle).Attack.Should().Be(new AttackRule { Reach = 32, Offer = 20 });
     }
 
     [TestMethod]

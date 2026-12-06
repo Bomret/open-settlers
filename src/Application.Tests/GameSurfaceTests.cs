@@ -23,6 +23,7 @@ public sealed class GameSurfaceTests
         string[] expected =
         [
             "ApplyCommands",
+            "AttackOffer",
             "CastleWaitingSlot",
             "Digest",
             "Enqueue",

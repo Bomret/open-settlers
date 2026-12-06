@@ -572,7 +572,7 @@ static class StandInRulesReader
     {
         var fields = node.Fields(["reach", "offer"]);
 
-        return new AttackRule(fields["reach"].Int(1, 32), fields["offer"].Int(1, knightRoom));
+        return new AttackRule { Reach = fields["reach"].Int(1, 32), Offer = fields["offer"].Int(1, knightRoom) };
     }
 
     // What a building claims of the territory: the nodes up to "fullUpTo" steps away are held outright, and each node after them takes the

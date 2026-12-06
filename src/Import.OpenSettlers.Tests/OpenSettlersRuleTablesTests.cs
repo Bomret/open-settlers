@@ -519,9 +519,9 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         var catalog = Checked().Catalog;
 
-        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule(12, 2));
-        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule(12, 5));
-        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule(12, 10));
+        catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule { Reach = 12, Offer = 2 });
+        catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule { Reach = 12, Offer = 5 });
+        catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule { Reach = 12, Offer = 10 });
         catalog.Require(BuildingType.Castle).Attack.Should().BeNull();
         catalog.Require(BuildingType.Baker).Attack.Should().BeNull();
     }

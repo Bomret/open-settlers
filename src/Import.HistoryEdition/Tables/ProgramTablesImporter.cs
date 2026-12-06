@@ -662,7 +662,11 @@ static class ProgramTablesImporter
             {
                 Expect(exe, offer.MoveAddress, [0xb8], "moves the most knights the window offers into a register");
 
-                return new AttackRule(reach, BitConverter.ToInt32(Slice(exe, offer.MoveAddress + 1, 4)));
+                return new AttackRule
+                {
+                    Reach = reach,
+                    Offer = BitConverter.ToInt32(Slice(exe, offer.MoveAddress + 1, 4)),
+                };
             }
         );
 
