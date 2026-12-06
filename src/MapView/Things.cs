@@ -87,10 +87,23 @@ public sealed record Thing
                 ("timer", settler.Timer.ToString(CultureInfo.InvariantCulture)),
                 ("stamp", raw.Stamp.ToString(CultureInfo.InvariantCulture)),
                 .. CarriedGood(settler, catalog),
+                .. AttackPhase(settler) is { } phase ? new[] { ("attack", phase) } : [],
             ],
             Name = SettlerName(settler, raw.State),
         };
     }
+
+    // Where a knight sent to attack is: leaving its building (state 0x41), walking to the target's flag (0x35 with the attack purpose),
+    // or arrived there (0x34); null for any other settler.
+    static string? AttackPhase(Settler settler) =>
+        settler.Activity switch
+        {
+            LeavesToAttack => "leaving",
+            WaitsOutStep { Then: KnightWalks { Trip.Purpose: Attacks } } => "leaving",
+            KnightWalks { Trip.Purpose: Attacks } => "walking",
+            AtEnemyFlag => "arrived",
+            _ => null,
+        };
 
     static string? SettlerName(Settler settler, int state)
     {
@@ -136,6 +149,11 @@ public sealed record Thing
         if (entry is { KnightRoom: > 0 } || building.Type == BuildingType.Castle)
         {
             values.Add(("distance", building.EnemyDistance.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        if (building.UnderAttack)
+        {
+            values.Add(("under-attack", "true"));
         }
 
         if (entry is { KnightRoom: > 0 } && military is not null)
@@ -292,6 +310,10 @@ public sealed record Thing
                 .. flag is { } flagId ? [("flag-id", flagId)] : Array.Empty<(string, string)>(),
                 .. worker
                     ? [("worker-id", game.History.SettlerId(building.Worker).ToString())]
+                    : Array.Empty<(string, string)>(),
+                // The knights the attack window offers player 0 against the building.
+                .. game.AttackOffer(building.X, building.Y) is { } offer
+                    ? [("attackable", offer.Offered.ToString(CultureInfo.InvariantCulture))]
                     : Array.Empty<(string, string)>(),
             ],
         };
