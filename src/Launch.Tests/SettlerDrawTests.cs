@@ -120,7 +120,21 @@ public sealed class SettlerDrawTests
 
             void Check(string where, SortedDictionary<int, byte[]> state)
             {
-                var settlers = state.Values.Select(bytes => RecordedDraws.FromBytes(bytes, width)).ToList();
+                // A knight that stood in the stub of a fight takes up the step through its door in the other knight's turn, after its own
+                // turn of that pass has passed: the original's view pass draws nothing for it until the next pass (fight-draws.txt). The
+                // engine's passes run each settler's turn once, so it has no such gap; the settler is left out for that one pass.
+                var settlers = state
+                    .Where(pair =>
+                        !(
+                            pair.Value[10] == 4
+                            && pass.Number != scenario.Passes[0].Number
+                            && pass.Changed.ContainsKey(pair.Key)
+                            && !pass.Held.ContainsKey(pair.Key)
+                            && pass.Records.All(record => record.Slot != pair.Key)
+                        )
+                    )
+                    .Select(pair => RecordedDraws.FromBytes(pair.Value, width))
+                    .ToList();
                 // The draw verb runs the settlers' draw path only (0x42f4f1, 0x44ffe7), not the tile pass, which draws the
                 // carriers that wait off their node (states 0x42 to 0x45): those are left out.
                 var drawing = settlers.Where(s => s.Job != new Carrier() || s.Activity is not WaitsOffRoad).ToList();
