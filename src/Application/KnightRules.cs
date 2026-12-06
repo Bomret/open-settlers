@@ -7,9 +7,9 @@ namespace OpenSettlers.Simulation;
 /// <c>docs/rules/military-buildings.md</c>). A knight that a building asked for has walked to its flag and stepped through its door
 /// (<see cref="WalkBehavior.Enter"/>, <see cref="HutWork"/>): it clears its node, goes into the building's list of knights, takes
 /// the state of the building's type (<see cref="KnightInside"/>) with the timer 6000, and the building counts it inside instead of
-/// on the way. The first knight sets the building occupied and runs the territory update for it. **Not ported:** the message the
-/// original posts to the player, the flag's request bytes the first entry sets (<c>0x42</c>, <c>0x44</c>, <c>0x45</c>), the player
-/// statistics the entry copies and compares (<c>0x43dc87</c>), and the knight entering the first castle (state <c>0x4b</c>).
+/// on the way. The first knight sets the building occupied, writes the request words of its flag (<see cref="AskForGold"/>), and runs the
+/// territory update for it. **Not ported:** the message the original posts to the player, the player statistics the entry copies and
+/// compares (<c>0x43dc87</c>), and the knight entering the first castle (state <c>0x4b</c>).
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
@@ -55,7 +55,7 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
 
     // The turn of a knight inside (0x439635 and its four siblings by level): its timer runs down by the clock units since its last turn and,
     // where that wraps it, it draws until a draw is below the limit of its level and building, which promotes it (job plus one, timer 6000,
-    // the player's counts of knights move: not ported), adding 6000 to the timer for each draw above it until that wraps. The last
+    // the player's counts of knights and strength move, PlayerBlocks.KnightPromoted), adding 6000 to the timer for each draw above it until that wraps. The last
     // level only waits (the routine at 0x4398e9 returns at once).
     void Inside(int slot, Settler settler)
     {
@@ -80,6 +80,7 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
             {
                 if (Parts.Draws.Draw() < limit)
                 {
+                    Parts.Players?.KnightPromoted(settler.Player, knight.Level);
                     settler.TakeUp(knight.Promoted);
                     settler.Timer = TimerStep;
                     break;
@@ -95,6 +96,22 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         }
 
         Parts.History.RecordSettler(slot, EventType.KnightIdled, Cause);
+    }
+
+    // The first entry writes the request words of the building's flag (0x43d916 to 0x43d926): the first asks for no class, the second for
+    // the class of gold, both with rank 0, which the building's handler raises as it holds less than its room (docs/rules/military-gold.md).
+    // A set whose catalog gives gold no request class asks for none.
+    void AskForGold(Building building)
+    {
+        var flag = Parts.Flags[building.Flag];
+        flag.ClearAsk(RequestWord.First);
+        flag.RankRequest(RequestWord.First, 0);
+        flag.ClearAsk(RequestWord.Second);
+        flag.RankRequest(RequestWord.Second, 0);
+        if (Parts.Movement.Tables.ClassOfGood(Good.Gold) is { } asks)
+        {
+            flag.AskFor(asks.Word, asks);
+        }
     }
 
     /// <inheritdoc />
@@ -123,6 +140,7 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         history.RecordBuilding(buildingSlot, EventType.KnightEntered, Cause, history.SettlerId(slot).ToString());
         if (first)
         {
+            AskForGold(building);
             (
                 Parts.Territory ?? throw new System.InvalidOperationException("the knights' rules need the territory")
             ).Update(building.X, building.Y);

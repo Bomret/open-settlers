@@ -162,4 +162,5 @@ When the dump is missing, build it before you investigate.
 - [Smelting](smelting.md): the two smelters' requests for coal and ore, their ranks, the smelter worker's work, and the step out with the metal.
 - [Weaponsmithing](weaponsmithing.md): the weaponsmith's requests for coal and iron, their ranks, the worker's work, the alternation of the sword and the shield, and the step out with the weapon.
 - [Military buildings](military-buildings.md): the guard hut, the watchtower, and the large castle: their size, materials, doors, drawing, room for knights, and the call that ends their construction.
+- [Gold and morale](military-gold.md): the gold a military building holds and asks for, the knights' counts and weight, and the phase routine that forms a player's morale, gold total, and strength.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.

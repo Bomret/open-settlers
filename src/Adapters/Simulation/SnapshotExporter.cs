@@ -51,7 +51,14 @@ public sealed class SnapshotExporter(
         if (entry is { KnightRoom: > 0 })
         {
             // The knights inside (the high nibble of byte 8) and on their way (the low nibble): what a military building's readout shows.
-            fields.AddRange([("knights", b.Knights.Count), ("coming", b.KnightsComing), ("distance", b.EnemyDistance)]);
+            fields.AddRange([
+                ("knights", b.Knights.Count),
+                ("coming", b.KnightsComing),
+                // The gold inside and on its way (the high and the low nibble of byte 9).
+                ("gold", b.FillHigh >> 4),
+                ("gold-coming", b.FillHigh & 0xf),
+                ("distance", b.EnemyDistance),
+            ]);
         }
 
         if (entry is { KnightRoom: > 0 } && players is not null)

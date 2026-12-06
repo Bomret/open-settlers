@@ -101,6 +101,11 @@ public sealed record PlayState
                     .Append('\n');
             }
 
+            foreach (var field in PlayFields.Player)
+            {
+                text.Append(field).Append('=').Append(Text(field)).Append('\n');
+            }
+
             text.Append(PlayFields.Digest)
                 .Append('=')
                 .Append(Game.Digest().ToString("x16", CultureInfo.InvariantCulture))
@@ -208,6 +213,9 @@ public sealed record PlayState
             PlayFields.Shields => Shields ?? throw new InvalidOperationException("the map view has no shields"),
             _ when Array.IndexOf(PlayFields.Food, field) is >= 0 and var food => Food?[food]
                 ?? throw new InvalidOperationException($"the map view has no {field}"),
+            PlayFields.Morale => (Game ?? throw new InvalidOperationException("no game runs")).Players.Morale[0].Value,
+            PlayFields.GoldTotal => (Game ?? throw new InvalidOperationException("no game runs")).Players.GoldTotal[0],
+            PlayFields.Strength => (Game ?? throw new InvalidOperationException("no game runs")).Players.Strength[0],
             _ when PlayFields.StockOf(field) is { } named => StockCount(named),
             _ when PlayFields.SettingOf(field) is { } setting => (
                 Game ?? throw new InvalidOperationException("no game runs")
@@ -318,6 +326,18 @@ public static class PlayFields
     /// </summary>
     public const string Digest = "digest";
 
+    /// <summary>Player 0's morale as the last phase routine wrote it (<c>Players.Morale</c>, the word <c>+0x184</c>), in the game view where a game runs.</summary>
+    public const string Morale = "morale";
+
+    /// <summary>Player 0's gold total as the last phase routine wrote it (<c>Players.GoldTotal</c>, the word <c>+0x188</c>), in the game view where a game runs.</summary>
+    public const string GoldTotal = "gold-total";
+
+    /// <summary>Player 0's knight strength (<c>Players.Strength</c>, the dword <c>+0x11a</c>), in the game view where a game runs.</summary>
+    public const string Strength = "strength";
+
+    /// <summary>The fields of player 0's block, which a dump lists after the military settings where a game runs.</summary>
+    public static readonly string[] Player = [Morale, GoldTotal, Strength];
+
     /// <summary>Every field of both views, in the order a dump lists them.</summary>
     public static readonly string[] All = [CameraX, CameraY, Zoom, Seed, Size];
 
@@ -404,6 +424,7 @@ public static class PlayFields
     /// <summary>Whether the field belongs to the game view only.</summary>
     public static bool IsGame(string field) =>
         Game.Contains(field)
+        || Player.Contains(field)
         || field == Digest
         || FlagNode(field) is not null
         || FlagRankNode(field) is not null

@@ -37,4 +37,7 @@ public sealed record JobParts
 
     /// <summary>The territory, which a knight's arrival in a military building updates; null in a bench that builds no knights' rules.</summary>
     public Territory? Territory { get; init; }
+
+    /// <summary>The player blocks, whose counts of knights a promotion moves; null in a bench that builds no knights' rules.</summary>
+    public PlayerBlocks? Players { get; init; }
 }

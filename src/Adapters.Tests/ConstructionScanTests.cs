@@ -86,7 +86,9 @@ public sealed class ConstructionScanTests
                     }
                 );
                 game.ApplyCommands();
-                site = game.Buildings.Single(building => building.Player == 0 && building.Type == BuildingType.GuardHut);
+                site = game.Buildings.Single(building =>
+                    building.Player == 0 && building.Type == BuildingType.GuardHut
+                );
             }
 
             if (pass == enemyTick)

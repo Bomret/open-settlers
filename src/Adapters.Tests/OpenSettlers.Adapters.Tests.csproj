@@ -34,6 +34,8 @@
     <None Include="territory-updates.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="enemy-distances.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="military-tail.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="military-gold.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Domain.Tests\morale-formula.txt" Link="morale-formula.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="castle-placement-distances.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="construction-scan.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="knight-no-road.txt" CopyToOutputDirectory="PreserveNewest" />

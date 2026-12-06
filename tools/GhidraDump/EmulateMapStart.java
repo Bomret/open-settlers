@@ -200,6 +200,21 @@
 //                            nodes whose owner the update changed, each as X,Y:OWNER (the top three bits of the height byte, 0 for
 //                            nobody, 4 to 7 for the players 0 to 3), in the order of the node table. The takedown pass
 //                            0x45ed5f runs where an owned node changes hands: build no object on such a node.
+//   gold:N:S0,S1,S2:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
+//                            the verb remove (below) with the phase routine running, which also lists the words of the players'
+//                            blocks (docs/rules/military-gold.md): per pass the accumulators +0x17c, +0x178, +0x180, the words +0x184,
+//                            +0x186, +0x188, the knight strength +0x11a, and the counts of knights by level (-0xe to -6). The click
+//                            z@V,0 writes the word +0x5a (the share, decimal V); k@X,V sets the castle's stock of gold; the click
+//                            kinds of remove (f@, e@) are as there.
+//   knights:N:S0,S1,S2:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
+//                            the verb gold without the phase routine: the passes run the knights' own routines (their promotion
+//                            draws) and no hand-out, no gold request, and no morale step, so the generator is drawn by the
+//                            knights alone. The lines list the words of gold as gold does; the morale words stay 0.
+//   morale:G,C,T,K,A,W,O1,O2,O3
+//                            the player routine 0x42b1ce alone for player 0 on words written into its block (hexadecimal): the
+//                            accumulators +0x17c = G and +0x180 = C, the total of resource 1 T, the share K, the adjustment A, the
+//                            strength W, and the other players' strengths O1 to O3. It prints the morale, the strength ratio, the
+//                            gold total, and the accumulators the routine clears.
 //   mission:N:S0,S1,S2:L:cx,cy:BUILDINGS
 //                            the placement of a mission enemy's buildings (docs/rules/military-buildings.md, "A second party's
 //                            buildings"): a game started as supply starts it (the map, the item tables with their dummies, the castle of
@@ -325,6 +340,22 @@ public class EmulateMapStart extends GhidraScript {
                         reportMessages = true;
                         remove(rest);
                     }
+                    case "gold" -> {
+                        reserveFlagZero = true;
+                        defaultPriorities = true;
+                        reserveBuildingZero = true;
+                        phaseRoutine = true;
+                        reportGold = true;
+                        remove(rest);
+                    }
+                    case "knights" -> {
+                        reserveFlagZero = true;
+                        defaultPriorities = true;
+                        reserveBuildingZero = true;
+                        reportGold = true;
+                        remove(rest);
+                    }
+                    case "morale" -> morale(rest);
                     case "supply" -> {
                         reserveFlagZero = true;
                         defaultPriorities = true;
@@ -363,6 +394,7 @@ public class EmulateMapStart extends GhidraScript {
         reserveBuildingZero = false;
         phaseRoutine = false;
         reportMessages = false;
+        reportGold = false;
         settlerSupply = false;
         supplyRate = 0;
         objectPass = false;
@@ -1736,6 +1768,60 @@ public class EmulateMapStart extends GhidraScript {
         String own;
         String messages;
         String playerBytes;
+        String gold;
+    }
+
+    /** The gm= words of players 0 and 1 (see reportGold). */
+    private String goldWords() throws Exception {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < 2; i++) {
+            long block = PLAYERS + 0x1000 + 0x2000L * i;
+            text.append(i == 0 ? "" : ";").append(i).append(":")
+                    .append(Long.toHexString(getInt(block + 0x17c))).append(",")
+                    .append(Long.toHexString(getInt(block + 0x178))).append(",")
+                    .append(Long.toHexString(getInt(block + 0x180))).append(",")
+                    .append(Integer.toHexString(getWord(block + 0x184))).append(",")
+                    .append(Integer.toHexString(getWord(block + 0x186))).append(",")
+                    .append(Integer.toHexString(getWord(block + 0x188))).append(",")
+                    .append(Long.toHexString(getInt(block + 0x11a)));
+            for (int level = 0; level < 5; level++) {
+                text.append(",").append(Integer.toHexString(getWord(block - 0xe + 2L * level)));
+            }
+        }
+        return text.toString();
+    }
+
+    /**
+     * morale:G,C,T,K,A,W,O1,O2,O3 (hexadecimal words) runs the player routine 0x42b1ce alone for player 0, on a state with the
+     * accumulators +0x17c = G and +0x180 = C, the total of resource 1 (+0x4c) T, the word +0x5a K, the word +0x15e A, the knight
+     * strength +0x11a = W, and the other players' +0x11a = O1, O2, and O3. It prints the results +0x184 (morale), +0x186 (strength
+     * ratio), and +0x188 (gold total), and the three accumulators, which the routine clears. A word +0x178 of 0x77 shows the clear.
+     */
+    private void morale(String rest) throws Exception {
+        String[] f = rest.split(",");
+        prepare();
+        putInt(STATE + 0x64, PLAYERS + 0x1000);
+        putInt(STATE + 0x68, PLAYERS + 0x3000);
+        putInt(STATE + 0x6c, PLAYERS + 0x5000);
+        putInt(STATE + 0x70, PLAYERS + 0x7000);
+        zero(PLAYERS, 0xa000);
+        long p0 = PLAYERS + 0x1000;
+        putInt(REGISTERS + 0x30, p0);
+        putInt(p0 + 0x17c, Long.parseLong(f[0], 16));
+        putInt(p0 + 0x180, Long.parseLong(f[1], 16));
+        putInt(STATE + 0x4c, Long.parseLong(f[2], 16));
+        putWord(STATE + 0x5a, Integer.parseInt(f[3], 16));
+        putWord(p0 + 0x15e, Integer.parseInt(f[4], 16));
+        putInt(p0 + 0x178, 0x77);
+        putInt(p0 + 0x11a, Long.parseLong(f[5], 16));
+        for (int i = 0; i < 3; i++) {
+            putInt(PLAYERS + 0x3000 + 0x2000L * i + 0x11a, Long.parseLong(f[6 + i], 16));
+        }
+        call(0x42b1ce);
+        println("EMU morale morale=" + Integer.toHexString(getWord(p0 + 0x184)) + " strength="
+                + Integer.toHexString(getWord(p0 + 0x186)) + " total=" + Integer.toHexString(getWord(p0 + 0x188))
+                + " acc=" + Long.toHexString(getInt(p0 + 0x17c)) + "," + Long.toHexString(getInt(p0 + 0x178)) + ","
+                + Long.toHexString(getInt(p0 + 0x180)));
     }
 
     private Snapshot snapshot(int width, int height) throws Exception {
@@ -1761,6 +1847,7 @@ public class EmulateMapStart extends GhidraScript {
         }
         s.messages = used.toString();
         s.playerBytes = hex(block + 2, 1) + "/" + hex(block + 0x163, 1);
+        s.gold = reportGold ? goldWords() : "";
         return s;
     }
 
@@ -1863,6 +1950,9 @@ public class EmulateMapStart extends GhidraScript {
         if (reportMessages && !before.playerBytes.equals(after.playerBytes)) {
             line.append(" pl=").append(after.playerBytes);
         }
+        if (reportGold && !before.gold.equals(after.gold)) {
+            line.append(" gm=").append(after.gold);
+        }
         return line.toString();
     }
 
@@ -1958,7 +2048,8 @@ public class EmulateMapStart extends GhidraScript {
         int passes = Integer.parseInt(parts[8]);
         String[] puts = parts.length > 10 && !parts[10].isEmpty() ? parts[10].split(";") : new String[0];
         Snapshot seen = snapshot(width, height);
-        println("EMU " + label + " start c=" + seen.counts + " rng=" + seen.rng + " st=" + hex(TABLES + 0x60000, 120));
+        println("EMU " + label + " start c=" + seen.counts + " rng=" + seen.rng + " st=" + hex(TABLES + 0x60000, 120)
+                + (reportGold ? " share=" + Integer.toHexString(getWord(STATE + 0x5a)) + " gm=" + seen.gold : ""));
         // The transport priorities the flag exchange and the removal's rescan read: the 32 bytes for the goods 0 to 31.
         println("EMU " + label + " prio=" + hex(getInt(STATE + 0x64) - 0x55, 32));
         // A click written PASS=click runs before that pass instead of before AT; the clicks of a pass keep their order.
@@ -2080,6 +2171,15 @@ public class EmulateMapStart extends GhidraScript {
                         putWord(player + x, y);
                         Snapshot now = snapshot(width, height);
                         println("EMU " + label + " click=w@" + x + "," + y + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
+                    if (kind.equals("z")) {
+                        // z@V,0 writes the game state's word +0x5a to V, the share of the morale (0x2800 for each player in the game, as
+                        // Map_SetGeometry 0x42195c leaves it): the verbs start no game from the start parameters, so the word is 0.
+                        putWord(STATE + 0x5a, x);
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=z@" + x + "," + y + difference(seen, now, width, height));
                         seen = now;
                         continue;
                     }
@@ -2534,6 +2634,15 @@ public class EmulateMapStart extends GhidraScript {
      * Msg_Post 0x431c31 fills) and the player's flag bytes (+0x2 and +0x163) where they changed, as msg= and pl=: the verb mine.
      */
     protected boolean reportMessages;
+
+    /**
+     * Whether the removal lines of remove and construct list the gold and morale words of players 0 and 1 where they changed, as gm=: the verb
+     * gold. Each player is p:a,b,c,m,s,t,w,k0,k1,k2,k3,k4 in hexadecimal, a, b, and c the accumulators +0x17c (the gold the military buildings
+     * hold), +0x178 (their room for it), and +0x180 (the castle's stock of gold), m, s, and t the results of 0x42b1ce (+0x184 the morale,
+     * +0x186 the strength ratio, +0x188 the gold total), w the knight strength +0x11a, and k0 to k4 the words -0xe, -0xc, -0xa, -8, and -6
+     * (the knights of the levels 0 to 4).
+     */
+    protected boolean reportGold;
 
     /**
      * Whether startWorld takes building slot 0 for the dummy the original's game start takes (the allocator 0x45da8f at the

@@ -204,6 +204,7 @@ public static class TestCatalog
                     || entry.Type == BuildingType.Toolmaker,
                 IsStorage = entry.Type == BuildingType.Castle || entry.Type == BuildingType.Storehouse,
                 KnightRoom = RoomOf(entry.Type),
+                GoldRoom = GoldRoomOf(entry.Type),
                 OccupationRoom = RoomTableOf(entry.Type),
                 Claim = ClaimOf(entry.Type),
                 Digs = DigOf(entry.Type),
@@ -218,6 +219,13 @@ public static class TestCatalog
         : type == BuildingType.Watchtower ? [1, 2, 3, 4, 6]
         : type == BuildingType.LargeCastle ? [1, 3, 6, 9, 12]
         : [];
+
+    // The gold the military types hold, the values of the original's handlers (docs/rules/military-gold.md).
+    static int GoldRoomOf(BuildingType type) =>
+        type == BuildingType.GuardHut ? 2
+        : type == BuildingType.Watchtower ? 4
+        : type == BuildingType.LargeCastle ? 8
+        : 0;
 
     static int RoomOf(BuildingType type) =>
         type == BuildingType.GuardHut ? 3

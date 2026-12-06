@@ -87,9 +87,11 @@ public sealed class SecondPartyTests
         var game = Apply(Castle, Enemy("guard-hut"), out _);
 
         game.Settlers.Count(settler => settler.Job is Knight && settler.Activity is WaitsInCastle).Should().Be(3);
-        game.Players.KnightsMade[1].Should().Be(3);
-        game.Players.Knights[1].Should().Be(3);
-        game.Players.KnightsMade[0].Should().Be(0);
+        game.Players.Strength[1].Should().Be(3);
+        game.Players.KnightsAt[1][0].Should().Be(3);
+        game.Players.Strength[0]
+            .Should()
+            .Be(3, because: "the castle's three first knights are counted as the player's own");
     }
 
     [TestMethod]
@@ -346,8 +348,8 @@ public sealed class SecondPartyTests
 
             var counts = fields["counts"].Split(',').Select(int.Parse).ToArray();
             Enumerable.Range(0, 4).Select(game.OwnedNodes).Should().Equal(counts);
-            game.Players.KnightsMade[1].Should().Be(int.Parse(fields["made"], CultureInfo.InvariantCulture));
-            game.Players.Knights[1].Should().Be(int.Parse(fields["held"], CultureInfo.InvariantCulture));
+            game.Players.Strength[1].Should().Be(int.Parse(fields["made"], CultureInfo.InvariantCulture));
+            game.Players.KnightsAt[1][0].Should().Be(int.Parse(fields["held"], CultureInfo.InvariantCulture));
 
             foreach (var node in fields["changed"].Split(';', StringSplitOptions.RemoveEmptyEntries))
             {

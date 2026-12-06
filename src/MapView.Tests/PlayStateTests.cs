@@ -201,8 +201,23 @@ public sealed class PlayStateTests
             .Contain($"setting:mill-grain={game.Settings.Word(DistributionSetting.MillGrain)}\nsetting:attackers=0\n");
         dump.Should()
             .EndWith(
-                $"setting:front-line-kept=3\nsetting:castle-defenders={game.Players.Military[0].WantedDefenders}\ndigest={game.Digest():x16}\n"
+                $"setting:front-line-kept=3\nsetting:castle-defenders={game.Players.Military[0].WantedDefenders}\nmorale=0\ngold-total=0\nstrength=0\ndigest={game.Digest():x16}\n"
             );
+    }
+
+    [TestMethod]
+    public void AnExpectOnTheMoraleTheGoldTotalAndTheStrengthReadsPlayer0sBlock()
+    {
+        var game = GameFactory.Create(MadeProgram.Made(), new Map(MapSize.Offered[0]));
+        game.Players.KnightMade(0, 2);
+        game.Players.GoldInBuildings[0] = 3;
+        game.Players.CastleGold[0] = 4;
+        game.Players.StepMorale(10);
+        var state = GameState with { Game = game };
+
+        state.Check(Expect("morale", "=", game.Players.Morale[0].Value.ToString())).Should().BeNull();
+        state.Check(Expect("gold-total", "=", "7")).Should().BeNull();
+        state.Check(Expect("strength", "=", "4")).Should().BeNull();
     }
 
     [TestMethod]

@@ -878,9 +878,17 @@ public sealed class Removal(
         var knights = building.Knights.ToList();
         if (knights.Count > 0)
         {
-            // **Not ported:** the player's count of resource 1 falls by the high nibble of byte 9 (0x4617fd), which a finished military
-            // building holds at 0.
             territory?.Update(building.X, building.Y);
+        }
+
+        // The gold a military building holds (the high nibble of byte 9) is lost with it: the game's total of resource 1 falls by it
+        // (0x46199c, for the finished types 11, 21, 22, and the castle, docs/rules/military-gold.md). A site keeps its type but takes no
+        // part in it (it has bit 7 and is no military building yet, docs/rules/removal.md), and the high nibble of its byte 9 counts
+        // the stones on site.
+        var isMilitary = building.Site is null && movement.Tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 };
+        if (isMilitary)
+        {
+            Map.Resource1Total -= building.FillHigh >> 4;
         }
 
         building.Knights.Clear();
@@ -913,7 +921,7 @@ public sealed class Removal(
         TouchBuilding(building, EventType.TookBuildingDown);
         if (wasWorking)
         {
-            if (movement.Tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 })
+            if (isMilitary)
             {
                 // The list of knights, from the head the building held (the last to enter) along each knight's link. A knight at
                 // the door is no member of it yet: the door's turn sends it home.

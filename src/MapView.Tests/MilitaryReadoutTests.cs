@@ -50,4 +50,25 @@ public sealed class MilitaryReadoutTests
 
         values.Should().NotContain(value => value.Item1 == "distance" || value.Item1 == "wanted");
     }
+
+    // The gold nibbles are byte 9 of the building: the high nibble holds the gold inside, the low nibble the gold on its way.
+    [TestMethod]
+    public void AMilitaryBuildingNamesTheGoldItHoldsAndTheGoldOnItsWay()
+    {
+        var hut = new Building(BuildingType.GuardHut, 4, 4, 0) { FillHigh = 0x21 };
+
+        var values = Thing.Of(hut, TestCatalog.Default, Settings(0, 1)).Values;
+
+        values.Should().Contain(("gold", "2")).And.Contain(("gold-coming", "1"));
+    }
+
+    [TestMethod]
+    public void ABuildingThatIsNoMilitaryBuildingNamesNoGold()
+    {
+        var farm = new Building(BuildingType.Farm, 4, 4, 0) { FillHigh = 0x21 };
+
+        var values = Thing.Of(farm, TestCatalog.Default, Settings(0, 1)).Values;
+
+        values.Should().NotContain(value => value.Item1 == "gold" || value.Item1 == "gold-coming");
+    }
 }

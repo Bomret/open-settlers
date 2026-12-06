@@ -30,6 +30,9 @@
 //   occupationRoom the room table of a military building: the knights it asks for at each of the five occupation steps 0 to 4, each 1 to its
 //                 room; a building with a knightRoom holds one, and a building without a knightRoom takes none.
 //   knightRoom    the number of knights a military building holds, 1 to 15; a building without this key is no military building.
+//   goldRoom      the pieces of gold a military building holds, 1 to 15: it asks for gold until the gold inside and on the way reach it,
+//                 and the gold it holds counts in its player's morale. A building with a knightRoom states one, and a building without a
+//                 knightRoom takes none.
 //   claim         the territory a building claims: the nodes up to "fullUpTo" steps away held outright, then one weight of
 //                 "weights" (1 to 127) for each step after them, out to 8 steps. The castle claims from its placement; every
 //                 other building claims while knights occupy it, so it holds a claim where it holds a knightRoom and only there.
@@ -152,6 +155,7 @@
       "blows": { "firstHalf": 12, "secondHalf": 12 }, // Eight blows a material, three materials, split evenly.
       "secondFigure": "one-figure", // A small building is built by one builder's figure.
       "knightRoom": 2, // Room for two knights.
+      "goldRoom": 1, // One piece of gold, a stand-in.
       "occupationRoom": [1, 1, 1, 2, 2], // One knight until an enemy is near, then both.
       "claim": { "fullUpTo": 1, "weights": [20, 12, 6, 3, 1] }, // A small post: it reaches six steps.
       "tieRank": 9, // After the forester's hut, as in the History Edition's order.
@@ -164,6 +168,7 @@
       "blows": { "firstHalf": 24, "secondHalf": 24 }, // Eight blows a material, six materials, split evenly.
       "secondFigure": "one-figure", // The tower is built by one builder's figure.
       "knightRoom": 5, // Room for five knights.
+      "goldRoom": 3, // Three pieces of gold, a stand-in.
       "occupationRoom": [1, 1, 2, 3, 5], // Grows by a knight a step, full at the top.
       "claim": { "fullUpTo": 1, "weights": [24, 16, 10, 6, 3, 1] }, // A tower reaches seven steps.
       "tieRank": 19, // After the weaponsmith, as in the History Edition's order.
@@ -176,6 +181,7 @@
       "blows": { "firstHalf": 32, "secondHalf": 32 }, // Eight blows a material, eight materials, split evenly.
       "secondFigure": "second-figure", // The castle is big enough for a second builder's figure.
       "knightRoom": 10, // Room for ten knights.
+      "goldRoom": 5, // Five pieces of gold, a stand-in.
       "occupationRoom": [1, 1, 3, 6, 10], // The most knights of any building, so the widest table.
       "claim": { "fullUpTo": 1, "weights": [31, 27, 23, 19, 14, 10, 6] }, // As the first castle's: eight steps.
       "tieRank": 20, // After the watchtower, as in the History Edition's order.

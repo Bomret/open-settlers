@@ -22,6 +22,9 @@
 # The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
 # differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
 # the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
+# Re-pinned for the gold of the military buildings (docs/rules/military-gold.md): the guard hut asks for gold once its first knight has entered it, so the request
+# words of its flag, which the digest covers, carry the class of gold, and the gold the smelter makes goes to the hut (its list names gold=2 at the end) instead of
+# staying in the castle, which moves the castle's stock and the goods on the roads that the digest covers.
 expect seed = 4455544685788647
 expect size = 1
 wait 0.3
@@ -206,4 +209,4 @@ wait 0.3
 expect swords = 127
 expect shields = 127
 dump chain-done
-expect digest = 9451fe7e292341e4
+expect digest = 8991d9c2378603bd
