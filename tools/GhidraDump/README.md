@@ -216,7 +216,7 @@ blits for them. That is each settler's sprite entries, fill colour, and position
 (`docs/rules/settlers.md`, "The draw path, emulated"). It runs `EmulateDraw.java`, a script that extends `EmulateMapStart.java`.
 `emulate.py` passes the install folder to it.
 
-`CX,CY/PLAYER` (`17,20/1`) sets the player bits of every settler item to `PLAYER` before each view pass of a window, so the draw
+`CX,CY/PLAYER` (`17,20/1`, `PLAYER` 0 to 3) sets the player bits of every occupied settler item (one with a node) to `PLAYER` before each view pass of a window, so the draw
 path reads settlers of that player (the verbs' game has none but player 0); `src/Import.HistoryEdition.Tests/settler-draws-players.txt`
 holds such runs. `site@X,Y` takes no player.
 

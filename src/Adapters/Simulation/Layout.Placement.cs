@@ -330,8 +330,7 @@ public sealed partial class Layout
             }
 
             var created = knights?.Length ?? room;
-            // The game's table is the size of its map's (GameFactory) and holds one settler less (SettlerTable.IsFull).
-            if (created > SettlerTable.SizeOf(game.Map.Size) - 1 - game.Settlers.Count)
+            if (created > game.SettlerRoom)
             {
                 return $"{created} knights are more than the settler table has room for";
             }

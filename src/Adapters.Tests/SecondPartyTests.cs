@@ -205,6 +205,21 @@ public sealed class SecondPartyTests
     }
 
     [TestMethod]
+    public void WithExactlyEnoughRoomInTheSettlerTableTheKnightsAreCreated()
+    {
+        var most = SettlerTable.SizeOf(Layout.Read(LayoutText.Text()).Layout!.Size) - 2;
+        var probe = Apply($$$""" "castle": {"x": 10, "y": 10, "settlers": {"jobless": {{{most - 2}}}}}, """, "", out _);
+        // The guard hut takes 3 knights: leave the table exactly 3 places.
+        var jobless = most - 2 - (3 - probe.SettlerRoom);
+        var castle = $$$""" "castle": {"x": 10, "y": 10, "settlers": {"jobless": {{{jobless}}}}}, """;
+
+        var game = Apply(castle, Enemy("guard-hut"), out var problem);
+
+        problem.Should().BeNull();
+        (game.Buildings[1].Knights.Count, game.SettlerRoom).Should().Be((3, 0));
+    }
+
+    [TestMethod]
     public void TheSameNodeTwiceIsRefusedWhateverThePlayer()
     {
         var read = Layout.Read(

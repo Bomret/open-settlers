@@ -143,6 +143,9 @@ public class EmulateDraw extends EmulateMapStart {
         siteMode = parts[1].startsWith("site@");
         String[] where = parts[1].substring(siteMode ? 5 : 0).split("/");
         asPlayer = where.length > 1 ? Integer.parseInt(where[1]) : 0;
+        if (asPlayer < 0 || asPlayer > 3) {
+            throw new IllegalArgumentException("draw: /PLAYER is 0 to 3, not " + asPlayer);
+        }
         if (siteMode && asPlayer != 0) {
             throw new IllegalArgumentException("draw: /PLAYER goes with the settler draw, not with site@");
         }
@@ -264,12 +267,16 @@ public class EmulateDraw extends EmulateMapStart {
         if (asPlayer != 0) {
             for (int slot = 0; slot < 64; slot++) {
                 long item = TABLES + 0x40000 + 16L * slot;
+                if (getInt(item + 4) == 0) {
+                    // A free slot holds no node; the original cannot hold a player in it.
+                    continue;
+                }
                 int byteZero = emu.readMemory(toAddr(item), 1)[0] & 0xff;
                 emu.writeMemory(toAddr(item), new byte[] {(byte) ((byteZero & ~3) | asPlayer)});
             }
         }
         drawn.clear();
-        byte[] before =emu.readMemory(toAddr(TABLES + 0x40000), SETTLER_BYTES);
+        byte[] before = emu.readMemory(toAddr(TABLES + 0x40000), SETTLER_BYTES);
         rowSettlers.clear();
         for (int i = 0; i <= VIEW_ROWS; i++) {
             rowSettlers.add(new ArrayList<>());

@@ -24,7 +24,10 @@ public sealed class SettlerTable : IReadOnlyList<Settler>
     /// Whether the table takes no more settlers. The original's slot 0 is a dummy that <c>MapGen_InitParams</c> (<c>0x421530</c>)
     /// takes from the table's free count, so a game holds one settler less than <see cref="Capacity"/>; this table has no dummy.
     /// </summary>
-    public bool IsFull => Count >= Capacity - 1;
+    public bool IsFull => Room <= 0;
+
+    /// <summary>The number of settlers the table still takes: <see cref="Capacity"/> less the dummy slot and the settlers it holds.</summary>
+    public int Room => Capacity - 1 - Count;
 
     /// <summary>The size of the settler table on a map of the size: (width / 32) * (height / 32) * 500 (<c>Map_SetGeometry</c>, <c>0x42195c</c>).</summary>
     public static int SizeOf(MapSize size) => size.Width / 32 * (size.Height / 32) * 500;
