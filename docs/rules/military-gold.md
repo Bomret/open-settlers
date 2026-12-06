@@ -105,8 +105,9 @@ morale of `0x400`), a total of 0, and the morale after a building holding gold b
 
 **In the engine:** `Morale` (`src/Domain/Morale.cs`) holds the arithmetic, `PlayerBlocks.StepMorale` runs it for the four players at the phase
 `MainPass` calls the routine, and the readouts (`morale`, `gold-total`, and `strength` of the game view, each building's `gold` and
-`gold-coming`) name the words. The engine holds no adjustment: the step reads it as 0. **Not ported:** the adjustment's writers (a capture moves
-it, slice 06 of M9, which adds the word with its writer), and the statistics that read
+`gold-coming`) name the words. The engine holds the adjustment (`PlayerBlocks.Adjustment`, the word `+0x15e`) and the morale step adds it; the capture of a castle raises the
+conqueror's by one (`CastleConquered`, [The capture](military-fight.md#the-capture)). **Not ported:** the decrement where a taken-down castle's
+owner had its byte 5 bit 6 set (the castle's take-down is not ported), and the statistics that read
 strength times morale (`0x425cb9`).
 
 ## The gold a building loses

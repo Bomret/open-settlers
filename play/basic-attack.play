@@ -1,9 +1,9 @@
-# The attack (docs/rules/military-attack.md) on layouts/second-party.jsonc: the guard hut of player 0 at 12,14 holds 2 knights, and the second party's guard
-# hut at 25,14 is at the enemy distance 3. The front line keeps no knight, so the own hut keeps the first step of its room table (1) and can send 1.
-# The script checks that a click with no button, and a click elsewhere with the Attack button on, change nothing; that the cross and the offer
-# show on the enemy hut; that a click on it sends the knight, who steps out, walks, and stands on the enemy hut's flag, where the fight begins and
+# The attack (docs/rules/military-attack.md) on layouts/second-party-weak.jsonc: the guard hut of player 0 at 12,14 holds 2 knights, and the second party's
+# guard hut at 25,14 holds one knight and is at the enemy distance 3. The front line keeps no knight, so the own hut keeps the first step of its room table
+# (1) and can send 1. The script checks that a click with no button, and a click elsewhere with the Attack button on, change nothing; that the cross and
+# the offer show on the enemy hut; that a click on it sends the knight, who steps out, walks, and stands on the enemy hut's flag, where the fight begins and
 # the fight's resolution is recorded; and that the Attack button places nothing. Run it on the basic content set, with no install and no SIEDLER_DIR:
-#   sh tools/play-run.sh basic-attack --layout layouts/second-party.jsonc --content-set basic --fps 10
+#   sh tools/play-run.sh basic-attack --layout layouts/second-party-weak.jsonc --content-set basic --fps 10
 wait 0.3
 name own 12 14 guard-hut
 name post 25 14 guard-hut
@@ -45,3 +45,11 @@ expect attacker.state = 0x2c
 fast-forward knight-level-0 state 0x30 max 3000
 expect-event attacker fight-started
 expect-count guard-hut = 2
+fast-forward knight-level-0 state 4 max 300000
+expect post.player = 0
+expect post.distance = 3
+expect-event post captured
+expect post.knights = 0
+expect post.coming = 1
+expect-count guard-hut = 2
+shot captured 25 14 4 4
