@@ -33,6 +33,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "grain-split-farm.txt",
         "grain-split-settings.txt",
         "grain-split.txt",
+        "military-fight.txt",
         "military-gold.txt",
         "military-removals.txt",
         "military-sites.txt",

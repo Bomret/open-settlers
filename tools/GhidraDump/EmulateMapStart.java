@@ -246,7 +246,7 @@
 //                            LEVELS is one digit for each knight from the head of the building's list, the level written into the knight's
 //                            job byte). SETS are written into player 0's block before the click: p0w@OFFSET,VALUE (a word), p0b@OFFSET,VALUE
 //                            (a byte) and p0o@OFFSET,VALUE (bits or-ed into a byte), and the word nodefend, which clears the target's byte 12
-//                            bit 0 before each pass so that the building sends no defender (the fight is M9 slice 06), the offset decimal and negative for the bytes at -4 to -1 (the occupation and kept minima), for example
+//                            bit 0 before each pass so that state 0x2c posts no message (the bit sends no defender, docs/rules/military-fight.md), the offset decimal and negative for the bytes at -4 to -1 (the occupation and kept minima), for example
 //                            p0b@2,2 for strong attackers. Two more SETs act on player 0's own buildings by their place in OWN (0 first): bo@INDEX,OFFSET,VALUE
 //                            or-s bits into the byte at +OFFSET of the building's item (bo@0,5,32 sets bit 5 of byte 5, which makes the building no source of
 //                            knights), and foe@INDEX stands a settler of player 1 (slot 100 of the settler table) on the building's flag, the settler the
@@ -261,6 +261,27 @@
 //                            16 bytes of each settler of player 0 in state 0x41, in table order, each followed by @ and its slot, and b8= of player 0's
 //                            buildings), and per pass of PASSES
 //                            where it changed the state: b8= and kn= (the 16 bytes of each settler of player 0 that is no knight inside a building)
+//   fight:NAME:N:S0,S1,S2:L:cx,cy:BX,BY,T:AL,DLS,MORALE:PASSES[:MODE[:W0,W1,W2]]
+//                            the fight of knights of different owners (docs/rules/military-fight.md): a game started as attack starts it,
+//                            with the second party's building of the type T (11, 21, or 22) at BX,BY, cut to the defenders DLS (one digit
+//                            for the level of each defender, from the head of the building's list; one digit with MODE field, where the
+//                            defender is no building's knight). Player 0's knight of level AL stands on that building's flag in state 0x34
+//                            (the attacker; bit 0 of the building's byte 12 is set as the launch sets it; MODE flag, the default), or with
+//                            MODE field both knights walk in state 0x35, side by side, the attacker on the flag with its vector east and
+//                            the defender east of it with its vector west. The two players' strengths and counts of knights hold only these
+//                            knights, and the morale word (+0x184, hexadecimal MORALE) of both players is MORALE. The generator's words are
+//                            W0,W1,W2 (hexadecimal) where given. Each pass runs the phase step and the turn routine 0x42fc81 for the
+//                            knights at the pass whose phase is the slot modulo 16, as the settler slice 0x42f3d9 does (no other settler,
+//                            no building slice, no flag slice), so the generator is drawn by these knights alone. The command prints the
+//                            lines of a recording fixture and no "EMU" line: the header "# NAME fight:...", a line "start" (a= the
+//                            attacker's knight, d=, d1=, ... the defenders from the head of the list; each knight as byte 0 and byte 1,
+//                            ".", the state to byte 13, ".", the link word, ".", the node; land= the owner bits of the attacker's and
+//                            the first defender's node, 4 to 7 for the players 0 to 3; counts= the strength and the knights by level of
+//                            each player, strength "/" counts; b= the building's item bytes 4 to 10; rng= the generator's words), a line
+//                            "pass=N" for each pass that changed a knight, a count, the building, or the generator (draws= the first word
+//                            after each step of the pass, found by stepping the original's 0x466ade from the words before to the words
+//                            after), and a line "end" with the winner (the player whose knights' weight all left the strength). The run
+//                            ends at PASSES or after 200 quiet passes.
 //   stockrows:x             the five rows of start stock numbers the placement interpolates (0x442e8a)
 //   offsets:N:S0,S1,S2       the 295 masked node offsets Map_BuildNeighborOffsets (0x41f6a5) builds from the spiral table on the map of the
 //                            size N, each a signed number of nodes from the node itself (the offsets the enemy scan 0x45f402 reads), and the
@@ -397,6 +418,12 @@ public class EmulateMapStart extends GhidraScript {
                         reserveBuildingZero = true;
                         attack(rest);
                     }
+                    case "fight" -> {
+                        reserveFlagZero = true;
+                        defaultPriorities = true;
+                        reserveBuildingZero = true;
+                        fight(rest);
+                    }
                     case "stockrows" -> stockrows();
                     case "peek" -> peek(rest);
                     case "opponents" -> opponents(rest);
@@ -429,6 +456,7 @@ public class EmulateMapStart extends GhidraScript {
         castleOffAt = -1;
         beforeCastle = null;
         passesRun = 0;
+        quietPlacement = false;
     }
 
     private void prepare() throws Exception {
@@ -3108,10 +3136,12 @@ public class EmulateMapStart extends GhidraScript {
             for (int i = 0; i < 4; i++) {
                 counts.append(i == 0 ? "" : ",").append(getInt(PLAYERS + 0x1000 + 0x2000L * i + 0x112));
             }
-            println("EMU " + label + " building=" + x + "," + y + "," + type + " eval=" + eval + " item=" + hex(item, 14)
-                    + " knights=" + knights + " counts=" + counts + " made=" + getInt(player1 + 0x11a) + " held="
-                    + getWord(player1 - 0xe) + " changed=" + changed
-                    + (dist ? " dist=" + distances() : ""));
+            if (!quietPlacement) {
+                println("EMU " + label + " building=" + x + "," + y + "," + type + " eval=" + eval + " item=" + hex(item, 14)
+                        + " knights=" + knights + " counts=" + counts + " made=" + getInt(player1 + 0x11a) + " held="
+                        + getWord(player1 - 0xe) + " changed=" + changed
+                        + (dist ? " dist=" + distances() : ""));
+            }
         }
     }
 
@@ -3230,8 +3260,8 @@ public class EmulateMapStart extends GhidraScript {
         for (int pass = 0; pass < passes; pass++) {
             clock += 8;
             if (parts.length > 9 && parts[9].contains("nodefend")) {
-                // The target's byte 12 bit 0, which the launch sets (0x44b2b9 region) and the target's handler reads to send its defenders
-                // out (the fight, M9 slice 06), is cleared before each pass: the walk and the arrival without the building's reaction.
+                // The target's byte 12 bit 0, which the launch sets (0x44b27e) and state 0x2c clears with a message (docs/rules/military-fight.md:
+                // it sends no defender), is cleared before each pass: the walk and the arrival without that message.
                 long targetItem = TABLES + 0x20000 + 0x12L * getWord(player0 + 0x134) + 0xc;
                 emu.writeMemory(toAddr(targetItem), new byte[] {(byte) (emu.readMemory(toAddr(targetItem), 1)[0] & 0xfe)});
             }
@@ -3242,6 +3272,241 @@ public class EmulateMapStart extends GhidraScript {
                 seen = now;
             }
         }
+    }
+
+    private boolean quietPlacement;
+
+    /** The 16 bytes' fields a fight line lists for a knight: bytes 0 and 1, the state to byte 13, the link word, the node. */
+    private String knightToken(long settler) throws Exception {
+        return hex(settler, 2) + "." + hex(settler + 10, 4) + "." + hex(settler + 14, 2) + "." + hex(settler + 4, 4);
+    }
+
+    /** The strength dword (+0x11a) of a player block and its counts of knights by level (-0xe to -6), as a fight line lists them. */
+    private String knightCounts(long player) throws Exception {
+        StringBuilder out = new StringBuilder(String.valueOf(getInt(player + 0x11a))).append("/");
+        for (int level = 0; level < 5; level++) {
+            out.append(level == 0 ? "" : ".").append(getWord(player - 0xe + 2L * level));
+        }
+        return out.toString();
+    }
+
+    /** The node's owner bits (the top three bits of its height byte: 0 nobody, 4 to 7 the players 0 to 3). */
+    private int landOf(long node) throws Exception {
+        return (emu.readMemory(toAddr(getInt(STATE + MAP_BUFFER) + node + 1), 1)[0] & 0xe0) >> 5;
+    }
+
+    /** Takes a slot of the settler table as the placement does (0x45e121) and writes the knight's 16 bytes; returns the slot. */
+    private int newKnight(int owner, int level, long node, int dx, int dy, int state) throws Exception {
+        putInt(REGISTERS + 0x20, 0);
+        call(0x45e121);
+        int slot = getWord(REGISTERS + 0x1c);
+        long settler = TABLES + 0x40000 + 16L * slot;
+        if (getInt(REGISTERS + 0x24) != settler) {
+            throw new IllegalStateException("the allocator gave another item than slot " + slot);
+        }
+        byte[] bytes = new byte[16];
+        bytes[0] = (byte) (0x58 + 4 * level + owner);
+        bytes[4] = (byte) node;
+        bytes[5] = (byte) (node >> 8);
+        bytes[6] = (byte) (node >> 16);
+        bytes[7] = (byte) (node >> 24);
+        bytes[10] = (byte) state;
+        bytes[11] = (byte) dx;
+        bytes[12] = (byte) dy;
+        bytes[15] = (byte) state;
+        emu.writeMemory(toAddr(settler), bytes);
+        return slot;
+    }
+
+    /**
+     * fight:NAME:N:S0,S1,S2:L:cx,cy:BX,BY,T:AL,DL,MORALE:PASSES[:MODE]; see the header. Prints the lines of a recording fixture
+     * (docs/rules/military-fight.md) instead of "EMU" lines: a "# NAME fight:..." header and the scenario's lines.
+     */
+    protected void fight(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        println("# " + parts[0] + " fight:" + rest);
+        quietPlacement = true;
+        int[] size = startWorld(new String[] {parts[1], parts[2], parts[3], parts[4], ""}, "fight");
+        if (size == null) {
+            return;
+        }
+        secondParty("fight", new String[] {parts[1], parts[2], parts[3], parts[4], parts[5]});
+        String[] building = parts[5].split(",");
+        String[] fighters = parts[6].split(",");
+        int attackerLevel = Integer.parseInt(fighters[0]);
+        // One digit for each defender, from the head of the building's list (the tail, the oldest knight, comes out first).
+        String defenderLevels = fighters[1];
+        int morale = Integer.parseInt(fighters[2], 16);
+        int passes = Integer.parseInt(parts[7]);
+        boolean field = parts.length > 8 && parts[8].equals("field");
+        int bits = getWord(STATE + 0x30);
+        long layerA = getInt(STATE + MAP_BUFFER);
+        int layerB = getWord(STATE + 0x36);
+        long player0 = PLAYERS + 0x1000;
+        long player1 = PLAYERS + 0x3000;
+        long hutNode = ((((long) Integer.parseInt(building[1])) << bits) + Integer.parseInt(building[0])) * 4;
+        long item = TABLES + 0x20000 + 0x12L * getWord(layerA + layerB + hutNode);
+        if ((emu.readMemory(toAddr(item + 4), 1)[0] & 0xfc) != (Integer.parseInt(building[2]) << 2)) {
+            throw new IllegalStateException("no building of the type " + building[2] + " at " + parts[5]);
+        }
+        long flagNode = (getInt(item) + getInt(STATE + 8)) & getInt(STATE);
+        // The placement gives the building as many knights as its room. The fight takes the defenders the scenario names from the
+        // head of the building's list (none with field), so the other knights go: their records are cleared and the list is cut.
+        int head = getWord(item + 10);
+        int keep = field ? 0 : defenderLevels.length();
+        int[] defenders = new int[field ? 1 : keep];
+        int slot = head;
+        for (int index = 0; slot != 0; index++) {
+            long settler = TABLES + 0x40000 + 16L * slot;
+            int next = getWord(settler + 0xe);
+            if (index < keep) {
+                if (index == keep - 1) {
+                    putWord(settler + 0xe, 0);
+                }
+                defenders[index] = slot;
+            } else {
+                emu.writeMemory(toAddr(settler), new byte[16]);
+            }
+            slot = next;
+        }
+        if (!field && defenders[keep - 1] == 0) {
+            throw new IllegalStateException("the building holds fewer than " + keep + " knights");
+        }
+        if (field) {
+            putWord(item + 10, 0);
+        }
+        emu.writeMemory(toAddr(item + 8), new byte[] {(byte) (keep << 4)});
+        int attacker;
+        if (field) {
+            // Both knights walk in the free walk (state 0x35), side by side, with a vector that leads past each other.
+            attacker = newKnight(0, attackerLevel, flagNode, 6, 0, 0x35);
+            long eastNode = (flagNode + 4) & getInt(STATE);
+            defenders[0] = newKnight(1, defenderLevels.charAt(0) - '0', eastNode, -6, 0, 0x35);
+            putWord(layerA + layerB + eastNode + 2, defenders[0]);
+        } else {
+            for (int index = 0; index < keep; index++) {
+                emu.writeMemory(toAddr(TABLES + 0x40000 + 16L * defenders[index]),
+                        new byte[] {(byte) (0x59 + 4 * (defenderLevels.charAt(index) - '0'))});
+            }
+            // The attacker stands on the building's flag in state 0x34, as the walk of the attack leaves it (docs/rules/military-attack.md).
+            attacker = newKnight(0, attackerLevel, flagNode, 0, 0, 0x34);
+            // The launch sets bit 0 of byte 12 of the target's item (0x44b279).
+            emu.writeMemory(toAddr(item + 0xc), new byte[] {(byte) (emu.readMemory(toAddr(item + 0xc), 1)[0] | 1)});
+        }
+        putWord(layerA + layerB + flagNode + 2, attacker);
+        long settlerA = TABLES + 0x40000 + 16L * attacker;
+        long[] settlerDs = new long[defenders.length];
+        for (int index = 0; index < defenders.length; index++) {
+            settlerDs[index] = TABLES + 0x40000 + 16L * defenders[index];
+        }
+        // The strength and the counts of each player hold exactly the knights of the fight.
+        emu.writeMemory(toAddr(player0 - 0xe), new byte[10]);
+        emu.writeMemory(toAddr(player1 - 0xe), new byte[10]);
+        putInt(player0 + 0x11a, 1L << attackerLevel);
+        putWord(player0 - 0xe + 2L * attackerLevel, 1);
+        long defenderStrength = 0;
+        for (int index = 0; index < defenderLevels.length(); index++) {
+            int level = defenderLevels.charAt(index) - '0';
+            defenderStrength += 1L << level;
+            putWord(player1 - 0xe + 2L * level, getWord(player1 - 0xe + 2L * level) + 1);
+        }
+        putInt(player1 + 0x11a, defenderStrength);
+        putWord(player0 + 0x184, morale);
+        putWord(player1 + 0x184, morale);
+        if (parts.length > 9) {
+            // The tenth part: the generator's three words (hexadecimal), written before the first pass, so that a scenario draws from
+            // a state of its own and the table of scenarios covers more than one draw.
+            int[] seed = words(parts[9]);
+            putWord(STATE + RNG_0, seed[0]);
+            putWord(STATE + RNG_1, seed[1]);
+            putWord(STATE + RNG_2, seed[2]);
+        }
+        String seenA = knightToken(settlerA);
+        String[] seenD = new String[settlerDs.length];
+        StringBuilder start = new StringBuilder("start a=" + seenA);
+        for (int index = 0; index < seenD.length; index++) {
+            seenD[index] = knightToken(settlerDs[index]);
+            start.append(" d").append(index == 0 ? "" : String.valueOf(index)).append("=").append(seenD[index]);
+        }
+        String seenCounts = knightCounts(player0) + "," + knightCounts(player1);
+        String seenBuilding = hex(item + 4, 7);
+        String seenRng = hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2));
+        println(start + " land=" + landOf(getInt(settlerA + 4)) + "," + landOf(getInt(settlerDs[0] + 4)) + " counts=" + seenCounts
+                + " morale=" + hex4(morale) + " b=" + seenBuilding + " rng=" + seenRng);
+        int[] turns = new int[defenders.length + 1];
+        System.arraycopy(defenders, 0, turns, 0, defenders.length);
+        turns[defenders.length] = attacker;
+        java.util.Arrays.sort(turns);
+        int clock = 0;
+        int quiet = 0;
+        int last = -1;
+        for (int pass = 0; pass < passes && quiet < 200; pass++) {
+            clock += 8;
+            putWord(STATE + CLOCK, clock);
+            putInt(STATE + ELAPSED, 8);
+            putWord(STATE + PHASE, (getWord(STATE + PHASE) + 1) % PHASE_COUNT);
+            int[] before = {getWord(STATE + RNG_0), getWord(STATE + RNG_1), getWord(STATE + RNG_2)};
+            // The settler slice 0x42f3d9 gives each settler its turn at the pass whose phase is the slot modulo 16, in the order of
+            // the slots, through the turn routine 0x42fc81. The pass gives the two knights' turns alone, so no other settler draws.
+            int phase = getWord(STATE + PHASE);
+            for (int turn : turns) {
+                if (phase < 0x20 && (turn & 15) == (phase & 15)) {
+                    putInt(REGISTERS + 0x24, TABLES + 0x40000 + 16L * turn);
+                    putWord(REGISTERS + 0x1c, turn);
+                    putInt(REGISTERS + 0x28, layerA);
+                    putInt(REGISTERS + 0x2c, layerA + (short) layerB);
+                    call(0x42fc81);
+                }
+            }
+            StringBuilder line = new StringBuilder();
+            String a = knightToken(settlerA);
+            if (!a.equals(seenA)) {
+                line.append(" a=").append(a);
+                seenA = a;
+            }
+            for (int index = 0; index < seenD.length; index++) {
+                String d = knightToken(settlerDs[index]);
+                if (!d.equals(seenD[index])) {
+                    line.append(" d").append(index == 0 ? "" : String.valueOf(index)).append("=").append(d);
+                    seenD[index] = d;
+                }
+            }
+            int[] after = {getWord(STATE + RNG_0), getWord(STATE + RNG_1), getWord(STATE + RNG_2)};
+            if (!java.util.Arrays.equals(before, after)) {
+                // The draws of the pass: the generator's first word after each step, found by stepping the original's routine
+                // (0x466ade, the step 0x44257a repeats) from the words before the pass to the words after it.
+                int[] walk = before.clone();
+                StringBuilder draws = new StringBuilder();
+                int count = 0;
+                while (!java.util.Arrays.equals(walk, after) && count < 300) {
+                    step(walk);
+                    draws.append(count == 0 ? "" : ",").append(hex4(walk[0]));
+                    count++;
+                }
+                line.append(" draws=").append(java.util.Arrays.equals(walk, after) ? draws.toString() : "?");
+            }
+            String counts = knightCounts(player0) + "," + knightCounts(player1);
+            if (!counts.equals(seenCounts)) {
+                line.append(" counts=").append(counts);
+                seenCounts = counts;
+            }
+            String now = hex(item + 4, 7);
+            if (!now.equals(seenBuilding)) {
+                line.append(" b=").append(now);
+                seenBuilding = now;
+            }
+            if (line.length() > 0) {
+                println("pass=" + pass + line);
+                last = pass;
+                quiet = 0;
+            } else if (last >= 0) {
+                quiet++;
+            }
+        }
+        // The attacker wins where its weight is still in the strength of player 0 and all the defenders' weight left player 1's.
+        String winner = getInt(player0 + 0x11a) == 0 ? "defender" : getInt(player1 + 0x11a) == 0 ? "attacker" : "none";
+        println("end pass=" + last + " winner=" + winner + " counts=" + knightCounts(player0) + "," + knightCounts(player1) + " b="
+                + hex(item + 4, 7));
     }
 
     /** The words of the attack window after the click: see attack. */
