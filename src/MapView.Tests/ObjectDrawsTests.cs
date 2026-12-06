@@ -903,8 +903,18 @@ public sealed class ObjectDrawsTests
 
     // The cross an attackable building shows (INV-0016: judged from the building's own state): another player's finished, occupied military
     // building at the enemy distance 3.
-    static IEnumerable<AttackCrossDraw> Crosses(Building building) =>
-        ObjectDraws.Of(MadeMap(), buildings: [building]).OfType<AttackCrossDraw>();
+    static IEnumerable<AttackCrossDraw> Crosses(Building building, ContentCatalog? catalog = null) =>
+        ObjectDraws
+            .Of(MadeMap(), buildings: [building], catalog: catalog ?? TestCatalog.StandIn(TestCatalog.Buildings()))
+            .OfType<AttackCrossDraw>();
+
+    // A catalog whose guard hut states no attack, as a content set may state it (INV-0014).
+    static ContentCatalog GuardHutWithNoAttack() =>
+        TestCatalog.StandIn(
+            TestCatalog
+                .Buildings()
+                .Select(entry => entry.Name == BuildingType.GuardHut.Name ? entry with { Attack = null } : entry)
+        );
 
     static Building Enemy(int player = 1, int distance = 3, int knights = 1, BuildingType? type = null)
     {
@@ -937,12 +947,29 @@ public sealed class ObjectDrawsTests
     }
 
     [TestMethod]
-    public void AnOwnBuildingAFarterOneAnEmptyOneAndASiteShowNoCross()
+    public void AnOwnBuildingAFarterOneAnEmptyOneAConstructingOneAndAWorkshopShowNoCross()
     {
+        var constructing = Enemy();
+        constructing.Constructing = true;
+
         Crosses(Enemy(player: 0)).Should().BeEmpty();
         Crosses(Enemy(distance: 2)).Should().BeEmpty();
         Crosses(Enemy(knights: 0)).Should().BeEmpty();
+        Crosses(constructing).Should().BeEmpty();
         Crosses(Enemy(type: BuildingType.Baker)).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void TheCrossFollowsTheCatalogsAttackNotTheBuildingsType()
+    {
+        Crosses(Enemy(), GuardHutWithNoAttack()).Should().BeEmpty(because: "the guard hut's entry states no attack");
+        Crosses(Enemy(type: BuildingType.Watchtower), GuardHutWithNoAttack()).Should().ContainSingle();
+    }
+
+    [TestMethod]
+    public void WithNoCatalogNoCrossIsDrawn()
+    {
+        ObjectDraws.Of(MadeMap(), buildings: [Enemy()]).OfType<AttackCrossDraw>().Should().BeEmpty();
     }
 
     [TestMethod]

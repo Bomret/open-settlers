@@ -121,7 +121,7 @@ castle, `0x44f72d`), and the node's row plus 2, less 18, or less 21, raised by t
 and 1 for each 2 in the large castle (the high nibble of byte 8, shifted right by 3, 4, or 5). **Engine:** `ObjectDraws.DistanceMarkOf` builds a
 `DistanceMarkDraw`; the History Edition source draws the entries by `ObjectSprites.DistanceMarkEntry`, the basic set draws `mark/<distance>/<phase>`
 stand-ins. The engine places the mark for the three original types only (the offsets are the stubs' own constants, and no catalog entry holds a
-mark placement); a type a catalog adds flies none. The cross on an attackable building is not recovered ([The attack](military-attack.md)).
+mark placement); a type a catalog adds flies none. The cross on an attackable building is the mark at the enemy distance 3 ([The attack](military-attack.md#the-cross)).
 
 ## The end of the construction
 

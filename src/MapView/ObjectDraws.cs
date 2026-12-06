@@ -161,7 +161,7 @@ public static class ObjectDraws
                 draws.Insert(at + 1, mark);
             }
 
-            if (AttackCrossOf(hut, x, top) is { } cross)
+            if (AttackCrossOf(hut, catalog, x, top) is { } cross)
             {
                 draws.Insert(at + 1, cross);
             }
@@ -175,20 +175,11 @@ public static class ObjectDraws
         return draws;
     }
 
-    // The cross over a building the attack window offers knights against (docs/rules/military-attack.md): another player's finished, occupied
-    // guard hut, watchtower, or large castle at the enemy distance 3. Judged from the building's own state alone (INV-0016); the player is
-    // player 0, so any other player's building is the enemy's. Its place is above the building's node.
-    static AttackCrossDraw? AttackCrossOf(Building hut, int x, int top) =>
-        hut.Player != 0
-        && !hut.Constructing
-        && !hut.IsDemolishing
-        && hut.Occupied
-        && hut.EnemyDistance == 3
-        && (
-            hut.Type == BuildingType.GuardHut
-            || hut.Type == BuildingType.Watchtower
-            || hut.Type == BuildingType.LargeCastle
-        )
+    // The cross over a building the attack window offers knights against (docs/rules/military-attack.md): the building the launch takes as a
+    // target (AttackLaunch.RuleOf, from the catalog's attack, INV-0014) for player 0, so any other player's building is the enemy's. Judged
+    // from the building's own state and the catalog alone (INV-0016); no catalog means no cross. Its place is above the building's node.
+    static AttackCrossDraw? AttackCrossOf(Building hut, ContentCatalog? catalog, int x, int top) =>
+        catalog is not null && AttackLaunch.RuleOf(hut, 0, catalog) is not null
             ? new AttackCrossDraw
             {
                 Row = hut.Y,

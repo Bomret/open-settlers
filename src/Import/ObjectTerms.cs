@@ -92,8 +92,8 @@ public sealed record DistanceMarkDraw : ObjectTerm
 }
 
 /// <summary>
-/// The cross of an attackable building: another player's finished, occupied military building at the enemy distance 3, judged from the
-/// building's own state (INV-0016). <c>X</c> and <c>Y</c> already hold the cross's place above the building. A source draws it with no shadow;
+/// The cross of an attackable building: another player's finished, occupied building at the enemy distance 3 whose catalog entry states an
+/// attack (INV-0014), judged from the building's own state (INV-0016). <c>X</c> and <c>Y</c> already hold the cross's place above the building. A source draws it with no shadow;
 /// a source with no cross image draws none.
 /// </summary>
 public sealed record AttackCrossDraw : ObjectTerm
