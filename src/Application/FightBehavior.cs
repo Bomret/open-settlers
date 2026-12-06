@@ -61,14 +61,13 @@ public sealed class FightBehavior(JobParts parts)
     // ---- At a building's flag ----
 
     // The building north-west of the flag the knight stands on, where it is a military building of another player that no one takes down.
-    Building? HostileBuilding(Settler knight, bool mustStand)
+    Building? HostileBuilding(Settler knight)
     {
         var (_, _, node) = Movement.Neighbour(knight, 4);
         var building = Movement.BuildingAt(node);
 
         return
             building is not null
-            && (!mustStand || !building.IsDemolishing)
             && (Movement.Tables.Catalog.EntryOf(building.Type)?.KnightRoom ?? 0) > 0
             && building.Player != knight.Player
             ? building
@@ -92,11 +91,13 @@ public sealed class FightBehavior(JobParts parts)
         var (_, _, node) = Movement.Neighbour(settler, 4);
         var building = Movement.BuildingAt(node);
         var room = building is null ? 0 : Movement.Tables.Catalog.EntryOf(building.Type)?.KnightRoom ?? 0;
-        if (building is null || building.IsDemolishing || building.Constructing)
-        {
-            GoHome(settler);
-        }
-        else if (building.Type == BuildingType.Castle || room == 0)
+        if (
+            building is null
+            || building.IsDemolishing
+            || building.Constructing
+            || building.Type == BuildingType.Castle
+            || room == 0
+        )
         {
             GoHome(settler);
         }
@@ -201,7 +202,7 @@ public sealed class FightBehavior(JobParts parts)
             return;
         }
 
-        var building = HostileBuilding(settler, mustStand: false);
+        var building = HostileBuilding(settler);
         if (building is null || building.Knights.Count == 0)
         {
             settler.Frame = 0xb3;
@@ -465,7 +466,7 @@ public sealed class FightBehavior(JobParts parts)
             else
             {
                 Movement.Become(knight, new AttackerWon { Defender = opponentSlot });
-                if (HostileBuilding(knight, mustStand: false) is { } building && building.KnightsComing > 0)
+                if (HostileBuilding(knight) is { } building && building.KnightsComing > 0)
                 {
                     building.KnightsComing--;
                 }

@@ -7,7 +7,7 @@ namespace OpenSettlers.Domain;
 /// The settlers in the order of their slots in the original's settler table: the castle's first 20, then each created one.
 /// The slot is a settler's number for its whole life.
 /// </summary>
-public sealed class SettlerTable : ISettlerRoom
+public sealed class SettlerTable : IReadOnlyList<Settler>
 {
     readonly List<Settler> _settlers = [];
 

@@ -47,7 +47,7 @@ public sealed class MilitarySettings
     public bool TrySet(MilitarySetting setting, int value)
     {
         // A setting built by name alone carries no line: the stable name's own setting does.
-        if (MilitarySetting.Named(setting.Name) is not { } known || !_values.ContainsKey(known))
+        if (MilitarySetting.Named(setting.Name) is not { } known)
         {
             return false;
         }

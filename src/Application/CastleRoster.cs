@@ -246,7 +246,7 @@ public sealed class CastleRoster(
             }
         }
 
-        if (bestLevel == 0 || bestLevel == 1)
+        if (bestLevel <= 1)
         {
             return;
         }

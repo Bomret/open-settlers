@@ -63,17 +63,26 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
     public void HandOver(Building building, int player)
     {
         var old = building.Player;
-        _owned[old] -= HandedNodes.Length;
-        _owned[player] += HandedNodes.Length;
-        foreach (var (dx, dy) in HandedNodes)
+        _owned[old] -= BuildingNodes.Length;
+        _owned[player] += BuildingNodes.Length;
+        foreach (var (dx, dy) in BuildingNodes)
         {
             map.At(building.X + dx, building.Y + dy).Owner = Owner.Player(player);
         }
     }
 
-    // The building's node and its six neighbors, as the capture writes their owner bits: the flag (south-east), south-west, west, the node, east,
-    // north-east, north-west.
-    static readonly (int Dx, int Dy)[] HandedNodes = [(1, 1), (0, 1), (-1, 0), (0, 0), (1, 0), (0, -1), (-1, -1)];
+    // The building's node and its six neighbors, the nodes the capture (0x430a8d) and the second party's seeding (0x41eeeb) write the owner
+    // bits of: the flag (south-east), south-west, west, the node, east, north-east, north-west. No use depends on the order.
+    internal static readonly (int Dx, int Dy)[] BuildingNodes =
+    [
+        (1, 1),
+        (0, 1),
+        (-1, 0),
+        (0, 0),
+        (1, 0),
+        (0, -1),
+        (-1, -1),
+    ];
 
     /// <summary>Takes back a node <see cref="Give"/> gave, where a placement that seeded it was refused.</summary>
     public void TakeBack(int x, int y)

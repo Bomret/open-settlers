@@ -87,7 +87,7 @@ public sealed class BuildingPlacement(
         // A node that has an owner keeps it, so the other party's land refuses the placement. The nodes the placement seeded go back
         // where it is refused. The second party has no castle, so none must stand.
         var seeded = new List<(int X, int Y)>();
-        foreach (var (dx, dy) in SeedAround)
+        foreach (var (dx, dy) in Territory.BuildingNodes)
         {
             var (nx, ny) = ((x + dx) & (map.Size.Width - 1), (y + dy) & (map.Size.Height - 1));
             if (territory.Give(nx, ny, player))
@@ -108,9 +108,6 @@ public sealed class BuildingPlacement(
 
         return false;
     }
-
-    // The building's node and its six neighbors, the nodes 0x41eeeb writes the owner bits of the mission's second party to.
-    static readonly (int Dx, int Dy)[] SeedAround = [(0, 0), (1, 0), (1, 1), (0, 1), (-1, 0), (-1, -1), (0, -1)];
 
     bool Place(BuildingType type, int x, int y, bool finished, int player = 0)
     {

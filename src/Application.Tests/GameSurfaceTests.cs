@@ -82,6 +82,7 @@ public sealed class GameSurfaceTests
             "Revision",
             "RoadPlanner",
             "Settings",
+            "SettlerRoom",
             "Settlers",
             "SupplyState",
             "Tables",
