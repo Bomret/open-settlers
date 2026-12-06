@@ -746,6 +746,9 @@ public sealed record KnightWalks : Activity
 
     /// <inheritdoc />
     public override int Code => 0x35;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>
@@ -757,6 +760,9 @@ public sealed record LeavesToAttack : StepsBefore
 {
     /// <inheritdoc />
     public override int Code => 0x41;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>
@@ -770,6 +776,9 @@ public sealed record AtEnemyFlag : Activity
 
     /// <inheritdoc />
     public override int Code => 0x34;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>

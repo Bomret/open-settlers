@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.MapView;
@@ -138,6 +139,75 @@ public sealed class SettlerFiguresTests
     public void AWoodcutterStepsThroughItsDoorWalksFreeAndCutsDrawnAsAWalkingSettlerIs(int state)
     {
         Figures().Draws(Map(), [Walker(7, 0, state: state)], 0).Should().HaveCount(3);
+    }
+
+    static readonly Trip AttackTrip = new()
+    {
+        Remaining = new Vector(0, 0),
+        Purpose = new Attacks(),
+        Memory = 8,
+    };
+
+    // Every state of a knight at the enemy flag and in a fight (states 0x2c to 0x40) has a record in the draw runs of fight-draws.txt (the
+    // History Edition's tests compare their sprites): the knights are drawn with the frame and the timer they hold. The settler's own frame row and
+    // steps are the walk's (the figure byte of the frame's sequence).
+    public static IEnumerable<object[]> FightActivities =>
+        new Activity[]
+        {
+            new AtEnemyFlag { Trip = AttackTrip },
+            new AttackerCalls(),
+            new AttackerAwaits { Defender = 3 },
+            new DefenderComesOut(),
+            new DefenderStands(),
+            new Fights
+            {
+                InField = false,
+                Opponent = 3,
+                Position = 0,
+                Won = true,
+                Blow = 0,
+            },
+            new Fights
+            {
+                InField = true,
+                Opponent = 3,
+                Position = 0,
+                Won = false,
+                Blow = 0,
+            },
+            new DefenderFights(),
+            new AttackerWon { Defender = 3 },
+            new Dying(),
+            new KnightWalks { Trip = AttackTrip },
+            new WalkerInFight
+            {
+                StateCode = 0x36,
+                Remaining = new Vector(1, 0),
+                Word = 0,
+            },
+            new MetInFight
+            {
+                StateCode = 0x37,
+                Remaining = new Vector(1, 0),
+                Direction = 0,
+                Walker = 3,
+            },
+            new WonField { Remaining = new Vector(1, 0), Walker = 3 },
+            new ResumesWalk { Remaining = new Vector(1, 0) },
+        }.Select(activity => new object[] { activity });
+
+    [TestMethod]
+    [DynamicData(nameof(FightActivities))]
+    public void AKnightAtTheEnemyFlagOrInAFightIsDrawnWithItsFrameAsAWalkingSettlerIs(Activity activity)
+    {
+        var knight = new Settler(new Knight(0), 0, 4, 3, 0, activity)
+        {
+            Frame = 7,
+            Timer = 0,
+            Stamp = 0,
+        };
+
+        Figures().Draws(Map(), [knight], 0).Should().HaveCount(3, because: activity.GetType().Name);
     }
 
     // Confirmed (draw runs walk-home, dismissed, dismissed-with-log): a settler that searches for the nearest flag (0x19) on its

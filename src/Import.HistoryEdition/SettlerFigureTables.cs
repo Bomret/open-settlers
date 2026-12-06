@@ -59,6 +59,8 @@ sealed class SettlerFigureTables
     // The node's lake mark picks the fixed figure word, and its road directions the offsets (0x44d77e).
     const int FixedFigureWord = 0x203;
 
+    // The tables of the exe, for the dying figure's add (the knight that lost a fight is drawn by a handler of its own, 0x4405aa).
+    readonly RuleTables _tables;
     readonly FigureTables _figures;
     readonly byte[] _data;
 
@@ -71,6 +73,7 @@ sealed class SettlerFigureTables
     {
         // The handler table at 0x43f744 holds 8 bytes for each job; the engine holds the looks of the jobs it draws.
         _looks = HistoryEditionLookRegistry.Build(tables).ToDictionary(look => look.Job.GetType());
+        _tables = tables;
         _figures = tables.Figures;
         _data = sequences;
     }
@@ -136,13 +139,20 @@ sealed class SettlerFigureTables
                 return null;
             }
 
-            if (!_looks.TryGetValue(draw.Job.GetType(), out var look))
+            var figure = _data[at];
+            if (draw.Job is UnportedJob { Raw: ProgramTablesImporter.DyingJob })
+            {
+                // The dying figure's handler adds one constant to every figure byte (0x440606); the knights' tables hold it.
+                word = figure + _tables.Get<FightFigureAdds>(new Knight()).Dying;
+            }
+            else if (_looks.TryGetValue(draw.Job.GetType(), out var look))
+            {
+                word = figure + look.Add(draw, figure);
+            }
+            else
             {
                 return null;
             }
-
-            var figure = _data[at];
-            word = figure + look.Add(draw, figure);
         }
 
         return PickOf(word, draw.Part, ColourOf(draw.Player), dx, dy);

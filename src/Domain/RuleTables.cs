@@ -453,6 +453,20 @@ public readonly record struct FigureAdds
 }
 
 /// <summary>
+/// What a knight's figure handler adds to the figure byte of a fight's frames, which lie between the walk's and the high frames
+/// (<c>docs/rules/military-fight.md</c>, "Drawing the fight"): <see cref="Fight"/> for a figure byte from 0x80 below 0xc0, the knight's own
+/// level, and <see cref="Dying"/> for the figure of the dying job, which every figure byte takes.
+/// </summary>
+public readonly record struct FightFigureAdds
+{
+    /// <summary>The add for a figure byte from 0x80 below 0xc0: the fight's poses of the knight's level.</summary>
+    public required ushort Fight { get; init; }
+
+    /// <summary>The add of the dying figure's handler, whatever the figure byte (the same for every level).</summary>
+    public required ushort Dying { get; init; }
+}
+
+/// <summary>
 /// What the sawmiller's handler adds to the figure byte: <see cref="Walk"/> for a byte below 0x80, <see cref="Carrying"/> in the
 /// step that takes the plank out (state 5 with state 0xd next), and <see cref="Saw"/> for a byte from 0x80, the saw's frames.
 /// </summary>

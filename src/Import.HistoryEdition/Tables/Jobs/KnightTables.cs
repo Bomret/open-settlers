@@ -29,6 +29,14 @@ sealed class KnightTables : JobTables<Knight>
     /// <inheritdoc />
     public override void Read(byte[] exe, ICollection<(Job Job, object Data)> data)
     {
+        // The loser's figure is a job of its own (27), whose handler the stub of the table reaches; it adds one constant to every figure byte.
+        ProgramTablesImporter.ExpectStub(
+            exe,
+            new UnportedJob(ProgramTablesImporter.DyingJob),
+            ProgramTablesImporter.DyingHandlerAddress,
+            "jumps to the dying figure's handler"
+        );
+        var dying = ProgramTablesImporter.Immediate(exe, ProgramTablesImporter.DyingAddAddress);
         for (var level = 0; level <= Knight.LastLevel; level++)
         {
             var job = new Knight(level);
@@ -46,6 +54,16 @@ sealed class KnightTables : JobTables<Knight>
                             exe,
                             handler + ProgramTablesImporter.KnightHighOffset
                         ),
+                    }
+                )
+            );
+            data.Add(
+                (
+                    job,
+                    new FightFigureAdds
+                    {
+                        Fight = ProgramTablesImporter.Immediate(exe, handler + ProgramTablesImporter.KnightFightOffset),
+                        Dying = dying,
                     }
                 )
             );

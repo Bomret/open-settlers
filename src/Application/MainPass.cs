@@ -116,7 +116,7 @@ public sealed class MainPass(
         // activities keep the slice turns alone.
         for (var slot = 0; slot < settlers.Count; slot++)
         {
-            if (settlers[slot].Activity.TakesEveryPassTurn)
+            if (settlers[slot].TakesEveryPassTurn)
             {
                 tablePass.Visit(slot);
             }

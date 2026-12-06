@@ -3,7 +3,8 @@ namespace OpenSettlers.Domain;
 // The settler states of a fight between two knights of different players (docs/rules/military-fight.md): the attacker at a building's flag
 // (0x2c to 0x34), the defender that comes out of the building (0x2e, 0x2f, 0x31), and the two knights that meet in the field (0x36 to 0x40).
 // Each record keeps the original's state code and the bytes of the item its state uses (INV-0006); the bytes it does not use stay in the
-// residue. No rule draws a settler of these states: the fight's rules take the knights in and out of them.
+// residue. The view draws a knight in each of these states but the defender's coming out (state 0x2e, frame 0: the original's view pass draws
+// no sprite for it, docs/rules/military-fight.md, "Drawing the fight"): the figure is the frame's, as a walking settler's is.
 
 /// <summary>
 /// State 0x2c (<c>0x43196a</c>): the attacker stands on the flag of the building it attacks and tests the building each turn: with a knight
@@ -13,6 +14,9 @@ public sealed record AttackerCalls : Activity
 {
     /// <inheritdoc />
     public override int Code => 0x2c;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>
@@ -26,6 +30,9 @@ public sealed record AttackerAwaits : Activity
 
     /// <inheritdoc />
     public override int Code => 0x2d;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>
@@ -43,6 +50,9 @@ public sealed record DefenderStands : Activity
 {
     /// <inheritdoc />
     public override int Code => 0x2f;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>
@@ -70,6 +80,9 @@ public sealed record Fights : Activity
 
     /// <inheritdoc />
     public override int Code => InField ? 0x3c : 0x30;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>
@@ -79,6 +92,15 @@ public sealed record DefenderFights : Activity
 {
     /// <inheritdoc />
     public override int Code => 0x31;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
+
+    /// <summary>
+    /// No turn of the view pass: the original's view pass leaves this knight's timer and stamp as the attacker's turn set them (<c>fight-draws.txt</c>),
+    /// and the draw takes the timer as the time left.
+    /// </summary>
+    public override bool TakesEveryPassTurn => false;
 }
 
 /// <summary>
@@ -92,6 +114,9 @@ public sealed record AttackerWon : Activity
 
     /// <inheritdoc />
     public override int Code => 0x32;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>
@@ -102,6 +127,9 @@ public sealed record Dying : Activity
 {
     /// <inheritdoc />
     public override int Code => 0x33;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>
@@ -123,6 +151,15 @@ public sealed record WalkerInFight : Activity
 
     /// <inheritdoc />
     public override int Code => StateCode;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
+
+    /// <summary>
+    /// No turn of the view pass for the stub of the fight (state 0x3d): the original's view pass leaves its timer and stamp as the neighbor's turn
+    /// set them (<c>fight-draws.txt</c>), and the draw takes the timer as the time left. The other states take the turn.
+    /// </summary>
+    public override bool TakesEveryPassTurn => StateCode != 0x3d;
 }
 
 /// <summary>
@@ -146,6 +183,9 @@ public sealed record MetInFight : Activity
 
     /// <inheritdoc />
     public override int Code => StateCode;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>
@@ -163,6 +203,9 @@ public sealed record WonField : Activity
 
     /// <inheritdoc />
     public override int Code => 0x3e;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>
@@ -176,6 +219,9 @@ public sealed record ResumesWalk : Activity
 
     /// <inheritdoc />
     public override int Code => 0x40;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
 }
 
 /// <summary>

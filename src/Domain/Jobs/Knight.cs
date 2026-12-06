@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace OpenSettlers.Domain;
 
@@ -61,4 +62,7 @@ public sealed record Knight(int Level) : Job
 
     /// <inheritdoc />
     public override bool ArrivesHomeGenerically => false;
+
+    /// <inheritdoc />
+    public override IReadOnlyList<Type> Data => [typeof(FigureAdds), typeof(FightFigureAdds)];
 }

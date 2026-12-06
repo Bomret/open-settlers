@@ -260,6 +260,7 @@ public static class RecordedDraws
                 Then =
                     next == 0xd
                         ? new PutsDownGood { Good = TestCatalog.GoodOf(mode) }
+                        : next == 0x2f ? new DefenderStands()
                         : new Walks { Errand = new ToStorage(), Heading = heading },
             },
             0xb => new StepsOutWithGood { Good = TestCatalog.GoodOf(mode) },
@@ -339,6 +340,58 @@ public static class RecordedDraws
             0x43 => new ClaimsNode { Heading = heading, Approach = approach },
             0x44 => new WaitsToGoHome { Approach = approach },
             0x45 => new WaitsToRejoin { Approach = approach },
+            0x2c => new AttackerCalls(),
+            0x2d => new AttackerAwaits { Defender = BitConverter.ToUInt16(bytes, 14) },
+            0x2e => new DefenderComesOut(),
+            0x2f => new DefenderStands(),
+            0x30 or 0x3c => new Fights
+            {
+                InField = state == 0x3c,
+                Opponent = BitConverter.ToUInt16(bytes, 14),
+                Position = mode,
+                Won = bytes[12] == 1,
+                Blow = bytes[13],
+            },
+            0x31 => new DefenderFights(),
+            0x32 => new AttackerWon { Defender = BitConverter.ToUInt16(bytes, 14) },
+            0x33 => new Dying(),
+            0x34 => new AtEnemyFlag
+            {
+                Trip = new Trip
+                {
+                    Remaining = vector,
+                    Purpose = new Attacks(),
+                    Memory = next,
+                },
+            },
+            0x35 => new KnightWalks
+            {
+                Trip = new Trip
+                {
+                    Remaining = vector,
+                    Purpose = new Attacks(),
+                    Memory = next,
+                },
+            },
+            0x36 or 0x3a or 0x3b or 0x3d or 0x3f => new WalkerInFight
+            {
+                StateCode = state,
+                Remaining = vector,
+                Word = BitConverter.ToUInt16(bytes, 14),
+            },
+            0x37 or 0x38 or 0x39 => new MetInFight
+            {
+                StateCode = state,
+                Remaining = vector,
+                Direction = bytes[13],
+                Walker = BitConverter.ToUInt16(bytes, 14),
+            },
+            0x3e => new WonField
+            {
+                Remaining = new Vector((sbyte)bytes[12], (sbyte)bytes[13]),
+                Walker = BitConverter.ToUInt16(bytes, 14),
+            },
+            0x40 => new ResumesWalk { Remaining = vector },
             _ => new BuiltCastle(),
         };
     }

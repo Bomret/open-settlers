@@ -154,6 +154,18 @@ static class ProgramTablesImporter
     public const int KnightHighOffset = 0x1d;
     public const int KnightWalkOffset = 0x28;
 
+    /// <summary>The offset in a knight handler of the instruction that adds to the figure word for a figure byte from 0x80 below 0xc0: a fight's pose (after the call of <c>0x440611</c>).</summary>
+    public const int KnightFightOffset = 0x12;
+
+    /// <summary>The number of the dying figure's job, the state of the loser of a fight (<c>0x4322dd</c>); its figure stub lies in the table of <see cref="JobStubAddress"/>.</summary>
+    public const int DyingJob = 27;
+
+    /// <summary>The figure handler of the dying job (<c>0x4405aa</c>, the target of the stub of job 27).</summary>
+    public const int DyingHandlerAddress = 0x4405aa;
+
+    /// <summary>The <c>add word [edi+8], imm16</c> of the dying figure's handler, which every figure byte takes.</summary>
+    public const int DyingAddAddress = 0x440606;
+
     /// <summary>The <c>add word [edi+8], imm16</c> of the digger's handler for a figure byte from 0x80.</summary>
     public const int DiggerHighAddress = 0x43fade;
 
