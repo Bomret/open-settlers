@@ -53,6 +53,7 @@ public sealed class ProgramTablesTests
         WriteAttackWindow(exe);
         WriteClaimTables(exe);
         WriteEnemyScan(exe);
+        WriteFightBlows(exe);
         fill(exe);
 
         return exe;
@@ -223,6 +224,24 @@ public sealed class ProgramTablesTests
         for (var group = 0; group < 49; group++)
         {
             exe[FileOffset(ProgramTablesImporter.SpiralSeedAddress) + (12 * group)] = (byte)(group + 1);
+        }
+    }
+
+    // The tables of the blows of a fight, made up: eight sequences that start with their own number and end with 0xff after it, the
+    // numbers of poses 1 to 5, and in each row of poses the first pose the value itself in both nibbles.
+    static void WriteFightBlows(byte[] exe)
+    {
+        for (var sequence = 0; sequence < FightBlows.Sequences; sequence++)
+        {
+            var at = FileOffset(ProgramTablesImporter.FightSequenceAddress) + (FightBlows.RowSize * sequence);
+            exe[at] = (byte)(sequence % FightBlows.Values);
+            exe[at + 1] = 0xff;
+        }
+
+        for (var value = 0; value < FightBlows.Values; value++)
+        {
+            exe[FileOffset(ProgramTablesImporter.FightChoiceAddress) + value] = (byte)(value + 1);
+            exe[FileOffset(ProgramTablesImporter.FightPoseAddress) + (FightBlows.RowSize * value)] = (byte)((value << 4) | value);
         }
     }
 
@@ -1239,6 +1258,44 @@ public sealed class ProgramTablesTests
         );
 
         FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    public void TheBlowsOfAFightAreTheTablesOfTheProgram()
+    {
+        var blows = ProgramTablesImporter.Import(Executable(_ => { })).FightBlows;
+
+        blows.Blow(3, 0).Should().Be(3, because: "the made-up sequence 3 starts with its number");
+        blows.Blow(3, 1).Should().BeGreaterThanOrEqualTo(FightBlows.EndOfSequence, because: "and ends after it");
+        blows.Choices(4).Should().Be(5);
+        blows.Pose(2, 0).Should().Be(0x22);
+    }
+
+    [TestMethod]
+    public void ABlowSequenceWithNoEndIsRefused()
+    {
+        var exe = Executable(bytes =>
+            bytes[FileOffset(ProgramTablesImporter.FightSequenceAddress) + 1] = 0x01
+        );
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheBlowsOfAFightOfTheInstallAreTheTablesTheEmulatorsRunReads()
+    {
+        // The rows of 0x43217f read from Siedler1.exe (docs/rules/military-fight.md, "The blows"): 0xff ends a row, the bytes after it are
+        // the next row's padding or its first entry.
+        var blows = ProgramTablesImporter.FightBlowsTable(TestProgram.OpenInstall().ReadAll(Install.Program));
+
+        int[] firstRow = [1, 2, 4, 2, 0, 2, 4, 2, 1, 0, 2, 2, 3, 0, 0, 0xff];
+        int[] lastRow = [1, 4, 3, 2, 2, 1, 2, 0, 0, 4, 3, 0, 0xff];
+        Enumerable.Range(0, firstRow.Length).Select(index => blows.Blow(0, index)).Should().Equal(firstRow);
+        Enumerable.Range(0, lastRow.Length).Select(index => blows.Blow(7, index)).Should().Equal(lastRow);
+        Enumerable.Range(0, FightBlows.Values).Select(blows.Choices).Should().Equal(10, 11, 14, 11, 10);
+        Enumerable.Range(0, 10).Select(pick => blows.Pose(0, pick)).Should().Equal(0x18, 0x23, 0x29, 0x38, 0x43, 0x48, 0x53, 0x59, 0x64, 0x79);
+        Enumerable.Range(0, 14).Select(pick => blows.Pose(2, pick)).Should().Equal(0x11, 0x12, 0x17, 0x21, 0x22, 0x26, 0x27, 0x62, 0x66, 0x67, 0x71, 0x72, 0x76, 0x77);
     }
 
     [TestMethod]

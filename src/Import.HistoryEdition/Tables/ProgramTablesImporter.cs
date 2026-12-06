@@ -535,8 +535,38 @@ static class ProgramTablesImporter
             Catalog(exe),
             // The door of a place with no building is the first byte of the door table, which no type's entry holds.
             DoorSpeedBytes(exe)[0],
-            EnemyScanTable(exe)
+            EnemyScanTable(exe),
+            FightBlowsTable(exe)
         );
+    }
+
+    /// <summary>The blow sequences of a fight: eight rows of 16 bytes, an entry with the top bit set ends a row (<c>0x4321ff</c> reads them, <c>docs/rules/military-fight.md</c>).</summary>
+    internal const int FightSequenceAddress = 0x43217f;
+
+    /// <summary>The number of poses each blow value draws from: one byte for each of the values 0 to 4.</summary>
+    internal const int FightChoiceAddress = 0x432745;
+
+    /// <summary>The poses of the blows: a row of 16 bytes for each blow value, a nibble for each of the two knights' frame offsets.</summary>
+    internal const int FightPoseAddress = 0x43274a;
+
+    // The tables of the blows (0x4321ff): the program holds them as data between the routines of the fight states. A table of another
+    // shape refuses the program.
+    internal static Domain.FightBlows FightBlowsTable(byte[] exe)
+    {
+        try
+        {
+            return new Domain.FightBlows(
+                Slice(exe, FightSequenceAddress, Domain.FightBlows.Sequences * Domain.FightBlows.RowSize),
+                Slice(exe, FightChoiceAddress, Domain.FightBlows.Values),
+                Slice(exe, FightPoseAddress, Domain.FightBlows.Values * Domain.FightBlows.RowSize)
+            );
+        }
+        catch (ArgumentException problem)
+        {
+            throw new InvalidDataException(
+                $"Siedler1.exe holds no figure routine as expected: the blow tables of a fight at 0x{FightSequenceAddress:x} are malformed ({problem.Message})."
+            );
+        }
     }
 
     /// <summary>The door speed table as the program holds it: one byte for each building type and for each type with the constructing bit (<see cref="DoorSpeedAddress"/>).</summary>

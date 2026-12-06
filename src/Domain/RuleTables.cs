@@ -91,7 +91,8 @@ public sealed class RuleTables
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
         byte noBuildingDoor = 0,
-        EnemyScan? enemyScan = null
+        EnemyScan? enemyScan = null,
+        FightBlows? fightBlows = null
     )
     {
         if (classes.Length != ClassCount || startStock.Length != StartStockRows)
@@ -106,6 +107,7 @@ public sealed class RuleTables
         NoBuildingDoor = noBuildingDoor;
         // stand-in: a table a test does not give scans the stand-in groups.
         EnemyScan = enemyScan ?? EnemyScan.StandIn;
+        FightBlows = fightBlows ?? FightBlows.StandIn;
         _scanWindows = [.. scanWindows ?? new ushort[ScanWindowCount]];
         _walkRows = [.. walkRows ?? new byte[WalkRowCount * WalkRowSize]];
         _roadCapacities = [.. roadCapacities ?? new byte[RoadCapacityCount]];
@@ -351,6 +353,12 @@ public sealed class RuleTables
     /// (<c>0x45f402</c>) reads them from its table, and the basic set states its own (stand-ins).
     /// </summary>
     public EnemyScan EnemyScan { get; }
+
+    /// <summary>
+    /// The tables that shape the blows of a fight (<see cref="OpenSettlers.Domain.FightBlows"/>): the original's (<c>0x43217f</c>, <c>0x432745</c>,
+    /// <c>0x43274a</c>), and the basic set states stand-ins.
+    /// </summary>
+    public FightBlows FightBlows { get; }
 
     /// <summary>The same tables with other start values for the military settings (a test plays the emulator's zeroed player block). Nothing else changes.</summary>
     public RuleTables WithMilitaryDefaults(IReadOnlyDictionary<MilitarySetting, int> defaults)
