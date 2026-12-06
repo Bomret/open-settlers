@@ -31,6 +31,7 @@ public sealed class BorderDrawsTests
         var before = EdgeTerms.Posts(map).Max(post => post.Column);
         var hut = new Building(BuildingType.GuardHut, 14, 10, 0);
         hut.Knights.Add(1);
+        hut.Occupied = true;
         buildings.Add(hut);
 
         territory.Update(14, 10);
@@ -49,6 +50,7 @@ public sealed class BorderDrawsTests
         var castleOnly = EdgeTerms.Posts(map).Select(post => (post.Column, post.Row, post.Direction)).Order().ToList();
         var hut = new Building(BuildingType.GuardHut, 14, 10, 0);
         hut.Knights.Add(1);
+        hut.Occupied = true;
         buildings.Add(hut);
         territory.Update(14, 10);
         EdgeTerms

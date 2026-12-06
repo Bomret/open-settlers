@@ -330,7 +330,7 @@ public sealed partial class Layout
             }
 
             var created = knights?.Length ?? room;
-            if (created > game.SettlerRoom)
+            if (created > game.Settlers.Room)
             {
                 return $"{created} knights are more than the settler table has room for";
             }

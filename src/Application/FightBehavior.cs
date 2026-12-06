@@ -304,8 +304,10 @@ public sealed class FightBehavior(JobParts parts)
         settler.Timer = 0;
     }
 
-    // The dying figure's timer is counted down from its own stamp; true where it ran out, and the slot is freed then. A slot that no longer
-    // holds the dying figure (its figure went and another settler took the slot) is gone: that settler is left alone.
+    // The dying figure's timer is counted down from its own stamp; true where it ran out, and the slot is freed then (the winner's states 0x32,
+    // 0x3e, and 0x3f free the loser's slot at the timer's end: 0x43279b, 0x43683b, 0x43693d). A slot that no longer holds the dying figure (its
+    // figure went and another settler took the slot) is gone: that settler is left alone. The guard is inferred: the program's states are
+    // not recorded to check the slot's figure, and no recording reaches a slot taken over while a loser dies.
     bool LoserRanOut(int loserSlot)
     {
         if (loserSlot >= Settlers.Count || Settlers.IsFree(loserSlot) || !Settlers[loserSlot].Job.Equals(Dying.Figure))

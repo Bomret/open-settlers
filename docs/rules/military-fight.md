@@ -99,7 +99,8 @@ the view.
 
 - **The attacker wins** (the defender's weight is gone): the attacker takes state `0x32` (`0x43279b`) and the defender becomes a dying figure
   (job `0x1b`, frame `0x93` plus its level, timer `0xff`). State `0x32` frees the defender's slot, clears the link, and returns the attacker to
-  state `0x2c` for the next defender. The building's byte 8 goes down by 1 (the sortie's knight is gone).
+  state `0x2c` for the next defender. The engine frees the slot only while it still holds the dying figure and leaves a settler that took
+  the slot alone (**inferred**: no address checks it and no recording reaches the case). The building's byte 8 goes down by 1 (the sortie's knight is gone).
 - **The defender wins:** it steps back into the building through state 4 with mode `0xff`, which enters through `Knight_Start` (`0x43d6e9`)
   and raises the byte 8 by `0xf` again. The attacker is the dying figure (job `0x1b`, frame `0x98` plus its level) in state `0x33`
   (`0x432857`), which clears its node word and frees the slot.
@@ -119,8 +120,8 @@ The walker W that found the neighbor N and N fight through these states (all run
 | `0x3a` (W) | `0x4367ed` | At the timer's end takes `0x3b` (a stub, `0x43683a`). |
 | `0x39` (N) | `0x436748` | Waits for W in `0x3b` (it runs W's turn meanwhile); then N takes `0x3c` and W `0x3d`, and the resolution runs. |
 | `0x3c` (N) | `0x4321ff` | The blows, as state `0x30`. `0x3d` is the stub of `0x31`. |
-| `0x3e` (N won) | `0x43683b` | After the loser's timer ends it frees the loser's slot, restores the vector bytes from W's saved bytes (`+0xb` is W's 1, `+0xc` W's `+0xe`, `+0xd` W's `+0xf`), and takes `0x40` (frame `0xb3`, timer `0x7f`). |
-| `0x3f` (W won) | `0x43693d` | After the loser's timer ends it frees the loser, clears `+0xd` to `+0xf`, and takes `0x35` (frame `0xb3`). |
+| `0x3e` (N won) | `0x43683b` | After the loser's timer ends it frees the loser's slot (the engine only while the slot still holds the dying figure, **inferred**), restores the vector bytes from W's saved bytes (`+0xb` is W's 1, `+0xc` W's `+0xe`, `+0xd` W's `+0xf`), and takes `0x40` (frame `0xb3`, timer `0x7f`). |
+| `0x3f` (W won) | `0x43693d` | After the loser's timer ends it frees the loser (the engine only while the slot still holds the dying figure, **inferred**), clears `+0xd` to `+0xf`, and takes `0x35` (frame `0xb3`). |
 | `0x40` | `0x436a1a` | At the timer's end the knight with no vector left walks home (state `0x19`), else it clears `+0xf` and takes `0x35`. |
 
 Where N loses in `0x3c`, the node word of N's node takes W's slot, W gets frame `0xb4` and timer 0, and N becomes the dying figure (state

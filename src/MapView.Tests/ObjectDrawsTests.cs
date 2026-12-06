@@ -870,6 +870,7 @@ public sealed class ObjectDrawsTests
         for (var i = 0; i < knights; i++)
         {
             building.Knights.Add(1);
+            building.Occupied = true;
         }
 
         var (x, y) = Camera.NodePosition(16, 2);
@@ -926,6 +927,7 @@ public sealed class ObjectDrawsTests
         for (var i = 0; i < knights; i++)
         {
             building.Knights.Add(1);
+            building.Occupied = true;
         }
 
         return building;

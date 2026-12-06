@@ -70,11 +70,8 @@ public sealed class Game(GameParts parts)
     /// <summary>The buildings in the order of their slots: the castle first, then each placed building.</summary>
     public IReadOnlyList<Building> Buildings => _parts.Buildings;
 
-    /// <summary>The settlers in the order of their slots: the castle's first 20, then each created one.</summary>
-    public IReadOnlyList<Settler> Settlers => _parts.Settlers;
-
-    /// <summary>The number of settlers the game's settler table still takes (<see cref="SettlerTable.Room"/>).</summary>
-    public int SettlerRoom => _parts.Settlers.Room;
+    /// <summary>The settlers in the order of their slots: the castle's first 20, then each created one; the table also knows its room left (<see cref="SettlerTable.Room"/>).</summary>
+    public SettlerTable Settlers => _parts.Settlers;
 
     /// <summary>
     /// The history of the game: the thing IDs, the causes, and the events the rules recorded (ADR 0011). It is outside
