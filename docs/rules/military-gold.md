@@ -2,7 +2,7 @@
 
 This note records what a military building does with gold, how a player's knights are counted and weighed, and how the phase routine forms
 a player's morale, gold total, and strength from them. Addresses and routine names are in the [Program index](program-index.md#simulation).
-The buildings that ask for knights are in [Military buildings](military-buildings.md); the castle's own handler is in
+The buildings that ask for knights are in [Military buildings](military-buildings.md). The castle's own handler is in
 [Military settings](military-settings.md).
 
 **Emulated.** The gold request, its capacity, the knights' counts, and the morale words were emulated (`src/Adapters.Tests/military-gold.txt`,
@@ -107,9 +107,9 @@ morale of `0x400`), a total of 0, and the morale after a building holding gold b
 
 **In the engine:** `Morale` (`src/Domain/Morale.cs`) holds the arithmetic, `PlayerBlocks.StepMorale` runs it for the four players at the phase
 `MainPass` calls the routine, and the readouts (`morale`, `gold-total`, and `strength` of the game view, each building's `gold` and
-`gold-coming`) name the words. The engine's adjustment (the word `+0x15e`) is 0: the capture of a castle raises it
-([The capture](military-fight.md#the-capture)), and the engine's second party has no castle to capture. **Not ported:** that raise, the
-decrement where a taken-down castle's owner had its byte 5 bit 6 set (the castle's take-down is not ported), and the statistics that read
+`gold-coming`) name the words. The engine's morale adjustment (the word `+0x15e`) is 0. In the original the capture of a castle raises it
+by 1 ([The capture](military-fight.md#the-capture)), and the engine's second party has no castle to capture. **Not ported:** that raise of
+the adjustment, the decrement where a taken-down castle's owner had its byte 5 bit 6 set (the castle's take-down is not ported), and the statistics that read
 strength times morale (`0x425cb9`).
 
 ## The gold a building loses

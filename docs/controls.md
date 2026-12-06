@@ -117,16 +117,25 @@ the burn frees its node.
 ### Attack
 
 The Attack button stands below Remove and Geologist, with a Knights count beside it. A click on a military building of another player
-sends your knights against it ([The attack](rules/military-attack.md)). The target must be finished, occupied, at the enemy distance 3, and
-of a type whose catalog entry states an attack. The knights are those of your buildings within the reach of that entry (32 rings in the
-History Edition, 16 in the basic set) that stand above each line's kept minimum. The Attackers setting picks the lowest levels or the
-highest. The count is the Knights number, or the number the window opens with where it is 0 (the knights found, at most the entry's offer:
-3, 6, 12, or 20 in the History Edition, 2, 5, or 10 in the basic set, by the target's type). A count above the knights available sends all
-of them.
+sends your knights against it ([The attack](rules/military-attack.md)).
+
+The target must be finished and occupied. It must stand at the enemy distance 3. Its catalog entry must state an attack.
+
+The knights are those of your buildings within the reach of that entry that stand above each line's kept minimum. The reach is 32 rings in
+the History Edition and 16 in the basic set. The Attackers setting picks the lowest levels or the highest.
+
+The count is the Knights number. Where it is 0, the count is the number the window opens with: the knights found, at most the entry's
+offer. The offer is 3, 6, 12, or 20 in the History Edition and 2, 5, or 10 in the basic set, by the target's type. A count above the
+knights available sends all of them.
 
 A click sends nobody and changes nothing where the node holds no such building, where no knight stands above a kept minimum, and with
-any other click. The Attack button never places a castle, a flag, or a building. The knights step out, walk to the target's flag, and call out the defenders there; each fight ends with the death of the loser, the last attacker takes a building left without defenders, and the attackers that remain walk home ([`rules/military-fight.md`](rules/military-fight.md)). A cross stands over an attackable building: in the History Edition set it is the flag mark of the enemy distance 3, which the original
-draws on a military building there, and the basic set draws a cross of its own.
+any other click. The Attack button never places a castle, a flag, or a building.
+
+The knights step out, walk to the target's flag, and call out the defenders there. Each fight ends with the death of the loser. The last
+attacker takes a building left without defenders. The attackers that remain walk on or home ([The fight](rules/military-fight.md)).
+
+A cross stands over an attackable building. The History Edition set shows the flag mark of the enemy distance 3, which the original draws
+on a military building there. The basic set draws a cross of its own.
 
 ### Geologist
 

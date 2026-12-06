@@ -1,10 +1,12 @@
 # The attack
 
-This note records how the original sends knights against an enemy military building: the click that opens the attack window, the count of
-knights the window offers, the window's buttons, the launch that picks the knights and sends them out, and the knights' walk to the target's
-flag. The fight ([The fight](military-fight.md)) and the capture after it ([The capture](military-fight.md#the-capture)) are ported; the knights' return is not. Addresses and routine names are in the
+This note records how the original sends knights against an enemy military building. It covers the click that opens the attack window and the
+count of knights the window offers. It covers the window's buttons and the launch that picks the knights and sends them out. It ends with
+the knights' walk to the target's flag. The fight ([The fight](military-fight.md)) and the capture after it
+([The capture](military-fight.md#the-capture)) are ported. The knights' return is ported too: an attacker with no fight or building left to
+take goes home on state `0x19` (`GoHome` in `FightBehavior`), which takes the walk home of [Settlers](settlers.md#walking-home). Addresses and routine names are in the
 [Program index](program-index.md#simulation). The settings that shape the pick (the attackers and the kept minimum of each line) are in
-[Military settings](military-settings.md); the buildings and their knights are in [Military buildings](military-buildings.md).
+[Military settings](military-settings.md). The buildings and their knights are in [Military buildings](military-buildings.md).
 
 **Emulated.** Part of the rules below were run in the emulator (ADR 0008) with the verb `attack:` of
 `tools/GhidraDump/EmulateMapStart.java`. It builds a castle, a second party's building as the target, and the player's own military buildings
@@ -15,14 +17,14 @@ expected values of the engine's tests for it come from that reading, not from a 
 
 ## The click on an enemy building
 
-**Status:** confirmed. **Emulated:** a guard hut, a watchtower, and a large castle as the target open the window; a building at a distance
+**Status:** confirmed. **Emulated:** a guard hut, a watchtower, and a large castle as the target open the window. A building at a distance
 beyond the enemy distance 3 and a node with no building leave it shut. **Not emulated:** a castle as the target, an unoccupied target, and
 the click on the player's own building (the verb opens the window there, because the ownership test lies before `0x443cf0`).
 
 A click on a node that holds a building (inside the click handler `0x440c24`, the branch at `0x443cf0`) opens the attack window where the
 building is a guard hut, a watchtower, a large castle, or a castle, it is occupied, and its enemy distance is 3 (the two low bits of its status
 byte). Any other building, an empty one, and a node that holds none leave the window shut. The click also asks that a node of the player's own
-lies near the building; at the enemy distance 3 another player's land lies in the building's first group, so the check holds for every target
+lies near the building. At the enemy distance 3 another player's land lies in the building's first group, so the check holds for every target
 the emulator reached, and the engine does not repeat it (**not ported**). The engine refuses the player's own building in
 `AttackLaunch.RuleOf` (`AttackCommandTests`).
 
@@ -110,7 +112,7 @@ the check for a knight of another player (the fight, [The fight](military-fight.
 node ends the walk on the target's flag.
 
 When the vector is used up the knight takes state 0x34 (`0x43013b`), its bytes holding the used-up walk with the memory 8. The routine that ends
-the walk is the generic free walk's arrival; the decompiled reading of that arrival names another state, and the emulator's run decides: 0x34.
+the walk is the generic free walk's arrival. The decompiled reading of that arrival names another state, and the emulator's run decides: 0x34.
 The states that follow, the fight and the defenders that come out to meet it (from state 0x2c on), are in [The fight](military-fight.md).
 
 The walk home is a different walk: a knight that walks home holds state 0x35 with the purpose of walking home, and the engine routes by that
@@ -119,9 +121,9 @@ purpose, so an attacker and a knight walking home are never confused (`Attacks` 
 ## What the engine does
 
 `CommandKind.Attack` (10) carries the target's node and the count (`Command.Value`). The handler refuses, with no change, a node that is no
-target, a count of none or no count, and an offer of no knight. `AttackLaunch` holds the count of the rings and the launch; the knights leave
+target, a count of none or no count, and an offer of no knight. `AttackLaunch` holds the count of the rings and the launch. The knights leave
 in `LeavesToAttack` (0x41), walk in `KnightWalks` with the purpose `Attacks` (0x35), and stand in `AtEnemyFlag` (0x34) on the target's flag.
-The view's Attack button and a click on an enemy building send the command; the readouts name the offer, the target under attack, and each
+The view's Attack button and a click on an enemy building send the command. The readouts name the offer, the target under attack, and each
 attacker's phase; the history holds `attack-launched`, `knight-sent-to-attack`, and `attacker-arrived`. The view draws the cross over a building
 that `AttackLaunch.RuleOf` accepts as a target, that is, one whose catalog entry states an attack (INV-0014) and that is occupied, finished,
 and at the enemy distance 3 (below).
@@ -136,7 +138,7 @@ building through the stubs `Building_DrawGuardHut` (`0x44ec2f`), `Building_DrawW
 the thick cross the install's sprites show, and it is the distance the attack needs, so the cross and the window's condition coincide. The
 manual says the same: an enemy building within reach of the player's knights is marked by a thick cross on its flag
 (`THE SETTLERS - Manual-EN.pdf`, pp. 61-62). The search covered the building
-draw routine, `Render_DrawFlag` (`0x44db26`) and its stubs, and the three stubs above; no other call draws a marker over a building. The
+draw routine, `Render_DrawFlag` (`0x44db26`) and its stubs, and the three stubs above. No other call draws a marker over a building. The
 Install test `TheFlagMarkOfDistance3HasMoreDarkPixelsThanThatOfDistance0AndTheSourceDrawsNoCrossOfItsOwn` compares the distance-3 mark with the
 distance-0 mark of the install; it does not pin the entries that the mark draws.
 
