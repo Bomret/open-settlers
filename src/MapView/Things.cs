@@ -127,6 +127,9 @@ public sealed record Thing
             values.AddRange([
                 ("knights", building.Knights.Count.ToString(CultureInfo.InvariantCulture)),
                 ("coming", building.KnightsComing.ToString(CultureInfo.InvariantCulture)),
+                // The gold it holds and the gold on its way (the high and the low nibble of its byte 9).
+                ("gold", (building.FillHigh >> 4).ToString(CultureInfo.InvariantCulture)),
+                ("gold-coming", (building.FillHigh & 0xf).ToString(CultureInfo.InvariantCulture)),
             ]);
         }
 

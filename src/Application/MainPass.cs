@@ -27,7 +27,8 @@ public sealed class MainPass(
     SitePass sites,
     IReadOnlyList<JobRules> modules,
     StorageDistribution? distribution = null,
-    SettlerSupply? supply = null
+    SettlerSupply? supply = null,
+    PlayerBlocks? players = null
 )
 {
     // The phases of a pass cycle (docs/rules/timing.md). **Inferred** for a game with no computer opponent: the
@@ -70,8 +71,9 @@ public sealed class MainPass(
         Phase = (Phase + 1) % PhaseCount;
         if (Phase == TablePhases)
         {
-            // The phase routine (0x42965c) at the last phase of the cycle: the player's settler cap, then the castle's goods go out
-            // to the requests.
+            // The phase routine (0x42965c) at the last phase of the cycle: the players' morale (0x42b18d), the player's settler cap,
+            // then the castle's goods go out to the requests.
+            players?.StepMorale(map.Resource1Total);
             supply?.UpdateCap();
             distribution?.Run();
         }

@@ -169,8 +169,7 @@ public sealed class Garrison(
             var slot = settlers.Add(settler);
             history.FillSettler(slot);
             building.Knights.Add(slot);
-            players.KnightsMade[building.Player]++;
-            players.Knights[building.Player]++;
+            players.KnightMade(building.Player, job is Knight made ? made.Level : 0);
             history.RecordSettler(
                 slot,
                 EventType.LayoutInHut,

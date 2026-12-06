@@ -878,9 +878,14 @@ public sealed class Removal(
         var knights = building.Knights.ToList();
         if (knights.Count > 0)
         {
-            // **Not ported:** the player's count of resource 1 falls by the high nibble of byte 9 (0x4617fd), which a finished military
-            // building holds at 0.
             territory?.Update(building.X, building.Y);
+        }
+
+        // The gold a military building holds (the high nibble of byte 9) is lost with it: the game's total of resource 1 falls by it
+        // (0x46199c, for the types 11, 21, 22, and the castle, docs/rules/military-gold.md).
+        if (movement.Tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 })
+        {
+            Map.Resource1Total -= building.FillHigh >> 4;
         }
 
         building.Knights.Clear();

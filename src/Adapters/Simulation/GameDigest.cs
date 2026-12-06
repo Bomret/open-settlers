@@ -257,9 +257,12 @@ public sealed class GameDigest : IGameDigest
 
         for (var player = 1; player < Territory.Players; player++)
         {
-            if (game.Players.KnightsMade[player] != 0 || game.Players.Knights[player] != 0)
+            // The strength of a player is the sum of its knights' weights (2 to the level), and its count of level 0 is the first of
+            // its words: a second party whose knights stay at level 0 holds both equal to the count, as the digest mixed them before the
+            // levels were counted.
+            if (game.Players.Strength[player] != 0 || game.Players.KnightsAt[player][0] != 0)
             {
-                hash = Mix(Mix(Mix(hash, player), game.Players.KnightsMade[player]), game.Players.Knights[player]);
+                hash = Mix(Mix(Mix(hash, player), game.Players.Strength[player]), game.Players.KnightsAt[player][0]);
             }
         }
 

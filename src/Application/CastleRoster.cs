@@ -162,6 +162,11 @@ public sealed class CastleRoster(
                 new Settler(job, 0, x, y, clock.Now, job is CastleSettler ? new BuildsCastle() : new WaitsInCastle())
             );
             history.FillSettler(settlers.Count - 1);
+            if (job is Knight made)
+            {
+                // 0x44333d counts each knight it creates: the count of its level and the player's strength.
+                players.KnightMade(0, made.Level);
+            }
         }
     }
 
@@ -196,9 +201,10 @@ public sealed class CastleRoster(
     // The first castle's handler (0x42e7e0, docs/rules/military-settings.md), as far as it keeps the wanted defenders: the player's
     // wanted count (+0x18a) against the count standing inside (+0x18c). Equal, it exchanges the levels of the best defender and the
     // weakest waiting knight; fewer wanted, it sends the newest defender back to wait; more wanted, it posts the best waiting knight, or
-    // makes a jobless settler a knight where the stock holds a sword and a shield. **Not ported:** the countdown (+0x174) that repeats
-    // the request for a knight from other storages, which finds none in a game of one storage, the request for a jobless settler at the
-    // tail, the gold the tail sums (+0x180), and the clearing of the node's settler word.
+    // makes a jobless settler a knight where the stock holds a sword and a shield. The tail adds the gold the stock holds (the word +0x22
+    // of the storage item) to the player's sum of castle gold (+0x180, docs/rules/military-gold.md). **Not ported:** the countdown (+0x174)
+    // that repeats the request for a knight from other storages, which finds none in a game of one storage, the request for a jobless
+    // settler at the tail, and the clearing of the node's settler word.
     void HandleCastle(Building building)
     {
         var player = building.Player;
@@ -216,6 +222,8 @@ public sealed class CastleRoster(
         {
             PostDefender(building, player);
         }
+
+        players.CastleGold[player] += stock.Count(Good.Gold);
     }
 
     // The level of a knight as 0x42e7e0 counts it: 1 for the first knight's job, up to 5.
@@ -324,6 +332,7 @@ public sealed class CastleRoster(
             }
 
             settlers[slot].TakeUp(new Knight(0));
+            players.KnightMade(settlers[slot].Player);
             stock.Take(Good.Sword);
             stock.Take(Good.Shield);
         }
@@ -352,7 +361,7 @@ public sealed class CastleRoster(
     // setting of the line at its enemy distance (the byte at -4 plus the distance, 0 to 3: the hinterland to the front line). Where the
     // knights inside and on the way are fewer it asks for one knight unless its last request failed (status bit 2); a request that finds
     // none sets the bit, and the main pass's retry scan clears it again, so the building asks again. Otherwise, where more stand inside
-    // than it wants, it sends one knight out (SendKnightOut). **Not ported:** the rank of the flag's request (status bit 6).
+    // than it wants, it sends one knight out (SendKnightOut). Whatever the knights do, the tail then keeps the gold (HandleGold).
     void HandleMilitary(Building building, BuildingEntry entry)
     {
         var wanted = entry.KnightsWantedAt(players.Military[building.Player].OccupationOf(building.EnemyDistance));
@@ -363,15 +372,36 @@ public sealed class CastleRoster(
                 building.RequestFailed = true;
                 causes.RecordBuilding(building, EventType.BuildingHandled);
             }
-
-            return;
         }
-
-        if (wanted < building.Knights.Count)
+        else if (wanted < building.Knights.Count)
         {
             SendKnightOut(building);
         }
+
+        HandleGold(building, entry);
     }
+
+    // The gold part of the tail of 0x42f0d5 (0x42f33c, docs/rules/military-gold.md), run where the building's status bit 6 is set (the
+    // worker inside, which a military building sets when its first knight leaves for it): the player's sums take the gold the building
+    // holds (the high nibble of byte 9) and its room for gold, and the rank of the flag's second request word is the gold held and on the
+    // way (the two nibbles) as the building asks for more: the half of 0xfe shifted right by that sum, plus one, without bit 0, and 0 where
+    // the sum reaches the room.
+    void HandleGold(Building building, BuildingEntry entry)
+    {
+        if (!building.WorkerInside)
+        {
+            return;
+        }
+
+        var held = building.FillHigh >> 4;
+        var sum = held + (building.FillHigh & 0xf);
+        players.GoldInBuildings[building.Player] += held;
+        players.GoldRoom[building.Player] += entry.GoldRoom;
+        flags[building.Flag].RankRequest(RequestWord.Second, sum < entry.GoldRoom ? GoldRank(sum) : (byte)0);
+    }
+
+    // The rank of a request for gold with the sum of the gold held and on the way (0x42f3a6 to 0x42f3c9).
+    static byte GoldRank(int sum) => (byte)(((0xfe >> sum) + 1) & 0xfe);
 
     // The surplus of 0x42f0d5: where the node of the building's flag holds no settler, the knight of the lowest level inside (the first of the
     // list from its head, the newest, with a strictly lower level than the knights before it) leaves the building's list, the building counts
@@ -454,6 +484,7 @@ public sealed class CastleRoster(
 
             Entry(new Jobless()) = 0;
             settlers[slot].TakeUp(new Knight(0));
+            players.KnightMade(settlers[slot].Player);
             stock.Take(Good.Sword);
             stock.Take(Good.Shield);
         }
@@ -625,6 +656,7 @@ public sealed class CastleRoster(
                     if (draws.Draw() < PromotionLimits[level])
                     {
                         Entry(settler.Job) = 0;
+                        players.KnightPromoted(settler.Player, level);
                         settler.TakeUp(knight.Promoted);
                         settler.Timer = KnightTimerStep;
                         break;

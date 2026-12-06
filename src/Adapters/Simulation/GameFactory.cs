@@ -72,7 +72,7 @@ public static class GameFactory
             new SnapshotExporter(settlers, buildings, flags, tables.Catalog, players),
             () => game!.TickCount
         );
-        var supply = settlerSupply ? new SettlerSupply(settlerRate, clock, castle, settlers, history) : null;
+        var supply = settlerSupply ? new SettlerSupply(settlerRate, clock, castle, settlers, history, players) : null;
         var movement = new SettlerMovement(
             map,
             buildings,
@@ -143,6 +143,7 @@ public static class GameFactory
         var parts = new JobParts
         {
             Territory = territory,
+            Players = players,
             Settings = settings,
             Movement = movement,
             Buildings = buildings,
@@ -201,7 +202,8 @@ public static class GameFactory
             handsOutGoods
                 ? new StorageDistribution(tables, castle, flags, network, buildings, goods, draws, history)
                 : null,
-            supply
+            supply,
+            players
         )
         {
             EveryPassTurns = everyPassTurns,

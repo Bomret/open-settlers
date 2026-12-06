@@ -74,18 +74,19 @@ to tell it from the first castle, a name of its own.
 Each of the three handlers reads two things before it does the rest. It picks a byte from a table of ten bytes. The handler of the guard
 hut loads the table at `0x42efc6`, the watchtower's handler loads `0x42f04a`, and the large castle's handler loads `0x42f0cb`.
 The index is the setting (a number from 0 to 4), plus 5 where a table-half bit of the building is set. That bit has no recovered
-meaning, and the engine never sets it. The handler then stores a small number, 2, 4, or 8, in a scratch word.
+meaning, and the engine never sets it. The handler then stores a small number, 2, 4, or 8, in a scratch word: the gold the building holds
+([Gold and morale](military-gold.md#what-a-military-building-holds)).
 The five bytes of the first half of each table, for the settings 0 to 4, are:
 
-| Type | Bytes for the settings 0 to 4 | Bytes with the table-half bit set | Scratch word |
+| Type | Bytes for the settings 0 to 4 | Bytes with the table-half bit set | Scratch word (the gold room) |
 | --- | --- | --- | --- |
 | 0xb | 1, 1, 2, 2, 3 | 1, 1, 1, 1, 2 | 2 |
 | 0x15 | 1, 2, 3, 4, 6 | 1, 1, 2, 3, 4 | 4 |
 | 0x16 | 1, 3, 6, 9, 12 | 1, 2, 4, 6, 8 | 8 |
 
 The largest byte of the first half is the number of knights the manual names for the building: 3, 6, and 12. The engine takes it as the
-room of the type, its **knight room** (`BuildingEntry.KnightRoom`). It is the fact the type's entry holds. The handlers' other
-numbers are the same table's largest byte with the table-half bit set, so the scratch word is that smaller room. The request for a
+room of the type, its **knight room** (`BuildingEntry.KnightRoom`). It is the fact the type's entry holds. The scratch word is no smaller
+room for knights: it is the gold the building holds (`BuildingEntry.GoldRoom`), which the manual names as 2, 4, and 8 (page 79). The request for a
 knight (below) reads the setting and the byte. The manual (PDF page 41) says the height of the flag
 flown on the building shows its occupation rate.
 
@@ -195,7 +196,8 @@ and bit 2 of the status byte is clear, the tail calls `Building_RequestWorker` (
 where the call finds nothing. The retry scan of the main pass clears bit 2 again, so a building with no knight to come asks again
 ([Settlers](settlers.md#the-pass)).
 
-Where bit 6 of the status byte is set, the tail also writes the rank of the flag's request (byte `0x45`). This is **not ported**.
+Where bit 6 of the status byte is set, the tail also keeps the building's gold and writes the rank of the flag's request for gold (byte `0x45`):
+[Gold and morale](military-gold.md#the-request-for-gold).
 
 ## The knight sent out
 
@@ -258,8 +260,9 @@ A routine takes the clock units since the knight's last turn off its timer, as t
 ([Woodcutting](woodcutting.md#the-random-generator)). Where that wraps the timer, it draws until a draw is below the limit. That draw promotes the knight (job plus one, timer 6000).
 Each draw above the limit adds 6000 to the timer until the timer wraps. The routine of the last level returns at once.
 
-The player's counts of knights move on a promotion (`+0x11a`, `-0xe`, `-0xc`). This is **not ported**. The engine runs the turn (`KnightRules.Inside`), so the generator's sequence moves
-with the knights inside, as the original's does.
+The player's counts of knights move on a promotion (`+0x11a`, `-0xe`, `-0xc`): `PlayerBlocks.KnightPromoted`
+([Gold and morale](military-gold.md#the-knights-counts-and-their-weight)). The engine runs the turn (`KnightRules.Inside`), so the generator's
+sequence moves with the knights inside, as the original's does.
 
 ## A second party's buildings
 
@@ -305,9 +308,9 @@ player there shifted left by 6: the flag has four frames for each player, with n
   for that player, and takes them back where it refuses. The other party's land refuses the node. **Stand-in:** the engine does so for every
   building of the second party, where the original does it for the mission's first. A second party's finished building keeps the progress word
   of the placement.
-- `Garrison.StandKnights` creates the knights of a building of player 1 (`Settler.Player`), as above, and raises `PlayerBlocks.KnightsMade` and
-  `PlayerBlocks.Knights` of the player (`+0x11a`, `-0xe`). A building without a stated list takes the full room of level 0. These are the
-  only values of the player's block the engine holds beyond the owned nodes and the supply's.
+- `Garrison.StandKnights` creates the knights of a building of player 1 (`Settler.Player`), as above, and counts them in
+  `PlayerBlocks.Strength` and `PlayerBlocks.KnightsAt` of the player (`+0x11a`, `-0xe` to `-6`). A building without a stated list takes the
+  full room of level 0.
 - `CastleRoster.RequestKnight` and `RequestWorker` find nobody for a building of a player other than 0: the castle is player 0's only storage.
 - `PlayerBlocks.StartSecondParty` gives player 1 the settings `0x41eeeb` writes (occupation 4 and kept minimum 4 on every line), when the first knights of a
   second party's building are created (`Garrison.StandKnights`); a game with no second party keeps its digest. The engine does not write player 0's
