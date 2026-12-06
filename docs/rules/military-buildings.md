@@ -271,7 +271,7 @@ sequence moves with the knights inside, as the original's does.
 The start of the training mission 6 (`Game_PlacePlayers`, `0x41eeeb`) sets up an enemy as a second party, player 1, with no castle. Before
 its first building it gives the node `(0x14, 0x1a)` and its six neighbors to player 1 (the owner bits), marks player 1's block as in the
 game (byte 2 bit 0, the word 0 is 1), and sets its counts: the owned nodes (`+0x112`) 7 for those nodes, a second counter (`+0x116`)
-`0x1d`, the knights made (`+0x11a`) 0, and its occupation settings (`-4`) to `0x44444444`: occupation 4 and kept minimum 4 on every line. In the same branch it writes
+`0x1d`, the knights' strength (`+0x11a`) 0, and its occupation settings (`-4`) to `0x44444444`: occupation 4 and kept minimum 4 on every line. In the same branch it writes
 `0x40404040` to player 0's settings (occupation 4, kept minimum 0), after the castles' placement and before the second party's setup; both writes are in the mission 6
 branch only, so a free game keeps the setup's values of `0x42055e` ([Military settings](military-settings.md)). It then places four military
 buildings through `Mission_PlaceMilitary` (`0x41f2d2`): a guard hut, a large castle, a watchtower, and a guard hut.

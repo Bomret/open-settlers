@@ -99,6 +99,8 @@ public sealed class MilitaryGoldTests
             .ToList();
         var hasHut = parts[7].Length > 0;
         var goldFlows = hasHut && scenario.Lines.Any(row => row.TryGetValue("b", out var item) && item[18..20] != "00");
+        // The verb knights runs no phase routine, so no gold request, hand-out, or morale step: only the knights' words are compared.
+        var knightsOnly = parts[0] == "knights";
 
         // The lines are kept apart by their pass; the verb prints the start before pass 0.
         var byPass = scenario.Lines.ToDictionary(row => row["pass"]);
@@ -179,6 +181,23 @@ public sealed class MilitaryGoldTests
             game.Map.Resource1Total.Should()
                 .Be(Convert.ToInt32(line["tot"], 16), because: $"{name}: the total of resource 1 after pass {pass}");
             var expectedPlayers = line["gm"].Split(';').Select(text => text.Split(':')[1]).ToArray();
+            if (knightsOnly)
+            {
+                // The strength and the counts of the knights (the words from the seventh on), exactly: a promotion moves them.
+                foreach (var player in new[] { 0, 1 })
+                {
+                    Words(game, player)
+                        .Split(',')[6..]
+                        .Should()
+                        .Equal(
+                            expectedPlayers[player].Split(',')[6..],
+                            because: $"{name}: the knights of player {player} after pass {pass}"
+                        );
+                }
+
+                continue;
+            }
+
             if (goldFlows)
             {
                 // The gold's carriers draw from the generator at other passes than the original's (the hand-out stand-in), so the knights'

@@ -44,12 +44,6 @@ public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> milit
     /// <summary>The gold total each morale step wrote (the word <c>+0x188</c>).</summary>
     public int[] GoldTotal { get; } = new int[Territory.Players];
 
-    /// <summary>
-    /// The adjustment of the player's morale (the word <c>+0x15e</c>): positive adds that many 1024ths, negative takes the morale down to the
-    /// base. No rule of the engine writes it yet, so it stays 0.
-    /// </summary>
-    public short[] Adjustment { get; } = new short[Territory.Players];
-
     /// <summary>The knights that stand as defenders in the player's castle, state <c>0x4b</c> (the word <c>+0x18c</c>).</summary>
     public int[] Defenders { get; } = new int[Territory.Players];
 
@@ -89,7 +83,8 @@ public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> milit
         {
             var held = (long)GoldInBuildings[player] + CastleGold[player];
             GoldTotal[player] = Domain.Morale.GoldTotal(GoldInBuildings[player], CastleGold[player]);
-            var morale = Domain.Morale.Of(held, totalGold, Share, Adjustment[player]);
+            // The adjustment of the morale (+0x15e) is 0: no rule of the engine writes it.
+            var morale = Domain.Morale.Of(held, totalGold, Share, 0);
             Morale[player] = morale;
             var others = Enumerable
                 .Range(0, Territory.Players)

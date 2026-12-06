@@ -4,7 +4,7 @@
 // and the start-of-mission placement 0x41f2d2 runs for each building (x,y,type: 11 the guard hut, 21 the watchtower, 22 the large castle).
 // Reduction: the line without its leading "EMU mission size=1 level=30 castle=15,5 ". A line gives the evaluator's verdict before the placement
 // (eval=), the building's item bytes 0 to 13 (item=), the knights from the head of the building's list (knights=, 16 bytes each), the owned-node
-// counts of the four players (counts=), the knights made (made=, +0x11a) and held (held=, -0xe) of player 1, and the nodes whose owner changed
+// counts of the four players (counts=), the knights' strength (made=, +0x11a) and count of level 0 (held=, -0xe) of player 1, and the nodes whose owner changed
 // since the line before (changed=, X,Y:OWNER). The bits 0 and 1 of the status (the enemy distance) and the slots in the item bytes are the
 // original's tables' (the dummies take the first slots), so the test compares around them.
 # four-buildings mission:1:1234,5678,9ABC:30:15,5:20,26,11;14,22,22;18,20,21;23,27,11

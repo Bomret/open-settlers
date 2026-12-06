@@ -206,6 +206,10 @@
 //                            +0x186, +0x188, the knight strength +0x11a, and the counts of knights by level (-0xe to -6). The click
 //                            z@V,0 writes the word +0x5a (the share, decimal V); k@X,V sets the castle's stock of gold; the click
 //                            kinds of remove (f@, e@) are as there.
+//   knights:N:S0,S1,S2:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
+//                            the verb gold without the phase routine: the passes run the knights' own routines (their promotion
+//                            draws) and no hand-out, no gold request, and no morale step, so the generator is drawn by the
+//                            knights alone. The lines list the words of gold as gold does; the morale words stay 0.
 //   morale:G,C,T,K,A,W,O1,O2,O3
 //                            the player routine 0x42b1ce alone for player 0 on words written into its block (hexadecimal): the
 //                            accumulators +0x17c = G and +0x180 = C, the total of resource 1 T, the share K, the adjustment A, the
@@ -341,6 +345,13 @@ public class EmulateMapStart extends GhidraScript {
                         defaultPriorities = true;
                         reserveBuildingZero = true;
                         phaseRoutine = true;
+                        reportGold = true;
+                        remove(rest);
+                    }
+                    case "knights" -> {
+                        reserveFlagZero = true;
+                        defaultPriorities = true;
+                        reserveBuildingZero = true;
                         reportGold = true;
                         remove(rest);
                     }

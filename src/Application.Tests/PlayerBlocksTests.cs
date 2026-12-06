@@ -39,13 +39,13 @@ public sealed class PlayerBlocksTests
     public void TheMoraleStepSetsTheGoldTotalAndTheMoraleThenClearsTheSums()
     {
         var blocks = NewBlocks();
-        blocks.GoldInBuildings[0] = 2;
-        blocks.CastleGold[0] = 1;
+        // The inputs of morale-01 of morale-formula.txt (the original's routine on a castle holding 4 of 0xdc): the morale is 0x4ba.
+        blocks.CastleGold[0] = 4;
 
-        blocks.StepMorale(totalGold: 6);
+        blocks.StepMorale(totalGold: 0xdc);
 
-        blocks.GoldTotal[0].Should().Be(3);
-        blocks.Morale[0].Should().Be(Morale.Of(3, 6, blocks.Share, 0));
+        blocks.GoldTotal[0].Should().Be(4);
+        blocks.Morale[0].Value.Should().Be(0x4ba);
         blocks.GoldInBuildings[0].Should().Be(0);
         blocks.CastleGold[0].Should().Be(0);
     }

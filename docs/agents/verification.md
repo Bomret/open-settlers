@@ -111,7 +111,7 @@ block by its header (`SiteDrawTests`, `EmulatorLaunchTests`), the readers that s
 (`FlagPlacementTests` by the run, `BuildSiteTests` by `castle-flags ` on `flag-verdicts.txt`), the readers that also
 skip blank lines (`MapGeneratorTests`, `GoldenTests`, `WindowsRunTests`), and the readers of the repository-level
 `OpenSettlers.Tests`. `EmulatorFixture` reads a `# ` line as a scenario header when its second token
-holds a colon before any space, so a preamble line never takes that form. `EmulatorRecordingHeaderTests` lists the 32
+holds a colon before any space, so a preamble line never takes that form. `EmulatorRecordingHeaderTests` lists the 34
 recordings that tests read through `EmulatorFixture.Load` and checks that each header names a verb of the command switch
 of `tools/GhidraDump/EmulateMapStart.java` and that no scenario is empty. A recording read another way is not covered.
 

@@ -690,6 +690,7 @@ nothing. The call order of `MapGen_Generate`:
 | `0x421530` | `MapGen_InitParams` | Sets the water level (20) and the lake radius (14) and clears other generator fields. | inferred | game | Called by `Game_Start`. Only the first two stores (water level, lake radius) are ported and emulated. |
 | `0x4216e9` | `MapGen_Generate` | Seeds the generator from `Map_Seed` and runs the generation passes. | confirmed | game | Called by `Game_Start` at `0x41eeb9`. |
 | `0x4218ca` | `MapGen_ResetProgress` | Zeroes the progress counter. | confirmed | game | Called by `MapGen_Generate`. |
+| `0x421cdc` | `Game_SetMoraleShare` | Sets the state word `+0x5a`: `0x2800` for each player in the game, counted from four bytes of the state (`+0x1d6`, `+0x1da`, `+0x1de`, `+0x1e2`). Whether a second party counts is **inferred**. | confirmed | game | [Gold and morale](military-gold.md#the-morale-step). |
 | `0x4218d8` | `MapGen_StepProgress` | Draws segments of the progress bar. | inferred | game | Called between the passes. |
 | `0x421d3a` | `MapGen_ClearMap` | Zeroes the map buffer. | confirmed | game | Pass. |
 | `0x421d71` | `MapGen_SeedHeights` | Sets one random height on every 16th column and row. | confirmed | game | Pass; calls `Rng_Step`. |
@@ -953,6 +954,7 @@ from `+0x21e` to `+0x237`) are in the dump, not here.
 | `+0x36` | `Map_ResourceLayerOffset` | 4 | Offset from a tile to its byte in the resource layer: width × 4. | confirmed |
 | `+0x44`, `+0x46` | `MapGen_WaterLevel`, `MapGen_LakeRadius` | 2 each | 20 and 14. | confirmed |
 | `+0x4c` | `Map_Resource1Total` | 4 | Sum of the amounts of resource type 1. | confirmed |
+| `+0x5a` | `Game_MoraleShare` | 2 | The share each player's gold is scaled by in the morale (`0x2800` for each player in the game), set once by `0x421cdc`; `Player_FormMorale` reads it. | confirmed |
 | `+0x64`, `+0x68`, `+0x6c`, `+0x70` | `Player_Blocks` | 4 each | Pointers to the four player blocks of 8628 bytes. The save copies each from 128 bytes before the pointer. | confirmed |
 | `+0x74` | `Save_Buffer` | 4 | Pointer to the save buffer. | confirmed |
 | `+0x78`, `+0x7c` | `View_Records` | 4 each | Pointers to the two view records, one per player screen; bit 0 of byte 0 marks a view inactive. | confirmed |
@@ -1007,7 +1009,7 @@ and `-0x36`, which those reads reach for the goods 27 and 31, are counters that 
 counts of settlers). The 27 words from `-0x3a` to `-6` are the counts that `Player_UpdateSettlerCap` sums (inferred: the
 player's settlers by kind; a new settler counts in `-0x10`, a knight in `-0xe`). Byte 3 bit 2 lets
 `Settler_CreateInStorage` make settlers. The settler timer and the knights owed are at `+0x10c` to `+0x126`, the owned
-nodes at `+0x112`, the knights made at `+0x11a` ([New settlers](new-settlers.md)). The 14 request words at `+0x140` to `+0x15a` and the nine tool weights at `-0x80` to `-0x70` are the player's distribution settings ([Distribution settings](distribution.md)).
+nodes at `+0x112`, the knights' strength at `+0x11a` (2 to the power of the level for each knight) and their counts by level at `-0xe` to `-6` ([Gold and morale](military-gold.md#the-knights-counts-and-their-weight), [New settlers](new-settlers.md)). The 14 request words at `+0x140` to `+0x15a` and the nine tool weights at `-0x80` to `-0x70` are the player's distribution settings ([Distribution settings](distribution.md)).
 
 ### View records
 
@@ -1190,6 +1192,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4218ca` | `MapGen_ResetProgress` | confirmed | Map generation |
 | `0x4218d8` | `MapGen_StepProgress` | inferred | Map generation |
 | `0x42195c` | `Map_SetGeometry` | confirmed | Map generation |
+| `0x421cdc` | `Game_SetMoraleShare` | confirmed | Map generation |
 | `0x421d28` | `Map_ScanWindowTable` | confirmed | Map generation |
 | `0x421d3a` | `MapGen_ClearMap` | confirmed | Map generation |
 | `0x421d71` | `MapGen_SeedHeights` | confirmed | Map generation |
@@ -1724,7 +1727,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 486 routines of the 513 functions in the dump's game code band and lists 58 more without a name: 437 confirmed, 67 inferred, 40 unknown.
+Coverage: the index names 487 routines of the 513 functions in the dump's game code band and lists 58 more without a name: 438 confirmed, 67 inferred, 40 unknown.
 <!-- coverage:end -->
 
 Open anchors:

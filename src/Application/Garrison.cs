@@ -130,8 +130,8 @@ public sealed class Garrison(
 
     // A second party's building (INV-0005, as amended): the knights are created inside it as 0x41f2d2 creates them, one settler of the
     // building's player for each, in the state of the building's type with the timer 6000, the stamp 0 the routine leaves, on the
-    // building's node, each pointing to the one that went in before it. The routine raises the player's count of knights made (+0x11a) and
-    // its word -0xe for each, and runs the territory update for the building last.
+    // building's node, each pointing to the one that went in before it. The routine raises the player's knight strength (+0x11a) and
+    // its count of level 0 (-0xe) for each, and runs the territory update for the building last.
     string? StandNewKnights(Building building, IReadOnlyList<Job> knights)
     {
         var name = building.Type.Name;

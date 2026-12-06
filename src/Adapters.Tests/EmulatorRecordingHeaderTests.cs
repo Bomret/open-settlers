@@ -12,7 +12,7 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed partial class EmulatorRecordingHeaderTests
 {
-    // The recordings that tests read through EmulatorFixture.Load.
+    // The recordings that tests read through EmulatorFixture.Load. morale-formula.txt is read by Domain.Tests; this project links it in.
     static readonly string[] Recordings =
     [
         "baker-materials.txt",
@@ -36,6 +36,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "military-removals.txt",
         "military-sites.txt",
         "mill-materials.txt",
+        "morale-formula.txt",
         "mill-removals.txt",
         "mine-removals.txt",
         "mine-work.txt",

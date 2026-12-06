@@ -8,8 +8,10 @@ The buildings that ask for knights are in [Military buildings](military-building
 **Emulated.** The gold request, its capacity, the knights' counts, and the morale words were emulated (`src/Adapters.Tests/military-gold.txt`,
 the verb `gold:`; `src/Domain.Tests/morale-formula.txt`, the verb `morale:` of `tools/GhidraDump/emulate.py`, ADR 0008). The verb `gold:`
 runs the original's passes over a castle and a military building and lists the words of the players' blocks. The verb `morale:` runs the
-routine `0x42b1ce` alone on words it writes into a player's block. Neither verb has an input that the program does not give itself,
-except the share word, which the verb's setup lacks (below).
+routine `0x42b1ce` alone on words it writes into a player's block. The verb `knights:` is `gold:` without the phase routine, so only the
+knights' own routines draw from the generator: it records a promotion's effect on the strength and the counts (`knights-promotion` of
+`military-gold.txt`). The verbs have no input that the program does not give itself, except the share word, which the setup of `gold:` and
+`knights:` lacks (below).
 
 ## What a military building holds
 
@@ -67,8 +69,11 @@ the castle's idle knights, `0x439192`, `0x439272`, `0x439352`, `0x439432`, and o
 start's placement (`0x41f485`). The knights' promotion is otherwise as [Military buildings](military-buildings.md#the-knights-inside)
 describes it.
 
-**Not ported:** a knight's loss. Two routines subtract the weight (`0x431fcd` and `0x461bdf`), which belong to the fight and to the capture of
-a building. A later slice of M9 ports them.
+**Not ported:** a knight's loss. Two places subtract a knight's weight from the player's strength (`+0x11a`): `0x431fcd` and `0x461bdf`. Each takes
+the weight from a value its routine computed before, so the loss mirrors the creation. They belong to the fight and to the capture of a
+building, and no knight is lost before fights exist. Slice 06 (fight and capture) ports them, with the counts of the knights by level
+(`-0xe` to `-6`) that go down with the strength; those counts' writes in the two places were not read. **Inferred:** the loss lowers the count of the
+knight's level as the strength falls, by the symmetry with the creation and the promotion.
 
 ## The morale step
 
@@ -101,7 +106,8 @@ morale of `0x400`), a total of 0, and the morale after a building holding gold b
 
 **In the engine:** `Morale` (`src/Domain/Morale.cs`) holds the arithmetic, `PlayerBlocks.StepMorale` runs it for the four players at the phase
 `MainPass` calls the routine, and the readouts (`morale`, `gold-total`, and `strength` of the game view, each building's `gold` and
-`gold-coming`) name the words. **Not ported:** the adjustment's writers (a capture moves it, a later slice of M9), and the statistics that read
+`gold-coming`) name the words. The engine holds no adjustment: the step reads it as 0. **Not ported:** the adjustment's writers (a capture moves
+it, slice 06 of M9, which adds the word with its writer), and the statistics that read
 strength times morale (`0x425cb9`).
 
 ## The gold a building loses

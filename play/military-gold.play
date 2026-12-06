@@ -5,8 +5,8 @@
 #   sh tools/play-run.sh military-gold --layout layouts/military-gold.jsonc --fps 10
 # The layout's map counts no gold of its own (the castle's stock is no part of the game's total of resource 1), so the morale is 0x1000, the value the
 # routine writes where the game holds no gold (docs/rules/military-gold.md, "The morale step"); the gold total is the castle's 2 pieces and the hut's 2.
-# The digest covers the gold of the buildings, the player's morale, gold total, and strength, and the knights' counts (INV-0007). Re-pin it after a
-# change to the gold request or the morale step.
+# The digest covers the buildings' bytes (the gold of the hut is in the fill byte), the castle's stock, the flags' request words, and the game's total of
+# resource 1. It mixes no morale, gold total, or strength of player 0. Re-pin it after a change to the gold request.
 wait 0.3
 name hut 12 14 guard-hut
 name tower 10 5 watchtower
