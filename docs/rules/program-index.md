@@ -563,6 +563,7 @@ entries per phase (see "Item tables").
 | `0x45f402` | `Building_SetEnemyDistance` | Called at the end of a military building's construction (`0x43efa4` to `0x43efe7`, types 0xb, 0x15, 0x16). It scans three groups of 60, 12, and 18 nodes around the building. For the first group with a node of another owner it writes 3, 2, or 1 into the two low bits of the building's status byte, and 0 where no group has one. Ported: `Territory.ScanEnemyDistance`. | confirmed | game | Called by `0x43ef20`, `0x442630`, and `0x442704` (the castle placement). [Military buildings](military-buildings.md#the-end-of-the-construction). |
 | `0x43013b` | `Knight_ArriveAtFlag` | State 0x34, a knight on the flag of a military building. The building lies north-west of the flag. A building of another player is conquered: messages post, the owner changes, and `Territory_Update` runs at `0x430b61`. An own building of the types 0xb, 0x15, and 0x16 takes the knight as a reinforcement where its two counts are below the room 3, 6, or 12. The counts are the low and the high nibble of byte 8. The knight steps in, takes state 4, and the count of the low nibble rises. The first castle, a full building, and every other case send the knight home (state 0x19). The attack and reinforcement walk (state 0x35) leads here, not the walk of a requested knight. Not ported (M9). | confirmed | game | Entry 0x34 of `0x42fca1` (jump at `0x42fe41`); the dump holds no function, the Ghidra project holds `0x43013b` to `0x430c5a`. [Military buildings](military-buildings.md#the-attack-arrival-not-ported). |
 | `0x42f0d5` | `Building_HandleMilitary` | The tail the three military handlers jump to. The building wants the number of knights the room table gives for its setting. The setting is the high nibble of the player byte `-4 + distance` (the enemy distance is the index of the load at `0x42ef83`, `0x42f007`, or `0x42f08b` in the handlers), plus 5 where player byte 2 bit 4 is set. The bytes `0x10, 0x21, 0x32, 0x43` come from `0x42055e`. Where the knights on the way plus those inside are fewer, the tail calls `Building_RequestWorker` with the job -1 unless bit 2 of the status byte is set. It sets bit 2 where the call found none. Where more stand inside than it wants, it sends the lowest-level knight out (state 7). With bit 6 of the status byte it sums the gold the building holds and sets the rank of its flag's request for gold ([Gold and morale](military-gold.md#the-request-for-gold)). | confirmed | game | Jump target of `0x42ef4c`, `0x42efd0`, and `0x42f054`. [Military buildings](military-buildings.md#the-request-for-a-knight). |
+| `0x43de75` | `Knight_LeaveToAttack` | State `0x41`: the step from the building's door onto its flag, as state 7 is, into state 5 and then the state the launch stored. A settler of another player on the flag turns the knight back inside. | confirmed | game | Set by `Attack_Launch`. [The attack](military-attack.md#leaving-and-walking). |
 | `0x43d6e9` | `Knight_Start` | The start routine of the jobs 22 to 26 at a building's door (entries of `0x43ca54`, jump at `0x43cb04`). With byte 11 `0xfe` the knight goes into the storage. A burning building sends it home (state 0x19). Else it joins the building's list of settlers (word 10). A building whose byte 8 is `0xff` (the first castle) gets it as state `0x4b`. A military building takes it as state `0x46`, `0x47`, or `0x48` by type with the timer 6000, and adds 15 to byte 8 (one less on the way, one more inside). Where bit 4 of byte 5 was clear, the routine sets it, posts a message, sets the flag's request bytes `0x42`, `0x44`, `0x45` to 0, 8, 0, and calls `Territory_Update`. | confirmed | game | Entries of `0x43ca54` for the jobs 22 to 26. [Military buildings](military-buildings.md#the-knights-arrival). |
 | `0x43949a`, `0x4394cd`, `0x439500`, `0x439533` | `Knight_InsideTurn` | The states `0x46`, `0x47`, `0x48` (a knight inside a guard hut, a watchtower, a large castle) and `0x4b` (inside the first castle). Each reads the job's level and picks a limit from the dwords at `0x439569` (4000, 2000, 1000, 500, 250, 125, 62, 31, 0). Each picks a routine from the jumps at `0x43958d`. The routines draw for promotion as the idle knights do (`0x439635` read, the others by their shape). | confirmed | game | Entries `0x46`, `0x47`, `0x48`, `0x4b` of `0x42fca1`. [Military buildings](military-buildings.md#the-knights-inside). |
 | `0x434946` | `Settler_ClaimNode` | State 0x1c: takes the node it stands on when no other settler stands there (frame `0x52`, no timer, mode 0) and goes on as state 0x19; else waits. Entry inferred. | confirmed | game | Entry 0x1c of `0x42fca1`. [Settlers](settlers.md#walking-home). |
@@ -1434,6 +1435,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43dc83` | `Miner_DiggingTable` | confirmed | Simulation |
 | `0x43dceb` | `Settler_WaitStep` | confirmed | Simulation |
 | `0x43dd4a` | `Settler_LeaveBuilding` | confirmed | Simulation |
+| `0x43de75` | `Knight_LeaveToAttack` | confirmed | Simulation |
 | `0x43e008` | `Builder_LeaveSite` | confirmed | Simulation |
 | `0x43e036` | `Settler_StepToFlag` | confirmed | Simulation |
 | `0x43e1d0` | `Settler_StepOutWithGood` | confirmed | Simulation |
@@ -1490,9 +1492,11 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x442e8a` | `Castle_StartStockRows` | confirmed | Castle and build sites |
 | `0x442f0c` | `Castle_CreateSettlers` | inferred | Castle and build sites |
 | `0x44333d` | `Settler_CreateInStorage` | confirmed | Castle and build sites |
+| `0x443cf0` | `AttackWindow_Open` | confirmed | Views, panels, and drawing |
 | `0x443f62` | `Road_ClickStep` | confirmed | Roads |
-| `0x444780` | `Map_CountPlayerObjects` | inferred | Views, panels, and drawing |
-| `0x444954` | `Map_CountNodeObject` | inferred | Views, panels, and drawing |
+| `0x444780` | `Map_CountPlayerObjects` | confirmed | Views, panels, and drawing |
+| `0x444954` | `Map_CountNodeObject` | confirmed | Views, panels, and drawing |
+| `0x444b1a` | — | confirmed | Views, panels, and drawing |
 | `0x444b29` | `Road_WalkEnds` | inferred | Roads |
 | `0x444d24` | — | inferred | Roads |
 | `0x444e68` | `Road_Commit` | confirmed | Roads |
@@ -1520,6 +1524,11 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x449f18` | `Building_NeedsTable` | confirmed | Simulation |
 | `0x449f58` | `Flag_MoveDeposit` | confirmed | Castle and build sites |
 | `0x44a0aa` | `Deposit_MergeInto` | confirmed | Castle and build sites |
+| `0x44ab85` | `AttackWindow_Lower` | confirmed | Views, panels, and drawing |
+| `0x44abba` | `AttackWindow_SetNear` | confirmed | Views, panels, and drawing |
+| `0x44acdc` | `AttackWindow_Raise` | confirmed | Views, panels, and drawing |
+| `0x44ad2b` | `AttackWindow_Attack` | confirmed | Views, panels, and drawing |
+| `0x44ad82` | `Attack_Launch` | confirmed | Views, panels, and drawing |
 | `0x44b6ce` | `Road_UpdateCursor` | confirmed | Roads |
 | `0x44b6e6` | `BuildSite_Evaluate` | confirmed | Castle and build sites |
 | `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | inferred | Castle and build sites |
@@ -1734,7 +1743,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 487 routines of the 513 functions in the dump's game code band and lists 58 more without a name: 438 confirmed, 67 inferred, 40 unknown.
+Coverage: the index names 494 routines of the 513 functions in the dump's game code band and lists 59 more without a name: 448 confirmed, 65 inferred, 40 unknown.
 <!-- coverage:end -->
 
 Open anchors:
