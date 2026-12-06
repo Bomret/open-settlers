@@ -2,7 +2,7 @@
 
 This note records how the original sends knights against an enemy military building: the click that opens the attack window, the count of
 knights the window offers, the window's buttons, the launch that picks the knights and sends them out, and the knights' walk to the target's
-flag. The fight ([The fight](military-fight.md)) is ported; the capture after it and the knights' return are not. Addresses and routine names are in the
+flag. The fight ([The fight](military-fight.md)) and the capture after it ([The capture](military-fight.md#the-capture)) are ported; the knights' return is not. Addresses and routine names are in the
 [Program index](program-index.md#simulation). The settings that shape the pick (the attackers and the kept minimum of each line) are in
 [Military settings](military-settings.md); the buildings and their knights are in [Military buildings](military-buildings.md).
 
