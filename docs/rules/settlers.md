@@ -389,7 +389,7 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   (`0x43c7c2`), and takes state 4. Each player has its own storage, its castle. A settler of a player with no castle, such as
   a second party's knight sent home, finds no storage flag, so its pick fails and it keeps searching; it never enters another
   player's castle. **Stand-in:** the program's pick (`0x45d09b`) for a player with no storage is not recovered.
-  `RemovalTests` pins the behavior.
+  `WalkHomeBehaviorTests` pins the missing fallback and `RemovalTests` the game running on.
 - **Passing (`0x43a6c1`).** A step east, south-east, or south onto a node that a walking settler (state 2 or 3) holds, and
   that settler is blocked on the node of this one (its byte 14 is the opposite direction less 6), swaps the two: each takes
   the node of the other, the stepping settler the shape `4 + 9 * (direction + 6) + rise` and the byte 14 `(direction + 3) mod

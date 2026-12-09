@@ -37,9 +37,10 @@ public sealed class RemovalTests
     // A second party has no castle, so no storage: the walk home of its knights finds no storage flag (WalkHomeBehavior.StorageFlag is -1)
     // and they keep searching. A second party has no click of the remove tool (no castle), so its building falls with its land
     // (Removal.TakeDownLostNode). What the original's search at 0x45d09b does for a player with no storage is not recovered, so this is a
-    // stand-in (docs/rules/settlers.md, "Walking home"). The knights never enter player 0's castle.
+    // stand-in (docs/rules/settlers.md, "Walking home"). The game keeps running and the knights enter no castle. No road joins them to
+    // player 0's castle here, so that no fallback to it is pinned by WalkHomeBehaviorTests, not by this test.
     [TestMethod]
-    public void ASecondPartysKnightsSentHomeNeverEnterPlayerZerosCastleAndTheGameKeepsRunning()
+    public void ASecondPartysKnightsSentHomeEnterNoCastleAndTheGameKeepsRunning()
     {
         var game = GameBench.Create(
             ConstructionTables.Tables(largeBuildingClass: 4),

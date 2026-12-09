@@ -86,6 +86,19 @@ public sealed class WalkHomeBehaviorTests
         ((behaviour.StorageFlag(0, 0), behaviour.StorageFlag(0, 1))).Should().Be((0, -1));
     }
 
+    // A road leads from the flag to player 0's castle flag, yet a player with no castle has no storage: its walk home finds none, and
+    // player 0's castle is no fallback (stand-in, docs/rules/settlers.md, "Walking home").
+    [TestMethod]
+    public void APlayerWithNoCastleFindsNoStorageEvenWhereARoadLeadsToPlayerZerosCastle()
+    {
+        var bench = new BehaviourBench();
+        bench.Flags.Add(4, 4);
+        bench.Flags.Add(9, 9);
+        var behaviour = Behaviour(bench, (_, _) => 1);
+
+        ((behaviour.StorageFlag(0, 1), behaviour.StorageFlag(1, 1))).Should().Be((0, -1));
+    }
+
     [TestMethod]
     public void ASettlerThatArrivesOffAFlagSearchesAgain()
     {
