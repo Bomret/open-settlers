@@ -120,7 +120,7 @@ public sealed class SecondPartyTests
     }
 
     [TestMethod]
-    [DataRow("""{"type": "guard-hut", "x": 24, "y": 20, "player": 2}""", "player 2 is no player of the game")]
+    [DataRow("""{"type": "guard-hut", "x": 24, "y": 20, "player": 4}""", "player 4 is no player of the game")]
     [DataRow("""{"type": "guard-hut", "x": 24, "y": 20, "player": "1"}""", "player \"1\" is no player of the game")]
     [DataRow("""{"type": "guard-hut", "x": 24, "y": 20, "player": -1}""", "player -1 is no player of the game")]
     public void APlayerTheGameDoesNotHaveIsRefusedWithTheEntryNamed(string entry, string reason)

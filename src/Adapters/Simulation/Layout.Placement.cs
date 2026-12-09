@@ -25,9 +25,9 @@ public sealed partial class Layout
     }
 
     /// <summary>
-    /// The setup of the game this layout plays on: player 0, and each other player a building entry names as a second party (a player
-    /// with building entries and no castle entry; the castle entry places player 0's castle). A game made without it refuses the
-    /// second party's building entries.
+    /// The setup of the game this layout plays on, read from the whole file before any entry applies: player 0, and each other player
+    /// a castle, flag, road, or building entry names. A player with building entries and no castle entry is a second party; every other
+    /// player has an economy. A game made without it refuses the entries of the players it lacks.
     /// </summary>
     public GameStart Setup =>
         new()
@@ -36,11 +36,21 @@ public sealed partial class Layout
             [
                 new PlayerSetup { Player = 0 },
                 .. _steps
-                    .Where(step => step.Command.Kind == CommandKind.PlaceBuilding && step.Command.Player != 0)
                     .Select(step => step.Command.Player)
+                    .Where(player => player != 0)
                     .Distinct()
                     .Order()
-                    .Select(player => new PlayerSetup { Player = player, SecondParty = true }),
+                    .Select(player => new PlayerSetup
+                    {
+                        Player = player,
+                        SecondParty =
+                            _steps.Any(step =>
+                                step.Command.Kind == CommandKind.PlaceBuilding && step.Command.Player == player
+                            )
+                            && !_steps.Any(step =>
+                                step.Command.Kind == CommandKind.PlaceCastle && step.Command.Player == player
+                            ),
+                    }),
             ],
         };
 
@@ -125,6 +135,14 @@ public sealed partial class Layout
             {
                 switch (property.Name)
                 {
+                    case "castle" when property.Value.ValueKind == JsonValueKind.Array:
+                        var castle = 0;
+                        foreach (var entry in property.Value.EnumerateArray())
+                        {
+                            good &= ReadEntry($"castle[{castle++}]", entry, CommandKind.PlaceCastle, steps, size);
+                        }
+
+                        break;
                     case "castle":
                         good &= ReadEntry("castle", property.Value, CommandKind.PlaceCastle, steps, size);
                         break;
@@ -240,23 +258,9 @@ public sealed partial class Layout
                 return false;
             }
 
-            // The second party of a game, the one the mission start of the original sets up, is player 1 (docs/rules/layouts.md).
-            var player = 0;
-            if (entry.TryGetProperty("player", out var playerEntry))
+            if (!ReadPlayer(name, entry, out var player))
             {
-                if (
-                    playerEntry.ValueKind != JsonValueKind.Number
-                    || !playerEntry.TryGetInt32(out player)
-                    || player is < 0 or > 1
-                )
-                {
-                    Fail(
-                        name,
-                        $"player {playerEntry.GetRawText()} is no player of the game: the game has player 0 and a second party, player 1"
-                    );
-
-                    return false;
-                }
+                return false;
             }
 
             Job[]? knights = null;
@@ -285,35 +289,60 @@ public sealed partial class Layout
                 return false;
             }
 
-            if (player != 0)
-            {
-                steps.Add(
-                    new Step
-                    {
-                        Name = name,
-                        Command = command,
-                        Place = game => PlaceSecondParty(game, type, given, x, y, player, knights),
-                    }
-                );
-
-                return true;
-            }
-
-            // The mission start creates a building's settlers inside it: the huts of the jobs whose rules let their settler stand in the
-            // hut (the woodcutter's, the stonecutter's, and the forester's) stand with their workers.
+            // The game's setup decides the path, not the file's order: a player with a castle entry has an economy, one without is a second party.
             steps.Add(
                 new Step
                 {
                     Name = name,
                     Command = command,
                     Place = game =>
-                        PlaceableNames(game.Tables.Catalog).ToList() is var placeable && !placeable.Contains(type.Name)
-                            ? $"the building type {given} is no stable name of a building type of this content set, use {string.Join(", ", placeable)}"
-                        : !game.PlaceFinishedBuilding(type, x, y) ? BuildingRefusal
-                        : knights is not null ? game.StandKnightsInBuilding(x, y, knights)
-                        : game.StandWorkerInFinishedHut(type, x, y),
+                        !game.Players.IsInGame(player)
+                            ? $"player {player} is no second party of this game and has no economy: its setup names none (build the game from the layout's setup)"
+                        : game.Players.IsSecondParty(player)
+                            ? PlaceSecondParty(game, type, given, x, y, player, knights)
+                        : PlaceFinished(game, type, given, x, y, player, knights),
                 }
             );
+
+            return true;
+        }
+
+        // The mission start creates a building's settlers inside it: the huts of the jobs whose rules let their settler stand in the
+        // hut (the woodcutter's, the stonecutter's, and the forester's) stand with their workers, taken from the player's own castle.
+        static string? PlaceFinished(
+            Game game,
+            BuildingType type,
+            string given,
+            int x,
+            int y,
+            int player,
+            Job[]? knights
+        ) =>
+            PlaceableNames(game.Tables.Catalog).ToList() is var placeable && !placeable.Contains(type.Name)
+                ? $"the building type {given} is no stable name of a building type of this content set, use {string.Join(", ", placeable)}"
+            : !game.PlaceFinishedBuilding(type, x, y, player) ? BuildingRefusal
+            : knights is not null ? game.StandKnightsInBuilding(x, y, knights)
+            : game.StandWorkerInFinishedHut(type, x, y);
+
+        // The player of an entry: 0 where the key is absent, else a whole number from 0 to 3 (the players of a game, docs/rules/layouts.md).
+        bool ReadPlayer(string name, JsonElement entry, out int player)
+        {
+            player = 0;
+            if (!entry.TryGetProperty("player", out var playerEntry))
+            {
+                return true;
+            }
+
+            if (
+                playerEntry.ValueKind != JsonValueKind.Number
+                || !playerEntry.TryGetInt32(out player)
+                || player is < 0 or > 3
+            )
+            {
+                Fail(name, $"player {playerEntry.GetRawText()} is no player of the game: the players are 0 to 3");
+
+                return false;
+            }
 
             return true;
         }
@@ -331,11 +360,6 @@ public sealed partial class Layout
             Job[]? knights
         )
         {
-            if (!game.Players.IsSecondParty(player))
-            {
-                return $"player {player} is no second party of this game: its setup names none (build the game from the layout's setup)";
-            }
-
             var catalog = game.Tables.Catalog;
             var military = catalog
                 .Buildings.Where(entry => entry.KnightRoom > 0)
@@ -504,7 +528,9 @@ public sealed partial class Layout
                 .EnumerateObject()
                 .Select(p => p.Name)
                 .FirstOrDefault(n =>
-                    n is not ("x" or "y") && !(road && n == "directions") && !(castle && n is "stock" or "settlers")
+                    n is not ("x" or "y" or "player")
+                    && !(road && n == "directions")
+                    && !(castle && n is "stock" or "settlers")
                 );
             if (unknown is not null)
             {
@@ -516,6 +542,22 @@ public sealed partial class Layout
             if (!Whole(entry, "x", out var x) || !Whole(entry, "y", out var y))
             {
                 Fail(name, "x and y must each be a whole number");
+
+                return false;
+            }
+
+            if (!ReadPlayer(name, entry, out var player))
+            {
+                return false;
+            }
+
+            if (
+                castle
+                && steps.FirstOrDefault(s => s.Command.Kind == CommandKind.PlaceCastle && s.Command.Player == player)
+                    is { } earlier
+            )
+            {
+                Fail(name, $"player {player} has a castle already in {earlier.Name}");
 
                 return false;
             }
@@ -545,7 +587,7 @@ public sealed partial class Layout
             var command = new Command
             {
                 Tick = 0,
-                Player = 0,
+                Player = player,
                 Kind = kind,
                 X = x,
                 Y = y,

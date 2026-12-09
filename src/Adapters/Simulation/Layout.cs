@@ -40,7 +40,8 @@ public sealed record LayoutResult
 /// <c>{"x", "y"}</c>; <c>buildings</c>: a list of finished-building entries <c>{"type", "x", "y"}</c>, the type one of
 /// <c>woodcutter</c>, <c>stonecutter</c>, <c>forester</c>, or <c>sawmill</c> (a building of any other type fails the read),
 /// placed finished as the original's mission start places one, a woodcutter's, stonecutter's, or forester's building with its worker inside (<c>docs/rules/layouts.md</c>); <c>roads</c>: a list of <c>{"x", "y", "directions"}</c>, the flag the road starts at and one
-/// direction, 0 to 5, for each step. <see cref="Apply"/> builds these in the order the file lists them, key by key and
+/// direction, 0 to 5, for each step. Each of these entries takes <c>"player"</c>, 0 to 3 (0 by default), and <c>castle</c> also takes a
+/// list, one castle for each player (<c>docs/rules/layouts.md</c>, "Players"). <see cref="Apply"/> builds these in the order the file lists them, key by key and
 /// entry by entry.</item>
 /// <item><c>settlers</c> (optional): entries in an entry state (<c>docs/rules/layouts.md</c>): a carrier
 /// <c>{"job": "carrier", "state": "waiting-on-road", "x", "y", "direction"}</c> on the road that leaves the flag at the
