@@ -360,6 +360,21 @@ public sealed class SmelterTests
     }
 
     [TestMethod]
+    public void TheCoalRankOfASmelterOfPlayer1FollowsPlayer1sSettingAndNotPlayer0s()
+    {
+        var (game, smelter) = World();
+        WorkerInside(game);
+        smelter.Player = 1;
+        game.SettingsOf(1).TrySet(DistributionSetting.IronSmelterCoal, 20).Should().BeTrue();
+
+        ConstructionWorld.Run(game, 60);
+
+        CoalRequest(game)
+            .Rank.Should()
+            .Be((byte)(DistributionSetting.WordOfStep(20) >> 8), because: "the smelter reads its own player's words");
+    }
+
+    [TestMethod]
     public void TheGoldSmelterCoalRankFollowsItsOwnSettingAndNotTheIronSmelters()
     {
         var (game, _) = World(BuildingType.GoldSmelter);

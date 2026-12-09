@@ -37,7 +37,9 @@ public sealed class PlayerEconomyTests
         int y,
         int[]? directions = null,
         BuildingType? building = null,
-        int? value = null
+        int? value = null,
+        DistributionSetting? setting = null,
+        MilitarySetting? military = null
     ) =>
         new()
         {
@@ -49,6 +51,8 @@ public sealed class PlayerEconomyTests
             Directions = directions,
             Building = building,
             Value = value,
+            Setting = setting,
+            Military = military,
         };
 
     // Applies the command at once, with no pass, and tells whether the game applied it.
@@ -60,11 +64,13 @@ public sealed class PlayerEconomyTests
         int y,
         int[]? directions = null,
         BuildingType? building = null,
-        int? value = null
+        int? value = null,
+        DistributionSetting? setting = null,
+        MilitarySetting? military = null
     )
     {
         var revision = game.Revision;
-        game.Enqueue(Cmd(game, player, kind, x, y, directions, building, value));
+        game.Enqueue(Cmd(game, player, kind, x, y, directions, building, value, setting, military));
         game.ApplyCommands();
 
         return game.Revision > revision;
@@ -144,7 +150,7 @@ public sealed class PlayerEconomyTests
     }
 
     [TestMethod]
-    public void ASettingOfPlayer1IsRefusedAndPlayer0sSettingsStayAsTheyWere()
+    public void ASettingOfPlayer1ChangesOnlyPlayer1sWordsAndPlayer0sStayAsTheyWere()
     {
         var game = NewGame(2);
         Castle(game, 0, 0);
@@ -152,18 +158,92 @@ public sealed class PlayerEconomyTests
         var setting = DistributionSetting.GraniteMineFood;
         var word = game.Settings.Word(setting);
         var step = game.Settings.Step(setting) == 3 ? 4 : 3;
+
+        Apply(game, 1, CommandKind.SetSetting, 0, 0, value: step, setting: setting).Should().BeTrue();
+
+        game.SettingsOf(1).Step(setting).Should().Be(step);
+        game.Settings.Word(setting).Should().Be(word, because: "player 0's words are its own");
+        game.SettingsOf(0).Changed().Should().BeEmpty();
+        game.SettingsOf(1).Changed().Should().ContainSingle();
+
+        Apply(game, 0, CommandKind.SetSetting, 0, 0, value: step, setting: setting)
+            .Should()
+            .BeTrue(because: "the same command is player 0's to give");
+
+        game.Settings.Step(setting).Should().Be(step);
+    }
+
+    [TestMethod]
+    public void AMilitarySettingOfPlayer1ChangesOnlyPlayer1sMilitarySetting()
+    {
+        var game = NewGame(2);
+        Castle(game, 0, 0);
+        Castle(game, 1, South);
+        var setting = MilitarySetting.Occupation(1);
+        var before = game.Players.Military[0].Value(setting);
+        var value = before == 2 ? 3 : 2;
+
+        Apply(game, 1, CommandKind.SetSetting, 0, 0, value: value, military: setting).Should().BeTrue();
+
+        game.Players.Military[1].Value(setting).Should().Be(value);
+        game.Players.Military[0].Value(setting).Should().Be(before);
+        game.Players.Military[1].Changed().Should().ContainSingle();
+        game.Players.Military[0].Changed().Should().BeEmpty();
+        game.SettingsOf(1).Changed().Should().BeEmpty(because: "a military setting is no distribution word");
+    }
+
+    [TestMethod]
+    public void ASettingOfAPlayerOutsideTheGameIsRefusedWithNoChange()
+    {
+        var game = NewGame(2);
+        Castle(game, 0, 0);
         var revision = game.Revision;
 
-        game.Enqueue(Cmd(game, 1, CommandKind.SetSetting, 0, 0, value: step) with { Setting = setting });
-        game.ApplyCommands();
+        Apply(game, 2, CommandKind.SetSetting, 0, 0, value: 3, setting: DistributionSetting.GraniteMineFood)
+            .Should()
+            .BeFalse();
+        Apply(game, 4, CommandKind.SetSetting, 0, 0, value: 3, setting: DistributionSetting.GraniteMineFood)
+            .Should()
+            .BeFalse();
 
         game.Revision.Should().Be(revision);
-        game.Settings.Word(setting).Should().Be(word);
+        game.Settings.Changed().Should().BeEmpty();
+    }
 
-        game.Enqueue(Cmd(game, 0, CommandKind.SetSetting, 0, 0, value: step) with { Setting = setting });
-        game.ApplyCommands();
+    // The sawmill needs 3 planks and 2 stones, the third and fourth material being stones (as SawmillSiteTests has it).
+    static RuleTables SawmillTables()
+    {
+        var needs = new byte[2 * TestCatalog.BuildingSlots];
+        needs[2 * TestCatalog.CodeOf(BuildingType.Sawmill)] = 3;
+        needs[(2 * TestCatalog.CodeOf(BuildingType.Sawmill)) + 1] = 2;
+        var order = new ushort[TestCatalog.BuildingSlots];
+        order[TestCatalog.CodeOf(BuildingType.Sawmill)] = 0x000c;
 
-        game.Settings.Step(setting).Should().Be(step, because: "the same command is player 0's to give");
+        return ConstructionTables.Tables(needs: needs, materialOrder: order);
+    }
+
+    [TestMethod]
+    public void ASitesRequestStartsFromThePlankSettingOfItsOwnPlayer()
+    {
+        var game = GameBench.Create(SawmillTables(), GameBench.Flat(Size), setup: Setup(2));
+        Castle(game, 0, 0);
+        Castle(game, 1, South);
+        Lay(game, 0, 0);
+        Lay(game, 1, South);
+        var setting = DistributionSetting.ConstructionPlanks;
+        Apply(game, 1, CommandKind.SetSetting, 0, 0, value: 5, setting: setting).Should().BeTrue();
+        var sites = game.Flags.Where(flag => !flag.IsFree && flag.X == 15 && flag.Y is 9 or 9 + South).ToList();
+        sites.Should().HaveCount(2);
+
+        for (var tick = 0; tick < 200 && sites.Any(flag => flag.RequestOf(RequestWord.First).Rank == 0); tick++)
+        {
+            game.Tick();
+        }
+
+        game.SettingsOf(1).Rank(setting).Should().BeLessThan(game.Settings.Rank(setting));
+        var ranks = sites.ToDictionary(flag => flag.Player, flag => (int)flag.RequestOf(RequestWord.First).Rank);
+        ranks[0].Should().Be(0x3e, because: "player 0 keeps the default start");
+        ranks[1].Should().BeLessThan(ranks[0], because: "player 1's lower plank setting starts its request lower");
     }
 
     [TestMethod]

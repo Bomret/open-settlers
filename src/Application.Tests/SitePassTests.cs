@@ -49,7 +49,7 @@ public sealed class SitePassTests
                 bench.Map,
                 bench.Flags,
                 tables,
-                new DistributionSettings(tables.DistributionDefaults),
+                [new DistributionSettings(tables.DistributionDefaults)],
                 modules
                     ?? JobModules.Build(
                         new JobParts

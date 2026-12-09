@@ -7,7 +7,7 @@ namespace OpenSettlers.Simulation;
 /// The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it): the
 /// tick, the commands applied, the castle and its stock, the flags, the total of resource 1, the buildings and settlers as
 /// the original's items hold them, the goods, the random generator, every map layer (the owners with them), the owned-node counts where they differ from the map, the distribution settings that differ from the defaults, and the settler supply where the game runs
-/// it. Each part is written in the
+/// it. A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
 /// original's encoding (ADR 0013), so the digest does not change with the typed representation.
 /// </summary>
 public sealed class GameDigest : IGameDigest
@@ -20,7 +20,7 @@ public sealed class GameDigest : IGameDigest
     {
         var hash = Mix(Mix(FnvOffset, game.TickCount), (long)Applied(game));
         hash = Mix(hash, game.CastleStock.Castle is { } castle ? castle.X * 65536L + castle.Y : -1);
-        MixStock(game, ref hash);
+        MixStock(game.CastleStock, ref hash);
 
         foreach (var item in FlagEncoder.Items(game.Flags))
         {
@@ -86,25 +86,59 @@ public sealed class GameDigest : IGameDigest
         // A game without the supply mixes nothing for it, so its digest stays as it was.
         if (game.SupplyState is { } supply)
         {
-            hash = Mix(hash, supply.Period);
-            hash = Mix(hash, supply.Countdown);
-            hash = Mix(hash, supply.LastClock);
-            hash = Mix(hash, supply.KnightAccumulator);
-            hash = Mix(hash, supply.KnightsOwed);
-            hash = Mix(hash, supply.Running ? 1 : 0);
-            hash = Mix(hash, supply.Cap);
-            hash = Mix(hash, supply.MayMake ? 1 : 0);
+            MixSupply(supply, ref hash);
         }
 
+        MixOtherPlayers(game, ref hash);
+
         return hash;
+    }
+
+    static void MixSupply(SupplyState supply, ref ulong hash)
+    {
+        hash = Mix(hash, supply.Period);
+        hash = Mix(hash, supply.Countdown);
+        hash = Mix(hash, supply.LastClock);
+        hash = Mix(hash, supply.KnightAccumulator);
+        hash = Mix(hash, supply.KnightsOwed);
+        hash = Mix(hash, supply.Running ? 1 : 0);
+        hash = Mix(hash, supply.Cap);
+        hash = Mix(hash, supply.MayMake ? 1 : 0);
+    }
+
+    // The settings, supply, and storage of players 1 to 3, only where the player is in the game with an economy of its own (no second
+    // party has a castle): a game of player 0 alone mixes nothing here, so its digest stays as it was.
+    static void MixOtherPlayers(Game game, ref ulong hash)
+    {
+        for (var player = 1; player < Territory.Players; player++)
+        {
+            if (!game.Players.IsInGame(player) || game.Players.IsSecondParty(player))
+            {
+                continue;
+            }
+
+            hash = Mix(hash, player);
+            foreach (var (setting, word) in game.SettingsOf(player).Changed())
+            {
+                hash = Mix(Mix(hash, (long)Fnv1a.Of(setting.Name)), word);
+            }
+
+            if (game.SupplyStateOf(player) is { } supply)
+            {
+                MixSupply(supply, ref hash);
+            }
+
+            var storage = game.StorageOf(player);
+            hash = Mix(hash, storage.Castle is { } castle ? castle.X * 65536L + castle.Y : -1);
+            MixStock(storage, ref hash);
+        }
     }
 
     // The castle's stock: the count of each good with an original code, in the order of the codes (the storage item's words), then, in
     // the catalog's order of stable names, the hash of the name and the count of each good with no code that the castle holds some of.
     // A good with no code and a count of 0 leaves the digest as it is.
-    static void MixStock(Game game, ref ulong hash)
+    static void MixStock(CastleStock stock, ref ulong hash)
     {
-        var stock = game.CastleStock;
         var entries = stock.Catalog.Goods.Select(
             (entry, place) => (entry, count: stock.Stock.Count > place ? stock.Stock[place] : -1)
         );

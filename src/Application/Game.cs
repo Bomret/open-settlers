@@ -37,9 +37,6 @@ public sealed class Game(GameParts parts)
     /// </summary>
     public int Revision => _applied.Count;
 
-    // The player the view plays and whose settings are the game's one table (see Apply).
-    const int ViewedPlayer = 0;
-
     /// <summary>The number of ticks run so far; the next <see cref="Tick"/> is the tick with this number.</summary>
     public long TickCount { get; private set; }
 
@@ -49,8 +46,14 @@ public sealed class Game(GameParts parts)
     /// <summary>The rule tables.</summary>
     public RuleTables Tables => _parts.Tables;
 
-    /// <summary>The player's distribution settings (<c>docs/rules/distribution.md</c>).</summary>
-    public DistributionSettings Settings => _parts.Settings;
+    /// <summary>Player 0's distribution settings (<c>docs/rules/distribution.md</c>): <see cref="SettingsOf"/> for player 0.</summary>
+    public DistributionSettings Settings => SettingsOf(0);
+
+    /// <summary>The distribution settings of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>
+    public DistributionSettings SettingsOf(int player) =>
+        (uint)player < Territory.Players
+            ? _parts.Players.Distribution[player]
+            : throw new ArgumentOutOfRangeException(nameof(player), player, $"player {player} is outside 0 to 3");
 
     /// <summary>The castle of player 0 (null before it is placed) and the goods in it: <see cref="StorageOf"/> for player 0.</summary>
     public CastleStock CastleStock => _parts.Storages.Of(0);
@@ -94,12 +97,20 @@ public sealed class Game(GameParts parts)
     /// <summary>The game clock, in clock units (16 bits, 8 for each tick): the settlers' timers and stamps count in it.</summary>
     public GameClock Clock => _parts.Clock;
 
-    /// <summary>The settler supply, or null in a game that does not run it.</summary>
-    internal SettlerSupply? Supply => _parts.Supply;
+    /// <summary>Player 0's settler supply, or null in a game that does not run it.</summary>
+    internal SettlerSupply? Supply => _parts.Supplies?.Of(0);
 
-    /// <summary>The settler supply's values, or null in a game that does not run it.</summary>
-    public SupplyState? SupplyState =>
-        _parts.Supply is { } supply
+    /// <summary>Player 0's settler supply's values, or null in a game that does not run it: <see cref="SupplyStateOf"/> for player 0.</summary>
+    public SupplyState? SupplyState => SupplyStateOf(0);
+
+    /// <summary>
+    /// The values of the player's settler supply, or null in a game that does not run it. Throws <see cref="ArgumentOutOfRangeException"/>
+    /// for a player outside 0 to 3, naming it.
+    /// </summary>
+    public SupplyState? SupplyStateOf(int player) =>
+        (uint)player >= Territory.Players
+            ? throw new ArgumentOutOfRangeException(nameof(player), player, $"player {player} is outside 0 to 3")
+        : _parts.Supplies?.Of(player) is { } supply
             ? new SupplyState
             {
                 Period = supply.Period,
@@ -111,7 +122,7 @@ public sealed class Game(GameParts parts)
                 Cap = supply.Cap,
                 MayMake = supply.MayMake,
             }
-            : null;
+        : null;
 
     /// <summary>The commands applied so far, in the order they were applied.</summary>
     public IReadOnlyList<Command> AppliedCommands => _appliedView ??= _applied.AsReadOnly();
@@ -323,13 +334,6 @@ public sealed class Game(GameParts parts)
         // The commands of a player in the game that is no second party: a second party has no castle and gives no command (the mission start, 0x41eeeb).
         // A player outside 0 to 3 is in no game.
         if (!_parts.Players.IsInGame(command.Player) || _parts.Players.IsSecondParty(command.Player))
-        {
-            return false;
-        }
-
-        // simplicity: the distribution settings are one table, the view's player's, until each player holds its own; a setting of another
-        // player is refused until then.
-        if (command.Kind == CommandKind.SetSetting && command.Player != ViewedPlayer)
         {
             return false;
         }

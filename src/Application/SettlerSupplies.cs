@@ -1,0 +1,111 @@
+using System;
+using System.Linq;
+
+namespace OpenSettlers.Simulation;
+
+/// <summary>
+/// The settler supply of each player of the game (<c>docs/rules/new-settlers.md</c>): one <see cref="SettlerSupply"/> for each of the four
+/// players, all at the game's one settler rate, each started by its own castle's placement. A player that is not in the game takes part in
+/// no step here: the supplies turn, and the caps are worked out, for the players in the game in player order.
+/// </summary>
+/// <param name="rate">The settler rate, 0 to 40; any other rate is refused.</param>
+/// <param name="clock">The game clock.</param>
+/// <param name="storages">The storages: each supply makes settlers in its player's.</param>
+/// <param name="settlers">The settler table.</param>
+/// <param name="history">The history the made settlers are recorded in.</param>
+/// <param name="players">The players' blocks: which players are in the game, and the knights made.</param>
+/// <param name="territory">The territory: the nodes each player owns.</param>
+public sealed class SettlerSupplies(
+    int rate,
+    GameClock clock,
+    StorageTable storages,
+    SettlerTable settlers,
+    GameHistory history,
+    PlayerBlocks players,
+    Territory territory
+)
+{
+    // The share of the table a player is sure of: an eighth of it (the word at +0x58, Map_SetGeometry 0x42195c).
+    const int FloorDivisor = 8;
+
+    // A shifted land count fits 16 bits (Player_UpdateSettlerCaps, 0x42a3f1).
+    const long CountLimit = 0xffff;
+
+    readonly SettlerSupply[] _supplies =
+    [
+        .. storages.All.Select(storage => new SettlerSupply(rate, clock, storage, settlers, history, players)),
+    ];
+
+    /// <summary>The supply of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>
+    public SettlerSupply Of(int player) =>
+        (uint)player < _supplies.Length
+            ? _supplies[player]
+            : throw new ArgumentOutOfRangeException(nameof(player), player, $"player {player} is outside 0 to 3");
+
+    /// <summary>The turn of each supply of a player in the game, in player order, after the objects' turn (<c>Player_MakeSettlers</c>).</summary>
+    public void Turn()
+    {
+        for (var player = 0; player < _supplies.Length; player++)
+        {
+            if (players.IsInGame(player))
+            {
+                _supplies[player].Turn();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The caps at phase 32 of each cycle (<c>Player_UpdateSettlerCaps</c>, <c>0x42a3f1</c>): where the settler table has fewer free slots
+    /// than there are players in the game, no cap changes; else each player in the game, in player order, takes its share of the table by
+    /// the nodes it owns (<c>Player_UpdateSettlerCap</c>, <c>0x42a567</c>), and its supply may make settlers while the player holds fewer.
+    /// </summary>
+    public void UpdateCaps()
+    {
+        var inGame = players.InGame;
+        if (settlers.Room < inGame)
+        {
+            return;
+        }
+
+        // The table's size is C, each player is sure of B = C / 8, and the players share C - B * p (0x42195c). The count p reads the byte the
+        // in-game bit comes from (0x42055e), so it is the players in the game; a second party counts in both (inferred, docs/rules/new-settlers.md).
+        var floor = settlers.Capacity / FloorDivisor;
+        var shared = settlers.Capacity - (floor * inGame);
+        long total = 0;
+        for (var player = 0; player < _supplies.Length; player++)
+        {
+            if (players.IsInGame(player))
+            {
+                total += territory.OwnedNodes(player);
+            }
+        }
+
+        for (var player = 0; player < _supplies.Length; player++)
+        {
+            if (players.IsInGame(player))
+            {
+                _supplies[player].UpdateCap(CapOf(territory.OwnedNodes(player), total, shared, floor));
+            }
+        }
+    }
+
+    /// <summary>
+    /// A player's cap: its share of <paramref name="shared"/> by the nodes it owns of the <paramref name="total"/> the players in the game
+    /// own, plus the <paramref name="floor"/>. Both counts shift right until the total fits 16 bits; the share is the whole of
+    /// <paramref name="shared"/> where the shifted counts are equal, else the player's fraction of 65536 taken of it, rounded down at both steps.
+    /// </summary>
+    internal static int CapOf(long owned, long total, int shared, int floor)
+    {
+        var shift = 0;
+        while ((total >> shift) > CountLimit)
+        {
+            shift++;
+        }
+
+        var own = owned >> shift;
+        var all = total >> shift;
+        var share = own == all ? shared : (int)(own * 65536 / all * shared / 65536);
+
+        return share + floor;
+    }
+}

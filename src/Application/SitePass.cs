@@ -18,14 +18,14 @@ namespace OpenSettlers.Simulation;
 /// <param name="map">The map: the heights of the ground around a large site.</param>
 /// <param name="flags">The flag table: the site's flag holds its requests.</param>
 /// <param name="tables">The rule tables: the size of a type and the workers' requests.</param>
-/// <param name="settings">The player's distribution settings: the plank setting gives the rank the planks start from.</param>
+/// <param name="settings">The distribution settings of each player: the site's player's plank setting gives the rank the planks start from.</param>
 /// <param name="modules">The job rules modules, which name the worker of each stage of a site.</param>
 /// <param name="askForWorker">The request of a worker for a building (the castle's), or null where the site asks for none.</param>
 public sealed class SitePass(
     Map map,
     FlagTable flags,
     RuleTables tables,
-    DistributionSettings settings,
+    DistributionSettings[] settings,
     IReadOnlyList<JobRules> modules,
     Action<Building, WorkerRequest>? askForWorker = null
 )
@@ -76,7 +76,7 @@ public sealed class SitePass(
             RequestWord.First,
             needs.Planks,
             site.FillLow,
-            settings.Rank(DistributionSetting.ConstructionPlanks),
+            settings[site.Player].Rank(DistributionSetting.ConstructionPlanks),
             site.WorkerInside
         );
         Keep(flag, RequestWord.Second, needs.Stones, site.FillHigh, StoneRankStart, site.WorkerInside);

@@ -91,7 +91,9 @@ words by a fixed displacement.
 ## In the engine
 
 - `DistributionSetting` (`src/Domain/`) names each of the 23 settings and holds the offset of its word. `DistributionSettings` holds each
-  player's words, starting from `RuleTables.DistributionDefaults`, and `Rank` is the high byte. `Game.Settings` reads them.
+  player's words, starting from `RuleTables.DistributionDefaults`, and `Rank` is the high byte. Each player has its own
+  (`PlayerBlocks.Distribution`); `Game.SettingsOf` reads a player's and `Game.Settings` player 0's. Each rule below reads the
+  words of its building's player.
 - The History Edition source reads the defaults from the four setup routines (`ProgramTablesImporter.DistributionDefaults`). The basic set
   states its own in `content/basic/rules/goods.jsonc` under `settings`, a **stand-in** for each word (ADR 0018).
 - `SitePass` reads the plank setting, `MillerRules` the mill's, and `PigFarmerRules` the pig farm's. `MinerRules` reads the four mines'
@@ -99,7 +101,7 @@ words by a fixed displacement.
   the toolmaker's plank and iron settings and the nine tool weights ([Toolmaking](toolmaking.md)), and `WeaponsmithRules` the
   weaponsmith's coal and iron settings ([Weaponsmithing](weaponsmithing.md)), each through `DistributionSettings`.
 - `CommandKind.SetSetting` (8) takes a `Command.Setting` and a `Command.Value`, the step of the bar, 0 to 50 (`SetSettingHandler`). It aims
-  at no node, so the map does not bound its `X` and `Y`. A command with no setting, with a name that is no setting's, or with a step out of
+  at no node, so the map does not bound its `X` and `Y`. It sets the words of the command's player. A command with no setting, with a name that is no setting's, or with a step out of
   range changes nothing. Two commands of a tick both apply, in the order of the setting's name and then the step (`CommandQueue`).
 - The digest mixes each applied setting command, and each setting whose word differs from the content set's default, so a game that changes
   no setting keeps the digest it had. The history records the change as a `setting-set` event of the castle, with the setting's name and

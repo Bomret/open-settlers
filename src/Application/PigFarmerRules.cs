@@ -21,7 +21,7 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
     readonly FlagTable _flags = parts.Flags;
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
-    readonly DistributionSettings _settings = parts.Settings;
+    readonly DistributionSettings[] _settings = parts.Settings;
     readonly IRandomDraws _draws = parts.Draws;
 
     // The time a work stretch takes, which the timer is set to (0x433435 and the others), and the frame of the work (0x43342d).
@@ -81,7 +81,7 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
             rank = FoodHutRequest.RankOf(
                 farm,
                 _movement.Tables.FillCounterOf(Good.Grain),
-                _settings.Rank(DistributionSetting.PigFarmGrain)
+                _settings[farm.Player].Rank(DistributionSetting.PigFarmGrain)
             );
         }
         else if (farm.WorkerOnTheWay)

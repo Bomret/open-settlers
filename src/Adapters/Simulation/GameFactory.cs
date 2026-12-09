@@ -61,9 +61,8 @@ public static class GameFactory
         );
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
-        var castle = storages.Of(0);
-        var settings = new DistributionSettings(tables.DistributionDefaults);
-        var players = new PlayerBlocks(tables.MilitaryDefaults, setup);
+        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults);
+        var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -76,7 +75,6 @@ public static class GameFactory
             new SnapshotExporter(settlers, buildings, flags, tables.Catalog, players),
             () => game!.TickCount
         );
-        var supply = settlerSupply ? new SettlerSupply(settlerRate, clock, castle, settlers, history, players) : null;
         var movement = new SettlerMovement(
             map,
             buildings,
@@ -129,6 +127,9 @@ public static class GameFactory
             () => causes.InLayout
         );
         var territory = new Territory(map, buildings, tables);
+        var supplies = settlerSupply
+            ? new SettlerSupplies(settlerRate, clock, storages, settlers, history, players, territory)
+            : null;
         var removal = new Removal(
             movement,
             settlers,
@@ -209,7 +210,7 @@ public static class GameFactory
             handsOutGoods
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
-            supply,
+            supplies,
             players
         )
         {
@@ -242,7 +243,6 @@ public static class GameFactory
                 Tables = tables,
                 Map = map,
                 Storages = storages,
-                Settings = settings,
                 Flags = flags,
                 Network = network,
                 Buildings = buildings,
@@ -282,7 +282,7 @@ public static class GameFactory
                         causes,
                         territory,
                         players,
-                        supply
+                        supplies
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),
@@ -290,11 +290,11 @@ public static class GameFactory
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
-                    new SetSettingHandler(settings, players, castle, history, causes),
+                    new SetSettingHandler(players, storages, history, causes),
                     new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
                 ],
-                Supply = supply,
+                Supplies = supplies,
                 Digest = digest ?? new GameDigest(),
             }
         );

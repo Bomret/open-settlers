@@ -20,20 +20,39 @@ public sealed class PlayerBlocks
     /// <summary>The bit 0 of byte 2 of the player's block, set where the player's castle stands (<c>Castle_Place</c>).</summary>
     const byte CastleBit = 1;
 
+    // The player of the person who plays: a mission's second party is a computer player, never this one (the mission start, 0x41eeeb).
+    const int HumanPlayer = 0;
+
     readonly byte[] _flags = new byte[Territory.Players];
     readonly bool[] _secondParty = new bool[Territory.Players];
 
     /// <summary>Blocks whose military settings start from <paramref name="militaryDefaults"/> and whose players are the setup's.</summary>
     /// <param name="militaryDefaults">The start values of the military settings (<see cref="RuleTables.MilitaryDefaults"/>).</param>
     /// <param name="setup">The game's setup (<see cref="GameStart.Default"/>: player 0 alone).</param>
-    public PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> militaryDefaults, GameStart? setup = null)
+    /// <param name="distributionDefaults">The start words of the distribution settings (<see cref="RuleTables.DistributionDefaults"/>); none where the game has no rule tables.</param>
+    public PlayerBlocks(
+        IReadOnlyDictionary<MilitarySetting, int> militaryDefaults,
+        GameStart? setup = null,
+        IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null
+    )
     {
         Military = [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
+        Distribution =
+        [
+            .. Enumerable
+                .Range(0, Territory.Players)
+                .Select(_ => new DistributionSettings(
+                    distributionDefaults ?? new Dictionary<DistributionSetting, ushort>()
+                )),
+        ];
         foreach (var entry in (setup ?? GameStart.Default).Players)
         {
             if (entry.Player is < 0 or >= Territory.Players)
             {
-                throw new ArgumentException($"Player {entry.Player} is outside 0 to {Territory.Players - 1}.", nameof(setup));
+                throw new ArgumentException(
+                    $"Player {entry.Player} is outside 0 to {Territory.Players - 1}.",
+                    nameof(setup)
+                );
             }
 
             if (IsInGame(entry.Player))
@@ -41,9 +60,12 @@ public sealed class PlayerBlocks
                 throw new ArgumentException($"Player {entry.Player} is in the setup twice.", nameof(setup));
             }
 
-            if (entry.SecondParty && entry.Player == 0)
+            if (entry.SecondParty && entry.Player == HumanPlayer)
             {
-                throw new ArgumentException("Player 0 is the economy player and cannot be a second party.", nameof(setup));
+                throw new ArgumentException(
+                    "Player 0 is the economy player and cannot be a second party.",
+                    nameof(setup)
+                );
             }
 
             _flags[entry.Player] |= InGameBit;
@@ -88,6 +110,9 @@ public sealed class PlayerBlocks
 
     /// <summary>The player's military settings (the bytes <c>-4</c> to <c>-1</c>, byte 2 bit 1, and the word <c>+0x18a</c>).</summary>
     public MilitarySettings[] Military { get; }
+
+    /// <summary>The player's distribution settings (<c>docs/rules/distribution.md</c>): each player's own words, read for the requests of its buildings.</summary>
+    public DistributionSettings[] Distribution { get; }
 
     /// <summary>The number of players in the game, as the setup names them.</summary>
     public int InGame => _flags.Count(flags => (flags & InGameBit) != 0);

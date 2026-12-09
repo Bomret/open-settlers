@@ -32,8 +32,11 @@ public sealed record JobParts
     /// </summary>
     public required HutWork Hut { get; init; }
 
-    /// <summary>The player's distribution settings, which the rules of the buildings that ask for goods read the rank base of a request from.</summary>
-    public required DistributionSettings Settings { get; init; }
+    /// <summary>
+    /// The distribution settings of each player (<see cref="PlayerBlocks.Distribution"/>), which the rules of the buildings that ask for
+    /// goods read the rank base of a request from, by the building's player.
+    /// </summary>
+    public required DistributionSettings[] Settings { get; init; }
 
     /// <summary>The territory, which a knight's arrival in a military building updates; null in a bench that builds no knights' rules.</summary>
     public Territory? Territory { get; init; }
