@@ -18,7 +18,7 @@ public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
     readonly FlagTable _flags = parts.Flags;
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
-    readonly DistributionSettings _settings = parts.Settings;
+    readonly DistributionSettings[] _settings = parts.Settings;
 
     // The time a grinding takes, which the timer is set to (0x433998 and 0x4338f9), and the frame of the work (0x4338ea).
     const ushort GrindTime = 0x17f;
@@ -64,7 +64,7 @@ public sealed class MillerRules(JobParts parts) : JobRules<Miller>(parts)
             FoodHutRequest.RankOf(
                 mill,
                 _movement.Tables.FillCounterOf(Good.Grain),
-                _settings.Rank(DistributionSetting.MillGrain)
+                _settings[mill.Player].Rank(DistributionSetting.MillGrain)
             )
         );
     }

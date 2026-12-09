@@ -79,7 +79,6 @@ public sealed class SimulationBoundaryTests
             Tables = null!,
             Map = null!,
             Storages = null!,
-            Settings = null!,
             Flags = null!,
             Network = null!,
             Buildings = null!,

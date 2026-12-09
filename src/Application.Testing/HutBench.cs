@@ -59,7 +59,7 @@ public static class HutBench
         var parts = new JobParts
         {
             Movement = bench.Movement,
-            Settings = new DistributionSettings(bench.Movement.Tables.DistributionDefaults),
+            Settings = [new DistributionSettings(bench.Movement.Tables.DistributionDefaults)],
             Buildings = bench.Buildings,
             Flags = bench.Flags,
             History = bench.History,

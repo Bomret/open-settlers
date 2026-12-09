@@ -24,7 +24,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
     readonly IRandomDraws _draws = parts.Draws;
-    readonly DistributionSettings _settings = parts.Settings;
+    readonly DistributionSettings[] _settings = parts.Settings;
 
     // What the mine's flag asks for: class 0 of the first request word (0x43dc42), the class of the fish, the meat, and the bread
     // (the table at 0x464117).
@@ -129,7 +129,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
             _flags,
             mine,
             FoodClass,
-            FoodHutRequest.RankOf(mine, FillCounter.Low, _settings.Rank(setting))
+            FoodHutRequest.RankOf(mine, FillCounter.Low, _settings[mine.Player].Rank(setting))
         );
     }
 

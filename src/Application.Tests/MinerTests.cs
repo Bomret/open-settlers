@@ -81,7 +81,7 @@ public sealed class MinerTests
         var parts = new JobParts
         {
             Movement = bench.Movement,
-            Settings = new DistributionSettings(defaults),
+            Settings = [new DistributionSettings(defaults)],
             Buildings = bench.Buildings,
             Flags = bench.Flags,
             History = bench.History,

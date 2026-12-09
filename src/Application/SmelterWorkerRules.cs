@@ -17,7 +17,7 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
     readonly FlagTable _flags = parts.Flags;
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
-    readonly DistributionSettings _settings = parts.Settings;
+    readonly DistributionSettings[] _settings = parts.Settings;
 
     // The rank the ore's request starts from, an immediate of the handlers (0x42df4f).
     const byte OreRankBase = 0xff;
@@ -60,7 +60,7 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
             _flags,
             smelter,
             Good.Coal,
-            _settings.Rank(CoalOf(smelter.Type)),
+            _settings[smelter.Player].Rank(CoalOf(smelter.Type)),
             OreOf(smelter.Type),
             OreRankBase
         );

@@ -21,7 +21,7 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
     readonly FlagTable _flags = parts.Flags;
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
-    readonly DistributionSettings _settings = parts.Settings;
+    readonly DistributionSettings[] _settings = parts.Settings;
     readonly IRandomDraws _draws = parts.Draws;
 
     // The frame of the work (0x432e84 to 0x432e8c), the time the first stretch takes (the timer's start), and what each further stretch adds
@@ -78,9 +78,9 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
             _flags,
             toolmaker,
             Good.Plank,
-            _settings.Rank(DistributionSetting.ToolmakerPlanks),
+            _settings[toolmaker.Player].Rank(DistributionSetting.ToolmakerPlanks),
             Good.Iron,
-            _settings.Rank(DistributionSetting.ToolmakerIron)
+            _settings[toolmaker.Player].Rank(DistributionSetting.ToolmakerIron)
         );
     }
 
@@ -187,7 +187,7 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
             if (stroke == ToolReady)
             {
                 _movement.Release(node);
-                _movement.Become(settler, new StepsOutWithGood { Good = PickTool() });
+                _movement.Become(settler, new StepsOutWithGood { Good = PickTool(settler.Player) });
 
                 return true;
             }
@@ -201,12 +201,12 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
     }
 
     // The pick of the tool at the end of the work: one draw of the generator against the player's nine weights.
-    Good PickTool()
+    Good PickTool(int player)
     {
         Span<ushort> weights = stackalloc ushort[Tools.Count];
         for (var index = 0; index < Tools.Count; index++)
         {
-            weights[index] = _settings.Word(Tools[index].Weight);
+            weights[index] = _settings[player].Word(Tools[index].Weight);
         }
 
         return Tools[Pick(weights, _draws.Draw())].Tool;

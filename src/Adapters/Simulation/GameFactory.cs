@@ -62,8 +62,8 @@ public static class GameFactory
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
         var castle = storages.Of(0);
-        var settings = new DistributionSettings(tables.DistributionDefaults);
-        var players = new PlayerBlocks(tables.MilitaryDefaults, setup);
+        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults);
+        var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -242,7 +242,6 @@ public static class GameFactory
                 Tables = tables,
                 Map = map,
                 Storages = storages,
-                Settings = settings,
                 Flags = flags,
                 Network = network,
                 Buildings = buildings,
@@ -290,7 +289,7 @@ public static class GameFactory
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
-                    new SetSettingHandler(settings, players, castle, history, causes),
+                    new SetSettingHandler(players, storages, history, causes),
                     new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
                 ],
