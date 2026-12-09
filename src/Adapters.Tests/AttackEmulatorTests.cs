@@ -77,7 +77,7 @@ public sealed class AttackEmulatorTests
             tables,
             map,
             int.Parse(command[3], CultureInfo.InvariantCulture),
-            setup: GameStart.WithSecondParty()
+            setup: Setups.WithSecondParty()
         );
         var castle = command[4].Split(',').Select(int.Parse).ToArray();
         // The engine judges the site of each building, where the emulator's start placement does not: the target stands first, so that a castle

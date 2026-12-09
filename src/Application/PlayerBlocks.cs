@@ -37,17 +37,11 @@ public sealed class PlayerBlocks
     )
     {
         Military = [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
-        Distribution =
-        [
-            .. Enumerable
-                .Range(0, Territory.Players)
-                .Select(_ => new DistributionSettings(
-                    distributionDefaults ?? new Dictionary<DistributionSetting, ushort>()
-                )),
-        ];
+        var distribution = distributionDefaults ?? new Dictionary<DistributionSetting, ushort>();
+        Distribution = [.. Enumerable.Range(0, Territory.Players).Select(_ => new DistributionSettings(distribution))];
         foreach (var entry in (setup ?? GameStart.Default).Players)
         {
-            if (entry.Player is < 0 or >= Territory.Players)
+            if (!Valid(entry.Player))
             {
                 throw new ArgumentException(
                     $"Player {entry.Player} is outside 0 to {Territory.Players - 1}.",
@@ -75,7 +69,12 @@ public sealed class PlayerBlocks
                 StartSecondParty(entry.Player);
             }
         }
+
+        // The setup is fixed when the game starts, so the count is too.
+        InGame = _flags.Count(flags => (flags & InGameBit) != 0);
     }
+
+    static bool Valid(int player) => player is >= 0 and < Territory.Players;
 
     /// <summary>The state's word <c>+0x5a</c> for one player in the game: <c>0x421cdc</c> multiplies the number of players by it.</summary>
     const int ShareOfOnePlayer = 0x2800;
@@ -115,21 +114,21 @@ public sealed class PlayerBlocks
     public DistributionSettings[] Distribution { get; }
 
     /// <summary>The number of players in the game, as the setup names them.</summary>
-    public int InGame => _flags.Count(flags => (flags & InGameBit) != 0);
+    public int InGame { get; }
 
     /// <summary>Whether the player is in the game (byte 2 bit 6 of its block, set from the setup).</summary>
-    public bool IsInGame(int player) => player is >= 0 and < Territory.Players && (_flags[player] & InGameBit) != 0;
+    public bool IsInGame(int player) => Valid(player) && (_flags[player] & InGameBit) != 0;
 
     /// <summary>Whether the setup marks the player as a second party: in the game with buildings and no castle (<c>0x41eeeb</c>).</summary>
-    public bool IsSecondParty(int player) => player is >= 0 and < Territory.Players && _secondParty[player];
+    public bool IsSecondParty(int player) => Valid(player) && _secondParty[player];
 
     /// <summary>Whether the player's castle stands (byte 2 bit 0 of its block).</summary>
-    public bool CastleStands(int player) => player is >= 0 and < Territory.Players && (_flags[player] & CastleBit) != 0;
+    public bool CastleStands(int player) => Valid(player) && (_flags[player] & CastleBit) != 0;
 
     /// <summary>The player's castle is placed (<c>Castle_Place</c> sets byte 2 bit 0); a player outside 0 to <see cref="Territory.Players"/> - 1 has none.</summary>
     public void CastlePlaced(int player)
     {
-        if (player is >= 0 and < Territory.Players)
+        if (Valid(player))
         {
             _flags[player] |= CastleBit;
         }

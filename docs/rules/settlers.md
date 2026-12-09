@@ -386,7 +386,10 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   castle's flag where a road leads to it, or where the settler stands on it. A pick that fails sends the settler to state
   `0x19` with mode 1 and timer 0, as does a route search that finds no road on (`0x43a24e`: for the modes `0x80` to
   `0xfe`). The walk is the walk of a worker to its hut: it steps along the route, at the castle's flag enters the castle
-  (`0x43c7c2`), and takes state 4.
+  (`0x43c7c2`), and takes state 4. Each player has its own storage, its castle. A settler of a player with no castle, such as
+  a second party's knight sent home, finds no storage flag, so its pick fails and it keeps searching; it never enters another
+  player's castle. **Stand-in:** the program's pick (`0x45d09b`) for a player with no storage is not recovered.
+  `RemovalTests` pins the behavior.
 - **Passing (`0x43a6c1`).** A step east, south-east, or south onto a node that a walking settler (state 2 or 3) holds, and
   that settler is blocked on the node of this one (its byte 14 is the opposite direction less 6), swaps the two: each takes
   the node of the other, the stepping settler the shape `4 + 9 * (direction + 6) + rise` and the byte 14 `(direction + 3) mod

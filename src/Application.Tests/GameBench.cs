@@ -233,7 +233,7 @@ static class GameBench
         RoadPlanner[] planners =
         [
             .. Enumerable
-                .Range(0, StorageTable.PlayerCount)
+                .Range(0, Territory.Players)
                 .Select(player => new RoadPlanner(tables, map, storages.Of(player))),
         ];
         // simplicity: the castle's stock is the row 0 of the tables as it stands; StartStock in the adapters also takes away what the

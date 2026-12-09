@@ -65,7 +65,7 @@ public sealed class ConstructionScanTests
             command,
             RemovalGame.MapOf(command),
             handsOutGoods: true,
-            setup: GameStart.WithSecondParty()
+            setup: Setups.WithSecondParty()
         );
 
         // The clicks: b@x,y,T places the site at the pass AT, and N=e@x,y,T places the other party's guard hut before the pass N.

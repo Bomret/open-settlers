@@ -233,7 +233,7 @@ public static class GameFactory
         RoadPlanner[] planners =
         [
             .. Enumerable
-                .Range(0, StorageTable.PlayerCount)
+                .Range(0, Territory.Players)
                 .Select(player => new RoadPlanner(tables, map, storages.Of(player))),
         ];
         var startStock = StartStock.At(tables, stockLevel);

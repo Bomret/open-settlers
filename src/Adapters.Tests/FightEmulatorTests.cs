@@ -224,7 +224,7 @@ public sealed class FightEmulatorTests
             tables,
             map,
             int.Parse(command[4], CultureInfo.InvariantCulture),
-            setup: GameStart.WithSecondParty()
+            setup: Setups.WithSecondParty()
         );
         var field = command.ElementAtOrDefault(9) == "field";
         var building = command[6].Split(',').Select(int.Parse).ToArray();

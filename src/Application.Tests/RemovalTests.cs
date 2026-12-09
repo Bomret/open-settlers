@@ -34,6 +34,55 @@ public sealed class RemovalTests
         game.Removal.ClickClass(18, 6).Should().Be(4, because: "a node of the road");
     }
 
+    // A second party has no castle, so no storage: the walk home of its knights finds no storage flag (WalkHomeBehavior.StorageFlag is -1)
+    // and they keep searching. A second party has no click of the remove tool (no castle), so its building falls with its land
+    // (Removal.TakeDownLostNode). What the original's search at 0x45d09b does for a player with no storage is not recovered, so this is a
+    // stand-in (docs/rules/settlers.md, "Walking home"). The knights never enter player 0's castle.
+    [TestMethod]
+    public void ASecondPartysKnightsSentHomeNeverEnterPlayerZerosCastleAndTheGameKeepsRunning()
+    {
+        var game = GameBench.Create(
+            ConstructionTables.Tables(largeBuildingClass: 4),
+            GameBench.Flat(),
+            setup: Setups.WithSecondParty()
+        );
+        GameBench.Apply(game, CommandKind.PlaceCastle, 18, 20).Should().BeTrue();
+        game.PlaceFinishedBuilding(BuildingType.GuardHut, 4, 4, player: 1).Should().BeTrue();
+        game.StandKnightsInBuilding(4, 4, [new Knight(0), new Knight(0)]).Should().BeNull();
+        var hut = game.Buildings.Last();
+        // The knights a setup stands in a building leave its worker flag as it was; a knight that walks in sets it.
+        hut.WorkerInside = true;
+        var knights = hut.Knights.ToArray();
+        var waiting = game.Settlers.Count(settler => settler.Activity is WaitsInCastle);
+        game.Removal.TakeDownLostNode(4, 4);
+        hut.IsDemolishing.Should().BeTrue(because: "the hut fell with its land");
+        var tick = game.TickCount;
+
+        for (var pass = 0; pass < 3000; pass++)
+        {
+            game.Tick();
+        }
+
+        game.TickCount.Should().Be(tick + 3000);
+        knights
+            .Should()
+            .AllSatisfy(slot =>
+                game.Settlers[slot]
+                    .Activity.Should()
+                    .NotBeOfType<KnightInside>(because: "the knights left the building")
+            );
+        game.Settlers.Count(settler => settler.Activity is WaitsInCastle)
+            .Should()
+            .Be(waiting, because: "no knight of player 1 enters player 0's castle");
+        knights
+            .Should()
+            .AllSatisfy(slot =>
+                game.History.EventsOf(game.History.SettlerId(slot))
+                    .Should()
+                    .NotContain(e => e.Type == EventType.EnteredStorage)
+            );
+    }
+
     // A second party's building listed before the castle takes flag slot 0, so the flag in slot 0 is not the castle's. A walk to a storage
     // (ToStorage) names no flag, and taking down the flag in slot 0 leaves a settler walking home alone.
     [TestMethod]
@@ -42,7 +91,7 @@ public sealed class RemovalTests
         var game = GameBench.Create(
             MadeProgram.MadeTables(buildingClass: 4),
             GameBench.Flat(),
-            setup: GameStart.WithSecondParty()
+            setup: Setups.WithSecondParty()
         );
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, 4, 4, player: 1).Should().BeTrue();
         GameBench.Apply(game, CommandKind.PlaceCastle, 18, 20).Should().BeTrue();

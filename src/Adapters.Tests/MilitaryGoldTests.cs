@@ -91,7 +91,7 @@ public sealed class MilitaryGoldTests
         var parts = scenario.Command.Split(':');
         // A scenario that clicks a second party's building in names a second party in its setup.
         var hasSecondParty = parts[10].Split(';').Any(click => click.Split('=', 2) is [_, ['e', ..]]);
-        var game = Started(parts, MapOf(parts), setup: hasSecondParty ? GameStart.WithSecondParty() : null);
+        var game = Started(parts, MapOf(parts), setup: hasSecondParty ? Setups.WithSecondParty() : null);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
         var clicks = parts[10]
             .Split(';')

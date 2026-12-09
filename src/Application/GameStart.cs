@@ -28,8 +28,4 @@ public sealed record GameStart
 
     /// <summary>The players in the game, each once.</summary>
     public required IReadOnlyList<PlayerSetup> Players { get; init; }
-
-    /// <summary>Player 0 and a second party, the setup the mission start gives (<c>0x41eeeb</c>).</summary>
-    public static GameStart WithSecondParty() =>
-        new() { Players = [new PlayerSetup { Player = 0 }, new PlayerSetup { Player = 1, SecondParty = true }] };
 }

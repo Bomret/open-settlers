@@ -333,7 +333,7 @@ public sealed class SecondPartyTests
             tables,
             map,
             int.Parse(command[3], CultureInfo.InvariantCulture),
-            setup: GameStart.WithSecondParty()
+            setup: Setups.WithSecondParty()
         );
         var castle = command[4].Split(',').Select(int.Parse).ToArray();
         game.Enqueue(

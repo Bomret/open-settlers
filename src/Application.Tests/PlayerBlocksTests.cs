@@ -103,7 +103,7 @@ public sealed class PlayerBlocksTests
     {
         var one = NewBlocks().Share;
 
-        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), GameStart.WithSecondParty());
+        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), Setups.WithSecondParty());
 
         blocks.Share.Should().Be(2 * one);
     }
@@ -135,7 +135,7 @@ public sealed class PlayerBlocksTests
     [TestMethod]
     public void TheSetupMarksTheSecondPartyAndGivesItTheMissionStartSettings()
     {
-        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), GameStart.WithSecondParty());
+        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), Setups.WithSecondParty());
 
         blocks.IsSecondParty(1).Should().BeTrue();
         blocks.IsSecondParty(0).Should().BeFalse();
@@ -145,7 +145,7 @@ public sealed class PlayerBlocksTests
     [TestMethod]
     public void ACastlePlacedSetsTheCastleBitOfItsPlayerOnly()
     {
-        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), GameStart.WithSecondParty());
+        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), Setups.WithSecondParty());
 
         blocks.CastlePlaced(0);
 

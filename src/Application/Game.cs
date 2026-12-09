@@ -50,10 +50,7 @@ public sealed class Game(GameParts parts)
     public DistributionSettings Settings => SettingsOf(0);
 
     /// <summary>The distribution settings of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>
-    public DistributionSettings SettingsOf(int player) =>
-        (uint)player < Territory.Players
-            ? _parts.Players.Distribution[player]
-            : throw new ArgumentOutOfRangeException(nameof(player), player, $"player {player} is outside 0 to 3");
+    public DistributionSettings SettingsOf(int player) => _parts.Players.Distribution[Territory.CheckPlayer(player)];
 
     /// <summary>The castle of player 0 (null before it is placed) and the goods in it: <see cref="StorageOf"/> for player 0.</summary>
     public CastleStock CastleStock => _parts.Storages.Of(0);
@@ -107,10 +104,11 @@ public sealed class Game(GameParts parts)
     /// The values of the player's settler supply, or null in a game that does not run it. Throws <see cref="ArgumentOutOfRangeException"/>
     /// for a player outside 0 to 3, naming it.
     /// </summary>
-    public SupplyState? SupplyStateOf(int player) =>
-        (uint)player >= Territory.Players
-            ? throw new ArgumentOutOfRangeException(nameof(player), player, $"player {player} is outside 0 to 3")
-        : _parts.Supplies?.Of(player) is { } supply
+    public SupplyState? SupplyStateOf(int player)
+    {
+        Territory.CheckPlayer(player);
+
+        return _parts.Supplies?.Of(player) is { } supply
             ? new SupplyState
             {
                 Period = supply.Period,
@@ -122,7 +120,8 @@ public sealed class Game(GameParts parts)
                 Cap = supply.Cap,
                 MayMake = supply.MayMake,
             }
-        : null;
+            : null;
+    }
 
     /// <summary>The commands applied so far, in the order they were applied.</summary>
     public IReadOnlyList<Command> AppliedCommands => _appliedView ??= _applied.AsReadOnly();

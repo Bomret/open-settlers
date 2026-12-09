@@ -71,9 +71,6 @@ public sealed class CastleRoster(
     // (0x43910b, 0x4391eb, 0x4392cb, 0x4393ab).
     static readonly int[] PromotionLimits = [4000, 2000, 1000, 500];
 
-    // The storage's list of waiting settlers (CastleStock.Entry): for each job the slot of the settler that waits there (word at 0x42 + 2
-    // times the job of the storage item), 0 for none. Each player's storage holds its own.
-
     /// <summary>Registers the behaviours of the activities the castle's settlers have.</summary>
     public void Register(ActivityRegistry registry)
     {

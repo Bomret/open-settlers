@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace OpenSettlers.Simulation;
@@ -37,20 +38,17 @@ public sealed class SettlerSupplies(
     ];
 
     /// <summary>The supply of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>
-    public SettlerSupply Of(int player) =>
-        (uint)player < _supplies.Length
-            ? _supplies[player]
-            : throw new ArgumentOutOfRangeException(nameof(player), player, $"player {player} is outside 0 to 3");
+    public SettlerSupply Of(int player) => _supplies[Territory.CheckPlayer(player)];
+
+    // The players in the game, in player order: the only ones that take part in a step.
+    IEnumerable<int> InGamePlayers => Enumerable.Range(0, _supplies.Length).Where(players.IsInGame);
 
     /// <summary>The turn of each supply of a player in the game, in player order, after the objects' turn (<c>Player_MakeSettlers</c>).</summary>
     public void Turn()
     {
-        for (var player = 0; player < _supplies.Length; player++)
+        foreach (var player in InGamePlayers)
         {
-            if (players.IsInGame(player))
-            {
-                _supplies[player].Turn();
-            }
+            _supplies[player].Turn();
         }
     }
 
@@ -71,21 +69,10 @@ public sealed class SettlerSupplies(
         // in-game bit comes from (0x42055e), so it is the players in the game; a second party counts in both (inferred, docs/rules/new-settlers.md).
         var floor = settlers.Capacity / FloorDivisor;
         var shared = settlers.Capacity - (floor * inGame);
-        long total = 0;
-        for (var player = 0; player < _supplies.Length; player++)
+        var total = InGamePlayers.Sum(player => (long)territory.OwnedNodes(player));
+        foreach (var player in InGamePlayers)
         {
-            if (players.IsInGame(player))
-            {
-                total += territory.OwnedNodes(player);
-            }
-        }
-
-        for (var player = 0; player < _supplies.Length; player++)
-        {
-            if (players.IsInGame(player))
-            {
-                _supplies[player].UpdateCap(CapOf(territory.OwnedNodes(player), total, shared, floor));
-            }
+            _supplies[player].UpdateCap(CapOf(territory.OwnedNodes(player), total, shared, floor));
         }
     }
 
