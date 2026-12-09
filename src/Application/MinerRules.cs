@@ -12,8 +12,8 @@ namespace OpenSettlers.Simulation;
 /// and carries it out (state 0xb, <c>0x43e1d0</c>). The building's word at 12 shifts left with each cycle and takes a 1 for a cycle that
 /// brought a good: where it is <c>0x8000</c> the mine has gone 15 cycles without one, and the original posts its "mine empty" message
 /// (<c>0x431c31</c>), here the event <see cref="EventType.MineEmpty"/>. **Not ported:** the player statistic the step out counts (the goods
-/// made), bit 5 of the player's byte <c>0x163</c> the granite mine's start sets, and the removal of the mine for a computer player
-/// (<c>0x4617fd</c>, taken at the same cycle). It is the rules module of the Miner job (<see cref="JobRules{TJob}"/>).
+/// made), bit 5 of the player's byte <c>+0x163</c> the granite mine's start sets (every player's emergency program), and the removal
+/// of the mine for a computer player (<c>0x4617fd</c>, taken at the same cycle). It is the rules module of the Miner job (<see cref="JobRules{TJob}"/>).
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)

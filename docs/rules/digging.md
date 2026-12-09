@@ -27,7 +27,7 @@ The request in step 4 names job 2 and the tool in the stock word `0x20` of the s
 
 The castle's first settlers include one digger, in slot 13. So the first large site gets him. A second site gets a jobless settler and a shovel from the stock. A small site starts with the progress word 1 and never reaches the test.
 
-**Not ported:** a branch of step 4 for a player whose player-block byte `+0x163` has bit 6 set (`0x42d4e9`). There only the types 2, 4, and 0x11 ask for a digger. Any other type sets the request-failed bit at once. The meaning of that bit is not recovered, and the players of M4 do not set it. The engine takes the branch of the clear bit.
+**Not ported:** a branch of step 4 for a player whose player-block byte `+0x163` has bit 6 set (`0x42d4e9`). There only the types 2, 4, and 0x11 ask for a digger. Any other type sets the request-failed bit at once. The byte holds the flags of the emergency program, which `Player_CheckWarnings` (`0x42abed`) runs for every player; the emergency program is not ported, and the meaning of bit 6 within it is not recovered. The engine takes the branch of the clear bit.
 
 The names of the digger and his tool good are **inferred** from the job number the request names (INV-0006). No other evidence names them.
 
