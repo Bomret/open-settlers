@@ -146,28 +146,33 @@ The three dwords `+0x112`, `+0x116`, and `+0x11a` go back to 0 when they reach `
 
 ## In the engine
 
-`SettlerSupply` (`src/Application/SettlerSupply.cs`) holds the player's supply as typed state: the rate, the period, the
+`SettlerSupply` (`src/Application/SettlerSupply.cs`) holds a player's supply as typed state: the rate, the period, the
 countdown, the clock of its last turn, the knight accumulator, and the knights owed. It names the original's constants with
-their addresses. A game runs it where `GameFactory.Create` is given `settlerSupply` and a settler rate from 0 to 40, and refuses
-any other rate. A game without it reads no rate, makes no new settler and digests as before.
+their addresses. `SettlerSupplies` holds one supply for each of the four players, all at one rate. A game runs them where
+`GameFactory.Create` is given `settlerSupply` and a settler rate from 0 to 40, and refuses any other rate. A game without them
+reads no rate, makes no new settler and digests as before.
 
-- `PlaceCastleHandler` starts the supply at the castle's placement, with the clock of the placement. Before the placement the
-  supply does not turn.
-- `MainPass.Run` turns it after the objects' turn and before the phase step, as `0x4286d8` runs `Player_MakeSettlers`. The
+- `PlaceCastleHandler` starts the placing player's supply at the castle's placement, with the clock of the placement. Before
+  the placement the supply does not turn.
+- `MainPass.Run` turns the supply of each player in the game, in player order, after the objects' turn and before the phase
+  step, as `0x4286d8` runs `Player_MakeSettlers`. The
   turn follows [The settler timer](#the-settler-timer) in 16-bit arithmetic, so the period holds across the clock's wrap.
 - Each try feeds the knight accumulator, and makes a settler without a job in the next slot of `Game.Settlers`: on the
   castle's node, waiting in the castle (`WaitsInCastle`), stamped with the clock, with the history fill and a `settler-made`
-  event. With a knight owed and a sword and a shield (`Good.Sword`, `Good.Shield`) in `CastleStock`, it becomes a knight of
+  event, a settler of the supply's player. With a knight owed and a sword and a shield (`Good.Sword`, `Good.Shield`) in the
+  player's `CastleStock`, it becomes a knight of
   level 0 (`Knight`, `knight-level-0`, the original's job 22) at once, the stock gives
   up one of each, and the debt falls by one.
 - `SettlerTable.Capacity` is C for the game's map (`SettlerTable.SizeOf`): 500, 1000, or 2000. The engine's table has no
   dummy in slot 0, so it is full at C − 1 settlers (`SettlerTable.IsFull`), as the original's is. A try while the table is
   full makes nothing, and its period passes.
-- `MainPass.Run` works out the cap at phase 32 of each cycle, whether or not the game hands out goods
-  (`SettlerSupply.UpdateCap`): while the table has a free slot, the one player's cap is C (its share K plus the floor B),
-  and the supply may make settlers while the table holds fewer. From `SettlerSupply.Start` until the first phase-32 update, it may make them.
+- `MainPass.Run` works out the caps at phase 32 of each cycle, whether or not the game hands out goods
+  (`SettlerSupplies.UpdateCaps`, which ports `0x42a3f1` and `0x42a567`): while the table has at least as many free slots as
+  there are players in the game, each player in the game, in player order, takes the share K of the table by its owned nodes
+  (`Territory.OwnedNodes`, shifted right until the total fits 16 bits) plus the floor B, and its supply may make settlers while
+  the player holds fewer. One player's cap is C. From `SettlerSupply.Start` until the first phase-32 update, it may make them.
   A try the cap bars makes nothing, and its period passes.
-- The digest mixes the supply's state where the game runs it.
+- The digest mixes the supply's state where the game runs it, and each player 1 to 3 in the game with an economy adds its own.
 - The game view runs the supply in every game, its play runs included. Its rate is the launch flag `--rate`
   (`LaunchArgs.Rate`), which stands in for the free-game screen's bar, or else the rate the seed draws
   (`StartStock.SettlerRateOf`, `MapViewState.SettlerRate`). A layout's game takes the rate of the layout's seed. The play-run
@@ -177,11 +182,9 @@ any other rate. A game without it reads no rate, makes no new settler and digest
 
 Departures:
 
-- One player and one storage, the castle. The pick of the storage with the fewest settlers without a job is not ported, and
+- One storage for each player, its castle. The pick of the storage with the fewest settlers without a job is not ported, and
   the castle always qualifies.
-- The share of the cap by owned land among several players is not ported: one player's cap is the whole table, so the
-  player's owned nodes (`+0x112`) are not counted, and the cap counts all settlers of the table where the original counts the
-  player's 27 counts.
+- The cap counts the player's settlers of the table (those not freed) where the original counts the player's 27 counts.
 - The table's slot count from the program's memory (`+0x25c`) is not held.
 - **Inferred:** a try that makes no settler, because the cap bars it or the table is full, makes no knight either, so an owed
   knight stays owed. The decompiled code of `0x428a75` leaves open what the knight test reads after such a try.
