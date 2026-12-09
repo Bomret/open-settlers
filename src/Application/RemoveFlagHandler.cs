@@ -7,5 +7,5 @@ public sealed class RemoveFlagHandler(Removal removal) : ICommandHandler
     public int Kind => CommandKind.RemoveFlag;
 
     /// <inheritdoc/>
-    public bool Handle(Command command) => removal.RemoveFlagAt(command.X, command.Y);
+    public bool Handle(Command command) => removal.RemoveFlagAt(command.X, command.Y, command.Player);
 }

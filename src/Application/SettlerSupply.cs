@@ -88,6 +88,9 @@ public sealed class SettlerSupply
     /// <summary>Whether the cap lets the supply make settlers (bit 2 of byte 3 of the player block).</summary>
     public bool MayMake { get; private set; }
 
+    /// <summary>Whether the supply is the one of <paramref name="storage"/>'s player (the supply serves one storage).</summary>
+    public bool Serves(CastleStock storage) => ReferenceEquals(_stock, storage);
+
     /// <summary>The castle is placed: the supply counts from the clock now (<c>Castle_Place</c> stores it, <c>0x442e4c</c>).</summary>
     public void Start()
     {

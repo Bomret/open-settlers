@@ -138,14 +138,29 @@ public sealed class CastleRoster(
     /// The castle's building and its 20 first settlers (0x442f0c with 0x44333d): all in the castle, in state 1 but the first,
     /// which stands by while the castle is built. Their time stamp is the clock of the placement. With <paramref name="named"/> the
     /// castle settler is followed by those settlers in their order instead (a layout's castle, <see cref="Command.Settlers"/>).
+    /// The building and every settler belong to <paramref name="player"/>.
     /// </summary>
+    /// <param name="player">The castle's player.</param>
+    /// <param name="x">The castle's column.</param>
+    /// <param name="y">The castle's row.</param>
+    /// <param name="flag">The slot of the castle's flag.</param>
+    /// <param name="named">The settlers a layout's castle names, or null for the 20 first settlers.</param>
+    /// <param name="slots">Receives the slots the castle's settlers took in the settler table, in their order.</param>
     /// <returns>The slot the castle's building took in the building table.</returns>
-    public int CreateCastleSettlers(int x, int y, int flag, IReadOnlyList<Job>? named = null)
+    public int CreateCastleSettlers(
+        int player,
+        int x,
+        int y,
+        int flag,
+        List<int> slots,
+        IReadOnlyList<Job>? named = null
+    )
     {
         // The castle's status 0x50: the worker is inside, and the bit 4 has no recovered meaning.
         var castle = buildings.Add(
             new Building(BuildingType.Castle, x, y, flag, constructing: true)
             {
+                Player = player,
                 WorkerInside = true,
                 OtherStatus = CastleOtherStatus,
                 FillLow = FullFill,
@@ -155,14 +170,23 @@ public sealed class CastleRoster(
         history.FillBuilding(castle);
         foreach (var job in named is null ? CastleJobs : [new CastleSettler(), .. named])
         {
-            settlers.Add(
-                new Settler(job, 0, x, y, clock.Now, job is CastleSettler ? new BuildsCastle() : new WaitsInCastle())
+            // The table gives a freed slot before it appends, so the castle's settlers are not always the table's last slots.
+            var slot = settlers.Add(
+                new Settler(
+                    job,
+                    player,
+                    x,
+                    y,
+                    clock.Now,
+                    job is CastleSettler ? new BuildsCastle() : new WaitsInCastle()
+                )
             );
-            history.FillSettler(settlers.Count - 1);
+            history.FillSettler(slot);
+            slots.Add(slot);
             if (job is Knight made)
             {
                 // 0x44333d counts each knight it creates: the count of its level and the player's strength.
-                players.KnightMade(0, made.Level);
+                players.KnightMade(player, made.Level);
             }
         }
 

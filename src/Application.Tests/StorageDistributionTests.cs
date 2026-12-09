@@ -95,7 +95,7 @@ public sealed class StorageDistributionTests
         );
         var distribution = new StorageDistribution(
             bench.Tables,
-            castle,
+            [castle],
             bench.Flags,
             bench.Roads,
             bench.Buildings,
