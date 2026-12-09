@@ -11,8 +11,9 @@ namespace OpenSettlers.Simulation;
 /// requests of the site's flag for planks and stones from what the site holds on site and on the way against what it needs, so that it never
 /// asks for more than it needs. A site with no worker inside or on the way, whose last request did not fail, asks for its builder
 /// (<c>0x42d5fc</c>) and takes the progress word 1. The workers it asks for are those the job rules modules name for each
-/// <see cref="SiteStage"/> (<see cref="JobRules.SiteWorker"/>); the pass names no job. **Not ported:** the branch of the computer player
-/// (player byte <c>+0x163</c>) and the branch of the digger's request for a player whose byte <c>+0x163</c> has bit 6 set.
+/// <see cref="SiteStage"/> (<see cref="JobRules.SiteWorker"/>); the pass names no job. **Not ported:** the branches of every player's
+/// emergency program (player byte <c>+0x163</c>), the plank emergency's random take-down of a site (<c>0x42d6bc</c>, the computer
+/// player's alone) among them, and the branch of the digger's request for a player whose byte <c>+0x163</c> has bit 6 set.
 /// </summary>
 /// <param name="map">The map: the heights of the ground around a large site.</param>
 /// <param name="flags">The flag table: the site's flag holds its requests.</param>
