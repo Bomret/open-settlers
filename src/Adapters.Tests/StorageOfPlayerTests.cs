@@ -38,8 +38,17 @@ public sealed class StorageOfPlayerTests
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         // The building class 4 lets the removal click take a hut for a building.
         var game = construction
-            ? GameFactory.Create(ConstructionTables.Tables(), read.Layout!.BuildMap(), handsOutGoods: true)
-            : GameFactory.Create(MadeProgram.MadeTables(buildingClass: 4), read.Layout!.BuildMap());
+            ? GameFactory.Create(
+                ConstructionTables.Tables(),
+                read.Layout!.BuildMap(),
+                handsOutGoods: true,
+                setup: read.Layout.Setup
+            )
+            : GameFactory.Create(
+                MadeProgram.MadeTables(buildingClass: 4),
+                read.Layout!.BuildMap(),
+                setup: read.Layout.Setup
+            );
         read.Layout!.Apply(game).Should().BeNull();
 
         return game;
@@ -297,7 +306,11 @@ public sealed class StorageOfPlayerTests
     {
         var read = Layout.Read(LayoutText.Text(extra: $"\n\"buildings\": [{Enemy}]"), "test.jsonc");
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
-        var game = GameFactory.Create(MadeProgram.MadeTables(buildingClass: 4), read.Layout!.BuildMap());
+        var game = GameFactory.Create(
+            MadeProgram.MadeTables(buildingClass: 4),
+            read.Layout!.BuildMap(),
+            setup: read.Layout.Setup
+        );
         read.Layout!.Apply(game).Should().BeNull();
         Click(game, CommandKind.PlaceCastle, 10, 10);
         var castle = CastleSlot(game);

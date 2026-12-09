@@ -62,13 +62,71 @@ public sealed class PlayerBlocksTests
     }
 
     [TestMethod]
-    public void ASecondPartyDoublesTheShare()
+    public void ASecondPartyInTheSetupDoublesTheShare()
     {
-        var blocks = NewBlocks();
-        var one = blocks.Share;
+        var one = NewBlocks().Share;
 
-        blocks.StartSecondParty(1);
+        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), GameStart.WithSecondParty());
 
         blocks.Share.Should().Be(2 * one);
+    }
+
+    [TestMethod]
+    public void TheShareFollowsTheNumberOfPlayersInTheGameNotTheHighestPlayer()
+    {
+        var one = NewBlocks().Share;
+
+        var blocks = new PlayerBlocks(
+            new Dictionary<MilitarySetting, int>(),
+            new GameStart { Players = [new PlayerSetup { Player = 0 }, new PlayerSetup { Player = 3 }] }
+        );
+
+        blocks.InGame.Should().Be(2);
+        blocks.Share.Should().Be(2 * one);
+    }
+
+    [TestMethod]
+    public void TheDefaultSetupHasPlayer0AloneAsAnEconomyPlayer()
+    {
+        var blocks = NewBlocks();
+
+        blocks.IsInGame(0).Should().BeTrue();
+        blocks.IsInGame(1).Should().BeFalse();
+        blocks.IsSecondParty(0).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void TheSetupMarksTheSecondPartyAndGivesItTheMissionStartSettings()
+    {
+        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), GameStart.WithSecondParty());
+
+        blocks.IsSecondParty(1).Should().BeTrue();
+        blocks.IsSecondParty(0).Should().BeFalse();
+        blocks.Military[1].OccupationOf(0).Should().Be(4);
+    }
+
+    [TestMethod]
+    public void ACastlePlacedSetsTheCastleBitOfItsPlayerOnly()
+    {
+        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), GameStart.WithSecondParty());
+
+        blocks.CastlePlaced(0);
+
+        blocks.CastleStands(0).Should().BeTrue();
+        blocks.CastleStands(1).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void TheMoraleStepSkipsAPlayerNotInTheGame()
+    {
+        var blocks = NewBlocks();
+        blocks.GoldInBuildings[0] = 5;
+        blocks.GoldInBuildings[2] = 7;
+
+        blocks.StepMorale(totalGold: 10);
+
+        blocks.GoldInBuildings[0].Should().Be(0);
+        blocks.GoldInBuildings[2].Should().Be(7);
+        blocks.GoldTotal[2].Should().Be(0);
     }
 }

@@ -24,7 +24,9 @@ public static class GameFactory
     /// the rate is not read. The games that
     /// replay a recording made without the supply leave it off. <paramref name="withoutModulesOf"/> names job types whose rules module the
     /// game leaves out, which the tests of the converter worker use to play an original converter without its own module (ADR 0022); a
-    /// game of play never gives it.
+    /// game of play never gives it. The <paramref name="setup"/> names the players in the game and which of them is a second party,
+    /// as the original's player setup (<c>0x42055e</c>) fixes them at the start; without it the game has player 0 alone
+    /// (<see cref="GameStart.Default"/>).
     /// </summary>
     public static Game Create(
         RuleTables tables,
@@ -35,7 +37,8 @@ public static class GameFactory
         bool handsOutGoods = false,
         bool settlerSupply = false,
         int settlerRate = 0,
-        IReadOnlyCollection<Type>? withoutModulesOf = null
+        IReadOnlyCollection<Type>? withoutModulesOf = null,
+        GameStart? setup = null
     )
     {
         // Two code-less entries of one kind with one word: the flag word, the carrier's mode, the building table's item, a settler's
@@ -60,7 +63,7 @@ public static class GameFactory
         var storages = new StorageTable(tables.Catalog);
         var castle = storages.Of(0);
         var settings = new DistributionSettings(tables.DistributionDefaults);
-        var players = new PlayerBlocks(tables.MilitaryDefaults);
+        var players = new PlayerBlocks(tables.MilitaryDefaults, setup);
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -222,7 +225,8 @@ public static class GameFactory
             history,
             causes,
             removal,
-            territory
+            territory,
+            players
         );
         var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
         var planner = new RoadPlanner(tables, map, castle);
@@ -273,6 +277,7 @@ public static class GameFactory
                         history,
                         causes,
                         territory,
+                        players,
                         supply
                     ),
                     new PlaceFlagHandler(tables, map, castle, flags, history, causes, removal, buildings),

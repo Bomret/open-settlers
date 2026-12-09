@@ -263,8 +263,8 @@ public sealed class GameDigest : IGameDigest
                 hash = Mix(Mix(Mix(hash, site.Planks), site.Stones), site.TargetHeight);
             }
 
-            // A building of a second party mixes its player in; player 0's leaves the hash as a game of one player has it.
-            if (building.Player != 0)
+            // A building of a second party mixes its player in; every other building leaves the hash as a game of one player has it.
+            if (game.Players.IsSecondParty(building.Player))
             {
                 hash = Mix(hash, building.Player);
             }

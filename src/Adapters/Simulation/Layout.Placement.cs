@@ -25,6 +25,26 @@ public sealed partial class Layout
     }
 
     /// <summary>
+    /// The setup of the game this layout plays on: player 0, and each other player a building entry names as a second party (a player
+    /// with building entries and no castle entry; the castle entry places player 0's castle). A game made without it refuses the
+    /// second party's building entries.
+    /// </summary>
+    public GameStart Setup =>
+        new()
+        {
+            Players =
+            [
+                new PlayerSetup { Player = 0 },
+                .. _steps
+                    .Where(step => step.Command.Kind == CommandKind.PlaceBuilding && step.Command.Player != 0)
+                    .Select(step => step.Command.Player)
+                    .Distinct()
+                    .Order()
+                    .Select(player => new PlayerSetup { Player = player, SecondParty = true }),
+            ],
+        };
+
+    /// <summary>
     /// Builds the castle, flags, roads, and buildings of the layout in the game, one entry at a time in the order the
     /// file lists them (key by key, entry by entry), as <see cref="Game.Enqueue"/> takes them at the game's tick: the
     /// effect of each entry is known before the next is queued. Returns null when every entry was built, or the
@@ -311,6 +331,11 @@ public sealed partial class Layout
             Job[]? knights
         )
         {
+            if (!game.Players.IsSecondParty(player))
+            {
+                return $"player {player} is no second party of this game: its setup names none (build the game from the layout's setup)";
+            }
+
             var catalog = game.Tables.Catalog;
             var military = catalog
                 .Buildings.Where(entry => entry.KnightRoom > 0)

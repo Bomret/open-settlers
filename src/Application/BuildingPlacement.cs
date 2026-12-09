@@ -18,7 +18,8 @@ public sealed class BuildingPlacement(
     GameHistory history,
     Causes causes,
     Removal removal,
-    Territory territory
+    Territory territory,
+    PlayerBlocks players
 )
 {
     /// <summary>The building types of the original that a placement builds, in the order of the game view's build panel: the types of the construction milestone, the six food buildings, the three military buildings, the four mines, the two smelters, the toolmaker, and the weaponsmith. A content set's own types come after them (<see cref="PlaceableOf"/>).</summary>
@@ -77,9 +78,15 @@ public sealed class BuildingPlacement(
     /// </summary>
     public bool PlaceFinished(BuildingType type, int x, int y, int player = 0)
     {
-        if (player == 0)
+        if (!players.IsInGame(player))
         {
-            return Place(type, x, y, finished: true, player: 0);
+            return false;
+        }
+
+        // An economy player's finished building takes the placement of a site; only the setup's second party takes the seeding below.
+        if (!players.IsSecondParty(player))
+        {
+            return Place(type, x, y, finished: true, player);
         }
 
         // A second party's building: the mission start gives the nodes round its first building to the party before it places it
@@ -123,7 +130,7 @@ public sealed class BuildingPlacement(
         var flagY = (y + 1) & (height - 1);
         var flag = flags.SlotAt(flagX, flagY);
         var site =
-            castle.Castle is null && player == 0
+            castle.Castle is null && !players.IsSecondParty(player)
                 ? default
                 : BuildSite.Evaluate(tables, map, x, y, player, hasCastle: true, buildings);
         // A mine needs the mountain site (2), a small type the site of a small or a large building (3 or 4), a large type the site of a
@@ -199,7 +206,10 @@ public sealed class BuildingPlacement(
                 // be levelled (0x449c26).
                 // A second party's finished building keeps the word as the mission start leaves it (0x449c26), where the finished buildings of player 0
                 // stand-in for the digests of the M3 layouts.
-                Progress = finished && player == 0 ? (ushort)0 : (ushort)(size == BuildingSize.Large ? 0 : 1),
+                Progress =
+                    finished && !players.IsSecondParty(player)
+                        ? (ushort)0
+                        : (ushort)(size == BuildingSize.Large ? 0 : 1),
                 Site = finished
                     ? null
                     : new BuildingSite

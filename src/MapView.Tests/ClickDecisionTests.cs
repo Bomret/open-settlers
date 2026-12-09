@@ -120,7 +120,7 @@ public sealed class ClickDecisionTests
         );
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         var tables = MadeProgram.MadeTables(catalog: TestCatalog.StandIn(TestCatalog.Buildings()));
-        var game = GameFactory.Create(tables, read.Layout!.BuildMap());
+        var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
         read.Layout.Apply(game).Should().BeNull();
         game.Players.Military[0].TrySet(MilitarySetting.Occupation(3), 4).Should().BeTrue();
         game.Players.Military[0].TrySet(MilitarySetting.Kept(3), 0).Should().BeTrue();

@@ -33,7 +33,7 @@ public sealed class CaptureLogicTests
             MadeProgram.MadeStartStock(),
             catalog: TestCatalog.StandIn(TestCatalog.Buildings())
         );
-        var game = GameFactory.Create(tables, read.Layout!.BuildMap());
+        var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
         read.Layout.Apply(game).Should().BeNull();
 
         return game;

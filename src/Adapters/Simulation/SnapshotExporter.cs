@@ -41,9 +41,9 @@ public sealed class SnapshotExporter(
             ("fill", BuildingEncoder.Fill(b)),
             ("progress", b.Progress),
         ];
-        if (b.Player != 0)
+        if (players?.IsSecondParty(b.Player) == true)
         {
-            // A second party's building names its player; a building of player 0 keeps the fields of a game of one player.
+            // A second party's building names its player; every other building keeps the fields of a game of one player.
             fields.Add(("player", b.Player));
         }
 

@@ -27,7 +27,7 @@ public sealed class SecondPartyTests
             MadeProgram.MadeStartStock(),
             catalog: TestCatalog.StandIn(TestCatalog.Buildings())
         );
-        var game = GameFactory.Create(tables, read.Layout!.BuildMap());
+        var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
         problem = read.Layout.Apply(game);
 
         return game;
@@ -199,9 +199,11 @@ public sealed class SecondPartyTests
         var game = Apply(castle, Enemy("guard-hut"), out var problem);
 
         problem.Should().StartWith("test.jsonc: buildings[0]: ").And.Contain("settler table has room for");
-        (game.Buildings.Count, game.OwnedNodes(1), game.Flags.Count, game.Settlers.Count, game.Digest())
+        // The setup gave the second party its settings at the start, so the digest of the refusing game is no longer the one of a game
+        // without a second party: the counts and the second party's knights show that nothing was placed.
+        (game.Buildings.Count, game.OwnedNodes(1), game.Flags.Count, game.Settlers.Count, game.Players.Strength[1])
             .Should()
-            .Be((1, 0, 1, without.Settlers.Count, without.Digest()));
+            .Be((1, 0, 1, without.Settlers.Count, 0));
     }
 
     [TestMethod]
@@ -309,7 +311,12 @@ public sealed class SecondPartyTests
             },
             size!
         );
-        var game = GameFactory.Create(tables, map, int.Parse(command[3], CultureInfo.InvariantCulture));
+        var game = GameFactory.Create(
+            tables,
+            map,
+            int.Parse(command[3], CultureInfo.InvariantCulture),
+            setup: GameStart.WithSecondParty()
+        );
         var castle = command[4].Split(',').Select(int.Parse).ToArray();
         game.Enqueue(
             new Command

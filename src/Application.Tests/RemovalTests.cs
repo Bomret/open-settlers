@@ -39,7 +39,11 @@ public sealed class RemovalTests
     [TestMethod]
     public void TakingDownTheFlagInSlotZeroThatIsNotTheCastlesLeavesASettlerWalkingHomeAlone()
     {
-        var game = GameBench.Create(MadeProgram.MadeTables(buildingClass: 4), GameBench.Flat());
+        var game = GameBench.Create(
+            MadeProgram.MadeTables(buildingClass: 4),
+            GameBench.Flat(),
+            setup: GameStart.WithSecondParty()
+        );
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, 4, 4, player: 1).Should().BeTrue();
         GameBench.Apply(game, CommandKind.PlaceCastle, 18, 20).Should().BeTrue();
         GameBench.Apply(game, CommandKind.PlaceFlag, 16, 20).Should().BeTrue();
