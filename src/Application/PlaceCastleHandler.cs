@@ -12,7 +12,6 @@ namespace OpenSettlers.Simulation;
 /// <param name="startStock">The stock the castle holds when it is placed, unless the command names its own (<see cref="Command.Stock"/>).</param>
 /// <param name="flags">The flag table.</param>
 /// <param name="buildings">The building table: the castle takes its next free slot.</param>
-/// <param name="settlers">The settler table.</param>
 /// <param name="roster">The castle's settlers.</param>
 /// <param name="history">The history.</param>
 /// <param name="causes">The causes.</param>
@@ -26,7 +25,6 @@ public sealed class PlaceCastleHandler(
     System.Collections.Generic.IReadOnlyDictionary<Good, int> startStock,
     FlagTable flags,
     BuildingTable buildings,
-    SettlerTable settlers,
     CastleRoster roster,
     GameHistory history,
     Causes causes,
@@ -69,8 +67,8 @@ public sealed class PlaceCastleHandler(
         CastlePlacement.Apply(map, x, y, site.Height, buildingSlot, flagSlot);
         // The castle's flag stands south-east of it.
         FlagSlots.Add(flags, history, (x + 1) & (map.Size.Width - 1), (y + 1) & (map.Size.Height - 1), command.Player);
-        var firstSettler = settlers.Count;
-        roster.CreateCastleSettlers(command.Player, x, y, flagSlot, command.Settlers);
+        List<int> castleSettlers = [];
+        roster.CreateCastleSettlers(command.Player, x, y, flagSlot, castleSettlers, command.Settlers);
         castle.Anchor(buildingSlot, flagSlot);
         players.CastlePlaced(command.Player);
         territory.Update(x, y);
@@ -82,7 +80,7 @@ public sealed class PlaceCastleHandler(
         var cause = causes.Command(history.BuildingId(buildingSlot));
         history.RecordBuilding(buildingSlot, EventType.PlaceCastle, cause, history.FlagId(flagSlot).ToString());
         history.RecordFlag(flagSlot, EventType.PlaceCastle, cause);
-        for (var slot = firstSettler; slot < settlers.Count; slot++)
+        foreach (var slot in castleSettlers)
         {
             history.RecordSettler(slot, EventType.PlaceCastle, cause);
         }

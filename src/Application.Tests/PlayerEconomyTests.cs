@@ -70,7 +70,7 @@ public sealed class PlayerEconomyTests
         return game.Revision > revision;
     }
 
-    // Player 0's castle with the flags and roads of ConstructionWorld's first road, shifted by the rows.
+    // The player's castle at 15,5 shifted by the rows.
     static void Castle(Game game, int player, int rows)
     {
         Apply(game, player, CommandKind.PlaceCastle, 15, 5 + rows).Should().BeTrue();
@@ -100,6 +100,70 @@ public sealed class PlayerEconomyTests
         Apply(game, 1, CommandKind.PlaceCastle, 40, 5 + South).Should().BeFalse(because: "a player has one castle");
         game.Revision.Should().Be(revision);
         game.StorageOf(1).Castle!.Value.X.Should().Be(15);
+    }
+
+    [TestMethod]
+    public void Player1sCastleMakesItsKnightsPlayer1sAndLeavesPlayer0sCountsAsTheyWere()
+    {
+        var game = NewGame(2);
+        Castle(game, 0, 0);
+        var zero = (Knights: (int[])game.Players.KnightsAt[0].Clone(), Strength: game.Players.Strength[0]);
+
+        Castle(game, 1, South);
+
+        var knights = game.Settlers.Where(s => s.Player == 1 && s.Job is Knight).ToList();
+        knights.Should().NotBeEmpty();
+        game.Settlers.Count(s => s.Player == 1).Should().Be(game.Settlers.Count(s => s.Player == 0));
+        game.Players.KnightsAt[1][0].Should().Be(knights.Count);
+        game.Players.Strength[1].Should().Be(knights.Count);
+        game.Players.KnightsAt[0].Should().Equal(zero.Knights);
+        game.Players.Strength[0].Should().Be(zero.Strength);
+    }
+
+    [TestMethod]
+    public void ACastlePlacedWhileASettlerSlotIsFreeRecordsPlaceCastleForEachOfItsSettlers()
+    {
+        var game = NewGame(2);
+        Castle(game, 0, 0);
+        ((SettlerTable)game.Settlers).Free(5);
+        var freed = game.History.SettlerId(5);
+
+        Castle(game, 1, South);
+
+        game.History.SettlerId(5).Should().NotBe(freed, because: "the freed slot's new settler is a new thing");
+
+        var slots = Enumerable.Range(0, game.Settlers.Count).Where(slot => game.Settlers[slot].Player == 1).ToList();
+        slots.Should().HaveCount(game.Settlers.Count(s => s.Player == 0) + 1, because: "player 0's freed slot is gone");
+        slots.Should().Contain(5, because: "the first settler took the freed slot");
+        foreach (var slot in slots)
+        {
+            game.History.EventsOf(game.History.SettlerId(slot))
+                .Should()
+                .Contain(e => e.Type == EventType.PlaceCastle, because: $"settler {slot} is the castle's");
+        }
+    }
+
+    [TestMethod]
+    public void ASettingOfPlayer1IsRefusedAndPlayer0sSettingsStayAsTheyWere()
+    {
+        var game = NewGame(2);
+        Castle(game, 0, 0);
+        Castle(game, 1, South);
+        var setting = DistributionSetting.GraniteMineFood;
+        var word = game.Settings.Word(setting);
+        var step = game.Settings.Step(setting) == 3 ? 4 : 3;
+        var revision = game.Revision;
+
+        game.Enqueue(Cmd(game, 1, CommandKind.SetSetting, 0, 0, value: step) with { Setting = setting });
+        game.ApplyCommands();
+
+        game.Revision.Should().Be(revision);
+        game.Settings.Word(setting).Should().Be(word);
+
+        game.Enqueue(Cmd(game, 0, CommandKind.SetSetting, 0, 0, value: step) with { Setting = setting });
+        game.ApplyCommands();
+
+        game.Settings.Step(setting).Should().Be(step, because: "the same command is player 0's to give");
     }
 
     [TestMethod]
@@ -349,6 +413,11 @@ public sealed class PlayerEconomyTests
             }
         }
 
+        foreach (var hut in game.Buildings.Where(b => b.Type == BuildingType.GuardHut))
+        {
+            hut.EnemyDistance.Should().Be(3, because: "the next player's land lies in the first group around the hut");
+        }
+
         return game;
     }
 
@@ -459,43 +528,32 @@ public sealed class PlayerEconomyTests
         BuildingType? type = null
     ) => Cmd(game, player, kind, Wrap(q.CastleX[player] + dx), WrapY(q.CastleY[player] + dy), directions, type);
 
-    // The flag a prep puts 3 columns east of the castle's flag (the flag is south-east of the castle).
-    static void Flag(Game game, Quarters q) =>
-        Enumerable
-            .Range(0, Players)
-            .ToList()
-            .ForEach(player =>
-                Apply(game, player, CommandKind.PlaceFlag, q.CastleX[player] + 3, q.CastleY[player] + 1)
-                    .Should()
-                    .BeTrue()
-            );
+    // Applies the command at the offset from each player's castle, for each player in turn, and expects each to apply.
+    static void ForEachPlayer(
+        Game game,
+        Quarters q,
+        int kind,
+        int dx,
+        int dy,
+        int[]? directions = null,
+        BuildingType? building = null
+    )
+    {
+        for (var player = 0; player < Players; player++)
+        {
+            Apply(game, player, kind, q.CastleX[player] + dx, q.CastleY[player] + dy, directions, building)
+                .Should()
+                .BeTrue();
+        }
+    }
 
-    static void Road(Game game, Quarters q) =>
-        Enumerable
-            .Range(0, Players)
-            .ToList()
-            .ForEach(player =>
-                Apply(game, player, CommandKind.BuildRoad, q.CastleX[player] + 1, q.CastleY[player] + 1, [0, 0])
-                    .Should()
-                    .BeTrue()
-            );
+    // The flag a prep puts 3 columns east of the castle's flag (the flag is south-east of the castle).
+    static void Flag(Game game, Quarters q) => ForEachPlayer(game, q, CommandKind.PlaceFlag, 3, 1);
+
+    static void Road(Game game, Quarters q) => ForEachPlayer(game, q, CommandKind.BuildRoad, 1, 1, [0, 0]);
 
     static void Site(Game game, Quarters q) =>
-        Enumerable
-            .Range(0, Players)
-            .ToList()
-            .ForEach(player =>
-                Apply(
-                        game,
-                        player,
-                        CommandKind.PlaceBuilding,
-                        q.CastleX[player] - 4,
-                        q.CastleY[player] - 2,
-                        building: BuildingType.Woodcutter
-                    )
-                    .Should()
-                    .BeTrue()
-            );
+        ForEachPlayer(game, q, CommandKind.PlaceBuilding, -4, -2, building: BuildingType.Woodcutter);
 
     [TestMethod]
     public void TheCastlesOfFourPlayersInOneTickAreMirrorImages()

@@ -279,7 +279,6 @@ static class GameBench
                         startStock,
                         flags,
                         buildings,
-                        settlers,
                         roster,
                         history,
                         causes,

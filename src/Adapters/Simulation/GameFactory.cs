@@ -277,7 +277,6 @@ public static class GameFactory
                         startStock,
                         flags,
                         buildings,
-                        settlers,
                         roster,
                         history,
                         causes,
