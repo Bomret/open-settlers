@@ -213,10 +213,10 @@ public sealed class Game(GameParts parts)
     }
 
     /// <summary>
-    /// What the attack window offers player 0 against the building on the node (<see cref="AttackLaunch.OfferAt"/>), or null where the node
-    /// is no target. It reads the game and changes nothing.
+    /// What the attack window offers the player against the building on the node (<see cref="AttackLaunch.OfferAt"/>), or null where the
+    /// node is no target. It reads the game and changes nothing.
     /// </summary>
-    public AttackOffer? AttackOffer(int x, int y) => _parts.Attacks.OfferAt(0, x, y);
+    public AttackOffer? AttackOffer(int x, int y, int player = 0) => _parts.Attacks.OfferAt(player, x, y);
 
     /// <summary>
     /// Stands the worker of the finished hut of <paramref name="type"/> on the node inside it, as a layout's finished-building

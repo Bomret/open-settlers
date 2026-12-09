@@ -1006,7 +1006,8 @@ public sealed class Removal(
     /// that wait for the building lose their destination, every building within two nodes of it is taken down whoever it belongs to, the seven
     /// nodes of the building take the conqueror's land (<see cref="Territory.HandOver"/>), the roads that touch the building's node or its
     /// four free neighbors are taken down (and a flag on one of them), and so are the roads that leave the building's flag. The building
-    /// stays, with its flag. The caller changes the owner.
+    /// stays, with its flag, which takes the conqueror's player (its goods, carriers, and requests belong to the new owner's economy). The
+    /// caller changes the building's owner.
     /// </summary>
     /// <param name="building">The captured building.</param>
     /// <param name="player">The conqueror.</param>
@@ -1015,6 +1016,7 @@ public sealed class Removal(
         var flag = flags[building.Flag];
         var flagNode = Map.Index(flag.X, flag.Y);
         ReleaseGoodsFor(building.Flag);
+        flag.Player = player;
         var (width, height) = (Map.Size.Width, Map.Size.Height);
         for (var dy = -2; dy <= 2; dy++)
         {
