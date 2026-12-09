@@ -220,7 +220,12 @@ public sealed class FightEmulatorTests
             W2 = words[2],
         };
         map.Generator = generator;
-        var game = GameFactory.Create(tables, map, int.Parse(command[4], CultureInfo.InvariantCulture));
+        var game = GameFactory.Create(
+            tables,
+            map,
+            int.Parse(command[4], CultureInfo.InvariantCulture),
+            setup: GameStart.WithSecondParty()
+        );
         var field = command.ElementAtOrDefault(9) == "field";
         var building = command[6].Split(',').Select(int.Parse).ToArray();
         var fighters = command[7].Split(',');

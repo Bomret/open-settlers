@@ -12,7 +12,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="buildings">The building list.</param>
 /// <param name="flags">The flag list.</param>
 /// <param name="catalog">The content catalog of the game: it gives each good its original code, or the word of the hash of its name.</param>
-/// <param name="players">The players' military settings, which give a military building the knights it wants; none leaves the field out.</param>
+/// <param name="players">The players' military settings, which give a military building the knights it wants and mark a second party's building with its <c>player</c> field; none leaves both fields out.</param>
 public sealed class SnapshotExporter(
     SettlerTable settlers,
     BuildingTable buildings,
@@ -41,9 +41,9 @@ public sealed class SnapshotExporter(
             ("fill", BuildingEncoder.Fill(b)),
             ("progress", b.Progress),
         ];
-        if (b.Player != 0)
+        if (players?.IsSecondParty(b.Player) == true)
         {
-            // A second party's building names its player; a building of player 0 keeps the fields of a game of one player.
+            // A second party's building names its player; every other building keeps the fields of a game of one player.
             fields.Add(("player", b.Player));
         }
 

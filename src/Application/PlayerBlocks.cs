@@ -12,10 +12,49 @@ namespace OpenSettlers.Simulation;
 /// and the morale they set (<see cref="Morale"/>, <c>docs/rules/military-gold.md</c>), its military settings (<see cref="Military"/>),
 /// and its count of knights defending the castle.
 /// </summary>
-/// <remarks>Blocks whose military settings start from <paramref name="militaryDefaults"/>.</remarks>
-/// <param name="militaryDefaults">The start values of the military settings (<see cref="RuleTables.MilitaryDefaults"/>).</param>
-public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> militaryDefaults)
+public sealed class PlayerBlocks
 {
+    /// <summary>The bit of byte 2 of the player's block that marks the player as in the game (<c>0x42055e</c>).</summary>
+    const byte InGameBit = 1 << 6;
+
+    /// <summary>The bit 0 of byte 2 of the player's block, set where the player's castle stands (<c>Castle_Place</c>).</summary>
+    const byte CastleBit = 1;
+
+    readonly byte[] _flags = new byte[Territory.Players];
+    readonly bool[] _secondParty = new bool[Territory.Players];
+
+    /// <summary>Blocks whose military settings start from <paramref name="militaryDefaults"/> and whose players are the setup's.</summary>
+    /// <param name="militaryDefaults">The start values of the military settings (<see cref="RuleTables.MilitaryDefaults"/>).</param>
+    /// <param name="setup">The game's setup (<see cref="GameStart.Default"/>: player 0 alone).</param>
+    public PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> militaryDefaults, GameStart? setup = null)
+    {
+        Military = [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
+        foreach (var entry in (setup ?? GameStart.Default).Players)
+        {
+            if (entry.Player is < 0 or >= Territory.Players)
+            {
+                throw new ArgumentException($"Player {entry.Player} is outside 0 to {Territory.Players - 1}.", nameof(setup));
+            }
+
+            if (IsInGame(entry.Player))
+            {
+                throw new ArgumentException($"Player {entry.Player} is in the setup twice.", nameof(setup));
+            }
+
+            if (entry.SecondParty && entry.Player == 0)
+            {
+                throw new ArgumentException("Player 0 is the economy player and cannot be a second party.", nameof(setup));
+            }
+
+            _flags[entry.Player] |= InGameBit;
+            if (entry.SecondParty)
+            {
+                _secondParty[entry.Player] = true;
+                StartSecondParty(entry.Player);
+            }
+        }
+    }
+
     /// <summary>The state's word <c>+0x5a</c> for one player in the game: <c>0x421cdc</c> multiplies the number of players by it.</summary>
     const int ShareOfOnePlayer = 0x2800;
 
@@ -48,11 +87,28 @@ public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> milit
     public int[] Defenders { get; } = new int[Territory.Players];
 
     /// <summary>The player's military settings (the bytes <c>-4</c> to <c>-1</c>, byte 2 bit 1, and the word <c>+0x18a</c>).</summary>
-    public MilitarySettings[] Military { get; } =
-    [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
+    public MilitarySettings[] Military { get; }
 
-    /// <summary>The number of players in the game, 1 until a second party starts.</summary>
-    public int InGame { get; private set; } = 1;
+    /// <summary>The number of players in the game, as the setup names them.</summary>
+    public int InGame => _flags.Count(flags => (flags & InGameBit) != 0);
+
+    /// <summary>Whether the player is in the game (byte 2 bit 6 of its block, set from the setup).</summary>
+    public bool IsInGame(int player) => player is >= 0 and < Territory.Players && (_flags[player] & InGameBit) != 0;
+
+    /// <summary>Whether the setup marks the player as a second party: in the game with buildings and no castle (<c>0x41eeeb</c>).</summary>
+    public bool IsSecondParty(int player) => player is >= 0 and < Territory.Players && _secondParty[player];
+
+    /// <summary>Whether the player's castle stands (byte 2 bit 0 of its block).</summary>
+    public bool CastleStands(int player) => player is >= 0 and < Territory.Players && (_flags[player] & CastleBit) != 0;
+
+    /// <summary>The player's castle is placed (<c>Castle_Place</c> sets byte 2 bit 0); a player outside 0 to <see cref="Territory.Players"/> - 1 has none.</summary>
+    public void CastlePlaced(int player)
+    {
+        if (player is >= 0 and < Territory.Players)
+        {
+            _flags[player] |= CastleBit;
+        }
+    }
 
     /// <summary>The state's word <c>+0x5a</c>: the share each player's gold is scaled by (<c>0x421cdc</c>, the players in the game times <c>0x2800</c>).</summary>
     public int Share => InGame * ShareOfOnePlayer;
@@ -73,7 +129,7 @@ public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> milit
     }
 
     /// <summary>
-    /// The morale step of the phase routine (<c>0x42b18d</c>, once for each of the four players): the gold the buildings and the castle added
+    /// The morale step of the phase routine (<c>0x42b18d</c>, once for each of the four player blocks, in player order, whether the player is in the game or not, as the recordings of the emulator show): the gold the buildings and the castle added
     /// since the last step sets the player's gold total, morale, and strength ratio, and the accumulators go back to 0.
     /// </summary>
     /// <param name="totalGold">The gold of the whole game (the state's word <c>+0x4c</c>, <see cref="Map.Resource1Total"/>).</param>
@@ -102,9 +158,8 @@ public sealed class PlayerBlocks(IReadOnlyDictionary<MilitarySetting, int> milit
     /// <c>0x44444444</c> at <c>-4</c> of its block, before its first building): occupation 4 and kept minimum 4 on all four lines, so its
     /// buildings want their full room whatever the enemy distance. A game with no second party never calls it and keeps its digest.
     /// </summary>
-    public void StartSecondParty(int player)
+    void StartSecondParty(int player)
     {
-        InGame = Math.Max(InGame, player + 1);
         for (var line = 0; line < MilitarySetting.Lines; line++)
         {
             Military[player].TrySet(MilitarySetting.Occupation(line), 4);

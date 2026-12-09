@@ -317,7 +317,8 @@ public sealed class Game(GameParts parts)
     // Applies a command if its rule allows it and tells whether it did.
     bool Apply(Command command)
     {
-        if (command.Player != 0)
+        // The commands of a player in the game that is no second party: a second party has no castle and gives no command (the mission start, 0x41eeeb).
+        if (!_parts.Players.IsInGame(command.Player) || _parts.Players.IsSecondParty(command.Player))
         {
             return false;
         }

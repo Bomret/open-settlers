@@ -73,14 +73,15 @@ static class GameBench
         bool everyPassTurns = false,
         bool handsOutGoods = false,
         bool settlerSupply = false,
-        int settlerRate = 0
+        int settlerRate = 0,
+        GameStart? setup = null
     )
     {
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
         var castle = storages.Of(0);
         var settings = new DistributionSettings(tables.DistributionDefaults);
-        var players = new PlayerBlocks(tables.MilitaryDefaults);
+        var players = new PlayerBlocks(tables.MilitaryDefaults, setup);
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -225,7 +226,8 @@ static class GameBench
             history,
             causes,
             removal,
-            territory
+            territory,
+            players
         );
         var planner = new RoadPlanner(tables, map, castle);
         // simplicity: the castle's stock is the row 0 of the tables as it stands; StartStock in the adapters also takes away what the
@@ -277,6 +279,7 @@ static class GameBench
                         history,
                         causes,
                         territory,
+                        players,
                         supply
                     ),
                     new PlaceFlagHandler(tables, map, castle, flags, history, causes, removal, buildings),

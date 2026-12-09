@@ -61,7 +61,12 @@ public sealed class ConstructionScanTests
         var scenario = Load().Single(candidate => candidate.Name == name);
         // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
         var command = scenario.Command.Split(':');
-        var game = RemovalGame.Started(command, RemovalGame.MapOf(command), handsOutGoods: true);
+        var game = RemovalGame.Started(
+            command,
+            RemovalGame.MapOf(command),
+            handsOutGoods: true,
+            setup: GameStart.WithSecondParty()
+        );
 
         // The clicks: b@x,y,T places the site at the pass AT, and N=e@x,y,T places the other party's guard hut before the pass N.
         var siteAt = command[10].Split(';')[0][2..].Split(',').Select(int.Parse).ToArray();

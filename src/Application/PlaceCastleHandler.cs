@@ -15,6 +15,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="history">The history.</param>
 /// <param name="causes">The causes.</param>
 /// <param name="territory">The territory update, which gives the castle its start territory once the castle stands in the building table.</param>
+/// <param name="players">The players' blocks, whose castle bit the placement sets.</param>
 /// <param name="supply">The settler supply, which counts from the placement; null in a game without it.</param>
 public sealed class PlaceCastleHandler(
     RuleTables tables,
@@ -28,6 +29,7 @@ public sealed class PlaceCastleHandler(
     GameHistory history,
     Causes causes,
     Territory territory,
+    PlayerBlocks players,
     SettlerSupply? supply = null
 ) : ICommandHandler
 {
@@ -66,6 +68,7 @@ public sealed class PlaceCastleHandler(
         FlagSlots.Add(flags, history, (x + 1) & (map.Size.Width - 1), (y + 1) & (map.Size.Height - 1), command.Player);
         roster.CreateCastleSettlers(x, y, flagSlot, command.Settlers);
         castle.Anchor(buildingSlot, flagSlot);
+        players.CastlePlaced(command.Player);
         territory.Update(x, y);
         supply?.Start();
         var cause = causes.Command(history.BuildingId(buildingSlot));
