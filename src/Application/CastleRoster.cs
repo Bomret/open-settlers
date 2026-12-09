@@ -140,6 +140,11 @@ public sealed class CastleRoster(
     /// castle settler is followed by those settlers in their order instead (a layout's castle, <see cref="Command.Settlers"/>).
     /// The building and every settler belong to <paramref name="player"/>.
     /// </summary>
+    /// <param name="player">The castle's player.</param>
+    /// <param name="x">The castle's column.</param>
+    /// <param name="y">The castle's row.</param>
+    /// <param name="flag">The slot of the castle's flag.</param>
+    /// <param name="named">The settlers a layout's castle names, or null for the 20 first settlers.</param>
     /// <param name="slots">Receives the slots the castle's settlers took in the settler table, in their order.</param>
     /// <returns>The slot the castle's building took in the building table.</returns>
     public int CreateCastleSettlers(
