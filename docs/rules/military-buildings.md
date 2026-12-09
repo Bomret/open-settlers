@@ -318,7 +318,8 @@ player there shifted left by 6: the flag has four frames for each player, with n
 - `CastleRoster.RequestKnight` and `RequestWorker` find nobody for a building of a second party: it has no storage.
 - The setup gives a second party the settings `0x41eeeb` writes (occupation 4 and kept minimum 4 on every line) when the game starts; a game
   with no second party keeps its digest. The engine does not write player 0's `0x40404040`, which only the mission 6 branch writes.
-- The morale step (`0x42b18d`) runs for the players in the game only, in player order.
+- The morale step (`0x42b18d`) runs for each of the four player blocks in player order, whether the player is in the game or not; the share
+  counts the players in the game.
 - **Not ported:** the second counter (`+0x116`) and the player's other counts of settlers.
 
 ## The attack arrival
