@@ -103,7 +103,10 @@ public sealed class WalkBehavior(
             else
             {
                 var errand = walks.Errand;
-                if (errand is ToStorage && walkHome.StorageFlag(map.At(here).LinkedSlot) < 0)
+                // The flag the walk goes to: a storage's is the one of the settler's player (StorageFlag), any other errand's its own.
+                var target =
+                    errand is ToStorage ? walkHome.StorageFlag(settler.Player, map.At(here).LinkedSlot) : errand.Flag;
+                if (errand is ToStorage && target < 0)
                 {
                     // No storage chosen yet (0x45d09b); none a road leads to sends the settler to look for a flag again,
                     // from the far end of the search.
@@ -112,7 +115,7 @@ public sealed class WalkBehavior(
                     return;
                 }
 
-                if (errand.Flag == map.At(here).LinkedSlot)
+                if (target == map.At(here).LinkedSlot)
                 {
                     // An errand to a building or a storage enters the building north-west of the flag; one to a road enters
                     // the road.
@@ -135,7 +138,7 @@ public sealed class WalkBehavior(
                     return;
                 }
 
-                direction = roads.Route(flags.Count, map.At(here).LinkedSlot, errand.Flag);
+                direction = roads.Route(flags.Count, map.At(here).LinkedSlot, target);
                 if (direction < 0 && errand is ToStorage)
                 {
                     // 0x43a24e: a settler on its way to a storage that finds no road leads on looks for a flag again.
@@ -147,7 +150,7 @@ public sealed class WalkBehavior(
                 if (direction < 0)
                 {
                     // No road leads on. The worker is not coming any more; it turns to go home (the walk home).
-                    var hut = buildings.FirstOrDefault(b => b.Flag == errand.Flag);
+                    var hut = buildings.FirstOrDefault(b => b.Flag == target);
                     if (hut is not null)
                     {
                         hut.WorkerOnTheWay = false;
@@ -248,14 +251,15 @@ public sealed class WalkBehavior(
 
         var request = movement.Tables.WorkerOf(hut.Type)!;
         var asked = request.Job;
-        var slot = roster.CastleSettler(asked);
+        var slot = roster.CastleSettler(hut.Player, asked);
         // The castle holds none of the job: the request's second way (0x42be63) makes one of a settler without a job where the
         // request names no tool (the forester's, docs/rules/forestry.md), or its tool is in the castle's stock (the farmer's scythe,
         // docs/rules/farming.md), which the castle then gives up.
-        var made = slot < 0 && roster.HasTool(request.Tool) && roster.HasTool(request.SecondTool);
+        var made =
+            slot < 0 && roster.HasTool(hut.Player, request.Tool) && roster.HasTool(hut.Player, request.SecondTool);
         if (made)
         {
-            slot = roster.CastleSettler(new Jobless());
+            slot = roster.CastleSettler(hut.Player, new Jobless());
         }
 
         if (slot < 0)
@@ -270,12 +274,12 @@ public sealed class WalkBehavior(
         }
 
         var settler = settlers[slot];
-        roster.Take(made ? new Jobless() : asked, slot);
+        roster.Take(hut.Player, made ? new Jobless() : asked, slot);
         if (made)
         {
             settler.TakeUp(asked);
-            roster.TakeTool(request.Tool);
-            roster.TakeTool(request.SecondTool);
+            roster.TakeTool(hut.Player, request.Tool);
+            roster.TakeTool(hut.Player, request.SecondTool);
         }
 
         hut.WorkerOnTheWay = true;

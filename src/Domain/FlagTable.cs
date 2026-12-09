@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace OpenSettlers.Domain;
 
 /// <summary>
-/// The flags of the player in the order of their slots in the original's flag table: the castle's flag first, then each
-/// placed flag. A taken-down flag leaves a free slot that the next flag takes; the count falls past the free slots at the
+/// The flags of every player in the order of their slots in the original's flag table: one table for all players, each flag
+/// with its player, in the order they were placed. A taken-down flag leaves a free slot that the next flag takes; the count falls past the free slots at the
 /// table's end (the allocator <c>0x45d7ad</c> and the free <c>0x45d974</c>).
 /// </summary>
 public sealed class FlagTable : IReadOnlyList<Flag>
@@ -41,11 +41,11 @@ public sealed class FlagTable : IReadOnlyList<Flag>
     /// <summary>The slot of the flag on the node at (<paramref name="x"/>, <paramref name="y"/>), or -1 where none stands there.</summary>
     public int SlotAt(int x, int y) => _flags.FindIndex(flag => flag.X == x && flag.Y == y);
 
-    /// <summary>Puts a new flag on the node into the next slot and returns the slot.</summary>
-    public int Add(int x, int y)
+    /// <summary>Puts a new flag of the player on the node into the next slot and returns the slot.</summary>
+    public int Add(int x, int y, int player = 0)
     {
         var slot = NextSlot;
-        var flag = new Flag(x, y);
+        var flag = new Flag(x, y, player);
         if (slot == _flags.Count)
         {
             _flags.Add(flag);

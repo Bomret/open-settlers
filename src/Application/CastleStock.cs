@@ -1,19 +1,51 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
 
-/// <summary>The player's castle and the goods in it: the one home of both.</summary>
+/// <summary>
+/// A player's storage (<c>CONTEXT.md</c>): its castle, the goods in it, the settlers who wait in it, and the slots of its building and
+/// of its flag in their tables.
+/// </summary>
 /// <param name="catalog">The content catalog of the game: the stock holds a place for each of its goods.</param>
-public sealed class CastleStock(ContentCatalog catalog)
+/// <param name="player">The player the storage belongs to (0 to 3).</param>
+public sealed class CastleStock(ContentCatalog catalog, int player = 0)
 {
     /// <summary>The cap of a good's count in the castle.</summary>
     const int Cap = 50000;
 
-    /// <summary>The castle of the one player, or null before it is placed.</summary>
+    /// <summary>The player the storage belongs to.</summary>
+    public int Player { get; } = player;
+
+    /// <summary>The castle of the player, or null before it is placed.</summary>
     public Castle? Castle { get; private set; }
+
+    /// <summary>The slot of the storage's building in the building table, or -1 before the castle is placed.</summary>
+    public int BuildingSlot { get; private set; } = -1;
+
+    /// <summary>The slot of the storage's flag in the flag table, or -1 before the castle is placed.</summary>
+    public int FlagSlot { get; private set; } = -1;
+
+    /// <summary>The settlers a request has sent out of the storage that have not left it yet (word at 0x4a of the storage item).</summary>
+    public int LeavingCount { get; internal set; }
+
+    /// <summary>The slot of the settler that waits in the storage's list for a job (word at 0x42 + 2 times the job), 0 for none.</summary>
+    public int Waiting(Job job) => _waiting.GetValueOrDefault(job);
+
+    // The entry of a job in the storage's list of waiting settlers.
+    internal ref ushort Entry(Job job) => ref CollectionsMarshal.GetValueRefOrAddDefault(_waiting, job, out _);
+
+    readonly Dictionary<Job, ushort> _waiting = [];
+
+    /// <summary>The storage's building and flag stand in the slots of their tables.</summary>
+    public void Anchor(int buildingSlot, int flagSlot)
+    {
+        BuildingSlot = buildingSlot;
+        FlagSlot = flagSlot;
+    }
 
     /// <summary>The content catalog the stock is keyed by.</summary>
     public ContentCatalog Catalog { get; } = catalog;

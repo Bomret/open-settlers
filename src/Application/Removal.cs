@@ -165,7 +165,9 @@ public sealed class Removal(
     // The errand of a settler whose target is a flag (the states 2, 15, and 5 or 7 on their way to state 2): 0x4312ed and
     // 0x462153 send them home when what they walk to is gone. The original also tests state 1, a settler that waits in the
     // castle; its target is 0 there, and no flag has slot 0 (the dummy of the flag table), so the test never hits. The engine's
-    // slot 0 is the castle's flag, so the test is left out. Null for a settler that goes on no errand.
+    // flag table has no dummy, so a flag can hold slot 0 and the test is left out: a settler that waits in a storage goes on no errand.
+    // A walk to a storage (ToStorage) has no flag of its own either: its target is 0 only as the encoded byte. Null for a settler that
+    // goes on no errand.
     static Errand? HeadsTo(Settler settler) => settler.Activity.GoingTo;
 
     // Whether the settler walks to the road that leaves the flag in the direction.
@@ -1120,7 +1122,7 @@ public sealed class Removal(
         for (var walker = 0; walker < settlers.Count; walker++)
         {
             var settler = settlers[walker];
-            if (HeadsTo(settler) is (ToBuilding or ToStorage) and { } errand && errand.Flag == flag)
+            if (HeadsTo(settler) is ToBuilding errand && errand.Flag == flag)
             {
                 SendHome(walker, settler);
                 Touch(walker, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());

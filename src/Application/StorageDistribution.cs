@@ -19,7 +19,7 @@ namespace OpenSettlers.Simulation;
 /// </para>
 /// </summary>
 /// <param name="tables">The rule tables: the order of the steps.</param>
-/// <param name="castle">The castle and its stock.</param>
+/// <param name="castle">The storage the hand-out serves from: its castle, its stock, and the slot of its flag.</param>
 /// <param name="flags">The flag table.</param>
 /// <param name="roads">The roads between the flags.</param>
 /// <param name="buildings">The building table: a served flag's building counts the good on its way.</param>
@@ -37,8 +37,8 @@ public sealed class StorageDistribution(
     GameHistory history
 )
 {
-    // The castle's flag is the first of the flag table, and the only storage's.
-    const int CastleFlag = 0;
+    // The slot of the castle's flag, the flag of the storage the hand-out serves from.
+    int CastleFlag => castle.FlagSlot;
 
     // The lowest rank a request serves above (0x42965c compares 0xf below the rank).
     const int LowestRank = 0xf;

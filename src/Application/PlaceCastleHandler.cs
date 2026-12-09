@@ -9,6 +9,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="castle">The castle and its stock.</param>
 /// <param name="startStock">The stock the castle holds when it is placed, unless the command names its own (<see cref="Command.Stock"/>).</param>
 /// <param name="flags">The flag table.</param>
+/// <param name="buildings">The building table: the castle takes its next free slot.</param>
 /// <param name="settlers">The settler table.</param>
 /// <param name="roster">The castle's settlers.</param>
 /// <param name="history">The history.</param>
@@ -21,6 +22,7 @@ public sealed class PlaceCastleHandler(
     CastleStock castle,
     System.Collections.Generic.IReadOnlyDictionary<Good, int> startStock,
     FlagTable flags,
+    BuildingTable buildings,
     SettlerTable settlers,
     CastleRoster roster,
     GameHistory history,
@@ -56,15 +58,19 @@ public sealed class PlaceCastleHandler(
             },
             command.Stock ?? startStock
         );
-        CastlePlacement.Apply(map, x, y, site.Height);
-        // The castle's flag stands south-east of it and takes the first slot of the flag table.
-        FlagSlots.Add(flags, history, (x + 1) & (map.Size.Width - 1), (y + 1) & (map.Size.Height - 1));
-        roster.CreateCastleSettlers(x, y, command.Settlers);
+        // The castle and its flag take the next free slots of their tables (the first ones, where no other building or flag stands).
+        var buildingSlot = buildings.NextSlot;
+        var flagSlot = flags.NextSlot;
+        CastlePlacement.Apply(map, x, y, site.Height, buildingSlot, flagSlot);
+        // The castle's flag stands south-east of it.
+        FlagSlots.Add(flags, history, (x + 1) & (map.Size.Width - 1), (y + 1) & (map.Size.Height - 1), command.Player);
+        roster.CreateCastleSettlers(x, y, flagSlot, command.Settlers);
+        castle.Anchor(buildingSlot, flagSlot);
         territory.Update(x, y);
         supply?.Start();
-        var cause = causes.Command(history.BuildingId(0));
-        history.RecordBuilding(0, EventType.PlaceCastle, cause, history.FlagId(0).ToString());
-        history.RecordFlag(0, EventType.PlaceCastle, cause);
+        var cause = causes.Command(history.BuildingId(buildingSlot));
+        history.RecordBuilding(buildingSlot, EventType.PlaceCastle, cause, history.FlagId(flagSlot).ToString());
+        history.RecordFlag(flagSlot, EventType.PlaceCastle, cause);
         for (var slot = 0; slot < settlers.Count; slot++)
         {
             history.RecordSettler(slot, EventType.PlaceCastle, cause);

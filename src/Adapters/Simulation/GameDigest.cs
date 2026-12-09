@@ -27,6 +27,15 @@ public sealed class GameDigest : IGameDigest
             hash = Mix(hash, item);
         }
 
+        // A flag's player (byte 3 of its item) joins the digest only where it is not 0, so the digests of the games of player 0 stay.
+        for (var slot = 0; slot < game.Flags.Count; slot++)
+        {
+            if (game.Flags[slot].Player != 0)
+            {
+                hash = Mix(Mix(hash, slot), game.Flags[slot].Player);
+            }
+        }
+
         hash = Mix(hash, game.CarrierFlagCursor);
 
         foreach (var road in game.Network.Roads)

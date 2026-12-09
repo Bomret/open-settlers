@@ -37,7 +37,7 @@ public static class HutBench
         var laid = new List<(int, int, int)>();
         var walkHome = new WalkHomeBehavior(
             bench.Movement,
-            bench.Buildings,
+            bench.Storages,
             bench.Flags,
             bench.Roads,
             bench.History,

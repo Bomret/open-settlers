@@ -40,7 +40,7 @@ public sealed class PlaceFlagHandler(
         }
 
         FlagPlacement.Apply(map, x, y, flags.NextSlot);
-        var slot = FlagSlots.Add(flags, history, x, y);
+        var slot = FlagSlots.Add(flags, history, x, y, command.Player);
         var cause = causes.Command(history.FlagId(slot));
         history.RecordFlag(slot, EventType.PlaceFlag, cause);
 

@@ -19,11 +19,12 @@ namespace OpenSettlers.Simulation;
 /// <param name="buildings">The building table: the building a good is handed into.</param>
 /// <param name="flags">The flag table.</param>
 /// <param name="roads">The roads between the flags.</param>
+/// <param name="storages">The storages: a road's carrier request searches for the flag of its player's storage.</param>
 /// <param name="history">The history the behaviour records its changes in (no rule reads it).</param>
 /// <param name="goods">The goods on the flags: the goods turn and the exchange.</param>
-/// <param name="roster">The castle's list of waiting settlers, which a carrier request takes a settler from.</param>
+/// <param name="roster">The list of waiting settlers of a player's storage, which a carrier request takes a settler from.</param>
 /// <param name="step">The shared walk's step along a road: true where the settler goes on within its turn.</param>
-/// <param name="addToStock">A good was handed into the castle: the castle's stock counts it.</param>
+/// <param name="addToStock">A good was handed into the castle of the player: that player's storage counts it.</param>
 /// <param name="inLayout">Whether a layout is being built: its rules record their events with the cause layout.</param>
 public sealed class CarrierBehavior(
     SettlerMovement movement,
@@ -31,11 +32,12 @@ public sealed class CarrierBehavior(
     BuildingTable buildings,
     FlagTable flags,
     RoadNetwork roads,
+    StorageTable storages,
     GameHistory history,
     GoodsTransport goods,
     ICastleRoster roster,
     Func<int, Settler, int, bool> step,
-    Action<Good> addToStock,
+    Action<int, Good> addToStock,
     Func<bool> inLayout
 ) : IRoadCarriers
 {
@@ -222,22 +224,23 @@ public sealed class CarrierBehavior(
 
     // 0x42b455: the road asks the castle for a carrier. The search runs over the land roads from both ends of the road
     // (the flag first, then the flag at the far end) and marks each flag it reaches with the end it came from; the castle's
-    // flag is the only storage. The castle sends the settler of job 0 that waits there, or else makes a carrier of a settler
+    // flag is the one of the road's player's storage. The castle sends the settler of job 0 that waits there, or else makes a carrier of a settler
     // of job 21 that waits there (no tool): a settler without a job becomes a carrier, and stays the same settler. The carrier
     // walks to the end of the road the search came from. **Not ported:** the water roads' boatmen (job 1, 0x42b4bc).
     bool RequestCarrier(int slot, int direction, Road road)
     {
         var (far, farDirection) = RoadNetwork.FarEnd(road, slot, direction);
-        var end = StorageEnd(slot, far);
-        Job job = roster.Waiting(new Carrier()) != 0 ? new Carrier() : new Jobless();
-        if (end < 0 || roster.Waiting(job) == 0)
+        var player = flags[slot].Player;
+        var end = StorageEnd(slot, far, storages.Of(player).FlagSlot);
+        Job job = roster.Waiting(player, new Carrier()) != 0 ? new Carrier() : new Jobless();
+        if (end < 0 || roster.Waiting(player, job) == 0)
         {
             return false;
         }
 
-        var carrier = roster.Waiting(job);
+        var carrier = roster.Waiting(player, job);
         var settler = settlers[carrier];
-        roster.Take(job, carrier);
+        roster.Take(player, job, carrier);
         settler.TakeUp(new Carrier());
         var (flag, flagDirection) = end == 0 ? (slot, direction) : (far, farDirection);
         movement.Become(
@@ -247,7 +250,7 @@ public sealed class CarrierBehavior(
                 Errand = new ToRoad { At = flag, Direction = flagDirection },
             }
         );
-        roster.WorkerSent();
+        roster.WorkerSent(player);
         flags[slot].Side(direction).ExpectCarrier();
         flags[far].Side(farDirection).ExpectCarrier();
         var id = history.SettlerId(carrier);
@@ -269,8 +272,13 @@ public sealed class CarrierBehavior(
     // The end of the road from which the search reaches the castle's flag first: 0 the flag the request comes from, 1 the
     // flag at the far end, or -1 where no land road leads to it. The two ends are queued in that order, then each flag
     // queues the flags its roads lead to, directions from north to east, and keeps the first mark that reaches a flag.
-    int StorageEnd(int start, int far)
+    int StorageEnd(int start, int far, int castle)
     {
+        if (castle < 0)
+        {
+            return -1;
+        }
+
         var marks = new int[flags.Count];
         Array.Fill(marks, -1);
         marks[start] = 0;
@@ -279,7 +287,7 @@ public sealed class CarrierBehavior(
         while (queue.Count > 0)
         {
             var flag = queue.Dequeue();
-            if (flag == 0)
+            if (flag == castle)
             {
                 return marks[flag];
             }
@@ -326,14 +334,15 @@ public sealed class CarrierBehavior(
             return "the road has its carrier already";
         }
 
-        var end = StorageEnd(start, far);
+        var player = flags[start].Player;
+        var end = StorageEnd(start, far, storages.Of(player).FlagSlot);
         if (end < 0)
         {
             return "no land road leads from the road to the castle";
         }
 
-        Job job = roster.CastleSettler(new Carrier()) >= 0 ? new Carrier() : new Jobless();
-        var slot = roster.CastleSettler(job);
+        Job job = roster.CastleSettler(player, new Carrier()) >= 0 ? new Carrier() : new Jobless();
+        var slot = roster.CastleSettler(player, job);
         if (slot < 0)
         {
             return "the castle holds no carrier";
@@ -343,7 +352,7 @@ public sealed class CarrierBehavior(
         var (waitFlag, waitDirection) = end == 0 ? (far, farDirection) : (start, direction);
         var (dx, dy) = Direction.Steps[waitDirection];
         var settler = settlers[slot];
-        roster.Take(job, slot);
+        roster.Take(player, job, slot);
         settler.TakeUp(new Carrier());
         settler.X = (flags[waitFlag].X + dx) & (Map.Size.Width - 1);
         settler.Y = (flags[waitFlag].Y + dy) & (Map.Size.Height - 1);
@@ -626,7 +635,7 @@ public sealed class CarrierBehavior(
                         building.FillHigh = 0xff;
                         if (building.Type == BuildingType.Castle)
                         {
-                            addToStock(good);
+                            addToStock(building.Player, good);
                         }
                     }
 

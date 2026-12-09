@@ -29,12 +29,14 @@ public readonly record struct GoodsLoad
 /// <param name="movement">The settlers' ground: the change of a carrier's activity and the rule tables (the transport priorities).</param>
 /// <param name="flags">The flag table: the places of each flag and the sides of its roads.</param>
 /// <param name="roads">The roads between the flags.</param>
+/// <param name="storages">The storages: a good with no request goes to the storage of its flag's player.</param>
 /// <param name="history">The history the behaviour records its changes in (no rule reads it).</param>
 /// <param name="buildings">The building table: the building a request's flag belongs to counts the goods on their way to it.</param>
 public sealed class GoodsTransport(
     SettlerMovement movement,
     FlagTable flags,
     RoadNetwork roads,
+    StorageTable storages,
     GameHistory history,
     BuildingTable? buildings = null
 ) : ITransportPriorities
@@ -259,10 +261,12 @@ public sealed class GoodsTransport(
     }
 
     // 0x45d3ea: the search from a flag over the roads that hold a carrier (from north to east) for
-    // the flag of a storage. A flag that is a storage itself finds none. The castle's flag is the only storage.
+    // the flag of a storage: the one of the player of the flag the search starts at, its castle's flag. A flag that is a storage itself
+    // finds none.
     int StorageSearch(int start)
     {
-        if (start == 0)
+        var storage = storages.Of(flags[start].Player).FlagSlot;
+        if (storage < 0 || start == storage)
         {
             return -1;
         }
@@ -284,7 +288,7 @@ public sealed class GoodsTransport(
                     continue;
                 }
 
-                if (next == 0)
+                if (next == storage)
                 {
                     return next;
                 }

@@ -156,7 +156,7 @@ public sealed class BuildingPlacement(
         if (!withFlag)
         {
             FlagPlacement.Apply(map, flagX, flagY, flags.NextSlot);
-            flag = FlagSlots.Add(flags, history, flagX, flagY);
+            flag = FlagSlots.Add(flags, history, flagX, flagY, player);
             history.RecordFlag(flag, EventType.PlaceFlag, causes.Command(history.FlagId(flag)));
 
             // A flag on a road's node splits the road (0x4662e2), before the building's mark at the flag is set below: the
