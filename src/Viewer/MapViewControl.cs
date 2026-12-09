@@ -150,7 +150,7 @@ public partial class MapViewControl(
     readonly ClickGesture _gesture = new();
     (int X, int Y, float Scale, float Width, float Height) _pressView;
     RuleTables? _tables;
-    bool _castleDrawn;
+    int _castlesDrawn;
     Vector2 _keyCarry;
     Vector2 _dragCarry;
 
@@ -770,7 +770,7 @@ public partial class MapViewControl(
             }
 
             _drawing = new RoadDrawing(_game!);
-            _castleDrawn = false;
+            _castlesDrawn = 0;
             _flagsDrawn = 0;
             _objectWatch = new();
             _roadsDrawn = 0;
@@ -805,7 +805,7 @@ public partial class MapViewControl(
             var objectsChanged = _objectWatch.Changed(_game);
             if (
                 objectsChanged
-                || (_game.CastleStock.Castle is not null && !_castleDrawn)
+                || ObjectDraws.CastleCount(_game) != _castlesDrawn
                 || _game.Flags.Count != _flagsDrawn
                 || _game.Network.Roads.Count != _roadsDrawn
                 || _game.Buildings.Count != _buildingsDrawn
@@ -815,7 +815,7 @@ public partial class MapViewControl(
                 // The castle stands, a flag went up, a road was built, a hut stands, something was taken
                 // down, or an object or a good on a flag changed: draw it.
                 _revisionDrawn = _game.Revision;
-                _castleDrawn = _game.CastleStock.Castle is not null;
+                _castlesDrawn = ObjectDraws.CastleCount(_game);
                 _flagsDrawn = _game.Flags.Count;
                 _roadsDrawn = _game.Network.Roads.Count;
                 _buildingsDrawn = _game.Buildings.Count;
@@ -1345,7 +1345,8 @@ public partial class MapViewControl(
                 _game?.Clock.Now
                     ?? 0,
                 _source.Flames,
-                _tables?.Catalog
+                _tables?.Catalog,
+                _game is null ? null : ObjectDraws.OtherCastlesOf(_game)
             ),
             settlers,
             _source,

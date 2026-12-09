@@ -44,9 +44,9 @@ public static class CastleReadout
             (added ?? []).Select(good => $"  {good.Name} {good.Count.ToString(CultureInfo.InvariantCulture)}")
         );
 
-    /// <summary>The knights that wait in the castle, of every level (state 1 of the jobs 22 to 26).</summary>
+    /// <summary>The knights of player 0 that wait in the castle, of every level (state 1 of the jobs 22 to 26).</summary>
     public static int KnightsIn(IEnumerable<Settler> settlers) =>
-        settlers.Count(settler => settler.Job is Knight && settler.Activity is WaitsInCastle);
+        settlers.Count(settler => settler.Player == 0 && settler.Job is Knight && settler.Activity is WaitsInCastle);
 
     /// <summary>
     /// The goods the castle holds that the content set's start stock does not list, an added good, each with its count, in the

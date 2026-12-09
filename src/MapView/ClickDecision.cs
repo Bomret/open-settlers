@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
 
@@ -65,6 +66,13 @@ public static class ClickDecision
     )
     {
         if (game is null || map is null)
+        {
+            return null;
+        }
+
+        // The panels and clicks are player 0's: a click on a node another player's building or flag holds does nothing, except in attack
+        // mode, where the offer decides.
+        if (!mode.Attack && HoldsAnotherPlayers(game, x, y))
         {
             return null;
         }
@@ -140,4 +148,8 @@ public static class ClickDecision
             Y = y,
         };
     }
+
+    static bool HoldsAnotherPlayers(Game game, int x, int y) =>
+        game.Buildings.Any(building => building.Player != 0 && building.X == x && building.Y == y)
+        || game.Flags.Any(flag => !flag.IsFree && flag.Player != 0 && flag.X == x && flag.Y == y);
 }

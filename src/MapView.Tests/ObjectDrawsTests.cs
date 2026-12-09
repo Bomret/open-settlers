@@ -211,6 +211,95 @@ public sealed class ObjectDrawsTests
         moves.Should().BeGreaterThan(1);
     }
 
+    // Player 1 places its castle first (building slot 0), then player 0 places its own at the first node the placement accepts.
+    static (Map Map, Game Game) TwoCastleWorld()
+    {
+        var map = MapGenerator.Generate(
+            MadeProgram.Made(),
+            new MapSeed
+            {
+                W0 = 0x1234,
+                W1 = 0x5678,
+                W2 = 0x9ABC,
+            },
+            MapSize.Offered[0]
+        );
+        var game = GameFactory.Create(
+            MadeProgram.Made(),
+            map,
+            setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, new PlayerSetup { Player = 1 }] }
+        );
+
+        bool Place(int player, int x, int y)
+        {
+            var revision = game.Revision;
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = player,
+                    Kind = CommandKind.PlaceCastle,
+                    X = x,
+                    Y = y,
+                }
+            );
+            game.ApplyCommands();
+
+            return game.Revision > revision;
+        }
+
+        Place(1, 15, 5).Should().BeTrue(because: "the site of the emulator's list");
+        for (var y = 0; y < map.Size.Height && game.StorageOf(0).Castle is null; y++)
+        {
+            for (var x = 0; x < map.Size.Width && game.StorageOf(0).Castle is null; x++)
+            {
+                Place(0, x, y);
+            }
+        }
+
+        game.StorageOf(0).Castle.Should().NotBeNull(because: "a node takes player 0's castle");
+
+        return (map, game);
+    }
+
+    static IEnumerable<Castle> OtherCastles(Game game) =>
+        Enumerable.Range(1, 3).Select(game.StorageOf).Select(storage => storage.Castle).OfType<Castle>();
+
+    [TestMethod]
+    public void EveryPlayersCastleIsDrawnByItsOwnProgressWord()
+    {
+        var (map, game) = TwoCastleWorld();
+        game.Buildings[0].Player.Should().Be(1, because: "player 1 placed first, so its castle is building slot 0");
+        game.Buildings[0].Progress = 0x0111;
+        game.Buildings[game.StorageOf(0).BuildingSlot].Progress = 0x0222;
+
+        var draws = ObjectDraws
+            .Of(map, game.StorageOf(0).Castle, game.Buildings, otherCastles: OtherCastles(game))
+            .OfType<BuildingDraw>()
+            .Where(draw => draw.Type == BuildingType.Castle)
+            .ToList();
+
+        draws
+            .Select(draw => draw.SiteProgress)
+            .Should()
+            .BeEquivalentTo(new ushort?[] { 0x0222, 0x0111 }, because: "each castle reads its own building");
+    }
+
+    [TestMethod]
+    public void AHutOfAnotherPlayerIsDrawnWithTheFlagOfItsOwnColor()
+    {
+        var (map, game) = TwoCastleWorld();
+
+        var draws = ObjectDraws.Of(map, game.StorageOf(0).Castle, game.Buildings, otherCastles: OtherCastles(game));
+
+        draws
+            .OfType<MapObjectDraw>()
+            .Where(draw => draw.Object == MapObject.Flag)
+            .Select(draw => draw.Player)
+            .Should()
+            .Contain(1);
+    }
+
     [TestMethod]
     public void AHutIsDrawnLikeTheCastleAtItsNodeAsAWoodcuttersBuilding()
     {
