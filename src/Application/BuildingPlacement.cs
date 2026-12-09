@@ -83,7 +83,7 @@ public sealed class BuildingPlacement(
             return false;
         }
 
-        // An economy player's finished building takes the placement of a site; only the setup's second party takes the seeding below.
+        // An economy player's finished building takes the placement of a site; only the setup's second party takes the seeding below (the mission start, 0x41eeeb).
         if (!players.IsSecondParty(player))
         {
             return Place(type, x, y, finished: true, player);

@@ -16,7 +16,7 @@ public sealed class SecondPartyTests
 {
     const string Castle = """ "castle": {"x": 10, "y": 10}, """;
 
-    static Game Apply(string castle, string buildings, out string? problem)
+    static Game Apply(string castle, string buildings, out string? problem, GameStart? setup = null)
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + castle + buildings), "test.jsonc");
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
@@ -27,7 +27,7 @@ public sealed class SecondPartyTests
             MadeProgram.MadeStartStock(),
             catalog: TestCatalog.StandIn(TestCatalog.Buildings())
         );
-        var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
+        var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: setup ?? read.Layout.Setup);
         problem = read.Layout.Apply(game);
 
         return game;
@@ -199,11 +199,11 @@ public sealed class SecondPartyTests
         var game = Apply(castle, Enemy("guard-hut"), out var problem);
 
         problem.Should().StartWith("test.jsonc: buildings[0]: ").And.Contain("settler table has room for");
-        // The setup gave the second party its settings at the start, so the digest of the refusing game is no longer the one of a game
-        // without a second party: the counts and the second party's knights show that nothing was placed.
-        (game.Buildings.Count, game.OwnedNodes(1), game.Flags.Count, game.Settlers.Count, game.Players.Strength[1])
-            .Should()
-            .Be((1, 0, 1, without.Settlers.Count, 0));
+        // The setup gave the second party its settings at the start, so the refusing game is compared with a game of the same setup that
+        // got no building entry: nothing of the entry stays behind.
+        var setup = Layout.Read(LayoutText.Text(extra: "\n" + castle + Enemy("guard-hut")), "test.jsonc").Layout!.Setup;
+        game.Digest().Should().Be(Apply(castle, "", out _, setup).Digest());
+        (game.Buildings.Count, game.OwnedNodes(1), game.Settlers.Count).Should().Be((1, 0, without.Settlers.Count));
     }
 
     [TestMethod]

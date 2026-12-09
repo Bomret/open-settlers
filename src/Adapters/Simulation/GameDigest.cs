@@ -270,11 +270,15 @@ public sealed class GameDigest : IGameDigest
             }
         }
 
-        for (var player = 1; player < Territory.Players; player++)
+        for (var player = 0; player < Territory.Players; player++)
         {
             // A second party's knights tell its games apart: the strength is the sum of its knights' weights (2 to the level) and the
-            // count of level 0 is the first of its counts by level. Player 0's knights, morale, and gold total are not mixed.
-            if (game.Players.Strength[player] != 0 || game.Players.KnightsAt[player][0] != 0)
+            // count of level 0 is the first of its counts by level. The knights of every other player, and the morale and gold total
+            // of all, are not mixed.
+            if (
+                game.Players.IsSecondParty(player)
+                && (game.Players.Strength[player] != 0 || game.Players.KnightsAt[player][0] != 0)
+            )
             {
                 hash = Mix(Mix(Mix(hash, player), game.Players.Strength[player]), game.Players.KnightsAt[player][0]);
             }

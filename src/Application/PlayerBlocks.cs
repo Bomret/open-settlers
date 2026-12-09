@@ -31,6 +31,21 @@ public sealed class PlayerBlocks
         Military = [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
         foreach (var entry in (setup ?? GameStart.Default).Players)
         {
+            if (entry.Player is < 0 or >= Territory.Players)
+            {
+                throw new ArgumentException($"Player {entry.Player} is outside 0 to {Territory.Players - 1}.", nameof(setup));
+            }
+
+            if (IsInGame(entry.Player))
+            {
+                throw new ArgumentException($"Player {entry.Player} is in the setup twice.", nameof(setup));
+            }
+
+            if (entry.SecondParty && entry.Player == 0)
+            {
+                throw new ArgumentException("Player 0 is the economy player and cannot be a second party.", nameof(setup));
+            }
+
             _flags[entry.Player] |= InGameBit;
             if (entry.SecondParty)
             {
@@ -84,10 +99,16 @@ public sealed class PlayerBlocks
     public bool IsSecondParty(int player) => player is >= 0 and < Territory.Players && _secondParty[player];
 
     /// <summary>Whether the player's castle stands (byte 2 bit 0 of its block).</summary>
-    public bool CastleStands(int player) => (_flags[player] & CastleBit) != 0;
+    public bool CastleStands(int player) => player is >= 0 and < Territory.Players && (_flags[player] & CastleBit) != 0;
 
-    /// <summary>The player's castle is placed (<c>Castle_Place</c> sets byte 2 bit 0).</summary>
-    public void CastlePlaced(int player) => _flags[player] |= CastleBit;
+    /// <summary>The player's castle is placed (<c>Castle_Place</c> sets byte 2 bit 0); a player outside 0 to <see cref="Territory.Players"/> - 1 has none.</summary>
+    public void CastlePlaced(int player)
+    {
+        if (player is >= 0 and < Territory.Players)
+        {
+            _flags[player] |= CastleBit;
+        }
+    }
 
     /// <summary>The state's word <c>+0x5a</c>: the share each player's gold is scaled by (<c>0x421cdc</c>, the players in the game times <c>0x2800</c>).</summary>
     public int Share => InGame * ShareOfOnePlayer;

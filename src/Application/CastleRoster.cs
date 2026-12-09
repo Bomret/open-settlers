@@ -462,7 +462,7 @@ public sealed class CastleRoster(
     public bool RequestKnight(Building building)
     {
         // The search only reaches the storage of the building's player (docs/rules/military-buildings.md, "A second party's buildings");
-        // a second party has no castle, so its building finds none.
+        // a second party has no castle, so its building finds none (the setup's second-party mark, the mission start at 0x41eeeb).
         var storage = storages.Of(building.Player);
         if (
             players.IsSecondParty(building.Player)
@@ -541,6 +541,7 @@ public sealed class CastleRoster(
     /// </summary>
     public bool RequestWorker(Building building, WorkerRequest request)
     {
+        // A second party has no castle or storage (the setup's second-party mark, the mission start at 0x41eeeb).
         var storage = storages.Of(building.Player);
         if (
             players.IsSecondParty(building.Player)

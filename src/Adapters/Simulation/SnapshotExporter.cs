@@ -12,7 +12,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="buildings">The building list.</param>
 /// <param name="flags">The flag list.</param>
 /// <param name="catalog">The content catalog of the game: it gives each good its original code, or the word of the hash of its name.</param>
-/// <param name="players">The players' military settings, which give a military building the knights it wants; none leaves the field out.</param>
+/// <param name="players">The players' military settings, which give a military building the knights it wants and mark a second party's building with its <c>player</c> field; none leaves both fields out.</param>
 public sealed class SnapshotExporter(
     SettlerTable settlers,
     BuildingTable buildings,

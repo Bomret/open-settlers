@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
@@ -59,6 +61,33 @@ public sealed class PlayerBlocksTests
         blocks.StepMorale(totalGold: 0);
 
         blocks.Morale[0].Value.Should().Be(Morale.NoGold);
+    }
+
+    [TestMethod]
+    [DataRow(new[] { 0, 4 }, false)]
+    [DataRow(new[] { 0, -1 }, false)]
+    [DataRow(new[] { 0, 1, 1 }, false)]
+    [DataRow(new[] { 0 }, true)]
+    public void ASetupWithAPlayerOutsideTheGameOrTwiceOrPlayer0AsASecondPartyIsRefused(int[] players, bool firstIsSecondParty)
+    {
+        var setup = new GameStart
+        {
+            Players = [.. players.Select((player, i) => new PlayerSetup { Player = player, SecondParty = i == 0 && firstIsSecondParty })],
+        };
+
+        var build = () => new PlayerBlocks(new Dictionary<MilitarySetting, int>(), setup);
+
+        build.Should().Throw<ArgumentException>().WithMessage("Player *");
+    }
+
+    [TestMethod]
+    public void TheCastleFlagOfAPlayerOutsideTheGameIsFalse()
+    {
+        var blocks = NewBlocks();
+
+        blocks.CastlePlaced(Territory.Players);
+        blocks.CastleStands(Territory.Players).Should().BeFalse();
+        blocks.CastleStands(-1).Should().BeFalse();
     }
 
     [TestMethod]

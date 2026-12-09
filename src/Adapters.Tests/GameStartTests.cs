@@ -61,6 +61,22 @@ public sealed class GameStartTests
     }
 
     [TestMethod]
+    public void AKnightOfAnotherPlayerWaitingInTheCastleIsNeitherTakenNorCounted()
+    {
+        var layout = LayoutOf(Hut);
+        var game = GameOf(layout, layout.Setup);
+        layout.Apply(game).Should().BeNull();
+        game.PlaceFinishedBuilding(BuildingType.GuardHut, 14, 10).Should().BeTrue();
+        // The game hands out its settler table as a list: the test puts the other player's knight into the table itself.
+        var foreign = ((SettlerTable)game.Settlers).Add(new Settler(new Knight(3), 1, 10, 10, 0, new WaitsInCastle()));
+
+        var problem = game.StandKnightsInBuilding(14, 10, [new Knight(3)]);
+
+        problem.Should().EndWith("are more than the 0 that the castle holds");
+        game.Settlers[foreign].Activity.Should().BeOfType<WaitsInCastle>();
+    }
+
+    [TestMethod]
     public void ASecondPartysBuildingEntryIsRefusedInAGameWhoseSetupNamesNoSecondParty()
     {
         var layout = LayoutOf(Hut);
