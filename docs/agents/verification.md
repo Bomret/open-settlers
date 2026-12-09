@@ -6,16 +6,10 @@ The full command:
 mise run check
 ```
 
-The focused command:
-
-```sh
-mise run test:focused -- {paths}
-```
-
 The full command restores the local tools, checks formatting, runs the unit tests, and builds the project.
 CSharpier names each unformatted file, and `mise run format` fixes them. `mise.toml` holds the steps.
 
-The focused command takes the changed paths for `{paths}` and runs the unit-test classes they can affect, through
+The focused command, the selector of `## Complete selector`, takes the changed paths for `{paths}` and runs the unit-test classes they can affect, through
 `tools/focused-tests.py`. The header of the script states the selection rules. The selection follows only the names a
 test file holds, so the full command, which runs every unit test, is the check before a merge.
 `mise run test` runs every unit test with no selection, and `python3 -I tools/focused-tests.py --list <path>...` prints
@@ -195,7 +189,19 @@ line per test, then the total duration in the run summary.
 
 The focused command selects every test a changed path can affect.
 
+```sh
+mise run test:focused -- {paths}
+```
+
 - `tools/focused-tests.py`
+
+## Test runners
+
+- `mise run check`
+- `mise run test`
+- `dotnet test`
+- `mise exec -- dotnet test`
+- `python -I tools/focused-tests.py`
 
 ## Prepare command
 
