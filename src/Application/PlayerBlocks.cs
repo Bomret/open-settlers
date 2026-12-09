@@ -108,7 +108,7 @@ public sealed class PlayerBlocks
     }
 
     /// <summary>
-    /// The morale step of the phase routine (<c>0x42b18d</c>, once for each player in the game, in player order): the gold the buildings and the castle added
+    /// The morale step of the phase routine (<c>0x42b18d</c>, once for each of the four player blocks, in player order, whether the player is in the game or not, as the recordings of the emulator show): the gold the buildings and the castle added
     /// since the last step sets the player's gold total, morale, and strength ratio, and the accumulators go back to 0.
     /// </summary>
     /// <param name="totalGold">The gold of the whole game (the state's word <c>+0x4c</c>, <see cref="Map.Resource1Total"/>).</param>
@@ -116,11 +116,6 @@ public sealed class PlayerBlocks
     {
         for (var player = 0; player < Territory.Players; player++)
         {
-            if (!IsInGame(player))
-            {
-                continue;
-            }
-
             var held = (long)GoldInBuildings[player] + CastleGold[player];
             GoldTotal[player] = Domain.Morale.GoldTotal(GoldInBuildings[player], CastleGold[player]);
             // The adjustment of the morale (+0x15e) is 0: no rule of the engine writes it.

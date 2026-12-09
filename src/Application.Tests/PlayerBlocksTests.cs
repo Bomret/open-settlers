@@ -117,7 +117,7 @@ public sealed class PlayerBlocksTests
     }
 
     [TestMethod]
-    public void TheMoraleStepSkipsAPlayerNotInTheGame()
+    public void TheMoraleStepRunsForEachOfTheFourBlocksAsTheProgramsStepDoes()
     {
         var blocks = NewBlocks();
         blocks.GoldInBuildings[0] = 5;
@@ -126,7 +126,6 @@ public sealed class PlayerBlocksTests
         blocks.StepMorale(totalGold: 10);
 
         blocks.GoldInBuildings[0].Should().Be(0);
-        blocks.GoldInBuildings[2].Should().Be(7);
-        blocks.GoldTotal[2].Should().Be(0);
+        blocks.GoldInBuildings[2].Should().Be(0);
     }
 }
