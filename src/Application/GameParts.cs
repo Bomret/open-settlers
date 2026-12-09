@@ -14,8 +14,8 @@ public sealed class GameParts
     /// <summary>The map the game is played on.</summary>
     public required Map Map { get; init; }
 
-    /// <summary>The castle and its stock.</summary>
-    public required CastleStock CastleStock { get; init; }
+    /// <summary>The storages: each player's castle, its stock, and its list of waiting settlers.</summary>
+    public required StorageTable Storages { get; init; }
 
     /// <summary>The player's distribution settings.</summary>
     public required DistributionSettings Settings { get; init; }

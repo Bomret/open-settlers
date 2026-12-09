@@ -330,7 +330,7 @@ the castle, the hut's flag, and a flag as a road, a node of no road, and a node 
 - The table slots: a flag's or building's slot freed is `Flag.Free` or `Building.Free()`; the next flag or building takes the first free slot (`0x45d7ad`, `0x45da8f`).
 - `RuleTables.FillCounterOf` (`0x462d6d`) and `RuleTables.RoadCapacity` (`0x462acd`).
 - The states `0x44` and `0x45` (`Dismissed`, `Rejoined`) and the carrier's end-of-road counting (`Wait` in `src/Application/CarrierBehavior.cs`).
-- Departures: the engine's flag slot 0 is the castle's flag, so the original's test of a waiting settler's target (state 1) is left out ([Goods at a flag](goods.md) states the dummy); a carrier that waits has the
+- Departures: the engine's flag table has no dummy, so a flag can hold slot 0, and a settler's target 0 would match it; the original's test of a waiting settler's target (state 1) is left out, and so is the match of a walk to a storage (`ToStorage`), which names no flag ([Goods at a flag](goods.md) states the dummy); a carrier that waits has the
   flag's slot in the target where the original keeps a pointer, so the bytes of a settler in state `0x19` that was one are masked in the test.
 - The drawing: the stand-in button "Remove" in `MapViewControl`. A building that burns is drawn with its flames over it until its
   countdown runs out (`ObjectDraws.Of`, ADR 0021); the view derives the countdown at the game's clock and writes no game state (INV-0016).

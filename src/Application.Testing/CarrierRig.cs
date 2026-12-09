@@ -14,13 +14,13 @@ public sealed class CarrierRoster : ICastleRoster
     /// <summary>The number of workers the roster sent out.</summary>
     public int Sent { get; private set; }
 
-    int ICastleRoster.Waiting(Job job) => Waiting.GetValueOrDefault(job);
+    int ICastleRoster.Waiting(int player, Job job) => Waiting.GetValueOrDefault(job);
 
-    int ICastleRoster.CastleSettler(Job job) => Waiting.GetValueOrDefault(job, -1);
+    int ICastleRoster.CastleSettler(int player, Job job) => Waiting.GetValueOrDefault(job, -1);
 
-    void ICastleRoster.Take(Job job, int slot) => Waiting.Remove(job);
+    void ICastleRoster.Take(int player, Job job, int slot) => Waiting.Remove(job);
 
-    void ICastleRoster.WorkerSent() => Sent++;
+    void ICastleRoster.WorkerSent(int player) => Sent++;
 }
 
 /// <summary>
@@ -51,18 +51,19 @@ public sealed class CarrierRig
             Bench.Roads.Add(Road);
         }
 
-        Goods = new GoodsTransport(Bench.Movement, Bench.Flags, Bench.Roads, Bench.History);
+        Goods = new GoodsTransport(Bench.Movement, Bench.Flags, Bench.Roads, Bench.Storages, Bench.History);
         Carriers = new CarrierBehavior(
             Bench.Movement,
             Bench.Settlers,
             Bench.Buildings,
             Bench.Flags,
             Bench.Roads,
+            Bench.Storages,
             Bench.History,
             Goods,
             Roster,
             (_, _, _) => false,
-            good => Stocked.Add(good),
+            (_, good) => Stocked.Add(good),
             () => false
         );
         Carriers.Register(Registry);

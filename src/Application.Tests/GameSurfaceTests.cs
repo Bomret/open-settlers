@@ -27,6 +27,7 @@ public sealed class GameSurfaceTests
             "CastleWaitingSlot",
             "Digest",
             "Enqueue",
+            "LeavingCountOf",
             "OwnedNodes",
             "PlaceCarrierOnRoad",
             "PlaceFinishedBuilding",
@@ -37,7 +38,9 @@ public sealed class GameSurfaceTests
             "StandKnight",
             "StandKnightsInBuilding",
             "StandWorkerInFinishedHut",
+            "StorageOf",
             "Tick",
+            "WaitingSlotOf",
         ];
 
         methods.ToArray().Should().Equal(expected);

@@ -96,7 +96,7 @@ public sealed class Garrison(
         foreach (var slot in taken)
         {
             var settler = settlers[slot];
-            roster.Take(settler.Job, slot);
+            roster.Take(building.Player, settler.Job, slot);
             movement.Become(
                 settler,
                 new KnightInside

@@ -48,8 +48,13 @@ public sealed class SetSettingHandler(
 
         if (castle.Castle is not null)
         {
-            // The castle is the first building; the setting is the player's, so the castle's history names it.
-            history.RecordBuilding(0, EventType.SettingSet, causes.Command(history.BuildingId(0)), change);
+            // The setting is the player's, so the history of the player's castle names it.
+            history.RecordBuilding(
+                castle.BuildingSlot,
+                EventType.SettingSet,
+                causes.Command(history.BuildingId(castle.BuildingSlot)),
+                change
+            );
         }
 
         return true;

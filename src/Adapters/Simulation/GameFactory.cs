@@ -57,7 +57,8 @@ public static class GameFactory
             nameof(tables)
         );
         var clock = new GameClock();
-        var castle = new CastleStock(tables.Catalog);
+        var storages = new StorageTable(tables.Catalog);
+        var castle = storages.Of(0);
         var settings = new DistributionSettings(tables.DistributionDefaults);
         var players = new PlayerBlocks(tables.MilitaryDefaults);
         var flags = new FlagTable();
@@ -82,8 +83,8 @@ public static class GameFactory
         );
         int Route(int from, int to) => network.Route(flags.Count, from, to);
 
-        var goods = new GoodsTransport(movement, flags, network, history, buildings);
-        var walkHome = new WalkHomeBehavior(movement, buildings, flags, network, history, draws, Route);
+        var goods = new GoodsTransport(movement, flags, network, storages, history, buildings);
+        var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws, Route);
         var causes = new Causes(history, buildings, walkHome);
         var hut = new HutWork(
             movement,
@@ -105,7 +106,7 @@ public static class GameFactory
             causes,
             draws,
             clock,
-            castle,
+            storages,
             tables,
             players
         );
@@ -116,11 +117,12 @@ public static class GameFactory
             buildings,
             flags,
             network,
+            storages,
             history,
             goods,
             roster,
             roadStep.Step,
-            castle.Add,
+            (player, good) => storages.Of(player).Add(good),
             () => causes.InLayout
         );
         var territory = new Territory(map, buildings, tables);
@@ -230,7 +232,7 @@ public static class GameFactory
             {
                 Tables = tables,
                 Map = map,
-                CastleStock = castle,
+                Storages = storages,
                 Settings = settings,
                 Flags = flags,
                 Network = network,
@@ -265,6 +267,7 @@ public static class GameFactory
                         castle,
                         startStock,
                         flags,
+                        buildings,
                         settlers,
                         roster,
                         history,

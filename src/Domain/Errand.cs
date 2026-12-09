@@ -46,8 +46,9 @@ public sealed record ToRoad : Errand
 }
 
 /// <summary>
-/// The walk home along the roads to a storage. The castle is the only storage, and the walk picks it at its first flag: the
-/// errand's flag is the castle's, slot 0.
+/// The walk home along the roads to a storage. The walk picks the storage of the settler's player at its first flag
+/// (<c>WalkHomeBehavior.StorageFlag</c>). The errand's own flag is 0, the target the original's walk to a storage holds
+/// (<c>docs/rules/settlers.md</c>); the settler's encoded target stays 0.
 /// </summary>
 public sealed record ToStorage : Errand
 {

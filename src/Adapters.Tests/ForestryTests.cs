@@ -317,7 +317,7 @@ public sealed class ForestryTests
             bench.Draws,
             new WalkHomeBehavior(
                 bench.Movement,
-                bench.Buildings,
+                bench.Storages,
                 bench.Flags,
                 bench.Roads,
                 bench.History,

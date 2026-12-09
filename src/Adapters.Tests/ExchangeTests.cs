@@ -22,7 +22,7 @@ public sealed class ExchangeTests
         var bench = new BehaviourBench(transportPriorities);
         bench.Flags.Add(15, 5);
 
-        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
+        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.Storages, bench.History));
     }
 
     // A settler made a carrier on a flag, with the heading it came in and the good it carries for the flag `destination` (none:

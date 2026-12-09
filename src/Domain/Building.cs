@@ -4,7 +4,7 @@ namespace OpenSettlers.Domain;
 
 /// <summary>
 /// A finished building: one item of the original's building table (<c>Table18</c>, <c>docs/rules/settlers.md</c>). The slot in
-/// the <see cref="BuildingTable"/> is the building's number; the castle is slot 0.
+/// the <see cref="BuildingTable"/> is the building's number; a castle's slot is the building slot of its player's storage.
 /// </summary>
 /// <remarks>A building of <paramref name="type"/> on the node, tied to the flag in slot <paramref name="flag"/>.</remarks>
 /// <param name="type">The building type.</param>

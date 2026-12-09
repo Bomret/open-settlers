@@ -81,9 +81,18 @@ public sealed class StorageDistributionTests
                 },
                 stock
             );
+            // The bench's flag 0 stands for the castle's flag.
+            castle.Anchor(0, 0);
         }
 
-        var goods = new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History, bench.Buildings);
+        var goods = new GoodsTransport(
+            bench.Movement,
+            bench.Flags,
+            bench.Roads,
+            bench.Storages,
+            bench.History,
+            bench.Buildings
+        );
         var distribution = new StorageDistribution(
             bench.Tables,
             castle,

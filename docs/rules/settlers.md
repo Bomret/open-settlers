@@ -359,8 +359,8 @@ settler waits in the castle in state 1, in six games (`src/Adapters.Tests/home-w
 passes), a settler in state `0x19` with mode 1 that meets the road's carrier and passes it, and a settler on a flag no road
 leads from to the castle, which takes state `0x19` with mode 1. The game takes the building table's dummy first, as a real
 game's start does (`0x45da8f` at the end of `0x421530`), so the castle is building slot 1: a settler that enters a building
-whose link is 0 takes state `0x19`, so with the castle in slot 0 no settler would ever stay in it. The engine's castle is
-slot 0 and has no dummy; the engine treats every building on the node as a building.
+whose link is 0 takes state `0x19`, so with the castle in slot 0 no settler would ever stay in it. The engine's castle takes the next free
+slot (slot 0 when it comes first) and has no dummy; the engine treats every building on the node as a building.
 
 - **State `0x1c`.** When no settler stands on the node (the node's settler word is 0) the settler writes its slot there, takes
   the frame `0x52`, timer 0, mode 0, the stamp of the clock, and state `0x19`; else it waits.

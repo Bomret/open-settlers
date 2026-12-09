@@ -30,7 +30,14 @@ public sealed class RequestSearchTests
         bench.Join(0, East, 1, West, carrier: carriers);
         bench.Join(1, East, 2, West, carrier: carriers);
         bench.Join(2, East, 3, West, carrier: carriers);
-        var goods = new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History, bench.Buildings);
+        var goods = new GoodsTransport(
+            bench.Movement,
+            bench.Flags,
+            bench.Roads,
+            bench.Storages,
+            bench.History,
+            bench.Buildings
+        );
         var near = Site(bench, 2, nearRank);
         var far = Site(bench, 3, farRank);
 
@@ -139,7 +146,14 @@ public sealed class RequestSearchTests
 
         bench.Join(1, East, 0, West);
         bench.Join(1, 1, 2, 4);
-        var goods = new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History, bench.Buildings);
+        var goods = new GoodsTransport(
+            bench.Movement,
+            bench.Flags,
+            bench.Roads,
+            bench.Storages,
+            bench.History,
+            bench.Buildings
+        );
         var low = Site(bench, 0, 0x1e);
         var high = Site(bench, 2, 0x3e);
         goods.LayGood(1, 0, Good.Plank);
