@@ -71,7 +71,8 @@ public sealed class LayoutRefusalTests
         "roads[0]: unknown key z, an entry is {\"x\", \"y\", \"directions\"}"
     )]
     [DataRow("\"castle\": 3", "castle: must be " + Shape)]
-    [DataRow("\"castle\": [10, 10]", "castle: must be " + Shape)]
+    [DataRow("\"castle\": [10]", "castle[0]: must be " + Shape)]
+    [DataRow("\"castle\": \"10,10\"", "castle: must be " + Shape)]
     [DataRow("\"castle\": {\"x\": 10, \"y\": 10, \"z\": 1}", "castle: unknown key z, an entry is " + Shape)]
     public void AnEntryOrListOfTheWrongKindIsOneProblem(string extra, string problem)
     {

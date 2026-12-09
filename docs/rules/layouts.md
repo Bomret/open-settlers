@@ -190,12 +190,33 @@ Each knight stands inside the building in the state the mission start writes for
 The load fails and names the limit for more knights than the room or than the castle holds. It also fails for `knights` on a type with no room for knights.
 An entry without `knights` stands a building that claims nothing.
 
+## Players
+
+**Status:** the engine's own form for the keys, a stand-in. Each player has a storage of its own, so a layout can give
+more than one player an economy (INV-0020).
+
+The `castle`, `flags`, `roads`, and `buildings` entries take `"player"`, a whole number from 0 to 3 (0 by default). The
+`castle` key also takes a list, one castle entry per player: `"castle": [{"x": 10, "y": 10}, {"x": 10, "y": 26, "player": 1}]`.
+A list entry takes the keys of the single entry. The file refuses with the entry named (`castle[1]`, `flags[0]`) and no
+game starts:
+
+- a `player` that is no whole number from 0 to 3;
+- a player with two castle entries, in the list or beside it.
+
+The layout reads the whole file before it applies an entry, and fills the game's setup ([Layout.Setup](#in-the-engine)) from it:
+player 0, and every other player an entry names, is in the game. A player with building entries and no castle entry is a
+second party ([below](#a-second-partys-buildings)). Every other player has an economy: its castle, flags, roads, and
+buildings are placed as player 0's are, and a finished building's worker comes from the player's own castle. The setup
+decides this, not the place of an entry in the file, so a player's buildings may come before its castle entry. A building
+entry placed before its player's castle stands refuses as player 0's does ("the castle must stand").
+`layouts/two-players.jsonc` gives two players the same woodcutter, sawmill, and roads on mirrored ground, 16 rows apart.
+
 ## A second party's buildings
 
 **Status:** the engine's own form for the key, a stand-in. The placement and the knights are the original's mission start
 ([Military buildings](military-buildings.md#a-second-partys-buildings)).
 
-A finished-building entry takes `"player": 1` (0 by default): the building belongs to a second party, as the enemy of the training mission 6
+A finished-building entry of a player with no castle entry (`"player": 1`, for example) belongs to a second party, as the enemy of the training mission 6
 does. The second party has no castle, no storage, and sends no commands: `Game.Apply` refuses a command whose player is not 0. Its buildings are
 military buildings (`guard-hut`, `watchtower`, `large-castle`, or a type the content set gives room for knights).
 
@@ -207,7 +228,7 @@ Where both parties' claims meet, the update gives the node to the party of the h
 The entry names a node the placement judges for player 1 where the original's mission start has given the nodes round it to the party: a node that
 nobody owns is the second party's, and a node of player 0 refuses the entry. The entries of one file refuse with the entry named and no change:
 
-- a `player` other than 0 and 1;
+- a `player` outside 0 to 3 ([Players](#players));
 - a type with no room for knights, the castle and the storehouse included;
 - more knights than the building's room;
 - more knights than the places left in the settler table (judged before the placement, so the building, its flag, and the nodes stay unplaced);

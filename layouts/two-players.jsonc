@@ -1,0 +1,109 @@
+// Two players with the same economy on mirrored ground: flat grass, player 1's half 16 rows south of player 0's, so the map's wrap
+// makes each player's neighbor the same distance away on both sides. Each castle (10,10 and 10,26) holds no goods and names a carrier
+// pair, a woodcutter, and a sawmiller, so every plank it holds comes from its own sawmill. Its flag is at 11,11 (11,27); a road of three steps east reaches the woodcutter's flag at 14,11, and a road of four
+// more the sawmill's flag at 18,11. The woodcutter's hut stands at 13,10 and the sawmill at 17,10, with four trees south of the hut.
+// Player 1 has a castle entry, so the game's setup gives it an economy and its buildings take the economy path. Play it with play/basic-two-players.play or play/two-players.play.
+{
+  "size": 1,
+  "seed": "1234567812345678",
+  "height": [
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111"
+  ],
+  "terrain": [
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg"
+  ],
+  "objects": [
+    {"x": 12, "y": 12, "code": 8},
+    {"x": 15, "y": 12, "code": 8},
+    {"x": 14, "y": 13, "code": 8},
+    {"x": 16, "y": 12, "code": 8},
+    {"x": 12, "y": 28, "code": 8},
+    {"x": 15, "y": 28, "code": 8},
+    {"x": 14, "y": 29, "code": 8},
+    {"x": 16, "y": 28, "code": 8}
+  ],
+  "castle": [
+    {"x": 10, "y": 10, "stock": {}, "settlers": {"carrier": 2, "woodcutter": 1, "sawmiller": 1}},
+    {"x": 10, "y": 26, "player": 1, "stock": {}, "settlers": {"carrier": 2, "woodcutter": 1, "sawmiller": 1}}
+  ],
+  "flags": [
+    {"x": 14, "y": 11},
+    {"x": 18, "y": 11},
+    {"x": 14, "y": 27, "player": 1},
+    {"x": 18, "y": 27, "player": 1}
+  ],
+  "roads": [
+    {"x": 11, "y": 11, "directions": [0, 0, 0]},
+    {"x": 14, "y": 11, "directions": [0, 0, 0, 0]},
+    {"x": 11, "y": 27, "directions": [0, 0, 0], "player": 1},
+    {"x": 14, "y": 27, "directions": [0, 0, 0, 0], "player": 1}
+  ],
+  "buildings": [
+    {"type": "woodcutter-hut", "x": 13, "y": 10},
+    {"type": "sawmill", "x": 17, "y": 10},
+    {"type": "woodcutter-hut", "x": 13, "y": 26, "player": 1},
+    {"type": "sawmill", "x": 17, "y": 26, "player": 1}
+  ]
+}
