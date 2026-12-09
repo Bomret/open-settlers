@@ -28,8 +28,8 @@ public sealed class Flag(int x, int y, int player = 0)
     /// <summary>The node's row; -1 in a free slot.</summary>
     public int Y { get; private set; } = y;
 
-    /// <summary>The player the flag belongs to, written at its placement and never changed.</summary>
-    public int Player { get; } = player;
+    /// <summary>The player the flag belongs to, written at its placement and changed only by a capture of the building the flag serves.</summary>
+    public int Player { get; set; } = player;
 
     /// <summary>Whether the slot holds no flag.</summary>
     public bool IsFree => X < 0;

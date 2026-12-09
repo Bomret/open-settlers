@@ -256,7 +256,7 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
 - A fight at a flag (states `0x2c` to `0x33`) and in the field (states `0x36` to `0x40`) are both ported. `FightStarted` is recorded on the knight
   that runs the resolution, `FightWon` on the winner at the end of the blows; both change no state.
 - **The capture** is `FightBehavior.AtFlag` (the branches of the test at the flag), `FightBehavior.Capture`, `Removal.HandOver` (the goods, the ring
-  of two, the roads, the flag's roads), and `Territory.HandOver` (the seven nodes and the blind counts, then `Territory.Update` and
+  of two, the roads, the flag's owner, which becomes the conqueror's player as "the flag's owner bits change" does (`0x430985` neighborhood), and the flag's roads), and `Territory.HandOver` (the seven nodes and the blind counts, then `Territory.Update` and
   `ScanEnemyDistance`). The building's owner is `Building.Player`, which is writable. The attacker goes in through `Door { IntoBuilding: true }` (state 4,
   mode `0xff`), as a defender that won steps back in. `src/Adapters.Tests/CaptureEmulatorTests.cs` replays fourteen recordings (hut, tower, large
   castle, own, own with a full list, burning, spare attackers, lost land, ring, home razed, home kept, second attacker, gold, gold with the worker) and
@@ -264,14 +264,16 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
   for the two gold recordings, the game's gold total of both players after the passes of the whole simulation. The staging places the second party's
   buildings in the list's order with their knights, clears the object the generated map holds on a node (the mission start does not judge the node), and
   places the home building of player 0 once the castle stands. `CaptureLogicTests.cs` holds the ring of two, the event, the counts, the new owner's
-  request for knights, and the first entry of a reinforcement in made-up worlds. Not replayed: the castle (`capture-castle`), which the engine's second
+  request for knights, and the first entry of a reinforcement in made-up worlds, and in a world of two parties the capture by player 1 of
+  player 0's hut (the building, its flag, and its land read player 1; a road from the captured flag gets its carrier from player 1's castle)
+  and the attacker of player 1 that goes home at player 0's castle. Not replayed: the castle (`capture-castle`), which the engine's second
   party has none of.
 - **Events and readouts:** `Captured` is recorded on the building after the hand-over, naming the old and the new owner; the building's readout
   names `player` live, and the digest mixes the owner, the occupied bit, and byte 8.
 - **The arrival** of a knight at the flag clears its timer (`0x43858f`), so the attacker acts at its next turn; the first port left the timer of the last
   step (up to a full word).
 - **Not ported:** the messages (`Msg_Post`), the castle's take-down (the engine's castle branch of `Building_Remove` is not ported, so an attacker at
-  any castle goes home and the conqueror's adjustment (`+0x15e`) stays 0; no engine path reaches another player's castle), the owner's type counts (`+0x116`, `+0x112`
+  any castle goes home, whoever owns it, and the conqueror's adjustment (`+0x15e`) stays 0), the owner's type counts (`+0x116`, `+0x112`
   weights and the type count word: only the node count is blind), the `+0x1bc` list of a computer player, and the first castle's byte 8 value `0xff` in
   the defender's step back in. The state-2 knight branch is ported in part: the look ends on a knight of another player in a `Walks` activity (slice 06, part B).
 - `Building.Occupied` is a stored flag, set at the first knight's entry (`KnightRules.Start`), at a layout's or a roster's placement of knights
