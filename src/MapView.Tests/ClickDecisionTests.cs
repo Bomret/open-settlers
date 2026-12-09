@@ -203,6 +203,38 @@ public sealed class ClickDecisionTests
     }
 
     [TestMethod]
+    [DataRow(false, false, false)]
+    [DataRow(true, false, false)]
+    [DataRow(false, true, false)]
+    [DataRow(false, false, true)]
+    public void OutsideAttackModeAClickOnAnotherPlayersBuildingOrFlagIssuesNothing(
+        bool flag,
+        bool building,
+        bool geologist
+    )
+    {
+        var game = AttackWorld();
+        var hut = game.Buildings.Single(b => b.Player == 1);
+        var hutFlag = game.Flags[hut.Flag];
+        var mode = ClickMode.None with
+        {
+            Flag = flag,
+            Geologist = geologist,
+            Buildings = building ? [BuildingType.Sawmill] : null,
+        };
+
+        foreach (var (x, y) in new[] { (hut.X, hut.Y), (hutFlag.X, hutFlag.Y) })
+        {
+            ClickDecision.Decide(mode, game, game.Map, null, Refuses, x, y).Should().BeNull();
+        }
+
+        ClickDecision
+            .Decide(ClickMode.None with { Attack = true }, game, game.Map, null, Refuses, hut.X, hut.Y)
+            .Should()
+            .NotBeNull(because: "attack mode sends the offer against the enemy military building");
+    }
+
+    [TestMethod]
     public void WithABuildingButtonPressedAClickPlacesThatBuildingInsteadOfAFlag()
     {
         var game = RoadWorld.TwoFlags();
