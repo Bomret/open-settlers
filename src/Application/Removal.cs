@@ -1016,7 +1016,6 @@ public sealed class Removal(
         var flag = flags[building.Flag];
         var flagNode = Map.Index(flag.X, flag.Y);
         ReleaseGoodsFor(building.Flag);
-        flag.Player = player;
         var (width, height) = (Map.Size.Width, Map.Size.Height);
         for (var dy = -2; dy <= 2; dy++)
         {
@@ -1034,6 +1033,8 @@ public sealed class Removal(
         {
             ClearForCapture(Map.Index((building.X + dx) & (width - 1), (building.Y + dy) & (height - 1)));
         }
+
+        flag.Player = player;
 
         // The roads that leave the flag, by the direction bits of its node; the bit towards the building is the building's mark.
         for (var direction = 0; direction < 6; direction++)

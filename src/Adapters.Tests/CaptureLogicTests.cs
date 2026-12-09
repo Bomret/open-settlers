@@ -365,8 +365,9 @@ public sealed class CaptureLogicTests
             .Be((1, 1, Owner.Player(1)), because: "the capture hands the building, its flag, and its land to player 1");
     }
 
-    [TestMethod]
-    public void ACapturedHutBelowItsWantedKnightsAsksTheCastleOfPlayer1()
+    // Player 1 captures player 0's hut, then joins the captured hut's flag to its castle's flag at 16,6 again, 12 columns east: the capture took
+    // down the roads at the hut's flag. The last road starts at the captured flag (28,6), so its carrier request reads that flag's player. Returns the game, the hut, the attacker that stands in the hut, and the CarrierRequested events before the roads.
+    static (Game Game, Building Hut, int Attacker) CaptureAndRejoin()
     {
         var (game, hut, _) = TwoPartyWorld();
         game.Enqueue(
@@ -383,13 +384,12 @@ public sealed class CaptureLogicTests
         Run(game, 1500);
         var attacker = hut.Knights.Single();
 
-        // The capture took down the roads at the hut's flag; player 1 joins it to its castle's flag at 16,6 again, 12 columns east.
         foreach (
             var (kind, x, directions) in new (int, int, int[]?)[]
             {
                 (CommandKind.PlaceFlag, 24, null),
                 (CommandKind.BuildRoad, 20, [0, 0, 0, 0]),
-                (CommandKind.BuildRoad, 24, [0, 0, 0, 0]),
+                (CommandKind.BuildRoad, 28, [3, 3, 3, 3]),
             }
         )
         {
@@ -409,15 +409,48 @@ public sealed class CaptureLogicTests
             game.AppliedCommands.Count.Should().Be(applied + 1, because: $"player 1's command {kind} at {x},6 applies");
         }
 
+        return (game, hut, attacker);
+    }
+
+    [TestMethod]
+    public void ACapturedHutBelowItsWantedKnightsAsksTheCastleOfPlayer1()
+    {
+        var (game, hut, attacker) = CaptureAndRejoin();
+
         Run(game, 3000);
 
-        hut.Knights.Where(slot => slot != attacker)
-            .Select(slot => game.Settlers[slot].Player)
+        var arrived = hut.Knights.Where(slot => slot != attacker).Select(slot => game.Settlers[slot].Player).ToList();
+        arrived.Should().NotBeEmpty(because: "the hut asked a castle for knights");
+        arrived
             .Should()
-            .Contain(
-                1,
-                because: "the hut asked player 1's castle, which holds the knights, and none of player 0's came"
-            );
+            .OnlyContain(player => player == 1, because: "the hut asked player 1's castle, so none of player 0's came");
+    }
+
+    [TestMethod]
+    public void AGeologistPlayer1SendsToTheCapturedHutsFlagLeavesPlayer1sCastle()
+    {
+        var (game, hut, _) = CaptureAndRejoin();
+        Run(game, 600);
+        var flag = game.Flags[hut.Flag];
+
+        // The geologist request searches from the flag for the storage of the flag's player (CastleRoster.RequestGeologist).
+        game.Enqueue(
+            new Command
+            {
+                Tick = game.TickCount,
+                Player = 1,
+                Kind = CommandKind.SendGeologist,
+                X = flag.X,
+                Y = flag.Y,
+            }
+        );
+        Run(game, 100);
+
+        game.Settlers.Count(settler =>
+                settler.Player == 1 && settler.Job.Equals(new Geologist()) && settler.Activity is not WaitsInCastle
+            )
+            .Should()
+            .Be(1, because: "the captured flag belongs to player 1, so its castle sends the geologist");
     }
 
     // Not ported: the capture of a castle (docs/rules/military-fight.md, "At the end at a flag"), so the attacker goes home.
@@ -427,6 +460,8 @@ public sealed class CaptureLogicTests
         var (game, _, _) = TwoPartyWorld();
         var castle = game.Buildings.Single(b => b.Type == BuildingType.Castle && b.Player == 0);
         var flag = game.Flags[castle.Flag];
+        // Staged by hand: the attack window offers no castle as a target (AttackOffer is null for it), so no Attack command reaches it.
+        game.AttackOffer(castle.X, castle.Y, 1).Should().BeNull(because: "a castle is no target of the attack window");
         var attacker = game.StandKnight(flag.X, flag.Y, 1);
         game.Settlers[attacker].Activity = new AtEnemyFlag
         {
