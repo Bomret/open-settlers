@@ -40,7 +40,7 @@ of the main checkout, which git ignores ([INV-0001](../../docs/invariants.md#inv
 
 `mise install` installs these tools (`mise.toml`):
 
-- Ghidra 12.1.x, the release line REA accepts, so one install serves REA and the dump.
+- Ghidra 12.2 or later, which REA 7 needs, so one install serves REA and the dump.
   `mise where github:NationalSecurityAgency/ghidra` prints its folder. The release ships no native
   decompiler for macOS on Apple silicon: `mise run ghidra:natives` builds it with Gradle. The build
   needs a C++ compiler (on macOS, the Xcode Command Line Tools: `xcode-select --install`).
