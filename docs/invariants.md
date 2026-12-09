@@ -176,3 +176,21 @@ Statement: A command of the emulator harness prints the same lines whatever comm
 Breaks: silently
 Check: a Ghidra-category test runs commands that each change a different part of the harness's state in one launch. It compares each command's lines with the lines of a launch of its own. `EmulatorLaunchTests.ACommandThatRestoresTheCachedGenerationAfterAnotherDidPrintsItsOwnLaunchLines` covers the cached map generation. `EmulatorLaunchTests.ACommandAfterACommandOfAnotherVerbRunsWithItsOwnVerbsSettingsOnly` covers the settings of a verb. `EmulatorLaunchTests.EachCommandOfADrawBatchPrintsTheLinesOfASingleDrawCommand` covers a draw batch. `EmulatorLaunchTests.ACommandAgainstAKeptProjectPrintsTheLinesOfAFreshImport` covers a kept project. `DrawVerbTests.ABatchWhoseCommandRunsPastTheBoundPrintsEarlierResultsAndFailsTheRest` covers a command past the bound in a draw batch: it and each later command print their failure lines. `EmulatorSettingsTests.DefaultSettingsSetsEveryFieldOfTheScriptThatACommandCanChange` reads `EmulateMapStart.java`. It fails where `defaultSettings`, which runs at the start of each command, does not set a field of the script other than the emulator, or does not clear a list or an array that a final field holds. Reviewers check that a new verb keeps every setting it sets in such a field. They also check that state shared across the commands of a launch holds only what a launch of its own would compute the same.
 Paths: tools/GhidraDump/**
+
+### INV-0019
+
+Class: fidelity
+Concepts: Player, Rule, Second party
+Statement: Every player in the game runs by the same rules. No rule of the domain or the application branches on a player's number. A rule that treats players differently tests what the original tests, such as whether the player is in the game, whether its castle stands, or whether it is a computer player, and names the address of that test.
+Breaks: silently
+Check: a source test parses `src/Domain` and `src/Application` for comparisons of a player value with a number literal, with planted violations as positive controls. Reviewers check that a branch on a player's state cites the original's test.
+Paths: src/Domain/**, src/Application/**
+
+### INV-0020
+
+Class: architecture
+Concepts: Player, Command
+Statement: A player changes the game only through commands. Each command kind applies for every player in the game by the same rule, so a source of commands for players 1 to 3, such as a computer opponent, adds no other way into the simulation.
+Breaks: silently
+Check: a test applies each command kind for players 0 to 3 on mirrored ground and compares what changed. Reviewers check that no type outside the command handlers and the game's own passes writes a player's state.
+Paths: src/Application/**

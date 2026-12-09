@@ -3,16 +3,11 @@ namespace OpenSettlers.Simulation;
 /// <summary>
 /// Sets a setting (<see cref="CommandKind.SetSetting"/>): the distribution setting <see cref="Command.Setting"/> names takes the slider step
 /// <see cref="Command.Value"/> (<c>docs/rules/distribution.md</c>), or the military setting <see cref="Command.Military"/> names takes the
-/// value (<c>docs/rules/military-settings.md</c>). A command that names no setting, names both kinds, or holds a value outside the
-/// setting's range changes nothing. The change is recorded in the history of the castle where one stands.
+/// value (<c>docs/rules/military-settings.md</c>), for the command's player alone. A command that names no setting, names both kinds, or
+/// holds a value outside the setting's range changes nothing. The change is recorded in the history of the player's castle where one stands.
 /// </summary>
-public sealed class SetSettingHandler(
-    DistributionSettings settings,
-    PlayerBlocks players,
-    CastleStock castle,
-    GameHistory history,
-    Causes causes
-) : ICommandHandler
+public sealed class SetSettingHandler(PlayerBlocks players, StorageTable storages, GameHistory history, Causes causes)
+    : ICommandHandler
 {
     /// <inheritdoc/>
     public int Kind => CommandKind.SetSetting;
@@ -28,6 +23,7 @@ public sealed class SetSettingHandler(
         string change;
         if (command.Setting is { } setting)
         {
+            var settings = players.Distribution[command.Player];
             if (!settings.TrySet(setting, value))
             {
                 return false;
@@ -46,10 +42,16 @@ public sealed class SetSettingHandler(
             change = $"{military.Name}={value}";
         }
 
+        var castle = storages.Of(command.Player);
         if (castle.Castle is not null)
         {
-            // The castle is the first building; the setting is the player's, so the castle's history names it.
-            history.RecordBuilding(0, EventType.SettingSet, causes.Command(history.BuildingId(0)), change);
+            // The setting is the player's, so the history of the player's castle names it.
+            history.RecordBuilding(
+                castle.BuildingSlot,
+                EventType.SettingSet,
+                causes.Command(history.BuildingId(castle.BuildingSlot)),
+                change
+            );
         }
 
         return true;

@@ -27,7 +27,7 @@ public sealed class MainPass(
     SitePass sites,
     IReadOnlyList<JobRules> modules,
     StorageDistribution? distribution = null,
-    SettlerSupply? supply = null,
+    SettlerSupplies? supplies = null,
     PlayerBlocks? players = null
 )
 {
@@ -67,14 +67,14 @@ public sealed class MainPass(
             module.Pass();
         }
 
-        supply?.Turn();
+        supplies?.Turn();
         Phase = (Phase + 1) % PhaseCount;
         if (Phase == TablePhases)
         {
             // The phase routine (0x42965c) at the last phase of the cycle: the players' morale (0x42b18d), the player's settler cap,
-            // then the castle's goods go out to the requests.
+            // then the players' settler caps, then the castles' goods go out to the requests.
             players?.StepMorale(map.Resource1Total);
-            supply?.UpdateCap();
+            supplies?.UpdateCaps();
             distribution?.Run();
         }
 

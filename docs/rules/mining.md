@@ -25,7 +25,7 @@ or a good from a mine's code (INV-0014).
 At the first entry (byte 11 not 0 at the door) the start routine also sets bit 4 and clears bit 3 of the mine's status, and its flag asks for
 class 0 in the first request word at rank 0 (bytes `+0x42` to `+0x44` of the flag item). Class 0 is the class of the fish, the meat, and the
 bread in the table at `0x464117`. For the granite mine it also sets bit 5 of the player's byte `+0x163`. That byte holds the flags of the
-player's hints: the player check `Player_CheckWarnings` (`0x42abed`) reads bit 5 with bits 3 and 4 (`0x42b08a`) before it posts message 11 and
+player's emergency program, which every player runs: the player check `Player_CheckWarnings` (`0x42abed`) reads bit 5 with bits 3 and 4 (`0x42b08a`) before it posts message 11 and
 clears them, and a second routine (`0x42afa1`) sets the bit as well. **Not ported:** the engine has no hints or messages.
 
 ## The request for food
@@ -111,5 +111,5 @@ given back), the goods on their way to the mine's flag are taken back (`ReleaseG
   byte as a deposit; the object test refuses such a node in both, so no try differs.
 - The basic set's `digs` keys, goods with class 0 for the food (`fish`, `meat`, `bread`), and its hand-out steps for that class are
   stand-ins (`content/basic/`).
-- **Not ported:** the player statistic of the goods made, bit 5 of the player's byte `+0x163`, the message slots, and the removal of an empty mine
+- **Not ported:** the player statistic of the goods made, bit 5 of the player's byte `+0x163` (the emergency program), the message slots, and the removal of an empty mine
   for a computer player.

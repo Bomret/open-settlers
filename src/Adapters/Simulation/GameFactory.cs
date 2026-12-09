@@ -24,7 +24,9 @@ public static class GameFactory
     /// the rate is not read. The games that
     /// replay a recording made without the supply leave it off. <paramref name="withoutModulesOf"/> names job types whose rules module the
     /// game leaves out, which the tests of the converter worker use to play an original converter without its own module (ADR 0022); a
-    /// game of play never gives it.
+    /// game of play never gives it. The <paramref name="setup"/> names the players in the game and which of them is a second party,
+    /// as the original's player setup (<c>0x42055e</c>) fixes them at the start; without it the game has player 0 alone
+    /// (<see cref="GameStart.Default"/>).
     /// </summary>
     public static Game Create(
         RuleTables tables,
@@ -35,7 +37,8 @@ public static class GameFactory
         bool handsOutGoods = false,
         bool settlerSupply = false,
         int settlerRate = 0,
-        IReadOnlyCollection<Type>? withoutModulesOf = null
+        IReadOnlyCollection<Type>? withoutModulesOf = null,
+        GameStart? setup = null
     )
     {
         // Two code-less entries of one kind with one word: the flag word, the carrier's mode, the building table's item, a settler's
@@ -57,9 +60,9 @@ public static class GameFactory
             nameof(tables)
         );
         var clock = new GameClock();
-        var castle = new CastleStock(tables.Catalog);
-        var settings = new DistributionSettings(tables.DistributionDefaults);
-        var players = new PlayerBlocks(tables.MilitaryDefaults);
+        var storages = new StorageTable(tables.Catalog);
+        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults);
+        var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -72,7 +75,6 @@ public static class GameFactory
             new SnapshotExporter(settlers, buildings, flags, tables.Catalog, players),
             () => game!.TickCount
         );
-        var supply = settlerSupply ? new SettlerSupply(settlerRate, clock, castle, settlers, history, players) : null;
         var movement = new SettlerMovement(
             map,
             buildings,
@@ -82,8 +84,8 @@ public static class GameFactory
         );
         int Route(int from, int to) => network.Route(flags.Count, from, to);
 
-        var goods = new GoodsTransport(movement, flags, network, history, buildings);
-        var walkHome = new WalkHomeBehavior(movement, buildings, flags, network, history, draws, Route);
+        var goods = new GoodsTransport(movement, flags, network, storages, history, buildings);
+        var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws, Route);
         var causes = new Causes(history, buildings, walkHome);
         var hut = new HutWork(
             movement,
@@ -105,7 +107,7 @@ public static class GameFactory
             causes,
             draws,
             clock,
-            castle,
+            storages,
             tables,
             players
         );
@@ -116,14 +118,18 @@ public static class GameFactory
             buildings,
             flags,
             network,
+            storages,
             history,
             goods,
             roster,
             roadStep.Step,
-            castle.Add,
+            (player, good) => storages.Of(player).Add(good),
             () => causes.InLayout
         );
         var territory = new Territory(map, buildings, tables);
+        var supplies = settlerSupply
+            ? new SettlerSupplies(settlerRate, clock, storages, settlers, history, players, territory)
+            : null;
         var removal = new Removal(
             movement,
             settlers,
@@ -134,7 +140,7 @@ public static class GameFactory
             carriers,
             goods,
             walkHome.Begin,
-            () => castle.Castle is not null,
+            player => storages.Of(player).Castle is not null,
             id => causes.ForgetPlacement(id),
             territory
         );
@@ -202,9 +208,9 @@ public static class GameFactory
             new SitePass(map, flags, tables, settings, modules, roster.AskForWorker),
             modules,
             handsOutGoods
-                ? new StorageDistribution(tables, castle, flags, network, buildings, goods, draws, history)
+                ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
-            supply,
+            supplies,
             players
         )
         {
@@ -214,24 +220,29 @@ public static class GameFactory
         var placement = new BuildingPlacement(
             tables,
             map,
-            castle,
+            storages,
             flags,
             buildings,
             history,
             causes,
             removal,
-            territory
+            territory,
+            players
         );
         var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
-        var planner = new RoadPlanner(tables, map, castle);
+        RoadPlanner[] planners =
+        [
+            .. Enumerable
+                .Range(0, Territory.Players)
+                .Select(player => new RoadPlanner(tables, map, storages.Of(player))),
+        ];
         var startStock = StartStock.At(tables, stockLevel);
         game = new Game(
             new GameParts
             {
                 Tables = tables,
                 Map = map,
-                CastleStock = castle,
-                Settings = settings,
+                Storages = storages,
                 Flags = flags,
                 Network = network,
                 Buildings = buildings,
@@ -255,34 +266,35 @@ public static class GameFactory
                 Walks = walks,
                 Hut = hut,
                 Placement = placement,
-                RoadPlanner = planner,
+                RoadPlanner = planners[0],
                 Queue = new CommandQueue(tables.Catalog),
                 Handlers =
                 [
                     new PlaceCastleHandler(
                         tables,
                         map,
-                        castle,
+                        storages,
                         startStock,
                         flags,
-                        settlers,
+                        buildings,
                         roster,
                         history,
                         causes,
                         territory,
-                        supply
+                        players,
+                        supplies
                     ),
-                    new PlaceFlagHandler(tables, map, castle, flags, history, causes, removal, buildings),
-                    new BuildRoadHandler(planner, network, carriers, history, causes),
+                    new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
+                    new BuildRoadHandler(planners, network, carriers, history, causes),
                     new PlaceBuildingHandler(placement),
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
-                    new SetSettingHandler(settings, players, castle, history, causes),
-                    new SendGeologistHandler(tables, map, castle, roster, history, causes),
+                    new SetSettingHandler(players, storages, history, causes),
+                    new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
                 ],
-                Supply = supply,
+                Supplies = supplies,
                 Digest = digest ?? new GameDigest(),
             }
         );

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
 
@@ -52,7 +53,8 @@ public static class ClickDecision
     /// never falls through to placing. In attack mode, the command that sends the offered knights (or the mode's count) against the enemy
     /// military building on the node, or nothing; it never falls through to placing. In geologist mode, the command that sends a geologist to the flag on the node. Else the first pressed building type is placed, else a flag with the flag
     /// button, otherwise the castle. Road mode with no drawing falls through to those choices. Every command carries
-    /// the game's current tick and player 0.
+    /// the game's current tick and player 0. Outside attack mode a click on a node another player's building or flag holds issues
+    /// nothing.
     /// </summary>
     public static Command? Decide(
         ClickMode mode,
@@ -65,6 +67,13 @@ public static class ClickDecision
     )
     {
         if (game is null || map is null)
+        {
+            return null;
+        }
+
+        // The panels and clicks are player 0's: a click on a node another player's building or flag holds does nothing, except in attack
+        // mode, where the offer decides.
+        if (!mode.Attack && HoldsAnotherPlayers(game, x, y))
         {
             return null;
         }
@@ -140,4 +149,8 @@ public static class ClickDecision
             Y = y,
         };
     }
+
+    static bool HoldsAnotherPlayers(Game game, int x, int y) =>
+        game.Buildings.Any(building => building.Player != 0 && building.X == x && building.Y == y)
+        || game.Flags.Any(flag => !flag.IsFree && flag.Player != 0 && flag.X == x && flag.Y == y);
 }

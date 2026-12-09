@@ -24,7 +24,7 @@ public sealed class GoodsTransportTests
         bench.Flags.Add(6, 4);
         bench.Join(0, East, 1, West, carrier: carrier);
 
-        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
+        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.Storages, bench.History));
     }
 
     [TestMethod]
@@ -67,7 +67,7 @@ public sealed class GoodsTransportTests
         bench.Join(0, East, 1, West, carrier: false);
         bench.Join(1, East, 2, West);
 
-        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
+        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.Storages, bench.History));
     }
 
     [TestMethod]
@@ -114,7 +114,7 @@ public sealed class GoodsTransportTests
         bench.Join(1, East, 2, West);
         bench.Join(2, East, 3, West);
 
-        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
+        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.Storages, bench.History));
     }
 
     [TestMethod]

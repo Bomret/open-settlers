@@ -21,7 +21,7 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
     readonly FlagTable _flags = parts.Flags;
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
-    readonly DistributionSettings _settings = parts.Settings;
+    readonly DistributionSettings[] _settings = parts.Settings;
 
     // The fill byte counts the input on site in its high nibble.
     const int OnSite = 0xf0;
@@ -47,7 +47,7 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
 
         foreach (var input in recipe.Inputs)
         {
-            var rankBase = input.RankSetting is { } setting ? _settings.Rank(setting) : input.RankBase;
+            var rankBase = input.RankSetting is { } setting ? _settings[building.Player].Rank(setting) : input.RankBase;
             FoodHutRequest.SetRank(
                 _movement,
                 _flags,

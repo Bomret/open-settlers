@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
@@ -62,13 +64,105 @@ public sealed class PlayerBlocksTests
     }
 
     [TestMethod]
-    public void ASecondPartyDoublesTheShare()
+    [DataRow(new[] { 0, 4 }, false)]
+    [DataRow(new[] { 0, -1 }, false)]
+    [DataRow(new[] { 0, 1, 1 }, false)]
+    [DataRow(new[] { 0 }, true)]
+    public void ASetupWithAPlayerOutsideTheGameOrTwiceOrPlayer0AsASecondPartyIsRefused(
+        int[] players,
+        bool firstIsSecondParty
+    )
+    {
+        var setup = new GameStart
+        {
+            Players =
+            [
+                .. players.Select(
+                    (player, i) => new PlayerSetup { Player = player, SecondParty = i == 0 && firstIsSecondParty }
+                ),
+            ],
+        };
+
+        var build = () => new PlayerBlocks(new Dictionary<MilitarySetting, int>(), setup);
+
+        build.Should().Throw<ArgumentException>().WithMessage("Player *");
+    }
+
+    [TestMethod]
+    public void TheCastleFlagOfAPlayerOutsideTheGameIsFalse()
     {
         var blocks = NewBlocks();
-        var one = blocks.Share;
 
-        blocks.StartSecondParty(1);
+        blocks.CastlePlaced(Territory.Players);
+        blocks.CastleStands(Territory.Players).Should().BeFalse();
+        blocks.CastleStands(-1).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void ASecondPartyInTheSetupDoublesTheShare()
+    {
+        var one = NewBlocks().Share;
+
+        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), Setups.WithSecondParty());
 
         blocks.Share.Should().Be(2 * one);
+    }
+
+    [TestMethod]
+    public void TheShareFollowsTheNumberOfPlayersInTheGameNotTheHighestPlayer()
+    {
+        var one = NewBlocks().Share;
+
+        var blocks = new PlayerBlocks(
+            new Dictionary<MilitarySetting, int>(),
+            new GameStart { Players = [new PlayerSetup { Player = 0 }, new PlayerSetup { Player = 3 }] }
+        );
+
+        blocks.InGame.Should().Be(2);
+        blocks.Share.Should().Be(2 * one);
+    }
+
+    [TestMethod]
+    public void TheDefaultSetupHasPlayer0AloneAsAnEconomyPlayer()
+    {
+        var blocks = NewBlocks();
+
+        blocks.IsInGame(0).Should().BeTrue();
+        blocks.IsInGame(1).Should().BeFalse();
+        blocks.IsSecondParty(0).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void TheSetupMarksTheSecondPartyAndGivesItTheMissionStartSettings()
+    {
+        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), Setups.WithSecondParty());
+
+        blocks.IsSecondParty(1).Should().BeTrue();
+        blocks.IsSecondParty(0).Should().BeFalse();
+        blocks.Military[1].OccupationOf(0).Should().Be(4);
+    }
+
+    [TestMethod]
+    public void ACastlePlacedSetsTheCastleBitOfItsPlayerOnly()
+    {
+        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), Setups.WithSecondParty());
+
+        blocks.CastlePlaced(0);
+
+        blocks.CastleStands(0).Should().BeTrue();
+        blocks.CastleStands(1).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void TheMoraleStepRunsForEachOfTheFourBlocksAsTheProgramsStepDoes()
+    {
+        var blocks = NewBlocks();
+        blocks.GoldInBuildings[0] = 5;
+        blocks.GoldInBuildings[2] = 7;
+
+        blocks.StepMorale(totalGold: 10);
+
+        blocks.GoldInBuildings[0].Should().Be(0);
+        blocks.GoldInBuildings[2].Should().Be(0);
     }
 }

@@ -43,6 +43,31 @@ public sealed class CastleReadoutTests
             );
     }
 
+    [TestMethod]
+    public void TheKnightsInTheCastleAreThoseOfPlayerZeroAlone()
+    {
+        var game = GameFactory.Create(
+            MadeProgram.Made(),
+            MapGenerator.Generate(
+                MadeProgram.Made(),
+                new MapSeed
+                {
+                    W0 = 0x1234,
+                    W1 = 0x5678,
+                    W2 = 0x9ABC,
+                },
+                MapSize.Offered[0]
+            )
+        );
+        game.StandKnight(15, 5, 0);
+        game.StandKnight(15, 5, 1);
+
+        CastleReadout
+            .KnightsIn(game.Settlers)
+            .Should()
+            .Be(1, because: "player 1's waiting knight is no knight of the readout");
+    }
+
     // A castle of `catalog` holding `count` of each of `held`.
     static CastleStock Holding(ContentCatalog catalog, IEnumerable<string> held, int count)
     {

@@ -81,12 +81,21 @@ public sealed class StorageDistributionTests
                 },
                 stock
             );
+            // The bench's flag 0 stands for the castle's flag.
+            castle.Anchor(0, 0);
         }
 
-        var goods = new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History, bench.Buildings);
+        var goods = new GoodsTransport(
+            bench.Movement,
+            bench.Flags,
+            bench.Roads,
+            bench.Storages,
+            bench.History,
+            bench.Buildings
+        );
         var distribution = new StorageDistribution(
             bench.Tables,
-            castle,
+            [castle],
             bench.Flags,
             bench.Roads,
             bench.Buildings,
@@ -148,6 +157,66 @@ public sealed class StorageDistributionTests
 
     // The food step of the program's orders hands out the one of the food goods 1, 3, and 6 that the castle holds most of.
     static readonly int[] FoodGoods = [1, 3, 6];
+
+    [TestMethod]
+    public void TwoStoragesHandOutInOnePassWithOneDrawStepByStepAcrossBoth()
+    {
+        // Player 0's castle serves the site on flag 1; player 1's castle, on flag 2 with its own road to flag 3, serves the site on flag 3.
+        var rig = Started(planks: 5, stones: 5, flagCount: 2);
+        rig.Bench.Flags.Add(4, 10, 1);
+        rig.Bench.Flags.Add(6, 10, 1);
+        rig.Bench.Join(2, East, 3, West, carrier: true);
+        var second = new CastleStock(rig.Bench.Tables.Catalog, 1);
+        second.Place(
+            new Castle
+            {
+                X = 3,
+                Y = 9,
+                Height = 1,
+            },
+            new Dictionary<Good, int> { [TestCatalog.GoodOf(Planks)] = 5, [TestCatalog.GoodOf(Stones)] = 5 }
+        );
+        second.Anchor(1, 2);
+        Site(rig, 1, 0x3e, 0x3e);
+        Site(rig, 3, 0x3e, 0x3e);
+        var distribution = new StorageDistribution(
+            rig.Bench.Tables,
+            [rig.Castle, second],
+            rig.Bench.Flags,
+            rig.Bench.Roads,
+            rig.Bench.Buildings,
+            rig.Goods,
+            rig.Bench.Draws,
+            rig.Bench.History
+        );
+
+        distribution.Run();
+
+        rig.Bench.Draws.Taken.Should().Be(1, because: "one draw picks the order for the pass");
+        rig.Bench.History.Events.All.Where(e => e.Type == EventType.Handout)
+            .Select(e => e.Thing)
+            .Should()
+            .Equal(
+                [
+                    rig.Bench.History.FlagId(0),
+                    rig.Bench.History.FlagId(2),
+                    rig.Bench.History.FlagId(0),
+                    rig.Bench.History.FlagId(2),
+                ],
+                because: "each step goes through both storages before the next step starts"
+            );
+        foreach (var (castle, flag, site) in new[] { (rig.Castle, 0, 1), (second, 2, 3) })
+        {
+            castle.Planks.Should().Be(4);
+            castle.Count(TestCatalog.GoodOf(Stones)).Should().Be(4);
+            rig.Bench.Flags[flag]
+                .Places[0]
+                .Good.Should()
+                .Be(TestCatalog.GoodOf(Planks), because: "the plank step is first");
+            rig.Bench.Flags[flag].Places[1].Good.Should().Be(TestCatalog.GoodOf(Stones));
+            rig.Bench.Flags[flag].Places[0].Destination.Should().Be(site);
+        }
+    }
 
     [TestMethod]
     public void AFoodStepHandsOutTheFoodGoodTheCastleHoldsMostOf()

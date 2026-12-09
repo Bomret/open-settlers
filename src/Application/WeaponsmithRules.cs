@@ -18,7 +18,7 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
     readonly FlagTable _flags = parts.Flags;
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
-    readonly DistributionSettings _settings = parts.Settings;
+    readonly DistributionSettings[] _settings = parts.Settings;
 
     // The frame of the work (0x433171), the timer's start (0x433175), and what each stroke adds (0x4331f9).
     const int WorkFrame = 0x8f;
@@ -51,9 +51,9 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
             _flags,
             smith,
             Good.Coal,
-            _settings.Rank(DistributionSetting.WeaponsmithCoal),
+            _settings[smith.Player].Rank(DistributionSetting.WeaponsmithCoal),
             Good.Iron,
-            _settings.Rank(DistributionSetting.WeaponsmithIron)
+            _settings[smith.Player].Rank(DistributionSetting.WeaponsmithIron)
         );
     }
 

@@ -95,7 +95,12 @@ public sealed class EnemyDistanceTests
             },
             size!
         );
-        var game = GameFactory.Create(tables, map, int.Parse(command[3], CultureInfo.InvariantCulture));
+        var game = GameFactory.Create(
+            tables,
+            map,
+            int.Parse(command[3], CultureInfo.InvariantCulture),
+            setup: Setups.WithSecondParty()
+        );
         var castle = command[4].Split(',').Select(int.Parse).ToArray();
         game.Enqueue(
             new Command
@@ -155,7 +160,12 @@ public sealed class EnemyDistanceTests
             },
             size!
         );
-        var game = GameFactory.Create(tables, map, int.Parse(command[3], CultureInfo.InvariantCulture));
+        var game = GameFactory.Create(
+            tables,
+            map,
+            int.Parse(command[3], CultureInfo.InvariantCulture),
+            setup: Setups.WithSecondParty()
+        );
         foreach (var at in command[5].Split(';').Select(text => text.Split(',').Select(int.Parse).ToArray()))
         {
             game.PlaceFinishedBuilding(Types[at[2]], at[0], at[1], 1).Should().BeTrue();

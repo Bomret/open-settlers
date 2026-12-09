@@ -359,8 +359,8 @@ settler waits in the castle in state 1, in six games (`src/Adapters.Tests/home-w
 passes), a settler in state `0x19` with mode 1 that meets the road's carrier and passes it, and a settler on a flag no road
 leads from to the castle, which takes state `0x19` with mode 1. The game takes the building table's dummy first, as a real
 game's start does (`0x45da8f` at the end of `0x421530`), so the castle is building slot 1: a settler that enters a building
-whose link is 0 takes state `0x19`, so with the castle in slot 0 no settler would ever stay in it. The engine's castle is
-slot 0 and has no dummy; the engine treats every building on the node as a building.
+whose link is 0 takes state `0x19`, so with the castle in slot 0 no settler would ever stay in it. The engine's castle takes the next free
+slot (slot 0 when it comes first) and has no dummy; the engine treats every building on the node as a building.
 
 - **State `0x1c`.** When no settler stands on the node (the node's settler word is 0) the settler writes its slot there, takes
   the frame `0x52`, timer 0, mode 0, the stamp of the clock, and state `0x19`; else it waits.
@@ -386,7 +386,10 @@ slot 0 and has no dummy; the engine treats every building on the node as a build
   castle's flag where a road leads to it, or where the settler stands on it. A pick that fails sends the settler to state
   `0x19` with mode 1 and timer 0, as does a route search that finds no road on (`0x43a24e`: for the modes `0x80` to
   `0xfe`). The walk is the walk of a worker to its hut: it steps along the route, at the castle's flag enters the castle
-  (`0x43c7c2`), and takes state 4.
+  (`0x43c7c2`), and takes state 4. Each player has its own storage, its castle. A settler of a player with no castle, such as
+  a second party's knight sent home, finds no storage flag, so its pick fails and it keeps searching; it never enters another
+  player's castle. **Stand-in:** the program's pick (`0x45d09b`) for a player with no storage is not recovered.
+  `WalkHomeBehaviorTests` pins the missing fallback and `RemovalTests` the game running on.
 - **Passing (`0x43a6c1`).** A step east, south-east, or south onto a node that a walking settler (state 2 or 3) holds, and
   that settler is blocked on the node of this one (its byte 14 is the opposite direction less 6), swaps the two: each takes
   the node of the other, the stepping settler the shape `4 + 9 * (direction + 6) + rise` and the byte 14 `(direction + 3) mod

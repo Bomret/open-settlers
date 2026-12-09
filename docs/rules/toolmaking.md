@@ -32,9 +32,10 @@ A toolmaker's flag asks for two goods at once, one in each of its two request wo
   the two ranks through the flag pointer at `+0xe` of the building. For each good the rank is the high byte of the player word shifted right by
   the goods held in that good's fill byte (both nibbles), and 0 at 8 or more. The planks read the word at `+0x14c` (`0x42e5ec`) and the iron the
   word at `+0x14e` (`0x42e65d`).
-- The handler has a branch for a player whose block byte `+0x163` has bit 1 set: the plank rank is 0 there. The bit belongs to the computer
-  opponent (as in [Construction materials](construction-materials.md#the-building-passs-turn-of-a-site)). **Not ported:** the engine takes the
-  branch of the clear bit.
+- The handler has a branch for a player whose block byte `+0x163` has bit 1 set: the plank rank is 0 there. The bit belongs to every player's
+  emergency program, which `Player_CheckWarnings` (`0x42abed`) runs (as in
+  [Construction materials](construction-materials.md#the-building-passs-turn-of-a-site)). **Not ported:** the emergency program; the engine takes
+  the branch of the clear bit.
 
 ## The worker's start
 
@@ -85,6 +86,6 @@ One draw of the game's settler generator (`Rng_StepSettler`, `0x44257a`) picks t
   iron in the one its entry names, each from its own base rank (`DistributionSetting.ToolmakerPlanks` and `ToolmakerIron`).
 - A tool made goes to the castle as any good that asks for no building does (class "storage"), and a building that waits for a worker whose tool
   the stock lacks asks again and gets him ([Construction](construction.md)).
-- **Not ported:** the branch for byte `+0x163` and the player's count of goods made.
+- **Not ported:** the branch for byte `+0x163` (the emergency program) and the player's count of goods made.
 - The basic set asks planks in class 2 of the first word and iron in class 2 of the second word (**stand-ins**, `content/basic/rules/goods.jsonc`),
   with a step for each in the three distribution orders, and draws the working toolmaker as it draws the other workers at work.

@@ -308,14 +308,19 @@ player there shifted left by 6: the flag has four frames for each player, with n
   for that player, and takes them back where it refuses. The other party's land refuses the node. **Stand-in:** the engine does so for every
   building of the second party, where the original does it for the mission's first. A second party's finished building keeps the progress word
   of the placement.
-- `Garrison.StandKnights` creates the knights of a building of player 1 (`Settler.Player`), as above, and counts them in
+- The game's setup (`GameStart`, passed to `GameFactory.Create`; a layout names it through `Layout.Setup`: a player with building entries and no
+  castle entry is a second party) fixes the players in the game, as the player setup `0x42055e` does, and marks each second party
+  (`PlayerBlocks.IsInGame`, byte 2 bit 6 of the block; `PlayerBlocks.IsSecondParty`). Every rule that treats the second party apart tests this
+  mark and never the castle bit (byte 2 bit 0, `PlayerBlocks.CastleStands`, set by `Castle_Place`). A game with no setup has player 0 alone.
+- `Garrison.StandKnights` creates the knights of a building of a second party (`Settler.Player`), as above, and counts them in
   `PlayerBlocks.Strength` and `PlayerBlocks.KnightsAt` of the player (`+0x11a`, `-0xe` to `-6`). A building without a stated list takes the
   full room of level 0.
-- `CastleRoster.RequestKnight` and `RequestWorker` find nobody for a building of a player other than 0: the castle is player 0's only storage.
-- `PlayerBlocks.StartSecondParty` gives player 1 the settings `0x41eeeb` writes (occupation 4 and kept minimum 4 on every line), when the first knights of a
-  second party's building are created (`Garrison.StandKnights`); a game with no second party keeps its digest. The engine does not write player 0's
-  `0x40404040`, which only the mission 6 branch writes.
-- **Not ported:** the second counter (`+0x116`), the player's other counts of settlers, and the player's block byte 2 bit 0.
+- `CastleRoster.RequestKnight` and `RequestWorker` find nobody for a building of a second party: it has no storage.
+- The setup gives a second party the settings `0x41eeeb` writes (occupation 4 and kept minimum 4 on every line) when the game starts; a game
+  with no second party keeps its digest. The engine does not write player 0's `0x40404040`, which only the mission 6 branch writes.
+- The morale step (`0x42b18d`) runs for each of the four player blocks in player order, whether the player is in the game or not; the share
+  counts the players in the game.
+- **Not ported:** the second counter (`+0x116`) and the player's other counts of settlers.
 
 ## The attack arrival
 

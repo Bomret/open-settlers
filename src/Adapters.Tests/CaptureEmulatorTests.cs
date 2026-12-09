@@ -208,7 +208,12 @@ public sealed class CaptureEmulatorTests
             W1 = words[1],
             W2 = words[2],
         };
-        var game = GameFactory.Create(tables, map, int.Parse(command[4], CultureInfo.InvariantCulture));
+        var game = GameFactory.Create(
+            tables,
+            map,
+            int.Parse(command[4], CultureInfo.InvariantCulture),
+            setup: Setups.WithSecondParty()
+        );
         var options = command.ElementAtOrDefault(9)?.Split(',') ?? [];
         var own = options.Contains("own");
         var burn = options.Contains("burn");

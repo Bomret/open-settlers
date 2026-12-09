@@ -33,7 +33,7 @@ public sealed class AttackCommandTests
             MadeProgram.MadeStartStock(),
             catalog: TestCatalog.StandIn(TestCatalog.Buildings())
         );
-        var game = GameFactory.Create(tables, read.Layout!.BuildMap());
+        var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
         read.Layout.Apply(game).Should().BeNull();
         for (var line = 0; line < 4; line++)
         {

@@ -1,0 +1,45 @@
+# Two players with the same economy on mirrored ground (layouts/two-players.jsonc), on the History Edition set: player 1's castle 16 rows
+# south of player 0's draws like it, its woodcutter and sawmill have their workers, and its sawmill saws its own logs.
+# Run it with the install (play/basic-two-players.play runs the same layout on the basic set):
+#   sh tools/play-run.sh two-players --layout layouts/two-players.jsonc --fps 10
+# The castles stand at 10,10 and 10,26 with flags at 11,11 and 11,27; the woodcutters' huts at 13,10 and 13,26, the sawmills at 17,10 and
+# 17,26. Each castle holds no goods, so a plank in it comes from its own sawmill.
+wait 0.3
+name castle0 10 10 castle
+name castle1 10 26 castle
+name wood0 13 10 woodcutter-hut
+name wood1 13 26 woodcutter-hut
+name saw0 17 10 sawmill
+name saw1 17 26 sawmill
+expect castle0.player = 0
+expect castle1.player = 1
+expect wood1.player = 1
+expect saw1.player = 1
+expect-at 11 27 flag
+expect-at 18 27 flag
+shot start0 13 11 8 2
+shot start1 13 27 8 2
+
+# Both players' woodcutters stand in their huts from tick 0, and both sawmillers have walked in by tick 600.
+fast-forward until ticks >= 600 max 1000
+wait 0.3
+expect wood0.worker > 0
+expect wood1.worker > 0
+expect saw0.worker > 0
+expect saw1.worker > 0
+expect-count carrier >= 4
+shot builders1 13 27 8 2
+
+# Each sawmill saws logs of its own woodcutter into planks that reach its own castle.
+fast-forward until ticks >= 4000 max 5000
+wait 0.3
+expect planks > 0
+# Player 1's sawmiller stands at the sawmill's node in the state of sawing, and its woodcutter has cut the tree at 16,28 down to a stump.
+name sawyer1 17 26 settler
+expect sawyer1.player = 1
+expect sawyer1.state = 0x18
+expect-count sawmiller = 2
+expect-at 16 28 stump
+list castle1
+shot production0 13 11 8 2
+shot production1 13 27 8 2

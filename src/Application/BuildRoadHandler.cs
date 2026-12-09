@@ -1,11 +1,18 @@
+using System.Collections.Generic;
+
 namespace OpenSettlers.Simulation;
 
 /// <summary>
 /// Builds the road the command's directions draw from the flag on its node, where every step is allowed and the last reaches a
-/// flag (<see cref="CommandKind.BuildRoad"/>, <see cref="RoadBuilding"/>).
+/// flag (<see cref="CommandKind.BuildRoad"/>, <see cref="RoadBuilding"/>). The command's player draws it with its own planner.
 /// </summary>
+/// <param name="planners">The road planner of each player, in player order.</param>
+/// <param name="roads">The finished roads.</param>
+/// <param name="carriers">The carriers' side of a road.</param>
+/// <param name="history">The history.</param>
+/// <param name="causes">The causes.</param>
 public sealed class BuildRoadHandler(
-    RoadPlanner planner,
+    IReadOnlyList<RoadPlanner> planners,
     RoadNetwork roads,
     CarrierBehavior carriers,
     GameHistory history,
@@ -23,7 +30,7 @@ public sealed class BuildRoadHandler(
             return false;
         }
 
-        var (status, road) = planner.Plan(command.X, command.Y, command.Directions);
+        var (status, road) = planners[command.Player].Plan(command.X, command.Y, command.Directions);
         if (status != RoadStatus.Complete)
         {
             return false;

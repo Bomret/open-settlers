@@ -55,7 +55,7 @@ The start byte for the stones is `0xff`. The start byte for the planks is the hi
 
 The same routine asks for the builder ([The builder](construction.md#the-request-for-a-builder)).
 
-**Not ported:** the branch of a player whose player-block byte `+0x163` has bit 1 set. That branch takes the site down at random. It belongs to the computer opponent, which is an epic non-goal.
+**Not ported:** the branch of a player whose player-block byte `+0x163` has bit 1 set. The byte holds the flags of the emergency program, which `Player_CheckWarnings` (`0x42abed`) runs for every player. Inside that branch only the random take-down of a site in a plank emergency is the computer player's alone (`0x42d6bc`). The emergency program is not ported.
 
 ## The request search
 

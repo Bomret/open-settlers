@@ -24,6 +24,9 @@ public sealed class BehaviourBench
         Tables = tables;
         Movement = new SettlerMovement(Map, Buildings, Tables, () => Clock, _ => new Residue());
         History = new GameHistory(new NoSnapshots(), () => 0);
+        // The bench's building 0 and flag 0 stand for the castle and its flag: player 0's storage holds those slots.
+        Storages = new StorageTable(Tables.Catalog);
+        Storages.Of(0).Anchor(0, 0);
         // Slot 0 of the settler table reads as a free node in an occupant list: the settlers under test take later slots.
         Settlers.Add(new Settler(new Jobless(), 0, 0, 0, 0, new RawState { StateCode = 0 }));
     }
@@ -41,6 +44,8 @@ public sealed class BehaviourBench
     public FlagTable Flags { get; } = [];
 
     public RoadNetwork Roads { get; } = new();
+
+    public StorageTable Storages { get; }
 
     public SettlerMovement Movement { get; }
 

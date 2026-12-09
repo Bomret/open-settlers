@@ -27,6 +27,7 @@ public sealed class GameSurfaceTests
             "CastleWaitingSlot",
             "Digest",
             "Enqueue",
+            "LeavingCountOf",
             "OwnedNodes",
             "PlaceCarrierOnRoad",
             "PlaceFinishedBuilding",
@@ -34,10 +35,14 @@ public sealed class GameSurfaceTests
             "RemovalCommandAt",
             "SearchOf",
             "SetLayoutMode",
+            "SettingsOf",
             "StandKnight",
             "StandKnightsInBuilding",
             "StandWorkerInFinishedHut",
+            "StorageOf",
+            "SupplyStateOf",
             "Tick",
+            "WaitingSlotOf",
         ];
 
         methods.ToArray().Should().Equal(expected);

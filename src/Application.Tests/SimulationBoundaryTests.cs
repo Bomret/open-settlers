@@ -78,8 +78,7 @@ public sealed class SimulationBoundaryTests
         {
             Tables = null!,
             Map = null!,
-            CastleStock = null!,
-            Settings = null!,
+            Storages = null!,
             Flags = null!,
             Network = null!,
             Buildings = null!,
@@ -129,7 +128,7 @@ public sealed class SimulationBoundaryTests
     // ----- Walk home (F33 the far end first, F34 the rings of the random node) -----
 
     static WalkHomeBehavior Behaviour(BehaviourBench bench) =>
-        new(bench.Movement, bench.Buildings, bench.Flags, bench.Roads, bench.History, bench.Draws, (_, _) => -1);
+        new(bench.Movement, bench.Storages, bench.Flags, bench.Roads, bench.History, bench.Draws, (_, _) => -1);
 
     // A flag of player 0 on the node with a road leaving it (to a flag far off).
     static void HomeFlag(BehaviourBench bench, int x, int y, int direction)

@@ -43,6 +43,20 @@ public static class ObjectDraws
             OffsetY = -18,
         };
 
+    /// <summary>The castles of players 1 to 3 that stand, which <c>Of</c> draws beside player 0's.</summary>
+    public static List<Castle> OtherCastlesOf(Game game) =>
+        [
+            .. Enumerable
+                .Range(1, Territory.Players - 1)
+                .Select(game.StorageOf)
+                .Select(storage => storage.Castle)
+                .OfType<Castle>(),
+        ];
+
+    /// <summary>How many players' castles stand: the view redraws when a castle is placed for any player.</summary>
+    public static int CastleCount(Game game) =>
+        Enumerable.Range(0, Territory.Players).Count(player => game.StorageOf(player).Castle is not null);
+
     /// <summary>The goods that lie on the flags of a game, by the flag's node; a flag with no good is left out.</summary>
     public static Dictionary<(int X, int Y), IReadOnlyList<Good>> FlagGoodsOf(Game game) =>
         game
@@ -57,7 +71,7 @@ public static class ObjectDraws
     /// tile's node with the node's height taken off, where its roads meet (<c>docs/rules/map-objects.md</c>); the
     /// sprite's own header offsets apply where the sprite is drawn. Every object is a term, and a source that has no
     /// image for one draws nothing for it. Resources are no objects and are never drawn. With a
-    /// <paramref name="castle"/>, it is drawn at its node, by the progress word of its building (slot 0 of <paramref name="buildings"/>)
+    /// <paramref name="castle"/>, it is drawn at its node, by the progress word of its building (the castle of <paramref name="buildings"/> on its node; <paramref name="otherCastles"/> are the castles of the other players, drawn the same way)
     /// while it is under construction, and each woodcutter's hut of <paramref name="buildings"/> likewise. An animated object draws its frame at the frame counter <paramref name="counter"/>. A building that burns is
     /// drawn with the <paramref name="flames"/> of its type right after it (ADR 0021), their phase taken from its countdown at
     /// the game's clock <paramref name="clock"/>; once the countdown has run out, nothing is drawn for it. A building is drawn where its type is one the placement builds for
@@ -71,7 +85,8 @@ public static class ObjectDraws
         ushort counter = 0,
         ushort clock = 0,
         Func<BuildingType, bool, IReadOnlyList<Flame>>? flames = null,
-        ContentCatalog? catalog = null
+        ContentCatalog? catalog = null,
+        IEnumerable<Castle>? otherCastles = null
     )
     {
         var objects = map.Objects;
@@ -105,7 +120,8 @@ public static class ObjectDraws
             AddGoods(draws, goods, item.Y, x, top, GoodsBeforeFlag, GoodPlaces.Length);
         }
 
-        if (castle is { } placed)
+        // Every player's castle is drawn the same way: player 0's, then the castles of the other players.
+        foreach (var placed in new[] { castle }.OfType<Castle>().Concat(otherCastles ?? []))
         {
             // The castle is no map object; it is drawn at its node in the order of its row, after the objects of its
             // row. inferred: its alignment to the node is that of an object, which the image's own offsets then adjust.
@@ -120,7 +136,7 @@ public static class ObjectDraws
                     X = x,
                     Y = y - height * TerrainTriangles.HeightStep,
                     Type = BuildingType.Castle,
-                    SiteProgress = CastleProgress(buildings),
+                    SiteProgress = CastleProgress(buildings, placed),
                 }
             );
         }
@@ -285,9 +301,15 @@ public static class ObjectDraws
     }
 
     // The castle under construction is drawn by its progress word (0x44fd2f jumps to 0x44fee2, docs/rules/construction.md), which its
-    // building, slot 0 of the game's buildings, holds until it stands. Without the game's buildings the castle is drawn whole.
-    static ushort? CastleProgress(IReadOnlyList<Building>? buildings) =>
-        buildings is [{ Constructing: true } castle, ..] && castle.Type == BuildingType.Castle ? castle.Progress : null;
+    // building, the castle of the game's buildings on its node (the building slot of its player's storage), holds until it stands. Without
+    // the game's buildings the castle is drawn whole.
+    static ushort? CastleProgress(IReadOnlyList<Building>? buildings, Castle placed) =>
+        buildings?.FirstOrDefault(building =>
+            building.Type == BuildingType.Castle && building.X == placed.X && building.Y == placed.Y
+        )
+            is { Constructing: true } castle
+            ? castle.Progress
+            : null;
 
     static void AddGoods(List<ObjectTerm> draws, IReadOnlyList<Good>? goods, int row, int x, int y, int from, int to)
     {

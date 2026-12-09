@@ -33,7 +33,7 @@ public sealed class CaptureLogicTests
             MadeProgram.MadeStartStock(),
             catalog: TestCatalog.StandIn(TestCatalog.Buildings())
         );
-        var game = GameFactory.Create(tables, read.Layout!.BuildMap());
+        var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
         read.Layout.Apply(game).Should().BeNull();
 
         return game;
@@ -289,6 +289,195 @@ public sealed class CaptureLogicTests
         )
             .Should()
             .Be((0, true, true), because: "the building asked player 0's castle and a knight of the castle came");
+    }
+
+    // Two economy players on a flat map: player 0's castle at 31,5 with a guard hut at 27,5 whose last defender is out, and player 1's castle
+    // at 15,5 with a guard hut of two knights at 11,5. The land of player 1 lies in the first group around player 0's hut.
+    static (Game Game, Building Target, Building Source) TwoPartyWorld()
+    {
+        var map = Layout.Read(LayoutText.Text(), "test.jsonc").Layout!.BuildMap();
+        var setup = new GameStart
+        {
+            Players = [.. Enumerable.Range(0, 2).Select(player => new PlayerSetup { Player = player })],
+        };
+        var game = GameFactory.Create(ConstructionTables.Tables(), map, setup: setup);
+        foreach (var (player, x) in new[] { (0, 31), (1, 19) })
+        {
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = player,
+                    Kind = CommandKind.PlaceCastle,
+                    X = x,
+                    Y = 5,
+                }
+            );
+            game.Tick();
+        }
+
+        foreach (var (player, x) in new[] { (0, 27), (1, 15) })
+        {
+            game.StorageOf(player).Castle.Should().NotBeNull(because: $"player {player}'s castle stands");
+            game.PlaceFinishedBuilding(BuildingType.GuardHut, x, 5, player)
+                .Should()
+                .BeTrue(because: $"player {player}'s hut at {x},5 fits on its land");
+            game.StandKnightsInBuilding(x, 5, [new Knight(0), new Knight(0)]).Should().BeNull();
+            for (var line = 0; line < MilitarySetting.Lines; line++)
+            {
+                game.Players.Military[player].TrySet(MilitarySetting.Occupation(line), 4).Should().BeTrue();
+                game.Players.Military[player].TrySet(MilitarySetting.Kept(line), 0).Should().BeTrue();
+            }
+        }
+
+        var target = game.Buildings.Single(b => b.Type == BuildingType.GuardHut && b.Player == 0);
+        foreach (var slot in target.Knights)
+        {
+            game.Settlers[slot].Activity = new RawState { StateCode = 0 };
+        }
+
+        target.Knights.Clear();
+
+        return (game, target, game.Buildings.Single(b => b.Type == BuildingType.GuardHut && b.Player == 1));
+    }
+
+    [TestMethod]
+    public void Player1CapturesPlayer0sGuardHutAndTheHutItsFlagAndItsLandReadPlayer1()
+    {
+        var (game, hut, _) = TwoPartyWorld();
+        game.AttackOffer(hut.X, hut.Y, 1)!.Total.Should().BeGreaterThan(0, because: "player 1's hut can send knights");
+        game.Enqueue(
+            new Command
+            {
+                Tick = game.TickCount,
+                Player = 1,
+                Kind = CommandKind.Attack,
+                X = hut.X,
+                Y = hut.Y,
+                Value = 1,
+            }
+        );
+
+        Run(game, 1500);
+
+        (hut.Player, game.Flags[hut.Flag].Player, game.Map.At(hut.X, hut.Y).Owner)
+            .Should()
+            .Be((1, 1, Owner.Player(1)), because: "the capture hands the building, its flag, and its land to player 1");
+    }
+
+    // Player 1 captures player 0's hut, then joins the captured hut's flag to its castle's flag at 16,6 again, 12 columns east: the capture took
+    // down the roads at the hut's flag. Returns the game, the hut, and the attacker that stands in the hut.
+    static (Game Game, Building Hut, int Attacker) CaptureAndRejoin()
+    {
+        var (game, hut, _) = TwoPartyWorld();
+        game.Enqueue(
+            new Command
+            {
+                Tick = game.TickCount,
+                Player = 1,
+                Kind = CommandKind.Attack,
+                X = hut.X,
+                Y = hut.Y,
+                Value = 1,
+            }
+        );
+        Run(game, 1500);
+        var attacker = hut.Knights.Single();
+
+        foreach (
+            var (kind, x, directions) in new (int, int, int[]?)[]
+            {
+                (CommandKind.PlaceFlag, 24, null),
+                (CommandKind.BuildRoad, 20, [0, 0, 0, 0]),
+                (CommandKind.BuildRoad, 28, [3, 3, 3, 3]),
+            }
+        )
+        {
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 1,
+                    Kind = kind,
+                    X = x,
+                    Y = 6,
+                    Directions = directions,
+                }
+            );
+            var applied = game.AppliedCommands.Count;
+            game.Tick();
+            game.AppliedCommands.Count.Should().Be(applied + 1, because: $"player 1's command {kind} at {x},6 applies");
+        }
+
+        return (game, hut, attacker);
+    }
+
+    [TestMethod]
+    public void ACapturedHutBelowItsWantedKnightsAsksTheCastleOfPlayer1()
+    {
+        var (game, hut, attacker) = CaptureAndRejoin();
+
+        Run(game, 3000);
+
+        var arrived = hut.Knights.Where(slot => slot != attacker).Select(slot => game.Settlers[slot].Player).ToList();
+        arrived.Should().NotBeEmpty(because: "the hut asked a castle for knights");
+        arrived
+            .Should()
+            .OnlyContain(player => player == 1, because: "the hut asked player 1's castle, so none of player 0's came");
+    }
+
+    [TestMethod]
+    public void AGeologistPlayer1SendsToTheCapturedHutsFlagLeavesPlayer1sCastle()
+    {
+        var (game, hut, _) = CaptureAndRejoin();
+        Run(game, 600);
+        var flag = game.Flags[hut.Flag];
+
+        // The geologist request searches from the flag for the storage of the flag's player (CastleRoster.RequestGeologist).
+        game.Enqueue(
+            new Command
+            {
+                Tick = game.TickCount,
+                Player = 1,
+                Kind = CommandKind.SendGeologist,
+                X = flag.X,
+                Y = flag.Y,
+            }
+        );
+        Run(game, 100);
+
+        game.Settlers.Count(settler =>
+                settler.Player == 1 && settler.Job.Equals(new Geologist()) && settler.Activity is not WaitsInCastle
+            )
+            .Should()
+            .Be(1, because: "the captured flag belongs to player 1, so its castle sends the geologist");
+    }
+
+    // Not ported: the capture of a castle (docs/rules/military-fight.md, "At the end at a flag"), so the attacker goes home.
+    [TestMethod]
+    public void AnAttackerOfPlayer1ThatReachesPlayer0sCastleGoesHome()
+    {
+        var (game, _, _) = TwoPartyWorld();
+        var castle = game.Buildings.Single(b => b.Type == BuildingType.Castle && b.Player == 0);
+        var flag = game.Flags[castle.Flag];
+        // Staged by hand: the attack window offers no castle as a target (AttackOffer is null for it), so no Attack command reaches it.
+        game.AttackOffer(castle.X, castle.Y, 1).Should().BeNull(because: "a castle is no target of the attack window");
+        var attacker = game.StandKnight(flag.X, flag.Y, 1);
+        game.Settlers[attacker].Activity = new AtEnemyFlag
+        {
+            Trip = new Trip
+            {
+                Remaining = new Vector(0, 0),
+                Purpose = new Attacks(),
+                Memory = 0x34,
+            },
+        };
+
+        Run(game, 200);
+
+        (castle.Player, flag.Player, game.Settlers[attacker].Activity is AtEnemyFlag)
+            .Should()
+            .Be((0, 0, false), because: "the castle stays player 0's and the attacker leaves the flag");
     }
 
     [TestMethod]

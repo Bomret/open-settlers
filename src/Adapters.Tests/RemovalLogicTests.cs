@@ -479,7 +479,7 @@ public sealed class RemovalLogicTests
                 Carriers,
                 priorities,
                 _ => { },
-                () => true,
+                _ => true,
                 _ => { }
             );
         }

@@ -12,8 +12,8 @@ namespace OpenSettlers.Simulation;
 /// pass's node and raises an even one's by one, and steps back onto the site's node. After the last pass the site's progress word is
 /// 1, the worker bits go, and he steps onto the flag and goes home. A node more than eight from the site's height is never named. **Not
 /// ported:** the cursor's repaint that marks the changed node (<c>0x45086a</c>) and the branch of a player whose block byte <c>+0x163</c>
-/// has bit 6 set (<c>0x42d4e9</c>, <c>SitePass</c>). It is the rules module of the digger job (<see cref="JobRules{TJob}"/>) and takes the
-/// movement, the building table (the site he works in), the history, and the step out (which his end runs at once) from the
+/// has bit 6 set (<c>0x42d4e9</c>, <c>SitePass</c>; every player's emergency program). It is the rules module of the digger job
+/// (<see cref="JobRules{TJob}"/>) and takes the movement, the building table (the site he works in), the history, and the step out (which his end runs at once) from the
 /// <see cref="JobParts"/>.
 /// </summary>
 /// <param name="parts">The shared parts.</param>

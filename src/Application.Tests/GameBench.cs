@@ -41,11 +41,11 @@ static class GameBench
         public ulong Of(Game game) => throw new NotSupportedException("the bench's game has no digest");
     }
 
-    // A map of the first offered size whose every node is grass at height 1, as a layout's flat grass map is, with the generator a
+    // A map of the given size (the first offered one by default) whose every node is grass at height 1, as a layout's flat grass map is, with the generator a
     // layout of the seed 1234,5678,1234 starts from.
-    public static Map Flat()
+    public static Map Flat(MapSize? size = null)
     {
-        var map = new Map(MapSize.Offered[0])
+        var map = new Map(size ?? MapSize.Offered[0])
         {
             Generator = new RandomGenerator
             {
@@ -73,13 +73,14 @@ static class GameBench
         bool everyPassTurns = false,
         bool handsOutGoods = false,
         bool settlerSupply = false,
-        int settlerRate = 0
+        int settlerRate = 0,
+        GameStart? setup = null
     )
     {
         var clock = new GameClock();
-        var castle = new CastleStock(tables.Catalog);
-        var settings = new DistributionSettings(tables.DistributionDefaults);
-        var players = new PlayerBlocks(tables.MilitaryDefaults);
+        var storages = new StorageTable(tables.Catalog);
+        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults);
+        var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
         var buildings = new BuildingTable();
@@ -88,12 +89,11 @@ static class GameBench
         var draws = new GeneratorDraws(map.Generator);
         Game? game = null;
         var history = new GameHistory(new StateSnapshots(settlers), () => game!.TickCount);
-        var supply = settlerSupply ? new SettlerSupply(settlerRate, clock, castle, settlers, history) : null;
         var movement = new SettlerMovement(map, buildings, tables, () => clock.Now, activity => activity.Residue);
         int Route(int from, int to) => network.Route(flags.Count, from, to);
 
-        var goods = new GoodsTransport(movement, flags, network, history, buildings);
-        var walkHome = new WalkHomeBehavior(movement, buildings, flags, network, history, draws, Route);
+        var goods = new GoodsTransport(movement, flags, network, storages, history, buildings);
+        var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws, Route);
         var causes = new Causes(history, buildings, walkHome);
         var hut = new HutWork(
             movement,
@@ -115,7 +115,7 @@ static class GameBench
             causes,
             draws,
             clock,
-            castle,
+            storages,
             tables,
             players
         );
@@ -126,14 +126,18 @@ static class GameBench
             buildings,
             flags,
             network,
+            storages,
             history,
             goods,
             roster,
             roadStep.Step,
-            castle.Add,
+            (player, good) => storages.Of(player).Add(good),
             () => causes.InLayout
         );
         var territory = new Territory(map, buildings, tables);
+        var supplies = settlerSupply
+            ? new SettlerSupplies(settlerRate, clock, storages, settlers, history, players, territory)
+            : null;
         var removal = new Removal(
             movement,
             settlers,
@@ -144,7 +148,7 @@ static class GameBench
             carriers,
             goods,
             walkHome.Begin,
-            () => castle.Castle is not null,
+            player => storages.Of(player).Castle is not null,
             id => causes.ForgetPlacement(id),
             territory
         );
@@ -205,9 +209,9 @@ static class GameBench
             new SitePass(map, flags, tables, settings, modules, roster.AskForWorker),
             modules,
             handsOutGoods
-                ? new StorageDistribution(tables, castle, flags, network, buildings, goods, draws, history)
+                ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
-            supply
+            supplies
         )
         {
             EveryPassTurns = everyPassTurns,
@@ -217,15 +221,21 @@ static class GameBench
         var placement = new BuildingPlacement(
             tables,
             map,
-            castle,
+            storages,
             flags,
             buildings,
             history,
             causes,
             removal,
-            territory
+            territory,
+            players
         );
-        var planner = new RoadPlanner(tables, map, castle);
+        RoadPlanner[] planners =
+        [
+            .. Enumerable
+                .Range(0, Territory.Players)
+                .Select(player => new RoadPlanner(tables, map, storages.Of(player))),
+        ];
         // simplicity: the castle's stock is the row 0 of the tables as it stands; StartStock in the adapters also takes away what the
         // castle's construction and first settlers use. A test that needs a stock names it in its castle command (Command.Stock).
         var startStock = tables.StartStock[0].ToDictionary(entry => entry.Key, entry => (int)entry.Value);
@@ -234,8 +244,7 @@ static class GameBench
             {
                 Tables = tables,
                 Map = map,
-                CastleStock = castle,
-                Settings = settings,
+                Storages = storages,
                 Flags = flags,
                 Network = network,
                 Buildings = buildings,
@@ -259,34 +268,35 @@ static class GameBench
                 Walks = walks,
                 Hut = hut,
                 Placement = placement,
-                RoadPlanner = planner,
+                RoadPlanner = planners[0],
                 Queue = new CommandQueue(tables.Catalog),
                 Handlers =
                 [
                     new PlaceCastleHandler(
                         tables,
                         map,
-                        castle,
+                        storages,
                         startStock,
                         flags,
-                        settlers,
+                        buildings,
                         roster,
                         history,
                         causes,
                         territory,
-                        supply
+                        players,
+                        supplies
                     ),
-                    new PlaceFlagHandler(tables, map, castle, flags, history, causes, removal, buildings),
-                    new BuildRoadHandler(planner, network, carriers, history, causes),
+                    new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
+                    new BuildRoadHandler(planners, network, carriers, history, causes),
                     new PlaceBuildingHandler(placement),
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
-                    new SetSettingHandler(settings, players, castle, history, causes),
-                    new SendGeologistHandler(tables, map, castle, roster, history, causes),
+                    new SetSettingHandler(players, storages, history, causes),
+                    new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
                 ],
-                Supply = supply,
+                Supplies = supplies,
                 Digest = new NoDigest(),
             }
         );

@@ -89,7 +89,9 @@ public sealed class MilitaryGoldTests
         var scenario = Load(Fixture).Single(candidate => candidate.Name == name);
         // gold:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
         var parts = scenario.Command.Split(':');
-        var game = Started(parts, MapOf(parts));
+        // A scenario that clicks a second party's building in names a second party in its setup.
+        var hasSecondParty = parts[10].Split(';').Any(click => click.Split('=', 2) is [_, ['e', ..]]);
+        var game = Started(parts, MapOf(parts), setup: hasSecondParty ? Setups.WithSecondParty() : null);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
         var clicks = parts[10]
             .Split(';')

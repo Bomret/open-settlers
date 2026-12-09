@@ -12,7 +12,8 @@ namespace OpenSettlers.Domain;
 /// <remarks>A flag on the node at (<paramref name="x"/>, <paramref name="y"/>) with an empty item.</remarks>
 /// <param name="x">The node's column.</param>
 /// <param name="y">The node's row.</param>
-public sealed class Flag(int x, int y)
+/// <param name="player">The player the flag belongs to (0 to 3), as <c>Flag_Place</c> (<c>0x4422c5</c>) stores it in byte 3 of the item.</param>
+public sealed class Flag(int x, int y, int player = 0)
 {
     readonly FlagSide[] _sides = [.. Enumerable.Range(0, Direction.Count).Select(_ => new FlagSide())];
     readonly Request[] _requests = new Request[2];
@@ -26,6 +27,9 @@ public sealed class Flag(int x, int y)
 
     /// <summary>The node's row; -1 in a free slot.</summary>
     public int Y { get; private set; } = y;
+
+    /// <summary>The player the flag belongs to, written at its placement and changed only by a capture of the building the flag serves.</summary>
+    public int Player { get; set; } = player;
 
     /// <summary>Whether the slot holds no flag.</summary>
     public bool IsFree => X < 0;

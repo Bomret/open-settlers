@@ -189,6 +189,21 @@ public sealed class WeaponsmithTests
     }
 
     [TestMethod]
+    public void TheCoalAndIronRanksOfASmithOfPlayer1FollowPlayer1sSettingsAndNotPlayer0s()
+    {
+        var (game, smith) = World();
+        WorkerInside(game);
+        smith.Player = 1;
+        game.SettingsOf(1).TrySet(DistributionSetting.WeaponsmithCoal, 20).Should().BeTrue();
+        game.SettingsOf(1).TrySet(DistributionSetting.WeaponsmithIron, 30).Should().BeTrue();
+
+        ConstructionWorld.Run(game, 80);
+
+        CoalRequest(game).Rank.Should().Be((byte)(DistributionSetting.WordOfStep(20) >> 8));
+        IronRequest(game).Rank.Should().Be((byte)(DistributionSetting.WordOfStep(30) >> 8));
+    }
+
+    [TestMethod]
     public void AGuardHutWaitingForAKnightWithNoWeaponsInTheCastleGetsOneOnceTheWeaponsmithsPairReachesIt()
     {
         var (game, _) = World(false, null, new Knight(0));

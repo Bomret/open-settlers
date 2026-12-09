@@ -120,7 +120,12 @@ public sealed class SecondPartyPassesTests
             },
             size!
         );
-        var game = GameFactory.Create(tables, map, int.Parse(command[3], CultureInfo.InvariantCulture));
+        var game = GameFactory.Create(
+            tables,
+            map,
+            int.Parse(command[3], CultureInfo.InvariantCulture),
+            setup: Setups.WithSecondParty()
+        );
         var castle = command[4].Split(',').Select(int.Parse).ToArray();
         game.Enqueue(
             new Command

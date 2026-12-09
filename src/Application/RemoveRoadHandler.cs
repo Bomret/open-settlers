@@ -7,5 +7,5 @@ public sealed class RemoveRoadHandler(Removal removal) : ICommandHandler
     public int Kind => CommandKind.RemoveRoad;
 
     /// <inheritdoc/>
-    public bool Handle(Command command) => removal.RemoveRoadAt(command.X, command.Y);
+    public bool Handle(Command command) => removal.RemoveRoadAt(command.X, command.Y, command.Player);
 }

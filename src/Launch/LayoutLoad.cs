@@ -74,7 +74,8 @@ public static class LayoutLoad
                 everyPassTurns: true,
                 handsOutGoods: true,
                 settlerSupply: true,
-                settlerRate: settlerRate
+                settlerRate: settlerRate,
+                setup: layout?.Setup
             ),
             out started,
             out message

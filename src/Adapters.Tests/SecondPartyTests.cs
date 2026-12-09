@@ -16,7 +16,7 @@ public sealed class SecondPartyTests
 {
     const string Castle = """ "castle": {"x": 10, "y": 10}, """;
 
-    static Game Apply(string castle, string buildings, out string? problem)
+    static Game Apply(string castle, string buildings, out string? problem, GameStart? setup = null)
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + castle + buildings), "test.jsonc");
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
@@ -27,7 +27,7 @@ public sealed class SecondPartyTests
             MadeProgram.MadeStartStock(),
             catalog: TestCatalog.StandIn(TestCatalog.Buildings())
         );
-        var game = GameFactory.Create(tables, read.Layout!.BuildMap());
+        var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: setup ?? read.Layout.Setup);
         problem = read.Layout.Apply(game);
 
         return game;
@@ -120,7 +120,7 @@ public sealed class SecondPartyTests
     }
 
     [TestMethod]
-    [DataRow("""{"type": "guard-hut", "x": 24, "y": 20, "player": 2}""", "player 2 is no player of the game")]
+    [DataRow("""{"type": "guard-hut", "x": 24, "y": 20, "player": 4}""", "player 4 is no player of the game")]
     [DataRow("""{"type": "guard-hut", "x": 24, "y": 20, "player": "1"}""", "player \"1\" is no player of the game")]
     [DataRow("""{"type": "guard-hut", "x": 24, "y": 20, "player": -1}""", "player -1 is no player of the game")]
     public void APlayerTheGameDoesNotHaveIsRefusedWithTheEntryNamed(string entry, string reason)
@@ -199,9 +199,11 @@ public sealed class SecondPartyTests
         var game = Apply(castle, Enemy("guard-hut"), out var problem);
 
         problem.Should().StartWith("test.jsonc: buildings[0]: ").And.Contain("settler table has room for");
-        (game.Buildings.Count, game.OwnedNodes(1), game.Flags.Count, game.Settlers.Count, game.Digest())
-            .Should()
-            .Be((1, 0, 1, without.Settlers.Count, without.Digest()));
+        // The setup gave the second party its settings at the start, so the refusing game is compared with a game of the same setup that
+        // got no building entry: nothing of the entry stays behind.
+        var setup = Layout.Read(LayoutText.Text(extra: "\n" + castle + Enemy("guard-hut")), "test.jsonc").Layout!.Setup;
+        game.Digest().Should().Be(Apply(castle, "", out _, setup).Digest());
+        (game.Buildings.Count, game.OwnedNodes(1), game.Settlers.Count).Should().Be((1, 0, without.Settlers.Count));
     }
 
     [TestMethod]
@@ -285,6 +287,24 @@ public sealed class SecondPartyTests
         Apply(Castle, Enemy("guard-hut"), out _).Digest().Should().Be(with);
     }
 
+    // The knights of a second party tell its games apart; the knights of an economy player of the game do not.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AKnightOfPlayer1ChangesTheDigestOfASecondPartyAndNotOfAnEconomyPlayer(bool secondParty)
+    {
+        var setup = new GameStart
+        {
+            Players = [new PlayerSetup { Player = 0 }, new PlayerSetup { Player = 1, SecondParty = secondParty }],
+        };
+        var game = Apply(Castle, "", out _, setup);
+        var before = game.Digest();
+
+        game.Players.KnightMade(1);
+
+        (game.Digest() != before).Should().Be(secondParty);
+    }
+
     // The item's 14 bytes without what the engine does not hold as the original does: the flag slot, and the head of the knights' list (the
     // original's slots are one higher than the engine's). The status byte holds the enemy distance as the original's scan writes it.
     static string Normal(string item) => item[..12] + item[16..20] + item[24..];
@@ -309,7 +329,12 @@ public sealed class SecondPartyTests
             },
             size!
         );
-        var game = GameFactory.Create(tables, map, int.Parse(command[3], CultureInfo.InvariantCulture));
+        var game = GameFactory.Create(
+            tables,
+            map,
+            int.Parse(command[3], CultureInfo.InvariantCulture),
+            setup: Setups.WithSecondParty()
+        );
         var castle = command[4].Split(',').Select(int.Parse).ToArray();
         game.Enqueue(
             new Command

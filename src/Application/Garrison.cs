@@ -52,7 +52,8 @@ public sealed class Garrison(
             return $"the {name} has room for no knights: only a military building takes knights";
         }
 
-        if (building.Player != 0)
+        // A second party has no castle to take knights from: the setup's mark decides (the mission start, 0x41eeeb).
+        if (players.IsSecondParty(building.Player))
         {
             return StandNewKnights(
                 building,
@@ -76,7 +77,11 @@ public sealed class Garrison(
             var slot = Enumerable
                 .Range(1, settlers.Count - 1)
                 .FirstOrDefault(
-                    s => settlers[s].Job == job && settlers[s].Activity is WaitsInCastle && !taken.Contains(s),
+                    s =>
+                        settlers[s].Player == building.Player
+                        && settlers[s].Job == job
+                        && settlers[s].Activity is WaitsInCastle
+                        && !taken.Contains(s),
                     -1
                 );
             if (slot < 0)
@@ -84,7 +89,11 @@ public sealed class Garrison(
                 var asked = knights.Count(other => other == job);
                 var held = Enumerable
                     .Range(1, settlers.Count - 1)
-                    .Count(s => settlers[s].Job == job && settlers[s].Activity is WaitsInCastle);
+                    .Count(s =>
+                        settlers[s].Player == building.Player
+                        && settlers[s].Job == job
+                        && settlers[s].Activity is WaitsInCastle
+                    );
 
                 return $"{asked} {job.Name} are more than the {held} that the castle holds";
             }
@@ -96,7 +105,7 @@ public sealed class Garrison(
         foreach (var slot in taken)
         {
             var settler = settlers[slot];
-            roster.Take(settler.Job, slot);
+            roster.Take(building.Player, settler.Job, slot);
             movement.Become(
                 settler,
                 new KnightInside
@@ -147,8 +156,6 @@ public sealed class Garrison(
             return $"{knights.Count} knights are more than the settler table has room for";
         }
 
-        // The mission start sets the second party's occupation bytes before its first building (0x41eeeb): occupation 4 on every line.
-        players.StartSecondParty(building.Player);
         var buildingSlot = buildings.SlotOf(building);
         foreach (var job in knights)
         {

@@ -59,7 +59,7 @@ public sealed class MinerTests
         bench.Map.At(HutX + 1, HutY + 1).LinkTo(flag);
         var walkHome = new WalkHomeBehavior(
             bench.Movement,
-            bench.Buildings,
+            bench.Storages,
             bench.Flags,
             bench.Roads,
             bench.History,
@@ -81,7 +81,7 @@ public sealed class MinerTests
         var parts = new JobParts
         {
             Movement = bench.Movement,
-            Settings = new DistributionSettings(defaults),
+            Settings = [new DistributionSettings(defaults)],
             Buildings = bench.Buildings,
             Flags = bench.Flags,
             History = bench.History,

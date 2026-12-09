@@ -11,5 +11,5 @@ public sealed class PlaceBuildingHandler(BuildingPlacement placement) : ICommand
 
     /// <inheritdoc/>
     public bool Handle(Command command) =>
-        command.Building is { } type && placement.PlaceSite(type, command.X, command.Y);
+        command.Building is { } type && placement.PlaceSite(type, command.X, command.Y, command.Player);
 }

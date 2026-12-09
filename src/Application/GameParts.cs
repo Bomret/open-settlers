@@ -14,11 +14,8 @@ public sealed class GameParts
     /// <summary>The map the game is played on.</summary>
     public required Map Map { get; init; }
 
-    /// <summary>The castle and its stock.</summary>
-    public required CastleStock CastleStock { get; init; }
-
-    /// <summary>The player's distribution settings.</summary>
-    public required DistributionSettings Settings { get; init; }
+    /// <summary>The storages: each player's castle, its stock, and its list of waiting settlers.</summary>
+    public required StorageTable Storages { get; init; }
 
     /// <summary>The flag table.</summary>
     public required FlagTable Flags { get; init; }
@@ -98,8 +95,8 @@ public sealed class GameParts
     /// <summary>One handler for each kind of command.</summary>
     public required IReadOnlyList<ICommandHandler> Handlers { get; init; }
 
-    /// <summary>The settler supply, or null in a game that does not run it.</summary>
-    public SettlerSupply? Supply { get; init; }
+    /// <summary>The settler supply of each player, or null in a game that does not run it.</summary>
+    public SettlerSupplies? Supplies { get; init; }
 
     /// <summary>The digest port.</summary>
     public required IGameDigest Digest { get; init; }

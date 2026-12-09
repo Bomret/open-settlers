@@ -17,6 +17,16 @@ public sealed class Territory(Map map, BuildingTable buildings, RuleTables table
     /// <summary>The players of a game.</summary>
     public const int Players = 4;
 
+    /// <summary>Returns the player where it is 0 to <see cref="Players"/> - 1; else throws <see cref="ArgumentOutOfRangeException"/> naming it.</summary>
+    public static int CheckPlayer(int player) =>
+        (uint)player < Players
+            ? player
+            : throw new ArgumentOutOfRangeException(
+                nameof(player),
+                player,
+                $"player {player} is outside 0 to {Players - 1}"
+            );
+
     // The nodes the update owns anew: a square of 17 by 17 around the changed node, and a window of 33 by 33 around it in which it
     // looks for claims (a claim reaches 8 nodes, so a building 16 columns away still reaches the square's edge).
     const int Reach = TerritoryClaim.MostRadius;

@@ -73,7 +73,12 @@ public sealed class AttackEmulatorTests
             },
             size!
         );
-        var game = GameFactory.Create(tables, map, int.Parse(command[3], CultureInfo.InvariantCulture));
+        var game = GameFactory.Create(
+            tables,
+            map,
+            int.Parse(command[3], CultureInfo.InvariantCulture),
+            setup: Setups.WithSecondParty()
+        );
         var castle = command[4].Split(',').Select(int.Parse).ToArray();
         // The engine judges the site of each building, where the emulator's start placement does not: the target stands first, so that a castle
         // near it still has its land.

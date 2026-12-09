@@ -21,14 +21,21 @@ public static class RemovalGame
         list.Length == 0 ? [] : [.. list.Split(';').Select(point => point.Split(',').Select(int.Parse).ToArray())];
 
     /// <summary>The game before the first pass of <c>remove:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS]</c>.</summary>
-    public static Game Started(string[] parts, Map map, bool handsOutGoods = false, ConverterParity? converter = null)
+    public static Game Started(
+        string[] parts,
+        Map map,
+        bool handsOutGoods = false,
+        ConverterParity? converter = null,
+        GameStart? setup = null
+    )
     {
         var game = GameFactory.Create(
             converter?.Tables(TestProgram.Tables()) ?? TestProgram.Tables(),
             map,
             int.Parse(parts[3], CultureInfo.InvariantCulture),
             handsOutGoods: handsOutGoods,
-            withoutModulesOf: converter?.WithoutModules
+            withoutModulesOf: converter?.WithoutModules,
+            setup: setup
         );
         var castle = Points(parts[4]).Single();
         game.Enqueue(

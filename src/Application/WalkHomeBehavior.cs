@@ -16,7 +16,7 @@ namespace OpenSettlers.Simulation;
 /// the arrival and the entry into the storage that the walks of the settlers call.
 /// </summary>
 /// <param name="movement">The settlers' ground: the node of each settler, the timer, the change of activity.</param>
-/// <param name="buildings">The building table: the castle, slot 0, is the storage.</param>
+/// <param name="storages">The storages: the walk home goes to the storage of the settler's player.</param>
 /// <param name="flags">The flag table.</param>
 /// <param name="roads">The roads between the flags.</param>
 /// <param name="history">The history the behaviour records its changes in (no rule reads it).</param>
@@ -24,7 +24,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="route">The first direction of the route between two flags, -1 where no road joins them.</param>
 public sealed class WalkHomeBehavior(
     SettlerMovement movement,
-    BuildingTable buildings,
+    StorageTable storages,
     FlagTable flags,
     RoadNetwork roads,
     GameHistory history,
@@ -76,22 +76,22 @@ public sealed class WalkHomeBehavior(
     }
 
     /// <summary>
-    /// The storage the walk home goes to (0x45d09b): the nearest by roads of the flags that hold a storage's request bytes.
-    /// The castle is the only storage, so it is the castle's flag where that flag is the flag the settler stands on or a road
-    /// leads to it, else -1.
+    /// The storage the walk home goes to (0x45d09b): the nearest by roads of the flags that hold a storage's request bytes
+    /// of the settler's player. A player has one storage, its castle, so it is the castle's flag where that flag is the flag the
+    /// settler stands on or a road leads to it, else -1 (also where the player has no castle).
     /// </summary>
-    public int StorageFlag(int flag)
+    public int StorageFlag(int player, int flag)
     {
-        var castle = buildings[0].Flag;
+        var castle = storages.Of(player).FlagSlot;
 
-        return flag == castle || route(flag, castle) >= 0 ? castle : -1;
+        return castle >= 0 && (flag == castle || route(flag, castle) >= 0) ? castle : -1;
     }
 
     /// <summary>
     /// The settler's job takes it into the storage (0x43cd06 for the jobs whose routine of the table at 0x43ca54 begins with the
     /// test of the mode 0xfe, which is all but the jobs 4 and 21): the node it stands on is free again, and it waits in the
     /// storage's list (state 1, mode 0, the storage's slot as heading, no target); the turn of state 1 enters it in the list.
-    /// The castle is storage 0.
+    /// The storage is the castle of the settler's player.
     /// </summary>
     public void EnterStorage(int slot, int node, Settler settler)
     {
@@ -103,8 +103,14 @@ public sealed class WalkHomeBehavior(
 
         movement.Release(node);
         settler.Activity = new WaitsInCastle();
-        history.RecordSettler(slot, EventType.EnteredStorage, Cause.WalkHome, history.BuildingId(0).ToString());
+        history.RecordSettler(slot, EventType.EnteredStorage, Cause.WalkHome, StorageId(settler));
     }
+
+    // The history ID of the building of the settler's player's storage, null where the player has none.
+    string? StorageId(Settler settler) =>
+        storages.Of(settler.Player).BuildingSlot is >= 0 and var building
+            ? history.BuildingId(building).ToString()
+            : null;
 
     // The owner a node of the settler's player has (0x4354b8).
     static Owner OwnerOf(Settler settler) => Owner.Player(settler.Player);
@@ -228,7 +234,7 @@ public sealed class WalkHomeBehavior(
                 Errand = new ToStorage(),
                 Heading = new Heading { Value = 0 },
             };
-            history.RecordSettler(slot, EventType.ArrivedHome, Cause.WalkHome, history.BuildingId(0).ToString());
+            history.RecordSettler(slot, EventType.ArrivedHome, Cause.WalkHome, StorageId(settler));
 
             return;
         }

@@ -30,7 +30,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="carriers">The carriers' side of a road that goes or is split.</param>
 /// <param name="goods">The rank of a good among those that wait for a road.</param>
 /// <param name="beginWalkHome">The settler in the slot is on the walk home.</param>
-/// <param name="hasCastle">Whether the castle is placed: the click on a node is refused before.</param>
+/// <param name="hasCastle">Whether the player's castle is placed: the player's click on a node is refused before.</param>
 /// <param name="forgetPlacement">The building's thing no longer carries the cause of the command that placed it.</param>
 /// <param name="territory">The territory a military building taken down gives up (null where the game keeps none).</param>
 public sealed class Removal(
@@ -43,7 +43,7 @@ public sealed class Removal(
     IRoadCarriers carriers,
     ITransportPriorities goods,
     Action<int> beginWalkHome,
-    Func<bool> hasCastle,
+    Func<int, bool> hasCastle,
     Action<ThingId> forgetPlacement,
     Territory? territory = null
 )
@@ -70,17 +70,17 @@ public sealed class Removal(
     /// <summary>
     /// What the original's check <c>0x44b6e6</c> says a click on the node is, for the classes the removal acts on: 1 a flag the
     /// click refuses, 2 a flag it takes down, 3 a building, 4 a node of a road that is no flag; 0 for every other node (the check
-    /// gives 5 to 7 for nodes where something may be built).
+    /// gives 5 to 7 for nodes where something may be built). The click is the player's: a node another player owns is class 0.
     /// </summary>
-    public int ClickClass(int x, int y) => ClickClass(Map.Index(x, y));
+    public int ClickClass(int x, int y, int player = 0) => ClickClass(Map.Index(x, y), player);
 
     /// <summary>
     /// The command a click of the remove tool on the node asks for: <see cref="CommandKind.RemoveFlag"/> for a flag the original
     /// takes down, <see cref="CommandKind.RemoveBuilding"/> for a building that stands, <see cref="CommandKind.RemoveRoad"/>
     /// for a node of a road, and null where the original's check refuses the click.
     /// </summary>
-    public int? CommandAt(int x, int y) =>
-        ClickClass(x, y) switch
+    public int? CommandAt(int x, int y, int player = 0) =>
+        ClickClass(x, y, player) switch
         {
             2 => CommandKind.RemoveFlag,
             3 => CommandKind.RemoveBuilding,
@@ -88,9 +88,9 @@ public sealed class Removal(
             _ => null,
         };
 
-    int ClickClass(int index)
+    int ClickClass(int index, int player)
     {
-        if (!hasCastle() || Map.At(index).Owner != Owner.Player(0))
+        if (!hasCastle(player) || Map.At(index).Owner != Owner.Player(player))
         {
             return 0;
         }
@@ -165,7 +165,9 @@ public sealed class Removal(
     // The errand of a settler whose target is a flag (the states 2, 15, and 5 or 7 on their way to state 2): 0x4312ed and
     // 0x462153 send them home when what they walk to is gone. The original also tests state 1, a settler that waits in the
     // castle; its target is 0 there, and no flag has slot 0 (the dummy of the flag table), so the test never hits. The engine's
-    // slot 0 is the castle's flag, so the test is left out. Null for a settler that goes on no errand.
+    // flag table has no dummy, so a flag can hold slot 0 and the test is left out: a settler that waits in a storage goes on no errand.
+    // A walk to a storage (ToStorage) has no flag of its own either: its target is 0 only as the encoded byte. Null for a settler that
+    // goes on no errand.
     static Errand? HeadsTo(Settler settler) => settler.Activity.GoingTo;
 
     // Whether the settler walks to the road that leaves the flag in the direction.
@@ -200,10 +202,10 @@ public sealed class Removal(
         history.RecordBuilding(buildings.SlotOf(building), type, RazeCause);
 
     /// <summary>The flag on the node is taken down where the click allows it; false (and nothing changed) where it does not.</summary>
-    public bool RemoveFlagAt(int x, int y)
+    public bool RemoveFlagAt(int x, int y, int player = 0)
     {
         var index = Map.Index(x, y);
-        if (ClickClass(index) != 2)
+        if (ClickClass(index, player) != 2)
         {
             return false;
         }
@@ -216,10 +218,10 @@ public sealed class Removal(
     }
 
     /// <summary>The building on the node is taken down where the click allows it; false (and nothing changed) where it does not.</summary>
-    public bool RemoveBuildingAt(int x, int y)
+    public bool RemoveBuildingAt(int x, int y, int player = 0)
     {
         var index = Map.Index(x, y);
-        if (ClickClass(index) != 3 || movement.BuildingAt(index) is not { } building)
+        if (ClickClass(index, player) != 3 || movement.BuildingAt(index) is not { } building)
         {
             return false;
         }
@@ -232,10 +234,10 @@ public sealed class Removal(
     }
 
     /// <summary>The road through the node is taken down where the click allows it; false (and nothing changed) where it does not.</summary>
-    public bool RemoveRoadAt(int x, int y)
+    public bool RemoveRoadAt(int x, int y, int player = 0)
     {
         var index = Map.Index(x, y);
-        if (ClickClass(index) != 4)
+        if (ClickClass(index, player) != 4)
         {
             return false;
         }
@@ -691,7 +693,7 @@ public sealed class Removal(
         Map.At(index).FlagMark = false;
         for (var walker = 0; walker < settlers.Count; walker++)
         {
-            if (HeadsTo(settlers[walker])?.Flag == slot)
+            if (HeadsTo(settlers[walker]) is { } errand and not ToStorage && errand.Flag == slot)
             {
                 SendHome(walker, settlers[walker]);
                 Touch(walker, EventType.TookFlagDown, history.FlagId(slot).ToString());
@@ -1004,7 +1006,8 @@ public sealed class Removal(
     /// that wait for the building lose their destination, every building within two nodes of it is taken down whoever it belongs to, the seven
     /// nodes of the building take the conqueror's land (<see cref="Territory.HandOver"/>), the roads that touch the building's node or its
     /// four free neighbors are taken down (and a flag on one of them), and so are the roads that leave the building's flag. The building
-    /// stays, with its flag. The caller changes the owner.
+    /// stays, with its flag, which takes the conqueror's player (its goods, carriers, and requests belong to the new owner's economy). The
+    /// caller changes the building's owner.
     /// </summary>
     /// <param name="building">The captured building.</param>
     /// <param name="player">The conqueror.</param>
@@ -1030,6 +1033,8 @@ public sealed class Removal(
         {
             ClearForCapture(Map.Index((building.X + dx) & (width - 1), (building.Y + dy) & (height - 1)));
         }
+
+        flag.Player = player;
 
         // The roads that leave the flag, by the direction bits of its node; the bit towards the building is the building's mark.
         for (var direction = 0; direction < 6; direction++)
@@ -1120,7 +1125,7 @@ public sealed class Removal(
         for (var walker = 0; walker < settlers.Count; walker++)
         {
             var settler = settlers[walker];
-            if (HeadsTo(settler) is (ToBuilding or ToStorage) and { } errand && errand.Flag == flag)
+            if (HeadsTo(settler) is ToBuilding errand && errand.Flag == flag)
             {
                 SendHome(walker, settler);
                 Touch(walker, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());

@@ -206,7 +206,7 @@ On the map, the routine does these steps in order:
 2. It writes the object code, 2 or 3, the flag byte bits `0x42`, and the building's slot as the node's link.
 3. The flag's node takes the flag, or the road split, as above. Its flag byte takes the building's mark `0x10`.
 
-The routine also notes the slot of the first woodcutter, sawmill, and stonecutter of a player in the player block, at `+0x166`, `+0x168`, and `+0x16a`. It does so where the player block's byte at `+0x163` has bit 0 clear. That is **inferred** to be the computer opponent's bookkeeping, and it is **not ported**.
+The routine also notes the slot of the first woodcutter, sawmill, and stonecutter of a player in the player block, at `+0x166`, `+0x168`, and `+0x16a`. It does so where the player block's byte at `+0x163` has bit 0 clear. That byte holds the flags of the emergency program, which `Player_CheckWarnings` (`0x42abed`) runs for every player, and the slots are **inferred** to be its bookkeeping. The emergency program is **not ported**.
 
 **Confirmed, emulated:** the harness placed a sawmill, a woodcutter, a stonecutter, and a forester on four nodes of one game. It used `b@x,y,T` of the verb `remove` and `building-sites.txt`. The map bytes, the flag items, and the building items match the engine's (`BuildingSitePlacementTests`).
 

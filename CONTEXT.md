@@ -203,6 +203,22 @@ A behavior of the original game that the engine reproduces, recovered from the g
 (`docs/rules/AGENTS.md`).
 _Avoid_: mechanic, logic
 
+**Player**
+One of the four parties of a game, numbered 0 to 3. A player is in the game when its player block marks it so
+(byte 2 bit 6, set by the player setup `0x42055e`). Every player in the game runs by the same rules, and changes
+the game only through commands. A person plays player 0.
+_Avoid_: faction, team, side
+
+**Second party**
+A player in the game that has buildings but no castle, as a mission's enemy starts (`0x41eeeb`). Its military
+buildings fill with knights at the start and get none later, since it has no storage.
+_Avoid_: dummy player, enemy (an enemy is any other player)
+
+**Storage**
+A building that holds a player's goods and the settlers who wait in it: the player's castle. Each storage belongs
+to one player, and the player's carriers, deliveries, and requests reach it at its flag.
+_Avoid_: warehouse, depot (a storehouse is one storage type the engine does not place yet)
+
 **RuleTables**
 The tables of the program data that the rules read, as typed values (`src/Domain/RuleTables.cs`). The importer
 builds them from the bytes of `Siedler1.exe`. A test builds its own.

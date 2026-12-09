@@ -10,8 +10,8 @@ public static class CommandKind
 {
     /// <summary>
     /// Put the player's first castle on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>). Refused where the
-    /// original refuses it (<see cref="BuildSite"/>), and once the castle stands. Every other build command is refused
-    /// until then.
+    /// original refuses it (<see cref="BuildSite"/>, so on a node another player owns), and once the player's castle
+    /// stands. Every other build command of the player is refused until then.
     /// </summary>
     public const int PlaceCastle = 1;
 

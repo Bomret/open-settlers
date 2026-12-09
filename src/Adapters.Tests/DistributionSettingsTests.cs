@@ -52,6 +52,39 @@ public sealed class DistributionSettingsTests
             .Be(0, because: "a setting the tables do not name starts at 0");
     }
 
+    static Game TwoPlayerGame() =>
+        GameFactory.Create(
+            MadeProgram.MadeTables(millRankBase: 0x7f),
+            MapGenerator.Generate(
+                MadeProgram.Made(),
+                new MapSeed
+                {
+                    W0 = 0x1234,
+                    W1 = 0x5678,
+                    W2 = 0x9ABC,
+                },
+                MapSize.Offered[0]
+            ),
+            setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, new PlayerSetup { Player = 1 }] }
+        );
+
+    [TestMethod]
+    public void ASettingOfPlayer1ChangesTheDigestOfATwoPlayerGameAndTellsWhoseItIs()
+    {
+        var unchanged = TwoPlayerGame();
+        var changed = TwoPlayerGame();
+        var one = TwoPlayerGame();
+        changed.Enqueue(Set(changed, DistributionSetting.CoalMineFood, 10) with { Player = 1 });
+        changed.ApplyCommands();
+        one.Enqueue(Set(one, DistributionSetting.CoalMineFood, 10));
+        one.ApplyCommands();
+
+        changed.SettingsOf(1).Word(DistributionSetting.CoalMineFood).Should().Be((ushort)13100);
+        changed.Settings.Changed().Should().BeEmpty(because: "the command was player 1's");
+        changed.Digest().Should().NotBe(unchanged.Digest());
+        changed.Digest().Should().NotBe(one.Digest(), because: "the digest tells whose setting it is");
+    }
+
     [TestMethod]
     public void ACommandSetsOneSettingToTheWordOfItsSliderStep()
     {

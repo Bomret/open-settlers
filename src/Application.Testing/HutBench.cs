@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenSettlers.Domain;
 using OpenSettlers.Domain.Testing;
 using OpenSettlers.Simulation;
@@ -37,7 +38,7 @@ public static class HutBench
         var laid = new List<(int, int, int)>();
         var walkHome = new WalkHomeBehavior(
             bench.Movement,
-            bench.Buildings,
+            bench.Storages,
             bench.Flags,
             bench.Roads,
             bench.History,
@@ -59,7 +60,12 @@ public static class HutBench
         var parts = new JobParts
         {
             Movement = bench.Movement,
-            Settings = new DistributionSettings(bench.Movement.Tables.DistributionDefaults),
+            Settings =
+            [
+                .. Enumerable
+                    .Range(0, Territory.Players)
+                    .Select(_ => new DistributionSettings(bench.Movement.Tables.DistributionDefaults)),
+            ],
             Buildings = bench.Buildings,
             Flags = bench.Flags,
             History = bench.History,
