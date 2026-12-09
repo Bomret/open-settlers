@@ -201,7 +201,7 @@ A list entry takes the keys of the single entry. The file refuses with the entry
 game starts:
 
 - a `player` that is no whole number from 0 to 3;
-- a player with two castle entries in the list (a second `castle` key is refused as given twice).
+- two castle entries of the list for one player. A file holds one `castle` key, so the list is the only way to name a player's castle twice (a second `castle` key is refused as given twice).
 
 The layout reads the whole file before it applies an entry, and fills the game's setup ([Layout.Setup](#in-the-engine)) from it:
 player 0, and every other player an entry names, is in the game. A player with building entries and no castle entry is a
@@ -217,7 +217,7 @@ entry placed before its player's castle stands refuses as player 0's does ("the 
 ([Military buildings](military-buildings.md#a-second-partys-buildings)).
 
 A finished-building entry of a player with no castle entry (`"player": 1`, for example) belongs to a second party, as the enemy of the training mission 6
-does. The second party has no castle, no storage, and sends no commands: `Game.Apply` refuses a command whose player is not 0. Its buildings are
+does. The second party has no castle, no storage, and sends no commands: `Game.Apply` refuses a command whose player is not in the game or is a second party. Its buildings are
 military buildings (`guard-hut`, `watchtower`, `large-castle`, or a type the content set gives room for knights).
 
 The knights are created inside the building, not taken from the castle (INV-0005, as amended). With no `knights` object the building is filled
