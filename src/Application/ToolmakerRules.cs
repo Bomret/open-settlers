@@ -201,7 +201,7 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
     }
 
     // The pick of the tool at the end of the work: one draw of the generator against the player's nine weights.
-    Good PickTool(int player)
+    internal Good PickTool(int player)
     {
         Span<ushort> weights = stackalloc ushort[Tools.Count];
         for (var index = 0; index < Tools.Count; index++)

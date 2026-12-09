@@ -193,6 +193,18 @@ public sealed class StorageDistributionTests
         distribution.Run();
 
         rig.Bench.Draws.Taken.Should().Be(1, because: "one draw picks the order for the pass");
+        rig.Bench.History.Events.All.Where(e => e.Type == EventType.Handout)
+            .Select(e => e.Thing)
+            .Should()
+            .Equal(
+                [
+                    rig.Bench.History.FlagId(0),
+                    rig.Bench.History.FlagId(2),
+                    rig.Bench.History.FlagId(0),
+                    rig.Bench.History.FlagId(2),
+                ],
+                because: "each step goes through both storages before the next step starts"
+            );
         foreach (var (castle, flag, site) in new[] { (rig.Castle, 0, 1), (second, 2, 3) })
         {
             castle.Planks.Should().Be(4);

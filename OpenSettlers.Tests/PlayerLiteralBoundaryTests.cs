@@ -13,7 +13,12 @@ namespace OpenSettlers.Tests;
 // with a number literal. The scan parses each file and flags a comparison (==, !=, <, <=, >, >=, or a constant or relational pattern)
 // of an expression named for a player (`player`, `Player`, `command.Player`, `settler.Player`, `owner player`) with an integer literal.
 // A lower-bound guard (`>= 0`, `< 0`) is no rule: it tells a number that is no player from one. An upper bound is written with
-// `Territory.Players` or the storage table's count, never a literal.
+// `Territory.Players` or the storage table's count, never a literal. The scan also reads a parenthesized player, `Equals(literal)`, and the
+// literal cases and arms of a `switch` statement or expression on a player.
+//
+// A named constant stands in for a literal the scan cannot see (`const int HumanPlayer = 0`). The scan accepts any name, so it cannot tell
+// a constant that cites the original's own test from one that hides a rule: a reviewer checks that every named player constant cites the
+// address of the original's test (INV-0019, "Check").
 [TestClass]
 public sealed class PlayerLiteralBoundaryTests
 {
@@ -22,20 +27,31 @@ public sealed class PlayerLiteralBoundaryTests
     // The name the expression ends in: `player`, `Player`, `command.Player`, `playerIndex` is no player value.
     static bool IsPlayerValue(ExpressionSyntax expression)
     {
-        var name = expression switch
+        var name = Unwrap(expression) switch
         {
             IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
             MemberAccessExpressionSyntax access => access.Name.Identifier.ValueText,
-            CastExpressionSyntax cast => (cast.Expression as IdentifierNameSyntax)?.Identifier.ValueText,
+            CastExpressionSyntax cast => (Unwrap(cast.Expression) as IdentifierNameSyntax)?.Identifier.ValueText,
             _ => null,
         };
 
         return name is not null && name.EndsWith("player", StringComparison.OrdinalIgnoreCase);
     }
 
+    // The expression inside any parentheses: `(player)` is the player value `player`.
+    static ExpressionSyntax Unwrap(ExpressionSyntax expression)
+    {
+        while (expression is ParenthesizedExpressionSyntax parenthesized)
+        {
+            expression = parenthesized.Expression;
+        }
+
+        return expression;
+    }
+
     static bool IsLiteral(ExpressionSyntax expression) =>
-        expression is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.NumericLiteralExpression)
-        || expression is PrefixUnaryExpressionSyntax { Operand: LiteralExpressionSyntax };
+        Unwrap(expression) is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.NumericLiteralExpression)
+        || Unwrap(expression) is PrefixUnaryExpressionSyntax { Operand: LiteralExpressionSyntax };
 
     static bool IsZero(ExpressionSyntax expression) => expression is LiteralExpressionSyntax { Token.Value: 0 };
 
@@ -75,6 +91,8 @@ public sealed class PlayerLiteralBoundaryTests
             && IsZero(lower.Expression)
             && lower.OperatorToken.IsKind(SyntaxKind.LessThanToken);
 
+    static bool IsRule(PatternSyntax pattern) => !IsLowerBoundGuard(pattern);
+
     // The comparisons of a player value with a number literal found in one file, as `file:line: text`.
     static List<string> Violations(string file, string text)
     {
@@ -110,11 +128,40 @@ public sealed class PlayerLiteralBoundaryTests
 
                     break;
                 case IsPatternExpressionSyntax isPattern when IsPlayerValue(isPattern.Expression):
-                    if (LiteralPatterns(isPattern.Pattern).Any(pattern => !IsLowerBoundGuard(pattern)))
+                    if (LiteralPatterns(isPattern.Pattern).Any(IsRule))
                     {
                         Add(node);
                     }
 
+                    break;
+                case SwitchExpressionSyntax switchExpression when IsPlayerValue(switchExpression.GoverningExpression):
+                    if (switchExpression.Arms.SelectMany(arm => LiteralPatterns(arm.Pattern)).Any(IsRule))
+                    {
+                        Add(node);
+                    }
+
+                    break;
+                case SwitchStatementSyntax switchStatement when IsPlayerValue(switchStatement.Expression):
+                    if (
+                        switchStatement
+                            .Sections.SelectMany(section => section.Labels)
+                            .Any(label =>
+                                label is CaseSwitchLabelSyntax { Value: var value } && IsLiteral(value)
+                                || label is CasePatternSwitchLabelSyntax { Pattern: var pattern }
+                                    && LiteralPatterns(pattern).Any(IsRule)
+                            )
+                    )
+                    {
+                        Add(node);
+                    }
+
+                    break;
+                case InvocationExpressionSyntax
+                {
+                    Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Equals" } equals,
+                    ArgumentList.Arguments: [{ Expression: var argument }],
+                } when IsPlayerValue(equals.Expression) && IsLiteral(argument):
+                    Add(node);
                     break;
             }
         }
@@ -175,6 +222,16 @@ public sealed class PlayerLiteralBoundaryTests
     [DataRow("var x = player is >= 0 and < 4;")]
     [DataRow("var x = (int)player == 2;")]
     [DataRow("var x = owner.Player is 1 or 2;")]
+    [DataRow("var x = (player) == 0;")]
+    [DataRow("var x = ((player)) != 1;")]
+    [DataRow("var x = 0 == (player);")]
+    [DataRow("var x = player switch { 0 => 1, _ => 2 };")]
+    [DataRow("var x = (player) switch { >= 2 => 1, _ => 2 };")]
+    [DataRow("switch (player) { case 1: break; }")]
+    [DataRow("switch (command.Player) { case 0: break; default: break; }")]
+    [DataRow("switch (player) { case >= 2: break; }")]
+    [DataRow("var x = player.Equals(1);")]
+    [DataRow("var x = (player).Equals(0);")]
     public void APlantedComparisonOfAPlayerWithALiteralIsReported(string source)
     {
         Violations("src/Application/Planted.cs", $"class C {{ void M() {{ {source} }} }}")

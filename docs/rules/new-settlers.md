@@ -117,7 +117,11 @@ runs `Player_UpdateSettlerCap` (`0x42a567`) for each of those players:
 
 **What the numbers are.** `Map_SetGeometry` (`0x42195c`) sets the free count at `+0x48` to C = (`Map_Width` / 32) ×
 (`Map_Height` / 32) × 500, B to C / 8, and K to C − B × p, where p is the number of players whose byte 0 of the start
-parameters is not 0. **Inferred:** C is the size of the settler table. So each player is sure of an eighth of the table,
+parameters is not 0. The player setup (`0x42055e`) sets the in-game bit of a block from the same byte, and `Game_PlacePlayers`
+(`0x41eeeb`) only sets bit 0 of a second party's byte 2, so p and n read one byte and agree in the program. **Inferred:** a
+mission's second party counts in both, because the start parameters of a mission come from its record
+(`Game_SetStartParams`, `0x468717`) and the dump does not show the byte of the training mission's player 1; the engine counts it
+in n and in K. **Inferred:** C is the size of the settler table. So each player is sure of an eighth of the table,
 and the players share the rest by their `+0x112`. That dword counts the nodes the player owns: `0x45eb4c`, a check of
 `Territory_Update`, adds 1 to the player's count for a node that takes the player's owner bits and takes 1 from the
 count of the player whose owner bits a node loses. **Inferred:** the 27 words count the player's settlers by kind. The
@@ -185,6 +189,7 @@ Departures:
 - One storage for each player, its castle. The pick of the storage with the fewest settlers without a job is not ported, and
   the castle always qualifies.
 - The cap counts the player's settlers of the table (those not freed) where the original counts the player's 27 counts.
+- **Inferred:** K uses the players in the game, a second party included, as p (see [The cap](#the-cap)).
 - The table's slot count from the program's memory (`+0x25c`) is not held.
 - **Inferred:** a try that makes no settler, because the cap bars it or the table is full, makes no knight either, so an owed
   knight stays owed. The decompiled code of `0x428a75` leaves open what the knight test reads after such a try.

@@ -39,6 +39,23 @@ public sealed class ConverterWorkerTests
     }
 
     [TestMethod]
+    public void AnInputWithARankSettingStartsFromTheSettingOfTheConvertersOwnPlayer()
+    {
+        var recipe = ConverterTables.Recipe() with
+        {
+            Inputs = [new RecipeInput { Good = Good.Log, RankSetting = DistributionSetting.MillGrain }],
+        };
+        var (game, converter) = World(ConverterTables.Tables(recipe));
+        WorkerInside(game);
+        converter.Player = 1;
+        game.SettingsOf(1).TrySet(DistributionSetting.MillGrain, 20).Should().BeTrue();
+
+        ConstructionWorld.Run(game, 60);
+
+        LogRequest(game).Rank.Should().Be((byte)(DistributionSetting.WordOfStep(20) >> 8));
+    }
+
+    [TestMethod]
     public void ALogAtTheCastleGoesToTheConverterAndMakesOneStoneThatReachesTheCastle()
     {
         var (game, _) = World();

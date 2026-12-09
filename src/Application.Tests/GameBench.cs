@@ -79,7 +79,6 @@ static class GameBench
     {
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
-        var castle = storages.Of(0);
         var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults);
         var settings = players.Distribution;
         var flags = new FlagTable();

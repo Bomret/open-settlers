@@ -108,7 +108,9 @@ public sealed class Game(GameParts parts)
     /// for a player outside 0 to 3, naming it.
     /// </summary>
     public SupplyState? SupplyStateOf(int player) =>
-        _parts.Supplies?.Of(player) is { } supply
+        (uint)player >= Territory.Players
+            ? throw new ArgumentOutOfRangeException(nameof(player), player, $"player {player} is outside 0 to 3")
+        : _parts.Supplies?.Of(player) is { } supply
             ? new SupplyState
             {
                 Period = supply.Period,
@@ -120,7 +122,7 @@ public sealed class Game(GameParts parts)
                 Cap = supply.Cap,
                 MayMake = supply.MayMake,
             }
-            : null;
+        : null;
 
     /// <summary>The commands applied so far, in the order they were applied.</summary>
     public IReadOnlyList<Command> AppliedCommands => _appliedView ??= _applied.AsReadOnly();

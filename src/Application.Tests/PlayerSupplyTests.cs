@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Simulation;
@@ -176,6 +177,18 @@ public sealed class PlayerSupplyTests
         Run(game, 40);
 
         game.SupplyState!.Cap.Should().Be(SettlerTable.SizeOf(Size));
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(4)]
+    public void AGameWithoutSuppliesRefusesAPlayerOutsideTheFour(int player)
+    {
+        var game = GameBench.Create(ConstructionTables.Tables(), GameBench.Flat(Size));
+
+        var read = () => game.SupplyStateOf(player);
+
+        read.Should().Throw<ArgumentOutOfRangeException>();
     }
 
     [TestMethod]
