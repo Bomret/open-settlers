@@ -19,12 +19,14 @@ public sealed class StorageOfPlayerTests
     const string Carrier = """{"job": "carrier", "state": "waiting-on-road", "x": 11, "y": 11, "direction": 0}""";
 
     // The castle with a road, a carrier, and a log on the far flag, behind the second party's building or in front of it.
-    static Game Applied(bool secondPartyFirst)
+    // With construction the game runs on the made-up tables of construction and hands goods out, and a second flag at 17,11 has no road.
+    static Game Applied(bool secondPartyFirst, bool construction = false)
     {
         var enemy = $"\"buildings\": [{Enemy}],";
+        var flags = construction ? """[{"x": 14, "y": 11}, {"x": 17, "y": 11}]""" : """[{"x": 14, "y": 11}]""";
         var rest = $$"""
             "castle": {"x": 10, "y": 10},
-            "flags": [{"x": 14, "y": 11}],
+            "flags": {{flags}},
             "roads": [{"x": 11, "y": 11, "directions": [0, 0, 0]}],
             "settlers": [{{Carrier}}],
             "goods": [{"x": 14, "y": 11, "place": 0, "good": "log"}]
@@ -35,11 +37,40 @@ public sealed class StorageOfPlayerTests
         var read = Layout.Read(LayoutText.Text(extra: "\n" + text), "test.jsonc");
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         // The building class 4 lets the removal click take a hut for a building.
-        var game = GameFactory.Create(MadeProgram.MadeTables(buildingClass: 4), read.Layout!.BuildMap());
+        var game = construction
+            ? GameFactory.Create(ConstructionTables.Tables(), read.Layout!.BuildMap(), handsOutGoods: true)
+            : GameFactory.Create(MadeProgram.MadeTables(buildingClass: 4), read.Layout!.BuildMap());
         read.Layout!.Apply(game).Should().BeNull();
 
         return game;
     }
+
+    static void Click(
+        Game game,
+        int kind,
+        int x,
+        int y,
+        BuildingType? building = null,
+        IReadOnlyList<int>? directions = null
+    )
+    {
+        game.Enqueue(
+            new Command
+            {
+                Tick = game.TickCount,
+                Player = 0,
+                Kind = kind,
+                X = x,
+                Y = y,
+                Building = building,
+                Directions = directions,
+            }
+        );
+        game.ApplyCommands();
+    }
+
+    static int Leaving(Game game, Job job) =>
+        game.Settlers.Count(settler => settler.Job == job && settler.Activity is not WaitsInCastle);
 
     static void Run(Game game, int ticks)
     {
@@ -168,5 +199,115 @@ public sealed class StorageOfPlayerTests
             .Select(e => e.Other)
             .Should()
             .Equal(game.History.BuildingId(CastleSlot(game)).ToString());
+    }
+
+    // The flag's player joins the digest. The layouts differ in where the second party's flag and the castle's flag take their slots, so the
+    // flags carry different players in the same slot; the building table differs with them, which the digest also reads.
+    [TestMethod]
+    public void TheDigestTellsAGameWhoseSecondPartyCameFirstFromOneWhoseCastleCameFirst()
+    {
+        var first = Applied(secondPartyFirst: true).Digest();
+        var second = Applied(secondPartyFirst: false).Digest();
+
+        first.Should().NotBe(second);
+    }
+
+    [TestMethod]
+    public void ABuilderLeavesTheCastleOfAGameWhoseSecondPartyCameFirstForASiteAndTheCastleHandsItsPlanksOut()
+    {
+        var game = Applied(secondPartyFirst: true, construction: true);
+        game.CastleStock.Add(Good.Plank);
+        game.CastleStock.Add(Good.Plank);
+        game.CastleStock.Add(Good.Plank);
+        var planks = game.CastleStock.Planks;
+        Click(game, CommandKind.PlaceBuilding, 13, 10, BuildingType.Forester);
+        game.Buildings.Last().Constructing.Should().BeTrue(because: "the site stands");
+
+        Run(game, 300);
+        Leaving(game, new Builder()).Should().Be(1);
+        Run(game, 5700);
+
+        game.CastleStock.Planks.Should()
+            .Be(
+                planks - 2,
+                because: "the castle's hand-out served the forester site's two planks from the castle's flag"
+            );
+    }
+
+    [TestMethod]
+    public void ANewRoadOfAGameWhoseSecondPartyCameFirstGetsItsCarrierFromTheCastle()
+    {
+        var game = Applied(secondPartyFirst: true, construction: true);
+        Leaving(game, new Carrier()).Should().Be(1, because: "the first road's carrier stands on it");
+
+        Click(game, CommandKind.BuildRoad, 14, 11, directions: [0, 0, 0]);
+        Run(game, 6000);
+
+        Leaving(game, new Carrier()).Should().Be(2);
+    }
+
+    [TestMethod]
+    public void AGeologistLeavesTheCastleOfAGameWhoseSecondPartyCameFirst()
+    {
+        var game = Applied(secondPartyFirst: true, construction: true);
+        Run(game, 5);
+        Click(game, CommandKind.SendGeologist, 14, 11);
+
+        Run(game, 100);
+
+        Leaving(game, new Geologist()).Should().Be(1);
+    }
+
+    [TestMethod]
+    public void AKnightLeavesTheCastleOfAGameWhoseSecondPartyCameFirstForAGuardHut()
+    {
+        var game = Applied(secondPartyFirst: true, construction: true);
+        game.PlaceFinishedBuilding(BuildingType.GuardHut, 13, 10).Should().BeTrue();
+
+        Run(game, 6000);
+
+        Leaving(game, new Knight(0)).Should().BeGreaterThan(0);
+    }
+
+    [TestMethod]
+    public void ASettingSetInAGameWhoseSecondPartyCameFirstIsInTheHistoryOfTheCastle()
+    {
+        var game = Applied(secondPartyFirst: true);
+        game.Enqueue(
+            new Command
+            {
+                Tick = game.TickCount,
+                Player = 0,
+                Kind = CommandKind.SetSetting,
+                X = 0,
+                Y = 0,
+                Setting = DistributionSetting.GraniteMineFood,
+                Value = 3,
+            }
+        );
+        game.ApplyCommands();
+
+        game.History.EventsOf(game.History.BuildingId(CastleSlot(game)))
+            .Should()
+            .Contain(e => e.Type == EventType.SettingSet);
+    }
+
+    [TestMethod]
+    public void TheCastleSettlerOfAGameWhoseSecondPartyCameFirstBuildsTheCastleInItsSlot()
+    {
+        var read = Layout.Read(LayoutText.Text(extra: $"\n\"buildings\": [{Enemy}]"), "test.jsonc");
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
+        var game = GameFactory.Create(MadeProgram.MadeTables(buildingClass: 4), read.Layout!.BuildMap());
+        read.Layout!.Apply(game).Should().BeNull();
+        Click(game, CommandKind.PlaceCastle, 10, 10);
+        var castle = CastleSlot(game);
+        castle.Should().NotBe(0);
+
+        Run(game, 3000);
+
+        game.Buildings[castle].Constructing.Should().BeFalse(because: "the castle's settler built it");
+        game.History.EventsOf(game.History.BuildingId(castle))
+            .Should()
+            .Contain(e => e.Type == EventType.CastleSettlerBuilds);
     }
 }

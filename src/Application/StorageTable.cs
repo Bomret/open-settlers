@@ -5,8 +5,7 @@ using System.Linq;
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// The storages of the game: one for each of the four players (<c>CONTEXT.md</c>), found through the player and through the slot of its
-/// flag. A storage with no castle placed yet holds no slots and no goods.
+/// The storages of the game: one for each of the four players (<c>CONTEXT.md</c>), found through the player. A storage with no castle placed yet holds no slots and no goods.
 /// </summary>
 /// <param name="catalog">The content catalog of the game: each storage holds a place for each of its goods.</param>
 public sealed class StorageTable(ContentCatalog catalog)

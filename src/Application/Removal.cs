@@ -693,7 +693,7 @@ public sealed class Removal(
         Map.At(index).FlagMark = false;
         for (var walker = 0; walker < settlers.Count; walker++)
         {
-            if (HeadsTo(settlers[walker])?.Flag == slot)
+            if (HeadsTo(settlers[walker]) is { } errand and not ToStorage && errand.Flag == slot)
             {
                 SendHome(walker, settlers[walker]);
                 Touch(walker, EventType.TookFlagDown, history.FlagId(slot).ToString());

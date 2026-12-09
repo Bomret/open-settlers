@@ -41,7 +41,7 @@ castle, as [Castle](castle.md#where-the-castle-comes-from) states.
 For a node the evaluator allowed:
 
 1. The placement takes the first free slot of the flag table (`Table70`, allocator `0x45d7ad`). A full table ends
-   the placement with no change. The slot number is the flag's identity; the castle's flag took slot 0.
+   the placement with no change. The slot number is the flag's identity; the castle's flag takes the next free slot, slot 0 when the castle comes first.
 2. The node's flag byte takes the bit 0x80 (ORed in), and its object byte takes the code 1, a flag, and keeps bit 7
    (the water mark).
 3. The node's resource byte held a deposit or a lake detail. Its value moves to the nodes around, in the order east,
