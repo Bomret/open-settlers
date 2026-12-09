@@ -5,6 +5,7 @@
 #   sh tools/play-run.sh enemy-distance-far --layout layouts/enemy-distance-far.jsonc --fps 10
 # The digest covers the buildings' status bytes (the enemy distance in the two low bits) and the knights' lists, so a change to the scan, the rescan, or a second party's
 # occupation settings moves it (INV-0007). It is the value of this layout's run at 20000 ticks on the History Edition; re-pin it after a change to those rules.
+# It also mixes in the player of each flag that is not player 0's (GameDigest) and player 0's settler cap, its share of the settler table by the land of the players in the game, which a second party shares (SettlerSupplies.UpdateCaps, docs/rules/new-settlers.md).
 wait 0.3
 name far 35 16 guard-hut
 expect far.distance = 1
@@ -19,4 +20,4 @@ fast-forward until ticks >= 20000 max 40000
 wait 0.3
 expect far.knights = 3
 list end
-expect digest = 7df4ca8b52665618
+expect digest = bf6161dbbfcea20e
