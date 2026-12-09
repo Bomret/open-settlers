@@ -62,12 +62,13 @@ public static class RoadBuilding
         int startY,
         IReadOnlyList<int> directions,
         bool keep,
-        Action<int, int, int>? atEnd = null
+        Action<int, int, int>? atEnd = null,
+        int player = 0
     )
     {
         var start = map.Index(startX, startY);
         // The road button needs a flag of the player's under the cursor (the evaluator's answers 1 and 2, 0x44b6e6).
-        if (map.At(start).Owner != Owner.Player(0) || !tables.ClassOf(map.At(start).Object).IsFlag)
+        if (map.At(start).Owner != Owner.Player(player) || !tables.ClassOf(map.At(start).Object).IsFlag)
         {
             return (RoadStatus.Refused, null);
         }
@@ -107,7 +108,7 @@ public static class RoadBuilding
 
             var from = map.Index(cursor.X, cursor.Y);
             var length = steps.Count;
-            if (!Allowed(tables, map, cursor.X, cursor.Y, length, direction))
+            if (!Allowed(tables, map, cursor.X, cursor.Y, length, direction, player))
             {
                 status = RoadStatus.Refused;
                 break;
@@ -155,7 +156,7 @@ public static class RoadBuilding
                 continue;
             }
 
-            road = Commit(map, nodes, steps);
+            road = Commit(map, nodes, steps, player);
             if (road is null)
             {
                 status = RoadStatus.Refused;
@@ -196,7 +197,8 @@ public static class RoadBuilding
         Map map,
         int startX,
         int startY,
-        IReadOnlyList<int> directions
+        IReadOnlyList<int> directions,
+        int player = 0
     )
     {
         var verdicts = new RoadCursorVerdict[6];
@@ -212,11 +214,12 @@ public static class RoadBuilding
                 for (var direction = 0; direction < 6; direction++)
                 {
                     verdicts[direction] =
-                        !Allowed(tables, map, x, y, length, direction) ? RoadCursorVerdict.Blocked
+                        !Allowed(tables, map, x, y, length, direction, player) ? RoadCursorVerdict.Blocked
                         : length != 0 && map.At(x, y).Roads.Has(direction) ? RoadCursorVerdict.WayBack
                         : RoadCursorVerdict.Open;
                 }
-            }
+            },
+            player
         );
 
         return verdicts;
@@ -226,11 +229,11 @@ public static class RoadBuilding
     // direction belongs to the player, and it is the last step's node (the road may be taken back), or it holds no
     // object of class 2 or 4 (stones and rocks, the small building; a tree, class 1, does not block) and then it is a
     // flag, or it holds no road, or a flag could be put on it.
-    static bool Allowed(RuleTables tables, Map map, int x, int y, int length, int direction)
+    static bool Allowed(RuleTables tables, Map map, int x, int y, int length, int direction, int player)
     {
         var (dx, dy) = Steps[direction];
         var next = map.Index(x + dx, y + dy);
-        if (map.At(next).Owner != Owner.Player(0))
+        if (map.At(next).Owner != Owner.Player(player))
         {
             return false;
         }
@@ -260,7 +263,7 @@ public static class RoadBuilding
                     map,
                     (x + dx) & (map.Size.Width - 1),
                     (y + dy) & (map.Size.Height - 1),
-                    0,
+                    player,
                     hasCastle: true
                 )
                 .Site != 0;
@@ -268,11 +271,11 @@ public static class RoadBuilding
 
     // The commit at a flag (0x444e68): walks the drawn road from the flag it ends at back to the one it started at.
     // Every node must be the player's, and the beside-triangles of the steps must be all land or all water.
-    static Road? Commit(Map map, List<int> nodes, List<int> steps)
+    static Road? Commit(Map map, List<int> nodes, List<int> steps, int player)
     {
         foreach (var node in nodes)
         {
-            if (map.At(node).Owner != Owner.Player(0))
+            if (map.At(node).Owner != Owner.Player(player))
             {
                 return null;
             }

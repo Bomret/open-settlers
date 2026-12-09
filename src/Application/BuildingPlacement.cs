@@ -12,7 +12,7 @@ namespace OpenSettlers.Simulation;
 public sealed class BuildingPlacement(
     RuleTables tables,
     Map map,
-    CastleStock castle,
+    StorageTable storages,
     FlagTable flags,
     BuildingTable buildings,
     GameHistory history,
@@ -69,7 +69,8 @@ public sealed class BuildingPlacement(
     /// with no change and no event, for a type no placement builds, before the castle stands, and where the node holds no site
     /// for the type's size or no room for its flag.
     /// </summary>
-    public bool PlaceSite(BuildingType type, int x, int y) => Place(type, x, y, finished: false);
+    public bool PlaceSite(BuildingType type, int x, int y, int player = 0) =>
+        Place(type, x, y, finished: false, player);
 
     /// <summary>
     /// Places a finished building of <paramref name="type"/> on the node, as the mission start's placement leaves it: the same
@@ -130,7 +131,7 @@ public sealed class BuildingPlacement(
         var flagY = (y + 1) & (height - 1);
         var flag = flags.SlotAt(flagX, flagY);
         var site =
-            castle.Castle is null && !players.IsSecondParty(player)
+            storages.Of(player).Castle is null && !players.IsSecondParty(player)
                 ? default
                 : BuildSite.Evaluate(tables, map, x, y, player, hasCastle: true, buildings);
         // A mine needs the mountain site (2), a small type the site of a small or a large building (3 or 4), a large type the site of a

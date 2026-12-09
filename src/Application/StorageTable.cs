@@ -18,6 +18,9 @@ public sealed class StorageTable(ContentCatalog catalog)
         .. Enumerable.Range(0, PlayerCount).Select(player => new CastleStock(catalog, player)),
     ];
 
+    /// <summary>The storages in player order.</summary>
+    public IEnumerable<CastleStock> All => _storages;
+
     /// <summary>The storage of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>
     public CastleStock Of(int player) =>
         (uint)player < PlayerCount

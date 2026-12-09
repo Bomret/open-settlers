@@ -37,6 +37,9 @@ public sealed class Game(GameParts parts)
     /// </summary>
     public int Revision => _applied.Count;
 
+    // The player the view plays and whose settings are the game's one table (see Apply).
+    const int ViewedPlayer = 0;
+
     /// <summary>The number of ticks run so far; the next <see cref="Tick"/> is the tick with this number.</summary>
     public long TickCount { get; private set; }
 
@@ -318,7 +321,15 @@ public sealed class Game(GameParts parts)
     bool Apply(Command command)
     {
         // The commands of a player in the game that is no second party: a second party has no castle and gives no command (the mission start, 0x41eeeb).
+        // A player outside 0 to 3 is in no game.
         if (!_parts.Players.IsInGame(command.Player) || _parts.Players.IsSecondParty(command.Player))
+        {
+            return false;
+        }
+
+        // simplicity: the distribution settings are one table, the view's player's, until each player holds its own; a setting of another
+        // player is refused until then.
+        if (command.Kind == CommandKind.SetSetting && command.Player != ViewedPlayer)
         {
             return false;
         }

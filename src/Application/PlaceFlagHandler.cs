@@ -7,7 +7,7 @@ namespace OpenSettlers.Simulation;
 public sealed class PlaceFlagHandler(
     RuleTables tables,
     Map map,
-    CastleStock castle,
+    StorageTable storages,
     FlagTable flags,
     GameHistory history,
     Causes causes,
@@ -22,12 +22,12 @@ public sealed class PlaceFlagHandler(
     public bool Handle(Command command)
     {
         var (x, y) = (command.X, command.Y);
-        if (castle.Castle is null || flags.IsFull)
+        if (storages.Of(command.Player).Castle is null || flags.IsFull)
         {
             return false;
         }
 
-        var site = BuildSite.Evaluate(tables, map, x, y, 0, hasCastle: true, buildings);
+        var site = BuildSite.Evaluate(tables, map, x, y, command.Player, hasCastle: true, buildings);
         if (!site.AllowsFlag)
         {
             return false;

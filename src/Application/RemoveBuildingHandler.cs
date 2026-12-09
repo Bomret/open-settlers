@@ -7,5 +7,5 @@ public sealed class RemoveBuildingHandler(Removal removal) : ICommandHandler
     public int Kind => CommandKind.RemoveBuilding;
 
     /// <inheritdoc/>
-    public bool Handle(Command command) => removal.RemoveBuildingAt(command.X, command.Y);
+    public bool Handle(Command command) => removal.RemoveBuildingAt(command.X, command.Y, command.Player);
 }

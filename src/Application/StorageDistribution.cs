@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using OpenSettlers.Domain;
 
@@ -19,7 +20,7 @@ namespace OpenSettlers.Simulation;
 /// </para>
 /// </summary>
 /// <param name="tables">The rule tables: the order of the steps.</param>
-/// <param name="castle">The storage the hand-out serves from: its castle, its stock, and the slot of its flag.</param>
+/// <param name="storages">The storages the hand-out serves from, in player order: the castle, the stock, and the slot of the flag of each.</param>
 /// <param name="flags">The flag table.</param>
 /// <param name="roads">The roads between the flags.</param>
 /// <param name="buildings">The building table: a served flag's building counts the good on its way.</param>
@@ -28,7 +29,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="history">The history the hand-out is recorded in (no rule reads it).</param>
 public sealed class StorageDistribution(
     RuleTables tables,
-    CastleStock castle,
+    IEnumerable<CastleStock> storages,
     FlagTable flags,
     RoadNetwork roads,
     BuildingTable buildings,
@@ -37,36 +38,41 @@ public sealed class StorageDistribution(
     GameHistory history
 )
 {
-    // The slot of the castle's flag, the flag of the storage the hand-out serves from.
-    int CastleFlag => castle.FlagSlot;
-
     // The lowest rank a request serves above (0x42965c compares 0xf below the rank).
     const int LowestRank = 0xf;
 
-    /// <summary>Runs the routine of one phase cycle: the draw, then each step of the drawn order in turn.</summary>
+    /// <summary>
+    /// Runs the routine of one phase cycle: the draw, then each step of the drawn order in turn, each for the storage of every player that
+    /// has a castle (<c>0x42965c</c> lists the storages of each player for each step). A storage serves the flags of its own player only:
+    /// its search runs over the roads of its flag.
+    /// </summary>
     public void Run()
     {
         var order = tables.DistributionOrder(draws.Draw());
-        if (castle.Castle is null || flags.Count == 0)
+        if (flags.Count == 0)
         {
             return;
         }
 
         foreach (var step in order)
         {
-            // The good of the step the castle holds most of (the first of equals); none where the stock holds none.
-            var good = step.Goods.MaxBy(castle.Count);
-            if (castle.Count(good) > 0 && flags[CastleFlag].FirstEmptyPlace() >= 0)
+            foreach (var castle in storages.Where(storage => storage.Castle is not null))
             {
-                Serve(step, good);
+                // The good of the step the castle holds most of (the first of equals); none where the stock holds none.
+                var good = step.Goods.MaxBy(castle.Count);
+                if (castle.Count(good) > 0 && flags[castle.FlagSlot].FirstEmptyPlace() >= 0)
+                {
+                    Serve(castle, step, good);
+                }
             }
         }
     }
 
     // 0x429a05 to 0x42a0ad for the search, 0x42a0ad to 0x42a2f4 for the hand-out.
-    void Serve(DistributionStep step, Good good)
+    void Serve(CastleStock castle, DistributionStep step, Good good)
     {
-        var asking = FlagRequestSearch.Find(flags, roads, CastleFlag, step.Class, LowestRank);
+        var castleFlag = castle.FlagSlot;
+        var asking = FlagRequestSearch.Find(flags, roads, castleFlag, step.Class, LowestRank);
         if (asking < 0)
         {
             return;
@@ -81,10 +87,10 @@ public sealed class StorageDistribution(
         }
 
         castle.Take(good);
-        var place = flags[CastleFlag].FirstEmptyPlace();
-        goods.LayGood(CastleFlag, place, good, destination: asking);
+        var place = flags[castleFlag].FirstEmptyPlace();
+        goods.LayGood(castleFlag, place, good, destination: asking);
         history.RecordFlag(
-            CastleFlag,
+            castleFlag,
             EventType.Handout,
             Cause.Goods,
             $"{history.FlagId(asking)} good {history.GoodText(good)}"

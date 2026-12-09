@@ -139,7 +139,7 @@ public static class GameFactory
             carriers,
             goods,
             walkHome.Begin,
-            () => castle.Castle is not null,
+            player => storages.Of(player).Castle is not null,
             id => causes.ForgetPlacement(id),
             territory
         );
@@ -207,7 +207,7 @@ public static class GameFactory
             new SitePass(map, flags, tables, settings, modules, roster.AskForWorker),
             modules,
             handsOutGoods
-                ? new StorageDistribution(tables, castle, flags, network, buildings, goods, draws, history)
+                ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
             supply,
             players
@@ -219,7 +219,7 @@ public static class GameFactory
         var placement = new BuildingPlacement(
             tables,
             map,
-            castle,
+            storages,
             flags,
             buildings,
             history,
@@ -229,7 +229,12 @@ public static class GameFactory
             players
         );
         var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
-        var planner = new RoadPlanner(tables, map, castle);
+        RoadPlanner[] planners =
+        [
+            .. Enumerable
+                .Range(0, StorageTable.PlayerCount)
+                .Select(player => new RoadPlanner(tables, map, storages.Of(player))),
+        ];
         var startStock = StartStock.At(tables, stockLevel);
         game = new Game(
             new GameParts
@@ -261,14 +266,14 @@ public static class GameFactory
                 Walks = walks,
                 Hut = hut,
                 Placement = placement,
-                RoadPlanner = planner,
+                RoadPlanner = planners[0],
                 Queue = new CommandQueue(tables.Catalog),
                 Handlers =
                 [
                     new PlaceCastleHandler(
                         tables,
                         map,
-                        castle,
+                        storages,
                         startStock,
                         flags,
                         buildings,
@@ -280,14 +285,14 @@ public static class GameFactory
                         players,
                         supply
                     ),
-                    new PlaceFlagHandler(tables, map, castle, flags, history, causes, removal, buildings),
-                    new BuildRoadHandler(planner, network, carriers, history, causes),
+                    new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
+                    new BuildRoadHandler(planners, network, carriers, history, causes),
                     new PlaceBuildingHandler(placement),
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
                     new SetSettingHandler(settings, players, castle, history, causes),
-                    new SendGeologistHandler(tables, map, castle, roster, history, causes),
+                    new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
                 ],
                 Supply = supply,

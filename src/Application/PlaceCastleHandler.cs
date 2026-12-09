@@ -1,12 +1,14 @@
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// Puts the player's first castle on the node where the original allows it, and once (<see cref="CommandKind.PlaceCastle"/>):
-/// the castle with its stock, its flag, its territory, and its 20 first settlers, or the stock and settlers the command names.
+/// Puts the command's player's first castle on the node where the original allows it, and once for each player
+/// (<see cref="CommandKind.PlaceCastle"/>): the castle with its stock, its flag, its territory, and its 20 first settlers, or the stock and
+/// settlers the command names. The castle takes the first free slot of the building table and of the flag table (<c>0x442704</c>); a node
+/// another player owns is no castle site, because the site is judged for a player who owns nothing yet.
 /// </summary>
 /// <param name="tables">The rule tables.</param>
 /// <param name="map">The map the castle is written into: the castle, its flag, the heights, and the territory.</param>
-/// <param name="castle">The castle and its stock.</param>
+/// <param name="storages">The storages: the castle and the stock of each player.</param>
 /// <param name="startStock">The stock the castle holds when it is placed, unless the command names its own (<see cref="Command.Stock"/>).</param>
 /// <param name="flags">The flag table.</param>
 /// <param name="buildings">The building table: the castle takes its next free slot.</param>
@@ -20,7 +22,7 @@ namespace OpenSettlers.Simulation;
 public sealed class PlaceCastleHandler(
     RuleTables tables,
     Map map,
-    CastleStock castle,
+    StorageTable storages,
     System.Collections.Generic.IReadOnlyDictionary<Good, int> startStock,
     FlagTable flags,
     BuildingTable buildings,
@@ -40,12 +42,13 @@ public sealed class PlaceCastleHandler(
     public bool Handle(Command command)
     {
         var (x, y) = (command.X, command.Y);
+        var castle = storages.Of(command.Player);
         if (castle.Castle is not null)
         {
             return false;
         }
 
-        var site = BuildSite.Evaluate(tables, map, x, y, 0, hasCastle: false);
+        var site = BuildSite.Evaluate(tables, map, x, y, command.Player, hasCastle: false);
         if (!site.IsCastleSite)
         {
             return false;
@@ -66,15 +69,20 @@ public sealed class PlaceCastleHandler(
         CastlePlacement.Apply(map, x, y, site.Height, buildingSlot, flagSlot);
         // The castle's flag stands south-east of it.
         FlagSlots.Add(flags, history, (x + 1) & (map.Size.Width - 1), (y + 1) & (map.Size.Height - 1), command.Player);
-        roster.CreateCastleSettlers(x, y, flagSlot, command.Settlers);
+        var firstSettler = settlers.Count;
+        roster.CreateCastleSettlers(command.Player, x, y, flagSlot, command.Settlers);
         castle.Anchor(buildingSlot, flagSlot);
         players.CastlePlaced(command.Player);
         territory.Update(x, y);
-        supply?.Start();
+        if (supply?.Serves(castle) == true)
+        {
+            supply.Start();
+        }
+
         var cause = causes.Command(history.BuildingId(buildingSlot));
         history.RecordBuilding(buildingSlot, EventType.PlaceCastle, cause, history.FlagId(flagSlot).ToString());
         history.RecordFlag(flagSlot, EventType.PlaceCastle, cause);
-        for (var slot = 0; slot < settlers.Count; slot++)
+        for (var slot = firstSettler; slot < settlers.Count; slot++)
         {
             history.RecordSettler(slot, EventType.PlaceCastle, cause);
         }

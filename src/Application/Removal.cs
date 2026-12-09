@@ -30,7 +30,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="carriers">The carriers' side of a road that goes or is split.</param>
 /// <param name="goods">The rank of a good among those that wait for a road.</param>
 /// <param name="beginWalkHome">The settler in the slot is on the walk home.</param>
-/// <param name="hasCastle">Whether the castle is placed: the click on a node is refused before.</param>
+/// <param name="hasCastle">Whether the player's castle is placed: the player's click on a node is refused before.</param>
 /// <param name="forgetPlacement">The building's thing no longer carries the cause of the command that placed it.</param>
 /// <param name="territory">The territory a military building taken down gives up (null where the game keeps none).</param>
 public sealed class Removal(
@@ -43,7 +43,7 @@ public sealed class Removal(
     IRoadCarriers carriers,
     ITransportPriorities goods,
     Action<int> beginWalkHome,
-    Func<bool> hasCastle,
+    Func<int, bool> hasCastle,
     Action<ThingId> forgetPlacement,
     Territory? territory = null
 )
@@ -70,17 +70,17 @@ public sealed class Removal(
     /// <summary>
     /// What the original's check <c>0x44b6e6</c> says a click on the node is, for the classes the removal acts on: 1 a flag the
     /// click refuses, 2 a flag it takes down, 3 a building, 4 a node of a road that is no flag; 0 for every other node (the check
-    /// gives 5 to 7 for nodes where something may be built).
+    /// gives 5 to 7 for nodes where something may be built). The click is the player's: a node another player owns is class 0.
     /// </summary>
-    public int ClickClass(int x, int y) => ClickClass(Map.Index(x, y));
+    public int ClickClass(int x, int y, int player = 0) => ClickClass(Map.Index(x, y), player);
 
     /// <summary>
     /// The command a click of the remove tool on the node asks for: <see cref="CommandKind.RemoveFlag"/> for a flag the original
     /// takes down, <see cref="CommandKind.RemoveBuilding"/> for a building that stands, <see cref="CommandKind.RemoveRoad"/>
     /// for a node of a road, and null where the original's check refuses the click.
     /// </summary>
-    public int? CommandAt(int x, int y) =>
-        ClickClass(x, y) switch
+    public int? CommandAt(int x, int y, int player = 0) =>
+        ClickClass(x, y, player) switch
         {
             2 => CommandKind.RemoveFlag,
             3 => CommandKind.RemoveBuilding,
@@ -88,9 +88,9 @@ public sealed class Removal(
             _ => null,
         };
 
-    int ClickClass(int index)
+    int ClickClass(int index, int player)
     {
-        if (!hasCastle() || Map.At(index).Owner != Owner.Player(0))
+        if (!hasCastle(player) || Map.At(index).Owner != Owner.Player(player))
         {
             return 0;
         }
@@ -202,10 +202,10 @@ public sealed class Removal(
         history.RecordBuilding(buildings.SlotOf(building), type, RazeCause);
 
     /// <summary>The flag on the node is taken down where the click allows it; false (and nothing changed) where it does not.</summary>
-    public bool RemoveFlagAt(int x, int y)
+    public bool RemoveFlagAt(int x, int y, int player = 0)
     {
         var index = Map.Index(x, y);
-        if (ClickClass(index) != 2)
+        if (ClickClass(index, player) != 2)
         {
             return false;
         }
@@ -218,10 +218,10 @@ public sealed class Removal(
     }
 
     /// <summary>The building on the node is taken down where the click allows it; false (and nothing changed) where it does not.</summary>
-    public bool RemoveBuildingAt(int x, int y)
+    public bool RemoveBuildingAt(int x, int y, int player = 0)
     {
         var index = Map.Index(x, y);
-        if (ClickClass(index) != 3 || movement.BuildingAt(index) is not { } building)
+        if (ClickClass(index, player) != 3 || movement.BuildingAt(index) is not { } building)
         {
             return false;
         }
@@ -234,10 +234,10 @@ public sealed class Removal(
     }
 
     /// <summary>The road through the node is taken down where the click allows it; false (and nothing changed) where it does not.</summary>
-    public bool RemoveRoadAt(int x, int y)
+    public bool RemoveRoadAt(int x, int y, int player = 0)
     {
         var index = Map.Index(x, y);
-        if (ClickClass(index) != 4)
+        if (ClickClass(index, player) != 4)
         {
             return false;
         }
