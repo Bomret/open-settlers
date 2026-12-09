@@ -262,8 +262,29 @@ public sealed class ObjectDrawsTests
         return (map, game);
     }
 
-    static IEnumerable<Castle> OtherCastles(Game game) =>
-        Enumerable.Range(1, 3).Select(game.StorageOf).Select(storage => storage.Castle).OfType<Castle>();
+    [TestMethod]
+    public void TheCastleCountIsTheCastlesThatStandAndTheOtherCastlesAreThoseOfPlayers1To3()
+    {
+        var (_, game) = TwoCastleWorld();
+        var fresh = GameFactory.Create(
+            MadeProgram.Made(),
+            MapGenerator.Generate(
+                MadeProgram.Made(),
+                new MapSeed
+                {
+                    W0 = 0x1234,
+                    W1 = 0x5678,
+                    W2 = 0x9ABC,
+                },
+                MapSize.Offered[0]
+            )
+        );
+
+        ObjectDraws.CastleCount(game).Should().Be(2);
+        ObjectDraws.OtherCastlesOf(game).Should().Equal(game.StorageOf(1).Castle!.Value);
+        ObjectDraws.CastleCount(fresh).Should().Be(0);
+        ObjectDraws.OtherCastlesOf(fresh).Should().BeEmpty();
+    }
 
     [TestMethod]
     public void EveryPlayersCastleIsDrawnByItsOwnProgressWord()
@@ -274,7 +295,7 @@ public sealed class ObjectDrawsTests
         game.Buildings[game.StorageOf(0).BuildingSlot].Progress = 0x0222;
 
         var draws = ObjectDraws
-            .Of(map, game.StorageOf(0).Castle, game.Buildings, otherCastles: OtherCastles(game))
+            .Of(map, game.StorageOf(0).Castle, game.Buildings, otherCastles: ObjectDraws.OtherCastlesOf(game))
             .OfType<BuildingDraw>()
             .Where(draw => draw.Type == BuildingType.Castle)
             .ToList();
@@ -286,11 +307,16 @@ public sealed class ObjectDrawsTests
     }
 
     [TestMethod]
-    public void AHutOfAnotherPlayerIsDrawnWithTheFlagOfItsOwnColor()
+    public void TheCastleFlagOfPlayer1IsDrawnInItsPlayersColor()
     {
         var (map, game) = TwoCastleWorld();
 
-        var draws = ObjectDraws.Of(map, game.StorageOf(0).Castle, game.Buildings, otherCastles: OtherCastles(game));
+        var draws = ObjectDraws.Of(
+            map,
+            game.StorageOf(0).Castle,
+            game.Buildings,
+            otherCastles: ObjectDraws.OtherCastlesOf(game)
+        );
 
         draws
             .OfType<MapObjectDraw>()

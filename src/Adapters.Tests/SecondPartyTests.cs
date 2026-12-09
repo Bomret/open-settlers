@@ -287,6 +287,24 @@ public sealed class SecondPartyTests
         Apply(Castle, Enemy("guard-hut"), out _).Digest().Should().Be(with);
     }
 
+    // The knights of a second party tell its games apart; the knights of an economy player of the game do not.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AKnightOfPlayer1ChangesTheDigestOfASecondPartyAndNotOfAnEconomyPlayer(bool secondParty)
+    {
+        var setup = new GameStart
+        {
+            Players = [new PlayerSetup { Player = 0 }, new PlayerSetup { Player = 1, SecondParty = secondParty }],
+        };
+        var game = Apply(Castle, "", out _, setup);
+        var before = game.Digest();
+
+        game.Players.KnightMade(1);
+
+        (game.Digest() != before).Should().Be(secondParty);
+    }
+
     // The item's 14 bytes without what the engine does not hold as the original does: the flag slot, and the head of the knights' list (the
     // original's slots are one higher than the engine's). The status byte holds the enemy distance as the original's scan writes it.
     static string Normal(string item) => item[..12] + item[16..20] + item[24..];

@@ -99,6 +99,22 @@ public sealed class LayoutPlayersTests
     }
 
     [TestMethod]
+    public void ABuildingOfPlayer1BeforeItsCastleEntryIsRefusedAsAFinishedBuildingBeforeItsCastleStands()
+    {
+        var layout = Read(
+            """
+            "buildings": [{"type": "woodcutter-hut", "x": 13, "y": 26, "player": 1}],
+            "castle": [{"x": 10, "y": 10}, {"x": 10, "y": 26, "player": 1}]
+            """
+        ).Layout!;
+        var game = GameFactory.Create(MadeProgram.MadeTables(buildingClass: 4), layout.BuildMap(), setup: layout.Setup);
+
+        var problem = layout.Apply(game);
+
+        problem.Should().Contain("the castle must stand").And.NotContain("second party");
+    }
+
+    [TestMethod]
     public void APlayerNamedOnlyByAFlagIsInTheGameWithAnEconomy()
     {
         Players(""" "castle": {"x": 10, "y": 10}, "flags": [{"x": 14, "y": 27, "player": 2}] """)

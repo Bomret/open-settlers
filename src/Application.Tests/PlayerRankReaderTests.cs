@@ -144,4 +144,46 @@ public sealed class PlayerRankReaderTests
         rules.PickTool(1).Should().Be(Good.Pliers);
         rules.PickTool(0).Should().Be(Good.Hatchet);
     }
+
+    [TestMethod]
+    public void AToolmakersWorkOfPlayer1EndsWithTheToolPlayer1WeighsAlone()
+    {
+        var settings = Enumerable
+            .Range(0, Territory.Players)
+            .Select(player => new DistributionSettings(
+                new Dictionary<DistributionSetting, ushort>
+                {
+                    [player == 0 ? DistributionSetting.HatchetWeight : DistributionSetting.PliersWeight] = 0x4000,
+                }
+            ))
+            .ToList();
+        var rig = Build(BuildingType.Toolmaker, 1, settings);
+        var registry = new ActivityRegistry();
+        foreach (var rules in JobModules.Build(rig.Parts))
+        {
+            rules.Register(registry);
+        }
+
+        // The last stroke of the work: its timer has run out, so the next handling picks the tool.
+        var worker = new Settler(
+            new Toolmaker(),
+            1,
+            HutX,
+            HutY,
+            (ushort)(rig.Bench.Clock - 1),
+            new MakesTools { Stroke = 3 }
+        );
+        worker.Timer = 0;
+        var slot = rig.Bench.Place(worker);
+
+        registry.Handle(slot, worker);
+
+        var carried = worker.Activity switch
+        {
+            StepsOutWithGood stepsOut => stepsOut.Good,
+            WaitsOutStep { Then: PutsDownGood put } => put.Good,
+            _ => throw new InvalidOperationException($"the worker is {worker.Activity}"),
+        };
+        carried.Should().Be(Good.Pliers);
+    }
 }

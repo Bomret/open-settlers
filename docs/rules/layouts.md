@@ -201,7 +201,7 @@ A list entry takes the keys of the single entry. The file refuses with the entry
 game starts:
 
 - a `player` that is no whole number from 0 to 3;
-- a player with two castle entries, in the list or beside it.
+- a player with two castle entries in the list (a second `castle` key is refused as given twice).
 
 The layout reads the whole file before it applies an entry, and fills the game's setup ([Layout.Setup](#in-the-engine)) from it:
 player 0, and every other player an entry names, is in the game. A player with building entries and no castle entry is a

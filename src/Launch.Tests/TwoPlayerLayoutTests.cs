@@ -84,17 +84,6 @@ public sealed class TwoPlayerLayoutTests
                 .BeTrue(because: $"player {player}'s woodcutter and sawmill have their workers");
             game.StorageOf(player).Planks.Should().BePositive(because: $"player {player}'s sawmill sawed its logs");
         }
-    }
-
-    [TestMethod]
-    public void TheGameAfterTheBoundHasThePinnedDigest()
-    {
-        var game = Started();
-
-        for (var tick = 0; tick < Bound; tick++)
-        {
-            game.Tick();
-        }
 
         game.Digest().Should().Be(9738744399156498212UL, because: "the layout and the basic set give one game");
     }

@@ -210,15 +210,17 @@ public sealed class StorageOfPlayerTests
             .Equal(game.History.BuildingId(CastleSlot(game)).ToString());
     }
 
-    // The flag's player joins the digest. The layouts differ in where the second party's flag and the castle's flag take their slots, so the
-    // flags carry different players in the same slot; the building table differs with them, which the digest also reads.
+    // The flag's player joins the digest: two games of one layout whose flag tables differ only in one flag's player differ in digest.
     [TestMethod]
-    public void TheDigestTellsAGameWhoseSecondPartyCameFirstFromOneWhoseCastleCameFirst()
+    public void TheDigestTellsTwoGamesApartWhoseFlagsDifferOnlyInOneFlagsPlayer()
     {
-        var first = Applied(secondPartyFirst: true).Digest();
-        var second = Applied(secondPartyFirst: false).Digest();
+        var first = Applied(secondPartyFirst: true);
+        var second = Applied(secondPartyFirst: true);
+        first.Digest().Should().Be(second.Digest());
 
-        first.Should().NotBe(second);
+        second.Flags[second.Buildings[CastleSlot(second)].Flag].Player = 1;
+
+        first.Digest().Should().NotBe(second.Digest());
     }
 
     [TestMethod]

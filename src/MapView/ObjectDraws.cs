@@ -115,7 +115,7 @@ public static class ObjectDraws
         }
 
         // Every player's castle is drawn the same way: player 0's, then the castles of the other players.
-        foreach (var placed in castle is { } first ? otherCastles?.Prepend(first) ?? [first] : otherCastles ?? [])
+        foreach (var placed in new[] { castle }.OfType<Castle>().Concat(otherCastles ?? []))
         {
             // The castle is no map object; it is drawn at its node in the order of its row, after the objects of its
             // row. inferred: its alignment to the node is that of an object, which the image's own offsets then adjust.

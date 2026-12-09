@@ -366,7 +366,7 @@ public sealed class CaptureLogicTests
     }
 
     // Player 1 captures player 0's hut, then joins the captured hut's flag to its castle's flag at 16,6 again, 12 columns east: the capture took
-    // down the roads at the hut's flag. The last road starts at the captured flag (28,6), so its carrier request reads that flag's player. Returns the game, the hut, the attacker that stands in the hut, and the CarrierRequested events before the roads.
+    // down the roads at the hut's flag. Returns the game, the hut, and the attacker that stands in the hut.
     static (Game Game, Building Hut, int Attacker) CaptureAndRejoin()
     {
         var (game, hut, _) = TwoPartyWorld();

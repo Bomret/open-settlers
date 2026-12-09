@@ -53,7 +53,28 @@ public sealed class PlayerLiteralBoundaryTests
         Unwrap(expression) is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.NumericLiteralExpression)
         || Unwrap(expression) is PrefixUnaryExpressionSyntax { Operand: LiteralExpressionSyntax };
 
-    static bool IsZero(ExpressionSyntax expression) => expression is LiteralExpressionSyntax { Token.Value: 0 };
+    static bool IsZero(ExpressionSyntax expression) => Unwrap(expression) is LiteralExpressionSyntax { Token.Value: 0 };
+
+    // `player.Equals(n)`, `n.Equals(player)`, `Equals(player, n)`, `Equals(n, player)` (and the static form on a type, `int.Equals(...)`),
+    // with `n` a number literal.
+    static bool ComparesByEquals(InvocationExpressionSyntax invocation)
+    {
+        var arguments = invocation.ArgumentList.Arguments;
+        bool Pair(ExpressionSyntax a, ExpressionSyntax b) =>
+            IsPlayerValue(a) && IsLiteral(b) || IsLiteral(a) && IsPlayerValue(b);
+
+        return (invocation.Expression, arguments) switch
+        {
+            (MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Equals" } equals, [{ Expression: var only }]) =>
+                Pair(equals.Expression, only),
+            (
+                MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Equals" }
+                    or IdentifierNameSyntax { Identifier.ValueText: "Equals" },
+                [{ Expression: var first }, { Expression: var second }]
+            ) => Pair(first, second),
+            _ => false,
+        };
+    }
 
     // A relational pattern or a constant pattern whose value is a number literal, as `player is 0` or `player is >= 0 and < 4` hold.
     static IEnumerable<PatternSyntax> LiteralPatterns(PatternSyntax pattern)
@@ -156,11 +177,7 @@ public sealed class PlayerLiteralBoundaryTests
                     }
 
                     break;
-                case InvocationExpressionSyntax
-                {
-                    Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Equals" } equals,
-                    ArgumentList.Arguments: [{ Expression: var argument }],
-                } when IsPlayerValue(equals.Expression) && IsLiteral(argument):
+                case InvocationExpressionSyntax invocation when ComparesByEquals(invocation):
                     Add(node);
                     break;
             }
@@ -232,6 +249,10 @@ public sealed class PlayerLiteralBoundaryTests
     [DataRow("switch (player) { case >= 2: break; }")]
     [DataRow("var x = player.Equals(1);")]
     [DataRow("var x = (player).Equals(0);")]
+    [DataRow("var x = 1.Equals(player);")]
+    [DataRow("var x = Equals(player, 0);")]
+    [DataRow("var x = Equals(2, command.Player);")]
+    [DataRow("var x = int.Equals(player, 1);")]
     public void APlantedComparisonOfAPlayerWithALiteralIsReported(string source)
     {
         Violations("src/Application/Planted.cs", $"class C {{ void M() {{ {source} }} }}")
@@ -244,6 +265,11 @@ public sealed class PlayerLiteralBoundaryTests
     [TestMethod]
     [DataRow("var x = player >= 0;")]
     [DataRow("var x = player < 0;")]
+    [DataRow("var x = (player) >= (0);")]
+    [DataRow("var x = ((player)) < ((0));")]
+    [DataRow("var x = player.Equals(other);")]
+    [DataRow("var x = Equals(player, other);")]
+    [DataRow("var x = 1.Equals(count);")]
     [DataRow("var x = player is >= 0 and < Territory.Players;")]
     [DataRow("var x = player == other;")]
     [DataRow("var x = player < Territory.Players;")]

@@ -31,12 +31,15 @@ expect-count carrier >= 4
 shot builders1 13 27 8 2
 
 # Each sawmill saws logs of its own woodcutter into planks that reach its own castle.
-fast-forward until planks > 0 max 8000
+fast-forward until ticks >= 4000 max 5000
 wait 0.3
+expect planks > 0
+# Player 1's sawmiller stands at the sawmill's node in the state of sawing, and its woodcutter has cut the tree at 16,28 down to a stump.
 name sawyer1 17 26 settler
 expect sawyer1.player = 1
 expect sawyer1.state = 0x18
 expect-count sawmiller = 2
+expect-at 16 28 stump
 list castle1
 shot production0 13 11 8 2
 shot production1 13 27 8 2

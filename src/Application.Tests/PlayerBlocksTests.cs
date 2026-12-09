@@ -68,11 +68,19 @@ public sealed class PlayerBlocksTests
     [DataRow(new[] { 0, -1 }, false)]
     [DataRow(new[] { 0, 1, 1 }, false)]
     [DataRow(new[] { 0 }, true)]
-    public void ASetupWithAPlayerOutsideTheGameOrTwiceOrPlayer0AsASecondPartyIsRefused(int[] players, bool firstIsSecondParty)
+    public void ASetupWithAPlayerOutsideTheGameOrTwiceOrPlayer0AsASecondPartyIsRefused(
+        int[] players,
+        bool firstIsSecondParty
+    )
     {
         var setup = new GameStart
         {
-            Players = [.. players.Select((player, i) => new PlayerSetup { Player = player, SecondParty = i == 0 && firstIsSecondParty })],
+            Players =
+            [
+                .. players.Select(
+                    (player, i) => new PlayerSetup { Player = player, SecondParty = i == 0 && firstIsSecondParty }
+                ),
+            ],
         };
 
         var build = () => new PlayerBlocks(new Dictionary<MilitarySetting, int>(), setup);
