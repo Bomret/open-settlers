@@ -1,12 +1,13 @@
 using System;
+using System.Linq;
 
 namespace OpenSettlers.Simulation;
 
 /// <summary>
 /// The player's settler supply (<c>docs/rules/new-settlers.md</c>): from the castle's placement on, a timer makes one settler without a
 /// job in the castle for each period that passes, and every few settlers it owes a knight, which it makes where the castle holds a
-/// sword and a shield (<c>Player_MakeSettlers</c>, <c>0x428a75</c>, with <c>Settler_CreateInStorage</c>, <c>0x44333d</c>). The castle is
-/// the one storage, and the player is the one player. All of its arithmetic is 16-bit, as the original's.
+/// sword and a shield (<c>Player_MakeSettlers</c>, <c>0x428a75</c>, with <c>Settler_CreateInStorage</c>, <c>0x44333d</c>). The storage is
+/// the player's own, and the settlers it makes are the player's. All of its arithmetic is 16-bit, as the original's.
 /// </summary>
 public sealed class SettlerSupply
 {
@@ -81,15 +82,11 @@ public sealed class SettlerSupply
 
     /// <summary>
     /// The player's settler cap as last worked out at phase 32 (<c>Player_UpdateSettlerCap</c>, <c>0x42a567</c>); 0 before the first.
-    /// One player's share of the table is the whole table less the floor, so its cap is the table's size.
     /// </summary>
     public int Cap { get; private set; }
 
     /// <summary>Whether the cap lets the supply make settlers (bit 2 of byte 3 of the player block).</summary>
     public bool MayMake { get; private set; }
-
-    /// <summary>Whether the supply is the one of <paramref name="storage"/>'s player (the supply serves one storage).</summary>
-    public bool Serves(CastleStock storage) => ReferenceEquals(_stock, storage);
 
     /// <summary>The castle is placed: the supply counts from the clock now (<c>Castle_Place</c> stores it, <c>0x442e4c</c>).</summary>
     public void Start()
@@ -101,18 +98,13 @@ public sealed class SettlerSupply
     }
 
     /// <summary>
-    /// The cap at phase 32 of each cycle (<c>Player_UpdateSettlerCaps</c>, <c>0x42a3f1</c>): with fewer free slots in the table than
-    /// players nothing changes; else the player's cap is worked out, and the supply may make settlers while the player holds fewer.
+    /// The player's cap at phase 32 of each cycle (<c>Player_UpdateSettlerCap</c>, <c>0x42a567</c>): the supply may make settlers while the
+    /// player's settlers number fewer than <paramref name="cap"/> (<see cref="SettlerSupplies.UpdateCaps"/> works the cap out).
     /// </summary>
-    public void UpdateCap()
+    public void UpdateCap(int cap)
     {
-        if (_settlers.IsFull)
-        {
-            return;
-        }
-
-        Cap = _settlers.Capacity;
-        MayMake = _settlers.Count < Cap;
+        Cap = cap;
+        MayMake = _settlers.Count(settler => settler.Player == _stock.Player && settler.Activity is not Freed) < cap;
     }
 
     /// <summary>
@@ -163,7 +155,7 @@ public sealed class SettlerSupply
         }
 
         var castle = _stock.Castle!.Value;
-        var settler = new Settler(new Jobless(), 0, castle.X, castle.Y, _clock.Now, new WaitsInCastle());
+        var settler = new Settler(new Jobless(), _stock.Player, castle.X, castle.Y, _clock.Now, new WaitsInCastle());
         var slot = _settlers.Add(settler);
         _history.FillSettler(slot);
         if (KnightsOwed > 0 && _stock.Count(Good.Sword) > 0 && _stock.Count(Good.Shield) > 0)

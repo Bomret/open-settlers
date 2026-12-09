@@ -97,12 +97,18 @@ public sealed class Game(GameParts parts)
     /// <summary>The game clock, in clock units (16 bits, 8 for each tick): the settlers' timers and stamps count in it.</summary>
     public GameClock Clock => _parts.Clock;
 
-    /// <summary>The settler supply, or null in a game that does not run it.</summary>
-    internal SettlerSupply? Supply => _parts.Supply;
+    /// <summary>Player 0's settler supply, or null in a game that does not run it.</summary>
+    internal SettlerSupply? Supply => _parts.Supplies?.Of(0);
 
-    /// <summary>The settler supply's values, or null in a game that does not run it.</summary>
-    public SupplyState? SupplyState =>
-        _parts.Supply is { } supply
+    /// <summary>Player 0's settler supply's values, or null in a game that does not run it: <see cref="SupplyStateOf"/> for player 0.</summary>
+    public SupplyState? SupplyState => SupplyStateOf(0);
+
+    /// <summary>
+    /// The values of the player's settler supply, or null in a game that does not run it. Throws <see cref="ArgumentOutOfRangeException"/>
+    /// for a player outside 0 to 3, naming it.
+    /// </summary>
+    public SupplyState? SupplyStateOf(int player) =>
+        _parts.Supplies?.Of(player) is { } supply
             ? new SupplyState
             {
                 Period = supply.Period,

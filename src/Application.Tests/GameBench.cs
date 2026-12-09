@@ -90,7 +90,6 @@ static class GameBench
         var draws = new GeneratorDraws(map.Generator);
         Game? game = null;
         var history = new GameHistory(new StateSnapshots(settlers), () => game!.TickCount);
-        var supply = settlerSupply ? new SettlerSupply(settlerRate, clock, castle, settlers, history) : null;
         var movement = new SettlerMovement(map, buildings, tables, () => clock.Now, activity => activity.Residue);
         int Route(int from, int to) => network.Route(flags.Count, from, to);
 
@@ -137,6 +136,9 @@ static class GameBench
             () => causes.InLayout
         );
         var territory = new Territory(map, buildings, tables);
+        var supplies = settlerSupply
+            ? new SettlerSupplies(settlerRate, clock, storages, settlers, history, players, territory)
+            : null;
         var removal = new Removal(
             movement,
             settlers,
@@ -210,7 +212,7 @@ static class GameBench
             handsOutGoods
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
-            supply
+            supplies
         )
         {
             EveryPassTurns = everyPassTurns,
@@ -283,7 +285,7 @@ static class GameBench
                         causes,
                         territory,
                         players,
-                        supply
+                        supplies
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),
@@ -295,7 +297,7 @@ static class GameBench
                     new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
                 ],
-                Supply = supply,
+                Supplies = supplies,
                 Digest = new NoDigest(),
             }
         );

@@ -76,7 +76,6 @@ public static class GameFactory
             new SnapshotExporter(settlers, buildings, flags, tables.Catalog, players),
             () => game!.TickCount
         );
-        var supply = settlerSupply ? new SettlerSupply(settlerRate, clock, castle, settlers, history, players) : null;
         var movement = new SettlerMovement(
             map,
             buildings,
@@ -129,6 +128,9 @@ public static class GameFactory
             () => causes.InLayout
         );
         var territory = new Territory(map, buildings, tables);
+        var supplies = settlerSupply
+            ? new SettlerSupplies(settlerRate, clock, storages, settlers, history, players, territory)
+            : null;
         var removal = new Removal(
             movement,
             settlers,
@@ -209,7 +211,7 @@ public static class GameFactory
             handsOutGoods
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
-            supply,
+            supplies,
             players
         )
         {
@@ -281,7 +283,7 @@ public static class GameFactory
                         causes,
                         territory,
                         players,
-                        supply
+                        supplies
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),
@@ -293,7 +295,7 @@ public static class GameFactory
                     new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
                 ],
-                Supply = supply,
+                Supplies = supplies,
                 Digest = digest ?? new GameDigest(),
             }
         );
