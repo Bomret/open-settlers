@@ -23,15 +23,17 @@ public abstract record Activity
     /// Whether the view draws a settler in this activity, by its frame and the time left of its step (<c>docs/rules/settlers.md</c>,
     /// "Drawing the walk"). Such a settler takes one more turn every pass where the game gives the settlers in view their turns
     /// (<c>MainPass.EveryPassTurns</c>), so its figure does not stand still between its slice turns. That turn is decided by
-    /// <see cref="TakesEveryPassTurn"/>, which also holds for the castle's settler, which is not drawn. An activity the original
-    /// draws overrides this; the others are not drawn.
+    /// <see cref="TakesEveryPassTurn"/>, which also holds for the castle's settler and the searching geologist, which are not drawn.
+    /// An activity the original draws overrides this; the others are not drawn.
     /// </summary>
     public virtual bool IsDrawn => false;
 
     /// <summary>
     /// Whether a settler in this activity takes one more turn every pass where the game gives the settlers in view their turns
-    /// (<c>MainPass.EveryPassTurns</c>): every activity the view draws, and the castle's settler, whose turns grow the castle
-    /// under construction (<see cref="BuildsCastle"/>).
+    /// (<c>MainPass.EveryPassTurns</c>): every activity the view draws, the castle's settler, whose turns grow the castle
+    /// under construction (<see cref="BuildsCastle"/>), and the searching geologist, whose search ends in that one turn
+    /// (<see cref="LooksForDeposit"/>). The engine gives the turn to each settler in such an activity; the original gives it only to
+    /// a settler in view.
     /// </summary>
     public virtual bool TakesEveryPassTurn => IsDrawn;
 

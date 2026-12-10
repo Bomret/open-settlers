@@ -58,8 +58,11 @@ more phases: [Timing](timing.md#rules-that-count-passes)), the flag pass `0x4641
   `Game.EveryPassTurns` the engine gives that turn to every settler in a state the view draws, in view or not, after
   the slices of every pass (phase 32 included). Each activity type states whether the view draws it (`Activity.IsDrawn`),
   and the turn follows that rule (`Activity.TakesEveryPassTurn`). The castle's settler (state 10) also takes it, though
-  it is not drawn: it stands on the castle's node, so the castle grows each pass as in the original's view. The other states, the
-  knights' among them, keep the slice turns alone, so their events and random draws come at the slice's rate. The game view sets it; without it a settler takes a turn only in its slice, as in the
+  it is not drawn: it stands on the castle's node, so the castle grows each pass as in the original's view. So does the
+  searching geologist (state `0x2a`), who is not drawn either: the view pass gives a settler in view his turn before it
+  builds his record, and the search ends in that one turn, so in view he never stands unseen on his flag
+  ([The geologist](geologist.md#search)). The engine gives these turns to every settler in the state, the original only to
+  one in view. The other states, the knights' among them, keep the slice turns alone, so their events and random draws come at the slice's rate. The game view sets it; without it a settler takes a turn only in its slice, as in the
   original's passes without a view, which is what the emulator recordings of the walks hold.
 
 ## The retry scan
