@@ -339,33 +339,41 @@ public sealed class GeologistTests
         Click(game, FlagX, FlagY);
         var geologist = Sent(game);
         var tested = false;
+        var returned = false;
         var run = 0;
-        var first = -1;
-        var back = -1;
+        var runs = new List<int>();
 
+        // The condition changes state only while it is false, so the call after the loop leaves the counts as they are.
         Until(
                 game,
                 () =>
                 {
+                    if (returned)
+                    {
+                        return true;
+                    }
+
                     if (geologist.Activity is LooksForDeposit)
                     {
                         run++;
                     }
                     else if (run > 0)
                     {
-                        (first, back) = tested ? (first, run) : (run, back);
+                        runs.Add(run);
                         run = 0;
+                        returned = tested;
                     }
 
                     tested |= geologist.Activity is TestsGround;
 
-                    return back >= 0;
+                    return returned;
                 }
             )
             .Should()
             .BeTrue(because: "he searches on his arrival and again on his return");
 
-        (((int, int))((first, back))).Should().Be((1, 1));
+        runs.Should().HaveCountGreaterThanOrEqualTo(2, because: "the first arrival and the return were both seen");
+        runs.Should().OnlyContain(length => length <= 1);
     }
 
     // A sign is class 0 in the program's class table, so a site takes the node over it as it takes an empty node (docs/rules/geologist.md,

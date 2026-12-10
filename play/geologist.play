@@ -5,7 +5,7 @@
 # The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
 # differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
 # the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
-# Re-pinned for the searching geologist's turn every pass (docs/rules/geologist.md, In the engine): with the view's turns his search ends in the pass he
+# Re-pinned for the searching geologist's turn every pass (docs/rules/geologist.md, In the engine): with the view's turns his search lasts at most one pass once he
 # reaches his flag, so its eight draws from the shared generator come at an earlier pass, which moves every later draw and the nodes he signs. Moved
 # parts, named by a probe in both trees: the settlers' bytes and states, the generator's words, and the map's object, lake, and resource layers. The
 # tick, the applied commands, the castle's waiting list, the stock, the flags, and the defenders stay.

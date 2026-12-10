@@ -15,7 +15,7 @@
 # (docs/rules/military-gold.md): a military building asks for gold once its first knight has entered it, so the request words of its flag carry the class of gold
 # (the basic set gives gold a request class of its own, content/basic/rules/goods.jsonc). No gold reached a hut in this run (its list names gold=0), so no other
 # word moved.
-# Re-pinned for the searching geologist's turn every pass (docs/rules/geologist.md, In the engine): with the view's turns his search ends in the pass he
+# Re-pinned for the searching geologist's turn every pass (docs/rules/geologist.md, In the engine): with the view's turns his search lasts at most one pass once he
 # reaches his flag, so its eight draws from the shared generator come at an earlier pass, which moves every later draw and the nodes the geologists
 # sign. Moved parts, named by a probe in both trees: the applied commands, the carriers' flag cursor, the settlers' bytes and states, the castle's
 # waiting list, the generator's words, the map's object, lake, and resource layers, and the tick, clock, and supply of the digest, whose waits end at

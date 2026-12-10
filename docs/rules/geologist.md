@@ -43,8 +43,11 @@ second ends the search. A node with no object whose tile, or the tile north-west
 (mountain) ends it with a hit; any other node uses up the draw. A hit sets the free walk's vector to the spiral's offset, the way back to
 its negation (bytes 13 and 14), and state `0x10`. Two signs or eight draws without a hit send him home: state 2, mode `0xfe`, target 0.
 
-The view pass (`0x42f4f1`) gives a settler in view his turn before it builds his draw record, so a geologist in view leaves state
-`0x2a` in the pass he enters it and is never left standing unseen on his flag ([Settlers](settlers.md#the-pass)).
+The view pass (`0x42f4f1`) gives a settler in view his turn before it builds his draw record, and state `0x2a` always ends in one turn,
+so a geologist in view spends at most one pass in it ([Settlers](settlers.md#the-pass)). **Inferred:** he is then never drawn standing on
+his flag, which holds only where he reaches the flag in his slice turn, before the view pass. Where he arrives in the view pass's own turn,
+he spends the next pass in state `0x2a`, and whether the original draws him in that pass is not shown. A `draw:` recording of a geologist at
+his flag would confirm it (issue #566 defers it).
 
 ## The test
 

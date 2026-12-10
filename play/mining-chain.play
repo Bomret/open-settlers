@@ -25,7 +25,7 @@
 # Re-pinned for the gold of the military buildings (docs/rules/military-gold.md): the guard hut asks for gold once its first knight has entered it, so the request
 # words of its flag, which the digest covers, carry the class of gold, and the gold the smelter makes goes to the hut (its list names gold=2 at the end) instead of
 # staying in the castle, which moves the castle's stock and the goods on the roads that the digest covers.
-# Re-pinned for the searching geologist's turn every pass (docs/rules/geologist.md, In the engine): with the view's turns his search ends in the pass he
+# Re-pinned for the searching geologist's turn every pass (docs/rules/geologist.md, In the engine): with the view's turns his search lasts at most one pass once he
 # reaches his flag, so its eight draws from the shared generator come at an earlier pass, which moves every later draw. The castle then makes one knight
 # more before the forge's sword arrives, and the forge's shield arrives before the next knight. Moved parts, named by a probe in both trees: the applied
 # commands, the castle's stock, the settlers' bytes and states, the castle's waiting list, the generator's words, the map's lake and resource layers,
