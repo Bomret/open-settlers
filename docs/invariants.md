@@ -199,7 +199,7 @@ Paths: src/Application/**
 
 Class: fidelity
 Concepts: Simulation, Tick, Settler, Activity, Emulator recording
-Statement: The simulation does not depend on the view. Whether a settler takes the extra turn of a pass depends only on the settler's own job and activity, never on what a camera shows. A game run without the extra turns gives each settler its turns in its slice alone, as the original's passes without a view do, and a rule change that touches only the extra turns leaves such a run unchanged.
+Statement: The simulation does not depend on the view. Whether a settler takes the extra turn of a pass depends only on the settler's own job and activity, never on what a camera shows. A game run without the extra turns gives each settler its turns in its slice alone. The original's passes without a view do the same. A rule change that touches only the extra turns leaves such a run unchanged.
 Breaks: silently
 Check: the replays of the emulator recordings, `GeologistWalkTests` among them, run without the extra turns and compare the engine with the original pass by pass. Reviewers check that `Activity.TakesEveryPassTurn` and `Settler.TakesEveryPassTurn` read only the settler's own state, and that `MainPass` reads no camera or view.
 Paths: src/Domain/Activity.cs, src/Domain/Settler.cs, src/Application/MainPass.cs
