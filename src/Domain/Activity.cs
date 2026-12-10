@@ -359,6 +359,14 @@ public sealed record LooksForDeposit : Activity
 {
     /// <inheritdoc />
     public override int Code => 0x2a;
+
+    /// <summary>
+    /// The original's view pass (<c>0x42f4f1</c>) gives a settler in view his turn before it builds his draw record, and state 0x2a
+    /// always ends in that one turn, with the free walk (state 0x10) or the walk home (state 2), so the geologist in view is never
+    /// left standing unseen on his flag. **Departure from the engine:** the engine gives this turn to every geologist in the
+    /// state, in view or not; the original gives it only to one in view (<c>docs/rules/settlers.md</c>). He is not drawn.
+    /// </summary>
+    public override bool TakesEveryPassTurn => true;
 }
 
 /// <summary>

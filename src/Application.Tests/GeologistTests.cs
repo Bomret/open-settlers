@@ -16,9 +16,9 @@ public sealed class GeologistTests
 
     // A world with the castle, its flag, a road to the flag 18,6, and the flag 15,9 that no road reaches. Applied at the tick 0 with no
     // pass run, so no settler waits in the castle yet.
-    static Game Built()
+    static Game Built(bool everyPassTurns = false)
     {
-        var game = GameBench.Create(ConstructionTables.Tables(stepTime: 100), GameBench.Flat());
+        var game = GameBench.Create(ConstructionTables.Tables(stepTime: 100), GameBench.Flat(), everyPassTurns);
         GameBench.Apply(game, CommandKind.PlaceCastle, 15, 5).Should().BeTrue();
         GameBench.Apply(game, CommandKind.PlaceFlag, FlagX, FlagY).Should().BeTrue();
         GameBench.Apply(game, CommandKind.PlaceFlag, 15, 9).Should().BeTrue();
@@ -28,9 +28,9 @@ public sealed class GeologistTests
     }
 
     // The same world after the castle's settlers have entered their lists, with hammers in the stock.
-    static Game Ready(int hammers = 2)
+    static Game Ready(int hammers = 2, bool everyPassTurns = false)
     {
-        var game = Built();
+        var game = Built(everyPassTurns);
         GameBench.Run(game, 20);
         while (game.CastleStock.Count(ConstructionTables.BuilderTool) < hammers)
         {
@@ -327,6 +327,45 @@ public sealed class GeologistTests
             .Should()
             .BeTrue(because: "he searches again at the flag");
         (((int, int))((geologist.X, geologist.Y))).Should().Be((FlagX, FlagY));
+    }
+
+    // The view's every-pass turn reaches the searching geologist, so he leaves the search, which the view does not draw, after at most one
+    // pass: on his first arrival at the flag and on his return from a tested node (docs/rules/geologist.md, Search).
+    [TestMethod]
+    public void TheSearchingGeologistSpendsAtMostOnePassInTheSearchWhenEveryPassGivesATurn()
+    {
+        var game = Ready(everyPassTurns: true);
+        Mountain(game, type: 2, amount: 3);
+        Click(game, FlagX, FlagY);
+        var geologist = Sent(game);
+        var tested = false;
+        var run = 0;
+        var first = -1;
+        var back = -1;
+
+        Until(
+                game,
+                () =>
+                {
+                    if (geologist.Activity is LooksForDeposit)
+                    {
+                        run++;
+                    }
+                    else if (run > 0)
+                    {
+                        (first, back) = tested ? (first, run) : (run, back);
+                        run = 0;
+                    }
+
+                    tested |= geologist.Activity is TestsGround;
+
+                    return back >= 0;
+                }
+            )
+            .Should()
+            .BeTrue(because: "he searches on his arrival and again on his return");
+
+        (((int, int))((first, back))).Should().Be((1, 1));
     }
 
     // A sign is class 0 in the program's class table, so a site takes the node over it as it takes an empty node (docs/rules/geologist.md,
