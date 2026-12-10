@@ -89,7 +89,7 @@ fast-forward until ticks >= 16000 max 20000
 wait 0.3
 list second
 
-# A flag takes the node over a sign (28,8), and a mine whose door stands beside it is placed.
+# A flag takes the node over a sign (27,10), and a mine whose door stands beside it is placed.
 expect-at 27 10 sign-type-1-large
 button Flag
 click-tile 27 10
