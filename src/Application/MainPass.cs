@@ -111,9 +111,10 @@ public sealed class MainPass(
         }
 
         // 0x42f4f1 gives each settler in view one more turn every pass; the engine gives it to every settler in an activity
-        // the view draws (Activity.IsDrawn), so the figure on the screen does not stall between the slice turns, and to the
-        // castle's settler, so the castle grows a little each pass. The simulation does not depend on the view. The other
-        // activities keep the slice turns alone.
+        // the view draws (Activity.IsDrawn), so the figure on the screen does not stall between the slice turns, to the
+        // castle's settler, so the castle grows a little each pass, and to the searching geologist, so he does not wait
+        // on his flag between the slice turns. The simulation does not depend on the view. The other activities keep
+        // the slice turns alone.
         for (var slot = 0; slot < settlers.Count; slot++)
         {
             if (settlers[slot].TakesEveryPassTurn)

@@ -43,6 +43,14 @@ second ends the search. A node with no object whose tile, or the tile north-west
 (mountain) ends it with a hit; any other node uses up the draw. A hit sets the free walk's vector to the spiral's offset, the way back to
 its negation (bytes 13 and 14), and state `0x10`. Two signs or eight draws without a hit send him home: state 2, mode `0xfe`, target 0.
 
+The view pass (`0x42f4f1`) gives a settler in view his turn before it builds his draw record. State `0x2a` always ends in one turn.
+So a geologist in view spends at most one pass in that state ([Settlers](settlers.md#the-pass)).
+
+**Inferred:** the original never draws him standing on his flag. This holds only where he reaches the flag in his slice turn, before the
+view pass. Where he reaches it in the view pass's own turn, he is still in state `0x2a` at the start of the next pass.
+The original may draw him in that pass. The program does not show it. A `draw:` recording of a geologist at his flag would settle it
+(issue #566 defers it).
+
 ## The test
 
 **Status:** confirmed for states `0x2b` (`0x4328a9`) and the arrival (`0x43848f`).
@@ -72,3 +80,8 @@ low bits; else he takes state `0x19`, mode 0 (a walk home). So a flag taken down
 signs fading and giving way to a flag, the walk home, and a flag taken down while he walks out or works (`geologist-walks.txt`,
 `GeologistWalkTests`): the removal click on his flag sends him home at once (state 2, mode `0xfe`) while he walks out to it, and leaves him as he
 is while he works, so he walks home from the node, where he reaches the flag's node, as [Return](#return) states.
+
+`LooksForDeposit` is not drawn. It takes the game view's every-pass turn (`LooksForDeposit.TakesEveryPassTurn`), as the castle's settler
+does. So in the game view he spends at most one pass in the search. **Departure from the engine:** the engine gives that turn to every
+geologist in the search, in view or not; the original gives it only to one in view ([Settlers](settlers.md#the-pass)).
+`GeologistTests` holds the one pass, on his arrival and on his return from a tested node.

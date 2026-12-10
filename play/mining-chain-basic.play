@@ -15,6 +15,11 @@
 # (docs/rules/military-gold.md): a military building asks for gold once its first knight has entered it, so the request words of its flag carry the class of gold
 # (the basic set gives gold a request class of its own, content/basic/rules/goods.jsonc). No gold reached a hut in this run (its list names gold=0), so no other
 # word moved.
+# Re-pinned for the searching geologist's turn every pass (docs/rules/geologist.md, In the engine): with the view's turns his search lasts at most one pass once he
+# reaches his flag, so its eight draws from the shared generator come at an earlier pass, which moves every later draw and the nodes the geologists
+# sign. Moved parts, named by a probe in both trees: the applied commands, the carriers' flag cursor, the settlers' bytes and states, the castle's
+# waiting list, the generator's words, the map's object, lake, and resource layers, and the tick, clock, and supply of the digest, whose waits end at
+# other ticks. The stock, the flags, and the defenders stay.
 expect seed = 4455544685788647
 expect size = 1
 # The castle wants 3 defenders from the start and posts its three knights as such, and a fresh game has no settler without a job for the guard
@@ -73,15 +78,15 @@ button Geologist
 click-tile 9 4
 click-tile 1 6
 button Geologist
-fast-forward until count looks-for-deposit >= 1 max 3000
+fast-forward until count tests-ground >= 1 max 3000
 fast-forward until ticks >= 9500 max 9000
 wait 0.3
 list signs
 shot signs 5 2 6 2
-expect-at 7 0 sign-type-2-small
-expect-at 11 2 sign-type-2-small
-expect-at 30 4 sign-type-3-large
-expect-at 29 6 sign-type-3-large
+expect-at 10 1 sign-type-2-small
+expect-at 10 2 sign-type-2-small
+expect-at 29 2 sign-type-3-large
+expect-at 0 3 sign-type-3-small
 dump signs
 
 # The mines stand on the signed ground, the smelter, the toolmaker, and the weaponsmith on large sites near the castle.
@@ -208,4 +213,4 @@ expect stock:sword = 0
 expect stock:shield = 0
 dump knight-made
 list knight-made
-expect digest = 574190dcf51255ad
+expect digest = 8b28194df153c443

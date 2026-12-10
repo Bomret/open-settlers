@@ -23,15 +23,17 @@ public abstract record Activity
     /// Whether the view draws a settler in this activity, by its frame and the time left of its step (<c>docs/rules/settlers.md</c>,
     /// "Drawing the walk"). Such a settler takes one more turn every pass where the game gives the settlers in view their turns
     /// (<c>MainPass.EveryPassTurns</c>), so its figure does not stand still between its slice turns. That turn is decided by
-    /// <see cref="TakesEveryPassTurn"/>, which also holds for the castle's settler, which is not drawn. An activity the original
-    /// draws overrides this; the others are not drawn.
+    /// <see cref="TakesEveryPassTurn"/>, which also holds for the castle's settler and the searching geologist, which are not drawn.
+    /// An activity the original draws overrides this; the others are not drawn.
     /// </summary>
     public virtual bool IsDrawn => false;
 
     /// <summary>
     /// Whether a settler in this activity takes one more turn every pass where the game gives the settlers in view their turns
-    /// (<c>MainPass.EveryPassTurns</c>): every activity the view draws, and the castle's settler, whose turns grow the castle
-    /// under construction (<see cref="BuildsCastle"/>).
+    /// (<c>MainPass.EveryPassTurns</c>): every activity the view draws, the castle's settler, whose turns grow the castle
+    /// under construction (<see cref="BuildsCastle"/>), and the searching geologist, whose search ends in that one turn
+    /// (<see cref="LooksForDeposit"/>). The engine gives the turn to each settler in such an activity; the original gives it only to
+    /// a settler in view.
     /// </summary>
     public virtual bool TakesEveryPassTurn => IsDrawn;
 
@@ -359,6 +361,15 @@ public sealed record LooksForDeposit : Activity
 {
     /// <inheritdoc />
     public override int Code => 0x2a;
+
+    /// <summary>
+    /// The original's view pass (<c>0x42f4f1</c>) gives a settler in view his turn before it builds his draw record, and state 0x2a
+    /// always ends in that one turn, with the free walk (state 0x10) or the walk home (state 2), so the geologist in view spends at most
+    /// one pass in it. Inferred, not confirmed: that he is never drawn on his flag, which holds only where he reaches the flag before
+    /// the view pass in his pass (<c>docs/rules/geologist.md</c>, Search). **Departure from the engine:** the engine gives this turn to every geologist in the
+    /// state, in view or not; the original gives it only to one in view (<c>docs/rules/settlers.md</c>). He is not drawn.
+    /// </summary>
+    public override bool TakesEveryPassTurn => true;
 }
 
 /// <summary>

@@ -7,6 +7,12 @@
 # The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
 # differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
 # the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
+# Re-pinned for the searching geologist's turn every pass (docs/rules/geologist.md, In the engine): with the view's turns his search lasts at most one pass once he
+# reaches his flag, so its eight draws from the shared generator come at an earlier pass, which moves every later draw and the nodes he signs. Moved
+# parts, named by a probe in both trees: the applied commands (the clicks after the wait for his first test come at other ticks, and the flag and the mine
+# go on other nodes), the flags and the map's flag layer, the settlers' bytes and states, the castle's waiting list, the generator's words, the map's
+# object, lake, and resource layers, and the tick, clock, and supply of the digest, whose wait for the faded signs ends at another tick. The stock and
+# the defenders stay.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -44,15 +50,15 @@ fast-forward until ticks >= 1510 max 100
 wait 0.3
 list refused
 expect-count leaves-castle = 0
-expect-count looks-for-deposit = 0
+expect-count tests-ground = 0
 expect-count geologist = 2
 
 # A click on the flag at the end of the road sends him, and he walks to it.
 click-tile 25 9
 button Geologist
-fast-forward until count looks-for-deposit >= 1 max 3000
+fast-forward until count tests-ground >= 1 max 3000
 wait 0.3
-shot arrived 25 9 3 3
+shot first-test 25 9 3 3
 list sent
 
 # His flag comes down while he works (the second road lets it come down): he finishes the test, walks back to its node, finds no flag, and goes
@@ -68,11 +74,11 @@ expect-count flag = 4
 fast-forward until count looks-for-flag-home >= 1 max 6000
 wait 0.3
 list homeward
-expect-count looks-for-deposit = 0
+expect-count tests-ground = 0
 fast-forward until ticks >= 9000 max 20000
 wait 0.3
 list home
-expect-count looks-for-deposit = 0
+expect-count tests-ground = 0
 expect-count looks-for-flag-home = 0
 dump home
 
@@ -84,21 +90,21 @@ fast-forward until ticks >= 16000 max 20000
 wait 0.3
 list second
 
-# A flag takes the node over a sign (29,10), and a mine site whose door flag stands on it is placed.
-expect-at 29 10 sign-type-1-large
+# A flag takes the node over a sign (29,9), and a mine site whose door flag stands on it is placed.
+expect-at 29 9 sign-type-1-large
 button Flag
-click-tile 29 10
+click-tile 29 9
 button Flag
 fast-forward until ticks >= 16030 max 1000
 wait 0.3
-expect-at 29 10 flag
+expect-at 29 9 flag
 button Gold mine
-click-tile 28 9
+click-tile 28 8
 button Gold mine
 fast-forward until ticks >= 16060 max 1000
 wait 0.3
-expect-at 28 9 gold-mine
-expect-at 29 10 flag
+expect-at 28 8 gold-mine
+expect-at 29 9 flag
 
 # The signs fade by themselves: the signs of the type 3 that no new test renews are gone after a time.
 expect-count sign-type-3-small >= 1
@@ -107,4 +113,4 @@ wait 0.3
 expect-count sign-type-3-small = 0
 list faded
 dump faded
-expect digest = ddf64e3d2e4d5c18
+expect digest = 9824ec55702a8879

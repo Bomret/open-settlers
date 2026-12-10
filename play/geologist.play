@@ -5,6 +5,10 @@
 # The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
 # differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),
 # the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
+# Re-pinned for the searching geologist's turn every pass (docs/rules/geologist.md, In the engine): with the view's turns his search lasts at most one pass once he
+# reaches his flag, so its eight draws from the shared generator come at an earlier pass, which moves every later draw and the nodes he signs. Moved
+# parts, named by a probe in both trees: the settlers' bytes and states, the generator's words, and the map's object, lake, and resource layers. The
+# tick, the applied commands, the castle's waiting list, the stock, the flags, and the defenders stay.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -31,17 +35,17 @@ fast-forward until ticks >= 1500 max 5000
 button Geologist
 click-tile 25 9
 button Geologist
-fast-forward until count looks-for-deposit >= 1 max 3000
+fast-forward until count tests-ground >= 1 max 3000
 wait 0.3
-shot arrived 25 9 3 3
+shot first-test 25 9 3 3
 fast-forward until ticks >= 3200 max 20000
 wait 0.3
-# On that map, by the tick 3200, he has put four signs of the type 1: large deposits at 28,8 and 27,11 (0x70), small ones at 24,9 and 26,11 (0x71).
+# On that map, by the tick 3200, he has put three signs of the type 1, a large deposit at 28,8 (0x70) and small ones at 24,9 and 26,11 (0x71), and
+# walks home: his next search ends his work. The rules fix no number of signs; the count is what the shared generator's draws give on this seed.
 expect-at 28 8 sign-type-1-large
 expect-at 24 9 sign-type-1-small
 expect-at 26 11 sign-type-1-small
-expect-at 27 11 sign-type-1-large
 shot signs 27 11 4 3
 list world
 dump world
-expect digest = 9407b0f3e27fa8a9
+expect digest = 6f0057ae88c0d8b1
