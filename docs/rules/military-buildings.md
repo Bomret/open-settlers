@@ -315,9 +315,9 @@ player there shifted left by 6: the flag has four frames for each player, with n
   building of the second party, where the original does it for the mission's first. A second party's finished building keeps the progress word
   of the placement.
 - The game's setup (`GameStart`, passed to `GameFactory.Create`; a layout names it through `Layout.Setup`: a player with building entries and no
-  castle entry is a second party) fixes the players in the game, as the player setup `0x42055e` does, and marks each second party
-  (`PlayerBlocks.IsInGame`, the original's byte 2 bit 6; `PlayerBlocks.IsSecondParty`). A second party is not in the game:
-  `PlayerBlocks.IsInGame` is false for it, and the placement admits its buildings through `IsSecondParty`, which it tests before the
+  castle entry is a second party) fixes the players in the game, its economy players (`PlayerBlocks.IsInGame`, the original's byte 2
+  bit 6), as the player setup `0x42055e` does, and marks each second party apart from them (`PlayerBlocks.IsSecondParty`). A second
+  party is not in the game: `PlayerBlocks.IsInGame` is false for it, and the placement admits its buildings through `IsSecondParty`, which it tests before the
   in-game test. The engine keeps no castle bit. A second party is told apart by its second-party mark. A castle is told apart by the player's storage (`StorageTable.Of(player).Castle`). A second party has no
   storage, so it has no castle. Every rule that treats the second party apart tests this mark. A game with no setup has player 0 alone.
 - `Garrison.StandKnights` creates the knights of a building of a second party (`Settler.Player`), as above, and counts them in
