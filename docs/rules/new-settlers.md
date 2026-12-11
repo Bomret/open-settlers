@@ -34,7 +34,7 @@ A settler that cannot be made (below) is not made later: its period passes all t
 **A second party passes the gate.** The mission start (`Game_PlacePlayers`, `0x41eeeb`) sets the castle bit of training
 mission 6's second party, player 1, which has no castle and no storage ([Military
 buildings](military-buildings.md#a-second-partys-buildings)). Where the player setup marks that player in the game, its block
-passes this routine's test, and `Player_UpdateSettlerCap` (`0x42a567`) can set bit 2 of its byte 3 ([The cap](#the-cap)).
+passes this routine's test. `Player_UpdateSettlerCap` (`0x42a567`) can then set bit 2 of its byte 3 ([The cap](#the-cap)).
 What `Settler_CreateInStorage` then does for a player without a storage is **inferred** and open (#570). The engine starts a
 supply only at a castle's placement, so the supply of a second party never turns.
 
