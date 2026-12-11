@@ -283,7 +283,6 @@ static class GameBench
                         history,
                         causes,
                         territory,
-                        players,
                         supplies
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),

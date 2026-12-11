@@ -22,8 +22,8 @@ places the castle only when the node state is 7 and the site is 5; otherwise it 
 changes nothing else. After the check it holds the same placement as `0x442704`: the two copies differ in what
 they do for the view and the sound.
 
-Until the castle stands, every other build action is out of reach: the evaluator holds a player without a
-castle to the unowned nodes, and the flag button (`0x442244`) places a flag only where the site is not 0 (emulated: `flag-verdicts.txt`). The
+Until the castle stands, every other build action is out of reach: the evaluator holds a player whose castle bit
+is not set to the unowned nodes. `Castle_Place` sets that bit. The flag button (`0x442244`) places a flag only where the site is not 0 (emulated: `flag-verdicts.txt`). The
 engine refuses every command but `CommandKind.PlaceCastle` before the castle stands, and refuses a second castle.
 
 ## What the placement writes
@@ -39,7 +39,7 @@ the second equals the judged counts of the `pairs=` of its block in the first (`
 - It takes the first free slot of the storage table (`Table120`), the building table (`Table18`), and the flag
   table (`Table70`) and links them: the building holds the storage, the storage holds the building and the flag,
   and the flag holds the building. The player keeps the three slot numbers.
-- It sets bit 0 of the player's second byte, the mark that the castle stands, and bit 3 of the third byte, and
+- It sets bit 0 of the player block's byte 2, the castle bit, and bit 3 of its byte 3, and
   adds 20 to a counter of the player's (`+0x116`) that the first settlers (below) also draw on.
 - The castle's node takes the object code 4 and the flag bits 0x42 (ORed in), and its resource byte takes the
   building's slot number, 0 for the first. A resource deposit or a lake detail on the node is lost.

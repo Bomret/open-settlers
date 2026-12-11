@@ -269,12 +269,16 @@ sequence moves with the knights inside, as the original's does.
 **Status:** confirmed, **emulated** (`src/Adapters.Tests/mission-placements.txt`, the verb `mission:` of the emulator harness).
 
 The start of the training mission 6 (`Game_PlacePlayers`, `0x41eeeb`) sets up an enemy as a second party, player 1, with no castle. Before
-its first building it gives the node `(0x14, 0x1a)` and its six neighbors to player 1 (the owner bits), marks player 1's block as in the
-game (byte 2 bit 0, the word 0 is 1), and sets its counts: the owned nodes (`+0x112`) 7 for those nodes, a second counter (`+0x116`)
-`0x1d`, the knights' strength (`+0x11a`) 0, and its occupation settings (`-4`) to `0x44444444`: occupation 4 and kept minimum 4 on every line. In the same branch it writes
+its first building it gives the node `(0x14, 0x1a)` and its six neighbors to player 1, which sets their owner bits. It sets the castle bit of
+player 1's block, which is byte 2 bit 0. `Castle_Place` sets the same bit for a placed castle, but player 1 has no castle. It sets the word 0 to 1.
+It sets the owned nodes (`+0x112`) to 7, a second counter (`+0x116`) to `0x1d`, and the knights' strength (`+0x11a`) to 0. It sets its occupation settings (`-4`)
+to `0x44444444`: occupation 4 and kept minimum 4 on every line. In the same branch it writes
 `0x40404040` to player 0's settings (occupation 4, kept minimum 0), after the castles' placement and before the second party's setup; both writes are in the mission 6
 branch only, so a free game keeps the setup's values of `0x42055e` ([Military settings](military-settings.md)). It then places four military
 buildings through `Mission_PlaceMilitary` (`0x41f2d2`): a guard hut, a large castle, a watchtower, and a guard hut.
+
+The mission start sets no other bit of player 1's byte 2. The mark that player 1 is in the game, bit 6, comes from the player setup
+`0x42055e`, which sets it for each player whose start-parameter byte is not 0.
 
 `Mission_PlaceMilitary` takes the node from the player's block (`+0xfc`, `+0xfe`) and the type from the game state (`+0x27a`). It judges the node and places the building through
 `Building_Place` (`0x449a63`), which writes its flag with the player's number. The building takes the object code 2 for the guard hut and 3 for
@@ -310,8 +314,9 @@ player there shifted left by 6: the flag has four frames for each player, with n
   of the placement.
 - The game's setup (`GameStart`, passed to `GameFactory.Create`; a layout names it through `Layout.Setup`: a player with building entries and no
   castle entry is a second party) fixes the players in the game, as the player setup `0x42055e` does, and marks each second party
-  (`PlayerBlocks.IsInGame`, byte 2 bit 6 of the block; `PlayerBlocks.IsSecondParty`). Every rule that treats the second party apart tests this
-  mark and never the castle bit (byte 2 bit 0, `PlayerBlocks.CastleStands`, set by `Castle_Place`). A game with no setup has player 0 alone.
+  (`PlayerBlocks.IsInGame`, the original's byte 2 bit 6; `PlayerBlocks.IsSecondParty`). The engine keeps no castle bit. A second party is
+  told apart by its second-party mark. A castle is told apart by the player's storage (`StorageTable.Of(player).Castle`). A second party has no
+  storage, so it has no castle. Every rule that treats the second party apart tests this mark. A game with no setup has player 0 alone.
 - `Garrison.StandKnights` creates the knights of a building of a second party (`Settler.Player`), as above, and counts them in
   `PlayerBlocks.Strength` and `PlayerBlocks.KnightsAt` of the player (`+0x11a`, `-0xe` to `-6`). A building without a stated list takes the
   full room of level 0.

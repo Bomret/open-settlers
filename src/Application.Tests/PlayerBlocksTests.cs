@@ -89,13 +89,14 @@ public sealed class PlayerBlocksTests
     }
 
     [TestMethod]
-    public void TheCastleFlagOfAPlayerOutsideTheGameIsFalse()
+    public void APlayerOutside0To3IsInNoGameAndNoSecondParty()
     {
-        var blocks = NewBlocks();
+        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), Setups.WithSecondParty());
 
-        blocks.CastlePlaced(Territory.Players);
-        blocks.CastleStands(Territory.Players).Should().BeFalse();
-        blocks.CastleStands(-1).Should().BeFalse();
+        blocks.IsInGame(Territory.Players).Should().BeFalse();
+        blocks.IsInGame(-1).Should().BeFalse();
+        blocks.IsSecondParty(Territory.Players).Should().BeFalse();
+        blocks.IsSecondParty(-1).Should().BeFalse();
     }
 
     [TestMethod]
@@ -140,17 +141,6 @@ public sealed class PlayerBlocksTests
         blocks.IsSecondParty(1).Should().BeTrue();
         blocks.IsSecondParty(0).Should().BeFalse();
         blocks.Military[1].OccupationOf(0).Should().Be(4);
-    }
-
-    [TestMethod]
-    public void ACastlePlacedSetsTheCastleBitOfItsPlayerOnly()
-    {
-        var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), Setups.WithSecondParty());
-
-        blocks.CastlePlaced(0);
-
-        blocks.CastleStands(0).Should().BeTrue();
-        blocks.CastleStands(1).Should().BeFalse();
     }
 
     [TestMethod]

@@ -14,16 +14,10 @@ namespace OpenSettlers.Simulation;
 /// </summary>
 public sealed class PlayerBlocks
 {
-    /// <summary>The bit of byte 2 of the player's block that marks the player as in the game (<c>0x42055e</c>).</summary>
-    const byte InGameBit = 1 << 6;
-
-    /// <summary>The bit 0 of byte 2 of the player's block, set where the player's castle stands (<c>Castle_Place</c>).</summary>
-    const byte CastleBit = 1;
-
     // The player of the person who plays: a mission's second party is a computer player, never this one (the mission start, 0x41eeeb).
     const int HumanPlayer = 0;
 
-    readonly byte[] _flags = new byte[Territory.Players];
+    readonly bool[] _inGame = new bool[Territory.Players];
     readonly bool[] _secondParty = new bool[Territory.Players];
 
     /// <summary>Blocks whose military settings start from <paramref name="militaryDefaults"/> and whose players are the setup's.</summary>
@@ -62,7 +56,7 @@ public sealed class PlayerBlocks
                 );
             }
 
-            _flags[entry.Player] |= InGameBit;
+            _inGame[entry.Player] = true;
             if (entry.SecondParty)
             {
                 _secondParty[entry.Player] = true;
@@ -71,7 +65,7 @@ public sealed class PlayerBlocks
         }
 
         // The setup is fixed when the game starts, so the count is too.
-        InGame = _flags.Count(flags => (flags & InGameBit) != 0);
+        InGame = _inGame.Count(inGame => inGame);
     }
 
     static bool Valid(int player) => player is >= 0 and < Territory.Players;
@@ -116,23 +110,11 @@ public sealed class PlayerBlocks
     /// <summary>The number of players in the game, as the setup names them.</summary>
     public int InGame { get; }
 
-    /// <summary>Whether the player is in the game (byte 2 bit 6 of its block, set from the setup).</summary>
-    public bool IsInGame(int player) => Valid(player) && (_flags[player] & InGameBit) != 0;
+    /// <summary>Whether the setup names the player, so that it is in the game (<c>0x42055e</c>); a player outside 0 to <see cref="Territory.Players"/> - 1 is in none.</summary>
+    public bool IsInGame(int player) => Valid(player) && _inGame[player];
 
     /// <summary>Whether the setup marks the player as a second party: in the game with buildings and no castle (<c>0x41eeeb</c>).</summary>
     public bool IsSecondParty(int player) => Valid(player) && _secondParty[player];
-
-    /// <summary>Whether the player's castle stands (byte 2 bit 0 of its block).</summary>
-    public bool CastleStands(int player) => Valid(player) && (_flags[player] & CastleBit) != 0;
-
-    /// <summary>The player's castle is placed (<c>Castle_Place</c> sets byte 2 bit 0); a player outside 0 to <see cref="Territory.Players"/> - 1 has none.</summary>
-    public void CastlePlaced(int player)
-    {
-        if (Valid(player))
-        {
-            _flags[player] |= CastleBit;
-        }
-    }
 
     /// <summary>The state's word <c>+0x5a</c>: the share each player's gold is scaled by (<c>0x421cdc</c>, the players in the game times <c>0x2800</c>).</summary>
     public int Share => InGame * ShareOfOnePlayer;

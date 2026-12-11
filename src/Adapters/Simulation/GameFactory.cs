@@ -281,7 +281,6 @@ public static class GameFactory
                         history,
                         causes,
                         territory,
-                        players,
                         supplies
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
