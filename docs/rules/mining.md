@@ -78,7 +78,7 @@ same stretch 8 follows the third try where none hit, with byte 13 still 0.
 The mine's word at 12 is a history of its cycles. The stretch 9 reads it before it shifts it: where it is exactly `0x8000`, the mine has made
 15 cycles with no good since the cycle that last brought one, and the original calls `Msg_Post` (`0x431c31`) with the message `4` for the
 granite mine (the type less 5, times 32, plus 4), the node of the mine, and the player. `Msg_Post` writes it into the first free of the
-player's 64 message slots and sets bit 3 of the player's byte 2. In the same case, for a computer player (bit 7 of byte 2), the original also
+player's 64 message slots and sets bit 3 of the player's byte 2. In the same case, for a player with bit 7 of byte 2 set (**inferred:** a computer player), the original also
 takes the mine down (`0x4617fd`); **not ported** (the engine has no computer player). The shift that follows makes the word 0, so the report is
 made once for each time the word reaches `0x8000`: a mine that digs again and then runs dry again reports again. A mine that has never brought a
 good keeps the word it was placed with. The engine records the report as the event `mine-empty` on the mine (the slot list of the messages is
