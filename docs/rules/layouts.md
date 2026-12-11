@@ -204,12 +204,12 @@ game starts:
 - two castle entries of the list for one player. A file holds one `castle` key, so the list is the only way to name a player's castle twice (a second `castle` key is refused as given twice).
 
 The layout reads the whole file before it applies an entry, and fills the game's setup ([Layout.Setup](#in-the-engine)) from it:
-player 0, and every player with a castle entry, is in the game with an economy. A player with building entries and no
-castle entry is a second party ([below](#a-second-partys-buildings)), which is not in the game. A player in the game has
-an economy: its castle, flags, roads, and
-buildings are placed as player 0's are, and a finished building's worker comes from the player's own castle. The setup
-decides this, not the place of an entry in the file, so a player's buildings may come before its castle entry. A building
-entry placed before its player's castle stands refuses as player 0's does ("the castle must stand").
+player 0, and every other player an entry names, is named in the setup. A player with building entries and no castle
+entry is a second party ([below](#a-second-partys-buildings)), which is not in the game. Every other player is in the game
+with an economy: its castle, flags, roads, and buildings are placed as player 0's are, and a finished building's worker
+comes from the player's own castle. The setup decides this, not the place of an entry in the file, so a player's
+buildings may come before its castle entry. A building entry placed before its player's castle stands refuses as player
+0's does ("the castle must stand").
 `layouts/two-players.jsonc` gives two players the same woodcutter, sawmill, and roads on mirrored ground, 16 rows apart.
 
 ## A second party's buildings
