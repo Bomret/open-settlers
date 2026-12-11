@@ -7,8 +7,8 @@ using OpenSettlers.Simulation;
 namespace OpenSettlers.Tests;
 
 // The game's setup (0x42055e): the players in the game and the second party, which is not in the game and which the setup marks and no
-// runtime state does. The map is
-// flat grass with player 0's castle at 10,10; a guard hut of the second party stands at 24,12 (the mission start, 0x41eeeb).
+// runtime state does. The map is flat grass with player 0's castle at 10,10; a guard hut of the second party stands at 24,12
+// (the mission start, 0x41eeeb).
 [TestClass]
 public sealed class GameStartTests
 {

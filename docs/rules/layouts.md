@@ -204,8 +204,9 @@ game starts:
 - two castle entries of the list for one player. A file holds one `castle` key, so the list is the only way to name a player's castle twice (a second `castle` key is refused as given twice).
 
 The layout reads the whole file before it applies an entry, and fills the game's setup ([Layout.Setup](#in-the-engine)) from it:
-player 0, and every other player an entry names, is in the game. A player with building entries and no castle entry is a
-second party ([below](#a-second-partys-buildings)). Every other player has an economy: its castle, flags, roads, and
+player 0, and every player with a castle entry, is in the game with an economy. A player with building entries and no
+castle entry is a second party ([below](#a-second-partys-buildings)), which is not in the game. A player in the game has
+an economy: its castle, flags, roads, and
 buildings are placed as player 0's are, and a finished building's worker comes from the player's own castle. The setup
 decides this, not the place of an entry in the file, so a player's buildings may come before its castle entry. A building
 entry placed before its player's castle stands refuses as player 0's does ("the castle must stand").
@@ -217,7 +218,7 @@ entry placed before its player's castle stands refuses as player 0's does ("the 
 ([Military buildings](military-buildings.md#a-second-partys-buildings)).
 
 A finished-building entry of a player with no castle entry (`"player": 1`, for example) belongs to a second party, as the enemy of the training mission 6
-does. The second party has no castle, no storage, and sends no commands: `Game.Apply` refuses a command whose player is not in the game or is a second party. Its buildings are
+does. The second party has no castle, no storage, and sends no commands: `Game.Apply` refuses a command whose player is not in the game, and a second party is not. Its buildings are
 military buildings (`guard-hut`, `watchtower`, `large-castle`, or a type the content set gives room for knights).
 
 The knights are created inside the building, not taken from the castle (INV-0005, as amended). With no `knights` object the building is filled

@@ -112,7 +112,7 @@ public sealed class GameDigest : IGameDigest
     {
         for (var player = 1; player < Territory.Players; player++)
         {
-            if (!game.Players.IsInGame(player) || game.Players.IsSecondParty(player))
+            if (!game.Players.IsInGame(player))
             {
                 continue;
             }

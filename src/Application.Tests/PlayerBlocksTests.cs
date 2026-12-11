@@ -145,7 +145,6 @@ public sealed class PlayerBlocksTests
         );
 
         blocks.InGame.Should().Be(2);
-        blocks.Share.Should().Be(2 * one);
         blocks.Share.Should().Be(0x5000);
         one.Should().Be(0x2800);
     }
