@@ -22,8 +22,8 @@ places the castle only when the node state is 7 and the site is 5; otherwise it 
 changes nothing else. After the check it holds the same placement as `0x442704`: the two copies differ in what
 they do for the view and the sound.
 
-Until the castle stands, every other build action is out of reach: the evaluator holds a player without a
-castle to the unowned nodes, and the flag button (`0x442244`) places a flag only where the site is not 0 (emulated: `flag-verdicts.txt`). The
+Until the castle stands, every other build action is out of reach: the evaluator holds a player whose castle bit
+is not set (`Castle_Place` sets it) to the unowned nodes, and the flag button (`0x442244`) places a flag only where the site is not 0 (emulated: `flag-verdicts.txt`). The
 engine refuses every command but `CommandKind.PlaceCastle` before the castle stands, and refuses a second castle.
 
 ## What the placement writes
