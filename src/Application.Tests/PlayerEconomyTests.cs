@@ -93,7 +93,6 @@ public sealed class PlayerEconomyTests
         game.StorageOf(1).Castle.Should().NotBeNull();
         game.StorageOf(0).Castle!.Value.X.Should().Be(15);
         game.StorageOf(1).Castle!.Value.Y.Should().Be(5 + South);
-        game.Players.CastleStands(1).Should().BeTrue();
         game.Buildings.Count(b => b.Type == BuildingType.Castle && b.Player == 1).Should().Be(1);
         game.Settlers.Where(s => s.Player == 1)
             .Should()
@@ -257,7 +256,6 @@ public sealed class PlayerEconomyTests
 
         game.Revision.Should().Be(revision);
         game.StorageOf(1).Castle.Should().BeNull();
-        game.Players.CastleStands(1).Should().BeFalse();
     }
 
     [TestMethod]
