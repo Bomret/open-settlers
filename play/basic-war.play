@@ -5,7 +5,7 @@
 # The knight leaves the hut, walks to the enemy flag, fights, wins, and takes the hut: the new owner is player 0 and the hut stands with no knight inside
 # until the capturer's reinforcement is on its way.
 # The script asserts the hut's gold, the morale, the gold total, the strength, the knights that leave, the fight's winner, and the new owner, with a pinned digest.
-# The digest mixes in the player of each flag that is not player 0's (GameDigest) and player 0's settler cap, its share of the settler table by the land of the players in the game, which a second party shares (SettlerSupplies.UpdateCaps, docs/rules/new-settlers.md).
+# The digest mixes in the player of each flag that is not player 0's (GameDigest) and player 0's settler cap, the whole settler table, since player 0 is the only player in the game and a second party shares neither the table nor its land (SettlerSupplies.UpdateCaps, docs/rules/new-settlers.md).
 # Values are those of the basic set's data (stand-ins, content/basic/rules/buildings.jsonc), no value of the original.
 # The morale reads 0x1000 throughout: the layout's map holds no gold of its own, so the routine writes the value it writes where the game holds none
 # (docs/rules/military-gold.md, "The morale step"), and the capture's +0x15e adjustment is not ported.
@@ -69,4 +69,4 @@ expect own.gold = 1
 expect morale = 4096
 wait 0.3
 shot captured 25 14 4 4
-expect digest = 215d07b1b7c13d0e
+expect digest = 0bc571a3301ef967

@@ -5,7 +5,7 @@
 # knights; the strong setting sends the strongest first, a level 1 knight, and a level 0 knight follows. The level 1 knight reaches the enemy flag, fights,
 # wins, and takes the hut: its new owner is player 0 and the hut stands with no knight inside until the reinforcement is on its way.
 # The script asserts the hut's gold, the morale, the gold total, the strength, the knights that leave, the fight's winner, and the new owner, with a pinned digest.
-# The digest mixes in the player of each flag that is not player 0's (GameDigest) and player 0's settler cap, its share of the settler table by the land of the players in the game, which a second party shares (SettlerSupplies.UpdateCaps, docs/rules/new-settlers.md).
+# The digest mixes in the player of each flag that is not player 0's (GameDigest) and player 0's settler cap, the whole settler table, since player 0 is the only player in the game and a second party shares neither the table nor its land (SettlerSupplies.UpdateCaps, docs/rules/new-settlers.md).
 # Every asserted value is the engine's port of the original's routines (docs/rules/military-gold.md, military-settings.md, military-attack.md); the
 # outcomes of the fight and the capture are those of the ported fight, which draws from the generator.
 # The morale reads 0x1000 throughout: the layout's map holds no gold of its own, so the routine writes the value it writes where the game holds none
@@ -67,4 +67,4 @@ expect own.gold = 2
 expect morale = 4096
 wait 0.3
 shot captured 25 14 4 4
-expect digest = c3162b579526c317
+expect digest = 106c4df015e256fd

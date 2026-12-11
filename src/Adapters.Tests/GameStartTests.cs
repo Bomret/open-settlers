@@ -6,7 +6,8 @@ using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 
-// The game's setup (0x42055e): the players in the game and the second party, which the setup marks and no runtime state does. The map is
+// The game's setup (0x42055e): the players in the game and the second party, which is not in the game and which the setup marks and no
+// runtime state does. The map is
 // flat grass with player 0's castle at 10,10; a guard hut of the second party stands at 24,12 (the mission start, 0x41eeeb).
 [TestClass]
 public sealed class GameStartTests
@@ -104,6 +105,45 @@ public sealed class GameStartTests
 
         game.StorageOf(0).Castle.Should().NotBeNull();
         game.StorageOf(1).Castle.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void ASecondPartyAcceptsNoCommandOfAnyKind()
+    {
+        var layout = LayoutOf(Hut);
+        var game = GameOf(layout, layout.Setup);
+        layout.Apply(game).Should().BeNull();
+        var revision = game.Revision;
+
+        foreach (var kind in CommandKind.All)
+        {
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 1,
+                    Kind = kind,
+                    X = 24,
+                    Y = 12,
+                }
+            );
+            game.ApplyCommands();
+        }
+
+        game.Revision.Should().Be(revision);
+    }
+
+    [TestMethod]
+    public void TheDigestOfAGameWithASecondPartyLeavesOutItsSettings()
+    {
+        var layout = LayoutOf(Hut);
+        var game = GameOf(layout, layout.Setup);
+        layout.Apply(game).Should().BeNull();
+        var digest = new GameDigest().Of(game);
+
+        game.SettingsOf(1).TrySet(DistributionSetting.ConstructionPlanks, 1).Should().BeTrue();
+
+        new GameDigest().Of(game).Should().Be(digest);
     }
 
     [TestMethod]
