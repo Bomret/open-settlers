@@ -19,7 +19,7 @@ player with one storage never reaches the cap.
 
 `Player_MakeSettlers` (`0x428a75`) runs for each of the four player blocks in every pass, from `0x4286d8`, the first
 routine of the pass, after the object pass. It acts on a player block whose byte 2 has bit 6 (the player is in the
-game) and bit 0 (the castle stands, which `Castle_Place` sets):
+game, which the player setup `0x42055e` sets) and bit 0 (the castle bit, which `Castle_Place` sets):
 
 1. It takes the clock units since its last turn: the clock (`+0x206`) less the word at `+0x11e`, and stores the clock
    in `+0x11e`. `Castle_Place` stores the clock there after it creates the first settlers (`0x442e4c`), so the count
@@ -30,6 +30,13 @@ game) and bit 0 (the castle stands, which `Castle_Place` sets):
    and the remainder carries into the next period. All of this is 16-bit arithmetic.
 
 A settler that cannot be made (below) is not made later: its period passes all the same.
+
+**A second party passes the gate.** The mission start (`Game_PlacePlayers`, `0x41eeeb`) sets the castle bit of training
+mission 6's second party, player 1, which has no castle and no storage ([Military
+buildings](military-buildings.md#a-second-partys-buildings)). Where the player setup marks that player in the game, its block
+passes this routine's test, and `Player_UpdateSettlerCap` (`0x42a567`) can set bit 2 of its byte 3 ([The cap](#the-cap)).
+**Inferred** and open (#570): what `Settler_CreateInStorage` then does for a player without a storage. The engine starts a
+supply only at a castle's placement, so a second party's supply never turns.
 
 **The period** (`0x42055e`, at the start of a game): (60 − r) × 50 clock units, where r is the signed byte 3 of the
 player's start parameters (`Game_StartParams`, `+0x1d6 + 4 × player`). The countdown starts at one period.
@@ -118,7 +125,7 @@ runs `Player_UpdateSettlerCap` (`0x42a567`) for each of those players:
 **What the numbers are.** `Map_SetGeometry` (`0x42195c`) sets the free count at `+0x48` to C = (`Map_Width` / 32) ×
 (`Map_Height` / 32) × 500, B to C / 8, and K to C − B × p, where p is the number of players whose byte 0 of the start
 parameters is not 0. The player setup (`0x42055e`) sets the in-game bit of a block from the same byte, and `Game_PlacePlayers`
-(`0x41eeeb`) only sets bit 0 of a second party's byte 2, so p and n read one byte and agree in the program. **Inferred:** a
+(`0x41eeeb`) sets only the castle bit (bit 0) of a second party's byte 2, never bit 6, so p and n read one byte and agree in the program. **Inferred:** a
 mission's second party counts in both, because the start parameters of a mission come from its record
 (`Game_SetStartParams`, `0x468717`) and the dump does not show the byte of the training mission's player 1; the engine counts it
 in n and in K. **Inferred:** C is the size of the settler table. So each player is sure of an eighth of the table,

@@ -39,7 +39,7 @@ and 6, the castle), the generated trees and stones are classes 1 and 2, and no o
 **Status:** confirmed.
 
 The node must be owned by the asking player: its owner bits equal the player's number plus 4 if the player's
-castle stands, and 0 if it does not. Otherwise nothing is judged and all three values stay 0. A node whose
+castle bit is set (byte 2 bit 0 of its block, which `Castle_Place` sets), and 0 if it is not. Otherwise nothing is judged and all three values stay 0. A node whose
 object is a flag or a building is judged from the flag and building tables; the engine holds none yet and gives
 0 for those nodes.
 
