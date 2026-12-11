@@ -106,13 +106,13 @@ public sealed class GameDigest : IGameDigest
         hash = Mix(hash, supply.MayMake ? 1 : 0);
     }
 
-    // The settings, supply, and storage of players 1 to 3, only where the player is in the game with an economy of its own (no second
-    // party has a castle): a game of player 0 alone mixes nothing here, so its digest stays as it was.
+    // The settings, supply, and storage of players 1 to 3, only where the player is in the game with an economy of its own (a second
+    // party is not in the game and has no castle): a game of player 0 alone mixes nothing here, so its digest stays as it was.
     static void MixOtherPlayers(Game game, ref ulong hash)
     {
         for (var player = 1; player < Territory.Players; player++)
         {
-            if (!game.Players.IsInGame(player) || game.Players.IsSecondParty(player))
+            if (!game.Players.IsInGame(player))
             {
                 continue;
             }

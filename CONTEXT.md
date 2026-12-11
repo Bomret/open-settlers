@@ -210,8 +210,10 @@ the game only through commands. A person plays player 0.
 _Avoid_: faction, team, side
 
 **Second party**
-A player in the game that has buildings but no castle, as a mission's enemy starts (`0x41eeeb`). Its military
-buildings fill with knights at the start and get none later, since it has no storage.
+A player that has buildings but no castle and is not in the game, as a mission's enemy starts (`0x41eeeb`): its
+start parameters name no player, so the player setup leaves its block unmarked, and the mission start marks only
+the castle bit. Its military buildings fill with knights at the start and get none later, since it has no storage.
+It makes no new settlers and counts in no share of the players in the game.
 _Avoid_: dummy player, enemy (an enemy is any other player)
 
 **Storage**

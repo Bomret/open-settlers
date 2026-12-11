@@ -31,12 +31,12 @@ game, which the player setup `0x42055e` sets) and bit 0 (the castle bit, which `
 
 A settler that cannot be made (below) is not made later: its period passes all the same.
 
-**A second party passes the gate.** The mission start (`Game_PlacePlayers`, `0x41eeeb`) sets the castle bit of training
+**A second party makes no settlers.** The mission start (`Game_PlacePlayers`, `0x41eeeb`) sets the castle bit of training
 mission 6's second party, player 1, which has no castle and no storage ([Military
-buildings](military-buildings.md#a-second-partys-buildings)). Where the player setup marks that player in the game, its block
-passes this routine's test. `Player_UpdateSettlerCap` (`0x42a567`) can then set bit 2 of its byte 3 ([The cap](#the-cap)).
-What `Settler_CreateInStorage` then does for a player without a storage is **inferred** and open (#570). The engine starts a
-supply only at a castle's placement, so the supply of a second party never turns.
+buildings](military-buildings.md#a-second-partys-buildings)). It sets no other bit of that byte. The player setup (`0x42055e`) sets
+bit 6 only for a player whose start-parameter byte is not 0, and the mission's record gives player 1 a start byte of 0
+([The cap](#the-cap)). So the second party has bit 0 and not bit 6, and this routine returns at its first test for it.
+**Status:** confirmed.
 
 **The period** (`0x42055e`, at the start of a game): (60 − r) × 50 clock units, where r is the signed byte 3 of the
 player's start parameters (`Game_StartParams`, `+0x1d6 + 4 × player`). The countdown starts at one period.
@@ -125,10 +125,11 @@ runs `Player_UpdateSettlerCap` (`0x42a567`) for each of those players:
 **What the numbers are.** `Map_SetGeometry` (`0x42195c`) sets the free count at `+0x48` to C = (`Map_Width` / 32) ×
 (`Map_Height` / 32) × 500, B to C / 8, and K to C − B × p, where p is the number of players whose byte 0 of the start
 parameters is not 0. The player setup (`0x42055e`) sets the in-game bit of a block from the same byte, and `Game_PlacePlayers`
-(`0x41eeeb`) sets only the castle bit (bit 0) of a second party's byte 2, never bit 6, so p and n read one byte and agree in the program. **Inferred:** a
-mission's second party counts in both, because the start parameters of a mission come from its record
-(`Game_SetStartParams`, `0x468717`) and the dump does not show the byte of the training mission's player 1; the engine counts it
-in n and in K. **Inferred:** C is the size of the settler table. So each player is sure of an eighth of the table,
+(`0x41eeeb`) sets only the castle bit (bit 0) of a second party's byte 2, never bit 6, so p and n read one byte and agree in the program.
+A mission's second party counts in neither, confirmed: `Game_SetStartParams` (`0x468717`) takes a mission's start parameters from
+its record in the mission table at `0x674b2c`, which the start word `+0xec` points to, and the record of training mission 6 (index 5)
+gives player 1 a start byte of 0. So the second party is not in the game, and it takes no share of K and adds nothing to A.
+**Inferred:** C is the size of the settler table. So each player is sure of an eighth of the table,
 and the players share the rest by their `+0x112`. That dword counts the nodes the player owns: `0x45eb4c`, a check of
 `Territory_Update`, adds 1 to the player's count for a node that takes the player's owner bits and takes 1 from the
 count of the player whose owner bits a node loses. **Inferred:** the 27 words count the player's settlers by kind. The
@@ -196,7 +197,6 @@ Departures:
 - One storage for each player, its castle. The pick of the storage with the fewest settlers without a job is not ported, and
   the castle always qualifies.
 - The cap counts the player's settlers of the table (those not freed) where the original counts the player's 27 counts.
-- **Inferred:** K uses the players in the game, a second party included, as p (see [The cap](#the-cap)).
 - The table's slot count from the program's memory (`+0x25c`) is not held.
 - **Inferred:** a try that makes no settler, because the cap bars it or the table is full, makes no knight either, so an owed
   knight stays owed. The decompiled code of `0x428a75` leaves open what the knight test reads after such a try.

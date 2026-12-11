@@ -24,8 +24,8 @@ public static class GameFactory
     /// the rate is not read. The games that
     /// replay a recording made without the supply leave it off. <paramref name="withoutModulesOf"/> names job types whose rules module the
     /// game leaves out, which the tests of the converter worker use to play an original converter without its own module (ADR 0022); a
-    /// game of play never gives it. The <paramref name="setup"/> names the players in the game and which of them is a second party,
-    /// as the original's player setup (<c>0x42055e</c>) fixes them at the start; without it the game has player 0 alone
+    /// game of play never gives it. The <paramref name="setup"/> names the players in the game and any second party, which is
+    /// not in the game, as the original's player setup (<c>0x42055e</c>) fixes them at the start; without it the game has player 0 alone
     /// (<see cref="GameStart.Default"/>).
     /// </summary>
     public static Game Create(

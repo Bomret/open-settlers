@@ -89,6 +89,30 @@ public sealed class PlayerBlocksTests
     }
 
     [TestMethod]
+    [DataRow(true, true)]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    public void APlayerNamedTwiceAsAnyMixOfEconomyPlayerAndSecondPartyIsRefused(
+        bool firstIsSecondParty,
+        bool secondIsSecondParty
+    )
+    {
+        var setup = new GameStart
+        {
+            Players =
+            [
+                new PlayerSetup { Player = 0 },
+                new PlayerSetup { Player = 1, SecondParty = firstIsSecondParty },
+                new PlayerSetup { Player = 1, SecondParty = secondIsSecondParty },
+            ],
+        };
+
+        var build = () => new PlayerBlocks(new Dictionary<MilitarySetting, int>(), setup);
+
+        build.Should().Throw<ArgumentException>().WithMessage("Player 1 is in the setup twice.*");
+    }
+
+    [TestMethod]
     public void APlayerOutside0To3IsInNoGameAndNoSecondParty()
     {
         var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), Setups.WithSecondParty());
@@ -100,13 +124,14 @@ public sealed class PlayerBlocksTests
     }
 
     [TestMethod]
-    public void ASecondPartyInTheSetupDoublesTheShare()
+    public void ASecondPartyIsNotInTheGame()
     {
-        var one = NewBlocks().Share;
-
         var blocks = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), Setups.WithSecondParty());
 
-        blocks.Share.Should().Be(2 * one);
+        blocks.IsInGame(1).Should().BeFalse();
+        blocks.IsSecondParty(1).Should().BeTrue();
+        blocks.InGame.Should().Be(1);
+        blocks.Share.Should().Be(0x2800);
     }
 
     [TestMethod]
@@ -120,7 +145,8 @@ public sealed class PlayerBlocksTests
         );
 
         blocks.InGame.Should().Be(2);
-        blocks.Share.Should().Be(2 * one);
+        blocks.Share.Should().Be(0x5000);
+        one.Should().Be(0x2800);
     }
 
     [TestMethod]

@@ -43,7 +43,7 @@ public sealed class PlayerBlocks
                 );
             }
 
-            if (IsInGame(entry.Player))
+            if (IsInGame(entry.Player) || IsSecondParty(entry.Player))
             {
                 throw new ArgumentException($"Player {entry.Player} is in the setup twice.", nameof(setup));
             }
@@ -56,11 +56,15 @@ public sealed class PlayerBlocks
                 );
             }
 
-            _inGame[entry.Player] = true;
+            // A second party is not in the game (0x42055e, 0x41eeeb): see IsSecondParty.
             if (entry.SecondParty)
             {
                 _secondParty[entry.Player] = true;
                 StartSecondParty(entry.Player);
+            }
+            else
+            {
+                _inGame[entry.Player] = true;
             }
         }
 
@@ -107,13 +111,21 @@ public sealed class PlayerBlocks
     /// <summary>The player's distribution settings (<c>docs/rules/distribution.md</c>): each player's own words, read for the requests of its buildings.</summary>
     public DistributionSettings[] Distribution { get; }
 
-    /// <summary>The number of players in the game, as the setup names them.</summary>
+    /// <summary>The number of players in the game: the economy players the setup names, without a second party.</summary>
     public int InGame { get; }
 
-    /// <summary>Whether the setup names the player, so that it is in the game (<c>0x42055e</c>); a player outside 0 to <see cref="Territory.Players"/> - 1 is in none.</summary>
+    /// <summary>
+    /// Whether the player is in the game (byte 2 bit 6 of its block): the setup names it as an economy player. The player setup
+    /// <c>0x42055e</c> sets the bit only for a player whose start parameters give it a non-zero start byte, so a player outside 0 to
+    /// <see cref="Territory.Players"/> - 1 and a second party are in none.
+    /// </summary>
     public bool IsInGame(int player) => Valid(player) && _inGame[player];
 
-    /// <summary>Whether the setup marks the player as a second party: in the game with buildings and no castle (<c>0x41eeeb</c>).</summary>
+    /// <summary>
+    /// Whether the setup marks the player as a second party: a player with buildings and no castle that is not in the game. Its
+    /// start byte is 0, so <c>0x42055e</c> leaves it out of the game, and the mission start <c>0x41eeeb</c>, which runs after it, sets
+    /// only its castle bit (byte 2 bit 0) and places its buildings.
+    /// </summary>
     public bool IsSecondParty(int player) => Valid(player) && _secondParty[player];
 
     /// <summary>The state's word <c>+0x5a</c>: the share each player's gold is scaled by (<c>0x421cdc</c>, the players in the game times <c>0x2800</c>).</summary>

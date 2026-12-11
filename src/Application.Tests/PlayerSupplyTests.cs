@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Application.Testing;
+using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
@@ -177,6 +179,28 @@ public sealed class PlayerSupplyTests
         Run(game, 40);
 
         game.SupplyState!.Cap.Should().Be(SettlerTable.SizeOf(Size));
+    }
+
+    [TestMethod]
+    public void ASecondPartyThatOwnsLandLeavesPlayer0TheCapOfAPlayerAloneInTheGame()
+    {
+        // A second party is not in the game (0x42055e), so Player_UpdateSettlerCaps (0x42a3f1) leaves it out of n and of the land total,
+        // and Map_SetGeometry (0x42195c) out of p.
+        var game = GameBench.Create(
+            ConstructionTables.Tables(),
+            GameBench.Flat(Size),
+            settlerSupply: true,
+            settlerRate: Rate,
+            setup: Setups.WithSecondParty()
+        );
+        GameBench.Apply(game, CommandKind.PlaceCastle, 15, 5).Should().BeTrue();
+        game.PlaceFinishedBuilding(BuildingType.GuardHut, 15, 5 + South, player: 1).Should().BeTrue();
+        game.StandKnightsInBuilding(15, 5 + South, [new Knight(0)]).Should().BeNull();
+        game.OwnedNodes(1).Should().BeGreaterThan(0, because: "the second party owns land");
+
+        Run(game, 40);
+
+        game.SupplyStateOf(0)!.Cap.Should().Be(SettlerTable.SizeOf(Size));
     }
 
     [TestMethod]
