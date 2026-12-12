@@ -23,6 +23,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "butcher-removals.txt",
         "computer-characters.txt",
         "computer-phases.txt",
+        "computer-roads.txt",
         "construction-builder.txt",
         "construction-digger.txt",
         "construction-materials.txt",

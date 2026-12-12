@@ -322,6 +322,15 @@
 //                            building item's bytes 4 to 17 that changed, slot:before>after), flag= (the bytes of the flags' items that
 //                            changed, slot:offset=before>after), msg0= and msg1= (the messages of the players: code and node), fin= (the 16
 //                            bytes of each watched knight) and set= (the 16 bytes of every other settler whose bytes changed).
+//   airoad:N:S0,S1,S2:L:cx,cy:FLAGS:ROADS:SEARCH;SEARCH;...
+//                            the computer player's road code (docs/rules/computer-roads.md) on a game started as road starts it (castle at
+//                            cx,cy, the flags, the roads, which are built silently), for the player of the castle. A SEARCH is KIND@x,y with
+//                            the player words in hexadecimal after slashes, A4/A6/LIMIT/THRESHOLD/REFILL/BIT4 (+0x1a4, +0x1a6, +0x19c,
+//                            +0x1ba, +0x1a8, and bit 4 of byte +3). KIND r runs the road search 0x46e00b from the node x,y; KIND f runs the flag
+//                            search 0x46a599 on the flag of that node. The line "list" shows the candidates the search ends with (score,
+//                            kind 0 flag or 1 building site, path as directions 0 to 5 from the start), a line "commit" each road the search
+//                            hands to the commit 0x46f7cb (path, type, score) with the sign of its verdict and the map bytes and flag items the
+//                            commit changed, and a line "done" the word +0x19e and the player words the search left.
 //   stockrows:x             the five rows of start stock numbers the placement interpolates (0x442e8a)
 //   offsets:N:S0,S1,S2       the 295 masked node offsets Map_BuildNeighborOffsets (0x41f6a5) builds from the spiral table on the map of the
 //                            size N, each a signed number of nodes from the node itself (the offsets the enemy scan 0x45f402 reads), and the
@@ -388,6 +397,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "flag" -> flag(rest);
                     case "flagput" -> flagput(rest);
                     case "road" -> road(rest);
+                    case "airoad" -> airoad(rest);
                     case "roaddraw" -> roaddraw(rest);
                     case "worker" -> worker(rest, false);
                     case "wood" -> worker(rest, true);
@@ -1289,6 +1299,153 @@ public class EmulateMapStart extends GhidraScript {
         }
     }
 
+
+
+    private static final long AI_BUFFER = 0x26000000L;
+
+    /** A path (two dwords, three bits a step, the first step at the top) as directions 0 to 5, as the commit 0x46f7cb reads it. */
+    private static String aiPath(long high, long low) {
+        java.math.BigInteger value = java.math.BigInteger.valueOf(high & 0xffffffffL).shiftLeft(32)
+                .or(java.math.BigInteger.valueOf(low & 0xffffffffL)).shiftLeft(1);
+        StringBuilder out = new StringBuilder();
+        for (int shift = 61; shift >= 0; shift -= 3) {
+            int code = value.shiftRight(shift).intValue() & 7;
+            if (code != 0 || out.length() > 0) {
+                out.append(code - 1);
+            }
+        }
+        return out.toString();
+    }
+
+    private String flagItems(byte[] before, byte[] after) {
+        StringBuilder items = new StringBuilder();
+        for (int i = 0; i < ROAD_ITEMS * ITEM_SIZE; i++) {
+            if (after[i] != before[i]) {
+                items.append(" ").append(i / ITEM_SIZE).append(":").append(Integer.toHexString(i % ITEM_SIZE)).append("=")
+                        .append(String.format("%02X>%02X", before[i] & 0xff, after[i] & 0xff));
+            }
+        }
+        return items.toString().trim();
+    }
+
+    private void airoad(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        String label = "airoad size=" + parts[0] + " seed=" + parts[1] + " castle=" + parts[3] + " level=" + parts[2];
+        int[] size = startWorld(parts, label);
+        if (size == null) {
+            return;
+        }
+        int width = size[1];
+        int height = size[2];
+        int bytes = height * 8 * width;
+        long player = PLAYERS + 0x1000;
+        putInt(STATE + 0xb4, AI_BUFFER);
+        putInt(STATE + 0xb8, AI_BUFFER + 0x10000);
+        putInt(STATE + 0xbc, AI_BUFFER + 0x20000);
+        zero(AI_BUFFER, 0x30000);
+        if (!parts[5].isEmpty()) {
+            for (String road : parts[5].split(";")) {
+                if (!silentRoad(width, road)) {
+                    println("EMU " + label + " road=" + road + " NOT-BUILT");
+                }
+            }
+        }
+        putInt(REGISTERS + 0x30, player);
+        int index = 0;
+        for (String search : parts[6].split(";")) {
+            index++;
+            String[] head = search.split("@");
+            String[] tail = head[1].split("/");
+            String[] xy = tail[0].split(",");
+            int sx = Integer.parseInt(xy[0]);
+            int sy = Integer.parseInt(xy[1]);
+            String text = label + " search=" + index + " " + search;
+            putInt(REGISTERS + 0x30, player);
+            putWord(player + 0xfc, sx);
+            putWord(player + 0xfe, sy);
+            putWord(player + 0x1a4, Integer.parseInt(tail[1], 16));
+            putWord(player + 0x1a6, Integer.parseInt(tail[2], 16));
+            putWord(player + 0x19c, Integer.parseInt(tail[3], 16));
+            putWord(player + 0x1ba, Integer.parseInt(tail[4], 16));
+            putWord(player + 0x1a8, Integer.parseInt(tail[5], 16));
+            putWord(player + 0x19e, 0xffff);
+            int byte3 = emu.readMemory(toAddr(player + 3), 1)[0] & 0xff;
+            byte3 = Integer.parseInt(tail[6], 16) != 0 ? byte3 | 0x10 : byte3 & ~0x10;
+            emu.writeMemory(toAddr(player + 3), new byte[] {(byte) byte3});
+            long entry = 0x46e00b;
+            if (head[0].equals("f")) {
+                long link = getWord(MAP + (long) sy * 8 * width + (long) sx * 4 + 4L * width);
+                putInt(REGISTERS + 0x20, TABLES + link * ITEM_SIZE);
+                // The registers the caller 0x46a2a3 leaves: the column times 4 in [EDI], the row shifted by the width's bit length plus 2 in [EDI+4].
+                putInt(REGISTERS, (long) sx * 4);
+                putInt(REGISTERS + 4, (long) sy << (getWord(STATE + 0x30) + 2));
+                StringBuilder requests = new StringBuilder();
+                for (int i = 0; i < 12; i++) {
+                    requests.append(" ").append(i).append(":").append(hex(TABLES + (long) i * ITEM_SIZE + 0x42, 1));
+                }
+                println("EMU " + label + " search=" + index + " requests=" + requests.toString().trim());
+                entry = 0x46a599;
+            }
+            byte[] mapBefore = emu.readMemory(toAddr(MAP), bytes).clone();
+            byte[] itemsBefore = emu.readMemory(toAddr(TABLES), ROAD_ITEMS * ITEM_SIZE).clone();
+            boolean listed = false;
+            long esp = emu.readRegister("ESP").longValue() - 4;
+            emu.writeRegister("ESP", esp);
+            putInt(esp, RETURN);
+            emu.writeRegister(emu.getPCRegister(), entry);
+            long[] stops = {RETURN, 0x46f57b, 0x46f6c6, 0x46f6cb};
+            for (long stop : stops) {
+                emu.setBreakpoint(toAddr(stop));
+            }
+            byte[] mapAt = mapBefore;
+            byte[] itemsAt = itemsBefore;
+            while (true) {
+                emu.run(monitor);
+                if (emu.getLastError() != null) {
+                    throw new IllegalStateException("emulation failed: " + emu.getLastError());
+                }
+                long pc = emu.readRegister(emu.getPCRegister()).longValue();
+                if (pc == RETURN) {
+                    break;
+                }
+                if (pc == 0x46f57b && !listed) {
+                    listed = true;
+                    long list = getInt(STATE + 0xbc);
+                    StringBuilder entries = new StringBuilder();
+                    for (int i = 0; i < 64; i++) {
+                        int score = getWord(list + 4L * i);
+                        if (score == 0xffff) {
+                            break;
+                        }
+                        entries.append(" ").append(score).append("/").append(getWord(list + 4L * i + 2)).append("/")
+                                .append(aiPath(getInt(list + 0x100 + 8L * i), getInt(list + 0x100 + 8L * i + 4)));
+                    }
+                    println("EMU " + text + " list=" + entries.toString().trim());
+                } else if (pc == 0x46f6c6) {
+                    mapAt = emu.readMemory(toAddr(MAP), bytes).clone();
+                    itemsAt = emu.readMemory(toAddr(TABLES), ROAD_ITEMS * ITEM_SIZE).clone();
+                    text = text + " commit path=" + aiPath(getInt(REGISTERS), getInt(REGISTERS + 4)) + " from="
+                            + getWord(player + 0xfc) + "," + getWord(player + 0xfe) + " type=" + getWord(STATE + 0x248)
+                            + " score=" + getWord(STATE + 0x24e);
+                } else if (pc == 0x46f6cb) {
+                    boolean failed = emu.readRegister("SF").intValue() != 0;
+                    byte[] mapNow = emu.readMemory(toAddr(MAP), bytes);
+                    byte[] itemsNow = emu.readMemory(toAddr(TABLES), ROAD_ITEMS * ITEM_SIZE);
+                    println("EMU " + text + (failed ? " FAILED" : " BUILT") + " changes=" + changes(mapAt, mapNow, width, height)
+                            + " items=" + flagItems(itemsAt, itemsNow));
+                    text = label + " search=" + index + " " + search;
+                }
+                emu.step(monitor);
+            }
+            emu.writeRegister("ESP", esp + 4);
+            println("EMU " + label + " search=" + index + " " + search + " done=" + String.format("%04X", getWord(player + 0x19e))
+                    + " a4=" + String.format("%04X", getWord(player + 0x1a4)) + " lim=" + String.format("%04X",
+                    getWord(player + 0x19c)) + " thr=" + String.format("%04X", getWord(player + 0x1ba)) + " a6="
+                    + String.format("%04X", getWord(player + 0x1a6)) + " at=" + getWord(player + 0xfc) + "," + getWord(player + 0xfe)
+                    + " changes=" + changes(mapBefore, emu.readMemory(toAddr(MAP), bytes), width, height) + " items="
+                    + flagItems(itemsBefore, emu.readMemory(toAddr(TABLES), ROAD_ITEMS * ITEM_SIZE)));
+        }
+    }
 
     private static final int CLOCK = 0x206;
     private static final int ELAPSED = 0x284;

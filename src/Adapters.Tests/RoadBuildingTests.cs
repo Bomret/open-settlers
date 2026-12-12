@@ -190,7 +190,7 @@ public sealed class RoadBuildingTests
     // The flag table's items the road changed: the bit of each end's direction in the item's road bits (+3), the same
     // bit in +4 for a land road (a water road leaves it clear), and in the byte of the end's direction (+0x3c +
     // direction) the direction of the other end in bits 3 to 5.
-    static void AssertItems(string label, Road road, string outcome)
+    internal static void AssertItems(string label, Road road, string outcome)
     {
         var items = outcome[(outcome.IndexOf(" items=", StringComparison.Ordinal) + " items=".Length)..]
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -269,7 +269,7 @@ public sealed class RoadBuildingTests
             .Where(pair => pair.Length == 2)
             .ToDictionary(pair => pair[0], pair => pair[1]);
 
-    static byte[][] Snapshot(Map map) =>
+    internal static byte[][] Snapshot(Map map) =>
         [
             .. new[] { MapLayer.Flags, MapLayer.Height, MapLayer.Terrain, MapLayer.Object, MapLayer.Resource }.Select(
                 layer => Layers.Of(map, layer)
@@ -277,7 +277,7 @@ public sealed class RoadBuildingTests
         ];
 
     // The changed bytes as the harness lists them: each changed tile in row-major order with "position=old>new".
-    static string Changes(byte[][] before, byte[][] after, int width) =>
+    internal static string Changes(byte[][] before, byte[][] after, int width) =>
         string.Join(
             ' ',
             Enumerable
@@ -391,7 +391,7 @@ public sealed class RoadBuildingTests
         return map;
     }
 
-    static MapSeed ParseSeed(string text)
+    internal static MapSeed ParseSeed(string text)
     {
         var words = text.Split(',').Select(word => ushort.Parse(word, NumberStyles.HexNumber)).ToArray();
 
