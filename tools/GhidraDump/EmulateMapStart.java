@@ -3016,7 +3016,8 @@ public class EmulateMapStart extends GhidraScript {
      * cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS runs PASSES passes of the phase step 0x4291c2 on the empty world of the verb update (the map of
      * gen:N:S0,S1,S2 with every node zero) from the phase PHASE (decimal) in a game of 49 phases. The pass whose phase would be 32 is skipped (the
      * routine of phase 32 is not run). COMPUTERS are PLAYER/INTELLIGENCE/STATE/COUNT separated by ; (decimal, decimal, hexadecimal, hexadecimal):
-     * the computer players, whose castle bit is clear. The survey, the census, and the pruning run; the other tasks are recorded and skipped. It prints
+     * the computer players, whose castle bit is clear. The survey, the census, the pruning, and the settings task run (its call of the
+     * recruiting routine 0x447770 is skipped); the other tasks are recorded and skipped. It prints
      * after each pass the phase, the generator's words, and each computer player's executor state and count.
      */
     private void cycle(String rest) throws Exception {
@@ -3069,7 +3070,7 @@ public class EmulateMapStart extends GhidraScript {
             if ((now + 1) % 49 == 32) {
                 putWord(STATE + 0x26c, 32);
             } else {
-                long[] hooks = {0x47378aL, 0x469a7aL, 0x46aacaL, 0x46c262L, 0x469db4L};
+                long[] hooks = {0x447770L, 0x469a7aL, 0x46aacaL, 0x46c262L, 0x469db4L};
                 runHooked(0x4291c2, pc -> { }, hooks);
             }
             StringBuilder out = new StringBuilder("EMU cycle in=" + rest.toUpperCase() + " pass=" + pass + " phase=" + getWord(STATE + 0x26c)

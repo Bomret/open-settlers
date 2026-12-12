@@ -17,7 +17,6 @@ namespace OpenSettlers.Simulation;
 /// <param name="settlers">The settler table.</param>
 /// <param name="storageOf">The player's storage.</param>
 /// <param name="ownedNodes">The count of nodes the player owns.</param>
-/// <param name="catalog">The content catalog: the original's code of each building type.</param>
 /// <param name="draws">The draws.</param>
 /// <param name="sink">The command sink, taken when the task runs.</param>
 public sealed class SettingsTask(
@@ -26,7 +25,6 @@ public sealed class SettingsTask(
     IReadOnlyList<Settler> settlers,
     Func<int, CastleStock> storageOf,
     Func<int, int> ownedNodes,
-    ContentCatalog catalog,
     IRandomDraws draws,
     Func<CommandSink> sink
 )
@@ -34,8 +32,13 @@ public sealed class SettingsTask(
     /// <summary>The task's name, which its commands carry as their cause in the history.</summary>
     public const string Name = "settings";
 
-    // The original codes of the guard hut, the watchtower, and the large castle: the buildings that hold the player's knights.
-    static readonly int[] MilitaryCodes = [11, 21, 22];
+    // The guard hut, the watchtower, and the large castle (the original's types 0xb, 0x15, and 0x16): the buildings that hold the player's knights.
+    static readonly BuildingType[] MilitaryTypes =
+    [
+        BuildingType.GuardHut,
+        BuildingType.Watchtower,
+        BuildingType.LargeCastle,
+    ];
 
     // The surge's values (0x46d0b6): the word +0x170 and the word +0x1b0.
     const int SurgeStart = 0x4b0;
@@ -111,15 +114,14 @@ public sealed class SettingsTask(
 
     MilitaryPlan Plan(int player, OpponentFields fields, IReadOnlyList<ushort> words, ushort draw)
     {
-        var counts = new ushort[MilitaryCodes.Length * 4];
+        var counts = new ushort[MilitaryTypes.Length * 4];
         foreach (var building in buildings)
         {
             if (
                 building.IsFree
                 || building.Player != player
                 || building.Constructing
-                || catalog.EntryOf(building.Type)?.OriginalCode is not { } code
-                || Array.IndexOf(MilitaryCodes, code) is not (>= 0 and var kind)
+                || Array.IndexOf(MilitaryTypes, building.Type) is not (>= 0 and var kind)
             )
             {
                 continue;
@@ -142,7 +144,14 @@ public sealed class SettingsTask(
             // simplicity: the block's words +0x18, +0x2c, and +0x2e have no writer in the program, so they stay 0 (docs/rules/computer-settings.md).
             new ushort[3],
             counts,
-            [new StorageSummary(storage.Count(Good.Sword), storage.Count(Good.Shield), jobless)]
+            [
+                new StorageSummary
+                {
+                    Swords = storage.Count(Good.Sword),
+                    Shields = storage.Count(Good.Shield),
+                    Jobless = jobless,
+                },
+            ]
         );
     }
 

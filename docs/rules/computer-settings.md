@@ -47,8 +47,12 @@ made and 4 where none.
 
 For each settler in table order that waits in a storage of the player (state 1), has no job, and whose storage holds a sword and a shield, the routine
 takes one of each, clears the storage's list head of the jobless, and gives the settler the job of a knight of level 0. The player's counts of
-knights (`-0x10`, `-0xe`, and `+0x11a`) change with it. It stops where the count is made. The engine's command is `Recruit`
-(`CommandKind.Recruit`), which applies for players 0 to 3 by this rule and refuses a count outside 1 to 65535 and a call that makes none.
+knights (`-0x10`, `-0xe`, and `+0x11a`) change with it. It stops where the count is made. The list head is cleared whenever a knight is made,
+whether or not it names the settler (recordings `recruit-two-storages` and `recruit-mixed-0`, where the head of the second storage names no settler of
+it); it stays where no knight is made (`recruit-no-shield`). The engine's command is `Recruit` (`CommandKind.Recruit`), which applies for players 0 to 3
+by this rule and refuses a count outside 1 to 65535 and a call that makes none. `PlayerEconomyTests` replays the one-storage `recruit:` recordings;
+the recordings with two storages are not representable (the engine has one storage per player). The map view and the game view offer no control that
+sends `Recruit` yet: only the settings task sends it.
 
 ## The distribution half
 
@@ -69,4 +73,8 @@ the engine sends each as an exact word (`Command.Word` of `SetSetting`). The rul
 
 `SettingsTask` runs the task and sends its changes through the command sink with the cause `settings`. It sends only settings whose value changes,
 a kept minimum before its occupation where the kept minimum falls and after it where it rises. It stores the level and the knight total in
-`OpponentFields.MilitaryLevel` and `OpponentFields.KnightTotal`, which the attack task reads. The surge writes the player's `ComputerCountdowns`.
+`OpponentFields.MilitaryLevel` and `OpponentFields.KnightTotal`, which the attack task reads. The surge writes the player's `ComputerCountdowns`. The game's
+digest mixes the level and the knight total of every computer player, and the count of a `Recruit` command as it does the count of an `Attack`.
+`SettingsTask` counts the military buildings by their stable types (guard hut, watchtower, large castle: the original's types `0xb`, `0x15`, `0x16`),
+not by their original codes (INV-0014). The `cycle` recordings of `computer-executor.txt` run the task in slot 0 in the emulator, with its recruiting call
+skipped.

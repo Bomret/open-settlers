@@ -223,16 +223,7 @@ public static class GameFactory
             computer => opponent.Survey(computer),
             new Census(players, buildings, settlers, storages, tables.Catalog),
             new SitePruning(map, tables, players),
-            new SettingsTask(
-                players,
-                buildings,
-                settlers,
-                storages.Of,
-                territory.OwnedNodes,
-                tables.Catalog,
-                draws,
-                () => game!.Sink
-            )
+            new SettingsTask(players, buildings, settlers, storages.Of, territory.OwnedNodes, draws, () => game!.Sink)
         );
         var pass = new MainPass(
             clock,

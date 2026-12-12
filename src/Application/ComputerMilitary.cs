@@ -4,32 +4,47 @@ using System.Collections.Generic;
 namespace OpenSettlers.Simulation;
 
 /// <summary>What one storage of the player holds that the knights' recruiting reads: the words <c>+0x36</c>, <c>+0x38</c>, and <c>+0x40</c> of its item.</summary>
-/// <param name="Swords">The swords.</param>
-/// <param name="Shields">The shields.</param>
-/// <param name="Jobless">The settlers without a job that wait in it.</param>
-public readonly record struct StorageSummary(int Swords, int Shields, int Jobless);
+public readonly record struct StorageSummary
+{
+    /// <summary>The swords.</summary>
+    public required int Swords { get; init; }
+
+    /// <summary>The shields.</summary>
+    public required int Shields { get; init; }
+
+    /// <summary>The settlers without a job that wait in it.</summary>
+    public required int Jobless { get; init; }
+}
 
 /// <summary>
 /// What the military half of the settings task (<c>0x46cf43</c>, <c>docs/rules/computer-settings.md</c>) decides for a computer player.
 /// </summary>
-/// <param name="Strong">The attackers setting: strong where the draw is below the character's word.</param>
-/// <param name="StartSurge">Whether the settler countdowns start (the write at <c>0x46d0b6</c>).</param>
-/// <param name="Recruit">The knights to make from waiting settlers; 0 for none.</param>
-/// <param name="Defenders">The castle's wanted defenders, 3 to 99.</param>
-/// <param name="KnightTotal">The player's knights of every level (the word <c>+0x1ac</c>).</param>
-/// <param name="Level">The military level before the character's cap (the word <c>+0x1aa</c>), 0 to 16.</param>
-/// <param name="Occupation">The occupation of the four lines, from the hinterland to the front line.</param>
-/// <param name="Kept">The kept minimum of the four lines.</param>
-public sealed record MilitaryPlan(
-    bool Strong,
-    bool StartSurge,
-    int Recruit,
-    int Defenders,
-    ushort KnightTotal,
-    int Level,
-    int[] Occupation,
-    int[] Kept
-);
+public sealed record MilitaryPlan
+{
+    /// <summary>The attackers setting: strong where the draw is below the character's word.</summary>
+    public required bool Strong { get; init; }
+
+    /// <summary>Whether the settler countdowns start (the write at <c>0x46d0b6</c>).</summary>
+    public required bool StartSurge { get; init; }
+
+    /// <summary>The knights to make from waiting settlers; 0 for none.</summary>
+    public required int Recruit { get; init; }
+
+    /// <summary>The castle's wanted defenders, 3 to 99.</summary>
+    public required int Defenders { get; init; }
+
+    /// <summary>The player's knights of every level (the word <c>+0x1ac</c>).</summary>
+    public required ushort KnightTotal { get; init; }
+
+    /// <summary>The military level before the character's cap (the word <c>+0x1aa</c>), 0 to 16.</summary>
+    public required int Level { get; init; }
+
+    /// <summary>The occupation of the four lines, from the hinterland to the front line.</summary>
+    public required int[] Occupation { get; init; }
+
+    /// <summary>The kept minimum of the four lines.</summary>
+    public required int[] Kept { get; init; }
+}
 
 /// <summary>
 /// The arithmetic of the settings task's military half, in the original's 16-bit words: the attackers draw, the surge test, the knights it recruits,
@@ -168,7 +183,17 @@ public static class ComputerMilitary
             kept[line] = line == Lines - 1 && wanted == 3 ? 1 : Math.Max(wanted + line - 4, 0);
         }
 
-        return new MilitaryPlan(draw < strongBelow, startSurge, recruit, defenders, total, level, occupation, kept);
+        return new MilitaryPlan
+        {
+            Strong = draw < strongBelow,
+            StartSurge = startSurge,
+            Recruit = recruit,
+            Defenders = defenders,
+            KnightTotal = total,
+            Level = level,
+            Occupation = occupation,
+            Kept = kept,
+        };
     }
 
     // 0x46cfa8 to 0x46d0b1: the waiting knights of the high levels against the knights at work and against the words +0x18, +0x2c, and +0x2e.

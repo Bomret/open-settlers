@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Simulation;
 
@@ -84,5 +85,59 @@ public sealed class GameDigestPortTests
         b.Tick();
 
         b.Digest().Should().NotBe(a.Digest());
+    }
+
+    // Two recruit commands of counts the castle's swords and settlers both fall short of make the same knights: only the count differs.
+    [TestMethod]
+    public void TheDigestOfTheGameFollowsTheCountOfARecruitCommand()
+    {
+        var tables = MadeProgram.Made();
+        Game Make(int count)
+        {
+            var game = GameFactory.Create(
+                tables,
+                MapGenerator.Generate(
+                    tables,
+                    new MapSeed
+                    {
+                        W0 = 0x6359,
+                        W1 = 0xA0D2,
+                        W2 = 0xB4FA,
+                    },
+                    MapSize.Offered[0]
+                )
+            );
+            game.Enqueue(
+                new Command
+                {
+                    Tick = 0,
+                    Player = 0,
+                    Kind = CommandKind.PlaceCastle,
+                    X = 17,
+                    Y = 0,
+                }
+            );
+            game.Tick();
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.Recruit,
+                    X = 0,
+                    Y = 0,
+                    Value = count,
+                }
+            );
+            game.Tick();
+
+            return game;
+        }
+
+        var many = Make(65535);
+        var most = Make(65534);
+
+        many.AppliedCommands.Count(c => c.Kind == CommandKind.Recruit).Should().Be(1);
+        most.Digest().Should().NotBe(many.Digest());
     }
 }

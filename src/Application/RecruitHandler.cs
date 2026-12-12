@@ -5,8 +5,8 @@ namespace OpenSettlers.Simulation;
 /// <summary>
 /// Makes knights of the player's waiting jobless settlers (<see cref="CommandKind.Recruit"/>, the routine <c>0x447770</c>,
 /// <c>docs/rules/computer-settings.md</c>): in table order, each jobless settler that waits in the castle takes a sword and a shield and
-/// becomes a knight of level 0, until the count is made or a settler, a sword, or a shield is short. The castle's list entry of the jobless
-/// is cleared with the settler it named.
+/// becomes a knight of level 0, until the count is made or a settler, a sword, or a shield is short. The storage's list head of the jobless
+/// is cleared each time a knight is made, whichever settler it names, and kept where none is made.
 /// </summary>
 public sealed class RecruitHandler(
     SettlerTable settlers,
@@ -29,7 +29,6 @@ public sealed class RecruitHandler(
 
         var storage = storages.Of(command.Player);
         var left = command.Value.Value;
-        var made = 0;
         for (var slot = 1; slot < settlers.Count && left > 0; slot++)
         {
             var settler = settlers[slot];
@@ -46,18 +45,13 @@ public sealed class RecruitHandler(
 
             storage.Take(Good.Sword);
             storage.Take(Good.Shield);
-            if (storage.Entry(new Jobless()) == slot)
-            {
-                storage.Entry(new Jobless()) = 0;
-            }
-
+            storage.Entry(new Jobless()) = 0;
             settler.TakeUp(new Knight(0));
             players.KnightMade(command.Player);
             history.RecordSettler(slot, EventType.KnightRecruited, causes.Command(history.SettlerId(slot)));
             left--;
-            made++;
         }
 
-        return made > 0;
+        return left < command.Value.Value;
     }
 }

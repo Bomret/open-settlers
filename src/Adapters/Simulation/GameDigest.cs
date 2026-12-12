@@ -137,11 +137,7 @@ public sealed class GameDigest : IGameDigest
             }
 
             hash = Mix(Mix(Mix(hash, fields.ExecutorCount), fields.PlankSum), fields.StoneSum);
-            if (fields.MilitaryLevel != 0 || fields.KnightTotal != 0)
-            {
-                // The settings task's words; a game whose task has not run mixes none.
-                hash = Mix(Mix(hash, fields.MilitaryLevel), fields.KnightTotal);
-            }
+            hash = Mix(Mix(hash, fields.MilitaryLevel), fields.KnightTotal);
             var countdowns = game.Players.Countdowns(player);
             hash = Mix(Mix(Mix(hash, countdowns.First), countdowns.Second), countdowns.Surge);
             hash = Mix(
@@ -313,8 +309,8 @@ public sealed class GameDigest : IGameDigest
                 applied = Mix(Mix(applied, (long)Fnv1a.Of(military.Name)), command.Value ?? -1);
             }
 
-            // The count of an attack is the command's value.
-            if (command.Kind == CommandKind.Attack)
+            // The count of an attack or of a recruit is the command's value.
+            if (command.Kind == CommandKind.Attack || command.Kind == CommandKind.Recruit)
             {
                 applied = Mix(applied, command.Value ?? -1);
             }

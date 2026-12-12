@@ -54,16 +54,7 @@ public sealed class ComputerSettingsTaskTests
         };
 
     static SettingsTask TaskOf(Game game) =>
-        new(
-            game.Players,
-            game.Buildings,
-            game.Settlers,
-            game.StorageOf,
-            game.OwnedNodes,
-            Tables.Catalog,
-            game.Draws,
-            () => game.Sink
-        );
+        new(game.Players, game.Buildings, game.Settlers, game.StorageOf, game.OwnedNodes, game.Draws, () => game.Sink);
 
     // The cause of each event of the player's castle: the task named by the sink, or the rule area.
     static string[] Causes(Game game, int player)
@@ -155,5 +146,84 @@ public sealed class ComputerSettingsTaskTests
         game.Players.KnightsAt[1].Sum().Should().Be(knights + expected);
         game.Players.FieldsOf(1)!.KnightTotal.Should().Be((ushort)(knights + expected));
         game.Settlers.Count(s => s.Player == 1 && s.Job is Knight).Should().Be(knightSettlers + expected);
+        var recruited = Enumerable
+            .Range(1, game.Settlers.Count - 1)
+            .SelectMany(slot => game.History.EventsOf(game.History.SettlerId(slot)))
+            .Where(e => e.Type == EventType.KnightRecruited)
+            .ToList();
+        recruited.Should().HaveCount(expected);
+        recruited.Select(e => e.Cause.ToString()).Should().OnlyContain(cause => cause.EndsWith("by settings"));
+    }
+
+    // The surge scenarios of the recorded military half (settings-surge-waiting and settings-surge-blocked-by-countdown, character 9): the
+    // waiting words 1, 1, 1, 2, 5 at the end, and the knights 3, 2, 1, 0, 0.
+    static Game SurgeGame(int firstCountdown)
+    {
+        var game = GameBench.Create(
+            Tables,
+            GameBench.Flat(MapSize.Offered[2]),
+            setup: new GameStart
+            {
+                Players =
+                [
+                    new PlayerSetup { Player = 0 },
+                    new PlayerSetup
+                    {
+                        Player = 1,
+                        Computer = new ComputerPlayer
+                        {
+                            Character = new Character { Value = 9 },
+                            Intelligence = new Intelligence { Value = 0 },
+                        },
+                    },
+                ],
+            }
+        );
+        game.Sink.Send(Castle(1, 21), "goal-test");
+        var fields = game.Players.FieldsOf(1)!;
+        ushort[] waiting = [1, 1, 1, 2, 5];
+        for (var i = 0; i < waiting.Length; i++)
+        {
+            fields.Waiting[fields.Waiting.Length - waiting.Length + i] = waiting[i];
+        }
+
+        int[] knights = [3, 2, 1, 0, 0];
+        for (var level = 0; level < knights.Length; level++)
+        {
+            game.Players.KnightsAt[1][level] = knights[level];
+        }
+
+        game.Players.Countdowns(1).First = firstCountdown;
+
+        return game;
+    }
+
+    [TestMethod]
+    public void WhereBothCountdownsAreZeroAndTheSumsFallBelowTheirLimitsTheTaskStartsTheSurge()
+    {
+        var game = SurgeGame(0);
+
+        TaskOf(game).Run(1);
+
+        var countdowns = game.Players.Countdowns(1);
+        countdowns.Surge.Should().Be(0x4b0);
+        countdowns.First.Should().Be(0x3a98);
+        countdowns.SurgeRuns.Should().BeTrue();
+        countdowns.SurgeEarly.Should().BeTrue();
+        countdowns.SurgeLate.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void WhereACountdownRunsTheTaskLeavesTheSurgeAlone()
+    {
+        var game = SurgeGame(5);
+
+        TaskOf(game).Run(1);
+
+        var countdowns = game.Players.Countdowns(1);
+        countdowns.Surge.Should().Be(0);
+        countdowns.First.Should().Be(5);
+        countdowns.SurgeRuns.Should().BeFalse();
+        countdowns.SurgeEarly.Should().BeFalse();
     }
 }

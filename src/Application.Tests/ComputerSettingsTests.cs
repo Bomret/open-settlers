@@ -52,7 +52,12 @@ public sealed class ComputerSettingsTests
             .Select(item => item.Split('=')[1].Split('-'))
             .Where(parts => Hex(parts[0]) == 1)
             .Select(parts => Words(parts[1], 4))
-            .Select(words => new StorageSummary(words[0], words[1], words[2]))
+            .Select(words => new StorageSummary
+            {
+                Swords = words[0],
+                Shields = words[1],
+                Jobless = words[2],
+            })
             .ToList();
         var characters = Words(block[1], 2);
         var first = Words(block[2], 2);
