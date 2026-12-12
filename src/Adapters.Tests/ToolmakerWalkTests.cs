@@ -117,7 +117,13 @@ public sealed class ToolmakerWalkTests
             },
             size!
         );
-        var game = GameFactory.Create(TestProgram.Tables(), map, int.Parse(parts[3], CultureInfo.InvariantCulture));
+        // The verb goods runs without the settler supply and leaves the player out of the game: the original's player check never runs.
+        var game = GameFactory.Create(
+            TestProgram.Tables(),
+            map,
+            int.Parse(parts[3], CultureInfo.InvariantCulture),
+            emergencyProgram: false
+        );
         var castle = Points(parts[4]).Single();
         var flags = Points(parts[5]);
         var hut = parts[7].Split(',').Select(int.Parse).ToArray();

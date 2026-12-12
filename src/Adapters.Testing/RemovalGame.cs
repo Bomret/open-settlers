@@ -35,7 +35,9 @@ public static class RemovalGame
             int.Parse(parts[3], CultureInfo.InvariantCulture),
             handsOutGoods: handsOutGoods,
             withoutModulesOf: converter?.WithoutModules,
-            setup: setup
+            setup: setup,
+            // The emulator verbs run without the settler supply leave the player out of the game, so the original's player check never runs.
+            emergencyProgram: false
         );
         var castle = Points(parts[4]).Single();
         game.Enqueue(

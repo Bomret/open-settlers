@@ -110,6 +110,6 @@ flags. **Not ported:** the messages 10 and 11, the effect of the `+0x170` bit 5 
 (`Building_RequestWorker`, `0x42bf34`; it belongs to the executor), the second view swap of the player block, and
 the other uses of the word `+0x16e`. The emergency state is not in the game's digest; its effects are. The settler pass's countdowns are in the digest of a computer player and of no other player; nothing writes them until the settings task of the executor is ported.
 
-Every game of the engine runs the program, as every game of the original does. A castle whose stock holds no plank, as the made-up tables' row 0
+Every game of play runs the program, as every game of the original does. The emulator verbs that run without the settler supply (`construct`, `remove`, `goods`, `mine` among them) leave byte 2 of the player block at 0, so the player is not in the game and `0x42abed` returns at once: their recordings hold no program, and the games that replay them are made with `GameFactory.Create(..., emergencyProgram: false)`, which leaves the castle's placement from starting it. A castle whose stock holds no plank, as the made-up tables' row 0
 does, is in the plank emergency at its first check, and a first site that needs nothing counts as ready at once and loses its slot (`warn-site-needs-nothing`),
 so the sites of such a game stay restricted until the three first buildings are ready.

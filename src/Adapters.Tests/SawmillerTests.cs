@@ -119,7 +119,9 @@ public sealed class SawmillerTests
             converter?.Tables(TestProgram.Tables()) ?? TestProgram.Tables(),
             map,
             int.Parse(parts[3], CultureInfo.InvariantCulture),
-            withoutModulesOf: converter?.WithoutModules
+            withoutModulesOf: converter?.WithoutModules,
+            // The verb goods runs without the settler supply and leaves the player out of the game: the original's player check never runs.
+            emergencyProgram: false
         );
         var castle = Points(parts[4]).Single();
         var flags = Points(parts[5]);

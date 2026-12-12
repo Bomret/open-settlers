@@ -27,7 +27,11 @@ public static class GameFactory
     /// game leaves out, which the tests of the converter worker use to play an original converter without its own module (ADR 0022); a
     /// game of play never gives it. The <paramref name="setup"/> names the players in the game and any second party, which is
     /// not in the game, as the original's player setup (<c>0x42055e</c>) fixes them at the start; without it the game has player 0 alone
-    /// (<see cref="GameStart.Default"/>).
+    /// (<see cref="GameStart.Default"/>). Every game runs the player's emergency program (<see cref="EmergencyState"/>), which the castle's
+    /// placement starts, as the original runs it for a player in the game. With <paramref name="emergencyProgram"/> off the placement
+    /// starts none: the games that replay a recording of an emulator verb that leaves the player out of the game (the verbs that run
+    /// without the settler supply leave byte 2 of the player block at 0, so the player check <c>0x42abed</c> returns at once) leave it off,
+    /// and a game of play never does.
     /// </summary>
     public static Game Create(
         RuleTables tables,
@@ -39,7 +43,8 @@ public static class GameFactory
         bool settlerSupply = false,
         int settlerRate = 0,
         IReadOnlyCollection<Type>? withoutModulesOf = null,
-        GameStart? setup = null
+        GameStart? setup = null,
+        bool emergencyProgram = true
     )
     {
         // Two code-less entries of one kind with one word: the flag word, the carrier's mode, the building table's item, a settler's
@@ -330,7 +335,7 @@ public static class GameFactory
                         causes,
                         territory,
                         supplies,
-                        players
+                        emergencyProgram ? players : null
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),
