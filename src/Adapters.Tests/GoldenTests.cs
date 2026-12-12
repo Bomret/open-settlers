@@ -152,7 +152,15 @@ public sealed class GoldenTests
     {
         var map = MapGenerator.Generate(MadeProgram.Made(), GeneratedSeed, MapSize.Offered[0]);
 
-        return GameFactory.Create(ConstructionTables.Tables(), map, everyPassTurns: everyPass, handsOutGoods: true);
+        // Start stock level 10: the made-up row 1, which holds planks and stones (level 0 holds no plank, which starts the plank emergency
+        // at the first check and restricts the sites, docs/rules/emergency-program.md), so the hand-out serves the site.
+        return GameFactory.Create(
+            ConstructionTables.Tables(),
+            map,
+            stockLevel: 10,
+            everyPassTurns: everyPass,
+            handsOutGoods: true
+        );
     }
 
     static Func<bool, Game> OnLayout(string file) =>

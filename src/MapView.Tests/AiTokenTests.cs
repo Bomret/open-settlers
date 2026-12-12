@@ -44,8 +44,7 @@ public sealed class AiTokenTests
                 catalog: withAiToken ? TestCatalog.WithAiToken(door: 8) : TestCatalog.WithDoors(),
                 noBuildingDoor: 8
             ),
-            map,
-            emergencyProgram: false
+            map
         );
         Do(game, CommandKind.PlaceCastle, 15, 5);
         Do(game, CommandKind.PlaceFlag, 18, 6);
@@ -137,8 +136,9 @@ public sealed class AiTokenTests
 
         text.Should()
             .Be(
-                "Logs 6  Planks 0  Stones 7  Fish 0  Pigs 1  Meat 2  Grain 3  Flour 4  Bread 5  ai-token 1",
-                because: "the name and the count, no raw value"
+                "Logs 6  Planks 7  Stones 7  Fish 0  Pigs 1  Meat 2  Grain 3  Flour 4  Bread 5  ai-token 1",
+                because: "the name and the count, no raw value; the made-up castle holds no plank, so the player's plank emergency "
+                    + "pays the 7 planks the castle's placement set aside back (docs/rules/emergency-program.md)"
             );
     }
 

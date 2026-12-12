@@ -28,6 +28,6 @@ public static class HistoryWorld
             }
         }
 
-        return GameFactory.Create(MadeProgram.HistoryTables(), map, emergencyProgram: false);
+        return GameFactory.Create(MadeProgram.HistoryTables(), map);
     }
 }

@@ -22,7 +22,8 @@ public sealed class ToolmakerTests
     static (Game Game, Building Toolmaker) World()
     {
         var tables = ConstructionTables.Tables(distribution: ConstructionTables.WeaponOrders(), largeBuildingClass: 5);
-        var game = ConstructionWorld.Create(tables);
+        // The castle holds a plank: with none the plank emergency gives the toolmaker's request for planks rank 0 (docs/rules/emergency-program.md).
+        var game = ConstructionWorld.Create(tables, planks: 1);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
         Huts.PlaceAndTick(game, ToolmakerX, ToolmakerY, BuildingType.Toolmaker)

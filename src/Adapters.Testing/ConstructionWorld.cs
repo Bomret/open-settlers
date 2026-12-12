@@ -40,8 +40,10 @@ public static class ConstructionWorld
     public static IReadOnlyList<Job> CastleJobsWithout(params Job[] jobs) =>
         [.. CastleJobs.Where(job => !jobs.Contains(job))];
 
-    // With castleSettlers the castle holds those settlers after its first in place of its 20 first settlers (CastleJobsWithout). The castle's
-    // placement starts no emergency program unless emergencyProgram is set: the made-up stock holds no plank, which would restrict the sites.
+    // With castleSettlers the castle holds those settlers after its first in place of its 20 first settlers (CastleJobsWithout). With
+    // planks the castle holds that many planks beside the made-up start stock, which holds none: a castle with no plank starts the player's
+    // plank emergency at its first check (docs/rules/emergency-program.md), which gives the sites of the other types and the toolmaker no
+    // plank rank, so a test of a rule that is not the emergency's holds planks in the castle.
     public static Game Create(
         RuleTables? tables = null,
         bool handsOutGoods = false,
@@ -50,7 +52,7 @@ public static class ConstructionWorld
         int settlerRate = 0,
         IReadOnlyList<Job>? castleSettlers = null,
         IReadOnlyCollection<System.Type>? withoutModulesOf = null,
-        bool emergencyProgram = false
+        int planks = 0
     )
     {
         var map = MapGenerator.Generate(
@@ -71,15 +73,15 @@ public static class ConstructionWorld
             }
         }
 
+        tables ??= ConstructionTables.Tables();
         var game = GameFactory.Create(
-            tables ?? ConstructionTables.Tables(),
+            tables,
             map,
             handsOutGoods: handsOutGoods,
             everyPassTurns: everyPassTurns,
             settlerSupply: settlerSupply,
             settlerRate: settlerRate,
-            withoutModulesOf: withoutModulesOf,
-            emergencyProgram: emergencyProgram
+            withoutModulesOf: withoutModulesOf
         );
         game.Enqueue(
             new Command
@@ -90,6 +92,12 @@ public static class ConstructionWorld
                 X = 15,
                 Y = 5,
                 Settlers = castleSettlers,
+                Stock =
+                    planks == 0
+                        ? null
+                        : StartStock
+                            .At(tables, 0)
+                            .ToDictionary(e => e.Key, e => e.Value + (e.Key == Good.Plank ? planks : 0)),
             }
         );
         game.Tick();

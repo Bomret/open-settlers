@@ -26,9 +26,7 @@ public static class GameFactory
     /// game leaves out, which the tests of the converter worker use to play an original converter without its own module (ADR 0022); a
     /// game of play never gives it. The <paramref name="setup"/> names the players in the game and any second party, which is
     /// not in the game, as the original's player setup (<c>0x42055e</c>) fixes them at the start; without it the game has player 0 alone
-    /// (<see cref="GameStart.Default"/>). With <paramref name="emergencyProgram"/> off a castle's placement does not start the player's
-    /// emergency program (<see cref="EmergencyState"/>), so a game of made-up stock that holds no plank plays with no restriction; a game of
-    /// play never turns it off.
+    /// (<see cref="GameStart.Default"/>).
     /// </summary>
     public static Game Create(
         RuleTables tables,
@@ -40,8 +38,7 @@ public static class GameFactory
         bool settlerSupply = false,
         int settlerRate = 0,
         IReadOnlyCollection<Type>? withoutModulesOf = null,
-        GameStart? setup = null,
-        bool emergencyProgram = true
+        GameStart? setup = null
     )
     {
         // Two code-less entries of one kind with one word: the flag word, the carrier's mode, the building table's item, a settler's
@@ -299,7 +296,7 @@ public static class GameFactory
                         causes,
                         territory,
                         supplies,
-                        emergencyProgram ? players : null
+                        players
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),

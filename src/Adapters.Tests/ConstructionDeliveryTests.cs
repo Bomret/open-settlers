@@ -26,12 +26,7 @@ public sealed class ConstructionDeliveryTests
             "test.jsonc"
         );
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
-        var game = GameFactory.Create(
-            ConstructionTables.Tables(),
-            read.Layout!.BuildMap(),
-            handsOutGoods: true,
-            emergencyProgram: false
-        );
+        var game = GameFactory.Create(ConstructionTables.Tables(), read.Layout!.BuildMap(), handsOutGoods: true);
         read.Layout.Apply(game).Should().BeNull();
 
         return game;
@@ -106,9 +101,11 @@ public sealed class ConstructionDeliveryTests
         Drain(game, Good.Plank);
         Place(game, BuildingType.Forester);
         Run(game, 80);
-        (game.Flags[1].RequestOf(RequestWord.First).Rank > 0xf)
+        // A castle with no plank is in the plank emergency, in which a forester's site (not one of the first three) keeps no rank for planks
+        // (0x42d6b9, docs/rules/emergency-program.md): the site is unserved because it asks for nothing.
+        ((int)game.Flags[1].RequestOf(RequestWord.First).Rank)
             .Should()
-            .BeTrue(because: "the site asks for planks at a rank the hand-out serves");
+            .Be(0, because: "the plank emergency gives the site no rank for planks");
 
         game.Enqueue(
             new Command
@@ -125,7 +122,11 @@ public sealed class ConstructionDeliveryTests
         Run(game, 400);
 
         game.CastleStock.Planks.Should()
-            .Be(1, because: "the plank that entered the stock is not handed to a flag with no building");
+            .Be(
+                1 + 7,
+                because: "the plank that entered the stock and the 7 the castle's placement set aside, which the player check paid back in the "
+                    + "plank emergency (docs/rules/emergency-program.md), stay: none is handed to a flag with no building"
+            );
         GoodsOnFlags(game).Should().Be(0);
     }
 
