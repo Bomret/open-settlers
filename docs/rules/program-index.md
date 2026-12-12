@@ -542,7 +542,9 @@ entries per phase (see "Item tables").
 | `0x47378a` | — | Slot 0 of the rotation, the settings task: calls `0x46cf43`, then `0x473795`, and returns. | confirmed | game | Slot 0 of `0x46997a`. [Computer executor](computer-executor.md#the-surge). |
 | `0x46cf43` | — | Starts the settler countdowns for a computer player: where `+0x1b0` and `+0x170` are both 0 and two sums of the player's words compare below their limits, sets bits 2 and 4 of byte 2, `+0x170` to `0x4b0`, and `+0x1b0` to `0x3a98` (the write at `0x46d0b6`); then walks the other player's block. Entry inferred: it is the target of the call at `0x47378a`; it ends at `0x46d5fe`. | confirmed | game | Called by `0x47378a`. [Computer executor](computer-executor.md#the-surge). |
 | `0x469a7a` | — | Slots 2, 6, 10, 11, and 14 of the rotation, the build task: reads `+0x1b8` (`0x469d3f`) and writes it (`0x46def0`, `0x46df00`). Role from those words and the plan of the opponent's tasks. | inferred | game | Slots of `0x46997a`. [Computer executor](computer-executor.md#the-threshold-decay). |
-| `0x46aaca` | — | Slot 3 of the rotation, the building review (role from the plan of the opponent's tasks; its code is not read). | inferred | game | Slot 3 of `0x46997a`. |
+| `0x46aaca` | — | The building review, slot 3 of the rotation: walks the computer player's finished buildings from the cursor `+0x19a` with a budget of 500 and calls the handler of each type through the table at `0x46ac33`. Ported (`BuildingReview`; [Computer building review](computer-building-review.md)). | confirmed | game | Slot 3 of `0x46997a`. |
+| `0x46ac33` | — | Data: the review's jump table, one 8-byte `JMP` for each building type 0 to 24 (the handlers `0x46ad7c` fisher, `0x46ae21` woodcutter, `0x46aeb9` stonecutter, `0x46af50` to `0x46b0f7` the four mines, `0x46b184` forester, `0x46b231` storehouse, `0x46b910` farm; the other types go to a `RET`). | confirmed | game | Read by `0x46aaca`. |
+| `0x46ba4b` | — | The review's take-down: turns the building's node offset into the column and the row and calls `Building_Remove` (`0x4617fd`). | confirmed | game | Called by the handlers of `0x46aaca`. |
 | `0x469db4` | — | Slots 7 and 15 of the rotation, the roads-and-flags task (role from the plan of the opponent's tasks; its code is not read). | inferred | game | Slots 7 and 15 of `0x46997a`. |
 | `0x46c262` | — | Slots 4 and 12 of the rotation, the attack task: reads the strength word `+0x186` and its limits first; it ends at its `RET` at `0x46cf30` and holds no write of the countdowns. Role from the word it reads and the plan of the opponent's tasks. | inferred | game | Slots 4 and 12 of `0x46997a`. [Computer executor](computer-executor.md#the-rotation). |
 | `0x46e00b` | `Ai_SearchRoad` | The computer player's road search from the node in the player's words `+0xfc` and `+0xfe`: fills a grid of 19 by 19 cells ring by ring through `Ai_JudgeNode`, finds the cheapest paths in up to 21 layers, lists the flags and sites it reached, and calls `Ai_CommitRoad` for the cheapest target under the threshold and the limit until none is left ([Computer roads](computer-roads.md)). | confirmed | game | Called by `Ai_SearchFlagRoad`; calls `Ai_JudgeNode` and `Ai_CommitRoad`. |
@@ -1796,7 +1798,9 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x469a7a` | — | inferred | Simulation |
 | `0x469db4` | — | inferred | Simulation |
 | `0x46a599` | `Ai_SearchFlagRoad` | confirmed | Simulation |
-| `0x46aaca` | — | inferred | Simulation |
+| `0x46aaca` | — | confirmed | Simulation |
+| `0x46ac33` | — | confirmed | Simulation |
+| `0x46ba4b` | — | confirmed | Simulation |
 | `0x46bab8` | — | confirmed | Simulation |
 | `0x46bb9a` | — | confirmed | Simulation |
 | `0x46bd68` | — | confirmed | Simulation |
@@ -1897,7 +1901,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 582 routines of the 513 functions in the dump's game code band and lists 50 more without a name: 541 confirmed, 78 inferred, 13 unknown.
+Coverage: the index names 582 routines of the 513 functions in the dump's game code band and lists 52 more without a name: 544 confirmed, 77 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:

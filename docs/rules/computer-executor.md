@@ -35,7 +35,7 @@ The table at `0x46997a` holds 16 slots of 8 bytes. A slot names the entry the tu
 | 8 | `0x46bab8` | the site-list pruning, below |
 | 0 | `0x47378a` | not ported: the settings task, which calls `0x46cf43` and then `0x473795` |
 | 2, 6, 10, 11, 14 | `0x469a7a` | not ported: the build task |
-| 3 | `0x46aaca` | not ported: the building review |
+| 3 | `0x46aaca` | the building review, ported ([Computer building review](computer-building-review.md)) |
 | 4, 12 | `0x46c262` | not ported: the attack task |
 | 7, 15 | `0x469db4` | not ported: the roads-and-flags task |
 
