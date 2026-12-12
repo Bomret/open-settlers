@@ -551,8 +551,32 @@ static class ProgramTablesImporter
             FightBlowsTable(exe),
             CharacterWords(exe),
             RoadAvoidanceShapes(exe),
-            ObjectCounters(exe)
+            ObjectCounters(exe),
+            AttackChances(exe)
         );
+    }
+
+    /// <summary>The place where the attack task loads the address of its table of chances (<c>0x46c2b6</c>, <c>lea esi, [0x46c240]</c>).</summary>
+    internal const int AttackChanceLoadAddress = 0x46c2b6;
+
+    /// <summary>The attack task's table of chance factors, one word for each military level (<c>0x46c240</c>, <c>docs/rules/computer-attack.md</c>).</summary>
+    internal const int AttackChanceAddress = 0x46c240;
+
+    // The task loads the table's address (0x46c2b6) and the table holds one word for each of the 17 military levels. A routine that loads
+    // another address refuses the program.
+    internal static AttackChanceTable AttackChances(byte[] exe)
+    {
+        Expect(
+            exe,
+            AttackChanceLoadAddress,
+            [0x8d, 0x35, .. BitConverter.GetBytes(AttackChanceAddress)],
+            "loads the attack task's table of chances"
+        );
+
+        return new AttackChanceTable([
+            .. Words(Slice(exe, AttackChanceAddress, 2 * AttackChanceTable.Count))
+                .Select(word => unchecked((ushort)word)),
+        ]);
     }
 
     /// <summary>The farm's avoidance shape of the computer player's road search: 7 rows of 7 costs (<c>0x46f6f1</c>, <c>docs/rules/computer-roads.md</c>).</summary>

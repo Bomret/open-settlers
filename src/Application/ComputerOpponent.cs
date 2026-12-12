@@ -95,17 +95,12 @@ public sealed class ComputerOpponent(
             }
 
             // 0x475015: a node of another player's land, a building object on it, and the building an enemy's military building.
-            if (node.Owner.Code < 4 || node.Object.Code is < 2 or >= 5)
+            if (!IsAttackTarget(own, in node))
             {
                 continue;
             }
 
-            if (!AttackableBuilding(node.LinkedSlot) || !OwnLandNear(own, buildings[node.LinkedSlot]))
-            {
-                continue;
-            }
-
-            _searches.Run(fields.Counters, player, x, y, SiteClass.None);
+            SearchTarget(player, x, y);
             AttackScorers.Run(fields.Counters, goals, x, y);
 
             return (x, y);
@@ -113,6 +108,21 @@ public sealed class ComputerOpponent(
 
         return null;
     }
+
+    /// <summary>
+    /// Whether a node of another player's land (the caller has told it from the player's own) is a target the opponent can attack
+    /// (<c>0x475015</c> to <c>0x47516f</c>; the attack task, <c>0x46c262</c>, asks the same of its target at <c>0x46c94f</c> to <c>0x46caad</c>): a
+    /// building object on it, an enemy military building that is finished and occupied at the enemy distance 3, and land of the player's own near it.
+    /// </summary>
+    internal bool IsAttackTarget(Owner own, in Node node) =>
+        node.Owner.Code >= 4
+        && node.Object.Code is >= 2 and < 5
+        && AttackableBuilding(node.LinkedSlot)
+        && OwnLandNear(own, buildings[node.LinkedSlot]);
+
+    /// <summary>The ring searches of class 0 round the target node (<c>0x478f2b</c> with the class byte <c>+0x101</c> at 0): they refill the player's counters.</summary>
+    internal void SearchTarget(int player, int x, int y) =>
+        _searches.Run(players.FieldsOf(player)!.Counters, player, x, y, SiteClass.None);
 
     // 0x474e37 to 0x475014: a free node of the player's own land (or of nobody's before the castle). Returns whether the survey ends here.
     bool OwnFreeNode(int player, OpponentFields fields, GoalLists goals, Owner expected, int x, int y)

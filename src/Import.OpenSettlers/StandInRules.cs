@@ -147,6 +147,9 @@ sealed record StandInRules
     /// <summary>The counter each object code adds to in the computer opponent's ring searches (stand-ins), 128 entries.</summary>
     public required IReadOnlyList<byte> ObjectCounters { get; init; }
 
+    /// <summary>The chance factor of each military level in the computer opponent's attack task (stand-ins), 17 entries.</summary>
+    public required IReadOnlyList<ushort> AttackChances { get; init; }
+
     /// <summary>The values the players' military settings start from (stand-ins), one for each setting.</summary>
     public required IReadOnlyDictionary<MilitarySetting, int> Military { get; init; }
 
@@ -274,6 +277,7 @@ sealed record StandInRules
                 characters: new CharacterTable([.. Characters]),
                 roadAvoidance: new RoadAvoidance(AvoidFarm, AvoidForester),
                 objectCounters: new ObjectCounterTable([.. ObjectCounters]),
+                attackChances: new AttackChanceTable([.. AttackChances]),
                 jobData:
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),

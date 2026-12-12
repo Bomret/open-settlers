@@ -77,6 +77,14 @@ public static class GameFactory
             );
         }
 
+        if (players.HasComputer && tables.AttackChances is null)
+        {
+            throw new ArgumentException(
+                "The content set states no attack chance table, so no player can be a computer player.",
+                nameof(tables)
+            );
+        }
+
         var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
@@ -209,6 +217,7 @@ public static class GameFactory
         carriers.Register(behaviours);
         hut.Register(behaviours);
         walkHome.Register(behaviours);
+        var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
         var opponent = new ComputerOpponent(
             players,
             map,
@@ -231,6 +240,18 @@ public static class GameFactory
                 storages.Of,
                 territory.OwnedNodes,
                 draws,
+                () => game!.Sink
+            ),
+            attack: new AttackTask(
+                players,
+                map,
+                buildings,
+                settlers,
+                opponent,
+                tables.AttackChances?.Words ?? [],
+                (player, x, y) => attacks.OfferAt(player, x, y)?.Total ?? 0,
+                draws,
+                computer => opponent.Survey(computer),
                 () => game!.Sink
             )
         );
@@ -287,7 +308,6 @@ public static class GameFactory
             territory,
             players
         );
-        var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
         RoadPlanner[] planners =
         [
             .. Enumerable
