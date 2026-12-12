@@ -1,0 +1,11 @@
+# A computer player (layouts/computer-opponent.jsonc, docs/rules/computer-player.md): player 1 is a computer player of character 5 and
+# intelligence 20, so the game runs 49 phases. The dump names the phase count and the computer player's character, intelligence, and executor
+# state, and the economy of both players still runs.
+#   sh tools/play-run.sh computer-opponent --layout layouts/computer-opponent.jsonc --fps 10
+wait 0.3
+name castle1 10 26 castle
+expect castle1.player = 1
+fast-forward until ticks >= 300 max 600
+wait 0.3
+dump computer
+expect ticks >= 300
