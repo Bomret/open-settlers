@@ -6,7 +6,7 @@
 #   sh tools/play-run.sh enemy-distances --layout layouts/enemy-distance.jsonc --fps 10
 # The digest covers the buildings' status bytes (the enemy distance in the two low bits) and the knights' lists, so a change to the scan, the rescan, or a second party's
 # occupation settings moves it (INV-0007). It is the value of this layout's run at 20000 ticks on the History Edition; re-pin it after a change to those rules.
-# It also mixes in the player of each flag that is not player 0's (GameDigest) and player 0's settler cap, its share of the settler table by the land of the players in the game, which a second party shares (SettlerSupplies.UpdateCaps, docs/rules/new-settlers.md).
+# It also mixes in the player of each flag that is not player 0's (GameDigest) and player 0's settler cap, the whole settler table, since player 0 is the only player in the game and a second party shares neither the table nor its land (SettlerSupplies.UpdateCaps, docs/rules/new-settlers.md).
 wait 0.3
 name near 24 16 guard-hut
 name middle 29 16 guard-hut
@@ -29,4 +29,4 @@ wait 0.3
 expect near.knights = 3
 expect middle.knights = 3
 list end
-expect digest = 8a06bdaf7b14a915
+expect digest = 2030cc058e264225

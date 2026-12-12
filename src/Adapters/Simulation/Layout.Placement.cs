@@ -290,16 +290,16 @@ public sealed partial class Layout
             }
 
             // The game's setup decides the path, not the file's order: a player with a castle entry has an economy, one without is a second party.
+            // A second party is not in the game (0x42055e), and the mission start places its buildings (0x41eeeb), so it is tested first.
             steps.Add(
                 new Step
                 {
                     Name = name,
                     Command = command,
                     Place = game =>
-                        !game.Players.IsInGame(player)
+                        game.Players.IsSecondParty(player) ? PlaceSecondParty(game, type, given, x, y, player, knights)
+                        : !game.Players.IsInGame(player)
                             ? $"player {player} is no second party of this game and has no economy: its setup names none (build the game from the layout's setup)"
-                        : game.Players.IsSecondParty(player)
-                            ? PlaceSecondParty(game, type, given, x, y, player, knights)
                         : PlaceFinished(game, type, given, x, y, player, knights),
                 }
             );

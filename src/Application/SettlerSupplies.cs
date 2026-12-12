@@ -66,7 +66,8 @@ public sealed class SettlerSupplies(
         }
 
         // The table's size is C, each player is sure of B = C / 8, and the players share C - B * p (0x42195c). The count p reads the byte the
-        // in-game bit comes from (0x42055e), so it is the players in the game; a second party counts in both (inferred, docs/rules/new-settlers.md).
+        // in-game bit comes from (0x42055e), so it is the players in the game; a second party is not in the game, so it counts in neither p nor
+        // n (docs/rules/new-settlers.md).
         var floor = settlers.Capacity / FloorDivisor;
         var shared = settlers.Capacity - (floor * inGame);
         var total = InGamePlayers.Sum(player => (long)territory.OwnedNodes(player));

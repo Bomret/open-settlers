@@ -79,15 +79,11 @@ public sealed class BuildingPlacement(
     /// </summary>
     public bool PlaceFinished(BuildingType type, int x, int y, int player = 0)
     {
-        if (!players.IsInGame(player))
-        {
-            return false;
-        }
-
-        // An economy player's finished building takes the placement of a site; only the setup's second party takes the seeding below (the mission start, 0x41eeeb).
+        // An economy player's finished building takes the placement of a site; only the setup's second party takes the seeding below
+        // (the mission start, 0x41eeeb). A second party is not in the game (0x42055e), so it is tested before the in-game test.
         if (!players.IsSecondParty(player))
         {
-            return Place(type, x, y, finished: true, player);
+            return players.IsInGame(player) && Place(type, x, y, finished: true, player);
         }
 
         // A second party's building: the mission start gives the nodes round its first building to the party before it places it

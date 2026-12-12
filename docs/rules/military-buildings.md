@@ -277,8 +277,10 @@ to `0x44444444`: occupation 4 and kept minimum 4 on every line. In the same bran
 branch only, so a free game keeps the setup's values of `0x42055e` ([Military settings](military-settings.md)). It then places four military
 buildings through `Mission_PlaceMilitary` (`0x41f2d2`): a guard hut, a large castle, a watchtower, and a guard hut.
 
-The mission start sets no other bit of player 1's byte 2. The mark that player 1 is in the game, bit 6, comes from the player setup
-`0x42055e`, which sets it for each player whose start-parameter byte is not 0.
+The mission start sets no other bit of player 1's byte 2. The mark that a player is in the game, bit 6, comes from the player setup
+`0x42055e`, which sets it for each player whose start-parameter byte is not 0. The record of training mission 6 gives player 1 a
+start byte of 0 ([New settlers](new-settlers.md#the-cap)), so the second party is not in the game: it makes no settlers, and it counts
+in neither the settler cap nor the morale share. **Status:** confirmed.
 
 `Mission_PlaceMilitary` takes the node from the player's block (`+0xfc`, `+0xfe`) and the type from the game state (`+0x27a`). It judges the node and places the building through
 `Building_Place` (`0x449a63`), which writes its flag with the player's number. The building takes the object code 2 for the guard hut and 3 for
@@ -313,9 +315,10 @@ player there shifted left by 6: the flag has four frames for each player, with n
   building of the second party, where the original does it for the mission's first. A second party's finished building keeps the progress word
   of the placement.
 - The game's setup (`GameStart`, passed to `GameFactory.Create`; a layout names it through `Layout.Setup`: a player with building entries and no
-  castle entry is a second party) fixes the players in the game, as the player setup `0x42055e` does, and marks each second party
-  (`PlayerBlocks.IsInGame`, the original's byte 2 bit 6; `PlayerBlocks.IsSecondParty`). The engine keeps no castle bit. A second party is
-  told apart by its second-party mark. A castle is told apart by the player's storage (`StorageTable.Of(player).Castle`). A second party has no
+  castle entry is a second party) fixes the players in the game, its economy players (`PlayerBlocks.IsInGame`, the original's byte 2
+  bit 6), as the player setup `0x42055e` does, and marks each second party apart from them (`PlayerBlocks.IsSecondParty`). A second
+  party is not in the game: `PlayerBlocks.IsInGame` is false for it, and the placement admits its buildings through `IsSecondParty`, which it tests before the
+  in-game test. The engine keeps no castle bit. A second party is told apart by its second-party mark. A castle is told apart by the player's storage (`StorageTable.Of(player).Castle`). A second party has no
   storage, so it has no castle. Every rule that treats the second party apart tests this mark. A game with no setup has player 0 alone.
 - `Garrison.StandKnights` creates the knights of a building of a second party (`Settler.Player`), as above, and counts them in
   `PlayerBlocks.Strength` and `PlayerBlocks.KnightsAt` of the player (`+0x11a`, `-0xe` to `-6`). A building without a stated list takes the
@@ -324,7 +327,7 @@ player there shifted left by 6: the flag has four frames for each player, with n
 - The setup gives a second party the settings `0x41eeeb` writes (occupation 4 and kept minimum 4 on every line) when the game starts; a game
   with no second party keeps its digest. The engine does not write player 0's `0x40404040`, which only the mission 6 branch writes.
 - The morale step (`0x42b18d`) runs for each of the four player blocks in player order, whether the player is in the game or not; the share
-  counts the players in the game.
+  counts the players in the game, which leaves the second party out.
 - **Not ported:** the second counter (`+0x116`) and the player's other counts of settlers.
 
 ## The attack arrival

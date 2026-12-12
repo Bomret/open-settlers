@@ -98,9 +98,10 @@ gold the military buildings hold (`+0x17c`) and the gold the castle holds (`+0x1
   (the routine reads the sign of the 16-bit difference, so a gap of `0x8000` or more also reads as ahead).
 
 The state's share word is set once at the game's start (`0x421cdc`): `0x2800` for each player in the game, counted from four bytes of the state
-(`+0x1d6`, `+0x1da`, `+0x1de`, `+0x1e2`). **Inferred:** a game with a second party counts it, so the share is `0x5000` (the engine's
-`PlayerBlocks.Share`). The program counts the players at the game's start, and the mission start that places the second party runs later;
-which of the two moves the count was not shown. The verb's setup lacks the word and the scenarios write it (the click `z@`).
+(`+0x1d6`, `+0x1da`, `+0x1de`, `+0x1e2`), the start bytes of the four players. It counts only the players in the game: a mission's second
+party is not one, because the record of training mission 6 gives player 1 a start byte of 0 ([New settlers](new-settlers.md#the-cap)).
+So a game of player 0 and mission 6's second party has the share `0x2800`, confirmed (the engine's `PlayerBlocks.Share`). The verb's
+setup lacks the word and the scenarios write it (the click `z@`).
 
 **Edges.** The emulated cases are: castle gold only, gold in buildings, no gold, no castle (the second party, whose block holds no gold and a
 morale of `0x400`), a total of 0, and the morale after a building holding gold burns. A knight count alone makes strength.
