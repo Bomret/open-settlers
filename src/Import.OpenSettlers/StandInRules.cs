@@ -138,6 +138,12 @@ sealed record StandInRules
     /// <summary>The six words of each character 1 to 11 (stand-ins), one row for each character.</summary>
     public required IReadOnlyList<ushort[]> Characters { get; init; }
 
+    /// <summary>The costs the computer player's road search adds around a farm (stand-ins), 7 rows of 7.</summary>
+    public required byte[] AvoidFarm { get; init; }
+
+    /// <summary>The costs the computer player's road search adds around a forester's hut (stand-ins), 13 rows of 13.</summary>
+    public required byte[] AvoidForester { get; init; }
+
     /// <summary>The values the players' military settings start from (stand-ins), one for each setting.</summary>
     public required IReadOnlyDictionary<MilitarySetting, int> Military { get; init; }
 
@@ -263,6 +269,7 @@ sealed record StandInRules
                 distributionDefaults: Settings,
                 militaryDefaults: Military,
                 characters: new CharacterTable([.. Characters]),
+                roadAvoidance: new RoadAvoidance(AvoidFarm, AvoidForester),
                 jobData:
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),

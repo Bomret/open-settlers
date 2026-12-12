@@ -853,6 +853,33 @@ public sealed partial class OpenSettlersRuleTablesTests
     }
 
     [TestMethod]
+    public void TheBasicSetStatesItsOwnAvoidanceShapesForTheRoadSearch()
+    {
+        var shapes = Checked().RoadAvoidance!;
+
+        shapes.Farm.Should().HaveCount(RoadAvoidance.FarmSide * RoadAvoidance.FarmSide);
+        shapes.Forester.Should().HaveCount(RoadAvoidance.ForesterSide * RoadAvoidance.ForesterSide);
+        shapes
+            .Farm[3 * RoadAvoidance.FarmSide + 3]
+            .Should()
+            .Be(3, because: "the costs rise to 3 at the farm's own node");
+        shapes.Forester[6 * RoadAvoidance.ForesterSide + 6].Should().Be(4);
+    }
+
+    [TestMethod]
+    public void ASetThatLeavesOutTheAvoidanceShapesIsRefusedAtLoad()
+    {
+        Refuses(World, "\"avoidance\": {", "\"avoidanceTypo\": {", "avoidance", "missing");
+    }
+
+    [TestMethod]
+    public void AnAvoidanceShapeOfAnotherSizeOrACostOutOfRangeIsRefused()
+    {
+        Refuses(World, "[1, 1, 1, 1, 1, 1, 1],", "[1, 1, 1, 1, 1, 1],", "avoidance.farm[0]", "holds 6");
+        Refuses(World, "[1, 2, 3, 3, 3, 2, 1],", "[1, 2, 64, 3, 3, 2, 1],", "avoidance.farm[2][2]", "64");
+    }
+
+    [TestMethod]
     public void AMissingTableIsRefusedWithItsKey()
     {
         Refuses(World, "\"stepTimes\": {", "\"stepTimesTypo\": {", "stepTimes", "missing");

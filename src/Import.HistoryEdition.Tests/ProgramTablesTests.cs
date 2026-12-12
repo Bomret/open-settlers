@@ -56,6 +56,7 @@ public sealed class ProgramTablesTests
         WriteEnemyScan(exe);
         WriteFightBlows(exe);
         WriteCharacterTables(exe);
+        WriteRoadAvoidance(exe);
         fill(exe);
 
         return exe;
@@ -226,6 +227,21 @@ public sealed class ProgramTablesTests
         for (var group = 0; group < 49; group++)
         {
             exe[FileOffset(ProgramTablesImporter.SpiralSeedAddress) + (12 * group)] = (byte)(group + 1);
+        }
+    }
+
+    // The avoidance shapes of the road search, made up: the cost of the farm's shape at index i is i % 64 and the forester's is (i + 1) % 64,
+    // so a read from the wrong address or a swap of the two shows.
+    static void WriteRoadAvoidance(byte[] exe)
+    {
+        for (var i = 0; i < RoadAvoidance.FarmSide * RoadAvoidance.FarmSide; i++)
+        {
+            exe[FileOffset(ProgramTablesImporter.FarmAvoidanceAddress) + i] = (byte)(i % 64);
+        }
+
+        for (var i = 0; i < RoadAvoidance.ForesterSide * RoadAvoidance.ForesterSide; i++)
+        {
+            exe[FileOffset(ProgramTablesImporter.ForesterAvoidanceAddress) + i] = (byte)((i + 1) % 64);
         }
     }
 
@@ -1358,6 +1374,39 @@ public sealed class ProgramTablesTests
         blows.Blow(3, 1).Should().BeGreaterThanOrEqualTo(FightBlows.EndOfSequence, because: "and ends after it");
         blows.Choices(4).Should().Be(5);
         blows.Pose(2, 0).Should().Be(0x22);
+    }
+
+    [TestMethod]
+    public void TheAvoidanceShapesOfTheRoadSearchAreTheTablesOfTheProgram()
+    {
+        var shapes = ProgramTablesImporter.Import(Executable(_ => { })).RoadAvoidance!;
+
+        shapes.Farm.Should().HaveCount(49);
+        shapes.Farm[10].Should().Be(10, because: "the made-up farm shape holds the index modulo 64");
+        shapes.Forester.Should().HaveCount(169);
+        shapes.Forester[10].Should().Be(11, because: "and the forester's holds the index plus one");
+    }
+
+    [TestMethod]
+    public void AnAvoidanceShapeWithACostAboveTheGridCapIsRefused()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.ForesterAvoidanceAddress) + 5] = 64);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheAvoidanceShapesOfTheInstallAreHexagonsOfCostsThatRiseToNineAtTheirCenters()
+    {
+        // The shapes of 0x46f6f1 and 0x46f722 read from Siedler1.exe (docs/rules/computer-roads.md, "Costs and layers"): each is a hexagon
+        // of costs that rise toward the center node, 9 there, and the outermost nodes of the hexagon hold 7 (farm) and 4 (forester).
+        var shapes = ProgramTablesImporter.RoadAvoidanceShapes(TestProgram.OpenInstall().ReadAll(Install.Program));
+
+        shapes.Farm[3 * RoadAvoidance.FarmSide + 3].Should().Be(9);
+        shapes.Farm[0].Should().Be(7);
+        shapes.Forester[6 * RoadAvoidance.ForesterSide + 6].Should().Be(9);
+        shapes.Forester[0].Should().Be(4);
     }
 
     [TestMethod]

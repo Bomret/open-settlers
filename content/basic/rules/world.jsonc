@@ -133,4 +133,35 @@
     [14, 18000, 32000, 20, 30000, 63000], // Character 10.
     [15, 19000, 34000, 22, 33000, 63300], // Character 11.
   ],
+
+  // The costs the computer opponent's road search adds around its farms and around its foresters' huts, so that its roads keep off the
+  // fields and the woods: a square of costs for each, row by row, centered on the building's node (7 by 7 and 13 by 13). Every value is the
+  // project's own invention (the costs rise by one for each ring toward the center, up to 3 around a farm and 4 around a forester's
+  // hut) and 0 to 63, the cap of a cost.
+  "avoidance": {
+    "farm": [
+      [1, 1, 1, 1, 1, 1, 1], // Farm row 1.
+      [1, 2, 2, 2, 2, 2, 1], // Farm row 2.
+      [1, 2, 3, 3, 3, 2, 1], // Farm row 3.
+      [1, 2, 3, 3, 3, 2, 1], // Farm row 4, the center row.
+      [1, 2, 3, 3, 3, 2, 1], // Farm row 5.
+      [1, 2, 2, 2, 2, 2, 1], // Farm row 6.
+      [1, 1, 1, 1, 1, 1, 1], // Farm row 7.
+    ],
+    "forester": [
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // Forester row 1.
+      [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1], // Forester row 2.
+      [1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1], // Forester row 3.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 4.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 5.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 6.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 7, the center row.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 8.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 9.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 10.
+      [1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1], // Forester row 11.
+      [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1], // Forester row 12.
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // Forester row 13.
+    ],
+  },
 }
