@@ -323,7 +323,9 @@ public sealed class EmergencySitePassTests
         int[] slots = block.Length > 3 && block[3].Length > 0 ? [.. block[3].Split(',').Select(Hex)] : [0, 0, 0];
         var plankSetting = block.Length > 6 && block[6].Length > 0 ? Hex(block[6].Split(',')[0]) : 0;
         var computer = byte2 == 0xc0;
-        var sizes = Enumerable.Repeat((byte)2, TestCatalog.BuildingSlots).ToArray();
+        // The entry d is the digger handler's request, for a large site; the entry p starts at 0x42d55f, after the digger handler, which the
+        // pass of a small site never runs (a large site with a worker inside or on the way and no progress returns in the digger handler first).
+        var sizes = Enumerable.Repeat((byte)(entry == "d" ? 2 : 1), TestCatalog.BuildingSlots).ToArray();
         var tables = ConstructionTables.Tables(sizes: sizes);
         var draws = new GeneratorDraws(
             new RandomGenerator

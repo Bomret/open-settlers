@@ -5,8 +5,9 @@
 # +0x166, +0x168, and +0x16a, the timer +0x16c, the planks and stones of its storage, the words +0x148 to +0x14e, and the words +0x1b0, +0x1b2, and +0x170.
 # A line holds the values the routine left in the fields the verb names; the building and settler items are 18 and 16 bytes of the original's encoding.
 # The progress word of a site is the word at +12 of its item, so a progress that must reach the take-down's draw needs a worker inside or on the way
-# (status 80): the builder branch sets any other site's progress to 1. The verb mineempty skips the take-down call, so its settler= bytes show the
-# stretch's own writes (frame, timer, mode) and not what the take-down does to the worker; end=next means the loop goes on with the next stretch.
+# (status byte 80), because the builder branch sets any other site's progress to 1. The verb mineempty skips the take-down call, so its settler
+# bytes show the stretch's own writes (frame, timer, mode) and not what the take-down does to the worker; end=next means that the loop goes on with
+# the next stretch.
 # warn-planks-run-out warn:40/0/7,2/0,0,0/0/0,5:-
 blocks=40/42/07,02/0,0,0/1/0,5//0,0,0;00/00/00,00/0,0,0/0/0,0//0,0,0;00/00/00,00/0,0,0/0/0,0//0,0,0;00/00/00,00/0,0,0/0/0,0//0,0,0 msgs=a@0
 # warn-stones-run-out warn:40/0/7,2/0,0,0/0/5,0:-
