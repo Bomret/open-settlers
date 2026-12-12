@@ -84,6 +84,8 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
                 {
                     players.SetExecutorState(player, Rotating);
                     fields.ExecutorCount = ushort.MaxValue;
+                    // 0x474bb8: the build task's threshold starts from 0 when the rotation begins.
+                    fields.BuildThreshold = 0;
                 }
 
                 break;

@@ -198,6 +198,11 @@ public sealed class ComputerCensusTests
                 fields.GoalTimers[timer] = (ushort)timers[timer];
             }
 
+            if (blocks[player].Length > 4)
+            {
+                fields.BuildThreshold = (ushort)Hex(blocks[player][4]);
+            }
+
             if (computer)
             {
                 GoalTimers.Decay(fields, elapsed);
@@ -207,6 +212,11 @@ public sealed class ComputerCensusTests
                 .GoalTimers.Select(timer => (int)timer)
                 .Should()
                 .Equal(recorded[$"t{player}"].Split(',').Select(Hex), because: $"player {player}'s timers");
+            if (recorded.TryGetValue($"b{player}", out var threshold))
+            {
+                // The word +0x1b8 falls by the elapsed units to 0 (0x42a7e8); the part that refills it from +0x116 is not ported (the recorded blocks hold 0 there).
+                fields.BuildThreshold.Should().Be((ushort)Hex(threshold), because: $"player {player}'s threshold");
+            }
         }
     }
 

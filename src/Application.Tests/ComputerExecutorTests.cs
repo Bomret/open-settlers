@@ -94,6 +94,11 @@ public sealed class ComputerExecutorTests
         var players = Blocks([(1, 0)]);
         players.SetExecutorState(1, Hex(arguments[1]));
         players.FieldsOf(1)!.ExecutorCount = (ushort)Hex(arguments[2]);
+        if (arguments.Length > 4)
+        {
+            players.FieldsOf(1)!.BuildThreshold = (ushort)Hex(arguments[4]);
+        }
+
         var ran = "";
         var executor = new ComputerExecutor(
             players,
@@ -112,6 +117,14 @@ public sealed class ComputerExecutorTests
                 .ExecutorCount.Should()
                 .Be((ushort)Hex(turn["count"]), because: $"the count after turn {turn["turn"]}");
             ran.Should().Be(turn["ran"], because: $"what ran in turn {turn["turn"]}");
+            if (turn.TryGetValue("thr", out var threshold))
+            {
+                // 0x474bb8: the build task's threshold is reset to 0 where the count ends state 1.
+                players
+                    .FieldsOf(1)!
+                    .BuildThreshold.Should()
+                    .Be((ushort)Hex(threshold), because: $"the threshold after turn {turn["turn"]}");
+            }
         }
 
         scenario.Lines.Count.Should().BeGreaterThanOrEqualTo(4);

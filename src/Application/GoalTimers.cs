@@ -14,6 +14,9 @@ public static class GoalTimers
     public static void Decay(OpponentFields fields, int elapsed)
     {
         var units = elapsed & 0xffff;
+        // 0x42a7e8: the build task's threshold falls by the units, to 0. The part that refills it from the counters +0x112 and +0x116 (0x42a801 to
+        // 0x42a860) is not ported: the engine holds no +0x116.
+        fields.BuildThreshold = (ushort)System.Math.Max(fields.BuildThreshold - units, 0);
         for (var timer = 0; timer < Shifts.Length; timer++)
         {
             var share = Shifts[timer] < 0 ? (units << 1) & 0xffff : units >> Shifts[timer];

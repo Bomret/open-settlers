@@ -259,10 +259,10 @@
 //   place:N:S0,S1,S2:CHAR:-:PLAYER:FILL:MODE:BYTES:F368,F3AC,F162:SETS:LISTS:OUTCOMES:GOAL
 //                            the build task's placement 0x46d832 (docs/rules/computer-build.md) on the world of the verb update with the goal
 //                            GOAL (decimal, the word +0x27a of the state); see the method place
-//   executor:STATE:COUNT:TURNS   the executor's entry 0x46986d TURNS times on player 1's block (the words +0x1b4 and +0x1b6 in hexadecimal),
+//   executor:STATE:COUNT:TURNS[:THRESHOLD]   the executor's entry 0x46986d TURNS times on player 1's block (the words +0x1b4 and +0x1b6 in hexadecimal; THRESHOLD, the word +0x1b8, is then printed as thr=),
 //                            the survey and the tasks recorded and skipped; prints state, count, and what ran for each turn
 //   census:BUILDINGS:SETTLERS:STORAGES:OWED   the census task 0x474265; see the method census
-//   decay:ELAPSED:BLOCKS     the threshold decay 0x42a74a and 0x42a7ac; see the method decay
+//   decay:ELAPSED:BLOCKS     the threshold decay 0x42a74a and 0x42a7ac; see the method decay (a block's optional fifth part is the word +0x1b8; b0= to b3= print it)
 //   needs:ADDRS:SETS         the build task's need routines (0x470b74 to 0x473504) run alone on words of player 1's block; see the method needs
 //   prune:CLASSES:NODES:LISTS   the pruning task 0x46bab8 on the site lists; see the method prune
 //   cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS   PASSES passes of the phase step on an empty world with computer players; see cycle
@@ -2648,11 +2648,15 @@ public class EmulateMapStart extends GhidraScript {
         long block = miniBlock(1);
         putWord(block + 0x1b4, Integer.parseInt(f[0], 16));
         putWord(block + 0x1b6, Integer.parseInt(f[1], 16));
+        if (f.length > 3) {
+            putWord(block + 0x1b8, Integer.parseInt(f[3], 16));
+        }
         putInt(STATE + 0x1fe, 0x40000000L);
         for (int turn = 1; turn <= turns; turn++) {
             String ran = runExecutor(block, false, false);
             println("EMU executor in=" + rest.toUpperCase() + " turn=" + turn + " state=" + Integer.toHexString(getWord(block + 0x1b4))
-                    + " count=" + Integer.toHexString(getWord(block + 0x1b6)) + " ran=" + ran);
+                    + " count=" + Integer.toHexString(getWord(block + 0x1b6)) + " ran=" + ran
+                    + (f.length > 3 ? " thr=" + Integer.toHexString(getWord(block + 0x1b8)) : ""));
         }
     }
 
@@ -2752,11 +2756,17 @@ public class EmulateMapStart extends GhidraScript {
             for (int i = 0; i < 25; i++) {
                 putWord(block + 0x402 + 2L * i, timers[i]);
             }
+            if (b.length > 4) {
+                putWord(block + 0x1b8, Integer.parseInt(b[4], 16));
+            }
         }
         call(0x42a74a);
         StringBuilder out = new StringBuilder("EMU decay in=" + rest.toUpperCase());
         for (int p = 0; p < 4; p++) {
             out.append(" t").append(p).append("=").append(wordsAt(miniBlock(p) + 0x402, 25));
+        }
+        for (int p = 0; p < 4; p++) {
+            out.append(" b").append(p).append("=").append(Integer.toHexString(getWord(miniBlock(p) + 0x1b8)));
         }
         println(out.toString());
     }
