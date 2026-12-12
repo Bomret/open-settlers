@@ -140,7 +140,7 @@ static class StandInRulesReader
     public static StandInRules Read(string folder)
     {
         var world = Open(folder, OpenSettlersRuleTables.WorldFile)
-            .Fields(["objectClasses", "stepTimes", "scanWindows", "frameRows", "roadCapacities", "walkRows"]);
+            .Fields(["objectClasses", "stepTimes", "scanWindows", "frameRows", "roadCapacities", "walkRows", "characters"]);
         var goods = Open(folder, OpenSettlersRuleTables.GoodsFile)
             .Fields(["goods", "distribution", "startStock", "settings"]);
         var buildings = Open(folder, OpenSettlersRuleTables.BuildingsFile).Fields(["buildings", "military"]);
@@ -163,6 +163,14 @@ static class StandInRulesReader
                     .Items(RuleTables.WalkRowCount)
                     .Select(row =>
                         row.Items(6).Select(item => item.Term(DirectionTerms, "direction")).ToImmutableArray()
+                    ),
+            ],
+            Characters =
+            [
+                .. world["characters"]
+                    .Items(Character.Last)
+                    .Select(row =>
+                        row.Items(CharacterTable.Words).Select(item => (ushort)item.Int(0, ushort.MaxValue)).ToArray()
                     ),
             ],
             Goods = Goods(goods["goods"], goods["startStock"]),

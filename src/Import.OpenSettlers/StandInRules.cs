@@ -135,6 +135,9 @@ sealed record StandInRules
     /// <summary>What the castle claims of the territory from its placement.</summary>
     public required TerritoryClaim CastleClaim { get; init; }
 
+    /// <summary>The six words of each character 1 to 11 (stand-ins), one row for each character.</summary>
+    public required IReadOnlyList<ushort[]> Characters { get; init; }
+
     /// <summary>The values the players' military settings start from (stand-ins), one for each setting.</summary>
     public required IReadOnlyDictionary<MilitarySetting, int> Military { get; init; }
 
@@ -259,6 +262,7 @@ sealed record StandInRules
                 distribution: [.. Distribution.Select(order => order.ToArray())],
                 distributionDefaults: Settings,
                 militaryDefaults: Military,
+                characters: new CharacterTable([.. Characters]),
                 jobData:
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),
