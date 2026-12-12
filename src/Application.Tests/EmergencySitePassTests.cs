@@ -27,14 +27,6 @@ public sealed class EmergencySitePassTests
 
     readonly List<(Building Site, WorkerRequest Request)> _asked = [];
 
-    sealed class SiteRules(JobParts parts) : JobRules<Carrier>(parts)
-    {
-        public override WorkerRequest? SiteWorker(SiteStage stage, RuleTables tables) =>
-            stage == SiteStage.Levelling
-                ? new WorkerRequest { Job = new Digger(), Tool = Good.None }
-                : new WorkerRequest { Job = new Builder(), Tool = Good.None };
-    }
-
     // The game's generator as the draws: a draw steps it and returns its first word (IRandomDraws).
     sealed class GeneratorDraws(RandomGenerator start) : IRandomDraws
     {
@@ -396,10 +388,18 @@ public sealed class EmergencySitePassTests
         var calls = recorded["calls"] == "-" ? [] : recorded["calls"].Split(',');
         var recordedAsks = calls
             .Where(call => call.StartsWith("req=", StringComparison.Ordinal))
-            .Select(call => Hex(call[4..].Split('/')[0]))
+            .Select(call => (Job: Hex(call[4..].Split('/')[0]), Tool: Hex(call[4..].Split('/')[1])))
             .ToArray();
+        // The made-up tables give the builder's and the digger's requests a tool of their own, which stand for the original's 0x22 and 0x20.
         _asked
-            .Select(asked => asked.Request.Job.OriginalCode ?? -1)
+            .Select(asked =>
+                (
+                    Job: asked.Request.Job.OriginalCode ?? -1,
+                    Tool: asked.Request.Tool == ConstructionTables.BuilderTool ? 0x22
+                    : asked.Request.Tool == ConstructionTables.DiggerTool ? 0x20
+                    : -1
+                )
+            )
             .Should()
             .Equal(recordedAsks, because: "the worker requests the pass makes");
         site.IsDemolishing.Should()
