@@ -254,6 +254,9 @@
 //   update:N:S0,S1,S2:CHAR:RNG:PLAYER:FILL:MODE:BYTES:F368,F3AC,F162:CALLS
 //                            the whole survey Ai_UpdatePlayer (0x474da3) CALLS times for PLAYER on the world of the verb search (MODE: own,
 //                            empty, flat, none, enemy joined by +); see the method update for the fields and the lines it prints
+//   place:N:S0,S1,S2:CHAR:-:PLAYER:FILL:MODE:BYTES:F368,F3AC,F162:SETS:LISTS:OUTCOMES:GOAL
+//                            the build task's placement 0x46d832 (docs/rules/computer-build.md) on the world of the verb update with the goal
+//                            GOAL (decimal, the word +0x27a of the state); see the method place
 //   executor:STATE:COUNT:TURNS   the executor's entry 0x46986d TURNS times on player 1's block (the words +0x1b4 and +0x1b6 in hexadecimal),
 //                            the survey and the tasks recorded and skipped; prints state, count, and what ran for each turn
 //   census:BUILDINGS:SETTLERS:STORAGES:OWED   the census task 0x474265; see the method census
@@ -543,6 +546,11 @@ public class EmulateMapStart extends GhidraScript {
                         reserveFlagZero = true;
                         reserveBuildingZero = true;
                         update(rest);
+                    }
+                    case "place" -> {
+                        reserveFlagZero = true;
+                        reserveBuildingZero = true;
+                        place(rest);
                     }
                     case "search" -> {
                         reserveFlagZero = true;
@@ -2780,7 +2788,7 @@ public class EmulateMapStart extends GhidraScript {
                 diff.append(diff.length() == 0 ? "" : ";").append(Integer.toHexString(2 * i)).append("=").append(Integer.toHexString(now));
             }
         }
-        println("EMU needs in=" + rest.toUpperCase() + " n=" + wordsAt(block + 0x3d0, 25) + " d=" + diff);
+        println("EMU needs in=" + rest.toUpperCase() + " n=" + wordsAt(block + 0x3d0, 25) + " d=" + diff + " r=" + Long.toHexString(getInt(REGISTERS)));
     }
 
     // The pruned lists: the offset in the player block, the entry count, and the routine.
@@ -3209,6 +3217,116 @@ public class EmulateMapStart extends GhidraScript {
         out.append(" map=").append(Long.toHexString(getInt(STATE))).append(",").append(getWord(STATE + 0x30)).append(",")
                 .append(Integer.toHexString(getWord(STATE + 0x36))).append(",").append(Integer.toHexString(getWord(STATE + 0x3a)))
                 .append(",").append(Long.toHexString(getInt(STATE + 0x3c))).append(",").append(getWord(STATE + 0x21c));
+        println(out.toString());
+    }
+
+    /**
+     * place:N:S0,S1,S2:CHAR:-:PLAYER:FILL:MODE:BYTES:F368,F3AC,F162:SETS:LISTS:OUTCOMES:GOAL runs the placement 0x46d832 once for PLAYER on the world of
+     * the verb update (the same first nine parts; the fourth is unused) with the word +0x27a of the state GOAL (decimal). SETS are OFF=VALUE words of
+     * the player block (hexadecimal, separated by ;), OFF/d=VALUE a dword, or - for none. LISTS are L=SCORE,X,Y;SCORE,X,Y... (hexadecimal score,
+     * decimal node) separated by /: the entries from entry 0 of the goal list L (decimal). The game's own routines the placement calls are recorded
+     * and skipped: Building_Place 0x449a63 (b), Flag_Place 0x4422c5 (f), the geologist's request 0x42bdab (g), the road search 0x46e00b (r), Flag_TakeDown
+     * 0x462153 (d), Building_Remove 0x4617fd (k), and the follow-up 0x4655d4 (a). OUTCOMES is a string of o and f, one for each call of r or a in
+     * order (f sets the sign flag the routine's caller tests); a call past the string takes o. It prints one line for each recorded call (the
+     * name, the registers +0 and +0x14, the node +0xfc,+0xfe, the evaluator's bytes, the state's word +0x27a, byte 3, and the words +0x1b8, +0x1a4,
+     * +0x1ba, +0x19c, +0x19e, +0x1a8) and a last line with the goal lists 0 to 25 and the state's words +0x24a, +0x24c, +0x27a.
+     */
+    private void place(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        int character = Integer.parseInt(parts[2]);
+        int player = Integer.parseInt(parts[4]);
+        worldTokens = java.util.Set.of(parts[6].toLowerCase().split("\\+"));
+        long block = searchWorld(parts, worldTokens.contains("empty"), worldTokens.contains("own"));
+        String[] bytes = parts[7].split("/");
+        String[] fields = parts[8].split(",");
+        putInt(STATE + OFFSETS_POINTER, OFFSETS);
+        call(0x41f6a5);
+        putWord(block, player);
+        putInt(REGISTERS + 0x30, block);
+        if (character > 0) {
+            putWord(REGISTERS + 8, character);
+            call(0x420ba0);
+        }
+        putInt(REGISTERS + 0x30, block);
+        emu.writeMemory(toAddr(block + 2), new byte[] {(byte) Integer.parseInt(bytes[0], 16)});
+        emu.writeMemory(toAddr(block + 3), new byte[] {(byte) Integer.parseInt(bytes[1], 16)});
+        putWord(block + 0x368, Integer.parseInt(fields[0], 16));
+        putWord(block + 0x3ac, Integer.parseInt(fields[1], 16));
+        emu.writeMemory(toAddr(block + 0x162), new byte[] {(byte) Integer.parseInt(fields[2], 16)});
+        if (!parts[9].equals("-")) {
+            for (String item : parts[9].split(";")) {
+                String[] p = item.split("=");
+                if (p[0].endsWith("/d")) {
+                    putInt(block + Long.parseLong(p[0].substring(0, p[0].length() - 2), 16), Long.parseLong(p[1], 16));
+                } else {
+                    putWord(block + Long.parseLong(p[0], 16), Integer.parseInt(p[1], 16));
+                }
+            }
+        }
+        if (!parts[10].equals("-")) {
+            for (String list : parts[10].split("/")) {
+                String[] p = list.split("=");
+                String[] entries = p[1].split(";");
+                for (int e = 0; e < entries.length; e++) {
+                    String[] v = entries[e].split(",");
+                    long at = block + 0x434 + 48L * Integer.parseInt(p[0]) + 6L * e;
+                    putWord(at, Integer.parseInt(v[0], 16));
+                    putInt(at + 2, ((long) Integer.parseInt(v[2]) << 16) | Integer.parseInt(v[1]));
+                }
+            }
+        }
+        String outcomes = parts[11].equals("-") ? "" : parts[11];
+        putWord(STATE + 0x27a, Integer.parseInt(parts[12]));
+        putInt(REGISTERS + 0x30, block);
+        java.util.Map<Long, String> names = java.util.Map.of(0x449a63L, "b", 0x4422c5L, "f", 0x42bdabL, "g", 0x46e00bL, "r", 0x462153L, "d",
+                0x4617fdL, "k", 0x4655d4L, "a");
+        int[] seen = {0};
+        StringBuilder lines = new StringBuilder();
+        runHooked(0x46d832, pc -> {
+            try {
+                String name = names.get(pc);
+                if (name.equals("r") || name.equals("a")) {
+                    boolean fail = seen[0] < outcomes.length() && outcomes.charAt(seen[0]) == 'f';
+                    seen[0]++;
+                    emu.writeRegister("SF", fail ? 1 : 0);
+                }
+                byte[] eval = emu.readMemory(toAddr(block + 0x100), 2);
+                lines.append("EMU place in=").append(rest.toUpperCase()).append(" call=").append(name).append(" r0=")
+                        .append(Long.toHexString(getInt(REGISTERS))).append(" r14=").append(Long.toHexString(getInt(REGISTERS + 0x14)))
+                        .append(" node=").append(getWord(block + 0xfc)).append(",").append(getWord(block + 0xfe)).append(" eval=")
+                        .append(eval[0] & 0xff).append(".").append(eval[1] & 0xff).append(" goal=").append(getWord(STATE + 0x27a))
+                        .append(" byte3=").append(Integer.toHexString(emu.readMemory(toAddr(block + 3), 1)[0] & 0xff)).append(" w=")
+                        .append(hex4(getWord(block + 0x1b8))).append(",").append(hex4(getWord(block + 0x1a4))).append(",")
+                        .append(hex4(getWord(block + 0x1ba))).append(",").append(hex4(getWord(block + 0x19c))).append(",")
+                        .append(hex4(getWord(block + 0x19e))).append(",").append(hex4(getWord(block + 0x1a8))).append("\n");
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }, 0x449a63, 0x4422c5, 0x42bdab, 0x46e00b, 0x462153, 0x4617fd, 0x4655d4);
+        for (String line : lines.toString().split("\n")) {
+            if (!line.isEmpty()) {
+                println(line);
+            }
+        }
+        StringBuilder out = new StringBuilder("EMU place in=" + rest.toUpperCase() + " final=1");
+        for (int goal = 0; goal <= 25; goal++) {
+            out.append(" g").append(goal).append("=");
+            for (byte v : emu.readMemory(toAddr(block + 0x434 + 48L * goal), 48)) {
+                out.append(String.format("%02X", v & 0xff));
+            }
+        }
+        out.append(" e=").append(emu.readMemory(toAddr(block + 0x100), 2)[0] & 0xff).append(".").append(emu.readMemory(toAddr(block + 0x100), 2)[1] & 0xff)
+                .append("@").append(getWord(block + 0xfc)).append(",").append(getWord(block + 0xfe));
+        out.append(" s=").append(hex4(getWord(STATE + 0x24a))).append(",").append(hex4(getWord(STATE + 0x24c))).append(",")
+                .append(hex4(getWord(STATE + 0x27a)));
+        out.append(" table=");
+        for (byte v : emu.readMemory(toAddr(0x479213), 128)) {
+            out.append(String.format("%02X", v & 0xff));
+        }
+        out.append(" sizes=");
+        for (byte v : emu.readMemory(toAddr(OBJECT_SIZES), 128)) {
+            out.append(String.format("%02X", v & 0xff));
+        }
         println(out.toString());
     }
 

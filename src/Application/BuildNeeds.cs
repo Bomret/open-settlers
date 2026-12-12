@@ -52,6 +52,38 @@ static class BuildNeeds
         Goal23(p);
     }
 
+    /// <summary>
+    /// The can-build check (<c>0x46d652</c>): with the word <c>+0x36c</c> clear the settlers waiting need the words <c>+0x3bc</c> and <c>+0x390</c> to be
+    /// non-zero and <c>+0x390 + +0x366</c> to reach 3, else <c>+0x366 + +0x390</c> must reach 2; then the building sites (the words <c>+0x32</c> to
+    /// <c>+0x5e</c>) must not exceed the least of three limits.
+    /// </summary>
+    internal static bool CanBuild(NeedWords p)
+    {
+        if (p[0x36c] == 0)
+        {
+            if (p[0x3bc] == 0 || p[0x390] == 0 || (ushort)(p[0x390] + p[0x366]) < 3)
+            {
+                return false;
+            }
+        }
+        else if ((ushort)(p[0x366] + p[0x390]) < 2)
+        {
+            return false;
+        }
+
+        ushort sites = 0;
+        for (var offset = 0x32; offset <= 0x5e; offset += 2)
+        {
+            sites += p[offset];
+        }
+
+        var limit = (ushort)((p[0x16] + 3) << 2);
+        limit = Min(limit, (p[0x3aa] >> 2) + 6);
+        limit = Min(limit, (p[0x3ae] >> 1) + 8);
+
+        return sites <= limit;
+    }
+
     // The high word of the product of two words.
     static ushort Hi(int a, int b) => (ushort)(((uint)(ushort)a * (ushort)b) >> 16);
 
