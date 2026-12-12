@@ -211,7 +211,8 @@ public static class GameFactory
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
             supplies,
-            players
+            players,
+            draws
         )
         {
             EveryPassTurns = everyPassTurns,

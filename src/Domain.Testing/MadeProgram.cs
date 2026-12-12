@@ -259,7 +259,8 @@ public static class MadeProgram
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
         byte[]? roadCapacities = null,
-        byte largeBuildingClass = 0
+        byte largeBuildingClass = 0,
+        CharacterTable? characters = null
     )
     {
         var classes = new ObjectClass[RuleTables.ClassCount];
@@ -306,6 +307,7 @@ public static class MadeProgram
             noBuildingDoor: 8,
             distribution: distribution,
             distributionDefaults: distributionDefaults ?? RankDefaults(plankRankBase, millRankBase, 0),
+            characters: characters ?? MadeCharacters(),
             // A request a test gives replaces the made-up one of the same job.
             jobData:
             [
@@ -316,6 +318,18 @@ public static class MadeProgram
             ]
         );
     }
+
+    /// <summary>Made-up character words: the word w of character c is <c>1000 * c + w</c>, so a lookup of the wrong row or word shows.</summary>
+    public static CharacterTable MadeCharacters() =>
+        new(
+            [
+                .. Enumerable
+                    .Range(Character.First, Character.Last)
+                    .Select(character =>
+                        Enumerable.Range(0, CharacterTable.Words).Select(word => (ushort)((1000 * character) + word)).ToArray()
+                    ),
+            ]
+        );
 
     // The made-up kind table of a made-up class table: a good counts in the byte of the word that asks for it (the first word's low
     // byte, the second's high), and a good that no word asks for counts in none, as the program's table does.
