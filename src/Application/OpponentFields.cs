@@ -56,11 +56,35 @@ public sealed class OpponentFields
     /// <summary>The census's 26 stock counts of the player's storages, by entry of a storage item (the words <c>+0x39c</c> on).</summary>
     public ushort[] Stock { get; } = new ushort[26];
 
-    /// <summary>The word <c>+0x3de</c>, to which each census adds the planks the castle's placement set aside (an oddity, <c>docs/rules/computer-executor.md</c>).</summary>
-    public ushort PlankSum { get; set; }
+    /// <summary>The 25 need words of the build task (the words <c>+0x3d0</c> on, <c>docs/rules/computer-build.md</c>): the need of the goal <c>k</c> is the word <c>k - 1</c>.</summary>
+    public ushort[] Needs { get; } = new ushort[Goals];
 
-    /// <summary>The word <c>+0x3e2</c>, to which each census adds the stones the castle's placement set aside.</summary>
-    public ushort StoneSum { get; set; }
+    /// <summary>The word <c>+0x3de</c> (the need word of the goal 8), to which each census adds the planks the castle's placement set aside (an oddity, <c>docs/rules/computer-executor.md</c>).</summary>
+    public ushort PlankSum
+    {
+        get => Needs[7];
+        set => Needs[7] = value;
+    }
+
+    /// <summary>The word <c>+0x3e2</c> (the need word of the goal 10), to which each census adds the stones the castle's placement set aside.</summary>
+    public ushort StoneSum
+    {
+        get => Needs[9];
+        set => Needs[9] = value;
+    }
+
+    /// <summary>The word <c>+0x1b8</c>: the threshold the largest need must reach for the build task to place (read <c>0x469d3f</c>, raised by a placement <c>0x46def0</c>, lowered by the decay <c>0x42a7ac</c>, reset to 0 at the end of the executor's state 1 <c>0x474bb8</c>).</summary>
+    public ushort BuildThreshold { get; set; }
+
+    /// <summary>The word <c>+0x1aa</c>, which the settings task <c>0x46d550</c> writes and the needs of the goals 21 and 22 read. Start value 0.</summary>
+    public ushort Word1aa { get; set; }
+
+    /// <summary>
+    /// The words of the player block that steer the road search (<c>+0x1a4</c>, <c>+0x1ba</c>, <c>+0x19c</c>, <c>+0x19e</c>, <c>+0x1a8</c>), which keep their
+    /// values between the tasks: a placement reads the words an earlier search left where its own branch writes only some of them. Bit 4 of byte
+    /// <c>+3</c> is in <see cref="SiteBits"/>. All start at 0.
+    /// </summary>
+    public RoadSearchSettings Road { get; } = new() { Refill = 0, Result = 0 };
 
     /// <summary>The executor's site lists, which the pruning task keeps clean.</summary>
     public SiteLists Sites { get; } = new();
