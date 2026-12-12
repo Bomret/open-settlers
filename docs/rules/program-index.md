@@ -613,8 +613,8 @@ entries per phase (see "Item tables").
 | `0x42e429` | `Building_HandleBoatBuilder` | The handler of the building type 3 (entry 3 of `0x42cd1d`): asks for a settler of job 17 with the hammer (`0x22`) when bits 2, 6, and 7 of its status are clear; with the worker inside it sets the rank of its flag's first request word from the high byte of the player word at `+0x14a`, shifted right by the goods the fill byte 8 counts. The name is inferred ([Distribution settings](distribution.md#the-words)). Not ported. | inferred | game | Entry 3 of `0x42cd1d`. |
 | `0x462d6d` | `Good_Kinds` | Data: 32 bytes, for each good the byte of the destination building's fill a lost good counts against (0 byte 8, 1 byte 9). | confirmed | game | Read at `0x462cc2` (`Good_ReleaseRequest`); ported as the entry's counter (`GoodEntry.Counter`, built in `ProgramTablesImporter.Catalog`). |
 | `0x464117` | `Good_DestinationClasses` | Data: two bytes for each good, a class and the offset of a request word; class `0xff` sends the good to storage at once. | confirmed | game | Read at `0x46440e` and `0x4644ab` in `Table70_Pass`. [Goods](goods.md). |
-| `0x475244` | `Ai_EvaluateAction` | The evaluator that eight of the nine scorers of `Ai_RunActions` run first: it lowers the score of an attack target for the military buildings near it, and raises it for the storages near it and for the target owner's land in the widest ring. | inferred | game | Called by eight of the nine scorers of `0x4754b0`; `0x475950` skips it. |
-| `0x4754b0` | `Ai_RunActions` | Runs all nine scorers `0x47556e`, `0x4756ed`, `0x475950`, `0x475a7e`, `0x475c95`, `0x475e14`, `0x475ef6`, `0x475fd5`, `0x4760b4` in a row, with no selection. Each scores an enemy military building as an attack target from the ring counts around it; a nonzero score is recorded through `Ai_RecordGoal` as goal `0x1a` to `0x22`, in that order. The scorers write no game state. | confirmed | game | Only caller is `Ai_UpdatePlayer`. |
+| `0x475244` | `Ai_EvaluateAction` | The evaluator that eight of the nine scorers of `Ai_RunActions` run first: it starts the running product at `0xffffffff` and multiplies it by five factors from the counters ([Computer survey](computer-survey.md#the-attack-scorers)): three complements of the building counts of the military types 11, 21, 22, and 24 in the arrays 2, 1, and 0 (the more military buildings near the target, the lower), then a factor that rises with the storage count (type 10) over the four arrays, and one that rises with the player's own nodes in all rings. | confirmed | game | Called by eight of the nine scorers of `0x4754b0`; `0x475950` skips it. Emulator-checked through the scorers. |
+| `0x4754b0` | `Ai_RunActions` | Runs all nine scorers `0x47556e`, `0x4756ed`, `0x475950`, `0x475a7e`, `0x475c95`, `0x475e14`, `0x475ef6`, `0x475fd5`, `0x4760b4` in a row, with no selection. Each scores an enemy military building as an attack target from the ring counts around it; a score above 0 is recorded through `Ai_RecordGoal` as goal `0x1a` to `0x22`, in that order. The scorers write no game state. A scorer records only a score that is not 0: its last instruction tests the score word. | confirmed | game | Only caller is `Ai_UpdatePlayer`. |
 | `0x47556e` | `Ai_ScoreAttackWeapons` | Goal `0x1a`: scores an attack target by the weapons industry around it: coal mines, iron mines, iron smelters, and weaponsmiths. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
 | `0x4756ed` | `Ai_ScoreAttackIndustry` | Goal `0x1b`: scores an attack target by the wider industry around it: the weapons industry's coal mines, iron mines, and iron smelters, plus toolmakers, woodcutters, foresters, and sawmills. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
 | `0x475950` | `Ai_ScoreAttackGold` | Goal `0x1c`: scores an attack target by the gold industry around it: coal mines, gold mines, and gold smelters. It skips `Ai_EvaluateAction` and scales the score `0x4756ed` left. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`. |
@@ -625,7 +625,7 @@ entries per phase (see "Item tables").
 | `0x475fd5` | `Ai_ScoreAttackCoalDeposit` | Goal `0x21`: scores an attack target by the coal deposits around it: the geologist's coal signs plus coal mines. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
 | `0x4760b4` | `Ai_ScoreAttackStoneDeposit` | Goal `0x22`: scores an attack target by the stone deposits around it: the geologist's granite signs plus granite mines, and the stone heaps in ring 2. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
 | `0x47619e` | `Ai_ChooseGoal` | Tests about 25 goal bits one by one through the goal conditions `0x476af1` to `0x47895d`, each hit recorded through `Ai_RecordGoal`; works on arrays at player `+0x1dc` to `+0x33c`. | inferred | game | Only caller is `Ai_UpdatePlayer`. |
-| `0x476529` | `Ai_RecordGoal` | Records the chosen goal. | inferred | game | Called by `Ai_ChooseGoal` and `Ai_RunActions`. |
+| `0x476529` | `Ai_RecordGoal` | Records a score for the goal in `eax` and the node at `+0xfc` and `+0xfe` of the player's block in the goal's list at `+0x434` (eight entries of six bytes): an entry that holds the node takes the score; otherwise the score replaces the last entry with the least score, unless it is lower ([Computer survey](computer-survey.md#the-goal-lists)). | confirmed | game | Called by `Ai_ChooseGoal` and `Ai_RunActions`. Emulator-checked through the scorers. |
 | `0x47661b` | — | An evaluator that eleven goal conditions of `Ai_ChooseGoal` share; clamps a value to 3999 at `0x47664e`. | unknown | game | Called by `0x4772f7`, `0x47872c`, and nine others. |
 | `0x476862` | — | An evaluator that five goal conditions of `Ai_ChooseGoal` share. | unknown | game | Called by `0x476b6b`, `0x476caf`, `0x476eb4`, `0x476f68`, `0x477b61`. |
 | `0x4769ed` | — | An evaluator that five goal conditions of `Ai_ChooseGoal` share. | unknown | game | Called by `0x477073`, `0x477114`, `0x4771b5`, `0x477256`, `0x478823`. |
@@ -1742,7 +1742,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4694f8` | — | inferred | Program start and game flow |
 | `0x46986d` | `Ai_ExecutorEntry` | confirmed | Simulation |
 | `0x474da3` | `Ai_UpdatePlayer` | inferred | Simulation |
-| `0x475244` | `Ai_EvaluateAction` | inferred | Simulation |
+| `0x475244` | `Ai_EvaluateAction` | confirmed | Simulation |
 | `0x4754b0` | `Ai_RunActions` | confirmed | Simulation |
 | `0x47556e` | `Ai_ScoreAttackWeapons` | inferred | Simulation |
 | `0x4756ed` | `Ai_ScoreAttackIndustry` | inferred | Simulation |
@@ -1754,7 +1754,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x475fd5` | `Ai_ScoreAttackCoalDeposit` | inferred | Simulation |
 | `0x4760b4` | `Ai_ScoreAttackStoneDeposit` | inferred | Simulation |
 | `0x47619e` | `Ai_ChooseGoal` | inferred | Simulation |
-| `0x476529` | `Ai_RecordGoal` | inferred | Simulation |
+| `0x476529` | `Ai_RecordGoal` | confirmed | Simulation |
 | `0x47661b` | — | unknown | Simulation |
 | `0x476862` | — | unknown | Simulation |
 | `0x4769ed` | — | unknown | Simulation |
@@ -1802,7 +1802,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 541 routines of the 513 functions in the dump's game code band and lists 43 more without a name: 485 confirmed, 77 inferred, 22 unknown.
+Coverage: the index names 541 routines of the 513 functions in the dump's game code band and lists 43 more without a name: 487 confirmed, 75 inferred, 22 unknown.
 <!-- coverage:end -->
 
 Open anchors:

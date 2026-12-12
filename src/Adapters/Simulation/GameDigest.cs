@@ -116,6 +116,15 @@ public sealed class GameDigest : IGameDigest
             }
 
             hash = Mix(hash, game.Players.ExecutorState[player]);
+            var goals = game.Players.GoalsOf(player)!;
+            for (var goal = 0; goal < GoalLists.Goals; goal++)
+            {
+                for (var entry = 0; entry < GoalLists.Entries; entry++)
+                {
+                    var best = goals[goal, entry];
+                    hash = Mix(Mix(Mix(hash, best.Score), best.X), best.Y);
+                }
+            }
         }
     }
 

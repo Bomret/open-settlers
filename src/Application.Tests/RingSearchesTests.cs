@@ -75,7 +75,7 @@ public sealed class RingSearchesTests
 
     static BuildingType TypeOf(int code) => new() { Name = $"type-{code}" };
 
-    static ContentCatalog Catalog() =>
+    internal static ContentCatalog Catalog() =>
         new(
             [],
             Enumerable
@@ -108,11 +108,11 @@ public sealed class RingSearchesTests
         }
     }
 
-    static (Map Map, BuildingTable Buildings) World(uint fill)
+    internal static (Map Map, BuildingTable Buildings) World(uint fill, bool empty = false)
     {
         var draws = new Draws(fill);
         var map = new Map(MapSize.Offered[0]);
-        for (var y = 0; y < Size; y++)
+        for (var y = 0; y < Size && !empty; y++)
         {
             for (var x = 0; x < Size; x++)
             {

@@ -99,6 +99,11 @@ public sealed class OriginalCodeBoundaryTests
             "the survey's counters are the original's arrays indexed by building type, so a counter's place is the low five bits of the type's original code (slice 02 of the computer opponent, ADR 0024); the type has no other route to its counter"
         ),
         new(
+            @"^src/Application/GoalLists\.cs$",
+            @"^tables\.Catalog\.EntryOf\(type\)\?\.OriginalCode is \{ \} code and >= 1 and <= 24 \? code : null;$",
+            "the survey's goals are the original's building codes 1 to 24, and a type with none is no goal (slice 02 of the computer opponent, ADR 0024); the goal list is indexed by that number"
+        ),
+        new(
             @"^src/(Domain/(RuleTables|MapObject|Fnv1a)|Application/(HutWork|StonecutterRules|FarmerRules))\.cs$",
             @"(^|\W)(mapObject|sapling|Object)\s*\.\s*Code$",
             "a map object code is no original code of the catalog",

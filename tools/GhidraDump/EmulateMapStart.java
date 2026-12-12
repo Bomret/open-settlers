@@ -235,6 +235,12 @@
 //                            the player number, the node X,Y (+0xfc, +0xfe) and the site class CLASS (+0x101), and its four counter arrays
 //                            +0x1dc..+0x33b start with the words 0x1000 * (k + 1) + i (array k, word i). It prints the four arrays after the
 //                            run (a0= to a3=, 44 hexadecimal words each, comma separated) and the object counter table (table=, 128 bytes).
+//   actions:N:S0,S1,S2:CLASS:X,Y;X,Y;...:PLAYER:FILL[:EMPTY]
+//                            the attack scorers of the survey (docs/rules/computer-survey.md, Ai_RunActions 0x4754b0): on the world of the verb
+//                            search (EMPTY writes every node as zero), for each node X,Y in turn the ring searches 0x478f2b and then the nine
+//                            scorers, which record into the goal lists at +0x434 (goal k at +0x434 + 48 k, eight entries of a word score and a
+//                            dword (y << 16) | x). It prints the lists of the goals 26 to 34 after the last node (g26= to g34=, 48 bytes each) and the
+//                            object counter table (table=, 128 bytes).
 //   character:C
 //                            the routine 0x420ba0 for the character C (decimal, 1 to 11) on a zeroed player block: it prints the six words
 //                            it stores at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 (hexadecimal, words=).
@@ -454,6 +460,11 @@ public class EmulateMapStart extends GhidraScript {
                     case "morale" -> morale(rest);
                     case "phase" -> phase(rest);
                     case "character" -> character(rest);
+                    case "actions" -> {
+                        reserveFlagZero = true;
+                        reserveBuildingZero = true;
+                        actions(rest);
+                    }
                     case "search" -> {
                         reserveFlagZero = true;
                         reserveBuildingZero = true;
@@ -2019,14 +2030,14 @@ public class EmulateMapStart extends GhidraScript {
         0x78, 0x7f
     };
 
-    /** The verb search: see the header. */
-    private void search(String rest) throws Exception {
-        String[] parts = rest.split(":");
+    /**
+     * The world of the verbs search and actions: the map of the geometry gen:PARTS[0]:PARTS[1] rewritten from the generator of PARTS[5] (every node
+     * zero where EMPTY), the building table, and the block of the player PARTS[4]; returns the block's address.
+     */
+    private long searchWorld(String[] parts, boolean empty) throws Exception {
         int[] size = generate(parts[0] + ":" + parts[1], false);
         int width = size[1];
         int height = size[2];
-        int klass = Integer.parseInt(parts[2]);
-        String[] xy = parts[3].split(",");
         int player = Integer.parseInt(parts[4]);
         long[] fill = {Long.parseLong(parts[5], 16) & 0xffffffffL};
         long block = PLAYERS + 0x1000 + 0x2000L * player;
@@ -2059,12 +2070,22 @@ public class EmulateMapStart extends GhidraScript {
                 map[b] = (byte) deposit;
             }
         }
-        emu.writeMemory(toAddr(MAP), map);
+        emu.writeMemory(toAddr(MAP), empty ? new byte[map.length] : map);
         for (int slot = 0; slot < 64; slot++) {
             int type = (5 * slot + 2) % 32;
             emu.writeMemory(toAddr(TABLES + 0x20000 + 0x12L * slot + 4),
                     new byte[] {(byte) ((type << 2) | (slot & 3) | (slot % 4 == 3 ? 0x80 : 0))});
         }
+        return block;
+    }
+
+    /** The verb search: see the header. */
+    private void search(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        int klass = Integer.parseInt(parts[2]);
+        String[] xy = parts[3].split(",");
+        int player = Integer.parseInt(parts[4]);
+        long block = searchWorld(parts, false);
         putWord(block, player);
         putWord(block + 0xfc, Integer.parseInt(xy[0]));
         putWord(block + 0xfe, Integer.parseInt(xy[1]));
@@ -2081,6 +2102,36 @@ public class EmulateMapStart extends GhidraScript {
             out.append(" a").append(k).append("=");
             for (int i = 0; i < 44; i++) {
                 out.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(block + 0x1dc + 0x58L * k + 2L * i)));
+            }
+        }
+        out.append(" table=");
+        for (byte v : emu.readMemory(toAddr(0x479213), 128)) {
+            out.append(String.format("%02X", v & 0xff));
+        }
+        println(out.toString());
+    }
+
+    /** The verb actions: see the header. */
+    private void actions(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        int klass = Integer.parseInt(parts[2]);
+        int player = Integer.parseInt(parts[4]);
+        long block = searchWorld(parts, parts.length > 6 && parts[6].equalsIgnoreCase("empty"));
+        putWord(block, player);
+        emu.writeMemory(toAddr(block + 0x101), new byte[] {(byte) klass});
+        putInt(REGISTERS + 0x30, block);
+        for (String node : parts[3].split(";")) {
+            String[] xy = node.split(",");
+            putWord(block + 0xfc, Integer.parseInt(xy[0]));
+            putWord(block + 0xfe, Integer.parseInt(xy[1]));
+            call(0x478f2b);
+            call(0x4754b0);
+        }
+        StringBuilder out = new StringBuilder("EMU actions in=" + rest.toUpperCase());
+        for (int goal = 0x1a; goal <= 0x22; goal++) {
+            out.append(" g").append(goal).append("=");
+            for (byte v : emu.readMemory(toAddr(block + 0x434 + 48L * goal), 48)) {
+                out.append(String.format("%02X", v & 0xff));
             }
         }
         out.append(" table=");

@@ -1,8 +1,9 @@
 # Computer survey
 
-This note records the first part of the computer opponent's survey (`Ai_UpdatePlayer`, `0x474da3`): the counters that the survey fills for a node and
-the ring searches that fill them. The node sampling, the goal conditions, the goal lists, and the attack scorers have their sections when their
-slices land. Evidence: the program index rows of `0x478f2b` to `0x479ade`, and the emulator verb `search` (`tools/GhidraDump/README.md`).
+This note records the computer opponent's survey (`Ai_UpdatePlayer`, `0x474da3`) as far as the engine ports it: the counters that the survey fills for a
+node, the ring searches that fill them, the goal lists, and the attack scorers. The node sampling, the goal conditions (`Ai_ChooseGoal`, `0x47619e`),
+and the pruning task have their sections when their slices land. Evidence: the program index rows of `0x475244` to `0x4760b4`, `0x476529`, and `0x478f2b`
+to `0x479ade`, and the emulator verbs `search` and `actions` (`tools/GhidraDump/emulate.py`).
 
 ## The counters
 
@@ -66,6 +67,66 @@ other arrays as they were. Every search first adds the node's owner: the player'
 **Oddities:** the flag class's counter wraps past `0xffff` as the rings add to it; a building whose type the original numbers 26 and up adds to a
 counter that another count also uses (the building at offset `0xa + 2 × 26` is the offset `0x3e`).
 
+## The goal lists
+
+**Status:** confirmed by the emulator (the verb `actions`).
+
+A computer player's block holds from `+0x434` the goal lists: 35 goals, each a list of 8 entries of 6 bytes, a word score and the dword
+`(y << 16) | x` of a node (`Ai_RecordGoal`, `0x476529`). Goal 0 is the flag, goals 1 to 24 are the building types that carry the original's codes 1 to
+24, goal 25 is the geologist, and goals 26 to 34 are the attack goals. The lists start zeroed, so an entry that holds no site has the score 0 and the
+node `(0, 0)`.
+
+Recording a score for the goal and the node at `+0xfc`, `+0xfe` of the block walks the 8 entries once. The walk keeps the entry with the least score,
+the later one where scores tie, and stops at the first entry whose node equals the node. Such an entry takes the score at once, even one lower than its
+own. Where no entry holds the node, the score replaces the least entry unless it is lower than that entry's score.
+
+**Oddities:** a record for the node `(0, 0)` matches the first empty entry, since empty entries hold that node. A score of 0 is a valid record where
+the caller records it.
+
+## The attack scorers
+
+**Status:** confirmed by the emulator (the verb `actions`: 4 runs, 12 to 14 nodes each, among them the map's corners and edges, and a map with every node
+empty).
+
+`Ai_RunActions` (`0x4754b0`) runs nine scorers in a row for the node of an enemy military building, after the ring searches of class 0, and records the
+score of each for the goal 26 to 34 that it names, when the score is above 0 (the scorer's last instruction tests the score word). The scorers share a
+running 32-bit product. A multiplication takes the low word of the product and a 16-bit factor, and the result's two halves swap, so the next step
+multiplies by the high word of the last product: the score is the high word, which is the previous product's fraction scaled by the factor over 65536.
+The counters are read over the four arrays as `((a3 * 2 + a2) * 2 + a1) * 2 + a0` for a byte offset, called a weighted counter here; all sums wrap at 16
+bits.
+
+`Ai_EvaluateAction` (`0x475244`) starts the product at `0xffffffff` and multiplies it by these factors, the second to fourth being complements
+(`~` of a clamped count, shifted):
+
+| Counters | Clamp | Shift | Then |
+| --- | --- | --- | --- |
+| array 2: `((c36 + c3a) * 2 + c34) * 2 + c20` | `0xc7` | 8 | complement |
+| array 1: the same sum | `0x15d` | 7 | complement |
+| array 0: the same sum | `0x257` | 6 | complement |
+| weighted `0x1e` | `0x8b` | 7 | plus `0xb9ff` |
+| array 0 word 0 (the player's own nodes in all rings) | `0x383` | 6 | plus `0x1eff` |
+
+The offsets `0x20`, `0x34`, `0x36`, and `0x3a` count the buildings of the types 11, 21, 22, and 24 (`0xa` plus 2 for each type), the military types.
+
+Each scorer adds weighted counters, clamps the sum, shifts it, adds a constant, and multiplies the product by the result. The goals, the offsets
+added, the clamp, the shift, and the constant:
+
+| Goal | Offsets | Clamp | Shift | Plus | Evaluator first |
+| --- | --- | --- | --- | --- | --- |
+| `0x1a` (`0x47556e`) | `0x16 0x18 0x2e 0x32` | `0xc7` | 8 | `0x37ff` | yes |
+| `0x1b` (`0x4756ed`) | `0x16 0x18 0x2e 0x30 0xe 0x1c 0x2c` | `0x18f` | 7 | `0x37ff` | yes |
+| `0x1c` (`0x475950`) | `0x16 0x1a 0x38` | `0xc7` | 8 | `0x37ff` | no |
+| `0x1d` (`0x475a7e`) | `0xc 0x22 0x24 0x26 0x28 0x2a` | `0x18f` | 7 | `0x37ff` | yes |
+| `0x1e` (`0x475c95`) | `0xe 0x12 0x1c 0x14` | `0xc7` | 8 | `0x37ff` | yes |
+| `0x1f` (`0x475e14`) | `0x42 0x1a` | `0x7c` | 9 | `0x5ff` | yes |
+| `0x20` (`0x475ef6`) | `0x44 0x18` | `0xf9` | 8 | `0x5ff` | yes |
+| `0x21` (`0x475fd5`) | `0x46 0x16` | `0x1f3` | 7 | `0x5ff` | yes |
+| `0x22` (`0x4760b4`) | `0x48 0x14`, and the plain word `0x40` of array 2 | `0xf9` | 8 | `0x5ff` | yes |
+
+**Oddities:** the gold scorer (`0x475950`) skips the evaluator and starts from the score the industry scorer left, so it scores 0, and records nothing, where
+the industry score is 0. Where the sampling finds no enemy building the scorers do not run; run on a node with nothing around it they still record scores
+(the emulator's empty map), so the empty list is the sampling's doing.
+
 ## In the engine
 
 - `ObjectCounterTable` (`src/Domain/`) and `RuleTables.ObjectCounters`: the History Edition source reads the table (`ProgramTablesImporter.ObjectCounters`,
@@ -74,3 +135,8 @@ counter that another count also uses (the building at offset `0xa + 2 × 26` is 
   is the low five bits of its catalog entry's original code; a building of a type with no original code counts nothing, since the original has no such
   type (**departure**). The original's table holds even offsets only, and the engine's counters are words, so an odd offset is not ported.
 - `src/Application.Tests/ring-searches.txt` holds the emulator's runs and `RingSearchesTests` replays them.
+- `GoalLists` (`src/Application/`) holds the 35 lists of a computer player (`PlayerBlocks.GoalsOf`) and records as `Ai_RecordGoal` does. `GoalLists.GoalOf`
+  names the goal of a building type: its original code 1 to 24; a type with no original code, and a code outside 1 to 24, is no goal, so no list ever
+  holds an entry for it (**departure**: the original has no such type). The goal lists enter the game digest of a game with a computer player only.
+- `AttackScorers.Run` (`src/Application/`) runs the nine scorers for a node; `src/Application.Tests/attack-scorers.txt` holds the emulator's runs and
+  `AttackScorersTests` replays them.

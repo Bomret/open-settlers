@@ -1,0 +1,95 @@
+using System;
+using OpenSettlers.Domain;
+
+namespace OpenSettlers.Simulation;
+
+/// <summary>One entry of a goal's best-sites list: a score and the node it was scored for (<c>docs/rules/computer-survey.md</c>, "The goal lists").</summary>
+/// <param name="Score">The word the original keeps: a score of 0 is an entry that holds none, and also a recorded score of 0.</param>
+/// <param name="X">The node's column.</param>
+/// <param name="Y">The node's row.</param>
+public readonly record struct GoalEntry(ushort Score, int X, int Y);
+
+/// <summary>
+/// A computer player's goal lists (player block <c>+0x434</c>, <c>docs/rules/computer-survey.md</c>, "The goal lists"): for each of the 35 goals the eight best
+/// scored sites, six bytes each (a word score and the node as the dword <c>(y &lt;&lt; 16) | x</c>), which the survey fills and the executor reads. Goal 0 is
+/// the flag, goals 1 to 24 are the building types that carry the original's codes 1 to 24, goal 25 is the geologist, and goals 26 to 34 are the
+/// attack goals. The lists are the opponent's own state: only its survey writes them.
+/// </summary>
+public sealed class GoalLists
+{
+    /// <summary>The number of goals.</summary>
+    public const int Goals = 35;
+
+    /// <summary>The number of entries of a goal's list.</summary>
+    public const int Entries = 8;
+
+    /// <summary>The first attack goal (an enemy military building's node is scored for it).</summary>
+    public const int FirstAttack = 26;
+
+    /// <summary>The last attack goal.</summary>
+    public const int LastAttack = 34;
+
+    readonly ushort[] _scores = new ushort[Goals * Entries];
+    readonly uint[] _nodes = new uint[Goals * Entries];
+
+    /// <summary>The entry of a goal's list; entries are in the order the original stores them, not sorted.</summary>
+    public GoalEntry this[int goal, int entry]
+    {
+        get
+        {
+            var at = Index(goal, entry);
+
+            return new GoalEntry(_scores[at], (int)(_nodes[at] & 0xffff), (int)(_nodes[at] >> 16));
+        }
+    }
+
+    /// <summary>
+    /// The goal a building type scores for: the original's code of the type, 1 to 24. A type with no original code, and a type whose code is
+    /// no goal, is none (null): the original has no such goal, so no list ever holds an entry for it.
+    /// </summary>
+    public static int? GoalOf(BuildingType type, RuleTables tables) =>
+        tables.Catalog.EntryOf(type)?.OriginalCode is { } code and >= 1 and <= 24 ? code : null;
+
+    /// <summary>
+    /// Records a score for a node (<c>Ai_RecordGoal</c>, <c>0x476529</c>). An entry that already holds the node takes the score, even a lower one.
+    /// Otherwise the score replaces the entry with the least score, the last of them where several tie, unless it is lower than that least score.
+    /// </summary>
+    public void Record(int goal, ushort score, int x, int y)
+    {
+        var node = ((uint)(ushort)y << 16) | (ushort)x;
+        var least = Index(goal, 0);
+        var lowest = ushort.MaxValue;
+        for (var entry = 0; entry < Entries; entry++)
+        {
+            var at = Index(goal, entry);
+            if (_scores[at] <= lowest)
+            {
+                lowest = _scores[at];
+                least = at;
+            }
+
+            if (_nodes[at] == node)
+            {
+                _scores[at] = score;
+
+                return;
+            }
+        }
+
+        if (score >= _scores[least])
+        {
+            _scores[least] = score;
+            _nodes[least] = node;
+        }
+    }
+
+    static int Index(int goal, int entry)
+    {
+        if (goal is < 0 or >= Goals)
+        {
+            throw new ArgumentOutOfRangeException(nameof(goal), goal, $"A goal is 0 to {Goals - 1}.");
+        }
+
+        return (goal * Entries) + entry;
+    }
+}
