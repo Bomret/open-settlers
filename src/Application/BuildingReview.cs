@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using OpenSettlers.Domain;
 
@@ -17,7 +18,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="sink">The game's command sink, which exists once the game is built.</param>
 public sealed class BuildingReview(
     PlayerBlocks players,
-    BuildingTable buildings,
+    IReadOnlyList<Building> buildings,
     Map map,
     ContentCatalog catalog,
     Func<CommandSink> sink

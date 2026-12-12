@@ -131,6 +131,102 @@ public sealed class ComputerBuildingReviewTests
         causes.Should().OnlyContain(cause => cause == BuildingReview.Name);
     }
 
+    static Game GameWithAWoodcutterEach(out BuildingReview review)
+    {
+        var tables = MadeProgram.MadeTables(buildingClass: 4);
+        Game? game = null;
+        game = GameBench.Create(
+            tables,
+            GameBench.Flat(),
+            setup: new GameStart
+            {
+                Players =
+                [
+                    new PlayerSetup { Player = 0 },
+                    new PlayerSetup
+                    {
+                        Player = 1,
+                        Computer = new ComputerPlayer
+                        {
+                            Character = new Character { Value = 1 },
+                            Intelligence = new Intelligence { Value = 0 },
+                        },
+                    },
+                ],
+            }
+        );
+        game.SetLayoutMode(true);
+        GameBench.Apply(game, CommandKind.PlaceCastle, 10, 10).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.PlaceFlag, 14, 11).Should().BeTrue();
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 13, 10).Should().BeTrue();
+        Command Of(int kind, int x, int y) =>
+            new()
+            {
+                Tick = 0,
+                Player = 1,
+                Kind = kind,
+                X = x,
+                Y = y,
+            };
+        game.Sink.Send(Of(CommandKind.PlaceCastle, 25, 25), "test").Should().BeTrue();
+        game.Sink.Send(Of(CommandKind.PlaceFlag, 29, 26), "test").Should().BeTrue();
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 28, 25, player: 1).Should().BeTrue();
+        game.SetLayoutMode(false);
+        review = new BuildingReview(game.Players, game.Buildings, game.Map, tables.Catalog, () => game.Sink);
+
+        return game;
+    }
+
+    [TestMethod]
+    public void AWoodcutterOfTheComputerPlayerWithNoTreeIsRazedByACommandOfThePlayerThatTheHistoryNamesAndAPersonsIsNeverReviewed()
+    {
+        var game = GameWithAWoodcutterEach(out var review);
+
+        review.Run(1);
+
+        game.Buildings.Single(building => building.Player == 0 && building.Type == BuildingType.Woodcutter)
+            .IsDemolishing.Should()
+            .BeFalse();
+        var razed = game.Buildings.Single(building => building.Player == 1 && building.Type == BuildingType.Woodcutter);
+        razed.IsDemolishing.Should().BeTrue();
+        game.AppliedCommands.Where(command => command.Kind == CommandKind.RemoveBuilding)
+            .Should()
+            .ContainSingle()
+            .Which.Player.Should()
+            .Be(1);
+        game.History.EventsOf(game.History.BuildingId(game.Buildings.ToList().IndexOf(razed)))
+            .Last()
+            .Cause.ToString()
+            .Should()
+            .EndWith("by " + BuildingReview.Name);
+    }
+
+    [TestMethod]
+    public void TheRotationsSlot3RunsTheReviewAndNoOtherSlotDoes()
+    {
+        var game = GameWithAWoodcutterEach(out var review);
+        var players = game.Players;
+        players.SetExecutorState(1, ComputerExecutor.Rotating);
+        var executor = ComputerExecutor.Of(
+            players,
+            _ => { },
+            new Census(players, [], [], new StorageTable(RingSearchesTests.Catalog()), RingSearchesTests.Catalog()),
+            new SitePruning(game.Map, MadeProgram.MadeTables(), players),
+            review
+        );
+        var fields = players.FieldsOf(1)!;
+        fields.ExecutorCount = 0;
+        var razedAt = 0;
+        for (var turn = 1; turn <= 8 * ComputerExecutor.Slots && razedAt == 0; turn++)
+        {
+            executor.Turn(1);
+            razedAt = game.AppliedCommands.Any(command => command.Kind == CommandKind.RemoveBuilding) ? turn : 0;
+        }
+
+        // From the count 0 the task turns are the counts 8, 16, 24 (slot 3), so slot 3 runs on turn 24.
+        razedAt.Should().Be(24);
+    }
+
     [TestMethod]
     [DynamicData(nameof(LoopCases))]
     public void TheReviewWalksTheBuildingsAndTakesDownAWoodcutterOrStonecutterWithNothingToWorkAsTheOriginalDoes(

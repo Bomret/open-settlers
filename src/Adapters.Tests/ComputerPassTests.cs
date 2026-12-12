@@ -97,6 +97,7 @@ public sealed class ComputerPassTests
             ("stone sum", (fields, _) => fields.StoneSum = 3),
             ("goal timer", (fields, _) => fields.GoalTimers[24] = 5),
             ("census ratio", (fields, _) => fields.Ratios[20] = 5),
+            ("review cursor", (fields, _) => fields.ReviewCursor = 7),
             ("census waiting", (fields, _) => fields.Waiting[26] = 5),
             ("census stock", (fields, _) => fields.Stock[25] = 5),
             ("site entry mark", (fields, _) => fields.Sites.All[6].Entries[71].Mark = 1),

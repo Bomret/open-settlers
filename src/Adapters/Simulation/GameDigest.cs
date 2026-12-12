@@ -137,6 +137,7 @@ public sealed class GameDigest : IGameDigest
             }
 
             hash = Mix(Mix(Mix(hash, fields.ExecutorCount), fields.PlankSum), fields.StoneSum);
+            hash = Mix(hash, fields.ReviewCursor);
             var countdowns = game.Players.Countdowns(player);
             hash = Mix(Mix(Mix(hash, countdowns.First), countdowns.Second), countdowns.Surge);
             hash = Mix(
