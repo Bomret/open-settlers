@@ -135,11 +135,23 @@ it accepts none.
 _Avoid_: in-range marker, resource marker
 
 **Content set**
-Where a run gets its game data: its graphics source, its rule data, and its walk steps. There are two: the
-History Edition set, which is the install read through the History Edition source, and the basic set, which the
-repository ships in `content/basic/` with stand-in rules (ADR 0015, ADR 0018). The launch flag `--content-set`
-picks one; a new folder under `content/` is not selectable.
+Where a run gets its game data: its graphics source, its rule data, and its walk steps. The launch flag `--content`
+names its folder, and the folder's marker says which source reads it: `Siedler1.exe` marks the History Edition set,
+the install read through the History Edition source; a content descriptor marks a set in the content format, read
+through the Open Settlers source. A folder with neither marker or with both is no content set. The repository ships
+one set in the content format, the basic set in `content/basic/`, with stand-in rules (ADR 0015, ADR 0018, ADR 0025).
 _Avoid_: mod, pack, theme, graphics set
+
+**Content format**
+The versioned contract of a content set that the Open Settlers source reads: its content descriptor, its manifest of
+draw terms to images, and its rule files (`docs/content-format.md`, ADR 0025). A change that an older set no longer
+meets raises the format version.
+_Avoid_: open format, mod format, pack format
+
+**Content descriptor**
+The `content.json` of a content set in the content format. It names the content format, the format version, and the
+set's name. The engine opens no set whose format version it does not read (ADR 0025).
+_Avoid_: manifest (it maps draw terms to images), metadata file
 
 **Stand-in rules**
 The rule data and walk steps of the basic content set: values of the project's own making that let the
