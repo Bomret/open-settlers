@@ -140,6 +140,16 @@ public sealed class OriginalCodeBoundaryTests
         ),
         new(
             @"^src/Application/ComputerOpponent\.cs$",
+            @"^node\.Owner\.Code >= 4$",
+            "the target test of the survey and of the attack task (0x46c94f) reads the owner bits of a node as the original does; they are no original code of the catalog"
+        ),
+        new(
+            @"^src/Application/ComputerOpponent\.cs$",
+            @"^&& node\.Object\.Code is >= 2 and < 5$",
+            "the target test of the survey and of the attack task (0x46c94f) reads the building object codes 2 to 4 of a node as the original does; they are no original codes of the catalog"
+        ),
+        new(
+            @"^src/Application/ComputerOpponent\.cs$",
             @"^return tables\.Catalog\.EntryOf\(building\.Type\)\?\.OriginalCode is \{ \} code$",
             "the survey's attack branch asks for a building of the original's types 11, 21, 22, and 24 (0x4750c4 to 0x4750da), which only the original code names (slice 02 of the computer opponent, ADR 0024)"
         ),
