@@ -161,6 +161,33 @@ public sealed class ComputerPlacementRefusalTests
     }
 
     [TestMethod]
+    public void ARefusedFlagOfTheFlagGoalSearchesNoRoad()
+    {
+        var flags = Names()
+            .Where(name =>
+                ComputerPlacementTests.GoalOf(
+                    EmulatorFixture.Load("computer-placement.txt").Single(s => s.Name == name)
+                ) == 25
+                && ComputerPlacementTests.Replay(name, rescore: _ => 0x9c40).Calls.FirstOrDefault()?.StartsWith("f ")
+                    == true
+            )
+            .ToList();
+
+        flags.Should().NotBeEmpty("a recorded world of the flag goal holds a site the flag condition scores");
+        foreach (var name in flags)
+        {
+            var (_, calls, _, _, sent) = ComputerPlacementTests.Replay(
+                name,
+                command => command.Kind != CommandKind.PlaceFlag,
+                rescore: _ => 0x9c40
+            );
+
+            sent.Should().ContainSingle(because: name);
+            calls.Should().HaveCount(1, because: $"{name}: no road search from a node with no flag");
+        }
+    }
+
+    [TestMethod]
     public void AGoalWithNoEngineTypeSendsNothing()
     {
         var names = Names()
