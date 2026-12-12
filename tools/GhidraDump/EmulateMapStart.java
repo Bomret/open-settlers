@@ -285,6 +285,9 @@
 //   distribute:OWNED:FRONT:STOCK   the distribution half 0x473795 of the settings task (docs/rules/computer-settings.md) for player 1: OWNED the dword
 //                            +0x112, FRONT the byte -1 of the block (the front line's occupation and kept minimum), STOCK the 26 words +0x39c (a
 //                            comma list); prints the nine tool weights (t=, -0x80 on) and the fourteen request words (r=, +0x140 on)
+//   settings:RNG:BLOCK:BUILDINGS:SETTLERS:STORAGES   the military half 0x46cf43 of the settings task for player 1 (the draw, the surge, the
+//                            recruiting 0x447770, the knights' level, the castle's defenders, the occupation bytes); see the method settings
+//   recruit:COUNT:SETTLERS:STORAGES   the recruiting routine 0x447770 (the panel's make-knights buttons) for player 1; see the method recruit
 //   disasm:ADDRESS:COUNT     the COUNT instructions from ADDRESS (hexadecimal); runs no game code, prints "EMU disasm ADDRESS TEXT"
 //   mission:N:S0,S1,S2:L:cx,cy:BUILDINGS
 //                            the placement of a mission enemy's buildings (docs/rules/military-buildings.md, "A second party's
@@ -530,6 +533,8 @@ public class EmulateMapStart extends GhidraScript {
                     case "mineempty" -> mineempty(rest);
                     case "makesettlers" -> makesettlers(rest);
                     case "distribute" -> distribute(rest);
+                    case "settings" -> settings(rest);
+                    case "recruit" -> recruit(rest);
                     case "disasm" -> disasm(rest);
                     case "actions" -> {
                         reserveFlagZero = true;
@@ -2255,6 +2260,185 @@ public class EmulateMapStart extends GhidraScript {
             words.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(block + 0x18e + 2L * i)));
         }
         println("EMU character in=" + rest + " words=" + words);
+    }
+
+    /**
+     * settings:RNG:BLOCK:BUILDINGS:SETTLERS:STORAGES (hexadecimal) runs the military half 0x46cf43 of the settings task for player 1, with the
+     * its call of the recruiting routine 0x447770 recorded (n=, the count it asks for) and skipped. RNG the three generator words; BLOCK is
+     * BYTE2/W18E,W196/COUNTS/KNIGHTS/WAITING/UNTYPED/NEW (BYTE2 the byte 2; the character words +0x18e and +0x196; COUNTS the words +0x1b0 and +0x170;
+     * KNIGHTS the words -0xe to -6; WAITING the 27 words +0x366; UNTYPED the words +0x18, +0x2c, +0x2e; NEW the words -0x10 and the dword +0x11a);
+     * BUILDINGS and SETTLERS as the verb census; STORAGES are SLOT=OWNER-SWORDS,SHIELDS,JOBLESS,HEAD (the item's owner byte and the words
+     * +0x36, +0x38, +0x40, +0x6c). It prints the block's results (r=: byte 2, +0x170, +0x1b0, +0x18a, +0x1aa, +0x1ac, the bytes -4 to -1, the words
+     * -0x10 and -0xe, the dword +0x11a), the generator after the run (g=), each settler's first byte (s=), and each storage's four words (m=).
+     */
+    private void settings(String rest) throws Exception {
+        String[] f = rest.split(":", -1);
+        miniWorld("");
+        zero(MINI_BITMAPS, 0x1000);
+        zero(MINI_SCRATCH, 0x100);
+        int[] rng = hexList(f[0], 3);
+        for (int i = 0; i < 3; i++) {
+            putWord(STATE + RNG_0 + 2L * i, rng[i]);
+        }
+        long block = miniBlock(1);
+        String[] b = f[1].split("/", -1);
+        emu.writeMemory(toAddr(block + 2), new byte[] {(byte) hexList(b[0], 1)[0]});
+        int[] chars = hexList(b[1], 2);
+        putWord(block + 0x18e, chars[0]);
+        putWord(block + 0x196, chars[1]);
+        int[] counts = hexList(b[2], 2);
+        putWord(block + 0x1b0, counts[0]);
+        putWord(block + 0x170, counts[1]);
+        int[] knights = hexList(b[3], 5);
+        for (int i = 0; i < 5; i++) {
+            putWord(block - 0xe + 2L * i, knights[i]);
+        }
+        int[] waiting = hexList(b[4], 27);
+        for (int i = 0; i < 27; i++) {
+            putWord(block + 0x366 + 2L * i, waiting[i]);
+        }
+        int[] untyped = hexList(b[5], 3);
+        putWord(block + 0x18, untyped[0]);
+        putWord(block + 0x2c, untyped[1]);
+        putWord(block + 0x2e, untyped[2]);
+        int[] made = hexList(b[6], 3);
+        putWord(block - 0x10, made[0]);
+        putInt(block + 0x11a, ((long) made[2] << 16) | made[1]);
+        miniBuildings(f[2]);
+        putInt(STATE + 0xa8, MINI_BITMAPS);
+        putWord(STATE + 0x260, markSlots(f[2], MINI_BITMAPS));
+        putInt(STATE + 0xa0, MINI_SETTLER);
+        putInt(STATE + 0xac, MINI_BITMAPS + 0x100);
+        if (!f[3].isEmpty() && !f[3].equals("-")) {
+            for (String item : f[3].split(";")) {
+                String[] p = item.split("=");
+                byte[] bytes = new byte[16];
+                for (int i = 0; i < 16; i++) {
+                    bytes[i] = (byte) Integer.parseInt(p[1].substring(2 * i, 2 * i + 2), 16);
+                }
+                emu.writeMemory(toAddr(MINI_SETTLER + 16L * Integer.parseInt(p[0], 16)), bytes);
+            }
+        }
+        putWord(STATE + 0x262, markSlots(f[3], MINI_BITMAPS + 0x100));
+        putInt(STATE + 0xf4, MINI_BITMAPS + 0x200);
+        if (!f[4].isEmpty() && !f[4].equals("-")) {
+            for (String item : f[4].split(";")) {
+                String[] p = item.split("=");
+                long at = MINI_STORAGES + 0x78L * Integer.parseInt(p[0], 16);
+                String[] w = p[1].split("-");
+                emu.writeMemory(toAddr(at), new byte[] {(byte) Integer.parseInt(w[0], 16)});
+                int[] v = hexList(w[1], 4);
+                putWord(at + 0x36, v[0]);
+                putWord(at + 0x38, v[1]);
+                putWord(at + 0x40, v[2]);
+                putWord(at + 0x6c, v[3]);
+            }
+        }
+        putWord(STATE + 0x266, markSlots(f[4], MINI_BITMAPS + 0x200));
+        putInt(STATE + 0xbc, MINI_SCRATCH);
+        putInt(REGISTERS + 0x30, block);
+        String[] recruit = {"-"};
+        runHooked(0x46cf43, pc -> {
+            try {
+                recruit[0] = Integer.toHexString(getWord(REGISTERS + 0x10));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }, 0x447770);
+        StringBuilder out = new StringBuilder("EMU settings in=" + rest.toUpperCase() + " n=" + recruit[0] + " r=");
+        out.append(hex(block + 2, 1)).append(",").append(Integer.toHexString(getWord(block + 0x170))).append(",")
+                .append(Integer.toHexString(getWord(block + 0x1b0))).append(",").append(Integer.toHexString(getWord(block + 0x18a))).append(",")
+                .append(Integer.toHexString(getWord(block + 0x1aa))).append(",").append(Integer.toHexString(getWord(block + 0x1ac))).append(",")
+                .append(hex(block - 4, 4)).append(",").append(Integer.toHexString(getWord(block - 0x10))).append(",")
+                .append(Integer.toHexString(getWord(block - 0xe))).append(",").append(Long.toHexString(getInt(block + 0x11a)));
+        out.append(" g=").append(wordsAt(STATE + RNG_0, 3)).append(" s=");
+        if (!f[3].isEmpty() && !f[3].equals("-")) {
+            String sep = "";
+            for (String item : f[3].split(";")) {
+                int slot = Integer.parseInt(item.split("=")[0], 16);
+                out.append(sep).append(Integer.toHexString(slot)).append(":").append(hex(MINI_SETTLER + 16L * slot, 1));
+                sep = ",";
+            }
+        } else {
+            out.append("-");
+        }
+        out.append(" m=");
+        if (!f[4].isEmpty() && !f[4].equals("-")) {
+            String sep = "";
+            for (String item : f[4].split(";")) {
+                int slot = Integer.parseInt(item.split("=")[0], 16);
+                long at = MINI_STORAGES + 0x78L * slot;
+                out.append(sep).append(Integer.toHexString(slot)).append(":").append(Integer.toHexString(getWord(at + 0x36))).append("/")
+                        .append(Integer.toHexString(getWord(at + 0x38))).append("/").append(Integer.toHexString(getWord(at + 0x40))).append("/")
+                        .append(Integer.toHexString(getWord(at + 0x6c)));
+                sep = ",";
+            }
+        } else {
+            out.append("-");
+        }
+        println(out.toString());
+    }
+
+    /**
+     * recruit:COUNT:SETTLERS:STORAGES (hexadecimal) runs the recruiting routine 0x447770 (the panel's make-knights buttons of 1, 5, 20, and 100
+     * and the settings task) for player 1 with the count COUNT in the frame's word +0x10. SETTLERS are SLOT=32 digits (16 bytes) and STORAGES
+     * SLOT=OWNER-SWORDS,SHIELDS,JOBLESS,HEAD as the verb settings. It prints the knights made (n=), the player's words -0x10 and -0xe and the dword
+     * +0x11a (p=), the first byte of each settler (s=), and each storage's four words (m=).
+     */
+    private void recruit(String rest) throws Exception {
+        String[] f = rest.split(":", -1);
+        miniWorld("");
+        zero(MINI_BITMAPS, 0x1000);
+        long block = miniBlock(1);
+        putWord(block - 0x10, 0x40);
+        putInt(STATE + 0xa8, MINI_BITMAPS);
+        putInt(STATE + 0xa0, MINI_SETTLER);
+        putInt(STATE + 0xac, MINI_BITMAPS + 0x100);
+        for (String item : f[1].equals("-") ? new String[0] : f[1].split(";")) {
+            String[] p = item.split("=");
+            byte[] bytes = new byte[16];
+            for (int i = 0; i < 16; i++) {
+                bytes[i] = (byte) Integer.parseInt(p[1].substring(2 * i, 2 * i + 2), 16);
+            }
+            emu.writeMemory(toAddr(MINI_SETTLER + 16L * Integer.parseInt(p[0], 16)), bytes);
+        }
+        putWord(STATE + 0x262, markSlots(f[1], MINI_BITMAPS + 0x100));
+        putInt(STATE + 0xf4, MINI_BITMAPS + 0x200);
+        for (String item : f[2].equals("-") ? new String[0] : f[2].split(";")) {
+            String[] p = item.split("=");
+            long at = MINI_STORAGES + 0x78L * Integer.parseInt(p[0], 16);
+            String[] w = p[1].split("-");
+            emu.writeMemory(toAddr(at), new byte[] {(byte) Integer.parseInt(w[0], 16)});
+            int[] v = hexList(w[1], 4);
+            putWord(at + 0x36, v[0]);
+            putWord(at + 0x38, v[1]);
+            putWord(at + 0x40, v[2]);
+            putWord(at + 0x6c, v[3]);
+        }
+        putWord(STATE + 0x266, markSlots(f[2], MINI_BITMAPS + 0x200));
+        putInt(REGISTERS + 0x30, block);
+        putInt(REGISTERS + 0x10, Long.parseLong(f[0], 16));
+        call(0x447770);
+        StringBuilder out = new StringBuilder("EMU recruit in=" + rest.toUpperCase() + " n=" + Integer.toHexString(getWord(REGISTERS + 0x14)));
+        out.append(" p=").append(Integer.toHexString(getWord(block - 0x10))).append(",").append(Integer.toHexString(getWord(block - 0xe)))
+                .append(",").append(Long.toHexString(getInt(block + 0x11a))).append(" s=");
+        String sep = "";
+        for (String item : f[1].equals("-") ? new String[0] : f[1].split(";")) {
+            int slot = Integer.parseInt(item.split("=")[0], 16);
+            out.append(sep).append(Integer.toHexString(slot)).append(":").append(hex(MINI_SETTLER + 16L * slot, 1));
+            sep = ",";
+        }
+        out.append(" m=");
+        sep = "";
+        for (String item : f[2].equals("-") ? new String[0] : f[2].split(";")) {
+            int slot = Integer.parseInt(item.split("=")[0], 16);
+            long at = MINI_STORAGES + 0x78L * slot;
+            out.append(sep).append(Integer.toHexString(slot)).append(":").append(Integer.toHexString(getWord(at + 0x36))).append("/")
+                    .append(Integer.toHexString(getWord(at + 0x38))).append("/").append(Integer.toHexString(getWord(at + 0x40))).append("/")
+                    .append(Integer.toHexString(getWord(at + 0x6c)));
+            sep = ",";
+        }
+        println(out.toString());
     }
 
     /** distribute:OWNED:FRONT:STOCK (hexadecimal) runs 0x473795 for player 1's block; see the header. */
