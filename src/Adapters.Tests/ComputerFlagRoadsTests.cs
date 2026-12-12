@@ -19,18 +19,134 @@ public sealed class ComputerFlagRoadsTests
 {
     const string Fixture = "computer-flag-roads.txt";
 
+    // The recording whose road starts at a node with no flag: the engine refuses that road, so the replay of the other recordings leaves it out.
+    const string Flagless = "computer-flag-roads-near-flagless";
+
     public static IEnumerable<object[]> Runs =>
-        EmulatorFixture.Load(Fixture).Select(scenario => new object[] { scenario.Name });
+        EmulatorFixture
+            .Load(Fixture)
+            .Where(scenario => scenario.Name != Flagless)
+            .Select(scenario => new object[] { scenario.Name });
+
+    // The original's commit tests only the path's nodes after the first, so its road leaves a captured node that holds no flag (0x46f7cb). The engine's
+    // BuildRoad needs a flag of the player at the start, so the road is refused, no flag is put there, and the entry still counts as done.
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheOriginalBuildsARoadFromACapturedNodeWithNoFlagAndTheEngineRefusesIt()
+    {
+        var lines = LinesOf(Flagless);
+        var commit = lines.Single(line => line.Contains(" commit "));
+        var start = Between(commit, " from=", " type=");
+        var written = Between(commit, " changes=", " items=")
+            .Split(' ')
+            .Single(change => change.StartsWith($"{start}:0=", StringComparison.Ordinal));
+        lines
+            .Should()
+            .NotContain(line => line.Contains(" place at="), because: "the original puts no flag on the entry");
+        commit.Should().Contain(" BUILT ", because: "the original writes the road from the node with no flag");
+        (Convert.ToInt32(written[(written.IndexOf('>') + 1)..], 16) & 0x80)
+            .Should()
+            .Be(0, because: "the road leaves the entry's node without the flag bit");
+
+        var staged = Stage(Flagless);
+        var before = RoadBuildingTests.Snapshot(staged.Game.Map);
+        var sent = staged.Game.AppliedCommands.Count;
+        staged.Task.Run(1);
+
+        staged
+            .Game.AppliedCommands.Count.Should()
+            .Be(sent, because: "the road is refused and no flag is put on the entry");
+        RoadBuildingTests
+            .Changes(before, RoadBuildingTests.Snapshot(staged.Game.Map), staged.Game.Map.Size.Width)
+            .Should()
+            .BeEmpty();
+        staged.Surveyed.Should().BeFalse(because: "an entry that got as far as a road search counts as done");
+        staged.Player.Captured[0].Should().BeNull(because: "the task takes the entry");
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void ARoadFromAnEntryWhoseFlagBelongsToAnotherPlayerIsRefused()
+    {
+        var staged = Stage("computer-flag-roads-near");
+        staged.Game.Map.At(19, 4).Owner = Owner.Player(0);
+        var before = RoadBuildingTests.Snapshot(staged.Game.Map);
+        var sent = staged.Game.AppliedCommands.Count;
+        staged.Task.Run(1);
+
+        staged.Game.AppliedCommands.Count.Should().Be(sent);
+        RoadBuildingTests
+            .Changes(before, RoadBuildingTests.Snapshot(staged.Game.Map), staged.Game.Map.Size.Width)
+            .Should()
+            .BeEmpty();
+        staged.Surveyed.Should().BeFalse(because: "the entry got as far as a road search");
+        staged.Player.Captured[0].Should().BeNull();
+    }
 
     [TestMethod]
     [DynamicData(nameof(Runs))]
     [TestCategory(Needs.Install)]
     public void TheTaskBuildsTheFlagsAndRoadsAndLeavesTheStateTheEmulatorsTaskDoes(string run)
     {
-        var scenario = EmulatorFixture.Load(Fixture).Single(s => s.Name == run);
-        var command = scenario.Command["roadtask:".Length..].Split(':');
+        var staged = Stage(run);
+        var game = staged.Game;
         var lines = LinesOf(run);
-        var header = Fields(lines[0]);
+        var runs = int.Parse(Command(run)[6].Split('/')[4], CultureInfo.InvariantCulture);
+        var width = game.Map.Size.Width;
+        for (var number = 1; number <= runs; number++)
+        {
+            var label = $"{run} run {number}";
+            var recorded = lines
+                .Where(line => Fields(line)["run"] == number.ToString(CultureInfo.InvariantCulture))
+                .ToList();
+            var before = RoadBuildingTests.Snapshot(game.Map);
+            var sent = game.AppliedCommands.Count;
+            staged.Surveyed = false;
+            staged.Task.Run(1);
+            var expected = recorded
+                .Where(line => line.Contains(" place at=") || line.Contains(" BUILT "))
+                .Select(line => line.Contains(" place at=") ? $"flag {Between(line, " place at=", "")}" : Road(line))
+                .ToList();
+            var placed = recorded
+                .Where(line => line.Contains(" place at=", StringComparison.Ordinal))
+                .Select(line => Between(line, " place at=", ""))
+                .ToHashSet();
+            Events([.. game.AppliedCommands.Skip(sent)], placed).Should().Equal(expected, because: label);
+
+            var done = Fields(recorded.Single(line => line.Contains(" done ")));
+            staged.Surveyed.Should().Be(done["ended"] == "survey", because: label);
+            staged.Player.ScanCursor.Should().Be(CursorOf(done["cursor"], width, reversed: true), because: label);
+            Enumerable
+                .Range(0, CapturedFlags.Capacity)
+                .Count(i => staged.Player.Captured[i] is not null)
+                .Should()
+                .Be(0, because: $"{label}: the task takes every entry it reads");
+            RoadBuildingTests
+                .Changes(before, RoadBuildingTests.Snapshot(game.Map), width)
+                .Should()
+                .Be(Between(recorded.Single(line => line.Contains(" done ")), " changes=", " items="), because: label);
+        }
+    }
+
+    sealed class Staged(Game game, OpponentFields player, FlagRoads task)
+    {
+        public Game Game { get; } = game;
+
+        public OpponentFields Player { get; } = player;
+
+        public FlagRoads Task { get; } = task;
+
+        public bool Surveyed { get; set; }
+    }
+
+    static string[] Command(string run) =>
+        EmulatorFixture.Load(Fixture).Single(s => s.Name == run).Command["roadtask:".Length..].Split(':');
+
+    // The game of a recording: the castle, flags, and roads of its command line for player 1, the captured list, the cursor, and the waiting words.
+    static Staged Stage(string run)
+    {
+        var command = Command(run);
+        var header = Fields(LinesOf(run)[0]);
         MapSize.TryFromValue(int.Parse(header["size"], CultureInfo.InvariantCulture), out var size, out _);
         var map = MapGenerator.Generate(TestProgram.Tables(), RoadBuildingTests.ParseSeed(header["seed"]), size!);
         var castle = header["castle"].Split(',').Select(int.Parse).ToArray();
@@ -85,7 +201,7 @@ public sealed class ComputerFlagRoadsTests
         player.ScanCursor = CursorOf(setup[1], game.Map.Size.Width);
         player.Waiting[0] = (ushort)Convert.ToInt32(setup[2], 16);
         player.Waiting[21] = (ushort)Convert.ToInt32(setup[3], 16);
-        var surveyed = false;
+        Staged? staged = null;
         var task = new FlagRoads(
             game.Players,
             game.Map,
@@ -93,42 +209,11 @@ public sealed class ComputerFlagRoadsTests
             game.Tables,
             () => new ComputerRoads(game.Tables, game.Map, game.Buildings, game.Network, game.Flags),
             () => game.Sink,
-            _ => surveyed = true
+            _ => staged!.Surveyed = true
         );
-        var width = game.Map.Size.Width;
-        for (var number = 1; number <= int.Parse(setup[4], CultureInfo.InvariantCulture); number++)
-        {
-            var label = $"{run} run {number}";
-            var recorded = lines
-                .Where(line => Fields(line)["run"] == number.ToString(CultureInfo.InvariantCulture))
-                .ToList();
-            var before = RoadBuildingTests.Snapshot(game.Map);
-            var sent = game.AppliedCommands.Count;
-            surveyed = false;
-            task.Run(1);
-            var expected = recorded
-                .Where(line => line.Contains(" place at=") || line.Contains(" BUILT "))
-                .Select(line => line.Contains(" place at=") ? $"flag {Between(line, " place at=", "")}" : Road(line))
-                .ToList();
-            var placed = recorded
-                .Where(line => line.Contains(" place at=", StringComparison.Ordinal))
-                .Select(line => Between(line, " place at=", ""))
-                .ToHashSet();
-            Events([.. game.AppliedCommands.Skip(sent)], placed).Should().Equal(expected, because: label);
+        staged = new Staged(game, player, task);
 
-            var done = Fields(recorded.Single(line => line.Contains(" done ")));
-            surveyed.Should().Be(done["ended"] == "survey", because: label);
-            player.ScanCursor.Should().Be(CursorOf(done["cursor"], width, reversed: true), because: label);
-            Enumerable
-                .Range(0, CapturedFlags.Capacity)
-                .Count(i => player.Captured[i] is not null)
-                .Should()
-                .Be(0, because: $"{label}: the task takes every entry it reads");
-            RoadBuildingTests
-                .Changes(before, RoadBuildingTests.Snapshot(game.Map), width)
-                .Should()
-                .Be(Between(recorded.Single(line => line.Contains(" done ")), " changes=", " items="), because: label);
-        }
+        return staged;
     }
 
     // The commands the task sent as the lines show them: a flag it placed for itself, a road from its start with its path. A flag put at the end of a

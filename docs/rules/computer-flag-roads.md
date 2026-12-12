@@ -13,10 +13,11 @@ routine for this task; the role is read from the code.
 
 The player block holds a list of 8 entries from `+0x1bc`, each the column and the row of a node as two words; an entry whose
 dword is negative is empty. A capture of a building by a knight (`Knight_CaptureBuilding`, `0x430469`) ends, after
-`Territory_Update`, in the fragment `0x430b9b`. It tests bit 7 of byte 2 of the conqueror's block, and that bit alone. The emulator's
-capture of the guard hut at 14,6 by player 0 shows it: with bits 7 and 6 set, the first entry holds the position of the hut's flag
-(15,7); with both clear, the list stays as it was (`capture-hut-computer` and `capture-hut-person` in
-`src/Adapters.Tests/computer-capture-list.txt`). The player setup (`0x42055e`) sets bit 7 together with bit 6 for a player whose start
+`Territory_Update`, in the fragment `0x430b9b`. The code at `0x430b9b` tests bit 7 of byte 2 of the conqueror's block and no other bit: it
+reads the byte, tests that one bit, and branches on the result. The emulator's capture of the guard hut at
+14,6 by player 0 shows the effect, with bits 7 and 6 set or clear together: with both set, the first entry holds the position of the
+hut's flag (15,7); with both clear, the list stays as it was (`capture-hut-computer` and `capture-hut-person` in
+`src/Adapters.Tests/computer-capture-list.txt`). The recordings do not separate bit 7 from bit 6. The player setup (`0x42055e`) sets bit 7 together with bit 6 for a player whose start
 parameter byte is 1 to 11, so the bit is the mark of a computer player ([INV-0019](../invariants.md#inv-0019)). Where it is set the
 fragment takes the position of the building's flag into the first empty entry; a full list drops the position. A person's capture
 reaches the test and records nothing.
@@ -69,5 +70,17 @@ The task is `FlagRoads` in `src/Application/FlagRoads.cs`, built in `GameFactory
 `CapturedFlags`, a field of `OpponentFields` with the sweep's cursor (held as the index of the node, as the engine holds no byte offset),
 and `FightBehavior.Capture` fills it for a computer player. `GameDigest` mixes both.
 
-Where the engine departs from the program: a `PlaceFlag` the rules refuse leaves the candidate node and the walk goes on with the next
+Where the engine departs from the program:
+
+- An entry whose node holds no flag of the player. The original does not test the entry's node. Its road search runs from the entry, and
+  its commit (`0x46f7cb`) tests only the nodes of the path after the first, so it writes the road from a node with no flag and puts no flag
+  there. The recording `computer-flag-roads-near-flagless` (entry 20,6 with no flag, own flags within 8 rings) shows it: no `place` line,
+  and the commit writes the road at 20,6 (`20,6:0=00>10`, the flag bit `0x80` stays clear). A captured node can come to this state: the
+  entry is the position of a flag at the capture and the task reads it in a later slot, after the flag was taken down or went to another
+  player with the building. The engine sends the road as `BuildRoad` from the entry, and the command needs a flag of the player at the
+  start (ADR 0024, INV-0020: the computer has no road rule a person lacks), so the road is refused. No flag is put on the entry. The
+  entry still counts as done, the road search ends there, and the run ends. An entry whose flag belongs to another player ends the same way.
+  `TheOriginalBuildsARoadFromACapturedNodeWithNoFlagAndTheEngineRefusesIt` and
+  `ARoadFromAnEntryWhoseFlagBelongsToAnotherPlayerIsRefused` pin the engine's side.
+- A `PlaceFlag` the rules refuse leaves the candidate node and the walk goes on with the next
 (the original's placement cannot fail after its test), and the departures of [Computer roads](computer-roads.md#in-the-engine) hold.
