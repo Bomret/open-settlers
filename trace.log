@@ -1,0 +1,12 @@
+2026-12-12T14:43:16.519Z scope main ledger init feat/content-folder planned
+2026-12-12T14:43:16.522Z scope main ledger step set plan
+2026-12-12T14:44:17.541Z scope main dispatch superdev:final-reviewer toolu_01HTpdDSQT5rNHnbdAoEqPNs Derive\x20criteria\x20for\x20content\x20folder d0da5596-d764-46b8-9948-9982cd2bb186
+2026-12-12T14:44:17.738Z scope main dispatch-bind superdev:final-reviewer toolu_01HTpdDSQT5rNHnbdAoEqPNs ab0a4df7a338e5574
+2026-12-12T14:47:06.661Z scope main dispatch-end superdev:final-reviewer toolu_01HTpdDSQT5rNHnbdAoEqPNs completed
+2026-12-12T14:53:04.195Z scope main edit impl docs/adr/0025-a-content-set-opens-from-its-folder-and-the-folder-says-what-it-is.md
+2026-12-12T14:53:08.167Z scope main edit impl docs/adr/0025-a-content-set-opens-from-its-folder-and-the-folder-says-what-it-is.md
+2026-12-12T15:24:35.708Z scope main dispatch superdev:slice-readiness-reviewer toolu_01NzM9VMqTPAD9SkGhFPgHRj Readiness\x20check\x20of\x20the\x20slices d0da5596-d764-46b8-9948-9982cd2bb186
+2026-12-12T15:24:35.930Z scope main dispatch-bind superdev:slice-readiness-reviewer toolu_01NzM9VMqTPAD9SkGhFPgHRj a8a0b9b7f09406cc8
+2026-12-12T15:26:36.369Z scope main dispatch-end superdev:slice-readiness-reviewer toolu_01NzM9VMqTPAD9SkGhFPgHRj completed
+2026-12-12T15:29:33.020Z scope main ledger init feat/content-folder planned
+2026-12-12T15:34:30.463Z scope main ledger step clear
