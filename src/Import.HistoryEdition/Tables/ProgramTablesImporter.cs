@@ -549,8 +549,31 @@ static class ProgramTablesImporter
             DoorSpeedBytes(exe)[0],
             EnemyScanTable(exe),
             FightBlowsTable(exe),
-            CharacterWords(exe)
+            CharacterWords(exe),
+            RoadAvoidanceShapes(exe)
         );
+    }
+
+    /// <summary>The farm's avoidance shape of the computer player's road search: 7 rows of 7 costs (<c>0x46f6f1</c>, <c>docs/rules/computer-roads.md</c>).</summary>
+    internal const int FarmAvoidanceAddress = 0x46f6f1;
+
+    /// <summary>The forester's avoidance shape: 13 rows of 13 costs, which follow the farm's shape directly (<c>0x46f722</c>).</summary>
+    internal const int ForesterAvoidanceAddress = 0x46f722;
+
+    // The search (0x46e00b) points at the two shapes as data between the routines of the computer player's roads. A shape that holds a cost
+    // above 63 (the cap of a grid cell) refuses the program.
+    internal static RoadAvoidance RoadAvoidanceShapes(byte[] exe)
+    {
+        var farm = Slice(exe, FarmAvoidanceAddress, RoadAvoidance.FarmSide * RoadAvoidance.FarmSide);
+        var forester = Slice(exe, ForesterAvoidanceAddress, RoadAvoidance.ForesterSide * RoadAvoidance.ForesterSide);
+        if (farm.Concat(forester).Any(cost => cost > 0x3f))
+        {
+            throw new InvalidDataException(
+                $"Siedler1.exe holds no road search as expected: the avoidance shapes at 0x{FarmAvoidanceAddress:x} hold a cost above 63."
+            );
+        }
+
+        return new RoadAvoidance(farm, forester);
     }
 
     /// <summary>The blow sequences of a fight: eight rows of 16 bytes, an entry with the top bit set ends a row (<c>0x4321ff</c> reads them, <c>docs/rules/military-fight.md</c>).</summary>

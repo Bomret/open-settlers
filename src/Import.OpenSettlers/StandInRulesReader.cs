@@ -148,7 +148,9 @@ static class StandInRulesReader
                 "roadCapacities",
                 "walkRows",
                 "characters",
+                "avoidance",
             ]);
+        var avoidance = world["avoidance"].Fields(["farm", "forester"]);
         var goods = Open(folder, OpenSettlersRuleTables.GoodsFile)
             .Fields(["goods", "distribution", "startStock", "settings"]);
         var buildings = Open(folder, OpenSettlersRuleTables.BuildingsFile).Fields(["buildings", "military"]);
@@ -181,6 +183,8 @@ static class StandInRulesReader
                         row.Items(CharacterTable.Words).Select(item => (ushort)item.Int(0, ushort.MaxValue)).ToArray()
                     ),
             ],
+            AvoidFarm = Square(avoidance["farm"], RoadAvoidance.FarmSide),
+            AvoidForester = Square(avoidance["forester"], RoadAvoidance.ForesterSide),
             Goods = Goods(goods["goods"], goods["startStock"]),
             Distribution =
             [
@@ -202,6 +206,10 @@ static class StandInRulesReader
             PigGrowthPercent = [.. pig["growth"].Items(8).Select(item => item.Int(0, 100))],
         };
     }
+
+    // A square of costs, 0 to 63, as rows of equal length, read row by row.
+    static byte[] Square(RuleNode node, int side) =>
+        [.. node.Items(side).SelectMany(row => row.Items(side).Select(item => (byte)item.Int(0, 63)))];
 
     static readonly IReadOnlyDictionary<string, int> AttackerTerms = new Dictionary<string, int>
     {

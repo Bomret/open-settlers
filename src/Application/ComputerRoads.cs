@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
@@ -7,19 +8,13 @@ namespace OpenSettlers.Simulation;
 /// <summary>A road the computer player's search chose: the flag node it starts at, its directions, and where it ends.</summary>
 public sealed record RoadPlan
 {
-    /// <summary>The column of the start flag's node.</summary>
-    public required int FromX { get; init; }
-
-    /// <summary>The row of the start flag's node.</summary>
-    public required int FromY { get; init; }
-
-    /// <summary>The directions, 0 east, 1 south-east, 2 south, 3 west, 4 north-west, 5 north.</summary>
+    /// <summary>The directions from the start node the search ran from, 0 east, 1 south-east, 2 south, 3 west, 4 north-west, 5 north.</summary>
     public required IReadOnlyList<int> Directions { get; init; }
 
-    /// <summary>The column of the end node.</summary>
+    /// <summary>The column of the end node, inside the map.</summary>
     public required int EndX { get; init; }
 
-    /// <summary>The row of the end node.</summary>
+    /// <summary>The row of the end node, inside the map.</summary>
     public required int EndY { get; init; }
 
     /// <summary>True where the road ends on a node that gets a flag first (a candidate site); false where a flag stands.</summary>
@@ -88,232 +83,10 @@ public sealed class ComputerRoads(
     // The cells next to a cell that the node judgment reads: west, north, north-west, east, south, south-east.
     static readonly int[] Around = [-1, -19, -20, 1, 19, 20];
 
-    // The cost the avoidance of a farm and of a forester's hut adds around it, row by row (0x46f6f1, 0x46f722).
-    static readonly byte[] FarmAvoidance =
-    [
-        7,
-        7,
-        7,
-        7,
-        0,
-        0,
-        0,
-        7,
-        8,
-        8,
-        8,
-        7,
-        0,
-        0,
-        7,
-        8,
-        9,
-        9,
-        8,
-        7,
-        0,
-        7,
-        8,
-        9,
-        9,
-        9,
-        8,
-        7,
-        0,
-        7,
-        8,
-        9,
-        9,
-        8,
-        7,
-        0,
-        0,
-        7,
-        8,
-        8,
-        8,
-        7,
-        0,
-        0,
-        0,
-        7,
-        7,
-        7,
-        7,
-    ];
-
-    static readonly byte[] ForesterAvoidance =
-    [
-        4,
-        4,
-        4,
-        4,
-        4,
-        4,
-        4,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        4,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        4,
-        0,
-        0,
-        0,
-        0,
-        0,
-        4,
-        5,
-        6,
-        6,
-        6,
-        6,
-        6,
-        5,
-        4,
-        0,
-        0,
-        0,
-        0,
-        4,
-        5,
-        6,
-        7,
-        7,
-        7,
-        7,
-        6,
-        5,
-        4,
-        0,
-        0,
-        0,
-        4,
-        5,
-        6,
-        7,
-        8,
-        8,
-        8,
-        7,
-        6,
-        5,
-        4,
-        0,
-        0,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        9,
-        8,
-        7,
-        6,
-        5,
-        4,
-        0,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        9,
-        9,
-        8,
-        7,
-        6,
-        5,
-        4,
-        0,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        9,
-        8,
-        7,
-        6,
-        5,
-        4,
-        0,
-        0,
-        4,
-        5,
-        6,
-        7,
-        8,
-        8,
-        8,
-        7,
-        6,
-        5,
-        4,
-        0,
-        0,
-        0,
-        4,
-        5,
-        6,
-        7,
-        7,
-        7,
-        7,
-        6,
-        5,
-        4,
-        0,
-        0,
-        0,
-        0,
-        4,
-        5,
-        6,
-        6,
-        6,
-        6,
-        6,
-        5,
-        4,
-        0,
-        0,
-        0,
-        0,
-        0,
-        4,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        4,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        4,
-        4,
-        4,
-        4,
-        4,
-        4,
-        4,
-    ];
+    // The avoidance shapes of the farm and of the forester's hut: the tables' own (0x46f6f1, 0x46f722), or the basic set's.
+    readonly RoadAvoidance _avoidance =
+        tables.RoadAvoidance
+        ?? throw new InvalidOperationException("The rule tables hold no avoidance shapes for the road search.");
 
     /// <summary>One target the search reached: its cost, whether it is a site, and the path.</summary>
     public sealed record Candidate
@@ -381,8 +154,9 @@ public sealed class ComputerRoads(
 
     /// <summary>
     /// The flag search (<c>0x46a599</c>) for the flag on the node: a flag with all six roads does nothing. Otherwise it
-    /// stamps the flags the roads reach, and where a storage's flag lies within three layers it sets the flag mode -2, the
-    /// threshold 100, and the limit 20, else the mode -1 with both 0; then it runs the road search from the flag.
+    /// stamps the flags the roads reach, layer by layer, and where it reaches a storage's flag (it stops at the end of the
+    /// third or a later layer once it has seen one) it sets the flag mode -2, the threshold 100, and the limit 20, else the
+    /// mode -1 with both 0; then it runs the road search from the flag.
     /// </summary>
     /// <param name="player">The computer player.</param>
     /// <param name="x">The column of the flag's node.</param>
@@ -552,10 +326,17 @@ public sealed class ComputerRoads(
 
     /// <summary>
     /// The checks of the original's commit (<c>0x46f7cb</c>): no node of the path but the last has a road, and a site end is
-    /// judged for a flag. Returns the road to send, or null where the commit refuses it.
+    /// judged for a flag. Returns the road to send, or null where the commit refuses it. With bit 4 of player byte 3 set, the
+    /// original's commit leaves the road's <c>+4</c> bits unwritten and calls <c>0x4655d4</c> after the flag of a site in node
+    /// state 7; the road command does neither, so the commit refuses every road in that mode.
     /// </summary>
     RoadPlan? Commit(int player, int x, int y, Candidate chosen, RoadSearchSettings settings)
     {
+        if (settings.FreeSites)
+        {
+            return null;
+        }
+
         var (cx, cy) = (x, y);
         for (var i = 0; i < chosen.Directions.Count; i++)
         {
@@ -570,14 +351,7 @@ public sealed class ComputerRoads(
         if (chosen.IsSite)
         {
             var (state, site, bit1) = Judge(player, cx, cy);
-            if (state == 4)
-            {
-                if (site == 0 || bit1)
-                {
-                    return null;
-                }
-            }
-            else if (!settings.FreeSites || state != 7 || site == 0 || bit1)
+            if (state != 4 || site == 0 || bit1)
             {
                 return null;
             }
@@ -585,11 +359,9 @@ public sealed class ComputerRoads(
 
         return new RoadPlan
         {
-            FromX = x,
-            FromY = y,
             Directions = chosen.Directions,
-            EndX = cx,
-            EndY = cy,
+            EndX = cx & (map.Size.Width - 1),
+            EndY = cy & (map.Size.Height - 1),
             EndsAtNewFlag = chosen.IsSite,
             Score = chosen.Score,
         };
@@ -811,17 +583,17 @@ public sealed class ComputerRoads(
 
                 if (hut && building.Type == BuildingType.Forester)
                 {
-                    Apply(grid, dx + 9, dy + 9, ForesterAvoidance, 13);
+                    Apply(grid, dx + 9, dy + 9, _avoidance.Forester, RoadAvoidance.ForesterSide);
                 }
                 else if (largeHut && building.Type == BuildingType.Farm)
                 {
-                    Apply(grid, dx + 9, dy + 9, FarmAvoidance, 7);
+                    Apply(grid, dx + 9, dy + 9, _avoidance.Farm, RoadAvoidance.FarmSide);
                 }
             }
         }
     }
 
-    static void Apply(byte[] grid, int gx, int gy, byte[] template, int size)
+    static void Apply(byte[] grid, int gx, int gy, ImmutableArray<byte> template, int size)
     {
         for (var ty = 0; ty < size; ty++)
         {
