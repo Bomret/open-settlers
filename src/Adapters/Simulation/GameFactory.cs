@@ -222,7 +222,17 @@ public static class GameFactory
             players,
             computer => opponent.Survey(computer),
             new Census(players, buildings, settlers, storages, tables.Catalog),
-            new SitePruning(map, tables, players)
+            new SitePruning(map, tables, players),
+            new SettingsTask(
+                players,
+                buildings,
+                settlers,
+                storages.Of,
+                territory.OwnedNodes,
+                tables.Catalog,
+                draws,
+                () => game!.Sink
+            )
         );
         var pass = new MainPass(
             clock,
@@ -341,6 +351,7 @@ public static class GameFactory
                     new SetSettingHandler(players, storages, history, causes),
                     new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
+                    new RecruitHandler(settlers, storages, players, history, causes),
                 ],
                 Supplies = supplies,
                 Digest = digest ?? new GameDigest(),

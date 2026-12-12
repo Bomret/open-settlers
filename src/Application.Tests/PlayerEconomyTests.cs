@@ -762,4 +762,88 @@ public sealed class PlayerEconomyTests
             player => Cmd(game, player, CommandKind.Attack, q.HutX((player + 1) % Players), q.CastleY[0], value: 1)
         );
     }
+
+    // The player's settlers that wait in the castle with no job.
+    static int JoblessWaiting(Game game, int player) =>
+        game.Settlers.Count(s => s.Player == player && s.Job is Jobless && s.Activity is WaitsInCastle);
+
+    // Adds the goods and the jobless settlers to the player's castle, sends the recruit command, and tells the knights made
+    // (-1 where the command was refused).
+    static int Recruited(Game game, int player, int count, int swords, int shields, int jobless)
+    {
+        var stock = game.StorageOf(player);
+        stock.Add(Good.Sword, swords);
+        stock.Add(Good.Shield, shields);
+        for (var i = 0; i < jobless; i++)
+        {
+            ((SettlerTable)game.Settlers).Add(new Settler(new Jobless(), player, 0, 0, 0, new WaitsInCastle()));
+        }
+
+        var knights = game.Settlers.Count(s => s.Player == player && s.Job is Knight { Level: 0 });
+        var made = game.Players.KnightsAt[player][0];
+        var applied = Apply(game, player, CommandKind.Recruit, 0, 0, value: count);
+        var result = game.Settlers.Count(s => s.Player == player && s.Job is Knight { Level: 0 }) - knights;
+        game.Players.KnightsAt[player][0]
+            .Should()
+            .Be(made + result, because: "each knight made counts in the player's block");
+
+        return applied ? result : -1;
+    }
+
+    // The recorded routine 0x447770 makes knights of the waiting jobless settlers while a sword and a shield remain, up to the count; it
+    // takes one of each from the castle and makes none where one is short.
+    [TestMethod]
+    [DataRow(1, 3, 3, 4)]
+    [DataRow(5, 9, 9, 3)]
+    [DataRow(5, 2, 9, 6)]
+    [DataRow(3, 5, 0, 4)]
+    public void ARecruitCommandMakesKnightsUpToTheCountTheSwordsAndTheShields(
+        int count,
+        int swords,
+        int shields,
+        int jobless
+    )
+    {
+        var game = NewGame(1);
+        Castle(game, 0, 0);
+        var swordsBefore = game.StorageOf(0).Count(Good.Sword);
+        var shieldsBefore = game.StorageOf(0).Count(Good.Shield);
+        var waiting = JoblessWaiting(game, 0) + jobless;
+        var wanted = Math.Min(Math.Min(count, swordsBefore + swords), Math.Min(shieldsBefore + shields, waiting));
+
+        var made = Recruited(game, 0, count, swords, shields, jobless);
+
+        made.Should().Be(wanted == 0 ? -1 : wanted);
+        game.StorageOf(0).Count(Good.Sword).Should().Be(swordsBefore + swords - Math.Max(made, 0));
+        game.StorageOf(0).Count(Good.Shield).Should().Be(shieldsBefore + shields - Math.Max(made, 0));
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(-1)]
+    [DataRow(65536)]
+    public void ARecruitCommandOfACountOutsideOneToSixtyFiveThousandRefusesAndChangesNothing(int count)
+    {
+        var game = NewGame(1);
+        Castle(game, 0, 0);
+
+        var swords = game.StorageOf(0).Count(Good.Sword);
+        var knights = game.Players.KnightsAt[0][0];
+
+        Recruited(game, 0, count, 5, 5, 5).Should().Be(-1);
+
+        game.StorageOf(0).Count(Good.Sword).Should().Be(swords + 5);
+        game.Players.KnightsAt[0][0].Should().Be(knights);
+    }
+
+    [TestMethod]
+    public void TheRecruitCommandsOfFourPlayersMakeTheSameKnightsEach()
+    {
+        var q = Quarters.Row;
+        var game = FourPlayers(q, castles: true);
+
+        var made = Enumerable.Range(0, Players).Select(player => Recruited(game, player, 2, 3, 3, 3)).ToList();
+
+        made.Should().Equal(2, 2, 2, 2);
+    }
 }

@@ -244,7 +244,17 @@ static class GameBench
                     players,
                     survey ?? (_ => { }),
                     new Census(players, buildings, settlers, storages, tables.Catalog),
-                    new SitePruning(map, tables, players)
+                    new SitePruning(map, tables, players),
+                    new SettingsTask(
+                        players,
+                        buildings,
+                        settlers,
+                        storages.Of,
+                        territory.OwnedNodes,
+                        tables.Catalog,
+                        passDraws ?? draws,
+                        () => game!.Sink
+                    )
                 )
                 .Turn,
         };
@@ -327,6 +337,7 @@ static class GameBench
                     new SetSettingHandler(players, storages, history, causes),
                     new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
+                    new RecruitHandler(settlers, storages, players, history, causes),
                 ],
                 Supplies = supplies,
                 Digest = new NoDigest(),

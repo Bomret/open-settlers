@@ -137,6 +137,11 @@ public sealed class GameDigest : IGameDigest
             }
 
             hash = Mix(Mix(Mix(hash, fields.ExecutorCount), fields.PlankSum), fields.StoneSum);
+            if (fields.MilitaryLevel != 0 || fields.KnightTotal != 0)
+            {
+                // The settings task's words; a game whose task has not run mixes none.
+                hash = Mix(Mix(hash, fields.MilitaryLevel), fields.KnightTotal);
+            }
             var countdowns = game.Players.Countdowns(player);
             hash = Mix(Mix(Mix(hash, countdowns.First), countdowns.Second), countdowns.Surge);
             hash = Mix(

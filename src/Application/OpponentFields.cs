@@ -62,6 +62,12 @@ public sealed class OpponentFields
     /// <summary>The word <c>+0x3e2</c>, to which each census adds the stones the castle's placement set aside.</summary>
     public ushort StoneSum { get; set; }
 
+    /// <summary>The word <c>+0x1aa</c>: the military level the settings task found, 0 to 16, before the character's cap (<c>docs/rules/computer-settings.md</c>).</summary>
+    public ushort MilitaryLevel { get; set; }
+
+    /// <summary>The word <c>+0x1ac</c>: the knights of every level the settings task counted.</summary>
+    public ushort KnightTotal { get; set; }
+
     /// <summary>The executor's site lists, which the pruning task keeps clean.</summary>
     public SiteLists Sites { get; } = new();
 }

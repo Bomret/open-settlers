@@ -1,0 +1,159 @@
+using System;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Domain;
+using OpenSettlers.Simulation;
+
+namespace OpenSettlers.Tests;
+
+// The settings task (0x47378a, docs/rules/computer-settings.md) on a game: it reaches the game only through the computer player's commands, so
+// the history names the task as the cause of each change. The arithmetic of its halves is pinned against the emulator in ComputerSettingsTests.
+[TestClass]
+public sealed class ComputerSettingsTaskTests
+{
+    static PlayerSetup Computer(int player) =>
+        new()
+        {
+            Player = player,
+            Computer = new ComputerPlayer
+            {
+                Character = new Character { Value = 1 },
+                Intelligence = new Intelligence { Value = 0 },
+            },
+        };
+
+    static readonly RuleTables Tables = MadeProgram.MadeTables();
+
+    // Player 0 is a person, players 1 and 3 are computer players; each has a castle.
+    static Game GameOf()
+    {
+        var game = GameBench.Create(
+            Tables,
+            GameBench.Flat(MapSize.Offered[2]),
+            setup: new GameStart
+            {
+                Players = [new PlayerSetup { Player = 0 }, Computer(1), new PlayerSetup { Player = 2 }, Computer(3)],
+            }
+        );
+        foreach (var (player, y) in new[] { (0, 5), (1, 21), (2, 37), (3, 53) })
+        {
+            game.Sink.Send(Castle(player, y), "goal-test");
+        }
+
+        return game;
+    }
+
+    static Command Castle(int player, int y) =>
+        new()
+        {
+            Tick = 0,
+            Player = player,
+            Kind = CommandKind.PlaceCastle,
+            X = 15,
+            Y = y,
+        };
+
+    static SettingsTask TaskOf(Game game) =>
+        new(
+            game.Players,
+            game.Buildings,
+            game.Settlers,
+            game.StorageOf,
+            game.OwnedNodes,
+            Tables.Catalog,
+            game.Draws,
+            () => game.Sink
+        );
+
+    // The cause of each event of the player's castle: the task named by the sink, or the rule area.
+    static string[] Causes(Game game, int player)
+    {
+        var castle = game.StorageOf(player).BuildingSlot;
+
+        return
+        [
+            .. game
+                .History.EventsOf(game.History.BuildingId(castle))
+                .Where(e => e.Type == EventType.SettingSet)
+                .Select(e => e.Cause.ToString()),
+        ];
+    }
+
+    [TestMethod]
+    public void TheTaskSetsTheMilitarySettingsOfAComputerPlayerThroughItsCommandsAndNamesItselfInTheHistory()
+    {
+        var game = GameOf();
+        var level = Math.Min(game.Players.WordsOf(1)[0], (ushort)16);
+        level.Should().Be(16, because: "the made-up character's cap is above the table");
+
+        TaskOf(game).Run(1);
+
+        var military = game.Players.Military[1];
+        Enumerable.Range(0, 4).Select(military.OccupationOf).Should().Equal(4, 4, 4, 4);
+        Enumerable.Range(0, 4).Select(military.KeptOf).Should().Equal(0, 1, 2, 3);
+        military.WantedDefenders.Should().Be(3, because: "no knight stands, so the castle wants the least");
+        game.Players.FieldsOf(1)!.MilitaryLevel.Should().Be(16);
+        Causes(game, 1).Should().NotBeEmpty().And.OnlyContain(cause => cause.EndsWith("by settings"));
+    }
+
+    [TestMethod]
+    public void TheTaskGivesAPersonAndTheOtherComputerPlayerNoChange()
+    {
+        var game = GameOf();
+        var person = game.Players.Military[0].Changed().ToList();
+        var other = game.Players.Military[3].Changed().ToList();
+        var causes = Causes(game, 0);
+
+        TaskOf(game).Run(1);
+
+        game.Players.Military[0].Changed().Should().Equal(person);
+        game.Players.Military[3].Changed().Should().Equal(other);
+        Causes(game, 0).Should().Equal(causes);
+        Causes(game, 3).Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void TheTaskWritesTheDistributionWordsOfTheComputerPlayerAsExactWords()
+    {
+        var game = GameOf();
+        var owned = game.OwnedNodes(1);
+        var front = 4;
+        var stock = game.Players.FieldsOf(1)!.Stock;
+
+        TaskOf(game).Run(1);
+
+        foreach (var (setting, word) in ComputerDistribution.Words(owned, front, stock))
+        {
+            game.SettingsOf(1).Word(setting).Should().Be(word, because: setting.Name);
+        }
+    }
+
+    [TestMethod]
+    public void WhereJoblessSettlersWaitAndSwordsAndShieldsRemainTheTaskRecruitsKnightsAndCountsThem()
+    {
+        var game = GameOf();
+        for (var i = 0; i < 12; i++)
+        {
+            ((SettlerTable)game.Settlers).Add(new Settler(new Jobless(), 1, 0, 0, 0, new WaitsInCastle()));
+        }
+
+        game.StorageOf(1).Add(Good.Sword, 12);
+        game.StorageOf(1).Add(Good.Shield, 12);
+        var jobless = game.Settlers.Count(s => s.Player == 1 && s.Job is Jobless && s.Activity is WaitsInCastle);
+        var makeable = Math.Min(
+            jobless,
+            Math.Min(game.StorageOf(1).Count(Good.Sword), game.StorageOf(1).Count(Good.Shield))
+        );
+        var left = jobless - makeable;
+        var expected = left >= 10 ? makeable : Math.Max(makeable - (10 - left), 0);
+        expected.Should().BeGreaterThan(0, because: "the setup leaves knights to make");
+        var knights = game.Players.KnightsAt[1].Sum();
+        var knightSettlers = game.Settlers.Count(s => s.Player == 1 && s.Job is Knight);
+
+        TaskOf(game).Run(1);
+
+        game.Players.KnightsAt[1].Sum().Should().Be(knights + expected);
+        game.Players.FieldsOf(1)!.KnightTotal.Should().Be((ushort)(knights + expected));
+        game.Settlers.Count(s => s.Player == 1 && s.Job is Knight).Should().Be(knightSettlers + expected);
+    }
+}
