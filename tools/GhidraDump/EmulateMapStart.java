@@ -258,6 +258,7 @@
 //                            the survey and the tasks recorded and skipped; prints state, count, and what ran for each turn
 //   census:BUILDINGS:SETTLERS:STORAGES:OWED   the census task 0x474265; see the method census
 //   decay:ELAPSED:BLOCKS     the threshold decay 0x42a74a and 0x42a7ac; see the method decay
+//   needs:ADDRS:SETS         the build task's need routines (0x470b74 to 0x473504) run alone on words of player 1's block; see the method needs
 //   prune:CLASSES:NODES:LISTS   the pruning task 0x46bab8 on the site lists; see the method prune
 //   cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS   PASSES passes of the phase step on an empty world with computer players; see cycle
 //   character:C
@@ -514,6 +515,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "executor" -> executor(rest);
                     case "census" -> census(rest);
                     case "decay" -> decay(rest);
+                    case "needs" -> needs(rest);
                     case "prune" -> prune(rest);
                     case "cycle" -> {
                         reserveFlagZero = true;
@@ -2742,6 +2744,43 @@ public class EmulateMapStart extends GhidraScript {
             out.append(" t").append(p).append("=").append(wordsAt(miniBlock(p) + 0x402, 25));
         }
         println(out.toString());
+    }
+
+    /**
+     * needs:ADDRS:SETS runs the routines ADDRS (hexadecimal, separated by +) one after the other for player 1's block on the mini world. SETS are
+     * OFF=VALUE words of the block (hexadecimal, separated by ;), OFF/d=VALUE a dword, or - for none. It prints the 25 words +0x3d0 on (n=) and
+     * every other word of the first 0x900 bytes of the block that a routine changed (d=OFF=VALUE;...).
+     */
+    private void needs(String rest) throws Exception {
+        String[] f = rest.split(":", -1);
+        miniWorld("");
+        long block = miniBlock(1);
+        if (!f[1].isEmpty() && !f[1].equals("-")) {
+            for (String item : f[1].split(";")) {
+                String[] p = item.split("=");
+                if (p[0].endsWith("/d")) {
+                    putInt(block + Long.parseLong(p[0].substring(0, p[0].length() - 2), 16), Long.parseLong(p[1], 16));
+                } else {
+                    putWord(block + Long.parseLong(p[0], 16), Integer.parseInt(p[1], 16));
+                }
+            }
+        }
+        int[] before = new int[0x480];
+        for (int i = 0; i < before.length; i++) {
+            before[i] = getWord(block + 2L * i);
+        }
+        putInt(REGISTERS + 0x30, block);
+        for (String addr : f[0].split("\\+")) {
+            call(Long.parseLong(addr, 16));
+        }
+        StringBuilder diff = new StringBuilder();
+        for (int i = 0; i < before.length; i++) {
+            int now = getWord(block + 2L * i);
+            if (now != before[i] && (i < 0x3d0 / 2 || i >= 0x402 / 2)) {
+                diff.append(diff.length() == 0 ? "" : ";").append(Integer.toHexString(2 * i)).append("=").append(Integer.toHexString(now));
+            }
+        }
+        println("EMU needs in=" + rest.toUpperCase() + " n=" + wordsAt(block + 0x3d0, 25) + " d=" + diff);
     }
 
     // The pruned lists: the offset in the player block, the entry count, and the routine.
