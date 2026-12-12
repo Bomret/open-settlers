@@ -223,6 +223,7 @@ and each executor after each pass (`computer-executor.txt`); `census:BUILDINGS:S
 (`computer-census.txt`); `decay:ELAPSED:BLOCKS` runs `0x42a74a` and `0x42a7ac` on player blocks (`computer-decay.txt`);
 `prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`);
 `review:CURSOR:BUILDINGS:NODES:WORDS` runs the building review `0x46aaca` and records its take-downs (`computer-review.txt`);
+`aiattack:RNG:WORDS:STOCK:LISTS:BUILDINGS:NODES:SETTLERS:COUNTED` runs the attack task `0x46c262` for player 1, with its counting, search, and launch calls recorded and skipped (`computer-attack.txt`);
 `distribute:OWNED:FRONT:STOCK` runs `0x473795`, `settings:RNG:BLOCK:BUILDINGS:SETTLERS:STORAGES` runs `0x46cf43` with the recruiting call skipped,
 and `recruit:COUNT:SETTLERS:STORAGES` runs `0x447770` (`computer-settings.txt`). The header of `EmulateMapStart.java`
 gives each encoding.

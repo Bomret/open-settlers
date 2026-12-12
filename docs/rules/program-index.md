@@ -550,7 +550,9 @@ entries per phase (see "Item tables").
 | `0x46ac33` | — | Data: the review's jump table, one 8-byte `JMP` for each building type 0 to 24 (the handlers `0x46ad7c` fisher, `0x46ae21` woodcutter, `0x46aeb9` stonecutter, `0x46af50` to `0x46b0f7` the four mines, `0x46b184` forester, `0x46b231` storehouse, `0x46b910` farm; the other types go to a `RET`). | confirmed | game | Read by `0x46aaca`. |
 | `0x46ba4b` | — | The review's take-down: turns the building's node offset into the column and the row and calls `Building_Remove` (`0x4617fd`). | confirmed | game | Called by the handlers of `0x46aaca`. |
 | `0x469db4` | — | Slots 7 and 15 of the rotation, the roads-and-flags task (role from the plan of the opponent's tasks; its code is not read). | inferred | game | Slots 7 and 15 of `0x46997a`. |
-| `0x46c262` | — | Slots 4 and 12 of the rotation, the attack task: reads the strength word `+0x186` and its limits first; it ends at its `RET` at `0x46cf30` and holds no write of the countdowns. Role from the word it reads and the plan of the opponent's tasks. | inferred | game | Slots 4 and 12 of `0x46997a`. [Computer executor](computer-executor.md#the-rotation). |
+| `0x46c262` | `Ai_AttackTask` | Slots 4 and 12 of the rotation, the attack task: forms the chance to attack from the strength ratio `+0x186`, the table `0x46c240` by the military level `+0x1aa`, the high-level knights, the threshold `+0x1ae`, and the character word `+0x192`, and draws against it (a ratio of `0x8000` or more skips the draw); weighs the nine attack goals by the best mark of each list, scales four by the stock words, counts the goals the character word `+0x194` allows four times, and picks one by a second draw; takes the best entry of the goal's list that is still an enemy military building near the player's land; runs the ring searches `0x478f2b` and the scorer dispatch `0x4709c6` for it; counts the sendable knights with `0x444780`, forms the count from the target's knights, the morale `+0x184`, the word `+0x190`, and the player's average knight, and launches with `0x44ad82`. Where it attacks nothing it ends in the survey `0x474da3` or at its `RET` at `0x46cf30`. | confirmed | game | Slots 4 and 12 of `0x46997a`. [Computer attack](computer-attack.md). |
+| `0x46c240` | — | Data: 17 words, the chance factor of each military level, which the attack task loads at `0x46c2b6`. | confirmed | game | [Computer attack](computer-attack.md#the-chance-to-attack). |
+| `0x4709c6` | — | The scorer dispatch: jumps by the word `+0x27a` of the state, 8 bytes for each goal, to the scorer of that goal (`0x476af1` for goal 0, the attack scorers `0x47556e` to `0x4760b4` for goals 26 to 34). The attack task calls it for the target it found; the score it leaves is compared with an entry whose mark the task cleared, so the comparison never takes the branch that follows. | confirmed | game | Called by `0x46c262`. [Computer attack](computer-attack.md#the-target). |
 | `0x46e00b` | `Ai_SearchRoad` | The computer player's road search from the node in the player's words `+0xfc` and `+0xfe`: fills a grid of 19 by 19 cells ring by ring through `Ai_JudgeNode`, finds the cheapest paths in up to 21 layers, lists the flags and sites it reached, and calls `Ai_CommitRoad` for the cheapest target under the threshold and the limit until none is left ([Computer roads](computer-roads.md)). | confirmed | game | Called by `Ai_SearchFlagRoad`; calls `Ai_JudgeNode` and `Ai_CommitRoad`. |
 | `0x470032` | `Ai_JudgeNode` | Judges one grid cell of the road search for the player: a node of another player is left out; a flag becomes a target by the flag mode `+0x1a4`; other nodes get a cost or become a site target by bit 4 of player byte 3 and the evaluator ([Computer roads](computer-roads.md#the-judgment-of-a-node)). | confirmed | game | Called by `Ai_SearchRoad`; calls `BuildSite_Evaluate`. |
 | `0x46f7cb` | `Ai_CommitRoad` | Checks the chosen path (no road on a node before the last, a site end judged by the evaluator), puts a flag on a site end, writes the road through `Ai_WriteRoad`, and updates the player's threshold and limit words ([Computer roads](computer-roads.md#the-commit)). | confirmed | game | Called by `Ai_SearchRoad`. |
@@ -1810,7 +1812,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46bb9a` | — | confirmed | Simulation |
 | `0x46bd68` | — | confirmed | Simulation |
 | `0x46c19c` | — | confirmed | Simulation |
-| `0x46c262` | — | inferred | Simulation |
+| `0x46c240` | — | confirmed | Simulation |
+| `0x46c262` | `Ai_AttackTask` | confirmed | Simulation |
 | `0x46cf43` | — | confirmed | Simulation |
 | `0x46d5ff` | — | confirmed | Simulation |
 | `0x46d643` | — | confirmed | Simulation |
@@ -1821,6 +1824,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46fe00` | `Ai_WriteRoad` | confirmed | Simulation |
 | `0x46fe6d` | `Ai_WalkRoad` | confirmed | Simulation |
 | `0x470032` | `Ai_JudgeNode` | confirmed | Simulation |
+| `0x4709c6` | — | confirmed | Simulation |
 | `0x47378a` | — | confirmed | Simulation |
 | `0x473795` | — | confirmed | Simulation |
 | `0x474265` | — | confirmed | Simulation |
@@ -1909,7 +1913,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 582 routines of the 513 functions in the dump's game code band and lists 56 more without a name: 548 confirmed, 77 inferred, 13 unknown.
+Coverage: the index names 583 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 551 confirmed, 76 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:

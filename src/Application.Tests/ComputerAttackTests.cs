@@ -35,11 +35,17 @@ public sealed class ComputerAttackTests
         }
     }
 
-    public static IEnumerable<object[]> Cases => Load().Select(scenario => new object[] { scenario.Name });
+    public static IEnumerable<object[]> Cases =>
+        Load()
+            .Where(scenario => scenario.Command.StartsWith("aiattack:", StringComparison.Ordinal))
+            .Select(scenario => new object[] { scenario.Name });
 
     public static IEnumerable<object[]> ChanceCases =>
         Load()
-            .Where(scenario => scenario.Lines[0]["ev"].StartsWith('P'))
+            .Where(scenario =>
+                scenario.Command.StartsWith("aiattack:", StringComparison.Ordinal)
+                && scenario.Lines[0]["ev"].StartsWith('P')
+            )
             .Select(scenario => new object[] { scenario.Name });
 
     static List<EmulatorFixture.Scenario> Load() => EmulatorFixture.Load(Recording);
@@ -330,6 +336,50 @@ public sealed class ComputerAttackTests
         {
             cause.Should().Be(AttackTask.Name);
         }
+    }
+
+    [TestMethod]
+    public void TheRotationsSlots4And12RunTheAttackTaskAndNoOtherSlotDoes()
+    {
+        // The scenario with no target list hands every run of the task to the survey, which tells a run of the task from the executor's own surveys.
+        var world = Build(Load().Single(scenario => scenario.Name == "pick-no-marks").Command);
+        var fromTask = new List<int>();
+        var turn = 0;
+        var task = new AttackTask(
+            world.Players,
+            world.Map,
+            world.Buildings,
+            world.Settlers,
+            new ComputerOpponent(world.Players, world.Map, world.Buildings, [], world.Tables, world.Draws, _ => true),
+            world.Tables.AttackChances!.Words,
+            (_, _, _) => 0,
+            world.Draws,
+            _ => fromTask.Add(turn),
+            () => throw new InvalidOperationException("The task found no target, so it sends nothing.")
+        );
+        var executor = ComputerExecutor.Of(
+            world.Players,
+            _ => { },
+            new Census(
+                world.Players,
+                [],
+                [],
+                new StorageTable(RingSearchesTests.Catalog()),
+                RingSearchesTests.Catalog()
+            ),
+            new SitePruning(world.Map, world.Tables, world.Players),
+            attack: task
+        );
+        world.Players.SetExecutorState(Player, ComputerExecutor.Rotating);
+        world.Players.FieldsOf(Player)!.ExecutorCount = 0;
+
+        for (turn = 1; turn <= 8 * ComputerExecutor.Slots * 2; turn++)
+        {
+            executor.Turn(Player);
+        }
+
+        // From the count 0 the task turns are the counts 8, 16, 24, ..., and the count 8 * s runs slot s.
+        fromTask.Should().Equal(8 * 4, 8 * 12, 8 * (4 + 16), 8 * (12 + 16));
     }
 
     [TestMethod]
