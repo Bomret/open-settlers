@@ -135,9 +135,17 @@ public sealed class ComputerPassTests
     {
         ulong DigestAfter(string cause)
         {
+            var map = new Map(MapSize.Offered[0]);
+            for (var index = 0; index < map.Count; index++)
+            {
+                map.At(index).Height = 1;
+                map.At(index).Upper = Terrain.Lowland;
+                map.At(index).Lower = Terrain.Lowland;
+            }
+
             var game = GameFactory.Create(
                 MadeProgram.MadeTables(),
-                new Map(MapSize.Offered[0]),
+                map,
                 digest: new GameDigest(),
                 setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, ComputerOf(3, 20)] }
             );
