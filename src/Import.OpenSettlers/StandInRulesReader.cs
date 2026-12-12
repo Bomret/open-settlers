@@ -149,6 +149,7 @@ static class StandInRulesReader
                 "walkRows",
                 "characters",
                 "avoidance",
+                "objectCounters",
             ]);
         var avoidance = world["avoidance"].Fields(["farm", "forester"]);
         var goods = Open(folder, OpenSettlersRuleTables.GoodsFile)
@@ -185,6 +186,12 @@ static class StandInRulesReader
             ],
             AvoidFarm = Square(avoidance["farm"], RoadAvoidance.FarmSide),
             AvoidForester = Square(avoidance["forester"], RoadAvoidance.ForesterSide),
+            ObjectCounters =
+            [
+                .. world["objectCounters"]
+                    .Items(ObjectCounterTable.Count / 16)
+                    .SelectMany(row => row.Items(16).Select(item => (byte)item.Int(0, 255))),
+            ],
             Goods = Goods(goods["goods"], goods["startStock"]),
             Distribution =
             [

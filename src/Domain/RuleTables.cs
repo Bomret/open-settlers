@@ -94,11 +94,13 @@ public sealed class RuleTables
         EnemyScan? enemyScan = null,
         FightBlows? fightBlows = null,
         CharacterTable? characters = null,
-        RoadAvoidance? roadAvoidance = null
+        RoadAvoidance? roadAvoidance = null,
+        ObjectCounterTable? objectCounters = null
     )
     {
         Characters = characters;
         RoadAvoidance = roadAvoidance;
+        ObjectCounters = objectCounters;
         if (classes.Length != ClassCount || startStock.Length != StartStockRows)
         {
             throw new ArgumentException("A class table holds 128 bytes and a start stock table 5 rows.");
@@ -377,6 +379,13 @@ public sealed class RuleTables
     /// states none; the road search is refused then, and no hidden default plays in its place.
     /// </summary>
     public RoadAvoidance? RoadAvoidance { get; }
+
+    /// <summary>
+    /// The counter each object code adds to in the computer opponent's ring searches (<c>0x479213</c>, <c>docs/rules/computer-survey.md</c>): the
+    /// History Edition source reads the original's, and the basic set states its own. Null where a set states none; a game with a computer player
+    /// is refused then.
+    /// </summary>
+    public ObjectCounterTable? ObjectCounters { get; }
 
     /// <summary>The same tables with other start values for the military settings (a test plays the emulator's zeroed player block). Nothing else changes.</summary>
     public RuleTables WithMilitaryDefaults(IReadOnlyDictionary<MilitarySetting, int> defaults)

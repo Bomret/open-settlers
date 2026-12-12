@@ -880,6 +880,36 @@ public sealed partial class OpenSettlersRuleTablesTests
     }
 
     [TestMethod]
+    public void TheBasicSetStatesItsOwnObjectCounterTable()
+    {
+        var table = Checked().ObjectCounters!;
+
+        table[1].Should().Be(56, because: "the flag");
+        table[3].Should().Be(ObjectCounterTable.Building, because: "a large building");
+        table[8].Should().Be(48, because: "a tree");
+        table[79].Should().Be(52, because: "a stone heap");
+        table[127].Should().Be(0);
+    }
+
+    [TestMethod]
+    public void ASetThatLeavesOutTheObjectCountersIsRefusedAtLoad()
+    {
+        Refuses(World, "\"objectCounters\": [", "\"objectCountersTypo\": [", "objectCounters", "missing");
+    }
+
+    [TestMethod]
+    public void AnObjectCounterRowOfAnotherLengthIsRefused()
+    {
+        Refuses(
+            World,
+            "[0, 56, 128, 128, 128, 0, 0, 0, 48, 48, 48, 48, 48, 48, 48, 48],",
+            "[0, 56, 128],",
+            "objectCounters[0]",
+            "holds 3"
+        );
+    }
+
+    [TestMethod]
     public void AMissingTableIsRefusedWithItsKey()
     {
         Refuses(World, "\"stepTimes\": {", "\"stepTimesTypo\": {", "stepTimes", "missing");

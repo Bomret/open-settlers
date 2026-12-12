@@ -22,6 +22,8 @@ public sealed partial class PlayerBlocks
     readonly bool[] _secondParty = new bool[Territory.Players];
     readonly ComputerPlayer?[] _computer = new ComputerPlayer?[Territory.Players];
     readonly int[] _executorState = new int[Territory.Players];
+    readonly GoalLists?[] _goals = new GoalLists?[Territory.Players];
+    readonly OpponentFields?[] _fields = new OpponentFields?[Territory.Players];
     readonly CharacterTable? _characters;
 
     // The phases of a cycle: 33 where no player is a computer player, and 49 where one is (the player setup, 0x42055e).
@@ -33,11 +35,13 @@ public sealed partial class PlayerBlocks
     /// <param name="setup">The game's setup (<see cref="GameStart.Default"/>: player 0 alone).</param>
     /// <param name="distributionDefaults">The start words of the distribution settings (<see cref="RuleTables.DistributionDefaults"/>); none where the game has no rule tables.</param>
     /// <param name="characters">The six words of each character (<see cref="RuleTables.Characters"/>); null where the set states none, which refuses a setup with a computer player.</param>
+    /// <param name="stockLevel">The start stock level of a computer player whose setup names none: the level the game hands its castles (<c>0x42055e</c> stores one byte at <c>+0x162</c> that the castle's placement and the castle goal condition both read).</param>
     public PlayerBlocks(
         IReadOnlyDictionary<MilitarySetting, int> militaryDefaults,
         GameStart? setup = null,
         IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null,
-        CharacterTable? characters = null
+        CharacterTable? characters = null,
+        byte stockLevel = 0
     )
     {
         _characters = characters;
@@ -86,6 +90,9 @@ public sealed partial class PlayerBlocks
                 }
 
                 _computer[entry.Player] = computer;
+                _goals[entry.Player] = new GoalLists();
+                // 0x42055e stores the second start parameter byte at +0x162 for every player in the game.
+                _fields[entry.Player] = new OpponentFields { StartStock = entry.StockLevel ?? stockLevel };
             }
 
             // A second party is not in the game (0x42055e, 0x41eeeb): see IsSecondParty.
@@ -164,6 +171,12 @@ public sealed partial class PlayerBlocks
 
     /// <summary>The character and intelligence of a computer player; null for a player that is none.</summary>
     public ComputerPlayer? ComputerOf(int player) => Valid(player) ? _computer[player] : null;
+
+    /// <summary>The goal lists of a computer player (<c>+0x434</c>, empty at the start); null for a player that is none.</summary>
+    public GoalLists? GoalsOf(int player) => Valid(player) ? _goals[player] : null;
+
+    /// <summary>The fields of a computer player's block that the goal conditions read (<see cref="OpponentFields"/>); null for a player that is none.</summary>
+    public OpponentFields? FieldsOf(int player) => Valid(player) ? _fields[player] : null;
 
     /// <summary>
     /// The threshold a draw of phases 33 to 48 must stay below to give the executor its turn (the word <c>+0x1ae</c>): 13535 plus 1300 for each step

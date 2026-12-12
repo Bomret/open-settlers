@@ -550,7 +550,8 @@ static class ProgramTablesImporter
             EnemyScanTable(exe),
             FightBlowsTable(exe),
             CharacterWords(exe),
-            RoadAvoidanceShapes(exe)
+            RoadAvoidanceShapes(exe),
+            ObjectCounters(exe)
         );
     }
 
@@ -1024,6 +1025,26 @@ static class ProgramTablesImporter
         }
 
         return new CharacterTable(rows);
+    }
+
+    /// <summary>The place where <c>Ai_RunSearches</c> loads the address of its object counter table (<c>0x479053</c>, <c>lea esi, [0x479213]</c>).</summary>
+    internal const int ObjectCounterLoadAddress = 0x479053;
+
+    /// <summary>The object counter table of the computer opponent's ring searches (<c>0x479213</c>, <c>docs/rules/computer-survey.md</c>).</summary>
+    internal const int ObjectCounterAddress = 0x479213;
+
+    // The search routine loads the table's address (0x479053) and the table holds one byte for each of the 128 object codes. A routine that
+    // loads another address refuses the program.
+    internal static ObjectCounterTable ObjectCounters(byte[] exe)
+    {
+        Expect(
+            exe,
+            ObjectCounterLoadAddress,
+            [0x8d, 0x35, .. BitConverter.GetBytes(ObjectCounterAddress)],
+            "loads the object counter table of the ring searches"
+        );
+
+        return new ObjectCounterTable(Slice(exe, ObjectCounterAddress, ObjectCounterTable.Count));
     }
 
     /// <summary>The first of the four byte stores of the occupation settings in the player setup (<c>0x42055e</c>): <c>mov al, imm8; mov ebx, [edi+0x30]; mov [ebx-4+line], al</c>, 8 bytes each.</summary>

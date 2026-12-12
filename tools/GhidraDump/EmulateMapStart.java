@@ -222,6 +222,38 @@
 //                            byte 2 of the block and the word +0x1ae. The executor's entry 0x46986d is stopped at, not run. It prints the phase
 //                            the pass leaves (end=, hexadecimal), the player whose executor entry was called (exec=, - for none), and the
 //                            generator words after the routines (rng=).
+//   search:N:S0,S1,S2:CLASS:X,Y:PLAYER:FILL
+//                            the ring searches of the computer opponent's survey (docs/rules/computer-survey.md, Ai_RunSearches 0x478f2b) on
+//                            the map of the geometry gen:N:S0,S1,S2 sets, with every node rewritten from the number generator FILL
+//                            (hexadecimal): s = s * 1103515245 + 12345 (32 bits), a draw is (s >> 16) & 0x7fff; per node in row-major
+//                            order six draws r0 to r5 give the owner (r0 mod 5: 0 for nobody, else r0 mod 5 + 3), the road bits (the low
+//                            6 bits of the flag byte: r1 >> 2 where r1 & 3 is 0, else 0), the terrain byte (r2 mod 15 in the 15 bytes of
+//                            the verb), the object code (r3 mod 28 in the 28 codes of the verb) with bit 7 where r4 mod 6 is 0, and the
+//                            byte 0 of record B (r5 >> 2 where r5 mod 3 is 0, else 0). A node whose object is 1, 2, 3, 4, or 0x7f holds
+//                            the slot node mod 64 in the byte 0 of record B instead, and the building table holds 64 items with
+//                            byte 4 = ((5 * slot + 2) mod 32) << 2 | slot & 3, with bit 7 where slot mod 4 is 3. The block of PLAYER holds
+//                            the player number, the node X,Y (+0xfc, +0xfe) and the site class CLASS (+0x101), and its four counter arrays
+//                            +0x1dc..+0x33b start with the words 0x1000 * (k + 1) + i (array k, word i). It prints the four arrays after the
+//                            run (a0= to a3=, 44 hexadecimal words each, comma separated) and the object counter table (table=, 128 bytes).
+//   actions:N:S0,S1,S2:CLASS:X,Y;X,Y;...:PLAYER:FILL[:EMPTY]
+//                            the attack scorers of the survey (docs/rules/computer-survey.md, Ai_RunActions 0x4754b0): on the world of the verb
+//                            search (EMPTY writes every node as zero), for each node X,Y in turn the ring searches 0x478f2b and then the nine
+//                            scorers, which record into the goal lists at +0x434 (goal k at +0x434 + 48 k, eight entries of a word score and a
+//                            dword (y << 16) | x). It prints the lists of the goals 26 to 34 after the last node (g26= to g34=, 48 bytes each) and the
+//                            object counter table (table=, 128 bytes).
+//   choose:N:S0,S1,S2:CLASS:X,Y;X,Y;...:PLAYER:FILL:EMPTY:MASK:F368,F3AC,F162[:SEED:LIMIT[:SETS]]
+//                            the goal choice of the survey (docs/rules/computer-survey.md, Ai_ChooseGoal 0x47619e): on the world of the verb
+//                            search (EMPTY is "empty" for a map of zero nodes, "own" for the random map with every node owned by PLAYER (owner 4 + PLAYER mod 4), else "-"), for each node X,Y in turn the ring searches 0x478f2b
+//                            of the site class CLASS and then the goal choice with the goal mask MASK (hexadecimal, the register +8), which
+//                            records into the goal lists at +0x434. F368, F3AC, and F162 (hexadecimal) are the player block's word +0x368,
+//                            word +0x3ac, and byte +0x162. It prints the four counter arrays after the last node (a0= to a3=, 44 hexadecimal words each, as the verb search does) and the lists of the goals 0 to 25 (g0= to g25=, 48
+//                            bytes each) and the object counter table (table=). With SEED and LIMIT (hexadecimal) the searches do not run:
+//                            each of the 176 words of the four counter arrays is a draw of the generator of the verb search from SEED,
+//                            mod LIMIT, before each node (the generator goes on from node to node), then each
+//                            SET A.OFFSET=VALUE (hexadecimal, ; between them, array A, byte offset, word) of the optional last part is put.
+//   update:N:S0,S1,S2:CHAR:RNG:PLAYER:FILL:MODE:BYTES:F368,F3AC,F162:CALLS
+//                            the whole survey Ai_UpdatePlayer (0x474da3) CALLS times for PLAYER on the world of the verb search (MODE: own,
+//                            empty, flat, none, enemy joined by +); see the method update for the fields and the lines it prints
 //   character:C
 //                            the routine 0x420ba0 for the character C (decimal, 1 to 11) on a zeroed player block: it prints the six words
 //                            it stores at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 (hexadecimal, words=).
@@ -480,6 +512,26 @@ public class EmulateMapStart extends GhidraScript {
                     case "mineempty" -> mineempty(rest);
                     case "makesettlers" -> makesettlers(rest);
                     case "disasm" -> disasm(rest);
+                    case "actions" -> {
+                        reserveFlagZero = true;
+                        reserveBuildingZero = true;
+                        actions(rest);
+                    }
+                    case "choose" -> {
+                        reserveFlagZero = true;
+                        reserveBuildingZero = true;
+                        choose(rest);
+                    }
+                    case "update" -> {
+                        reserveFlagZero = true;
+                        reserveBuildingZero = true;
+                        update(rest);
+                    }
+                    case "search" -> {
+                        reserveFlagZero = true;
+                        reserveBuildingZero = true;
+                        search(rest);
+                    }
                     case "supply" -> {
                         reserveFlagZero = true;
                         defaultPriorities = true;
@@ -545,6 +597,7 @@ public class EmulateMapStart extends GhidraScript {
         beforeCastle = null;
         passesRun = 0;
         quietPlacement = false;
+        worldTokens = java.util.Set.of();
     }
 
     private void prepare() throws Exception {
@@ -2517,6 +2570,301 @@ public class EmulateMapStart extends GhidraScript {
             call(0x428a75);
         }
         println("EMU makesettlers in=" + rest.toUpperCase() + " blocks=" + miniBlocks());
+    }
+
+    private static final int[] SEARCH_TERRAIN = {
+        0x55, 0x55, 0x44, 0x67, 0x8a, 0xb5, 0xe5, 0x0b, 0xc0, 0xcc, 0x5c, 0x1c, 0x9a, 0xf8, 0x33
+    };
+    private static final int[] SEARCH_OBJECTS = {
+        0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 8, 0x10, 0x18, 0x20, 0x30, 0x40, 0x48, 0x4c, 0x50, 0x53, 0x56, 0x5d, 0x67, 0x69, 0x70,
+        0x78, 0x7f
+    };
+
+    /**
+     * The world of the verbs search and actions: the map of the geometry gen:PARTS[0]:PARTS[1] rewritten from the generator of PARTS[5] (every node
+     * zero where EMPTY), the building table, and the block of the player PARTS[4]; returns the block's address.
+     */
+    private long searchWorld(String[] parts, boolean empty, boolean own) throws Exception {
+        int[] size = generate(parts[0] + ":" + parts[1], false);
+        int width = size[1];
+        int height = size[2];
+        int player = Integer.parseInt(parts[4]);
+        long[] fill = {Long.parseLong(parts[5], 16) & 0xffffffffL};
+        long block = PLAYERS + 0x1000 + 0x2000L * player;
+        putInt(STATE + 0x9c, TABLES + 0x20000);
+        zero(PLAYERS, 0xa000);
+        zero(TABLES + 0x20000, 0x12 * 256);
+        byte[] map = new byte[height * 8 * width];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int a = y * 8 * width + x * 4;
+                int b = a + 4 * width;
+                int[] r = new int[6];
+                for (int i = 0; i < 6; i++) {
+                    fill[0] = (fill[0] * 1103515245L + 12345L) & 0xffffffffL;
+                    r[i] = (int) ((fill[0] >>> 16) & 0x7fff);
+                }
+                int owner = own ? 4 + (player & 3) : r[0] % 5 == 0 ? 0 : r[0] % 5 + 3;
+                int roads = (r[1] & 3) == 0 ? (r[1] >> 2) & 0x3f : 0;
+                int terrain = SEARCH_TERRAIN[r[2] % 15];
+                int object = SEARCH_OBJECTS[r[3] % 28];
+                int water = r[4] % 6 == 0 ? 0x80 : 0;
+                int deposit = r[5] % 3 == 0 ? (r[5] >> 2) & 0xff : 0;
+                if (worldTokens.contains("flat")) {
+                    // The world of the verb update: lowland, rare roads and objects, a mountain block at 4..9 by 4..9, no water marks.
+                    roads = (r[1] & 15) == 0 ? (r[1] >> 4) & 0x3f : 0;
+                    terrain = r[2] % 16 == 0 ? SEARCH_TERRAIN[(r[2] / 16) % 15] : 0x55;
+                    if (x >= 4 && x < 10 && y >= 4 && y < 10) {
+                        terrain = 0xcc;
+                    }
+                    object = r[3] % 10 == 0 ? SEARCH_OBJECTS[(r[3] / 10) % 28] : 0;
+                    water = 0;
+                    deposit = 0;
+                }
+                if (worldTokens.contains("none")) {
+                    owner = 0;
+                }
+                if (worldTokens.contains("enemy")) {
+                    // The left half belongs to PLAYER, the right half to the next player; a third of the enemy nodes hold a building object.
+                    owner = x < width / 2 ? 4 + (player & 3) : 4 + ((player + 1) & 3);
+                    if (x >= width / 2 && r[3] % 3 == 0) {
+                        object = 2 + (r[3] / 3) % 3;
+                    }
+                }
+                if (worldTokens.contains("busy") && owner == 4 + (player & 3)) {
+                    // A road on every node of the player: the survey finds no free node of its own.
+                    roads = 1;
+                }
+                if (object == 1 || object == 2 || object == 3 || object == 4 || object == 0x7f) {
+                    deposit = (y * width + x) % 64;
+                }
+                map[a] = (byte) roads;
+                map[a + 1] = (byte) (owner << 5);
+                map[a + 2] = (byte) terrain;
+                map[a + 3] = (byte) (object | water);
+                map[b] = (byte) deposit;
+            }
+        }
+        emu.writeMemory(toAddr(MAP), empty ? new byte[map.length] : map);
+        for (int slot = 0; slot < 64; slot++) {
+            int type = (5 * slot + 2) % 32;
+            emu.writeMemory(toAddr(TABLES + 0x20000 + 0x12L * slot + 4),
+                    new byte[] {(byte) ((type << 2) | (slot & 3) | (slot % 4 == 3 ? 0x80 : 0))});
+            if (worldTokens.contains("enemy")) {
+                // Occupied (bit 4) with the enemy distance 3 (the two low bits): the state the survey asks of an enemy military building.
+                emu.writeMemory(toAddr(TABLES + 0x20000 + 0x12L * slot + 5), new byte[] {(byte) 0x13});
+                // The building's node (the dword at 0): column (5 * slot) mod width, row (3 * slot) mod height, as an offset of record A.
+                putInt(TABLES + 0x20000 + 0x12L * slot, ((3L * slot) % height) * 8 * width + ((5L * slot) % width) * 4);
+            }
+        }
+        return block;
+    }
+
+    /** The tokens of the world the verb update asks for (own, empty, flat, none, enemy, busy), joined by +; empty for the other verbs. */
+    private java.util.Set<String> worldTokens = java.util.Set.of();
+
+    /** The verb search: see the header. */
+    private void search(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        int klass = Integer.parseInt(parts[2]);
+        String[] xy = parts[3].split(",");
+        int player = Integer.parseInt(parts[4]);
+        long block = searchWorld(parts, false, false);
+        putWord(block, player);
+        putWord(block + 0xfc, Integer.parseInt(xy[0]));
+        putWord(block + 0xfe, Integer.parseInt(xy[1]));
+        emu.writeMemory(toAddr(block + 0x101), new byte[] {(byte) klass});
+        for (int k = 0; k < 4; k++) {
+            for (int i = 0; i < 44; i++) {
+                putWord(block + 0x1dc + 0x58L * k + 2L * i, 0x1000 * (k + 1) + i);
+            }
+        }
+        putInt(REGISTERS + 0x30, block);
+        call(0x478f2b);
+        StringBuilder out = new StringBuilder("EMU search in=" + rest.toUpperCase());
+        for (int k = 0; k < 4; k++) {
+            out.append(" a").append(k).append("=");
+            for (int i = 0; i < 44; i++) {
+                out.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(block + 0x1dc + 0x58L * k + 2L * i)));
+            }
+        }
+        out.append(" table=");
+        for (byte v : emu.readMemory(toAddr(0x479213), 128)) {
+            out.append(String.format("%02X", v & 0xff));
+        }
+        println(out.toString());
+    }
+
+    /** The verb actions: see the header. */
+    private void actions(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        int klass = Integer.parseInt(parts[2]);
+        int player = Integer.parseInt(parts[4]);
+        long block = searchWorld(parts, parts.length > 6 && parts[6].equalsIgnoreCase("empty"), false);
+        putWord(block, player);
+        emu.writeMemory(toAddr(block + 0x101), new byte[] {(byte) klass});
+        putInt(REGISTERS + 0x30, block);
+        for (String node : parts[3].split(";")) {
+            String[] xy = node.split(",");
+            putWord(block + 0xfc, Integer.parseInt(xy[0]));
+            putWord(block + 0xfe, Integer.parseInt(xy[1]));
+            call(0x478f2b);
+            call(0x4754b0);
+        }
+        StringBuilder out = new StringBuilder("EMU actions in=" + rest.toUpperCase());
+        for (int goal = 0x1a; goal <= 0x22; goal++) {
+            out.append(" g").append(goal).append("=");
+            for (byte v : emu.readMemory(toAddr(block + 0x434 + 48L * goal), 48)) {
+                out.append(String.format("%02X", v & 0xff));
+            }
+        }
+        out.append(" table=");
+        for (byte v : emu.readMemory(toAddr(0x479213), 128)) {
+            out.append(String.format("%02X", v & 0xff));
+        }
+        println(out.toString());
+    }
+
+    /** The verb choose: see the header. */
+    private void choose(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        int klass = Integer.parseInt(parts[2]);
+        int player = Integer.parseInt(parts[4]);
+        long block = searchWorld(parts, parts[6].equalsIgnoreCase("empty"), parts[6].equalsIgnoreCase("own"));
+        String[] fields = parts[8].split(",");
+        putWord(block, player);
+        emu.writeMemory(toAddr(block + 0x101), new byte[] {(byte) klass});
+        putWord(block + 0x368, Integer.parseInt(fields[0], 16));
+        putWord(block + 0x3ac, Integer.parseInt(fields[1], 16));
+        emu.writeMemory(toAddr(block + 0x162), new byte[] {(byte) Integer.parseInt(fields[2], 16)});
+        putInt(REGISTERS + 0x30, block);
+        long[] words = {parts.length > 10 ? Long.parseLong(parts[9], 16) & 0xffffffffL : 0};
+        for (String node : parts[3].split(";")) {
+            String[] xy = node.split(",");
+            putWord(block + 0xfc, Integer.parseInt(xy[0]));
+            putWord(block + 0xfe, Integer.parseInt(xy[1]));
+            if (parts.length > 10) {
+                // The words of the four arrays come from the generator of the verb search (seed PARTS[9], hexadecimal), each draw mod PARTS[10]
+                // (hexadecimal), array by array; the searches do not run.
+                for (int i = 0; i < 4 * 44; i++) {
+                    words[0] = (words[0] * 1103515245L + 12345L) & 0xffffffffL;
+                    putWord(block + 0x1dc + 2L * i, (int) (((words[0] >>> 16) & 0x7fff) % Long.parseLong(parts[10], 16)));
+                }
+                if (parts.length > 11) {
+                    for (String set : parts[11].split(";")) {
+                        String[] at = set.split("[.=]");
+                        putWord(block + 0x1dc + 0x58L * Integer.parseInt(at[0], 16) + Integer.parseInt(at[1], 16), Integer.parseInt(at[2], 16));
+                    }
+                }
+            } else {
+                // The class dispatch (0x479011 to 0x479040) compares the byte of the register +0x14 for the classes 3 and 2 and its word for 4, 1,
+                // and 5, and the byte store at 0x47900e leaves the high byte as the last routine left it: the verb clears the register, as a
+                // caller that leaves a zero high byte does.
+                putInt(REGISTERS + 0x14, 0);
+                call(0x478f2b);
+            }
+            // The searches use the register +8, so the mask goes in after them.
+            putInt(REGISTERS + 0x8, Long.parseLong(parts[7], 16));
+            call(0x47619e);
+        }
+        StringBuilder out = new StringBuilder("EMU choose in=" + rest.toUpperCase());
+        for (int k = 0; k < 4; k++) {
+            out.append(" a").append(k).append("=");
+            for (int i = 0; i < 44; i++) {
+                out.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(block + 0x1dc + 0x58L * k + 2L * i)));
+            }
+        }
+        for (int goal = 0; goal <= 25; goal++) {
+            out.append(" g").append(goal).append("=");
+            for (byte v : emu.readMemory(toAddr(block + 0x434 + 48L * goal), 48)) {
+                out.append(String.format("%02X", v & 0xff));
+            }
+        }
+        out.append(" table=");
+        for (byte v : emu.readMemory(toAddr(0x479213), 128)) {
+            out.append(String.format("%02X", v & 0xff));
+        }
+        println(out.toString());
+    }
+
+    /**
+     * update:N:S0,S1,S2:CHAR:RNG:PLAYER:FILL:MODE:BYTES:F368,F3AC,F162:CALLS runs the whole survey Ai_UpdatePlayer (0x474da3) CALLS times in a
+     * row for PLAYER on the world of the verb search (MODE: tokens joined by +: own, empty, flat, none, enemy; flat gives lowland with rare
+     * roads and objects and a mountain block, none gives every node no owner, enemy gives the left half to PLAYER and the right half to the
+     * next player with building objects and occupied military buildings). CHAR (decimal, 0 for none) runs the character routine 0x420ba0 on
+     * the block first. RNG (hexadecimal) is the generator at the start. BYTES is B2/B3 or B2/B3/R14 (hexadecimal): the block's byte 2 and byte
+     * 3 and, optionally, the register +0x14 before each call. One line per call lists the node the survey passed to the searches (node=,
+     * - for none), the evaluator's node state and site (eval=), byte 3 of the block, and the generator (rng=); the last line lists the
+     * counter arrays, the goal lists 0 to 34, and the constants of the map.
+     */
+    private void update(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        int character = Integer.parseInt(parts[2]);
+        int[] rng = words(parts[3]);
+        int player = Integer.parseInt(parts[4]);
+        worldTokens = java.util.Set.of(parts[6].toLowerCase().split("\\+"));
+        long block = searchWorld(parts, worldTokens.contains("empty"), worldTokens.contains("own"));
+        String[] bytes = parts[7].split("/");
+        String[] fields = parts[8].split(",");
+        int calls = Integer.parseInt(parts[9]);
+        putInt(STATE + OFFSETS_POINTER, OFFSETS);
+        call(0x41f6a5);
+        putWord(block, player);
+        putInt(REGISTERS + 0x30, block);
+        if (character > 0) {
+            putWord(REGISTERS + 8, character);
+            call(0x420ba0);
+        }
+        putInt(REGISTERS + 0x30, block);
+        emu.writeMemory(toAddr(block + 2), new byte[] {(byte) Integer.parseInt(bytes[0], 16)});
+        emu.writeMemory(toAddr(block + 3), new byte[] {(byte) Integer.parseInt(bytes[1], 16)});
+        putWord(block + 0x368, Integer.parseInt(fields[0], 16));
+        putWord(block + 0x3ac, Integer.parseInt(fields[1], 16));
+        emu.writeMemory(toAddr(block + 0x162), new byte[] {(byte) Integer.parseInt(fields[2], 16)});
+        for (int call = 1; call <= calls; call++) {
+            putWord(block + 0xfc, 0xffff);
+            putWord(block + 0xfe, 0xffff);
+            putWord(STATE + RNG_0, rng[0]);
+            putWord(STATE + RNG_1, rng[1]);
+            putWord(STATE + RNG_2, rng[2]);
+            putInt(REGISTERS + 0x14, bytes.length > 2 ? Long.parseLong(bytes[2], 16) : 0);
+            call(0x474da3);
+            rng[0] = getWord(STATE + RNG_0);
+            rng[1] = getWord(STATE + RNG_1);
+            rng[2] = getWord(STATE + RNG_2);
+            int x = getWord(block + 0xfc);
+            int y = getWord(block + 0xfe);
+            byte[] eval = emu.readMemory(toAddr(block + 0x100), 2);
+            println("EMU update in=" + rest.toUpperCase() + " call=" + call + " node="
+                    + (x == 0xffff ? "-" : x + "," + y) + " eval=" + (eval[0] & 0xff) + "." + (eval[1] & 0xff) + " byte3="
+                    + Integer.toHexString(emu.readMemory(toAddr(block + 3), 1)[0] & 0xff) + " rng=" + hex4(rng[0]) + ","
+                    + hex4(rng[1]) + "," + hex4(rng[2]));
+        }
+        StringBuilder out = new StringBuilder("EMU update in=" + rest.toUpperCase() + " final=1");
+        for (int k = 0; k < 4; k++) {
+            out.append(" a").append(k).append("=");
+            for (int i = 0; i < 44; i++) {
+                out.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(block + 0x1dc + 0x58L * k + 2L * i)));
+            }
+        }
+        for (int goal = 0; goal <= 34; goal++) {
+            out.append(" g").append(goal).append("=");
+            for (byte v : emu.readMemory(toAddr(block + 0x434 + 48L * goal), 48)) {
+                out.append(String.format("%02X", v & 0xff));
+            }
+        }
+        out.append(" table=");
+        for (byte v : emu.readMemory(toAddr(0x479213), 128)) {
+            out.append(String.format("%02X", v & 0xff));
+        }
+        out.append(" sizes=");
+        for (byte v : emu.readMemory(toAddr(OBJECT_SIZES), 128)) {
+            out.append(String.format("%02X", v & 0xff));
+        }
+        out.append(" map=").append(Long.toHexString(getInt(STATE))).append(",").append(getWord(STATE + 0x30)).append(",")
+                .append(Integer.toHexString(getWord(STATE + 0x36))).append(",").append(Integer.toHexString(getWord(STATE + 0x3a)))
+                .append(",").append(Long.toHexString(getInt(STATE + 0x3c))).append(",").append(getWord(STATE + 0x21c));
+        println(out.toString());
     }
 
     private Snapshot snapshot(int width, int height) throws Exception {

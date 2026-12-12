@@ -144,6 +144,9 @@ sealed record StandInRules
     /// <summary>The costs the computer player's road search adds around a forester's hut (stand-ins), 13 rows of 13.</summary>
     public required byte[] AvoidForester { get; init; }
 
+    /// <summary>The counter each object code adds to in the computer opponent's ring searches (stand-ins), 128 entries.</summary>
+    public required IReadOnlyList<byte> ObjectCounters { get; init; }
+
     /// <summary>The values the players' military settings start from (stand-ins), one for each setting.</summary>
     public required IReadOnlyDictionary<MilitarySetting, int> Military { get; init; }
 
@@ -270,6 +273,7 @@ sealed record StandInRules
                 militaryDefaults: Military,
                 characters: new CharacterTable([.. Characters]),
                 roadAvoidance: new RoadAvoidance(AvoidFarm, AvoidForester),
+                objectCounters: new ObjectCounterTable([.. ObjectCounters]),
                 jobData:
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),

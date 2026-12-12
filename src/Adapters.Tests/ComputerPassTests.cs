@@ -73,6 +73,22 @@ public sealed class ComputerPassTests
     }
 
     [TestMethod]
+    public void TheDigestOfAGameWithAComputerPlayerFollowsItsGoalLists()
+    {
+        var game = GameFactory.Create(
+            MadeProgram.MadeTables(),
+            new Map(MapSize.Offered[0]),
+            digest: new GameDigest(),
+            setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, ComputerOf(3, 20)] }
+        );
+        var before = game.Digest();
+
+        game.Players.GoalsOf(1)!.Record(27, 9, 2, 3);
+
+        game.Digest().Should().NotBe(before);
+    }
+
+    [TestMethod]
     public void TheDigestOfAGameWithAnEconomyPlayerAndNoComputerPlayerIsNotTheOneOfAGameWithAComputerPlayer()
     {
         DigestOf(new PlayerSetup { Player = 1 }).Should().NotBe(DigestOf(ComputerOf(1, 0)));

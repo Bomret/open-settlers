@@ -64,7 +64,7 @@ the quit request returns.
 | `0x674b2c` | `Mission_Records` | Data: the mission records, `0x24` bytes each, indexed by mission; each holds a mission's start parameters and map seed. | confirmed | game | Its address is stored in the start word `+0xec` by `0x41dbea`; read by `Game_SetStartParams`. |
 | `0x41eeeb` | `Game_PlacePlayers` | After map generation, calls `0x41f1f4` once per player block with its start values. Where the start parameters name the mission type 1, number 6, it then sets up the mission's second party: it gives the node `(0x14, 0x1a)` and its six neighbors to player 1, sets bit 0 of player 1's byte 2 (the castle bit, though player 1 has no castle; no other bit of that byte) and the word 0 to 1, sets its counts and its occupation bytes (`0x44444444`; player 0 gets `0x40404040` in the same branch), and places four military buildings through `0x41f2d2`. It runs after `0x42055e`, which leaves player 1 out of the game (its start byte in the mission's record is 0), so the second party has the castle bit and not the in-game bit. | confirmed | game | Called by `Game_Start`. See [Military buildings](military-buildings.md#a-second-partys-buildings). |
 | `0x42593a` | `Game_ResetCounters` | Zeroes the clock, the statistics, and other counters at a new game. | confirmed | game | Called by `Game_Start`. |
-| `0x42055e` | — | Sets up the player blocks at a new game and sets `Sim_PhaseCount`; with a player block at `+0x30` of the EDI block it calls `Player_SetTransportPriorities` among other routines that fill default orders. Its full role is unknown. For each player block it sets byte 2 to 0, then sets bit 6 (the player is in the game) where the player's start-parameter byte is not 0, and bit 7 where that byte is also below `0xc`, that is 1 to 11: bit 7 with bit 6 marks a computer player, the byte is its character, and the setup then clears `+0x1b4` (the executor's state), `+0x19a`, and `+0x1a0`, sets `Sim_PhaseCount` to 49, and calls `Ai_SetCharacter`. For every player in the game it stores the word `13535 + 1300 × byte 2 of the start parameters` at `+0x1ae` (a computer player's intelligence, [Computer player](computer-player.md#the-player-setup)). Training mission 6's record gives player 1 a start byte of 0, so its second party is not in the game. Its inline stores write the four line bytes of the military settings (the occupation in the high nibble, the kept minimum in the low one, from `0x4207a5`, 8 bytes each) and the castle's wanted defenders (the word at player `+0x18a`, from `0x42082f`); it clears the player byte that holds the attackers bit ([Military settings](military-settings.md#the-settings)). | unknown | game | Called by `Game_Start`; `ProgramTablesImporter.MilitaryDefaults` reads the stores. [Computer player](computer-player.md). |
+| `0x42055e` | — | Sets up the player blocks at a new game and sets `Sim_PhaseCount`; with a player block at `+0x30` of the EDI block it calls `Player_SetTransportPriorities` among other routines that fill default orders. Its full role is unknown. For each player block it sets byte 2 to 0, then sets bit 6 (the player is in the game) where the player's start-parameter byte is not 0, and bit 7 where that byte is also below `0xc`, that is 1 to 11: bit 7 with bit 6 marks a computer player, the byte is its character, and the setup then clears `+0x1b4` (the executor's state), `+0x19a`, and `+0x1a0`, sets `Sim_PhaseCount` to 49, and calls `Ai_SetCharacter`. For every player in the game it stores the word `13535 + 1300 × byte 2 of the start parameters` at `+0x1ae` (a computer player's intelligence, [Computer player](computer-player.md#the-player-setup)). Training mission 6's record gives player 1 a start byte of 0, so its second party is not in the game. It also stores the second start parameter byte of each player at `+0x162` of its block, the start stock level that `Castle_Place` and `Ai_GoalCondition24` read ([Computer survey](computer-survey.md#the-goal-conditions)). Its inline stores write the four line bytes of the military settings (the occupation in the high nibble, the kept minimum in the low one, from `0x4207a5`, 8 bytes each) and the castle's wanted defenders (the word at player `+0x18a`, from `0x42082f`); it clears the player byte that holds the attackers bit ([Military settings](military-settings.md#the-settings)). | unknown | game | Called by `Game_Start`; `ProgramTablesImporter.MilitaryDefaults` reads the stores. [Computer player](computer-player.md). |
 | `0x445570` | `Player_SetTransportPriorities` | Writes the default transport priority of each good 1 to 26 into the player block of `+0x30` of the EDI block, at `-0x55 + good`: for each good, in steps of 8 bytes, a load of the rank as a constant and its store, so the rank of good g is the byte at `0x445571 + 8 * (g - 1)`. The ranks are 1 to 26, each once ([Goods](goods.md#transport-priorities)). | confirmed | game | Called by `0x42055e`. |
 | `0x467c03` | `StartScreen_HandleClick` | Click handler of the start screens; dispatches 42 actions through the table at `0x468148`. | inferred | game | Called by `0x440b01`. |
 | `0x467547` | `StartScreen_ShowSeed` | Cuts the seed at `+0x364` to `+0x369` into four overlapping 12-bit groups and shows each through `StartScreen_FormatSeedGroup` ([Map start](map-start.md)). | confirmed | game | Only caller is `0x4679e2`. |
@@ -392,7 +392,9 @@ entries per phase (see "Item tables").
 | Address | Name | Role | Status | Layer | Anchor |
 | --- | --- | --- | --- | --- | --- |
 | `0x4291c2` | `Sim_StepPhase` | Advances `Sim_Phase` and calls the routine for the new phase. Phases 0 to 31 use the table at `0x42923c`: the per-player update for player `phase & 3`, skipped while the clock step is 0 or `Table70_Count` is 50 or more. Phase 32 and up use the table at `0x4292ee`. The random draws happen in those phase-table routines ([Timing](timing.md#rules-that-count-passes)). | confirmed | game | Called by `Main_Loop`; tables at `0x4292ee` and `0x42923c`. |
-| `0x474da3` | `Ai_UpdatePlayer` | Per-player update for the players whose block has bits 7 and 6 of byte 2 set (inferred: active computer players). | inferred | game | Reached from `Sim_StepPhase`; calls `Rng_Step`. |
+| `0x474da3` | `Ai_UpdatePlayer` | The computer opponent's survey: tries `8 * (width / 32) * (height / 32)` random nodes (two `Rng_Step` draws each, high word first, masked to the node offsets of record A), and ends at the first node that passes. A free node of the player's own land (nobody's before its castle) is judged by `0x44b63a`; with a node state of 5 or more and a site, it takes the goal mask of `0x475230`, runs `Ai_RunSearches` and `Ai_ChooseGoal`. A node of another player with a finished, occupied military building of enemy distance 3 and own land within 258 spiral entries runs the searches of class 0 and `Ai_RunActions` ([Computer survey](computer-survey.md#the-survey)). | confirmed | game | Reached from `Ai_PhaseUpdate` (`0x429580`); calls `Rng_Step`, `0x44b63a`, `0x478f2b`, `0x47619e`, `0x4754b0`. |
+| `0x475230` | — | Data: the goal masks of the site classes 1 to 5, five dwords. | confirmed | game | Read at `0x474f6f`. |
+| `0x44b63a` | `BuildSite_EvaluateAt` | The evaluator entered with a node offset in register `+0x1c` (the survey's): sets bit 1 of byte 3 of the player block, clears the node state and the site, builds the 37 node offsets and goes on at `0x44ba52`; the caller has tested the node's owner, object, and roads. | confirmed | game | Called by `Ai_UpdatePlayer`. |
 | `0x46414d` | `Table70_Pass` | Processes the phase's slice of `Table70` (the flags whose slot divided by 32 is the phase, phases 0 to 31): for each flag in use, its goods (not read), then through `0x464c36` its roads. | confirmed | game | Called by `Main_Loop`. [Carriers](carriers.md#the-flag-pass). |
 | `0x464c36` | `Flag_VisitRoads` | The part of `0x46414d` after a flag's goods: for each direction from north to east that holds a road, sets the flag status bit of a road that holds a carrier and is not busy, and asks `0x42b455` for a carrier for a road whose byte shows none, unless the flag's status bit 7 says a request found none since the retry scan. A busy road (three or more goods heading along it, byte `+0x219` of the load) sets no bit and asks for another carrier unless one is on the way or its carriers equal `Road_CarrierCapacities` (read at `0x465189`); at a flag with 7 or more goods (`+0x24e`) the bits of the busy roads and of the roads that just asked go out at `0x46520b`. The same Ghidra function holds the end of a good's direction step: at `0x46501a` a good given a road on which another good waits takes the waiting place only with a higher transport priority ([Goods](goods.md#the-turn-of-a-flags-goods)). | confirmed | game | Called by `0x46414d`. [Carriers](carriers.md#the-flag-pass), [A busy road](carriers.md#a-busy-road). |
 | `0x464bb2` | `Flag_SeedRoadSearch` | Seeds the search for a good's direction with the flag's carrier roads, by the number of goods heading that way ([Goods](goods.md)). | confirmed | game | Called by `Table70_Pass`. |
@@ -622,8 +624,8 @@ entries per phase (see "Item tables").
 | `0x42e429` | `Building_HandleBoatBuilder` | The handler of the building type 3 (entry 3 of `0x42cd1d`): asks for a settler of job 17 with the hammer (`0x22`) when bits 2, 6, and 7 of its status are clear; with the worker inside it sets the rank of its flag's first request word from the high byte of the player word at `+0x14a`, shifted right by the goods the fill byte 8 counts. The name is inferred ([Distribution settings](distribution.md#the-words)). Not ported. | inferred | game | Entry 3 of `0x42cd1d`. |
 | `0x462d6d` | `Good_Kinds` | Data: 32 bytes, for each good the byte of the destination building's fill a lost good counts against (0 byte 8, 1 byte 9). | confirmed | game | Read at `0x462cc2` (`Good_ReleaseRequest`); ported as the entry's counter (`GoodEntry.Counter`, built in `ProgramTablesImporter.Catalog`). |
 | `0x464117` | `Good_DestinationClasses` | Data: two bytes for each good, a class and the offset of a request word; class `0xff` sends the good to storage at once. | confirmed | game | Read at `0x46440e` and `0x4644ab` in `Table70_Pass`. [Goods](goods.md). |
-| `0x475244` | `Ai_EvaluateAction` | The evaluator that eight of the nine scorers of `Ai_RunActions` run first: it lowers the score of an attack target for the military buildings near it, and raises it for the storages near it and for the target owner's land in the widest ring. | inferred | game | Called by eight of the nine scorers of `0x4754b0`; `0x475950` skips it. |
-| `0x4754b0` | `Ai_RunActions` | Runs all nine scorers `0x47556e`, `0x4756ed`, `0x475950`, `0x475a7e`, `0x475c95`, `0x475e14`, `0x475ef6`, `0x475fd5`, `0x4760b4` in a row, with no selection. Each scores an enemy military building as an attack target from the ring counts around it; a nonzero score is recorded through `Ai_RecordGoal` as goal `0x1a` to `0x22`, in that order. The scorers write no game state. | confirmed | game | Only caller is `Ai_UpdatePlayer`. |
+| `0x475244` | `Ai_EvaluateAction` | The evaluator that eight of the nine scorers of `Ai_RunActions` run first: it starts the running product at `0xffffffff` and multiplies it by five factors from the counters ([Computer survey](computer-survey.md#the-attack-scorers)): three complements of the building counts of the military types 11, 21, 22, and 24 in the arrays 2, 1, and 0 (the more military buildings near the target, the lower), then a factor that rises with the storage count (type 10) over the four arrays, and one that rises with the player's own nodes in all rings. | confirmed | game | Called by eight of the nine scorers of `0x4754b0`; `0x475950` skips it. Emulator-checked through the scorers. |
+| `0x4754b0` | `Ai_RunActions` | Runs all nine scorers `0x47556e`, `0x4756ed`, `0x475950`, `0x475a7e`, `0x475c95`, `0x475e14`, `0x475ef6`, `0x475fd5`, `0x4760b4` in a row, with no selection. Each scores an enemy military building as an attack target from the ring counts around it; a score above 0 is recorded through `Ai_RecordGoal` as goal `0x1a` to `0x22`, in that order. The scorers write no game state. A scorer records only a score that is not 0: its last instruction tests the score word. | confirmed | game | Only caller is `Ai_UpdatePlayer`. |
 | `0x47556e` | `Ai_ScoreAttackWeapons` | Goal `0x1a`: scores an attack target by the weapons industry around it: coal mines, iron mines, iron smelters, and weaponsmiths. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
 | `0x4756ed` | `Ai_ScoreAttackIndustry` | Goal `0x1b`: scores an attack target by the wider industry around it: the weapons industry's coal mines, iron mines, and iron smelters, plus toolmakers, woodcutters, foresters, and sawmills. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
 | `0x475950` | `Ai_ScoreAttackGold` | Goal `0x1c`: scores an attack target by the gold industry around it: coal mines, gold mines, and gold smelters. It skips `Ai_EvaluateAction` and scales the score `0x4756ed` left. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`. |
@@ -633,27 +635,48 @@ entries per phase (see "Item tables").
 | `0x475ef6` | `Ai_ScoreAttackIronDeposit` | Goal `0x20`: scores an attack target by the iron deposits around it: the geologist's iron signs plus iron mines. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
 | `0x475fd5` | `Ai_ScoreAttackCoalDeposit` | Goal `0x21`: scores an attack target by the coal deposits around it: the geologist's coal signs plus coal mines. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
 | `0x4760b4` | `Ai_ScoreAttackStoneDeposit` | Goal `0x22`: scores an attack target by the stone deposits around it: the geologist's granite signs plus granite mines, and the stone heaps in ring 2. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
-| `0x47619e` | `Ai_ChooseGoal` | Tests about 25 goal bits one by one through the goal conditions `0x476af1` to `0x47895d`, each hit recorded through `Ai_RecordGoal`; works on arrays at player `+0x1dc` to `+0x33c`. | inferred | game | Only caller is `Ai_UpdatePlayer`. |
-| `0x476529` | `Ai_RecordGoal` | Records the chosen goal. | inferred | game | Called by `Ai_ChooseGoal` and `Ai_RunActions`. |
-| `0x47661b` | — | An evaluator that eleven goal conditions of `Ai_ChooseGoal` share; clamps a value to 3999 at `0x47664e`. | unknown | game | Called by `0x4772f7`, `0x47872c`, and nine others. |
-| `0x476862` | — | An evaluator that five goal conditions of `Ai_ChooseGoal` share. | unknown | game | Called by `0x476b6b`, `0x476caf`, `0x476eb4`, `0x476f68`, `0x477b61`. |
-| `0x4769ed` | — | An evaluator that five goal conditions of `Ai_ChooseGoal` share. | unknown | game | Called by `0x477073`, `0x477114`, `0x4771b5`, `0x477256`, `0x478823`. |
-| `0x476af1` | — | The first goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`. |
-| `0x47820f` | — | A goal condition of `Ai_ChooseGoal`; clamps a value to 3999 at `0x478294`. | unknown | game | Only caller is `Ai_ChooseGoal`. |
-| `0x47849d` | — | A goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`. |
-| `0x47872c` | — | A goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
-| `0x47895d` | — | The last and largest goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`. |
-| `0x478f2b` | `Ai_RunSearches` | Clears the scratch arrays and branches on the site class at player `+0x101` (0 none, 1 flag, 2 mine, 3 small, 4 large, 5 castle, written by `BuildSite_Evaluate`) to the map searches `0x479293` to `0x479ade`, handing them `Ai_ObjectCounters`. | inferred | game | Only caller is `Ai_UpdatePlayer`. |
-| `0x479213` | `Ai_ObjectCounters` | Data: 128 bytes, one per map object code, each the byte offset of the counter a map search adds the ring weight to (0 counts nothing); counter offsets, not weights. `Ai_RunSearches` puts it at EDI `+0x30` before a map search. | inferred | game | Loaded at `0x479053`, `0x4790ac`, `0x479105`, `0x47914f`, `0x479196`, `0x4791ec`. |
-| `0x479293` | — | A map search of `Ai_RunSearches`; calls itself. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x479403` | — | A map search of `Ai_RunSearches`; calls itself. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x47958c` | — | A map search of `Ai_RunSearches`; calls itself. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x4796f1` | — | A map search of `Ai_RunSearches`; calls itself. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x47978c` | — | A map search of `Ai_RunSearches`; calls itself. | unknown | game | Called by `Ai_RunSearches` at `0x479066`. |
-| `0x4798e0` | — | A map search of `Ai_RunSearches`. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x479a9a` | — | A short step (34 bytes) after a map search of `Ai_RunSearches`. | unknown | game | Called by `Ai_RunSearches` at `0x47906b`. |
-| `0x479abc` | — | A short step (34 bytes) of `Ai_RunSearches`. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x479ade` | — | A map search of `Ai_RunSearches`. | unknown | game | Called by `Ai_RunSearches`. |
+| `0x47619e` | `Ai_ChooseGoal` | Points the registers `+0x20` to `+0x2c` at the four counter arrays at player `+0x1dc`, `+0x234`, `+0x28c`, and `+0x2e4`. Then for each of the goals 0 to 25 whose bit the goal mask in register `+8` holds, in order, it calls the goal's condition and records the score the condition leaves in the low word of register `+0x1c` through `Ai_RecordGoal` where the condition's flags say so (a non-zero word, and for the goals 5 to 8 a non-zero product) ([The goal conditions](computer-survey.md#the-goal-conditions)). | confirmed | game | Only caller is `Ai_UpdatePlayer`. Emulator verb `choose`. |
+| `0x476529` | `Ai_RecordGoal` | Records a score for the goal in `eax` and the node at `+0xfc` and `+0xfe` of the player's block in the goal's list at `+0x434` (eight entries of six bytes): an entry that holds the node takes the score; otherwise the score replaces the last entry with the least score, unless it is lower ([Computer survey](computer-survey.md#the-goal-lists)). | confirmed | game | Called by `Ai_ChooseGoal` and `Ai_RunActions`. Emulator-checked through the scorers. |
+| `0x47661b` | `Ai_GoalFactorsOne` | Six factors that eleven goal conditions share, multiplied onto the running product: the owner counters weighed as a whole (clamped to 3999 at `0x47664e` and to 19999 at `0x4766a8`), the military buildings, and two more. It also shifts the register `+0x14` left by 2; `Ai_RunSearches` reads that register's word (`0x479025`), so the shift matters only to a caller that leaves a non-zero high byte there ([The goal conditions](computer-survey.md#the-goal-conditions)). | confirmed | game | Called by the conditions of the goals 9, 10, 12 to 14, 16 to 20, and 23. Emulator verb `choose`. |
+| `0x476862` | `Ai_GoalFactorsTwo` | Five factors that five goal conditions share, multiplied onto the running product: complements of owner counters of the second and third arrays, and two weighted counters. | confirmed | game | Called by the conditions of the goals 1 to 4 and 15. Emulator verb `choose`. |
+| `0x4769ed` | `Ai_GoalFactorsThree` | Three factors that five goal conditions share, multiplied onto the running product: complements of two owner counters of the second array and a factor over the military buildings. | confirmed | game | Called by the conditions of the goals 5 to 8 and 25. Emulator verb `choose`. |
+| `0x476af1` | `Ai_GoalCondition00` | Goal 0, the flag: the score `0x9c40` where no other node is near and the road counter is 0, `0x88b8` where the road counter is `0xffff`, the counter at `0xa` (nodes with the water mark) is at least 12, and the word at player `+0x368` or at `+0x3ac` is not 0; otherwise nothing. | confirmed | game | Only caller is `Ai_ChooseGoal`. Emulator verb `choose`. |
+| `0x476b6b` | `Ai_GoalCondition01` | Goal 1: `Ai_GoalFactorsTwo`, then factors over the counters at `0xa` and `0xc`; nothing where the near count at `0xa` is below `0x50`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x476862`. |
+| `0x476caf` | `Ai_GoalCondition02` | Goal 2: `Ai_GoalFactorsTwo`, then factors over the counters at `0xe`, `0x1c`, `0x1e`, `0x2c`, `0x3a`, `0x3c`, and `0x4a`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x476862`. |
+| `0x476eb4` | `Ai_GoalCondition03` | Goal 3: `Ai_GoalFactorsTwo`, then two factors over `0x1e`, `0x3a`, and `0x2c`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x476862`. |
+| `0x476f68` | `Ai_GoalCondition04` | Goal 4: `Ai_GoalFactorsTwo`, then factors over `0x1e`, `0x3a`, `0x40`, and `0x12`; the product is 0 where a building of the type 4 lies near (offset `0x12`, third array's 3 rings). | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x476862`. |
+| `0x477073` | `Ai_GoalCondition05` | Goal 5: `Ai_GoalFactorsThree`, then factors over `0x48` and `0x14`. Ends on the whole product's flags. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x4769ed`. |
+| `0x477114` | `Ai_GoalCondition06` | Goal 6: `Ai_GoalFactorsThree`, then factors over `0x46` and `0x16`. Ends on the whole product's flags. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x4769ed`. |
+| `0x4771b5` | `Ai_GoalCondition07` | Goal 7: `Ai_GoalFactorsThree`, then factors over `0x44` and `0x18`. Ends on the whole product's flags. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x4769ed`. |
+| `0x477256` | `Ai_GoalCondition08` | Goal 8: `Ai_GoalFactorsThree`, then factors over `0x42` and `0x1a`. Ends on the whole product's flags. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x4769ed`. |
+| `0x4772f7` | `Ai_GoalCondition09` | Goal 9: `Ai_GoalFactorsOne`, then factors over `0x1c`, `0xe`, `0x2c`, `0x4a`, and `0x3c`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x4774f1` | `Ai_GoalCondition10` | Goal 10: `Ai_GoalFactorsOne`, then factors over `0x1e` and `0x3a`; the product is 0 where other players' nodes lie near; then owner factors of the second and first arrays. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x477656` | `Ai_GoalCondition11` | Goal 11: factors over the owner counters 2 and 4 and the counter `0x20` (the building type 11, a military one); the product is 0 where one lies in the near rings. | confirmed | game | Only caller is `Ai_ChooseGoal`. |
+| `0x4777f3` | `Ai_GoalCondition12` | Goal 12: `Ai_GoalFactorsOne`, then factors over `0x4a`, `0x3e`, and the counters `0x22` to `0x2a`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x4779c2` | `Ai_GoalCondition13` | Goal 13: `Ai_GoalFactorsOne`, then factors over `0x26`, `0x22`, and `0x24` of the second array. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x477ab8` | `Ai_GoalCondition14` | Goal 14: `Ai_GoalFactorsOne`, then factors over `0x22` and `0x24` of the second array. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x477b61` | `Ai_GoalCondition15` | Goal 15: `Ai_GoalFactorsTwo`, then factors over `0x1e`, `0x3a`, `0x22`, `0x2a`, and `0x28`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x476862`. |
+| `0x477cac` | `Ai_GoalCondition16` | Goal 16: `Ai_GoalFactorsOne`, then factors over `0x28`, `0x22`, and `0x2a` of the second array. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x477da2` | `Ai_GoalCondition17` | Goal 17: `Ai_GoalFactorsOne`, then factors over `0xe`, `0x1c`, and `0x2c` of the second array. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x477e98` | `Ai_GoalCondition18` | Goal 18: `Ai_GoalFactorsOne`, then factors over `0x18`, `0x16`, `0x2e`, `0x30`, and `0x32`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x478021` | `Ai_GoalCondition19` | Goal 19: `Ai_GoalFactorsOne`, then factors over `0x2c`, `0x2e`, and `0x30`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x478118` | `Ai_GoalCondition20` | Goal 20: `Ai_GoalFactorsOne`, then factors over `0x16`, `0x2e`, and `0x32`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x47820f` | `Ai_GoalCondition21` | Goal 21: owner and military factors, then a clamp of a sum of the counters `0xc` to `0x3a` of the second array to 511 (the clamp to 3999 at `0x478294` is the owner counters'). | confirmed | game | Only caller is `Ai_ChooseGoal`. |
+| `0x47849d` | `Ai_GoalCondition22` | Goal 22: as goal 21 with other limits and shifts. | confirmed | game | Only caller is `Ai_ChooseGoal`. |
+| `0x47872c` | `Ai_GoalCondition23` | Goal 23: `Ai_GoalFactorsOne`, then factors over `0x1a`, `0x16`, and `0x38`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x478823` | `Ai_GoalCondition25` | Goal 25, the geologist: `Ai_GoalFactorsThree`, then factors over `0x14` to `0x1a` of the fourth array and `0x42` to `0x48` and `0x56` of the third and fourth. The clamp at `0x478916` replaces a sum from `0xff` with `0x18`, not with `0xfe`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x4769ed`. |
+| `0x47895d` | `Ai_GoalCondition24` | Goal 24, the castle: 15 factors over the owner counters, the terrain counters 6 and 8, `0xa`, `0x3c`, `0x3e`, `0x40`, and `0x4c` to `0x52`, then by the start stock level at player `+0x162` (below 8, 8 to 14, 15 and more) three, two, or no more. | confirmed | game | Only caller is `Ai_ChooseGoal`. |
+| `0x478f2b` | `Ai_RunSearches` | Clears the first counter array at player `+0x1dc`, then runs the ring searches of the site class at player `+0x101` (0 none, 1 flag, 2 mine, 3 small, 4 large, 5 castle, written by `BuildSite_Evaluate`), each followed by a copy of the sum into one of the other three arrays. [The ring searches](computer-survey.md#the-ring-searches). | confirmed | game | Only caller is `Ai_UpdatePlayer`. Emulator verb `search`. |
+| `0x479213` | `Ai_ObjectCounters` | Data: 128 bytes, one per map object code, each the byte offset of the counter a ring search adds the ring weight to (0 counts nothing, bit 7 sends the search to the node's building type). Counter offsets, not weights. | confirmed | game | Loaded at `0x479053`, `0x4790ac`, `0x479105`, `0x47914f`, `0x479196`, `0x4791ec`. |
+| `0x479293` | `Ai_RingScanFull` | A ring search that counts owners, objects by the table, terrain, and deposits (the castle class's). Calls itself once for each ring. | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x479403` | `Ai_RingScanBuilt` | A ring search that counts owners, objects, buildings by type, roads, and terrain 0x55 (the small and large classes' first two stages). | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x47958c` | `Ai_RingScanBuiltPlain` | `Ai_RingScanBuilt` without the terrain 0x55 count. | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x4796f1` | `Ai_RingScanOwners` | A ring search that counts owners only. | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x47978c` | `Ai_RingScanFinished` | A ring search that counts owners, objects, and the types of finished buildings, with no roads (the class with no site). | confirmed | game | Called by `Ai_RunSearches` at `0x479066`. |
+| `0x4798e0` | `Ai_RingScanFlag` | The flag class's search: a terrain test of the node and two neighbors that stands in for the rings, else three rings of owners, water marks, and roads. | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x479a9a` | `Ai_CopyCountersTo3` | Copies the first counter array (22 dwords) over the fourth array, `+0x108` further. Not a search. | confirmed | game | Called by `Ai_RunSearches` at `0x47906b`. |
+| `0x479abc` | `Ai_CopyCountersTo2` | Copies the first counter array over the third array, `+0xb0` further. | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x479ade` | `Ai_CopyCountersTo1` | Copies the first counter array over the second array, `+0x58` further. | confirmed | game | Called by `Ai_RunSearches`. |
 
 | Address | Name | Role | Status | Layer |
 | --- | --- | --- | --- | --- |
@@ -827,7 +850,7 @@ The rules are in [Build sites](build-sites.md) and [Castle](castle.md).
 | `0x4300f1` | `Settler_StateRejoined` | State `0x45`: a carrier that waited at the end of a road that was joined takes state `0x43` with the highest road direction of its node as its heading, and runs it. | confirmed | game | State table entry. |
 | `0x43bc52` | `Carrier_WaitAtEnd` | The end of a carrier's road: with a road that holds two carriers the carrier counts its turns and after four leaves the road; with a good waiting at the far end it does nothing; else it takes state `0x42`. Taking it, it writes the player (low two bits of the settler's byte 0) with bit 7 set (`0x43bcf0`) to byte 1 of record B of its node and clears the node's settler word. | confirmed | game | Called by the step routines of `0x43ad78` (`0x43b788` and siblings). |
 | `0x44b6e6` | `BuildSite_Evaluate` | Judges the node in the player block (`+0xfc`, `+0xfe`) and leaves the node state, the site, and the height at `+0x100` to `+0x102`. | confirmed | game | Called by the click handlers, `Castle_PlaceAtStart`, `Building_Free`, the computer player, and `BuildHelp_DrawRowMarkers`, its only caller on the drawing side. |
-| `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | A copy of the judgment from the south-east node on, also entered from `0x44b63a`. | inferred | game | Called by `BuildSite_Evaluate` and `0x44b63a`. |
+| `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | The judgment from the south-east node on, for a node with no road bits and no object: also entered from `0x44b63a`. It clears bit 1 of byte 3 of the player block where no node of the first ring holds a flag (`0x44bb91`), and sets or clears bit 0 where a node of the second ring holds a building of type 11, 21, 22, or 24 (`0x44bf01` to `0x44bfc9`). | inferred | game | Called by `BuildSite_Evaluate` and `0x44b63a`. |
 | `0x44bd72` | `BuildSite_EvaluateBuilding` | The judgment for a node that holds a building, with its own copy of the conditions; its third-ring term (`0x44c151` to `0x44c204`) widens the range of the heights by the target height of a large site that waits for its digger ([the digger](digging.md#a-site-that-waits-in-the-build-site-evaluator)). | inferred | game | Called by `BuildSite_Evaluate` and `BuildSite_EvaluateFromSouthEast`. |
 | `0x44be72` | `BuildSite_SortTriangle` | Sorts one terrain code into plain land, mountain, or other kind. | confirmed | game | Called by `BuildSite_EvaluateBuilding`. |
 | `0x45e375` | `Territory_Update` | Gives the nodes around a changed node their owners. It runs five passes over the scratch grid: the influence of every castle and occupied military building, the owner assignment with the per-player owned-node counts, the take-down (`0x45ed5f`), and the enemy-distance rescan. | confirmed | game | Called by the start-of-mission placement (`0x41f2d2`), `Castle_Place` (`0x442704`), and `Building_Remove` (`0x4617fd`); the removal calls it for a military building only where the word at 10 of the item, the settler inside, is not 0. [Territory](territory.md). |
@@ -1595,6 +1618,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x44acdc` | `AttackWindow_Raise` | confirmed | Views, panels, and drawing |
 | `0x44ad2b` | `AttackWindow_Attack` | confirmed | Views, panels, and drawing |
 | `0x44ad82` | `Attack_Launch` | confirmed | Views, panels, and drawing |
+| `0x44b63a` | `BuildSite_EvaluateAt` | confirmed | Simulation |
 | `0x44b6ce` | `Road_UpdateCursor` | confirmed | Roads |
 | `0x44b6e6` | `BuildSite_Evaluate` | confirmed | Castle and build sites |
 | `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | inferred | Castle and build sites |
@@ -1760,8 +1784,9 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46fe00` | `Ai_WriteRoad` | confirmed | Simulation |
 | `0x46fe6d` | `Ai_WalkRoad` | confirmed | Simulation |
 | `0x470032` | `Ai_JudgeNode` | confirmed | Simulation |
-| `0x474da3` | `Ai_UpdatePlayer` | inferred | Simulation |
-| `0x475244` | `Ai_EvaluateAction` | inferred | Simulation |
+| `0x474da3` | `Ai_UpdatePlayer` | confirmed | Simulation |
+| `0x475230` | — | confirmed | Simulation |
+| `0x475244` | `Ai_EvaluateAction` | confirmed | Simulation |
 | `0x4754b0` | `Ai_RunActions` | confirmed | Simulation |
 | `0x47556e` | `Ai_ScoreAttackWeapons` | inferred | Simulation |
 | `0x4756ed` | `Ai_ScoreAttackIndustry` | inferred | Simulation |
@@ -1772,27 +1797,48 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x475ef6` | `Ai_ScoreAttackIronDeposit` | inferred | Simulation |
 | `0x475fd5` | `Ai_ScoreAttackCoalDeposit` | inferred | Simulation |
 | `0x4760b4` | `Ai_ScoreAttackStoneDeposit` | inferred | Simulation |
-| `0x47619e` | `Ai_ChooseGoal` | inferred | Simulation |
-| `0x476529` | `Ai_RecordGoal` | inferred | Simulation |
-| `0x47661b` | — | unknown | Simulation |
-| `0x476862` | — | unknown | Simulation |
-| `0x4769ed` | — | unknown | Simulation |
-| `0x476af1` | — | unknown | Simulation |
-| `0x47820f` | — | unknown | Simulation |
-| `0x47849d` | — | unknown | Simulation |
-| `0x47872c` | — | unknown | Simulation |
-| `0x47895d` | — | unknown | Simulation |
-| `0x478f2b` | `Ai_RunSearches` | inferred | Simulation |
-| `0x479213` | `Ai_ObjectCounters` | inferred | Simulation |
-| `0x479293` | — | unknown | Simulation |
-| `0x479403` | — | unknown | Simulation |
-| `0x47958c` | — | unknown | Simulation |
-| `0x4796f1` | — | unknown | Simulation |
-| `0x47978c` | — | unknown | Simulation |
-| `0x4798e0` | — | unknown | Simulation |
-| `0x479a9a` | — | unknown | Simulation |
-| `0x479abc` | — | unknown | Simulation |
-| `0x479ade` | — | unknown | Simulation |
+| `0x47619e` | `Ai_ChooseGoal` | confirmed | Simulation |
+| `0x476529` | `Ai_RecordGoal` | confirmed | Simulation |
+| `0x47661b` | `Ai_GoalFactorsOne` | confirmed | Simulation |
+| `0x476862` | `Ai_GoalFactorsTwo` | confirmed | Simulation |
+| `0x4769ed` | `Ai_GoalFactorsThree` | confirmed | Simulation |
+| `0x476af1` | `Ai_GoalCondition00` | confirmed | Simulation |
+| `0x476b6b` | `Ai_GoalCondition01` | confirmed | Simulation |
+| `0x476caf` | `Ai_GoalCondition02` | confirmed | Simulation |
+| `0x476eb4` | `Ai_GoalCondition03` | confirmed | Simulation |
+| `0x476f68` | `Ai_GoalCondition04` | confirmed | Simulation |
+| `0x477073` | `Ai_GoalCondition05` | confirmed | Simulation |
+| `0x477114` | `Ai_GoalCondition06` | confirmed | Simulation |
+| `0x4771b5` | `Ai_GoalCondition07` | confirmed | Simulation |
+| `0x477256` | `Ai_GoalCondition08` | confirmed | Simulation |
+| `0x4772f7` | `Ai_GoalCondition09` | confirmed | Simulation |
+| `0x4774f1` | `Ai_GoalCondition10` | confirmed | Simulation |
+| `0x477656` | `Ai_GoalCondition11` | confirmed | Simulation |
+| `0x4777f3` | `Ai_GoalCondition12` | confirmed | Simulation |
+| `0x4779c2` | `Ai_GoalCondition13` | confirmed | Simulation |
+| `0x477ab8` | `Ai_GoalCondition14` | confirmed | Simulation |
+| `0x477b61` | `Ai_GoalCondition15` | confirmed | Simulation |
+| `0x477cac` | `Ai_GoalCondition16` | confirmed | Simulation |
+| `0x477da2` | `Ai_GoalCondition17` | confirmed | Simulation |
+| `0x477e98` | `Ai_GoalCondition18` | confirmed | Simulation |
+| `0x478021` | `Ai_GoalCondition19` | confirmed | Simulation |
+| `0x478118` | `Ai_GoalCondition20` | confirmed | Simulation |
+| `0x47820f` | `Ai_GoalCondition21` | confirmed | Simulation |
+| `0x47849d` | `Ai_GoalCondition22` | confirmed | Simulation |
+| `0x47872c` | `Ai_GoalCondition23` | confirmed | Simulation |
+| `0x478823` | `Ai_GoalCondition25` | confirmed | Simulation |
+| `0x47895d` | `Ai_GoalCondition24` | confirmed | Simulation |
+| `0x478f2b` | `Ai_RunSearches` | confirmed | Simulation |
+| `0x479213` | `Ai_ObjectCounters` | confirmed | Simulation |
+| `0x479293` | `Ai_RingScanFull` | confirmed | Simulation |
+| `0x479403` | `Ai_RingScanBuilt` | confirmed | Simulation |
+| `0x47958c` | `Ai_RingScanBuiltPlain` | confirmed | Simulation |
+| `0x4796f1` | `Ai_RingScanOwners` | confirmed | Simulation |
+| `0x47978c` | `Ai_RingScanFinished` | confirmed | Simulation |
+| `0x4798e0` | `Ai_RingScanFlag` | confirmed | Simulation |
+| `0x479a9a` | `Ai_CopyCountersTo3` | confirmed | Simulation |
+| `0x479abc` | `Ai_CopyCountersTo2` | confirmed | Simulation |
+| `0x479ade` | `Ai_CopyCountersTo1` | confirmed | Simulation |
 | `0x479cb2` | `Timer_GameEntry` | confirmed | Timing |
 | `0x479cc0` | `Timer_Handler` | confirmed | Timing |
 | `0x479e54` | `Sound_UpdateChannels` | inferred | Sound |
@@ -1821,7 +1867,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 542 routines of the 513 functions in the dump's game code band and lists 52 more without a name: 483 confirmed, 80 inferred, 31 unknown.
+Coverage: the index names 581 routines of the 513 functions in the dump's game code band and lists 36 more without a name: 529 confirmed, 74 inferred, 14 unknown.
 <!-- coverage:end -->
 
 Open anchors:

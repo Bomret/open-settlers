@@ -13,7 +13,8 @@ public static class GameFactory
     /// <summary>
     /// A game on <paramref name="map"/> with the rule tables of <paramref name="tables"/> (read from the install's program), at
     /// tick 0 with no command queued and no castle. The castle will hold the stock of <paramref name="stockLevel"/>
-    /// (<see cref="StartStock.At"/>). The game changes the map it is given: placing the castle writes the castle, its flag,
+    /// (<see cref="StartStock.At"/>), and a computer player whose setup names no level takes the same level
+    /// (<see cref="OpponentFields.StartStock"/>). The game changes the map it is given: placing the castle writes the castle, its flag,
     /// the heights, and the territory into the map. With <paramref name="everyPassTurns"/> each pass gives the settlers in
     /// motion one more turn (<see cref="MainPass.EveryPassTurns"/>). <paramref name="digest"/> is the game's digest port,
     /// <see cref="GameDigest"/> by default. With <paramref name="handsOutGoods"/> the pass of the last phase of each cycle runs the
@@ -61,7 +62,21 @@ public static class GameFactory
         );
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
-        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults, tables.Characters);
+        var players = new PlayerBlocks(
+            tables.MilitaryDefaults,
+            setup,
+            tables.DistributionDefaults,
+            tables.Characters,
+            (byte)stockLevel
+        );
+        if (players.HasComputer && tables.ObjectCounters is null)
+        {
+            throw new ArgumentException(
+                "The content set states no object counter table, so no player can be a computer player.",
+                nameof(tables)
+            );
+        }
+
         var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
@@ -193,6 +208,15 @@ public static class GameFactory
         carriers.Register(behaviours);
         hut.Register(behaviours);
         walkHome.Register(behaviours);
+        var opponent = new ComputerOpponent(
+            players,
+            map,
+            buildings,
+            flags,
+            tables,
+            draws,
+            player => storages.Of(player).Castle is not null
+        );
         var pass = new MainPass(
             clock,
             tables,
@@ -229,6 +253,8 @@ public static class GameFactory
         )
         {
             EveryPassTurns = everyPassTurns,
+            // The survey of a computer player (phases 0 to 31): its castle bit is set once the player has its castle.
+            Survey = computer => opponent.Survey(computer),
         };
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
         var placement = new BuildingPlacement(

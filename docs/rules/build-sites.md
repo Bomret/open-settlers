@@ -95,7 +95,7 @@ A large building site can wait for its digger. It has the map object code 3, it 
 sets bit 1 of the player block's byte `+3` when it starts, and on some of its paths clears bit 1 or sets or clears bit 0; the bits change no
 result. No drawing routine reads them. Bit 1 is read by `View_HandleClick` (`0x440c24`), `Road_ClickStep` (`0x443f62`), and
 the computer player (`Ai_UpdatePlayer`, `0x474da3`). Bit 0, which marks a building of type 11, 21, 22, or 24 nearby, is read
-by `Building_Free` (`0x42cf9d`) and the computer player. The build-site overlay (below) keeps byte `+3` as it found it.
+by `Building_Free` (`0x42cf9d`) and the computer player. The build-site overlay (below) keeps byte `+3` as it found it. The engine keeps both bits for a computer player: `BuildSite.Evaluate`, handed the player's `OpponentFields` (`opponent`), writes them into `OpponentFields.SiteBits`, and the survey reads them ([Computer survey](computer-survey.md#the-survey)). A call that hands none, such as a person's placement or the overlay, writes no byte.
 
 ## The build-site overlay
 

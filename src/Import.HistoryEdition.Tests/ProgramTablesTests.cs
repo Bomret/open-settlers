@@ -57,6 +57,7 @@ public sealed class ProgramTablesTests
         WriteFightBlows(exe);
         WriteCharacterTables(exe);
         WriteRoadAvoidance(exe);
+        WriteObjectCounters(exe);
         fill(exe);
 
         return exe;
@@ -263,6 +264,48 @@ public sealed class ProgramTablesTests
                 (value << 4) | value
             );
         }
+    }
+
+    // The load of the object counter table in the ring searches (0x479053) and the table, made up: the entry of code c is 2 * c.
+    static void WriteObjectCounters(byte[] exe)
+    {
+        byte[] load = [0x8d, 0x35, .. BitConverter.GetBytes(ProgramTablesImporter.ObjectCounterAddress)];
+        load.CopyTo(exe, FileOffset(ProgramTablesImporter.ObjectCounterLoadAddress));
+        for (var code = 0; code < ObjectCounterTable.Count; code++)
+        {
+            exe[FileOffset(ProgramTablesImporter.ObjectCounterAddress) + code] = (byte)(2 * code);
+        }
+    }
+
+    [TestMethod]
+    public void TheObjectCounterTableIsTheBytesAtItsAddressOneForEachObjectCode()
+    {
+        var table = ProgramTablesImporter.Import(Executable(_ => { })).ObjectCounters!;
+
+        table[0].Should().Be(0);
+        table[5].Should().Be(10);
+        table[127].Should().Be(254);
+    }
+
+    // ring-searches.txt holds the output of the emulator verb search; each line prints the table at 0x479213 as the original holds it.
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheObjectCounterTableOfTheInstallIsTheOneTheOriginalsSearchesRead()
+    {
+        var table = TestProgram.Tables().ObjectCounters!;
+
+        foreach (var scenario in EmulatorFixture.Load("ring-searches.txt"))
+        {
+            Convert.ToHexString([.. table.Entries]).Should().Be(scenario.Lines[0]["table"], because: scenario.Name);
+        }
+    }
+
+    [TestMethod]
+    public void ARoutineThatLoadsAnotherTableRefusesTheProgram()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.ObjectCounterLoadAddress) + 2] = 0x14);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
     }
 
     // The routine that copies a character's six words (0x420ba0) and its six tables of eleven words, made up: the word of character c in

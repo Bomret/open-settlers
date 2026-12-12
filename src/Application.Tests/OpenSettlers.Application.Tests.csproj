@@ -11,6 +11,10 @@
   <ItemGroup>
     <None Include="computer-phases.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="emergency-program.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="goal-choice.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-survey.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="ring-searches.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="attack-scorers.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Testing/OpenSettlers.Testing.csproj" />

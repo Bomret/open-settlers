@@ -44,7 +44,7 @@ public sealed class MainPass(
 
     /// <summary>
     /// The survey's entry (<c>Ai_PhaseUpdate</c>, <c>0x429580</c>), called with a computer player in the per-player update of phases 0 to 31
-    /// (the player <c>phase &amp; 3</c>). Nothing is set yet: the survey comes with its own slice and draws nothing until then.
+    /// (the player <c>phase &amp; 3</c>). The game's factory sets it to <see cref="ComputerOpponent.Survey"/>; the default does nothing and draws nothing.
     /// </summary>
     public Action<int> Survey { get; init; } = _ => { };
 

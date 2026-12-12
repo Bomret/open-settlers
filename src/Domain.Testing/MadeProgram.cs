@@ -261,13 +261,22 @@ public static class MadeProgram
         byte[]? roadCapacities = null,
         byte largeBuildingClass = 0,
         CharacterTable? characters = null,
-        RoadAvoidance? roadAvoidance = null
+        RoadAvoidance? roadAvoidance = null,
+        ObjectCounterTable? objectCounters = null,
+        byte[]? objectSizes = null,
+        bool withoutObjectCounters = false
     )
     {
         var classes = new ObjectClass[RuleTables.ClassCount];
         classes[MapObject.Flag.Code] = 3;
         classes[2] = buildingClass;
         classes[3] = largeBuildingClass;
+        for (var code = 0; code < (objectSizes?.Length ?? 0); code++)
+        {
+            // The size byte of each object code, as a recording of the original's table at 0x41e640 holds it.
+            classes[code] = objectSizes![code];
+        }
+
         var rows = new byte[RuleTables.WalkRowCount * RuleTables.WalkRowSize];
         for (var row = 0; row < RuleTables.WalkRowCount; row++)
         {
@@ -310,6 +319,10 @@ public static class MadeProgram
             distributionDefaults: distributionDefaults ?? RankDefaults(plankRankBase, millRankBase, 0),
             characters: characters ?? MadeCharacters(),
             roadAvoidance: roadAvoidance ?? MadeAvoidance(),
+            // A table that counts nothing, unless a test gives one or asks for none (a set that states no table).
+            objectCounters: withoutObjectCounters
+                ? null
+                : objectCounters ?? new ObjectCounterTable(new byte[ObjectCounterTable.Count]),
             // A request a test gives replaces the made-up one of the same job.
             jobData:
             [
