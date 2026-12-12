@@ -8,9 +8,10 @@ using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 
-// The placement's commands go through the game's sink, which refuses what the rules do not allow (INV-0020). The original's own test of a failed call
-// ends the placement where it fails: no threshold raise for a building that was not placed, and no road search from a node that holds no flag. The
-// recorded placements (computer-placement.txt) supply the worlds; the game's answer is made up here.
+// The placement's commands go through the game's sink, which refuses what the rules do not allow (INV-0020). The engine ends the placement where
+// a call fails (a departure: the original tests no result of the call, docs/rules/computer-build.md): no threshold raise for a building that was not
+// placed, and no road search from a node that holds no flag. The recorded placements (computer-placement.txt) supply the worlds of the buildings,
+// and the flag goal's world is built here; the game's answer is made up.
 [TestClass]
 public sealed class ComputerPlacementRefusalTests
 {
