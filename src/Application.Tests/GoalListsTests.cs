@@ -1,6 +1,5 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
@@ -86,37 +85,5 @@ public sealed class GoalListsTests
         lists.Record(1, 9, 2, 3);
 
         Entries(lists, 2).Should().OnlyContain(entry => entry.Score == 0);
-    }
-
-    static ContentCatalog CatalogOf(params int?[] codes) =>
-        new(
-            [],
-            codes.Select(
-                (code, at) =>
-                    new BuildingEntry
-                    {
-                        Name = $"type-{at}",
-                        OriginalCode = code,
-                        TieRank = at + 1,
-                        Size = BuildingSize.None,
-                        Needs = new BuildingNeeds { Planks = 0, Stones = 0 },
-                        StandingDoor = 0,
-                        ConstructingDoor = 0,
-                        EarlyBlowStep = 0,
-                        LateBlowStep = 0,
-                        SecondFigure = false,
-                        IsStorage = false,
-                    }
-            ),
-            []
-        );
-
-    [TestMethod]
-    public void ATypeWithAnOriginalCodeOfAGoalIsThatGoalAndATypeWithoutOneIsNone()
-    {
-        var tables = MadeProgram.MadeTables().WithCatalog(CatalogOf(3, null, 24, 25, 0));
-        BuildingType Type(int at) => new() { Name = $"type-{at}" };
-
-        Enumerable.Range(0, 5).Select(at => GoalLists.GoalOf(Type(at), tables)).Should().Equal(3, null, 24, null, null);
     }
 }

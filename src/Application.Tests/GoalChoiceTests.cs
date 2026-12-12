@@ -117,47 +117,4 @@ public sealed class GoalChoiceTests
             counters.Set(Hex(parts[0]), Hex(parts[1]) / 2, (ushort)Hex(parts[2]));
         }
     }
-
-    [TestMethod]
-    public void ABuildingTypeWithNoOriginalCodeNeverEntersAGoalList()
-    {
-        var withCode = Enumerable.Range(1, 24).Select(code => Entry($"coded-{code}", code, code)).ToArray();
-        var codeless = new BuildingType { Name = "windmill-of-the-set" };
-        var catalog = new ContentCatalog([], [.. withCode, Entry(codeless.Name, null, 30)], []);
-        var tables = MadeProgram.MadeTables().WithCatalog(catalog);
-        var counters = new OpponentCounters();
-        var draws = new RingSearchesTests.Draws(0x4d2);
-        Fill(counters, draws, 200, "");
-        var goals = new GoalLists();
-
-        GoalChoice.Run(counters, new OpponentFields(), goals, 0x3ffffff, 7, 9);
-
-        GoalLists.GoalOf(codeless, tables).Should().BeNull();
-        var goalsWithEntries = Enumerable
-            .Range(0, GoalLists.Goals)
-            .Where(goal => Enumerable.Range(0, GoalLists.Entries).Any(entry => goals[goal, entry].Score != 0))
-            .ToArray();
-        goalsWithEntries.Should().NotBeEmpty();
-        goalsWithEntries
-            .Where(goal => goal is >= 1 and <= 24)
-            .Should()
-            .OnlyContain(goal => catalog.Buildings.Any(entry => entry.OriginalCode == goal));
-        goalsWithEntries.Should().OnlyContain(goal => goal <= 25);
-    }
-
-    static BuildingEntry Entry(string name, int? code, int rank) =>
-        new()
-        {
-            Name = name,
-            OriginalCode = code,
-            TieRank = rank,
-            Size = BuildingSize.None,
-            Needs = new BuildingNeeds { Planks = 0, Stones = 0 },
-            StandingDoor = 0,
-            ConstructingDoor = 0,
-            EarlyBlowStep = 0,
-            LateBlowStep = 0,
-            SecondFigure = false,
-            IsStorage = false,
-        };
 }

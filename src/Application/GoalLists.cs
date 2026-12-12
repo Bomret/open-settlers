@@ -1,5 +1,4 @@
 using System;
-using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
 
@@ -54,13 +53,6 @@ public sealed class GoalLists
             };
         }
     }
-
-    /// <summary>
-    /// The goal a building type scores for: the original's code of the type, 1 to 24. A type with no original code, and a type whose code is
-    /// no goal, is none (null): the original has no such goal, so no list ever holds an entry for it.
-    /// </summary>
-    public static int? GoalOf(BuildingType type, RuleTables tables) =>
-        tables.Catalog.EntryOf(type)?.OriginalCode is { } code and >= 1 and <= 24 ? code : null;
 
     /// <summary>
     /// Records a score for a node (<c>Ai_RecordGoal</c>, <c>0x476529</c>). An entry that already holds the node takes the score, even a lower one.
