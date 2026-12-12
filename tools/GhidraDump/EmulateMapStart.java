@@ -322,7 +322,7 @@
 //                            building item's bytes 4 to 17 that changed, slot:before>after), flag= (the bytes of the flags' items that
 //                            changed, slot:offset=before>after), msg0= and msg1= (the messages of the players: code and node), fin= (the 16
 //                            bytes of each watched knight) and set= (the 16 bytes of every other settler whose bytes changed).
-//   airoad:N:S0,S1,S2:L:cx,cy:FLAGS:ROADS:SEARCH;SEARCH;...
+//   airoad:N:S0,S1,S2:L:cx,cy:FLAGS:ROADS:SEARCH;SEARCH;...[:HUTS]
 //                            the computer player's road code (docs/rules/computer-roads.md) on a game started as road starts it (castle at
 //                            cx,cy, the flags, the roads, which are built silently), for the player of the castle. A SEARCH is KIND@x,y with
 //                            the player words in hexadecimal after slashes, A4/A6/LIMIT/THRESHOLD/REFILL/BIT4 (+0x1a4, +0x1a6, +0x19c,
@@ -330,7 +330,9 @@
 //                            search 0x46a599 on the flag of that node. The line "list" shows the candidates the search ends with (score,
 //                            kind 0 flag or 1 building site, path as directions 0 to 5 from the start), a line "commit" each road the search
 //                            hands to the commit 0x46f7cb (path, type, score) with the sign of its verdict and the map bytes and flag items the
-//                            commit changed, and a line "done" the word +0x19e and the player words the search left.
+//                            commit changed, and a line "done" the word +0x19e and the player words the search left. HUTS (optional,
+//                            fx,fy,T;...) stand finished buildings of the type T north-west of the flags fx,fy before the searches, as
+//                            the HUTS of remove do (type 9 a forester's hut, 12 a farm: the shapes the search's avoidance reads).
 //   stockrows:x             the five rows of start stock numbers the placement interpolates (0x442e8a)
 //   offsets:N:S0,S1,S2       the 295 masked node offsets Map_BuildNeighborOffsets (0x41f6a5) builds from the spiral table on the map of the
 //                            size N, each a signed number of nodes from the node itself (the offsets the enemy scan 0x45f402 reads), and the
@@ -1348,6 +1350,12 @@ public class EmulateMapStart extends GhidraScript {
                 if (!silentRoad(width, road)) {
                     println("EMU " + label + " road=" + road + " NOT-BUILT");
                 }
+            }
+        }
+        if (parts.length > 7 && !parts[7].isEmpty()) {
+            for (String hut : parts[7].split(";")) {
+                String[] b = hut.split(",");
+                standHut(label, width, height, Integer.parseInt(b[0]), Integer.parseInt(b[1]), Integer.parseInt(b[2]));
             }
         }
         putInt(REGISTERS + 0x30, player);

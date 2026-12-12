@@ -190,7 +190,9 @@ public sealed class RoadBuildingTests
     // The flag table's items the road changed: the bit of each end's direction in the item's road bits (+3), the same
     // bit in +4 for a land road (a water road leaves it clear), and in the byte of the end's direction (+0x3c +
     // direction) the direction of the other end in bits 3 to 5.
-    internal static void AssertItems(string label, Road road, string outcome)
+    // A flag the outcome also placed (newSlot, for a road that ends at a flag the computer player's commit put on a site) starts with its
+    // bits clear and holds the roads the flag placement split besides the new road, so its bytes at +3 and +4 hold the end's bit and more.
+    internal static void AssertItems(string label, Road road, string outcome, int newSlot = -1)
     {
         var items = outcome[(outcome.IndexOf(" items=", StringComparison.Ordinal) + " items=".Length)..]
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -214,14 +216,15 @@ public sealed class RoadBuildingTests
         {
             // A road from a flag back to itself sets two bits of one item.
             var bits = ends.Where(end => end.Slot == slot).Sum(end => 1 << end.Direction);
-            items
-                .Any(i => i.Item == slot && i.Offset == 3 && (i.Old ^ i.New) == bits)
-                .Should()
-                .BeTrue(because: $"{label}: road bits of item {slot}");
-            items
-                .Any(i => i.Item == slot && i.Offset == 4 && (i.Old ^ i.New) == bits)
-                .Should()
-                .Be(!road.Water, because: $"{label}: land bits of item {slot}");
+            bool Sets(int offset) =>
+                items.Any(i =>
+                    i.Item == slot
+                    && i.Offset == offset
+                    && (slot == newSlot ? (i.Old & bits) == 0 && (i.New & bits) == bits : (i.Old ^ i.New) == bits)
+                );
+
+            Sets(3).Should().BeTrue(because: $"{label}: road bits of item {slot}");
+            Sets(4).Should().Be(!road.Water, because: $"{label}: land bits of item {slot}");
             // The byte stays 0 where the other end's direction is 0, so the harness lists no change for it.
             items
                 .Where(i => i.Item == slot && i.Offset == 0x3c + direction)

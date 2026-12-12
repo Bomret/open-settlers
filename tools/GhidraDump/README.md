@@ -184,7 +184,7 @@ of `EmulateMapStart.java`, and the rules they check are in `docs/rules/build-sit
 that put a flag; `castle` with sites adds the same count after the castle stands. The `flagput` command places flags
 with the button after a castle; `road` draws roads between those flags with the original's cursor update, click step,
 and commit, and `roaddraw` runs the three strip routines that draw a road (`docs/rules/roads.md`). The `airoad` command builds the same
-start as `road` and runs the computer player's road search (`0x46e00b`) or its flag search (`0x46a599`) with player words it takes;
+start as `road` (and, in an optional last part, stands finished buildings, such as a farm or a forester's hut whose avoidance the search reads) and runs the computer player's road search (`0x46e00b`) or its flag search (`0x46a599`) with player words it takes;
 its form is in the header of `EmulateMapStart.java`, and it prints the target list, each commit with the map and flag item
 changes, and the player words after the search (`docs/rules/computer-roads.md`). The `tables:x`
 command prints the digest of the spiral table and the object codes of the large objects. The `supply` command runs the

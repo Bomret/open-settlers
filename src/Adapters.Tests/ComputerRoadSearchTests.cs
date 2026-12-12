@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Simulation;
@@ -32,10 +33,7 @@ public sealed class ComputerRoadSearchTests
             .Single(scenario => scenario.Name == run)
             .Command["airoad:".Length..]
             .Split(':');
-        var lines = RecordingLines
-            .WithoutHashComments(Fixture)
-            .Where(line => line.Contains($" seed={command[1]} castle={command[3]} ", StringComparison.Ordinal))
-            .ToArray();
+        var lines = LinesOf(run);
         var header = Fields(lines[0]);
         MapSize.TryFromValue(int.Parse(header["size"], CultureInfo.InvariantCulture), out var size, out _);
         var map = MapGenerator.Generate(TestProgram.Tables(), RoadBuildingTests.ParseSeed(header["seed"]), size!);
@@ -62,6 +60,15 @@ public sealed class ComputerRoadSearchTests
                 int.Parse(fields[1]),
                 [.. fields[2].Select(c => c - '0')]
             );
+        }
+
+        // The finished buildings of the setup's last part (flag x,y,type), which stand north-west of their flags.
+        foreach (var hut in command.ElementAtOrDefault(7)?.Split(';', StringSplitOptions.RemoveEmptyEntries) ?? [])
+        {
+            var fields = hut.Split(',').Select(int.Parse).ToArray();
+            game.PlaceFinishedBuilding(TestCatalog.BuildingOf(fields[2]), fields[0] - 1, fields[1] - 1)
+                .Should()
+                .BeTrue(because: $"{run}: the hut at the flag {fields[0]},{fields[1]} has its site");
         }
 
         var roads = new ComputerRoads(game.Tables, game.Map, game.Buildings, game.Network, game.Flags);
@@ -100,10 +107,12 @@ public sealed class ComputerRoadSearchTests
 
             bool Build(RoadPlan plan)
             {
+                settings
+                    .FreeSites.Should()
+                    .BeFalse(because: $"{label}: the road command does not give the free-site commit's writes");
                 var commit = Fields(expected[built]);
                 var before = RoadBuildingTests.Snapshot(game.Map);
-                var count = game.Network.Roads.Count;
-                $"{plan.FromX},{plan.FromY} {string.Concat(plan.Directions)} {plan.Score}"
+                $"{at[0]},{at[1]} {string.Concat(plan.Directions)} {plan.Score}"
                     .Should()
                     .Be($"{commit["from"]} {commit["path"]} {commit["score"]}", because: label);
                 if (plan.EndsAtNewFlag)
@@ -111,23 +120,49 @@ public sealed class ComputerRoadSearchTests
                     Send(game, CommandKind.PlaceFlag, plan.EndX, plan.EndY);
                 }
 
-                Send(game, CommandKind.BuildRoad, plan.FromX, plan.FromY, [.. plan.Directions]);
+                // A flag on a road splits it, so the count is taken after the flag.
+                var count = game.Network.Roads.Count;
+                Send(game, CommandKind.BuildRoad, at[0], at[1], [.. plan.Directions]);
                 game.Network.Roads.Count.Should().Be(count + 1, because: label);
                 var line = expected[built++];
                 RoadBuildingTests
                     .Changes(before, RoadBuildingTests.Snapshot(game.Map), width)
                     .Should()
                     .Be(Between(line, " changes=", " items="), because: label);
-                RoadBuildingTests.AssertItems(label, game.Network.Roads[^1], line);
+                RoadBuildingTests.AssertItems(
+                    label,
+                    game.Network.Roads[^1],
+                    line,
+                    plan.EndsAtNewFlag ? game.Flags.SlotAt(plan.EndX, plan.EndY) : -1
+                );
 
                 return true;
             }
 
             var done = Fields(group.Single(line => line.Contains(" done=")));
-            var result =
-                kind == 'r'
-                    ? Finish(roads.Run(0, at[0], at[1], settings, Build), settings)
-                    : roads.ConnectFlag(0, at[0], at[1], slot => slot == storage, Build) ?? settings;
+            var result = settings;
+            if (kind == 'r')
+            {
+                roads.Run(0, at[0], at[1], settings, Build);
+            }
+            else
+            {
+                result = roads.ConnectFlag(0, at[0], at[1], slot => slot == storage, Build) ?? settings;
+            }
+
+            if (settings.FreeSites)
+            {
+                // With bit 4 set the original's commit leaves the +4 bits of the flag items alone, which the road command's roads
+                // never do for a land road, and it calls 0x4655d4 for a site in node state 7: the engine hands none of these roads over.
+                built.Should().Be(0, because: label);
+                expected
+                    .Select(line => line[(line.IndexOf(" items=", StringComparison.Ordinal) + " items=".Length)..])
+                    .Should()
+                    .AllSatisfy(items => items.Should().NotContain(":4=", because: $"{label}: byte 4 of a flag item"));
+
+                continue;
+            }
+
             built.Should().Be(expected.Count, because: label);
             $"{result.Result:X4} {(ushort)result.Mode:X4} {result.Limit:X4} {result.Threshold:X4}"
                 .Should()
@@ -135,11 +170,24 @@ public sealed class ComputerRoadSearchTests
         }
     }
 
-    static RoadSearchSettings Finish(int result, RoadSearchSettings settings)
+    // The recorded lines of a scenario: those between its "# name airoad:..." line and the next scenario's.
+    static string[] LinesOf(string run)
     {
-        settings.Result = result;
+        var lines = new List<string>();
+        var inside = false;
+        foreach (var line in File.ReadAllLines(Fixture))
+        {
+            if (line.StartsWith("# ", StringComparison.Ordinal) && line.Contains(" airoad:", StringComparison.Ordinal))
+            {
+                inside = line.StartsWith($"# {run} ", StringComparison.Ordinal);
+            }
+            else if (inside && line.Length > 0 && line[0] != '#')
+            {
+                lines.Add(line);
+            }
+        }
 
-        return settings;
+        return [.. lines];
     }
 
     static void Send(Game game, int kind, int x, int y, int[]? directions = null)
