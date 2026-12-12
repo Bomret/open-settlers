@@ -48,6 +48,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "pig-materials.txt",
         "pig-removals.txt",
         "removals.txt",
+        "ring-searches.txt",
         "road-splits.txt",
         "saw-removals.txt",
         "smelter-removals.txt",

@@ -260,7 +260,8 @@ public static class MadeProgram
         ContentCatalog? catalog = null,
         byte[]? roadCapacities = null,
         byte largeBuildingClass = 0,
-        CharacterTable? characters = null
+        CharacterTable? characters = null,
+        ObjectCounterTable? objectCounters = null
     )
     {
         var classes = new ObjectClass[RuleTables.ClassCount];
@@ -308,6 +309,7 @@ public static class MadeProgram
             distribution: distribution,
             distributionDefaults: distributionDefaults ?? RankDefaults(plankRankBase, millRankBase, 0),
             characters: characters ?? MadeCharacters(),
+            objectCounters: objectCounters,
             // A request a test gives replaces the made-up one of the same job.
             jobData:
             [

@@ -634,17 +634,17 @@ entries per phase (see "Item tables").
 | `0x47849d` | — | A goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`. |
 | `0x47872c` | — | A goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
 | `0x47895d` | — | The last and largest goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`. |
-| `0x478f2b` | `Ai_RunSearches` | Clears the scratch arrays and branches on the site class at player `+0x101` (0 none, 1 flag, 2 mine, 3 small, 4 large, 5 castle, written by `BuildSite_Evaluate`) to the map searches `0x479293` to `0x479ade`, handing them `Ai_ObjectCounters`. | inferred | game | Only caller is `Ai_UpdatePlayer`. |
-| `0x479213` | `Ai_ObjectCounters` | Data: 128 bytes, one per map object code, each the byte offset of the counter a map search adds the ring weight to (0 counts nothing); counter offsets, not weights. `Ai_RunSearches` puts it at EDI `+0x30` before a map search. | inferred | game | Loaded at `0x479053`, `0x4790ac`, `0x479105`, `0x47914f`, `0x479196`, `0x4791ec`. |
-| `0x479293` | — | A map search of `Ai_RunSearches`; calls itself. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x479403` | — | A map search of `Ai_RunSearches`; calls itself. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x47958c` | — | A map search of `Ai_RunSearches`; calls itself. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x4796f1` | — | A map search of `Ai_RunSearches`; calls itself. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x47978c` | — | A map search of `Ai_RunSearches`; calls itself. | unknown | game | Called by `Ai_RunSearches` at `0x479066`. |
-| `0x4798e0` | — | A map search of `Ai_RunSearches`. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x479a9a` | — | A short step (34 bytes) after a map search of `Ai_RunSearches`. | unknown | game | Called by `Ai_RunSearches` at `0x47906b`. |
-| `0x479abc` | — | A short step (34 bytes) of `Ai_RunSearches`. | unknown | game | Called by `Ai_RunSearches`. |
-| `0x479ade` | — | A map search of `Ai_RunSearches`. | unknown | game | Called by `Ai_RunSearches`. |
+| `0x478f2b` | `Ai_RunSearches` | Clears the first counter array at player `+0x1dc`, then runs the ring searches of the site class at player `+0x101` (0 none, 1 flag, 2 mine, 3 small, 4 large, 5 castle, written by `BuildSite_Evaluate`), each followed by a copy of the sum into one of the other three arrays. [The ring searches](computer-survey.md#the-ring-searches). | confirmed | game | Only caller is `Ai_UpdatePlayer`. Emulator verb `search`. |
+| `0x479213` | `Ai_ObjectCounters` | Data: 128 bytes, one per map object code, each the byte offset of the counter a ring search adds the ring weight to (0 counts nothing, bit 7 sends the search to the node's building type). Counter offsets, not weights. | confirmed | game | Loaded at `0x479053`, `0x4790ac`, `0x479105`, `0x47914f`, `0x479196`, `0x4791ec`. |
+| `0x479293` | `Ai_RingScanFull` | A ring search that counts owners, objects by the table, terrain, and deposits (the castle class's). Calls itself once for each ring. | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x479403` | `Ai_RingScanBuilt` | A ring search that counts owners, objects, buildings by type, roads, and terrain 0x55 (the small and large classes' first two stages). | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x47958c` | `Ai_RingScanBuiltPlain` | `Ai_RingScanBuilt` without the terrain 0x55 count. | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x4796f1` | `Ai_RingScanOwners` | A ring search that counts owners only. | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x47978c` | `Ai_RingScanFinished` | A ring search that counts owners, objects, and the types of finished buildings, with no roads (the class with no site). | confirmed | game | Called by `Ai_RunSearches` at `0x479066`. |
+| `0x4798e0` | `Ai_RingScanFlag` | The flag class's search: a terrain test of the node and two neighbors that stands in for the rings, else three rings of owners, water marks, and roads. | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x479a9a` | `Ai_CopyCountersTo3` | Copies the first counter array (22 dwords) over the fourth array, `+0x108` further. Not a search. | confirmed | game | Called by `Ai_RunSearches` at `0x47906b`. |
+| `0x479abc` | `Ai_CopyCountersTo2` | Copies the first counter array over the third array, `+0xb0` further. | confirmed | game | Called by `Ai_RunSearches`. |
+| `0x479ade` | `Ai_CopyCountersTo1` | Copies the first counter array over the second array, `+0x58` further. | confirmed | game | Called by `Ai_RunSearches`. |
 
 | Address | Name | Role | Status | Layer |
 | --- | --- | --- | --- | --- |
@@ -1763,17 +1763,17 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x47849d` | — | unknown | Simulation |
 | `0x47872c` | — | unknown | Simulation |
 | `0x47895d` | — | unknown | Simulation |
-| `0x478f2b` | `Ai_RunSearches` | inferred | Simulation |
-| `0x479213` | `Ai_ObjectCounters` | inferred | Simulation |
-| `0x479293` | — | unknown | Simulation |
-| `0x479403` | — | unknown | Simulation |
-| `0x47958c` | — | unknown | Simulation |
-| `0x4796f1` | — | unknown | Simulation |
-| `0x47978c` | — | unknown | Simulation |
-| `0x4798e0` | — | unknown | Simulation |
-| `0x479a9a` | — | unknown | Simulation |
-| `0x479abc` | — | unknown | Simulation |
-| `0x479ade` | — | unknown | Simulation |
+| `0x478f2b` | `Ai_RunSearches` | confirmed | Simulation |
+| `0x479213` | `Ai_ObjectCounters` | confirmed | Simulation |
+| `0x479293` | `Ai_RingScanFull` | confirmed | Simulation |
+| `0x479403` | `Ai_RingScanBuilt` | confirmed | Simulation |
+| `0x47958c` | `Ai_RingScanBuiltPlain` | confirmed | Simulation |
+| `0x4796f1` | `Ai_RingScanOwners` | confirmed | Simulation |
+| `0x47978c` | `Ai_RingScanFinished` | confirmed | Simulation |
+| `0x4798e0` | `Ai_RingScanFlag` | confirmed | Simulation |
+| `0x479a9a` | `Ai_CopyCountersTo3` | confirmed | Simulation |
+| `0x479abc` | `Ai_CopyCountersTo2` | confirmed | Simulation |
+| `0x479ade` | `Ai_CopyCountersTo1` | confirmed | Simulation |
 | `0x479cb2` | `Timer_GameEntry` | confirmed | Timing |
 | `0x479cc0` | `Timer_Handler` | confirmed | Timing |
 | `0x479e54` | `Sound_UpdateChannels` | inferred | Sound |
@@ -1802,7 +1802,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 532 routines of the 513 functions in the dump's game code band and lists 52 more without a name: 474 confirmed, 79 inferred, 31 unknown.
+Coverage: the index names 541 routines of the 513 functions in the dump's game code band and lists 43 more without a name: 485 confirmed, 77 inferred, 22 unknown.
 <!-- coverage:end -->
 
 Open anchors:

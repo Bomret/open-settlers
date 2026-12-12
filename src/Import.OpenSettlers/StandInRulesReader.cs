@@ -148,6 +148,7 @@ static class StandInRulesReader
                 "roadCapacities",
                 "walkRows",
                 "characters",
+                "objectCounters",
             ]);
         var goods = Open(folder, OpenSettlersRuleTables.GoodsFile)
             .Fields(["goods", "distribution", "startStock", "settings"]);
@@ -180,6 +181,12 @@ static class StandInRulesReader
                     .Select(row =>
                         row.Items(CharacterTable.Words).Select(item => (ushort)item.Int(0, ushort.MaxValue)).ToArray()
                     ),
+            ],
+            ObjectCounters =
+            [
+                .. world["objectCounters"]
+                    .Items(ObjectCounterTable.Count / 16)
+                    .SelectMany(row => row.Items(16).Select(item => (byte)item.Int(0, 255))),
             ],
             Goods = Goods(goods["goods"], goods["startStock"]),
             Distribution =

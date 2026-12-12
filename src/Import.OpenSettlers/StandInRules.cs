@@ -138,6 +138,9 @@ sealed record StandInRules
     /// <summary>The six words of each character 1 to 11 (stand-ins), one row for each character.</summary>
     public required IReadOnlyList<ushort[]> Characters { get; init; }
 
+    /// <summary>The counter each object code adds to in the computer opponent's ring searches (stand-ins), 128 entries.</summary>
+    public required IReadOnlyList<byte> ObjectCounters { get; init; }
+
     /// <summary>The values the players' military settings start from (stand-ins), one for each setting.</summary>
     public required IReadOnlyDictionary<MilitarySetting, int> Military { get; init; }
 
@@ -263,6 +266,7 @@ sealed record StandInRules
                 distributionDefaults: Settings,
                 militaryDefaults: Military,
                 characters: new CharacterTable([.. Characters]),
+                objectCounters: new ObjectCounterTable([.. ObjectCounters]),
                 jobData:
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),
