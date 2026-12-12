@@ -89,6 +89,16 @@ public sealed class OriginalCodeBoundaryTests
             "a terrain code is no original code of the catalog"
         ),
         new(
+            @"^src/Application/RingSearches\.cs$",
+            @"^static int (OwnerBits|TerrainByte|ObjectByte)\(in Node node\) => .*$",
+            "the ring searches test the owner, terrain, and object bytes of a node by bit, as the original's counters do; they are no original codes of the catalog"
+        ),
+        new(
+            @"^src/Application/RingSearches\.cs$",
+            @"^return tables\.Catalog\.EntryOf\(buildings\[slot\]\.Type\)\?\.OriginalCode is \{ \} code \? code & 0x1f : null;$",
+            "the survey's counters are the original's arrays indexed by building type, so a counter's place is the low five bits of the type's original code (slice 02 of the computer opponent, ADR 0024); the type has no other route to its counter"
+        ),
+        new(
             @"^src/(Domain/(RuleTables|MapObject|Fnv1a)|Application/(HutWork|StonecutterRules|FarmerRules))\.cs$",
             @"(^|\W)(mapObject|sapling|Object)\s*\.\s*Code$",
             "a map object code is no original code of the catalog",

@@ -55,7 +55,13 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
     const int Obstacles = 0x4a;
 
     // One step of a search class: the rings it walks, how it reads each node, and the array that takes a copy of the sum afterwards.
-    readonly record struct Stage(int Rings, Scan Scan, int CopyTo);
+    // The owner bits, terrain byte, and object byte of a node as the original keeps them: raw values the searches test by bit, no original code
+    // of the catalog.
+    static int OwnerBits(in Node node) => node.Owner.Code;
+
+    static int TerrainByte(in Node node) => (node.Upper.Code << 4) | node.Lower.Code;
+
+    static int ObjectByte(in Node node) => node.Object.Code | (node.WaterTriangle ? 0x80 : 0);
 
     // The node reads of the searches. Each also counts the node's owner.
     enum Scan
@@ -76,25 +82,26 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
         BuiltFinished,
     }
 
-    static readonly Stage[][] Classes =
+    // The stages of each site class: the rings it walks, how it reads each node, and the array that takes a copy of the sum afterwards (-1 for none).
+    static readonly (int Rings, Scan Scan, int CopyTo)[][] Classes =
     [
         // None (0x479042): the owner of the node itself counts as the player's own.
         [
-            new(2, Scan.BuiltFinished, 3),
-            new(2, Scan.BuiltFinished, 2),
-            new(2, Scan.BuiltFinished, 1),
-            new(3, Scan.BuiltFinished, -1),
+            (2, Scan.BuiltFinished, 3),
+            (2, Scan.BuiltFinished, 2),
+            (2, Scan.BuiltFinished, 1),
+            (3, Scan.BuiltFinished, -1),
         ],
         // Flag (0x4791ec) is its own routine.
         [],
         // Mine (0x47914f).
-        [new(1, Scan.BuiltPlain, 3), new(3, Scan.BuiltPlain, 2), new(8, Scan.BuiltPlain, 1)],
+        [(1, Scan.BuiltPlain, 3), (3, Scan.BuiltPlain, 2), (8, Scan.BuiltPlain, 1)],
         // Small (0x479105).
-        [new(3, Scan.Built, 3), new(4, Scan.Built, 2), new(5, Scan.BuiltPlain, 1)],
+        [(3, Scan.Built, 3), (4, Scan.Built, 2), (5, Scan.BuiltPlain, 1)],
         // Large (0x479196).
-        [new(3, Scan.Built, 3), new(4, Scan.Built, 2), new(5, Scan.BuiltPlain, 1), new(6, Scan.Owners, -1)],
+        [(3, Scan.Built, 3), (4, Scan.Built, 2), (5, Scan.BuiltPlain, 1), (6, Scan.Owners, -1)],
         // Castle (0x4790ac).
-        [new(3, Scan.Full, 3), new(4, Scan.Full, 2), new(5, Scan.Full, 1), new(6, Scan.Full, -1)],
+        [(3, Scan.Full, 3), (4, Scan.Full, 2), (5, Scan.Full, 1), (6, Scan.Full, -1)],
     ];
 
     /// <summary>
@@ -115,7 +122,7 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
         if (index == 0)
         {
             // 0x479042: with no site the player's own owner bits are those of the node's owner, even where nobody owns it.
-            walk.Own = map.At(x, y).Owner.Code & 3;
+            walk.Own = OwnerBits(map.At(x, y)) & 3;
         }
 
         if (index == 1)
@@ -178,12 +185,7 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
                 ? (northWest & 0xcc) == 0 && (north & 0xc0) == 0
                 : (northWest & 0xc0) != 0 && (northWest & 0xc) != 0 && (north & 0xc0) != 0;
 
-        int TerrainByte(int column, int row)
-        {
-            ref var node = ref map.At(column, row);
-
-            return (node.Upper.Code << 4) | node.Lower.Code;
-        }
+        int TerrainByte(int column, int row) => RingSearches.TerrainByte(map.At(column, row));
 
         public void Rings(int rings, Scan scan, bool flagRings = false)
         {
@@ -209,14 +211,14 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
 
         void Visit(ref Node node, Scan scan, bool flagRings)
         {
-            var owner = node.Owner.Code;
+            var owner = OwnerBits(node);
             counters.Add(
                 owner < 4 ? Free
                     : (owner & 3) == Own ? 0
                     : Enemy,
                 _weight
             );
-            var objectCode = node.Object.Code | (node.WaterTriangle ? 0x80 : 0);
+            var objectCode = ObjectByte(node);
             if (flagRings)
             {
                 // 0x4799b9: the node's water mark and its roads.
@@ -248,7 +250,7 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
 
         void Full(ref Node node, int objectCode)
         {
-            var terrain = (node.Upper.Code << 4) | node.Lower.Code;
+            var terrain = TerrainByte(node);
             var counter = objectCode >= 0x80 ? -1 : table[objectCode];
             if (objectCode >= 0x80)
             {
@@ -297,7 +299,7 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
                 var counter = table[objectCode];
                 if (counter == 0)
                 {
-                    if (scan == Scan.Built && ((node.Upper.Code << 4) | node.Lower.Code) == 0x55)
+                    if (scan == Scan.Built && TerrainByte(node) == 0x55)
                     {
                         counters.Add(Marsh, _weight);
                     }
