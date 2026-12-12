@@ -140,7 +140,15 @@ static class StandInRulesReader
     public static StandInRules Read(string folder)
     {
         var world = Open(folder, OpenSettlersRuleTables.WorldFile)
-            .Fields(["objectClasses", "stepTimes", "scanWindows", "frameRows", "roadCapacities", "walkRows", "characters"]);
+            .Fields([
+                "objectClasses",
+                "stepTimes",
+                "scanWindows",
+                "frameRows",
+                "roadCapacities",
+                "walkRows",
+                "characters",
+            ]);
         var goods = Open(folder, OpenSettlersRuleTables.GoodsFile)
             .Fields(["goods", "distribution", "startStock", "settings"]);
         var buildings = Open(folder, OpenSettlersRuleTables.BuildingsFile).Fields(["buildings", "military"]);

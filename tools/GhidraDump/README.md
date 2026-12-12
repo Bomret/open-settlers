@@ -205,6 +205,14 @@ writes the state's share word, `k@X,V` sets the castle's stock of gold. `src/Ada
 `morale:G,C,T,K,A,W,O1,O2,O3` runs the player routine `0x42b1ce` alone on hexadecimal words and prints the morale, the strength ratio,
 and the gold total. `src/Domain.Tests/morale-formula.txt` holds its runs. `docs/rules/military-gold.md` holds the rules they check.
 
+### The computer player verbs
+
+`phase:P:COUNT:S0,S1,S2:B0;B1;B2;B3` runs the routine of phases 33 to 48 that the phase table gives phase P (hexadecimal) on four player blocks written as
+`FLAGS/THRESHOLD` (byte 2 and the word `+0x1ae`, hexadecimal), stopping at the executor's entry `0x46986d`; it prints the phase left, the player whose
+executor entry was called, and the generator's words. `src/Application.Tests/computer-phases.txt` holds its games, and `docs/rules/computer-player.md`
+the rules they check. `character:C` runs `0x420ba0` for the character C (1 to 11) and prints the six words it stores; `src/Import.HistoryEdition.Tests/computer-characters.txt`
+holds its runs.
+
 ### The draw verb
 
 `draw:WINDOWS:CX,CY:VERB:ARGS...` runs the settler draw path of the original's main loop. That is `0x42f4f1`, then `0x44ffe7` for

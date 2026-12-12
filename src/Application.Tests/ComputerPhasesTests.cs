@@ -68,9 +68,7 @@ public sealed class ComputerPhasesTests
         return new PlayerBlocks(
             new Dictionary<MilitarySetting, int>(),
             new GameStart { Players = players },
-            characters: new CharacterTable(
-                [.. Enumerable.Range(0, 11).Select(_ => new ushort[CharacterTable.Words])]
-            )
+            characters: new CharacterTable([.. Enumerable.Range(0, 11).Select(_ => new ushort[CharacterTable.Words])])
         );
     }
 

@@ -23,7 +23,10 @@ public sealed class CharacterTable
     {
         if (rows.Length != Character.Last || rows.Any(row => row.Length != Words))
         {
-            throw new ArgumentException($"The character table holds {Character.Last} rows of {Words} words.", nameof(rows));
+            throw new ArgumentException(
+                $"The character table holds {Character.Last} rows of {Words} words.",
+                nameof(rows)
+            );
         }
 
         _rows = [.. rows.Select(row => row.ToImmutableArray())];

@@ -72,7 +72,11 @@ public sealed class LayoutComputerPlayerTests
     public void PlayersTwoAndThreeMayBeComputerPlayersToo(int player)
     {
         var layout = Read(
-            "[" + Zero + ", {\"x\": 10, \"y\": 26, \"player\": " + player + ", \"computer\": {\"character\": 3, \"intelligence\": 7}}]"
+            "["
+                + Zero
+                + ", {\"x\": 10, \"y\": 26, \"player\": "
+                + player
+                + ", \"computer\": {\"character\": 3, \"intelligence\": 7}}]"
         );
 
         layout.Setup.Players.Single(entry => entry.Player == player).Computer.Should().NotBeNull();
@@ -95,16 +99,40 @@ public sealed class LayoutComputerPlayerTests
     }
 
     [TestMethod]
-    [DataRow("{\"character\": 0, \"intelligence\": 20}", "castle[1]: computer: character must be a whole number from 1 to 11")]
-    [DataRow("{\"character\": 12, \"intelligence\": 20}", "castle[1]: computer: character must be a whole number from 1 to 11")]
-    [DataRow("{\"character\": 1.5, \"intelligence\": 20}", "castle[1]: computer: character must be a whole number from 1 to 11")]
-    [DataRow("{\"character\": \"3\", \"intelligence\": 20}", "castle[1]: computer: character must be a whole number from 1 to 11")]
+    [DataRow(
+        "{\"character\": 0, \"intelligence\": 20}",
+        "castle[1]: computer: character must be a whole number from 1 to 11"
+    )]
+    [DataRow(
+        "{\"character\": 12, \"intelligence\": 20}",
+        "castle[1]: computer: character must be a whole number from 1 to 11"
+    )]
+    [DataRow(
+        "{\"character\": 1.5, \"intelligence\": 20}",
+        "castle[1]: computer: character must be a whole number from 1 to 11"
+    )]
+    [DataRow(
+        "{\"character\": \"3\", \"intelligence\": 20}",
+        "castle[1]: computer: character must be a whole number from 1 to 11"
+    )]
     [DataRow("{\"intelligence\": 20}", "castle[1]: computer: character must be a whole number from 1 to 11")]
-    [DataRow("{\"character\": 3, \"intelligence\": -1}", "castle[1]: computer: intelligence must be a whole number from 0 to 40")]
-    [DataRow("{\"character\": 3, \"intelligence\": 41}", "castle[1]: computer: intelligence must be a whole number from 0 to 40")]
-    [DataRow("{\"character\": 3, \"intelligence\": 2.5}", "castle[1]: computer: intelligence must be a whole number from 0 to 40")]
+    [DataRow(
+        "{\"character\": 3, \"intelligence\": -1}",
+        "castle[1]: computer: intelligence must be a whole number from 0 to 40"
+    )]
+    [DataRow(
+        "{\"character\": 3, \"intelligence\": 41}",
+        "castle[1]: computer: intelligence must be a whole number from 0 to 40"
+    )]
+    [DataRow(
+        "{\"character\": 3, \"intelligence\": 2.5}",
+        "castle[1]: computer: intelligence must be a whole number from 0 to 40"
+    )]
     [DataRow("{\"character\": 3}", "castle[1]: computer: intelligence must be a whole number from 0 to 40")]
-    [DataRow("{\"character\": 3, \"intelligence\": 20, \"speed\": 1}", "castle[1]: computer: unknown key speed, a computer is {\"character\", \"intelligence\"}")]
+    [DataRow(
+        "{\"character\": 3, \"intelligence\": 20, \"speed\": 1}",
+        "castle[1]: computer: unknown key speed, a computer is {\"character\", \"intelligence\"}"
+    )]
     [DataRow("3", "castle[1]: computer must be {\"character\", \"intelligence\"}")]
     [DataRow("[3, 20]", "castle[1]: computer must be {\"character\", \"intelligence\"}")]
     public void ABadComputerKeyIsOneProblemThatNamesTheEntry(string computer, string problem)
@@ -119,19 +147,36 @@ public sealed class LayoutComputerPlayerTests
 
         Problems("{\"x\": 10, \"y\": 10, " + Key + "}")
             .Should()
-            .Equal(["t.jsonc: castle: computer: player 0 is played by a person, only the players 1 to 3 are computer players"]);
+            .Equal([
+                "t.jsonc: castle: computer: player 0 is played by a person, only the players 1 to 3 are computer players",
+            ]);
         Problems("[{\"x\": 10, \"y\": 10, " + Key + "}]")
             .Should()
-            .Equal(["t.jsonc: castle[0]: computer: player 0 is played by a person, only the players 1 to 3 are computer players"]);
+            .Equal([
+                "t.jsonc: castle[0]: computer: player 0 is played by a person, only the players 1 to 3 are computer players",
+            ]);
     }
 
     [TestMethod]
-    [DataRow("flags", "{\"x\": 1, \"y\": 1, \"player\": 1, \"computer\": {}}", "flags[0]: unknown key computer, an entry is {\"x\", \"y\"}")]
-    [DataRow("roads", "{\"x\": 1, \"y\": 1, \"directions\": [0], \"computer\": {}}", "roads[0]: unknown key computer, an entry is {\"x\", \"y\", \"directions\"}")]
+    [DataRow(
+        "flags",
+        "{\"x\": 1, \"y\": 1, \"player\": 1, \"computer\": {}}",
+        "flags[0]: unknown key computer, an entry is {\"x\", \"y\"}"
+    )]
+    [DataRow(
+        "roads",
+        "{\"x\": 1, \"y\": 1, \"directions\": [0], \"computer\": {}}",
+        "roads[0]: unknown key computer, an entry is {\"x\", \"y\", \"directions\"}"
+    )]
     public void AComputerKeyOnAnEntryThatIsNoCastleIsAnUnknownKey(string key, string entry, string problem)
     {
         Layout
-            .Read(LayoutText.Text(extra: $"\n\"castle\": {Castles("{\"character\": 3, \"intelligence\": 20}")}, \"{key}\": [{entry}]"), "t.jsonc")
+            .Read(
+                LayoutText.Text(
+                    extra: $"\n\"castle\": {Castles("{\"character\": 3, \"intelligence\": 20}")}, \"{key}\": [{entry}]"
+                ),
+                "t.jsonc"
+            )
             .Problems.ToArray()
             .Should()
             .Equal(["t.jsonc: " + problem]);

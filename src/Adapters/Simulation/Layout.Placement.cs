@@ -647,7 +647,10 @@ public sealed partial class Layout
                 return false;
             }
 
-            var unknown = entry.EnumerateObject().Select(p => p.Name).FirstOrDefault(n => n is not ("character" or "intelligence"));
+            var unknown = entry
+                .EnumerateObject()
+                .Select(p => p.Name)
+                .FirstOrDefault(n => n is not ("character" or "intelligence"));
             if (unknown is not null)
             {
                 Fail(name, $"computer: unknown key {unknown}, a computer is {{\"character\", \"intelligence\"}}");

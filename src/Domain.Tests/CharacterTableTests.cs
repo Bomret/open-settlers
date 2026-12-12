@@ -11,7 +11,11 @@ public sealed class CharacterTableTests
 {
     // Row r (character r + 1), word w: 100 * (r + 1) + w.
     static ushort[][] MadeRows() =>
-        [.. Enumerable.Range(1, 11).Select(character => Enumerable.Range(0, 6).Select(word => (ushort)(100 * character + word)).ToArray())];
+        [
+            .. Enumerable
+                .Range(1, 11)
+                .Select(character => Enumerable.Range(0, 6).Select(word => (ushort)(100 * character + word)).ToArray()),
+        ];
 
     [TestMethod]
     public void ACharacterPicksItsOwnRowOfSixWords()
@@ -44,7 +48,11 @@ public sealed class CharacterTableTests
     public void ARuleTablesSetHoldsTheTableItWasGiven()
     {
         var table = new CharacterTable(MadeRows());
-        var tables = new RuleTables(new ObjectClass[RuleTables.ClassCount], MadeProgram.MadeStartStock(), characters: table);
+        var tables = new RuleTables(
+            new ObjectClass[RuleTables.ClassCount],
+            MadeProgram.MadeStartStock(),
+            characters: table
+        );
 
         tables.Characters.Should().BeSameAs(table);
     }
@@ -60,9 +68,15 @@ public sealed class CharacterTableTests
     [TestMethod]
     public void TheThresholdOfAnIntelligenceIsTheWordThePlayerSetupStores()
     {
-        new Intelligence { Value = 0 }.Threshold.Should().Be(13535);
-        new Intelligence { Value = 20 }.Threshold.Should().Be(39535);
-        new Intelligence { Value = 40 }.Threshold.Should().Be(65535);
+        new Intelligence { Value = 0 }
+            .Threshold.Should()
+            .Be(13535);
+        new Intelligence { Value = 20 }
+            .Threshold.Should()
+            .Be(39535);
+        new Intelligence { Value = 40 }
+            .Threshold.Should()
+            .Be(65535);
     }
 
     [TestMethod]

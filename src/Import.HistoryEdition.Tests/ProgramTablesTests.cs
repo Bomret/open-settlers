@@ -297,7 +297,10 @@ public sealed class ProgramTablesTests
 
         foreach (var scenario in EmulatorFixture.Load("computer-characters.txt"))
         {
-            var character = new Character { Value = int.Parse(scenario.Command.Split(':')[1], CultureInfo.InvariantCulture) };
+            var character = new Character
+            {
+                Value = int.Parse(scenario.Command.Split(':')[1], CultureInfo.InvariantCulture),
+            };
 
             characters
                 .Of(character)

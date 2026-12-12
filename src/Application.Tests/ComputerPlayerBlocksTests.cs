@@ -13,7 +13,9 @@ namespace OpenSettlers.Tests;
 public sealed class ComputerPlayerBlocksTests
 {
     static CharacterTable MadeCharacters() =>
-        new([.. Enumerable.Range(1, 11).Select(c => Enumerable.Range(0, 6).Select(w => (ushort)(100 * c + w)).ToArray())]);
+        new([
+            .. Enumerable.Range(1, 11).Select(c => Enumerable.Range(0, 6).Select(w => (ushort)(100 * c + w)).ToArray()),
+        ]);
 
     static ComputerPlayer Computer(int character, int intelligence) =>
         new()
@@ -110,7 +112,15 @@ public sealed class ComputerPlayerBlocksTests
                 new GameStart { Players = [new PlayerSetup { Player = 0, Computer = Computer(1, 0) }] },
                 characters: MadeCharacters()
             );
-        Action onSecondParty = () => Blocks(new PlayerSetup { Player = 1, SecondParty = true, Computer = Computer(1, 0) });
+        Action onSecondParty = () =>
+            Blocks(
+                new PlayerSetup
+                {
+                    Player = 1,
+                    SecondParty = true,
+                    Computer = Computer(1, 0),
+                }
+            );
 
         onZero.Should().Throw<ArgumentException>();
         onSecondParty.Should().Throw<ArgumentException>();

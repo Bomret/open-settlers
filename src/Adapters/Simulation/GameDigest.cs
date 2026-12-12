@@ -106,7 +106,10 @@ public sealed class GameDigest : IGameDigest
                 continue;
             }
 
-            hash = Mix(Mix(Mix(Mix(hash, (long)Fnv1a.Of("computer")), player), computer.Character.Value), computer.Intelligence.Value);
+            hash = Mix(
+                Mix(Mix(Mix(hash, (long)Fnv1a.Of("computer")), player), computer.Character.Value),
+                computer.Intelligence.Value
+            );
             foreach (var word in game.Players.WordsOf(player))
             {
                 hash = Mix(hash, word);

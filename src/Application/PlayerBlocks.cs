@@ -176,7 +176,9 @@ public sealed class PlayerBlocks
     /// </summary>
     /// <exception cref="InvalidOperationException">Where the player is no computer player.</exception>
     public ImmutableArray<ushort> WordsOf(int player) =>
-        IsComputer(player) ? _words[player] : throw new InvalidOperationException($"Player {player} is no computer player.");
+        IsComputer(player)
+            ? _words[player]
+            : throw new InvalidOperationException($"Player {player} is no computer player.");
 
     /// <summary>
     /// The state of each computer player's executor (the word <c>+0x1b4</c>, the index of the routine the executor's entry <c>0x46986d</c> jumps

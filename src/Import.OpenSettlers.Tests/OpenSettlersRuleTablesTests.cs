@@ -843,7 +843,13 @@ public sealed partial class OpenSettlersRuleTablesTests
     public void ACharacterRowOfAnotherLengthOrAWordOutOfARangeIsRefused()
     {
         Refuses(World, "[5, 9000, 14000, 2, 3000, 60300],", "[5, 9000, 14000, 2, 3000],", "characters[0]", "holds 5");
-        Refuses(World, "[5, 9000, 14000, 2, 3000, 60300],", "[5, 9000, 14000, 2, 3000, 70000],", "characters[0][5]", "70000");
+        Refuses(
+            World,
+            "[5, 9000, 14000, 2, 3000, 60300],",
+            "[5, 9000, 14000, 2, 3000, 70000],",
+            "characters[0][5]",
+            "70000"
+        );
     }
 
     [TestMethod]
