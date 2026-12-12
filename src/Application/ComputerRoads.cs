@@ -5,22 +5,29 @@ using OpenSettlers.Domain;
 namespace OpenSettlers.Simulation;
 
 /// <summary>A road the computer player's search chose: the flag node it starts at, its directions, and where it ends.</summary>
-/// <param name="FromX">The column of the start flag's node.</param>
-/// <param name="FromY">The row of the start flag's node.</param>
-/// <param name="Directions">The directions, 0 east, 1 south-east, 2 south, 3 west, 4 north-west, 5 north.</param>
-/// <param name="EndX">The column of the end node.</param>
-/// <param name="EndY">The row of the end node.</param>
-/// <param name="EndsAtNewFlag">True where the road ends on a node that gets a flag first (a candidate site); false where a flag stands.</param>
-/// <param name="Score">The cost the search gave the road.</param>
-public sealed record RoadPlan(
-    int FromX,
-    int FromY,
-    IReadOnlyList<int> Directions,
-    int EndX,
-    int EndY,
-    bool EndsAtNewFlag,
-    int Score
-);
+public sealed record RoadPlan
+{
+    /// <summary>The column of the start flag's node.</summary>
+    public required int FromX { get; init; }
+
+    /// <summary>The row of the start flag's node.</summary>
+    public required int FromY { get; init; }
+
+    /// <summary>The directions, 0 east, 1 south-east, 2 south, 3 west, 4 north-west, 5 north.</summary>
+    public required IReadOnlyList<int> Directions { get; init; }
+
+    /// <summary>The column of the end node.</summary>
+    public required int EndX { get; init; }
+
+    /// <summary>The row of the end node.</summary>
+    public required int EndY { get; init; }
+
+    /// <summary>True where the road ends on a node that gets a flag first (a candidate site); false where a flag stands.</summary>
+    public required bool EndsAtNewFlag { get; init; }
+
+    /// <summary>The cost the search gave the road.</summary>
+    public required int Score { get; init; }
+}
 
 /// <summary>
 /// The words of the player block that steer the computer player's road search (<c>docs/rules/computer-roads.md</c>) and that
@@ -309,10 +316,17 @@ public sealed class ComputerRoads(
     ];
 
     /// <summary>One target the search reached: its cost, whether it is a site, and the path.</summary>
-    /// <param name="Score">The cost; a site's cost is raised by half.</param>
-    /// <param name="IsSite">True for a free node that would get a flag; false for a flag.</param>
-    /// <param name="Directions">The directions of the path from the start.</param>
-    public sealed record Candidate(int Score, bool IsSite, IReadOnlyList<int> Directions);
+    public sealed record Candidate
+    {
+        /// <summary>The cost; a site's cost is raised by half.</summary>
+        public required int Score { get; init; }
+
+        /// <summary>True for a free node that would get a flag; false for a flag.</summary>
+        public required bool IsSite { get; init; }
+
+        /// <summary>The directions of the path from the start.</summary>
+        public required IReadOnlyList<int> Directions { get; init; }
+    }
 
     /// <summary>
     /// The targets the search finds from the node for the player, in the order of the original's list (by target number).
@@ -569,7 +583,16 @@ public sealed class ComputerRoads(
             }
         }
 
-        return new RoadPlan(x, y, chosen.Directions, cx, cy, chosen.IsSite, chosen.Score);
+        return new RoadPlan
+        {
+            FromX = x,
+            FromY = y,
+            Directions = chosen.Directions,
+            EndX = cx,
+            EndY = cy,
+            EndsAtNewFlag = chosen.IsSite,
+            Score = chosen.Score,
+        };
     }
 
     /// <summary>
@@ -735,7 +758,7 @@ public sealed class ComputerRoads(
     // The branch of 0x470032 for byte 3 bit 4: nodes without road or object, and the sites for a flag away from the start.
     bool JudgeFreeSite(byte[] grid, int cell, int ring, int player, int x, int y, Node node, ref int siteTargets)
     {
-        if (!node.Roads.IsEmpty || node.Object.Code != 0)
+        if (!node.Roads.IsEmpty || node.Object.Exists)
         {
             return false;
         }
@@ -773,8 +796,9 @@ public sealed class ComputerRoads(
             for (var dx = -15; dx <= 15; dx++)
             {
                 var node = map.At(cx + dx, cy + dy);
-                var code = node.Object.Code;
-                if (code is not (2 or 3) || node.LinkedSlot >= buildings.Count)
+                var hut = node.Object == MapObject.Hut;
+                var largeHut = node.Object == MapObject.LargeHut;
+                if (!(hut || largeHut) || node.LinkedSlot >= buildings.Count)
                 {
                     continue;
                 }
@@ -785,11 +809,11 @@ public sealed class ComputerRoads(
                     continue;
                 }
 
-                if (code == 2 && building.Type == BuildingType.Forester)
+                if (hut && building.Type == BuildingType.Forester)
                 {
                     Apply(grid, dx + 9, dy + 9, ForesterAvoidance, 13);
                 }
-                else if (code == 3 && building.Type == BuildingType.Farm)
+                else if (largeHut && building.Type == BuildingType.Farm)
                 {
                     Apply(grid, dx + 9, dy + 9, FarmAvoidance, 7);
                 }
@@ -906,7 +930,14 @@ public sealed class ComputerRoads(
                 }
             }
 
-            found.Add(new Candidate(score & 0xffff, site, steps));
+            found.Add(
+                new Candidate
+                {
+                    Score = score & 0xffff,
+                    IsSite = site,
+                    Directions = steps,
+                }
+            );
         }
 
         return found;
