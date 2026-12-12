@@ -39,7 +39,8 @@ public sealed class FlagPlacementTests
         var game = GameFactory.Create(
             TestProgram.Tables(),
             map,
-            int.Parse(header["level"], CultureInfo.InvariantCulture)
+            int.Parse(header["level"], CultureInfo.InvariantCulture),
+            setup: GameStart.Replay
         );
         game.Enqueue(
             new Command

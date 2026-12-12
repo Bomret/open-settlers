@@ -64,6 +64,14 @@ public sealed partial class PlayerBlocks
                 throw new ArgumentException($"Player {entry.Player} is in the setup twice.", nameof(setup));
             }
 
+            if (entry.SecondParty && entry.OutOfGame)
+            {
+                throw new ArgumentException(
+                    $"Player {entry.Player} is a second party, which is already outside the game: OutOfGame names a player of the game.",
+                    nameof(setup)
+                );
+            }
+
             if (entry.SecondParty && entry.Player == HumanPlayer)
             {
                 throw new ArgumentException(
@@ -247,7 +255,8 @@ public sealed partial class PlayerBlocks
     /// <summary>
     /// Whether byte 2 bit 6 of the player's block is set: the player is in the game and its setup does not leave the bit clear
     /// (<see cref="PlayerSetup.OutOfGame"/>). The player check <c>0x42abed</c> returns at once without it, so the castle's placement starts
-    /// no emergency program for such a player (<c>docs/rules/emergency-program.md</c>).
+    /// no emergency program for such a player (<c>docs/rules/emergency-program.md</c>), and <c>Player_MakeSettlers</c> (<c>0x428a75</c>) and
+    /// the settler caps (<c>0x42a3f1</c>) pass it by.
     /// </summary>
     public bool HasGameBit(int player) => IsInGame(player) && !_outOfGame[player];
 

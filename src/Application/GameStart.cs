@@ -37,7 +37,7 @@ public readonly record struct PlayerSetup
     /// settler supply (<c>construct</c>, <c>remove</c>, <c>goods</c>, among others) call neither the player setup <c>0x42055e</c> nor the supply's
     /// start, so the original's player check <c>0x42abed</c> returns at once for their player and its castle starts no emergency program
     /// (<c>docs/rules/emergency-program.md</c>). A world that replays such a recording sets it. A game of play never does, and a computer
-    /// player cannot, since its bit 7 comes with bit 6.
+    /// player cannot, since its bit 7 comes with bit 6, and a second party cannot, since it is already outside the game. The setup refuses both.
     /// </summary>
     public bool OutOfGame { get; init; }
 }

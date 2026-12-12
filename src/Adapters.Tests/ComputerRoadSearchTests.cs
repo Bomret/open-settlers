@@ -41,7 +41,8 @@ public sealed class ComputerRoadSearchTests
         var game = GameFactory.Create(
             TestProgram.Tables(),
             map,
-            int.Parse(header["level"], CultureInfo.InvariantCulture)
+            int.Parse(header["level"], CultureInfo.InvariantCulture),
+            setup: GameStart.Replay
         );
         Send(game, CommandKind.PlaceCastle, castle[0], castle[1]);
         foreach (var flag in command[4].Split(';', StringSplitOptions.RemoveEmptyEntries))

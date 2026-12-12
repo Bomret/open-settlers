@@ -31,7 +31,7 @@ public sealed partial class PlayerBlocks
     {
         for (var player = 0; player < Territory.Players; player++)
         {
-            if (!IsInGame(player))
+            if (!HasGameBit(player))
             {
                 continue;
             }
