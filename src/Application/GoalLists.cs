@@ -4,10 +4,17 @@ using OpenSettlers.Domain;
 namespace OpenSettlers.Simulation;
 
 /// <summary>One entry of a goal's best-sites list: a score and the node it was scored for (<c>docs/rules/computer-survey.md</c>, "The goal lists").</summary>
-/// <param name="Score">The word the original keeps: a score of 0 is an entry that holds none, and also a recorded score of 0.</param>
-/// <param name="X">The node's column.</param>
-/// <param name="Y">The node's row.</param>
-public readonly record struct GoalEntry(ushort Score, int X, int Y);
+public readonly record struct GoalEntry
+{
+    /// <summary>The word the original keeps: a score of 0 is an entry that holds none, and also a recorded score of 0.</summary>
+    public required ushort Score { get; init; }
+
+    /// <summary>The node's column.</summary>
+    public required int X { get; init; }
+
+    /// <summary>The node's row.</summary>
+    public required int Y { get; init; }
+}
 
 /// <summary>
 /// A computer player's goal lists (player block <c>+0x434</c>, <c>docs/rules/computer-survey.md</c>, "The goal lists"): for each of the 35 goals the eight best
@@ -39,7 +46,12 @@ public sealed class GoalLists
         {
             var at = Index(goal, entry);
 
-            return new GoalEntry(_scores[at], (int)(_nodes[at] & 0xffff), (int)(_nodes[at] >> 16));
+            return new GoalEntry
+            {
+                Score = _scores[at],
+                X = (int)(_nodes[at] & 0xffff),
+                Y = (int)(_nodes[at] >> 16),
+            };
         }
     }
 

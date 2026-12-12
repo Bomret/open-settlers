@@ -11,19 +11,88 @@ public static class AttackScorers
 {
     // A scorer: the counters it adds (each by its byte offset, read over the four arrays as ((a3 * 2 + a2) * 2 + a1) * 2 + a0), the largest the
     // sum may be, the shift and the sum the clamped value takes, whether the evaluator runs first, and a counter of array 2 added to the sum.
-    sealed record Scorer(int[] Offsets, int Cap, int Shift, ushort Add, bool Evaluates = true, int Extra = -1);
+    sealed class Scorer
+    {
+        public required int[] Offsets { get; init; }
+
+        public required int Cap { get; init; }
+
+        public required int Shift { get; init; }
+
+        public required ushort Add { get; init; }
+
+        public bool Evaluates { get; init; } = true;
+
+        public int Extra { get; init; } = -1;
+    }
 
     static readonly Scorer[] Scorers =
     [
-        new([0x16, 0x18, 0x2e, 0x32], 0xc7, 8, 0x37ff),
-        new([0x16, 0x18, 0x2e, 0x30, 0xe, 0x1c, 0x2c], 0x18f, 7, 0x37ff),
-        new([0x16, 0x1a, 0x38], 0xc7, 8, 0x37ff, Evaluates: false),
-        new([0xc, 0x22, 0x24, 0x26, 0x28, 0x2a], 0x18f, 7, 0x37ff),
-        new([0xe, 0x12, 0x1c, 0x14], 0xc7, 8, 0x37ff),
-        new([0x42, 0x1a], 0x7c, 9, 0x5ff),
-        new([0x44, 0x18], 0xf9, 8, 0x5ff),
-        new([0x46, 0x16], 0x1f3, 7, 0x5ff),
-        new([0x48, 0x14], 0xf9, 8, 0x5ff, Extra: 0x40),
+        new()
+        {
+            Offsets = [0x16, 0x18, 0x2e, 0x32],
+            Cap = 0xc7,
+            Shift = 8,
+            Add = 0x37ff,
+        },
+        new()
+        {
+            Offsets = [0x16, 0x18, 0x2e, 0x30, 0xe, 0x1c, 0x2c],
+            Cap = 0x18f,
+            Shift = 7,
+            Add = 0x37ff,
+        },
+        new()
+        {
+            Offsets = [0x16, 0x1a, 0x38],
+            Cap = 0xc7,
+            Shift = 8,
+            Add = 0x37ff,
+            Evaluates = false,
+        },
+        new()
+        {
+            Offsets = [0xc, 0x22, 0x24, 0x26, 0x28, 0x2a],
+            Cap = 0x18f,
+            Shift = 7,
+            Add = 0x37ff,
+        },
+        new()
+        {
+            Offsets = [0xe, 0x12, 0x1c, 0x14],
+            Cap = 0xc7,
+            Shift = 8,
+            Add = 0x37ff,
+        },
+        new()
+        {
+            Offsets = [0x42, 0x1a],
+            Cap = 0x7c,
+            Shift = 9,
+            Add = 0x5ff,
+        },
+        new()
+        {
+            Offsets = [0x44, 0x18],
+            Cap = 0xf9,
+            Shift = 8,
+            Add = 0x5ff,
+        },
+        new()
+        {
+            Offsets = [0x46, 0x16],
+            Cap = 0x1f3,
+            Shift = 7,
+            Add = 0x5ff,
+        },
+        new()
+        {
+            Offsets = [0x48, 0x14],
+            Cap = 0xf9,
+            Shift = 8,
+            Add = 0x5ff,
+            Extra = 0x40,
+        },
     ];
 
     /// <summary>

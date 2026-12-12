@@ -66,7 +66,16 @@ public sealed class GoalListsTests
 
         lists.Record(3, 7, 20, 20);
 
-        lists[3, 7].Should().Be(new GoalEntry(7, 20, 20));
+        lists[3, 7]
+            .Should()
+            .Be(
+                new GoalEntry
+                {
+                    Score = 7,
+                    X = 20,
+                    Y = 20,
+                }
+            );
     }
 
     [TestMethod]
