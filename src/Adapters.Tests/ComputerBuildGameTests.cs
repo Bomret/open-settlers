@@ -18,8 +18,9 @@ public sealed class ComputerBuildGameTests
     const int CastleY = 18;
 
     // The construction tests' made-up tables with the object counter table of the recordings' last line. The made-up needs name none for the
-    // woodcutter's and the guard hut's site, and a site that needs no good asks for none (its request rank is 0), so the tables here give
-    // the woodcutter two planks and the guard hut two planks and a stone.
+    // woodcutter's and the guard hut's site, and a site that needs no good asks for none (its request rank is 0), and the made-up blow
+    // steps name none for the guard hut, whose builder then never finishes it, so the tables here give the woodcutter two planks, the guard
+    // hut two planks and a stone, and the guard hut the woodcutter's blow steps.
     static RuleTables Tables()
     {
         var needs = ConstructionTables.Needs();
@@ -27,8 +28,13 @@ public sealed class ComputerBuildGameTests
         needs[2 * TestCatalog.CodeOf(BuildingType.GuardHut)] = 2;
         needs[2 * TestCatalog.CodeOf(BuildingType.GuardHut) + 1] = 1;
 
+        var blowSteps = ConstructionTables.BlowSteps();
+        blowSteps[2 * TestCatalog.CodeOf(BuildingType.GuardHut)] = 0x1000;
+        blowSteps[(2 * TestCatalog.CodeOf(BuildingType.GuardHut)) + 1] = 0x1000;
+
         return ConstructionTables.Tables(
             needs: needs,
+            blowSteps: blowSteps,
             objectCounters: new ObjectCounterTable(
                 Convert.FromHexString(EmulatorFixture.Load("computer-placement.txt")[0].Lines[^1]["table"])
             )
@@ -173,6 +179,44 @@ public sealed class ComputerBuildGameTests
     }
 
     [TestMethod]
+    public void AComputerPlayerBuildsAGuardHutAKnightOccupiesItAndItsTerritoryGrows()
+    {
+        var game = World(Grove);
+        var castleNodes = game.OwnedNodes(1);
+
+        // The woodcutter's goal needs 0xffff until a woodcutter stands, so the guard hut's goal comes after the first hut is finished. The
+        // entry takes the goal of the largest need, and the other goals' needs, which this land and economy leave larger than the guard hut's,
+        // scale with their timers: the run holds those timers at 0 (the goals of the woodcutter and the guard hut keep theirs), so the guard
+        // hut's goal is the largest once the woodcutter stands.
+        Seed(game, 2, (21, 19));
+        Seed(game, 11, (28, 18), (28, 16), (28, 20), (27, 14), (27, 22));
+        var timers = game.Players.FieldsOf(1)!.GoalTimers;
+        Run(
+            game,
+            100000,
+            () =>
+            {
+                for (var timer = 0; timer < timers.Length; timer++)
+                {
+                    if (timer != 1 && timer != 10)
+                    {
+                        timers[timer] = 0;
+                    }
+                }
+
+                return Own(game).Any(hut => hut.Type == BuildingType.GuardHut && hut.Occupied);
+            }
+        );
+
+        var hut = Own(game).FirstOrDefault(building => building.Type == BuildingType.GuardHut);
+        hut.Should().NotBeNull(Describe(game));
+        hut!.Constructing.Should().BeFalse(Describe(game));
+        hut.Occupied.Should().BeTrue("a knight of the castle walks in");
+        game.Settlers[hut.Knights[0]].Player.Should().Be(1);
+        game.OwnedNodes(1).Should().BeGreaterThan(castleNodes, "the first knight grows the territory");
+    }
+
+    [TestMethod]
     public void AComputerPlayerPlacesAWoodcutterItsFlagAndARoadAndTheCastlesBuildersComeToTheSite()
     {
         var game = World(Grove);
@@ -193,6 +237,9 @@ public sealed class ComputerBuildGameTests
             .Should()
             .BeGreaterThan(0, because: "a builder of the player's own castle is on the way to a site or at work");
         huts.Should()
-            .Contain(hut => !hut.Constructing, "the castle's builders finish a site with the planks the castle hands out");
+            .Contain(
+                hut => !hut.Constructing,
+                "the castle's builders finish a site with the planks the castle hands out"
+            );
     }
 }
