@@ -135,11 +135,6 @@ public sealed class OriginalCodeBoundaryTests
         ),
         new(
             @"^src/Application/ComputerOpponent\.cs$",
-            @"^if \(node\.Owner\.Code < 4 \|\| node\.Object\.Code is < 2 or >= 5\)$",
-            "the survey tests the owner bits and the building object codes 2 to 4 of a node as the original does (0x475015 to 0x47503a); they are no original codes of the catalog"
-        ),
-        new(
-            @"^src/Application/ComputerOpponent\.cs$",
             @"^node\.Owner\.Code >= 4$",
             "the target test of the survey and of the attack task (0x46c94f) reads the owner bits of a node as the original does; they are no original code of the catalog"
         ),
