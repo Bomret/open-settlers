@@ -27,5 +27,6 @@
     <None Include="fight-draws.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="road-strips.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="enemy-scan-offsets.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-characters.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

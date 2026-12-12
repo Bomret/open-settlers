@@ -201,8 +201,39 @@ public sealed class PlayStateTests
             .Contain($"setting:mill-grain={game.Settings.Word(DistributionSetting.MillGrain)}\nsetting:attackers=0\n");
         dump.Should()
             .EndWith(
-                $"setting:front-line-kept=3\nsetting:castle-defenders={game.Players.Military[0].WantedDefenders}\nmorale=0\ngold-total=0\nstrength=0\ndigest={game.Digest():x16}\n"
+                $"setting:front-line-kept=3\nsetting:castle-defenders={game.Players.Military[0].WantedDefenders}\nmorale=0\ngold-total=0\nstrength=0\nphases=33\ndigest={game.Digest():x16}\n"
             );
+    }
+
+    [TestMethod]
+    public void TheDumpOfAGameWithAComputerPlayerNamesThe49PhasesAndItsCharacterIntelligenceAndExecutorState()
+    {
+        var game = GameFactory.Create(
+            MadeProgram.MadeTables(),
+            new Map(MapSize.Offered[0]),
+            setup: new GameStart
+            {
+                Players =
+                [
+                    new PlayerSetup { Player = 0 },
+                    new PlayerSetup { Player = 1 },
+                    new PlayerSetup
+                    {
+                        Player = 2,
+                        Computer = new ComputerPlayer
+                        {
+                            Character = new Character { Value = 7 },
+                            Intelligence = new Intelligence { Value = 12 },
+                        },
+                    },
+                ],
+            }
+        );
+
+        var dump = (GameState with { Game = game }).Dump();
+
+        dump.Should().Contain("strength=0\nphases=49\ncomputer-2=character:7,intelligence:12,executor:0\ndigest=");
+        dump.Should().NotContain("computer-1").And.NotContain("computer-0");
     }
 
     [TestMethod]

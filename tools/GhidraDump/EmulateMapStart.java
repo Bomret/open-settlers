@@ -215,6 +215,16 @@
 //                            accumulators +0x17c = G and +0x180 = C, the total of resource 1 T, the share K, the adjustment A, the
 //                            strength W, and the other players' strengths O1 to O3. It prints the morale, the strength ratio, the
 //                            gold total, and the accumulators the routine clears.
+//   phase:P:COUNT:S0,S1,S2:B0;B1;B2;B3
+//                            the phase routines of a game with a computer player (docs/rules/timing.md, 0x4293f6 and its three
+//                            siblings, entered as the phase table at 0x4292ee enters them) at phase P (33 to 48) of a game of COUNT phases,
+//                            from the generator words S0,S1,S2, with the player blocks B0 to B3 written as FLAGS/THRESHOLD (hexadecimal): the
+//                            byte 2 of the block and the word +0x1ae. The executor's entry 0x46986d is stopped at, not run. It prints the phase
+//                            the pass leaves (end=, hexadecimal), the player whose executor entry was called (exec=, - for none), and the
+//                            generator words after the routines (rng=).
+//   character:C
+//                            the routine 0x420ba0 for the character C (decimal, 1 to 11) on a zeroed player block: it prints the six words
+//                            it stores at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 (hexadecimal, words=).
 //   mission:N:S0,S1,S2:L:cx,cy:BUILDINGS
 //                            the placement of a mission enemy's buildings (docs/rules/military-buildings.md, "A second party's
 //                            buildings"): a game started as supply starts it (the map, the item tables with their dummies, the castle of
@@ -429,6 +439,8 @@ public class EmulateMapStart extends GhidraScript {
                         remove(rest);
                     }
                     case "morale" -> morale(rest);
+                    case "phase" -> phase(rest);
+                    case "character" -> character(rest);
                     case "supply" -> {
                         reserveFlagZero = true;
                         defaultPriorities = true;
@@ -1915,6 +1927,70 @@ public class EmulateMapStart extends GhidraScript {
                 + Integer.toHexString(getWord(p0 + 0x186)) + " total=" + Integer.toHexString(getWord(p0 + 0x188))
                 + " acc=" + Long.toHexString(getInt(p0 + 0x17c)) + "," + Long.toHexString(getInt(p0 + 0x178)) + ","
                 + Long.toHexString(getInt(p0 + 0x180)));
+    }
+
+    /**
+     * phase:P:COUNT:S0,S1,S2:B0;B1;B2;B3 (hexadecimal words) runs the routine the phase table at 0x4292ee gives phase P (33 to 48: the
+     * routine of player (P - 33) mod 4, 0x4293f6, 0x42944d, 0x4294a4, or 0x4294fb) on a state whose phase word +0x26c is P, whose phase count
+     * +0x286 is COUNT, and whose generator words are S0 to S2. A block Bn is FLAGS/THRESHOLD: its byte 2 and its word +0x1ae. The executor's
+     * entry 0x46986d stops the run (the call is recorded, its routine is slice 03's). It prints the phase word after the run, the player
+     * whose executor entry was called, and the generator's words.
+     */
+    private void phase(String rest) throws Exception {
+        String[] f = rest.split(":");
+        int phase = Integer.parseInt(f[0], 16);
+        int count = Integer.parseInt(f[1], 16);
+        int[] rng = words(f[2]);
+        String[] blocks = f[3].split(";");
+        prepare();
+        zero(PLAYERS, 0xa000);
+        long[] block = new long[4];
+        for (int p = 0; p < 4; p++) {
+            block[p] = PLAYERS + 0x1000 + 0x2000L * p;
+            putInt(STATE + 0x64 + 4L * p, block[p]);
+            String[] b = blocks[p].split("/");
+            emu.writeMemory(toAddr(block[p] + 2), new byte[] {(byte) Integer.parseInt(b[0], 16)});
+            putWord(block[p] + 0x1ae, Integer.parseInt(b[1], 16));
+        }
+        putWord(STATE + 0x26c, phase);
+        putWord(STATE + 0x286, count);
+        putWord(STATE + RNG_0, rng[0]);
+        putWord(STATE + RNG_1, rng[1]);
+        putWord(STATE + RNG_2, rng[2]);
+        long[] routines = {0x4293f6, 0x42944d, 0x4294a4, 0x4294fb};
+        long esp = emu.readRegister("ESP").longValue() - 4;
+        emu.writeRegister("ESP", esp);
+        putInt(esp, RETURN);
+        long stop = runTo(routines[(phase - 33) % 4], RETURN, 0x46986d);
+        String exec = "-";
+        if (stop == 0x46986d) {
+            long at = getInt(REGISTERS + 0x30);
+            for (int p = 0; p < 4; p++) {
+                if (block[p] == at) {
+                    exec = Integer.toString(p);
+                }
+            }
+        }
+        println("EMU phase in=" + rest.toUpperCase() + " end=" + Integer.toHexString(getWord(STATE + 0x26c)) + " exec=" + exec
+                + " rng=" + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2)));
+    }
+
+    /**
+     * character:C (decimal) runs 0x420ba0, the routine the player setup calls for a character from 1 to 11, with the character in the word
+     * [EDI+8] and the player block in [EDI+0x30]. It prints the six words the routine stores at +0x18e to +0x198, in hexadecimal.
+     */
+    private void character(String rest) throws Exception {
+        prepare();
+        zero(PLAYERS, 0xa000);
+        long block = PLAYERS + 0x1000;
+        putInt(REGISTERS + 0x30, block);
+        putWord(REGISTERS + 8, Integer.parseInt(rest));
+        call(0x420ba0);
+        StringBuilder words = new StringBuilder();
+        for (int i = 0; i < 6; i++) {
+            words.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(block + 0x18e + 2L * i)));
+        }
+        println("EMU character in=" + rest + " words=" + words);
     }
 
     private Snapshot snapshot(int width, int height) throws Exception {

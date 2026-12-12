@@ -9,6 +9,9 @@
     <Using Include="OpenSettlers.Domain" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="computer-phases.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Testing/OpenSettlers.Testing.csproj" />
     <ProjectReference Include="../Domain.Testing/OpenSettlers.Domain.Testing.csproj" />
     <ProjectReference Include="../Application.Testing/OpenSettlers.Application.Testing.csproj" />

@@ -818,6 +818,41 @@ public sealed partial class OpenSettlersRuleTablesTests
     }
 
     [TestMethod]
+    public void TheBasicSetStatesItsOwnSixCharacterWordsForEachOfTheElevenCharacters()
+    {
+        var characters = Checked().Characters!;
+
+        characters.Of(new Character { Value = 1 }).Should().Equal(5, 9000, 14000, 2, 3000, 60300);
+        characters.Of(new Character { Value = 11 }).Should().Equal(15, 19000, 34000, 22, 33000, 63300);
+        Enumerable
+            .Range(Character.First, Character.Last)
+            .Select(value => string.Join(',', characters.Of(new Character { Value = value })))
+            .Distinct()
+            .Count()
+            .Should()
+            .Be(Character.Last, because: "no two characters share a row");
+    }
+
+    [TestMethod]
+    public void ASetThatLeavesOutTheCharactersIsRefusedAtLoad()
+    {
+        Refuses(World, "\"characters\": [", "\"charactersTypo\": [", "characters", "missing");
+    }
+
+    [TestMethod]
+    public void ACharacterRowOfAnotherLengthOrAWordOutOfARangeIsRefused()
+    {
+        Refuses(World, "[5, 9000, 14000, 2, 3000, 60300],", "[5, 9000, 14000, 2, 3000],", "characters[0]", "holds 5");
+        Refuses(
+            World,
+            "[5, 9000, 14000, 2, 3000, 60300],",
+            "[5, 9000, 14000, 2, 3000, 70000],",
+            "characters[0][5]",
+            "70000"
+        );
+    }
+
+    [TestMethod]
     public void AMissingTableIsRefusedWithItsKey()
     {
         Refuses(World, "\"stepTimes\": {", "\"stepTimesTypo\": {", "stepTimes", "missing");

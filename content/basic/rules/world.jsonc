@@ -115,4 +115,22 @@
     ["east", "north", "south-east", "north-west", "south", "west"], // The target lies east, a little north.
     ["north", "east", "north-west", "south-east", "west", "south"], // The target lies north, a little east.
   ],
+
+  // The six words a computer player takes from its character, 1 to 11, one row for each character in that order. The words stand in the
+  // order the computer opponent's rules read them: they cap its military level, weigh its attacks, mask the attack targets it may
+  // choose, and cap its drive to expand. Every value is the project's own invention: a row grows by a fixed step from the one before, so
+  // no two characters share a row, and every word is 0 to 65535.
+  "characters": [
+    [5, 9000, 14000, 2, 3000, 60300], // Character 1.
+    [6, 10000, 16000, 4, 6000, 60600], // Character 2.
+    [7, 11000, 18000, 6, 9000, 60900], // Character 3.
+    [8, 12000, 20000, 8, 12000, 61200], // Character 4.
+    [9, 13000, 22000, 10, 15000, 61500], // Character 5.
+    [10, 14000, 24000, 12, 18000, 61800], // Character 6.
+    [11, 15000, 26000, 14, 21000, 62100], // Character 7.
+    [12, 16000, 28000, 16, 24000, 62400], // Character 8.
+    [13, 17000, 30000, 18, 27000, 62700], // Character 9.
+    [14, 18000, 32000, 20, 30000, 63000], // Character 10.
+    [15, 19000, 34000, 22, 33000, 63300], // Character 11.
+  ],
 }

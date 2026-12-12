@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -54,6 +55,7 @@ public sealed class ProgramTablesTests
         WriteClaimTables(exe);
         WriteEnemyScan(exe);
         WriteFightBlows(exe);
+        WriteCharacterTables(exe);
         fill(exe);
 
         return exe;
@@ -245,6 +247,85 @@ public sealed class ProgramTablesTests
                 (value << 4) | value
             );
         }
+    }
+
+    // The routine that copies a character's six words (0x420ba0) and its six tables of eleven words, made up: the word of character c in
+    // table t is 1000 * c + t. The routine's six blocks each load a table's address and store at the next of the offsets +0x18e to +0x198.
+    static void WriteCharacterTables(byte[] exe)
+    {
+        var routine = new List<byte> { 0x66, 0x83, 0x6f, 0x08, 0x01, 0x66, 0x8b, 0x47, 0x08, 0x66, 0x01, 0x47, 0x08 };
+        for (var table = 0; table < CharacterTable.Words; table++)
+        {
+            routine.AddRange([0x8d, 0x35]);
+            routine.AddRange(BitConverter.GetBytes(ProgramTablesImporter.CharacterTablesAddress + (22 * table)));
+            routine.AddRange([0x0f, 0xbf, 0x5f, 0x08, 0x66, 0x8b, 0x04, 0x33, 0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83]);
+            routine.AddRange(BitConverter.GetBytes(0x18e + (2 * table)));
+        }
+
+        routine.AddRange([0x66, 0x0b, 0xc0, 0xc3]);
+        routine.ToArray().CopyTo(exe, FileOffset(ProgramTablesImporter.CharacterRoutineAddress));
+        for (var table = 0; table < CharacterTable.Words; table++)
+        {
+            for (var character = 1; character <= Character.Last; character++)
+            {
+                BitConverter
+                    .GetBytes((ushort)((1000 * character) + table))
+                    .CopyTo(
+                        exe,
+                        FileOffset(ProgramTablesImporter.CharacterTablesAddress + (22 * table) + (2 * (character - 1)))
+                    );
+            }
+        }
+    }
+
+    [TestMethod]
+    public void TheCharacterTablesAreTheSixTablesOfElevenWordsTheRoutineCopiesFromByTheCharacter()
+    {
+        var characters = ProgramTablesImporter.Import(Executable(_ => { })).Characters!;
+
+        characters.Of(new Character { Value = 1 }).Should().Equal(1000, 1001, 1002, 1003, 1004, 1005);
+        characters.Of(new Character { Value = 7 }).Should().Equal(7000, 7001, 7002, 7003, 7004, 7005);
+        characters.Of(new Character { Value = 11 }).Should().Equal(11000, 11001, 11002, 11003, 11004, 11005);
+    }
+
+    // computer-characters.txt holds the output of the emulator verb character: the original's routine 0x420ba0 for each character 1 to 11.
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheSixWordsOfEachCharacterOfTheInstallAreTheOnesTheOriginalsRoutineStores()
+    {
+        var characters = TestProgram.Tables().Characters!;
+
+        foreach (var scenario in EmulatorFixture.Load("computer-characters.txt"))
+        {
+            var character = new Character
+            {
+                Value = int.Parse(scenario.Command.Split(':')[1], CultureInfo.InvariantCulture),
+            };
+
+            characters
+                .Of(character)
+                .Should()
+                .Equal(
+                    [
+                        .. scenario
+                            .Lines[0]["words"]
+                            .Split(',')
+                            .Select(word => ushort.Parse(word, NumberStyles.HexNumber, CultureInfo.InvariantCulture)),
+                    ],
+                    because: scenario.Name
+                );
+        }
+    }
+
+    [TestMethod]
+    public void AnotherStoreOffsetInTheCharacterRoutineRefusesTheProgram()
+    {
+        // The fourth block stores at +0x194; the byte of its displacement becomes +0x19a.
+        var exe = Executable(bytes =>
+            bytes[FileOffset(ProgramTablesImporter.CharacterRoutineAddress) + 13 + (24 * 3) + 20] = 0x9a
+        );
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
     }
 
     static void WriteWorkerTables(byte[] exe)

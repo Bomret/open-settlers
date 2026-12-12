@@ -90,7 +90,7 @@ and nothing on or around the node south-east of it but such a flag. Connect the 
 building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). An occupied building
 then asks the castle for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
-military building's `gold` and `gold-coming`, and the game's dump ends with the player's `morale`, `gold-total`, and `strength`. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
+military building's `gold` and `gold-coming`, and the game's dump ends with the player's `morale`, `gold-total`, and `strength`, then `phases` (33, or 49 in a game with a computer player) and a `computer-N` line for each computer player with its character, intelligence, and executor state. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
 The History Edition set has the 21 building buttons above, in that order. A content set that adds building types has one more
 button for each. The added buttons follow Weaponsmith, sorted among themselves by stable name. A button's text is the stable

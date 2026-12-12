@@ -61,7 +61,7 @@ public static class GameFactory
         );
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
-        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults);
+        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults, tables.Characters);
         var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
@@ -211,7 +211,8 @@ public static class GameFactory
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
             supplies,
-            players
+            players,
+            draws
         )
         {
             EveryPassTurns = everyPassTurns,

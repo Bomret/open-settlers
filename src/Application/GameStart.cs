@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
 
@@ -15,6 +16,12 @@ public readonly record struct PlayerSetup
     /// player setup <c>0x42055e</c> and the mission start <c>0x41eeeb</c>). Every player in the game is an economy player.
     /// </summary>
     public bool SecondParty { get; init; }
+
+    /// <summary>
+    /// The player's character and intelligence where it is a **Computer player**: the player setup marks a player in the game with a
+    /// character from 1 to 11 as one (<c>0x42055e</c>). Null for a player a person plays. Player 0 and a second party take none.
+    /// </summary>
+    public ComputerPlayer? Computer { get; init; }
 }
 
 /// <summary>

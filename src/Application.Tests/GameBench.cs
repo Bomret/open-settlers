@@ -74,12 +74,14 @@ static class GameBench
         bool handsOutGoods = false,
         bool settlerSupply = false,
         int settlerRate = 0,
-        GameStart? setup = null
+        GameStart? setup = null,
+        Action<int>? survey = null,
+        IRandomDraws? passDraws = null
     )
     {
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
-        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults);
+        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults, tables.Characters);
         var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
@@ -211,10 +213,14 @@ static class GameBench
             handsOutGoods
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
-            supplies
+            supplies,
+            // The pass reads the player blocks and the draws only for a game with a computer player, so the other bench games keep the pass they had.
+            players.HasComputer ? players : null,
+            players.HasComputer ? passDraws ?? draws : null
         )
         {
             EveryPassTurns = everyPassTurns,
+            Survey = survey ?? (_ => { }),
         };
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
         var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);

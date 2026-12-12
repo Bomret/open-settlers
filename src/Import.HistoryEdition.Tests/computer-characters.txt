@@ -1,0 +1,25 @@
+# Expected values for the six words of each computer-player character (docs/rules/computer-player.md), captured from the original program in
+# the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb character. Each scenario runs the routine 0x420ba0 for the character C on a
+# zeroed player block; the line holds the six words it stores at +0x18e to +0x198, in hexadecimal.
+# character-1 character:1
+words=d,2710,2710,0,0,ea60
+# character-2 character:2
+words=a,32c8,88b8,24,7530,ee48
+# character-3 character:3
+words=10,3e80,4e20,0,1388,ea60
+# character-4 character:4
+words=9,3e80,6978,1f,9c40,ff78
+# character-5 character:5
+words=a,4650,9088,8,c350,f618
+# character-6 character:6
+words=8,4e20,61a8,1e0,4e20,f230
+# character-7 character:7
+words=6,4a38,9c40,3,afc8,fde8
+# character-8 character:8
+words=a,4650,7530,10,88b8,f618
+# character-9 character:9
+words=c,7530,c350,0,fde8,fa00
+# character-10 character:10
+words=5,59d8,88b8,c1,61a8,fa00
+# character-11 character:11
+words=8,6590,9c40,27,7530,fa00
