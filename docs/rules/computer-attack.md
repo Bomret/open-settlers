@@ -92,7 +92,7 @@ bits, which faults where a quotient passes a word; no game reaches it, so the en
 - `AttackTask` (`src/Application/`) runs the task as `OpponentTask` "attack" in the slots 4 and 12 (`ComputerExecutor.Of`, the parameter `attack`); `AttackPlan` holds the
   arithmetic. The count of knights comes from `AttackLaunch.OfferAt`. The command is `Attack` with the count as its value and the cause "attack".
 - `RuleTables.AttackChances` (`AttackChanceTable`): the History Edition source reads the table at `0x46c240` after checking the load at `0x46c2b6`; the basic set
-  states its own 17 words (`attackChances` in `world.jsonc`: 400 plus 800 for each level, **stand-in**; none is a word of the original's table). A game with a computer player on tables with none is refused.
+  states its own 17 words (`attackChances` in `world.jsonc`: 450 plus 800 for each level, **stand-in**; none is a word of the original's table). A game with a computer player on tables with none is refused.
 - `ComputerAttackInGameTests` (`src/Adapters.Tests/`) runs a game `GameFactory` makes, with a computer player and a person's guard hut, and checks that the
   rotation runs the task and its `Attack` launches knights with the cause "attack".
 - The task writes no state of its own: it clears marks of the goal lists and refills the counters, which the digest mixes already.
