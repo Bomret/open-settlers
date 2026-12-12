@@ -238,10 +238,13 @@
 //                            the toolmaker's handler 0x42e522; prints the flag item and the calls
 //   granite:BLOCKS:TYPE:PLAYER
 //                            the start of a miner of a mine of the type (0x43dae0 to 0x43dbb9); prints the blocks
-//   mineempty:BLOCKS:TYPE:PLAYER:WORD
+//   mineempty:BLOCKS:TYPE:PLAYER:WORD[:TIMER]
 //                            the miner's stretch 9 (0x43463a) for a mine whose word at +0xc is WORD; prints the word and the take-down
-//                            and message calls
+//                            and message calls, how the stretch ended (end=ret: the turn ends; end=next: the loop runs the stretch its mode
+//                            byte names) and the settler's 16 bytes after the stretch (settler=; the take-down is skipped, so it does not
+//                            send the worker home)
 //   makesettlers:BLOCKS      Player_MakeSettlers (0x428a75) for the four blocks; prints the blocks
+//   disasm:ADDRESS:COUNT     the COUNT instructions from ADDRESS (hexadecimal); runs no game code, prints "EMU disasm ADDRESS TEXT"
 //   mission:N:S0,S1,S2:L:cx,cy:BUILDINGS
 //                            the placement of a mission enemy's buildings (docs/rules/military-buildings.md, "A second party's
 //                            buildings"): a game started as supply starts it (the map, the item tables with their dummies, the castle of
@@ -464,6 +467,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "granite" -> granite(rest);
                     case "mineempty" -> mineempty(rest);
                     case "makesettlers" -> makesettlers(rest);
+                    case "disasm" -> disasm(rest);
                     case "supply" -> {
                         reserveFlagZero = true;
                         defaultPriorities = true;
@@ -2268,8 +2272,8 @@ public class EmulateMapStart extends GhidraScript {
     }
 
     /**
-     * mineempty:BLOCKS:TYPE:PLAYER:WORD (hexadecimal) runs the stretch 9 of the miner (0x43463a) for a miner at the mine of the type TYPE of PLAYER
-     * (building slot 1 at the node 3,2) whose word at 12 is WORD. The message routine 0x431c31 and the take-down 0x4617fd are recorded and
+     * mineempty:BLOCKS:TYPE:PLAYER:WORD[:TIMER] (hexadecimal) runs the stretch 9 of the miner (0x43463a) for a miner at the mine of the type TYPE of PLAYER
+     * (building slot 1 at the node 3,2) whose word at 12 is WORD, with the miner's timer TIMER (0 where none). The message routine 0x431c31 and the take-down 0x4617fd are recorded and
      * skipped. It prints the mine's word at 12 after the run, the take-down as X,Y, and the message as CODE/NODE/PLAYER.
      */
     private void mineempty(String rest) throws Exception {
@@ -2284,6 +2288,9 @@ public class EmulateMapStart extends GhidraScript {
         putInt(MINI_BUILDINGS + 0x12, node);
         emu.writeMemory(toAddr(MINI_BUILDINGS + 0x12 + 4), new byte[] {(byte) (type << 2 | player)});
         putWord(MINI_BUILDINGS + 0x12 + 0xc, Integer.parseInt(f[3], 16));
+        if (f.length > 4) {
+            putWord(MINI_SETTLER + 2, Integer.parseInt(f[4], 16));
+        }
         putInt(REGISTERS + 0x24, MINI_SETTLER);
         putInt(REGISTERS + 0x2c, MINI_MAP);
         java.util.List<String> calls = new java.util.ArrayList<>();
@@ -2291,9 +2298,12 @@ public class EmulateMapStart extends GhidraScript {
         emu.writeRegister("ESP", esp);
         putInt(esp, RETURN);
         long pc = 0x43463a;
+        String end;
         while (true) {
             long stop = runTo(pc, RETURN, 0x434345, 0x4617fd, 0x431c31);
             if (stop == RETURN || stop == 0x434345) {
+                // 0x434345 is the loop's dispatch of the next stretch (the timer add did not carry), the return ends the turn.
+                end = stop == RETURN ? "ret" : "next";
                 break;
             }
             if (stop == 0x4617fd) {
@@ -2307,7 +2317,27 @@ public class EmulateMapStart extends GhidraScript {
             emu.writeRegister("ESP", sp + 4);
         }
         println("EMU mineempty in=" + rest.toUpperCase() + " word=" + Integer.toHexString(getWord(MINI_BUILDINGS + 0x12 + 0xc)) + " calls="
-                + (calls.isEmpty() ? "-" : String.join(",", calls)));
+                + (calls.isEmpty() ? "-" : String.join(",", calls)) + " end=" + end + " settler=" + hex(MINI_SETTLER, 16));
+    }
+
+    /**
+     * disasm:ADDRESS:COUNT (hexadecimal address, decimal count) prints the COUNT instructions that start at ADDRESS, one line each
+     * "EMU disasm ADDRESS TEXT". It runs no code of the game: it reads the program's bytes, to place an address of the rule notes.
+     */
+    private void disasm(String rest) throws Exception {
+        int colon = rest.indexOf(':');
+        Address at = toAddr(Long.parseLong(rest.substring(0, colon), 16));
+        int count = Integer.parseInt(rest.substring(colon + 1));
+        disassemble(at);
+        for (int index = 0; index < count; index++) {
+            ghidra.program.model.listing.Instruction instruction = getInstructionAt(at);
+            if (instruction == null) {
+                println("EMU disasm " + at + " ?");
+                break;
+            }
+            println("EMU disasm " + at + " " + instruction);
+            at = instruction.getNext() == null ? at.add(instruction.getLength()) : instruction.getNext().getAddress();
+        }
     }
 
     /**

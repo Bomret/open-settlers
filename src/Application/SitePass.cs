@@ -102,7 +102,7 @@ public sealed class SitePass(
         var state = Emergency(site);
         if (state is { PlankShortage: true } && !state.IsFirst(SlotOf(site)))
         {
-            // 0x42d6b9: no rank for planks, and a computer player's site may go.
+            // 0x42d66d to 0x42d6b3: no rank for planks; 0x42d6b9: and a computer player's site may go.
             if (TakesDown(site))
             {
                 return;
@@ -128,7 +128,8 @@ public sealed class SitePass(
             && SlotOf(site) != state.FirstSawmill
         )
         {
-            // 0x42d819: no rank for stones. **Oddity:** only the first stonecutter's site is a computer player's to take down here.
+            // 0x42d7d6 (the first woodcutter's and sawmill's slots at 0x42d7f4 and 0x42d805): no rank for stones. **Oddity:** only the first
+            // stonecutter's site (its slot is tested at 0x42d819) is a computer player's to take down here (0x42d82d).
             if (SlotOf(site) == state.FirstStonecutter && TakesDown(site))
             {
                 return;
@@ -142,8 +143,9 @@ public sealed class SitePass(
         }
     }
 
-    // The emergency program of the site's player where the pass runs it: it acts only while the program is on.
-    EmergencyState? Emergency(Building site) => players?.Emergency(site.Player) is { Over: false } state ? state : null;
+    // The emergency program of the site's player where the pass runs it. The branches test the flags alone (0x42d4e9, 0x42d5b7, 0x42d66d,
+    // 0x42d7d6), not the program's end: the end clears the shortage flags and the restriction goes with them.
+    EmergencyState? Emergency(Building site) => players?.Emergency(site.Player);
 
     int SlotOf(Building site) => buildings?.SlotOf(site) ?? -1;
 
@@ -152,7 +154,7 @@ public sealed class SitePass(
         type == BuildingType.Woodcutter || type == BuildingType.Stonecutter || type == BuildingType.Sawmill;
 
     // A computer player's site is taken down where a draw is below the complement of its progress word shifted right by 5 (0x42d6bc to
-    // 0x42d73a); the original tests the computer player's mark, byte 2 bit 7 (INV-0019). A person's site is never taken down.
+    // 0x42d73a, and 0x42d82d on); the original tests the computer player's mark, byte 2 bit 7 (INV-0019). A person's site is never taken down.
     bool TakesDown(Building site)
     {
         if (players?.IsComputer(site.Player) != true)

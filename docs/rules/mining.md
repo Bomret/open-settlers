@@ -78,7 +78,14 @@ The mine's word at 12 is a history of its cycles. The stretch 9 reads it before 
 15 cycles with no good since the cycle that last brought one, and the original calls `Msg_Post` (`0x431c31`) with the message `4` for the
 granite mine (the type less 5, times 32, plus 4), the node of the mine, and the player. `Msg_Post` writes it into the first free of the
 player's 64 message slots and sets bit 3 of the player's byte 2. In the same case, for a player with bit 7 of byte 2 set (the test is of that bit alone, `0x4346ef`, so a computer player), the original also
-takes the mine down (`0x4617fd`) before it posts the message, and the engine does so. The take-down ends the stretch's turn, and the worker the take-down sends home carries the next stretch as his mode; the later writes of the stretch (the word's shift, the frame, the timer) still run. A mine of any other player stays. The emulator shows both (`mine-empty-*` in `emergency-program.txt`). The shift that follows makes the word 0, so the report is
+takes the mine down (`0x4617fd`) before it posts the message, and the engine does so. The stretch's other writes follow the call: the mode byte
+has gone up first (`0x43463d`), then the word shifts, the frame becomes `0x80`, and `0x180` is added to the timer. Where the sum does not carry the
+original's loop goes on with the stretch the mode byte names (`0x434345`), and the turn ends where it carries. A mine of any other player stays.
+The emulator shows the word, the take-down and message calls, the frame, the timer, and the mode byte of the stretch for a computer player's and a
+person's mine of each of the four types, with and without a carry (`mine-*` in `src/Application.Tests/emergency-program.txt`; the verb `mineempty`
+skips the take-down call, so it does not show what the take-down does to the worker). **Stand-in:** after a take-down the engine ends the turn at
+once, where the original's loop would take the next stretch if the take-down left the mode byte as the stretch wrote it; what the take-down leaves
+there is not recorded. The shift that follows makes the word 0, so the report is
 made once for each time the word reaches `0x8000`: a mine that digs again and then runs dry again reports again. A mine that has never brought a
 good keeps the word it was placed with. The engine records the report as the event `mine-empty` on the mine (the slot list of the messages is
 not ported: nothing reads or clears it).

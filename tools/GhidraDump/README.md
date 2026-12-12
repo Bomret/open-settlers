@@ -218,7 +218,8 @@ holds its runs.
 `warn`, `sitepass`, `toolmaker`, `granite`, `mineempty`, and `makesettlers` run the routines of the emergency program and the computer-only
 rules of the game's pass (`docs/rules/emergency-program.md`) on player blocks written `BYTE2/FLAGS/OWED/SLOTS/TIMER/STOCK/SET/COUNT`,
 every word in hexadecimal. The header of `EmulateMapStart.java` gives the arguments of each. `src/Application.Tests/emergency-program.txt` holds
-their runs.
+their runs. `mineempty` also prints how the miner's stretch ended and the miner's 16 bytes (the take-down call is skipped). `disasm:ADDRESS:COUNT`
+prints the instructions from an address (hexadecimal) without running game code, to place an address of a rule note.
 
 ### The draw verb
 

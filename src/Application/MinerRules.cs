@@ -309,7 +309,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     // brought a good.
     bool Load(Settler settler, Mines mines, Building? mine)
     {
-        // The stretch moves on before anything else (0x43463a), so the mode a worker sent home carries is the next stretch.
+        // The stretch moves on before anything else (0x43463d), before the take-down below (mine-empty-* in emergency-program.txt).
         Becomes(settler, mines with { Phase = Carrying });
         var takenDown = false;
         if (mine is not null)
@@ -333,8 +333,9 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
 
         settler.Frame = LoadingFrame;
 
-        // A miner the take-down sent home no longer takes the next stretch in this turn, where the original's loop would run the stretch
-        // 10 on a settler in state 0x1c (departure, after a timer add that does not carry).
+        // simplicity: a miner the take-down sent home takes no next stretch in this turn. The original's loop dispatches the stretch its mode
+        // byte names where the timer add does not carry (0x4347ba, end=next in the recording), and the recording skips the take-down, so it does
+        // not show what the take-down leaves in that byte. Upgrade path: record the worker after the real take-down (Building_Remove, 0x4617fd).
         return AddTime(settler, LoadTime) && !takenDown;
     }
 

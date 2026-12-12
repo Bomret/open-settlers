@@ -125,24 +125,51 @@ public sealed class PlayerRankReaderTests
         Rank(rig, Good.Iron).Should().Be(RankOf(1));
     }
 
-    // 0x42e59d: a plank emergency of the player's emergency program sets the toolmaker's plank rank to 0; the iron rank stays.
+    public static IEnumerable<object[]> RecordedToolmakers =>
+        EmulatorFixture
+            .Load("emergency-program.txt")
+            .Where(scenario => scenario.Name.StartsWith("toolmaker-", StringComparison.Ordinal))
+            .Select(scenario => new object[] { scenario.Name });
+
+    static int Hex(string word) => int.Parse(word, System.Globalization.NumberStyles.HexNumber);
+
+    // The scenarios of the emulator verb toolmaker (0x42e522; emergency-program.txt): the handler's turn of a toolmaker of a person (player 0) with the
+    // player's flags and words, which leaves the flag's two ranks as the recording does. A plank emergency (0x42e59d) sets the plank rank to 0 and
+    // leaves the iron rank; a toolmaker whose request for a worker failed keeps no rank, unlike a mill's.
     [TestMethod]
-    public void AToolmakersPlankRankIsZeroInAPlankEmergencyOfItsPlayer()
+    [DynamicData(nameof(RecordedToolmakers))]
+    public void AToolmakersTurnLeavesTheRanksOfItsFlagAsTheOriginalDoes(string name)
     {
-        var rig = Build(BuildingType.Toolmaker, 1);
+        var scenario = EmulatorFixture.Load("emergency-program.txt").Single(entry => entry.Name == name);
+        var parts = scenario.Command.Split(':');
+        var block = parts[1].Split('/');
+        var flags = Hex(block[1]);
+        var words = block[6].Split(',').Select(Hex).ToArray();
+        var item = Convert.FromHexString(parts[2]);
+        var settings = new DistributionSettings(
+            new Dictionary<DistributionSetting, ushort>
+            {
+                [DistributionSetting.ToolmakerPlanks] = (ushort)words[2],
+                [DistributionSetting.ToolmakerIron] = (ushort)(words.Length > 3 ? words[3] : 0),
+            }
+        );
+        var rig = Build(BuildingType.Toolmaker, 0, [.. Enumerable.Repeat(settings, Territory.Players)]);
         var players = TestPlayers.Blocks(false);
-        players.Emergency(1).Arm(7, 2);
-        var parts = rig.Parts with { Players = players };
-        var rules = JobModules.Build(parts).OfType<ToolmakerRules>().Single();
+        var state = players.Emergency(0);
+        state.Arm(0, 0);
+        state.PlankShortage = (flags & 2) != 0;
+        state.StoneShortage = (flags & 4) != 0;
+        state.Restricted = (flags & 0x40) != 0;
+        rig.Building.WorkerInside = (item[5] & 0x40) != 0;
+        rig.Building.RequestFailed = (item[5] & 4) != 0 || (parts.Length > 4 && parts[4] == "fail");
+        var rules = JobModules.Build(rig.Parts with { Players = players }).OfType<ToolmakerRules>().Single();
 
         rules.Turn(rig.Building);
-        Rank(rig, Good.Plank).Should().Be(RankOf(1), because: "no emergency");
 
-        players.Emergency(1).PlankShortage = true;
-        rules.Turn(rig.Building);
-
-        Rank(rig, Good.Plank).Should().Be(0);
-        Rank(rig, Good.Iron).Should().Be(RankOf(1));
+        var flag = Convert.FromHexString(scenario.Lines.Single()["flag"]);
+        (Rank(rig, Good.Plank), Rank(rig, Good.Iron))
+            .Should()
+            .Be((flag[1], flag[3]), because: "the ranks of the plank and the iron request");
     }
 
     [TestMethod]

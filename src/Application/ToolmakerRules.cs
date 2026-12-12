@@ -10,7 +10,7 @@ namespace OpenSettlers.Simulation;
 /// 0x28 (<c>0x432e04</c>) takes a plank and an iron out of the building's fill, works in three stretches of 0x600 clock units (the first 0x5ff),
 /// picks the tool by the player's nine tool weights with one draw of the game's generator, and sends the worker out with it (state 0xb,
 /// <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. In a plank emergency of the player's emergency
-/// program (<see cref="EmergencyState.PlankShortage"/>, <c>0x42e59d</c>) the handler sets the plank rank to 0. **Not ported:** the player
+/// program (<see cref="EmergencyState.PlankShortage"/>, <c>0x42e59d</c>, the test of the flag byte's bit 1) the handler sets the plank rank to 0. **Not ported:** the player
 /// statistic the step out counts (the goods made). It is the rules module of the toolmaker job (<see cref="JobRules{TJob}"/>) and takes the two-input request
 /// (<see cref="TwoInputRequest"/>) from its parts.
 /// </summary>
@@ -62,14 +62,16 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
 
     /// <summary>
     /// The handler of the toolmaker's type (<c>0x42e522</c>) after its request for a worker, in the turn of each building that is no site: with
-    /// the worker inside, or where the request it just made found no worker (as for the mill), the rank of the flag's request for planks is the
+    /// the worker inside (a request that found no worker keeps no rank, unlike the mill's), the rank of the flag's request for planks is the
     /// player's start rank (<see cref="DistributionSetting.ToolmakerPlanks"/>) shifted right by the planks the building holds, on site and on the
     /// way, and the rank of the request for iron is that of <see cref="DistributionSetting.ToolmakerIron"/> shifted right by its irons; each is 0
     /// where the building holds eight or more. A building of another type is left alone.
     /// </summary>
     public override void Turn(Building toolmaker)
     {
-        if (toolmaker.Type != BuildingType.Toolmaker || !FoodHutRequest.KeepsRank(toolmaker))
+        // 0x42e588: the test of bit 6 reads the status copy the request routine's job number overwrote where the request was made, so a
+        // request that found no worker keeps no rank (toolmaker-asks-fails in emergency-program.txt), unlike the mill's.
+        if (toolmaker.Type != BuildingType.Toolmaker || toolmaker.Constructing || !toolmaker.WorkerInside)
         {
             return;
         }
@@ -79,7 +81,7 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
             _flags,
             toolmaker,
             Good.Plank,
-            _players?.Emergency(toolmaker.Player) is { Over: false, PlankShortage: true }
+            _players?.Emergency(toolmaker.Player) is { PlankShortage: true }
                 ? (byte)0
                 : _settings[toolmaker.Player].Rank(DistributionSetting.ToolmakerPlanks),
             Good.Iron,

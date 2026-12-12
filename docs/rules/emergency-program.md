@@ -29,6 +29,10 @@ The castle's placement (`Castle_Place`, `0x442704`) takes 7 planks and 2 stones 
 the owed goods, clears bits 0 to 5 (the program is on; bit 6 stays), and zeroes the slots and the timer. A player
 that is not in the game (bit 6 of byte 2 clear) never runs the program.
 
+**Engine rule (stand-in):** the engine's castle command (`PlaceCastleHandler`) sets the 7 planks and 2 stones aside only where it takes them off the
+start stock. A command that names its own stock (`Command.Stock`, used by layouts and tests) takes none off, so it sets none aside and the program
+owes the castle nothing. The original always places its castle from the start stock, so it has no such case.
+
 ## The first three sites
 
 **Status:** confirmed.
@@ -69,9 +73,10 @@ The engine does not post the messages. The player check runs once per pass cycle
 - **The digger** (`0x42d4e9`, [Digging](digging.md)): with bit 6 set only the woodcutter, stonecutter, and sawmill
   sites ask for a digger; any other type fails its request.
 - **The ranks** ([Construction materials](construction-materials.md)): with bit 1 set and the site not among the
-  first three, the plank rank is 0 (`0x42d6b9`). With bit 2 set, the first woodcutter's and sawmill's sites keep the
-  normal stone rank, and every other site has stone rank 0 (`0x42d7d6`).
-- **The toolmaker** (`0x42e522`, [Toolmaking](toolmaking.md)): with bit 1 set the plank rank is 0. The boat
+  first three (the three slots are tested from `0x42d67d`), the plank rank is 0 (`0x42d66d`). With bit 2 set (`0x42d7d6`),
+  the first woodcutter's and sawmill's sites (`0x42d7f4`, `0x42d805`) keep the normal stone rank, and every other site
+  has stone rank 0.
+- **The toolmaker** (`0x42e59d` in the handler `0x42e522`, [Toolmaking](toolmaking.md)): with bit 1 set the plank rank is 0. The boat
   builder's handler (`0x42e4a4`) does the same for its word at `+0x14a`; the engine has no boat builder.
 - **The mines** (`Miner_Start`, `0x43dae0`): the start of a granite mine's miner sets bit 5, even when the program
   is over.
@@ -103,4 +108,8 @@ holds one state and one `ComputerCountdowns` for each player. `PlaceCastleHandle
 `BuildingPlacement` and `Removal` keep the first slots, and `SitePass`, `ToolmakerRules`, and `MinerRules` read the
 flags. **Not ported:** the messages 10 and 11, the effect of the `+0x170` bit 5 on the worker search
 (`Building_RequestWorker`, `0x42bf34`; it belongs to the executor), the second view swap of the player block, and
-the other uses of the word `+0x16e`. The emergency state is not in the game's digest; its effects are.
+the other uses of the word `+0x16e`. The emergency state is not in the game's digest; its effects are. Nor are the settler pass's countdowns: nothing writes them until the executor does.
+
+Every game of the engine runs the program, as every game of the original does. A castle whose stock holds no plank, as the made-up tables' row 0
+does, is in the plank emergency at its first check, and a first site that needs nothing counts as ready at once and loses its slot (`warn-site-needs-nothing`),
+so the sites of such a game stay restricted until the three first buildings are ready.

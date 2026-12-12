@@ -28,12 +28,14 @@ A toolmaker's flag asks for two goods at once, one in each of its two request wo
 - The building counts the planks it holds in its fill byte 8 and the iron in its fill byte 9. In each byte the high nibble counts the goods on
   site and the low nibble those on their way, and the two counts are kept apart.
 - The handler (`Building_HandleToolmaker`, `0x42e522`) asks for the worker with the hammer and the saw while bits 2, 6, and 7 of the status are
-  clear ([Mining buildings](mining-buildings.md#the-workers-and-their-tools)). With the worker inside, or after a request that found none, it keeps
-  the two ranks through the flag pointer at `+0xe` of the building. For each good the rank is the high byte of the player word shifted right by
+  clear ([Mining buildings](mining-buildings.md#the-workers-and-their-tools)). With the worker inside it keeps
+  the two ranks through the flag pointer at `+0xe` of the building (`0x42e588`); a turn that made the request keeps none, also where the
+  request found no worker, because the test of bit 6 there reads a copy of the status that the request's job number overwrote (emulated:
+  `toolmaker-asks-fails*` in `src/Application.Tests/emergency-program.txt`). For each good the rank is the high byte of the player word shifted right by
   the goods held in that good's fill byte (both nibbles), and 0 at 8 or more. The planks read the word at `+0x14c` (`0x42e5ec`) and the iron the
   word at `+0x14e` (`0x42e65d`).
 - The handler has a branch for a player whose block byte `+0x163` has bit 1 set: the plank rank is 0 there. The bit belongs to every player's
-  emergency program, which `Player_CheckWarnings` (`0x42abed`) runs ([The emergency program](emergency-program.md)). The engine takes the branch (`0x42e59d`).
+  emergency program, which `Player_CheckWarnings` (`0x42abed`) runs ([The emergency program](emergency-program.md)). The engine takes the branch (the bit test at `0x42e59d`).
   The boat builder's handler (`0x42e4a4`) has the same branch for its word at `+0x14a`; the engine has no boat builder.
 
 ## The worker's start

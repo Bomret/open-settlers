@@ -52,7 +52,11 @@ public sealed class MinerTests
     static Rig Build(BuildingType type, params ushort[] draws) => BuildFor(null, type, draws);
 
     // The rig with the player blocks of a game, whose player 1 is the mine's (a computer player where the blocks name one), and a removal.
-    static Rig BuildFor(PlayerBlocks? players, BuildingType type, params ushort[] draws)
+    static Rig BuildFor(PlayerBlocks? players, BuildingType type, params ushort[] draws) =>
+        BuildForPlayer(players, 1, type, draws);
+
+    // The same with the mine of the player given: a person's mine is player 0's, a computer player's player 1's.
+    static Rig BuildForPlayer(PlayerBlocks? players, int player, BuildingType type, params ushort[] draws)
     {
         var bench = new BehaviourBench(ConstructionTables.Tables(), draws);
         if (players is not null)
@@ -61,7 +65,7 @@ public sealed class MinerTests
         }
 
         var flag = bench.Flags.Add(HutX + 1, HutY + 1);
-        var mine = new Building(type, HutX, HutY, flag) { WorkerInside = true, Player = players is null ? 0 : 1 };
+        var mine = new Building(type, HutX, HutY, flag) { WorkerInside = true, Player = players is null ? 0 : player };
         var slot = bench.Buildings.Add(mine);
         bench.Map.At(HutX, HutY).LinkTo(slot);
         bench.Map.At(HutX, HutY).Object = MapObject.Hut;
@@ -293,43 +297,131 @@ public sealed class MinerTests
     }
 
     // 0x4346ef: the stretch that finds the word at 0x8000 takes a computer player's mine down, and the same stretch of a person's mine takes none.
+    // The scenarios of the emulator verb mineempty (emergency-program.txt), the stretch 9 (0x43463a) of a miner of a mine of a person (player 0) or
+    // of a computer player (player 1, as the engine has none as player 0): the mine's word, whether the mine is reported empty and taken down, and,
+    // where the take-down sent the miner home or the timer carried so that the turn ends, the miner's frame, timer, and mode. The recording skips the
+    // take-down, so it does not show what the take-down does to the worker; where the turn goes on in the original (end=next) the engine runs the
+    // next stretch too, except after a take-down (docs/rules/mining.md). The second party's block (byte 2 bit 7 without a computer player) has no
+    // engine player.
     [TestMethod]
-    public void AnEmptyMineOfAComputerPlayerIsTakenDownAndAPersonsIsNot()
+    [DynamicData(nameof(RecordedMines))]
+    public void TheEmptyMineStretchLeavesTheMineTheMinerAndTheCallsAsTheOriginalDoes(string name)
     {
-        foreach (var computer in new[] { true, false })
+        var scenario = EmulatorFixture.Load("emergency-program.txt").Single(entry => entry.Name == name);
+        var parts = scenario.Command.Split(':');
+        var computer = Hex(parts[1].Split(';')[parts[1].Split(';').Length - 1].Split('/')[0]) == 0xc0;
+        var rig = BuildForPlayer(
+            TestPlayers.Blocks(computer),
+            computer ? 1 : 0,
+            MineOfCode(Hex(parts[2])),
+            NoFoodCheck,
+            NoFoodCheck,
+            NoFoodCheck,
+            NoFoodCheck
+        );
+        rig.Mine.Progress = (ushort)Hex(parts[4]);
+        // The timer the stretch starts from after the turn's time check: one that carries on the addition of 0x180, or one that does not.
+        var timer = parts.Length > 5 ? Hex(parts[5]) : 0;
+        var carries = timer + 0x180 > 0xffff;
+        const int Elapsed = 0xff80;
+        var before = (ushort)(carries ? 0xff00 : 0xf000);
+        rig.Bench.Clock = 0x2000;
+        rig.Miner.Stamp = (ushort)(rig.Bench.Clock - Elapsed);
+        rig.Miner.Timer = (ushort)(before + Elapsed);
+        rig.Miner.Activity = new Mines { Phase = 9 };
+
+        rig.Registry.Handle(rig.Slot, rig.Miner);
+
+        var recorded = scenario.Lines.Single();
+        var calls = recorded["calls"] == "-" ? [] : recorded["calls"].Split(',');
+        ((int)rig.Mine.Progress).Should().Be(Hex(recorded["word"]), because: "the mine's word");
+        rig.Mine.IsDemolishing.Should().Be(calls.Any(call => call.StartsWith("rm=")), because: "the take-down");
+        Reports(rig)
+            .Should()
+            .Be(calls.Any(call => call.StartsWith("msg=")) ? 1 : 0, because: "the report of the empty mine");
+        var settler = Convert.FromHexString(recorded["settler"]);
+        if (rig.Mine.IsDemolishing || carries)
         {
-            var rig = BuildFor(
-                TestPlayers.Blocks(computer),
-                BuildingType.CoalMine,
-                NoFoodCheck,
-                FirstEntry,
-                FirstEntry,
-                FirstEntry
-            );
-            rig.Mine.Progress = 0x8000;
-
-            Run(rig, 3);
-
-            rig.Mine.IsDemolishing.Should()
-                .Be(computer, because: computer ? "a computer player's mine goes" : "a person's mine stays");
-            Reports(rig).Should().Be(1, because: "both report the empty mine");
+            rig.Miner.Frame.Should().Be(settler[1], because: "the frame of the loading");
+            var written = settler[2] | (settler[3] << 8);
+            ((ushort)(rig.Miner.Timer - before))
+                .Should()
+                .Be((ushort)(written - timer), because: "the time the stretch adds to the timer");
+            if (!rig.Mine.IsDemolishing)
+            {
+                // The mode byte is the next stretch (0x43463d, the first instruction). A worker the take-down sent home has the activity of
+                // the way home, whose mode the recording does not show (the verb skips the take-down).
+                Work(rig).Phase.Should().Be(settler[11], because: "the mode byte, the next stretch");
+            }
         }
     }
 
-    // 0x43db97: the start of a granite mine's miner sets the player's stonecutter bit, the start of another mine's does not.
+    public static IEnumerable<object[]> RecordedMines =>
+        EmulatorFixture
+            .Load("emergency-program.txt")
+            .Where(scenario =>
+                scenario.Name.StartsWith("mine-", StringComparison.Ordinal)
+                && !scenario.Name.Contains("second-party", StringComparison.Ordinal)
+            )
+            .Select(scenario => new object[] { scenario.Name });
+
+    static int Hex(string word) => int.Parse(word, System.Globalization.NumberStyles.HexNumber);
+
+    // The type of the recorded mine: the codes 5 to 8 of the made-up catalog.
+    static BuildingType MineOfCode(int code) =>
+        ConstructionTables.Mines.Single(type => TestCatalog.CodeOf(type) == code);
+
+    public static IEnumerable<object[]> RecordedGranites =>
+        EmulatorFixture
+            .Load("emergency-program.txt")
+            .Where(scenario => scenario.Name.StartsWith("granite-", StringComparison.Ordinal))
+            .Select(scenario => new object[] { scenario.Name });
+
+    // The scenarios of the emulator verb granite (0x43dae0 to 0x43dbb9, emergency-program.txt): the start of a miner of a mine of the type of the player
+    // given sets the stonecutter bit of that player's emergency flags for a granite mine only, whatever the program's state, and changes no other bit.
     [TestMethod]
-    public void TheStartOfAGraniteMinesMinerSetsTheStonecutterBitOfTheEmergencyProgram()
+    [DynamicData(nameof(RecordedGranites))]
+    public void TheStartOfAMinerLeavesTheEmergencyFlagsOfEachPlayerAsTheOriginalDoes(string name)
     {
-        foreach (var (type, expected) in new[] { (BuildingType.GraniteMine, true), (BuildingType.CoalMine, false) })
+        var scenario = EmulatorFixture.Load("emergency-program.txt").Single(entry => entry.Name == name);
+        var parts = scenario.Command.Split(':');
+        var blocks = parts[1].Split(';');
+        var player = Hex(parts[3]);
+        var players = TestPlayers.Blocks(false);
+        var rig = BuildForPlayer(players, player, MineOfCode(Hex(parts[2])), NoFoodCheck);
+        for (var index = 0; index < Territory.Players; index++)
         {
-            var players = TestPlayers.Blocks(false);
-            var rig = BuildFor(players, type, NoFoodCheck);
-            players.Emergency(1).Arm(7, 2);
-
-            rig.Rules.Start(rig.Slot, rig.Miner, rig.Mine);
-
-            players.Emergency(1).StonecutterReady.Should().Be(expected, because: type.Name);
+            var flags =
+                index < blocks.Length && blocks[index].Split('/') is { Length: > 1 } fields ? Hex(fields[1]) : 0;
+            var state = players.Emergency(index);
+            state.Over = (flags & 1) != 0;
+            state.PlankShortage = (flags & 2) != 0;
+            state.StoneShortage = (flags & 4) != 0;
+            state.WoodcutterReady = (flags & 8) != 0;
+            state.SawmillReady = (flags & 0x10) != 0;
+            state.StonecutterReady = (flags & 0x20) != 0;
+            state.Restricted = (flags & 0x40) != 0;
         }
+
+        rig.Rules.Start(rig.Slot, rig.Miner, rig.Mine);
+
+        var after = scenario.Lines.Single()["blocks"].Split(';').Select(block => Hex(block.Split('/')[1])).ToArray();
+        var flagsAfter = Enumerable
+            .Range(0, Territory.Players)
+            .Select(index =>
+            {
+                var state = players.Emergency(index);
+
+                return (state.Over ? 1 : 0)
+                    | (state.PlankShortage ? 2 : 0)
+                    | (state.StoneShortage ? 4 : 0)
+                    | (state.WoodcutterReady ? 8 : 0)
+                    | (state.SawmillReady ? 0x10 : 0)
+                    | (state.StonecutterReady ? 0x20 : 0)
+                    | (state.Restricted ? 0x40 : 0);
+            })
+            .ToArray();
+        flagsAfter.Should().Equal(after, because: "the flags of the four players' emergency programs");
     }
 
     [TestMethod]
