@@ -17,13 +17,23 @@ public sealed class ComputerBuildGameTests
     const int CastleX = 22;
     const int CastleY = 18;
 
-    // The construction tests' made-up tables with the object counter table of the recordings' last line.
-    static RuleTables Tables() =>
-        ConstructionTables.Tables(
+    // The construction tests' made-up tables with the object counter table of the recordings' last line. The made-up needs name none for the
+    // woodcutter's and the guard hut's site, and a site that needs no good asks for none (its request rank is 0), so the tables here give
+    // the woodcutter two planks and the guard hut two planks and a stone.
+    static RuleTables Tables()
+    {
+        var needs = ConstructionTables.Needs();
+        needs[2 * TestCatalog.CodeOf(BuildingType.Woodcutter)] = 2;
+        needs[2 * TestCatalog.CodeOf(BuildingType.GuardHut)] = 2;
+        needs[2 * TestCatalog.CodeOf(BuildingType.GuardHut) + 1] = 1;
+
+        return ConstructionTables.Tables(
+            needs: needs,
             objectCounters: new ObjectCounterTable(
                 Convert.FromHexString(EmulatorFixture.Load("computer-placement.txt")[0].Lines[^1]["table"])
             )
         );
+    }
 
     static Game World(Action<Map>? seed = null)
     {
@@ -182,5 +192,7 @@ public sealed class ComputerBuildGameTests
         game.Settlers.Count(settler => settler.Player == 1 && settler.Job is Builder && settler.Activity.IsDrawn)
             .Should()
             .BeGreaterThan(0, because: "a builder of the player's own castle is on the way to a site or at work");
+        huts.Should()
+            .Contain(hut => !hut.Constructing, "the castle's builders finish a site with the planks the castle hands out");
     }
 }
