@@ -2761,12 +2761,15 @@ public class EmulateMapStart extends GhidraScript {
                 int x = getWord(REGISTERS);
                 int y = getWord(REGISTERS + 4);
                 removed.add(x + "," + y);
-                // Building_Remove lowers the finished-type count of the building it takes down (+0x2 + 2 * type, +0x1a for the farm, type 12).
+                // Building_Remove lowers the finished-type count of the building it takes down (+0x2 + 2 * type, +0x1a for the farm, type 12) in
+                // the block of the building's owner, on its finished-building branch only: the item's owner (byte 4, bits 0 to 1) is the reviewed
+                // player 1 and its site bit (byte 4, bit 7) is clear.
                 if (!f[1].isEmpty() && !f[1].equals("-")) {
                     for (String item : f[1].split(";")) {
                         byte[] raw = java.util.HexFormat.of().parseHex(item.split("=")[1]);
                         int position = (raw[0] & 0xff) | ((raw[1] & 0xff) << 8);
-                        if (((position >> 2) & 31) == x && (position >> 8) == y && ((raw[4] >> 2) & 0x1f) == 12) {
+                        if (((position >> 2) & 31) == x && (position >> 8) == y && ((raw[4] >> 2) & 0x1f) == 12 && (raw[4] & 3) == 1
+                                && (raw[4] & 0x80) == 0) {
                             putWord(block + 0x1a, getWord(block + 0x1a) - 1);
                         }
                     }
