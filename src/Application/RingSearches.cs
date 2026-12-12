@@ -163,11 +163,11 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
         // in the obstacle counter and no ring is walked; otherwise the counter starts at 0xffff and three rings count owners, water, and roads.
         public void FlagSite()
         {
-            var terrain = TerrainByte(x, y);
+            var terrain = TerrainAt(x, y);
             var low = terrain & 0xf;
             if (low < 8 || low >= 0xb)
             {
-                if (SuitsAFlag(terrain, TerrainByte(x - 1, y - 1), TerrainByte(x, y - 1)))
+                if (SuitsAFlag(terrain, TerrainAt(x - 1, y - 1), TerrainAt(x, y - 1)))
                 {
                     counters.Put(Obstacles, 0x64);
 
@@ -185,7 +185,7 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
                 ? (northWest & 0xcc) == 0 && (north & 0xc0) == 0
                 : (northWest & 0xc0) != 0 && (northWest & 0xc) != 0 && (north & 0xc0) != 0;
 
-        int TerrainByte(int column, int row) => RingSearches.TerrainByte(map.At(column, row));
+        int TerrainAt(int column, int row) => RingSearches.TerrainByte(map.At(column, row));
 
         public void Rings(int rings, Scan scan, bool flagRings = false)
         {
