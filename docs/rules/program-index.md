@@ -541,7 +541,9 @@ entries per phase (see "Item tables").
 | `0x46997a` | `Ai_TaskRotation` | Data: the rotation table, 16 slots of 8 bytes, each naming the task that executor state 2 calls on the eighth turn (`(count >> 3) & 15`). | confirmed | game | Read by `0x46986d`. [Computer executor](computer-executor.md#the-rotation). |
 | `0x47378a` | — | Slot 0 of the rotation, the settings task: calls `0x46cf43`, then `0x473795`, and returns. | confirmed | game | Slot 0 of `0x46997a`. [Computer executor](computer-executor.md#the-surge). |
 | `0x46cf43` | — | Starts the settler countdowns for a computer player: where `+0x1b0` and `+0x170` are both 0 and two sums of the player's words compare below their limits, sets bits 2 and 4 of byte 2, `+0x170` to `0x4b0`, and `+0x1b0` to `0x3a98` (the write at `0x46d0b6`); then walks the other player's block. Entry inferred: it is the target of the call at `0x47378a`; it ends at `0x46d5fe`. | confirmed | game | Called by `0x47378a`. [Computer executor](computer-executor.md#the-surge). |
-| `0x469a7a` | — | Slots 2, 6, 10, 11, and 14 of the rotation, the build task: reads `+0x1b8` (`0x469d3f`) and writes it (`0x46def0`, `0x46df00`). Runs the 25 need routines (`0x470b74` to `0x473504`, confirmed against emulator recordings), picks the largest need, and places its goal through `0x46d832` where the can-build check `0x46d652` allows it. Entry and placement inferred. | inferred | game | Slots of `0x46997a`. [Computer build task](computer-build.md). [Computer executor](computer-executor.md#the-threshold-decay). |
+| `0x469a7a` | — | Slots 2, 6, 10, 11, and 14 of the rotation, the build task: reads `+0x1b8` (`0x469d3f`) and writes it (`0x46def0`, `0x46df00`). Runs the 25 need routines (`0x470b74` to `0x473504`, confirmed against emulator recordings), picks the largest need, and places its goal through `0x46d832` where the can-build check `0x46d652` allows it. The entry, the can-build check, and the placement are confirmed against emulator recordings. | confirmed | game | Slots of `0x46997a`. [Computer build task](computer-build.md). [Computer executor](computer-executor.md#the-threshold-decay). |
+| `0x46d652` | `Ai_CanBuild` | The can-build check of the build task: the waiting settlers, the stock words, and the number of sites against a limit built from `+0x16`, `+0x3aa`, and `+0x3ae`; result 0 where a build is possible and -1 otherwise. Confirmed against `computer-canbuild.txt` (100 vectors). | confirmed | game | [Computer build task](computer-build.md). |
+| `0x46d832` | `Ai_PlaceGoal` | The build task's placement: takes the best site of the goal's list that suits, runs the ring searches and the rescore `0x4709c6` (jump table `0x4709e4`), places the building (`0x449a63`), flag (`0x4422c5`), or geologist (`0x42bdab`), raises `+0x1b8` after a building, runs the road search `0x46e00b`, and takes the building or flag down where it builds no road. Confirmed against `computer-placement.txt` (112 runs); the follow-up `0x4655d4` and the free-site road mode are stand-ins. | confirmed | game | [Computer build task](computer-build.md). |
 | `0x46aaca` | — | Slot 3 of the rotation, the building review (role from the plan of the opponent's tasks; its code is not read). | inferred | game | Slot 3 of `0x46997a`. |
 | `0x469db4` | — | Slots 7 and 15 of the rotation, the roads-and-flags task (role from the plan of the opponent's tasks; its code is not read). | inferred | game | Slots 7 and 15 of `0x46997a`. |
 | `0x46c262` | — | Slots 4 and 12 of the rotation, the attack task: reads the strength word `+0x186` and its limits first; it ends at its `RET` at `0x46cf30` and holds no write of the countdowns. Role from the word it reads and the plan of the opponent's tasks. | inferred | game | Slots 4 and 12 of `0x46997a`. [Computer executor](computer-executor.md#the-rotation). |
@@ -1793,7 +1795,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4694f8` | — | inferred | Program start and game flow |
 | `0x46986d` | `Ai_ExecutorEntry` | confirmed | Simulation |
 | `0x46997a` | `Ai_TaskRotation` | confirmed | Simulation |
-| `0x469a7a` | — | inferred | Simulation |
+| `0x469a7a` | — | confirmed | Simulation |
 | `0x469db4` | — | inferred | Simulation |
 | `0x46a599` | `Ai_SearchFlagRoad` | confirmed | Simulation |
 | `0x46aaca` | — | inferred | Simulation |
@@ -1803,6 +1805,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46c19c` | — | confirmed | Simulation |
 | `0x46c262` | — | inferred | Simulation |
 | `0x46cf43` | — | confirmed | Simulation |
+| `0x46d652` | `Ai_CanBuild` | confirmed | Simulation |
+| `0x46d832` | `Ai_PlaceGoal` | confirmed | Simulation |
 | `0x46e00b` | `Ai_SearchRoad` | confirmed | Simulation |
 | `0x46f6f1` | `Ai_AvoidanceShapes` | confirmed | Simulation |
 | `0x46f722` | `Ai_AvoidanceShapes` | confirmed | Simulation |
@@ -1897,7 +1901,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 582 routines of the 513 functions in the dump's game code band and lists 50 more without a name: 541 confirmed, 78 inferred, 13 unknown.
+Coverage: the index names 584 routines of the 513 functions in the dump's game code band and lists 50 more without a name: 544 confirmed, 77 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:
