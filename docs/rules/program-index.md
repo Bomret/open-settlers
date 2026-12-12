@@ -523,13 +523,21 @@ entries per phase (see "Item tables").
 | `0x44257a` | `Rng_StepSettler` | The draw the settlers' routines use: the same step as `Rng_Step`, the new first word left in item word `+0x14` of the EDI block. | confirmed | game | Called by `0x438b8c` and the other searches. |
 | `0x428d10` | `Map_ObjectPass` | Every 20 clock units takes the next nodes of a cursor that moves 23 columns on (a row down where it wraps), as many as the map's size gives (`+0x21c`): a lake node with detail may move its detail (one draw); an object code from `0x53` goes through the table at `0x428eb8`, 8 bytes an entry: `0x53` vanishes when a draw's low two bits are 0, `0x5d` to `0x66` become `0x53`, the saplings `0x67` and `0x68` grow into trees ([Forestry](forestry.md#growth)), the codes from `0x69` grow or decay. | confirmed | game | Called by `0x4286d8`; draws through `Rng_Step`. [Woodcutting](woodcutting.md#the-object-pass). |
 | `0x428a75` | `Player_MakeSettlers` | For a player in the game (byte 2 bit 6) whose castle bit is set (byte 2 bit 0): takes the clock units since `+0x11e` off the countdown `+0x120` and, for each period `+0x122` that has passed, makes a settler through `Settler_CreateInStorage`, a knight where one is owed (`+0x10c`, fed by 20000 added to `+0x126` per settler) and the storage holds goods 25 and 26. Also zeroes `+0x112`, `+0x116`, `+0x11a` near overflow and counts down `+0x1b0` and `+0x1b2` where byte 2 bit 7 is set, and `+0x170` where byte 2 bit 2 is set, then clears or sets bits 2, 4, and 5 by that count. Bit 7 marks computer players. Bits 2, 4, and 5 are a surge the executor starts (`0x46d0b6`): the count `+0x170` runs down and the bits change at `0x3ff` and 0 ([The emergency program](emergency-program.md)). Mission 6's second party has the castle bit and not bit 6, so the routine returns for it at its first test. | confirmed | game | Called by `0x4286d8` for each player block. [New settlers](new-settlers.md). |
-| `0x42a74a` | — | Copies `Clock_ElapsedTotal` and resets it, then calls `0x42a7ac` for each player block. | unknown | game | Called by `0x42965c` while the clock runs. |
+| `0x42a74a` | — | Copies `Clock_ElapsedTotal` (the clock units since the last call) into `+0x28a` and resets it, then calls `0x42a7ac` for each player block. | confirmed | game | Called by `0x42965c` while the clock runs. [Computer executor](computer-executor.md#the-threshold-decay). |
+| `0x42a7ac` | — | For a block with bits 7 and 6 of byte 2 set: takes the elapsed units (`+0x28a`) off `+0x1b8` (floor 0), raises `+0x1b8` from `+0x112` and `+0x116` where `+0x116` is not 0, and raises the 25 goal timers `+0x402` to `+0x432` by a share of the elapsed units, each saturating at `0xffff`. | confirmed | game | Called by `0x42a74a`. [Computer executor](computer-executor.md#the-threshold-decay). |
 | `0x42965c` | `Storage_HandOutGoods` | Phase 32: calls `0x42b18d`, also while the clock is stopped; only while the clock runs it calls `0x42a3f1`, `0x42a74a`, and `0x42abac` (player statistics), draws once from the generator, and runs one of the three orders of hand-out steps (`0x42a313`, `0x42a35d`, `0x42a3a7`, picked by the draw): for each step each storage whose stock holds the step's good hands one to the flag whose request ranks highest ([Materials for a building site](construction-materials.md#the-castles-hand-out), [Timing](timing.md#rules-that-count-passes)). | confirmed | game | Entry 0 of the phase table at `0x4292ee`; the stock words of the storage fall in the emulator's `construct:` games. |
 | `0x4293f6` | — | Phases 33 to 48, with `0x42944d`, `0x4294a4`, and `0x4294fb` for the player blocks at `+0x64` to `+0x70`: for a block with bits 7 and 6 of byte 2 set (a computer player, [Computer player](computer-player.md#the-player-setup)), draws once through `Rng_Step` and, where the word is below the block's `+0x1ae`, calls the executor entry `Ai_ExecutorEntry` and returns with `Sim_Phase` unchanged; otherwise it adds 1 to `Sim_Phase` and goes on with the next player's routine in the same pass, `0x4294fb` going back to `0x4293f6` until the phase reaches `Sim_PhaseCount`, where it becomes 0 ([Timing](timing.md#rules-that-count-passes)). | confirmed | game | Entries 1 to 16 of the phase table at `0x4292ee`; writes `Sim_Phase` at `0x429445`, `0x42949c`, `0x4294f3`, `0x42954a`, `0x429578`. |
 | `0x429580` | `Ai_PhaseUpdate` | Phase-table entry: runs `Ai_UpdatePlayer` when the player block at `+0x64` has bits 7 and 6 of byte 2 set, a computer player ([Computer player](computer-player.md#the-player-setup)). | confirmed | game | Entry of the phase table at `0x42923c`. |
 | `0x420ba0` | `Ai_SetCharacter` | Copies the six words of a computer player's character into its block: it turns the character (word `+8` of the EDI block) into the byte index `2 × (character - 1)` and stores the word at that index of each of six tables of 11 words, at `0x420c41`, `0x420c57`, `0x420c6d`, `0x420c83`, `0x420c99`, and `0x420caf`, at `+0x18e`, `+0x190`, `+0x192`, `+0x194`, `+0x196`, and `+0x198` of the player block ([Computer player](computer-player.md#the-character-words)). | confirmed | game | Called by `0x42055e` for a start byte of 1 to 11; `ProgramTablesImporter.CharacterWords` reads the tables, the emulator verb `character` runs it. |
 | `0x420c41` | `Ai_CharacterTables` | Data: the six tables of the character words, 11 words each (22 bytes apart), one word for each character 1 to 11. | confirmed | game | Read by `Ai_SetCharacter`; `ProgramTablesImporter.CharacterWords`. |
-| `0x46986d` | `Ai_ExecutorEntry` | The executor's entry, called by the routines of phases 33 to 48: it returns at once while the clock step (`+0x1fe`) is 0; otherwise it jumps through a table by the word `+0x1b4` of the calling player's block, the executor state, whose state 0 leads to `0x474bf4` ([Computer player](computer-player.md#the-phases-of-the-computer-players)). | confirmed | game | Called by `0x4293f6`, `0x42944d`, `0x4294a4`, and `0x4294fb`; the states' routines are recovered with the executor's slice. |
+| `0x46986d` | `Ai_ExecutorEntry` | The executor's entry, called by the routines of phases 33 to 48: it returns at once while the clock step (`+0x1fe`) is 0; otherwise it jumps through a table by the word `+0x1b4` of the calling player's block, the executor state: 0 to `0x474bf4`, 1 to `0x474bb8`, 2 to `0x46993a`, 3 returns. State 2 adds 1 to the count `+0x1b6`, runs the survey unless its low three bits are 0, and otherwise calls the task of slot `(count >> 3) & 15` of the table at `0x46997a`. | confirmed | game | Called by `0x4293f6`, `0x42944d`, `0x4294a4`, and `0x4294fb`. [Computer executor](computer-executor.md#the-executor). |
+| `0x474bb8` | — | Executor state 1: runs the survey `0x474da3`, takes 1 off `+0x1b6`, and at 0 sets the state to 2, the count to `0xffff`, and `+0x1b8` to 0. | confirmed | game | Reached from `0x46986d`. [Computer executor](computer-executor.md#the-executor). |
+| `0x474bf4` | — | Executor state 0: sites the castle; once it has placed it (`Castle_Place`, `0x442704`) it sets the state to 1 and `+0x1b6` to 24 (`0x474d7e` to `0x474d9d`). | confirmed | game | Reached from `0x46986d`. [Computer executor](computer-executor.md#the-executor). |
+| `0x474265` | — | The census task: counts the player's buildings into the ratio words `+0x33c`, its waiting settlers into `+0x366`, and its storage stock into `+0x39c`. | confirmed | game | Slots 1, 5, 9, and 13 of the rotation at `0x46997a`. [Computer executor](computer-executor.md#the-census). |
+| `0x46bab8` | — | The site-list pruning task: clears the mark of each entry of the seven site lists (`+0x464`, `+0x644`, `+0x704`, `+0x614`, `+0x674`, `+0x734`, `+0x914`) that no longer suits, through `0x46bb9a`, `0x46bd68`, and `0x46c19c`. | confirmed | game | Slot 8 of the rotation. [Computer executor](computer-executor.md#the-pruning-task). |
+| `0x46bb9a` | — | Pruning rule of the lists `+0x464`, `+0x644`, and `+0x704` (72, 8, and 8 entries). | confirmed | game | Called by `0x46bab8`. |
+| `0x46bd68` | — | Pruning rule of the lists `+0x614`, `+0x674`, and `+0x734` (8, 24, and 64 entries). | confirmed | game | Called by `0x46bab8`. |
+| `0x46c19c` | — | Pruning rule of the enemy list `+0x914` (72 entries). | confirmed | game | Called by `0x46bab8`. |
 | `0x46e00b` | `Ai_SearchRoad` | The computer player's road search from the node in the player's words `+0xfc` and `+0xfe`: fills a grid of 19 by 19 cells ring by ring through `Ai_JudgeNode`, finds the cheapest paths in up to 21 layers, lists the flags and sites it reached, and calls `Ai_CommitRoad` for the cheapest target under the threshold and the limit until none is left ([Computer roads](computer-roads.md)). | confirmed | game | Called by `Ai_SearchFlagRoad`; calls `Ai_JudgeNode` and `Ai_CommitRoad`. |
 | `0x470032` | `Ai_JudgeNode` | Judges one grid cell of the road search for the player: a node of another player is left out; a flag becomes a target by the flag mode `+0x1a4`; other nodes get a cost or become a site target by bit 4 of player byte 3 and the evaluator ([Computer roads](computer-roads.md#the-judgment-of-a-node)). | confirmed | game | Called by `Ai_SearchRoad`; calls `BuildSite_Evaluate`. |
 | `0x46f7cb` | `Ai_CommitRoad` | Checks the chosen path (no road on a node before the last, a site end judged by the evaluator), puts a flag on a site end, writes the road through `Ai_WriteRoad`, and updates the player's threshold and limit words ([Computer roads](computer-roads.md#the-commit)). | confirmed | game | Called by `Ai_SearchRoad`. |
@@ -1359,7 +1367,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x42a3a7` | `Storage_HandOutOrder3` | confirmed | Simulation |
 | `0x42a3f1` | `Player_UpdateSettlerCaps` | confirmed | Simulation |
 | `0x42a567` | `Player_UpdateSettlerCap` | confirmed | Simulation |
-| `0x42a74a` | — | unknown | Simulation |
+| `0x42a74a` | — | confirmed | Simulation |
+| `0x42a7ac` | — | confirmed | Simulation |
 | `0x42abac` | `Players_CheckWarnings` | confirmed | Simulation |
 | `0x42abed` | `Player_CheckWarnings` | confirmed | Simulation |
 | `0x42b18d` | `Player_StepMorale` | confirmed | Simulation |
@@ -1777,6 +1786,10 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4694f8` | — | inferred | Program start and game flow |
 | `0x46986d` | `Ai_ExecutorEntry` | confirmed | Simulation |
 | `0x46a599` | `Ai_SearchFlagRoad` | confirmed | Simulation |
+| `0x46bab8` | — | confirmed | Simulation |
+| `0x46bb9a` | — | confirmed | Simulation |
+| `0x46bd68` | — | confirmed | Simulation |
+| `0x46c19c` | — | confirmed | Simulation |
 | `0x46e00b` | `Ai_SearchRoad` | confirmed | Simulation |
 | `0x46f6f1` | `Ai_AvoidanceShapes` | confirmed | Simulation |
 | `0x46f722` | `Ai_AvoidanceShapes` | confirmed | Simulation |
@@ -1784,6 +1797,9 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46fe00` | `Ai_WriteRoad` | confirmed | Simulation |
 | `0x46fe6d` | `Ai_WalkRoad` | confirmed | Simulation |
 | `0x470032` | `Ai_JudgeNode` | confirmed | Simulation |
+| `0x474265` | — | confirmed | Simulation |
+| `0x474bb8` | — | confirmed | Simulation |
+| `0x474bf4` | — | confirmed | Simulation |
 | `0x474da3` | `Ai_UpdatePlayer` | confirmed | Simulation |
 | `0x475230` | — | confirmed | Simulation |
 | `0x475244` | `Ai_EvaluateAction` | confirmed | Simulation |
@@ -1867,7 +1883,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 581 routines of the 513 functions in the dump's game code band and lists 36 more without a name: 529 confirmed, 74 inferred, 14 unknown.
+Coverage: the index names 581 routines of the 513 functions in the dump's game code band and lists 44 more without a name: 538 confirmed, 74 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:
