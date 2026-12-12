@@ -377,8 +377,9 @@ public static class GameFactory
         Action<int> survey
     )
     {
-        var roads = new ComputerRoads(tables, map, buildings, network, flags);
-        const string cause = "build task";
+        // Only a game with a computer player runs the road search; the rule tables of another game may hold no avoidance shapes.
+        var roads = players.HasComputer ? new ComputerRoads(tables, map, buildings, network, flags) : null;
+        const string Cause = "build task";
         var placement = new ComputerPlacement(
             players,
             map,
@@ -388,7 +389,7 @@ public static class GameFactory
             territory.OwnedNodes,
             send,
             (player, x, y, settings) =>
-                roads.Run(
+                roads!.Run(
                     player,
                     x,
                     y,
@@ -406,7 +407,7 @@ public static class GameFactory
                                     X = plan.EndX,
                                     Y = plan.EndY,
                                 },
-                                cause
+                                Cause
                             )
                         )
                         {
@@ -425,7 +426,7 @@ public static class GameFactory
                                 Y = y,
                                 Directions = [.. plan.Directions],
                             },
-                            cause
+                            Cause
                         );
 
                         return network.Roads.Count > count;

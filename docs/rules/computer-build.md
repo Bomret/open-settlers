@@ -4,8 +4,10 @@ The build task of a computer player is the entry `0x469a7a`, slots 2, 6, 10, 11,
 ([Computer executor](computer-executor.md)). It weighs 25 needs, picks the largest, and places the goal's best site.
 
 **Status:** the 25 need routines are **confirmed** against emulator recordings (`src/Application.Tests/computer-needs.txt`, 330
-vectors, `needs` verb of `tools/GhidraDump/EmulateMapStart.java`). The entry, the can-build check, and the placement are read from
-the program and **not yet ported**; their description below is **inferred** from the disassembly.
+vectors, `needs` verb of `tools/GhidraDump/EmulateMapStart.java`), the can-build check against `computer-canbuild.txt` (100 vectors), the entry against
+`computer-entry.txt` (160 vectors, `entry` verb), and the placement against `computer-placement.txt` (112 runs, `place` verb) with the calls into the
+game recorded and skipped. The follow-up of a placed flag, `0x4655d4`, is not recovered and the engine's road search leaves out the free-site mode
+(**stand-ins**, below).
 
 ## The needs
 
@@ -37,7 +39,7 @@ Oddities the port keeps:
 - Where the list-sum words `+0x3e6` and `+0x3ea` are zero the task zeroes them instead of running goals 10 and 13.
 - Need word 25 (`+0x400`) is not cleared per call and persists.
 
-## The entry (inferred)
+## The entry `0x469a7a`
 
 1. `0x46d652` decides whether a build is possible. With the word `+0x36c` zero it needs `+0x3bc` and `+0x390` non-zero and
    `+0x390 + +0x366` at least 3, otherwise `+0x366 + +0x390` at least 2. The sum of the site words `+0x32` to `+0x5e` must not
@@ -45,20 +47,57 @@ Oddities the port keeps:
 2. Possible: the needs 1 to 23 are zeroed. Without byte `+0x163` bit 6 (not restricted) all needs run in the order goal 25, 24, 1,
    2, 3, 4, 5, 8, 6, 7, 9, 11, 12, 14, 15, then 10, 13, 16 to 23. Restricted, only goal 2 (bit 3 and `+0x166` clear), goal 17
    (bit 4 and `+0x168` clear), and goal 4 (bit 5 and `+0x16a` clear) run (the emergency state's flags).
-3. The largest need (the first of equals) names the goal; it must be at least the threshold word `+0x1b8`. The goal's timer is halved
-   and the placement `0x46d832` runs.
+3. The largest need among goals 1 to 25 (the first of equals) names the goal; it must be at least the threshold word `+0x1b8`. The goal's
+   timer `+0x400 + 2 * goal` is halved and the placement runs.
 4. Not possible: goal 25 runs, and where `+0x400` is non-zero the flag is placed; otherwise goal 24 runs and where `+0x3fe` is at
-   least 10000 the geologist is sent; otherwise the survey runs.
+   least 10000 the geologist is sent; otherwise the survey `0x474da3` runs.
 
-## The placement `0x46d832` (inferred)
+The engine rebuilds the words the entry reads from its own state each run (`ComputerBuildTask`): the counts of finished buildings (`+2 + 2t`) and sites
+(`+0x30 + 2t`) from the building table by original code, the census words, the needs and timers, the goal lists 0 to 25, the emergency state's flags and
+first sites (`+0x162` to `+0x16a`), the owned nodes (`+0x112`), the character word `+0x198`, `+0x1aa`, the threshold `+0x1b8`, and the distribution
+words. The word `-0x12` has no known meaning and reads as 0. A goal whose building type has no original code is no goal: the entry never chooses it.
 
-The goal picks a mode and a site-class mask (building goals: small or large site; flag: flag site; geologist: mine site). The best
-entry of the goal's list is taken and evaluated until the site class fits the mask; a military building is skipped where player
-byte 3 bit 0 is set (goals 11, 21, 22). The rescore table `0x4709c6` (jump table `0x4709e4`, one entry per goal) re-weighs the site.
-After a building is placed the threshold `+0x1b8` rises by `0x3000 - 2 * min(owned nodes, 0xfff)`, saturating at `0xffff`
-(`0x46def0`, `0x46df00`). The road search follows with the settings `+0x1ba` 0x46, `+0x19c` 0xc; where it fails the building is
-removed. The threshold falls by `+0x28a` per decay call (`0x42a7ac`) and is reset at the end of executor state 1 (`0x474bb8`).
+## The placement `0x46d832`
+
+Goal numbers here are the entry's: 1 to 23 the building types, 24 the geologist, 25 the flag. The goal picks the list (the flag's list 0, the
+geologist's list 25, a building's list by its code), a mode, and a site-class mask: the flag takes mode -1 and mask 2; the geologist, with the castle bit
+(byte 2 bit 0) set, takes mode 0 and mask 4; goals 5 to 8 take mode 2 and mask 4; goals 10, 12 to 14, and 16 to 23 take mode 3 and mask 0x10; the others take
+mode 2 and mask 0x18. Without the castle bit goal 24 takes mode 3 and mask 0x10, a castle; **the engine does not place a castle** and the entry's goal 24 does
+nothing then.
+
+The loop picks the list entry with the greatest score (the first of equals), clears its score, evaluates the node, and goes on where the evaluator's
+state is at least 5 and the site class is in the mask. A military building (goals 11, 21, 22) is skipped where player byte 3 bit 0 is set. It runs the ring
+searches for the node and the rescore `0x4709c6` (jump table `0x4709e4`, one entry per goal; the engine's goal conditions); a rescore of 0 ends the
+placement.
+
+The road words start as threshold 0, limit 0, result `0xffff`, refill `0xc`; the flag at (x + 1, y + 1) of a building holding roads in state 5, or a flag in
+state 6, sets result 0, threshold `0x1e`, limit `0xc`.
+
+- **Building:** the threshold `+0x1b8` rises by `0x3000 - 2 * min(owned nodes, 0xfff)`, saturating at `0xffff` (`0x46def0`, `0x46df00`). The building is placed
+  at (x, y), its flag at (x + 1, y + 1). Where `0x4655d4` hits, the road words become threshold `0x46`, limit `0xc`, result 0. The road search runs from
+  the flag in mode 0; where its result (`+0x19e`) is `0x8000` or more (the search built no road) the building is removed (`0x4617fd`).
+- **Geologist:** the flag at (x + 1, y + 1) is placed where the node's state is at least 6; where `0x4655d4` hits the road words become threshold `0x32`,
+  limit 8, result 0; the search runs with refill 8 (or limit 8 where the limit is set), and a result of `0x8000` or more takes the flag down again
+  (`0x462153`). The geologist is sent to the flag's node (`0x42bdab`).
+- **Flag:** the flag is placed; a rescore under `0x9470` (the 0x88b8 flag score) calls `0x4655d4` and sets byte 3 bit 4 (the free-site mode of the road
+  search), otherwise the search takes mode 6. The result starts at `0xffff`; no take-down follows in this branch.
+
+The engine sends each placement as the computer player's command through the command sink (cause `build task`, ADR 0024): place building (`0x449a63`),
+place flag (`0x4422c5`), send geologist, remove flag, and remove building. Its road search is `ComputerRoads.Run` (`0x46e00b`), which sends a flag where the
+road ends at a new one, then the road.
+
+**Stand-ins and departures:**
+
+- `0x4655d4` (the follow-up of a site's flag, which looks for a neighbor road to repair) is not recovered. The engine reports no hit: its flag and building
+  placement split a road themselves.
+- `ComputerRoads.Run` refuses the free-site mode, so a flag whose rescore is under `0x9470` is placed and gets no road.
+- The decay lowers `+0x1b8` and the end of executor state 1 resets it (`computer-executor.md`).
 
 ## The writer of player byte 3 bit 0
 
-Not recovered. No instruction in `0x469000` to `0x475000` sets it; the writer lies elsewhere.
+The writer is the evaluator `0x44b6e6`, at `0x44bf01`, where the judgment reaches plain land all round the node: bit 0 is set where a node of the second ring
+holds a building of type 11, 21, 22, or 24 and cleared otherwise (`computer-survey.md`, "The evaluator"). No instruction of the build task
+(`0x469000` to `0x475000`) writes it. The placement reads it after its own evaluator call, and the recorded placements (`computer-placement.txt`) list
+byte 3 at each call of the game: the engine's evaluator reproduces every value. A search of the decompiled routines in `re-local/dump` for a store to byte 3
+of the block finds only stores that name the block through the register file, which the dump cannot tell from stores to other structures, so it proves no
+absence. The check that backs the claim is the recordings.

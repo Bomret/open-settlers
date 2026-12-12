@@ -169,7 +169,7 @@ When the dump is missing, build it before you investigate.
 - [Computer player](computer-player.md): how the player setup marks a computer player, the six words of its character, and the draws of the phases 33 to 48 that give its executor a turn.
 - [Computer roads](computer-roads.md): the computer player's road search, its judgment of a node, its commit, and the flag search that starts it.
 - [Computer executor](computer-executor.md): the executor's states, the rotation of the opponent tasks, the census and site-list pruning tasks, the threshold decay of the goal timers, and the command sink.
-- [Computer build task](computer-build.md): the 25 needs of the build task, the entry that picks the largest, and the placement that follows.
+- [Computer build task](computer-build.md): the 25 needs of the build task, the entry that picks the largest, the can-build check, and the placement that follows.
 - [The emergency program](emergency-program.md): the flags of the player block's byte `+0x163` that the player check sets when the castle runs out of planks or stones, what they change in the building pass, the digger, the toolmaker, and the mines, and the rules of the game's pass that run for computer players alone.
 - [Computer survey](computer-survey.md): the counters of a computer player's survey, the ring searches that fill them, the goal lists, and the attack scorers.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.

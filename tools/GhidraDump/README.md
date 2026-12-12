@@ -217,12 +217,17 @@ the rules they check. `character:C` runs `0x420ba0` for the character C (1 to 11
 holds its runs.
 
 The executor's verbs (`docs/rules/computer-executor.md`) print one `EMU` line per run, and the recordings are in `src/Application.Tests/`:
-`executor:STATE:COUNT:TURNS` runs the entry `0x46986d` for player 1 and prints state, count, and what ran per turn (`computer-executor.txt`);
+`executor:STATE:COUNT:TURNS[:THRESHOLD]` runs the entry `0x46986d` for player 1 and prints state, count, and what ran per turn, and with a threshold (the word `+0x1b8`) also prints it as `thr=` (`computer-executor.txt`);
 `cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS` runs whole passes of a game with computer players on an empty world and prints the phase, the generator,
 and each executor after each pass (`computer-executor.txt`); `census:BUILDINGS:SETTLERS:STORAGES:OWED` runs `0x474265` on items it writes
-(`computer-census.txt`); `decay:ELAPSED:BLOCKS` runs `0x42a74a` and `0x42a7ac` on player blocks (`computer-decay.txt`);
+(`computer-census.txt`); `decay:ELAPSED:BLOCKS` runs `0x42a74a` and `0x42a7ac` on player blocks, a block's optional fifth part being the word `+0x1b8`, which the line lists as `b0=` to `b3=` (`computer-decay.txt`);
 `prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`). The header of `EmulateMapStart.java`
 gives each encoding.
+
+The build task's verbs (`docs/rules/computer-build.md`) run on a made-up block of player 1: `needs:ADDRESS:WORDS` runs one need routine, or with the address `46d652` the can-build check, and prints the words
+(`computer-needs.txt`, `computer-canbuild.txt`); `entry:SETS` runs the entry `0x469a7a` with the placement `0x46d832` and the survey recorded and skipped
+(`computer-entry.txt`); `place:...` runs the placement on a made-up world with the game's calls recorded and skipped, printing each call with the road words
+and byte 3, and the goal lists left (`computer-placement.txt`). The header of `EmulateMapStart.java` gives each encoding.
 
 ### The emergency program verbs
 
