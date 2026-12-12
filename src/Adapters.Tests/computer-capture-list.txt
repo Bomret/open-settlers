@@ -1,3 +1,5 @@
-# Output of the emulator verb capture: with the option computer (tools/GhidraDump/emulate.py, ADR 0008): the capture of the guard hut at 14,6 by player 0 marked as a computer player (bits 7 and 6 of byte 2). The line clist= is the conqueror's list of captured flags (+0x1bc) after the run (docs/rules/computer-flag-roads.md). Reduction: the line clist only.
+# Output of the emulator verb capture: with the option computer, and with the option clist (tools/GhidraDump/emulate.py, ADR 0008): the capture of the guard hut at 14,6 by player 0. With computer the player is marked as a computer player (bits 7 and 6 of byte 2); with clist it is a person (the mark clear). Both start with an empty list. The line clist= is the conqueror's list of captured flags (+0x1bc) after the run (docs/rules/computer-flag-roads.md). Reduction: the line clist only.
 # capture-hut-computer capture:capture-hut-computer:2:1234,5678,9ABC:22:0,0:14,6,11:0:300:computer
 clist=15,7;65535,65535;65535,65535;65535,65535;65535,65535;65535,65535;65535,65535;65535,65535
+# capture-hut-person capture:capture-hut-person:2:1234,5678,9ABC:22:0,0:14,6,11:0:300:clist
+clist=65535,65535;65535,65535;65535,65535;65535,65535;65535,65535;65535,65535;65535,65535;65535,65535

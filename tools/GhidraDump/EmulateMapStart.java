@@ -361,6 +361,8 @@
 //                            player 0's, a building that became the attackers' own), burn (bit 5 of the target's byte 5, a building marked
 //                            as taken down), fill=N (the target's byte 8 holds N knights in its high nibble, with no knight behind them),
 //                            worker (bit 6 of the target's byte 5, the worker inside, which the military handler's tail reads),
+//                            computer (bits 7 and 6 of byte 2 of player 0's block, the computer mark; it also empties the list of captured
+//                            flags at +0x1bc and prints it as the line clist=), clist (the same list and line without the mark: a person's capture),
 //                            home=x/y/T/SENT (a building of player 0 with SENT knights outside, the attackers' home), raze@P (the home is
 //                            taken down by 0x4617fd before pass P), p0b=OFFSET/VALUE (a byte of player 0's block, for example p0b=-4/68 for
 //                            the occupation and kept bytes of a line), full=N (N passes of the whole simulation after the passes of the knights,
@@ -5096,6 +5098,8 @@ public class EmulateMapStart extends GhidraScript {
             if (option.equals("computer")) {
                 // Bits 7 and 6 of byte 2 of player 0's block, the conqueror's: a computer player (0x430b9b tests bit 7).
                 emu.writeMemory(toAddr(player0 + 2), new byte[] {(byte) (emu.readMemory(toAddr(player0 + 2), 1)[0] | 0xc0)});
+            }
+            if (option.equals("computer") || option.equals("clist")) {
                 // The list's entries are empty (negative) where the game's setup has run; the verb's zeroed block has none.
                 for (int i = 0; i < 8; i++) {
                     putInt(player0 + 0x1bc + 4L * i, 0xffffffffL);
@@ -5242,7 +5246,7 @@ public class EmulateMapStart extends GhidraScript {
         println("end pass=" + last + " p0=" + playerWords(player0) + " p1=" + playerWords(player1) + " res1=" + getInt(STATE + 0x4c)
                 + " dist=" + distances() + " b=" + hex(target + 4, 14));
         java.util.Map<String, String> worldAfter = windowOf(targetX, targetY, 8);
-        if (options.contains("computer")) {
+        if (options.contains("computer") || options.contains("clist")) {
             // The conqueror's list of captured flags (+0x1bc, eight entries of the column and the row words) and the node of the target's flag.
             StringBuilder captured = new StringBuilder("clist=");
             for (int i = 0; i < 8; i++) {

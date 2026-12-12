@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Adapters.Testing;
@@ -495,15 +494,17 @@ public sealed class CaptureLogicTests
             .Be((false, false), because: "the building holds its room and the attacker goes home");
     }
 
-    // A guard hut of player 0 with an empty list, and an attacker of player 1 on its flag: player 1 is a computer player where the layout says so.
-    static (Game Game, Building Hut) StagedForPlayer1(bool computer)
+    // A game of a person (player 0) and a computer player (player 1), each with a castle, and a guard hut of the player other than the attacker
+    // with an empty list, and an attacker of the given player on the flag of that hut.
+    static (Game Game, Building Hut) StagedWithComputer(int attackerPlayer)
     {
-        var key = computer ? ", \"computer\": {\"character\": 3, \"intelligence\": 20}" : "";
+        var victim = 1 - attackerPlayer;
+        var y = victim == 0 ? 12 : 28;
         var read = Layout.Read(
             LayoutText.Text(
                 extra: "\n"
-                    + $$""" "castle": [{"x": 10, "y": 10}, {"x": 10, "y": 26, "player": 1{{key}}}], """
-                    + """ "buildings": [{"type": "guard-hut", "x": 14, "y": 12, "player": 0}] """
+                    + """ "castle": [{"x": 10, "y": 10}, {"x": 10, "y": 26, "player": 1, "computer": {"character": 3, "intelligence": 20}}], """
+                    + $$""" "buildings": [{"type": "guard-hut", "x": 14, "y": {{y}}, "player": {{victim}}}] """
             ),
             "test.jsonc"
         );
@@ -514,12 +515,12 @@ public sealed class CaptureLogicTests
             classes,
             MadeProgram.MadeStartStock(),
             catalog: TestCatalog.StandIn(TestCatalog.Buildings()),
-            characters: computer ? MadeProgram.MadeCharacters() : null,
-            objectCounters: computer ? new ObjectCounterTable(new byte[ObjectCounterTable.Count]) : null
+            characters: MadeProgram.MadeCharacters(),
+            objectCounters: new ObjectCounterTable(new byte[ObjectCounterTable.Count])
         );
         var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
         read.Layout.Apply(game).Should().BeNull();
-        var hut = game.Buildings.Single(building => building.Player == 0 && building.X == 14);
+        var hut = game.Buildings.Single(building => building.Player == victim && building.X == 14);
         foreach (var slot in hut.Knights)
         {
             game.Settlers[slot].Activity = new RawState { StateCode = 0 };
@@ -527,7 +528,7 @@ public sealed class CaptureLogicTests
 
         hut.Knights.Clear();
         var flag = game.Flags[hut.Flag];
-        var attacker = game.StandKnight(flag.X, flag.Y, 1);
+        var attacker = game.StandKnight(flag.X, flag.Y, attackerPlayer);
         game.Settlers[attacker].Activity = new AtEnemyFlag
         {
             Trip = new Trip
@@ -544,7 +545,7 @@ public sealed class CaptureLogicTests
     [TestMethod]
     public void AComputerPlayersCaptureListsTheFlagOfTheBuildingForItsRoadsAndFlagsTask()
     {
-        var (game, hut) = StagedForPlayer1(computer: true);
+        var (game, hut) = StagedWithComputer(attackerPlayer: 1);
         var flag = game.Flags[hut.Flag];
 
         Run(game, 400);
@@ -556,24 +557,41 @@ public sealed class CaptureLogicTests
             .Be(((flag.X, flag.Y), null), because: "the capture put the hut's flag into the first entry (0x430b9b)");
 
         // The emulator's capture of the hut at 14,6 by a computer player lists the node south-east of the hut, the hut's flag (computer-capture-list.txt).
-        var recorded = File.ReadAllLines("computer-capture-list.txt")
-            .Single(line => line.StartsWith("clist=", StringComparison.Ordinal));
-        var first = recorded["clist=".Length..].Split(';')[0].Split(',').Select(int.Parse).ToArray();
+        var recorded = RecordedList("capture-hut-computer");
+        var first = recorded.Split(';')[0].Split(',').Select(int.Parse).ToArray();
         (first[0] - 14, first[1] - 6)
             .Should()
             .Be((flag.X - hut.X, flag.Y - hut.Y), because: "the flag's place relative to the hut is the recording's");
     }
 
     [TestMethod]
-    public void APersonsCaptureRecordsNothingInTheListOfAComputerPlayer()
+    public void APersonsCaptureRecordsNothingInTheListOfTheComputerPlayer()
     {
-        var (game, hut, _) = Staged();
+        var (game, hut) = StagedWithComputer(attackerPlayer: 0);
 
         Run(game, 400);
 
-        hut.Player.Should().Be(0, because: "the person's attacker captured the hut");
-        game.Players.FieldsOf(0)
+        hut.Player.Should().Be(0, because: "the person's attacker captured the hut of the computer player");
+        var list = game.Players.FieldsOf(1)!.Captured;
+        Enumerable
+            .Range(0, CapturedFlags.Capacity)
+            .Count(i => list[i] is not null)
             .Should()
-            .BeNull(because: "a person's block holds no list (0x430b9b tests the computer mark of the conqueror)");
+            .Be(
+                0,
+                because: "0x430b9b tests the computer mark of the conqueror, so a person's capture lists no flag for any player"
+            );
+        RecordedList("capture-hut-person")
+            .Should()
+            .Be(
+                string.Join(';', Enumerable.Repeat("65535,65535", CapturedFlags.Capacity)),
+                because: "the emulator's capture by player 0 without the computer mark leaves the list empty"
+            );
     }
+
+    // The conqueror's list after the emulator's capture of the guard hut (computer-capture-list.txt), as the line clist= shows it.
+    static string RecordedList(string name) =>
+        EmulatorFixture.Load("computer-capture-list.txt").Single(scenario => scenario.Name == name).Lines.Single()[
+            "clist"
+        ];
 }

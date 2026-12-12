@@ -110,7 +110,11 @@ public sealed class ComputerFlagRoadsTests
                 .Where(line => line.Contains(" place at=") || line.Contains(" BUILT "))
                 .Select(line => line.Contains(" place at=") ? $"flag {Between(line, " place at=", "")}" : Road(line))
                 .ToList();
-            Events([.. game.AppliedCommands.Skip(sent)]).Should().Equal(expected, because: label);
+            var placed = recorded
+                .Where(line => line.Contains(" place at=", StringComparison.Ordinal))
+                .Select(line => Between(line, " place at=", ""))
+                .ToHashSet();
+            Events([.. game.AppliedCommands.Skip(sent)], placed).Should().Equal(expected, because: label);
 
             var done = Fields(recorded.Single(line => line.Contains(" done ")));
             surveyed.Should().Be(done["ended"] == "survey", because: label);
@@ -128,8 +132,9 @@ public sealed class ComputerFlagRoadsTests
     }
 
     // The commands the task sent as the lines show them: a flag it placed for itself, a road from its start with its path. A flag put at the end of a
-    // road before the road is the commit's own, so it is no line.
-    static List<string> Events(List<Command> commands)
+    // road before the road is the commit's own, so it is no line, unless the recording shows the task placing a flag on that node (placed): the
+    // road from the entry then ends at the flag the task put.
+    static List<string> Events(List<Command> commands, HashSet<string> placed)
     {
         var events = new List<string>();
         for (var i = 0; i < commands.Count; i++)
@@ -138,7 +143,8 @@ public sealed class ComputerFlagRoadsTests
             if (command.Kind == CommandKind.PlaceFlag)
             {
                 if (
-                    i + 1 < commands.Count
+                    !placed.Contains($"{command.X},{command.Y}")
+                    && i + 1 < commands.Count
                     && commands[i + 1] is { Kind: CommandKind.BuildRoad } road
                     && End(road) == (command.X, command.Y)
                 )

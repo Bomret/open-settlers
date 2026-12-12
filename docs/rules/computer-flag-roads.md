@@ -9,13 +9,23 @@ routine for this task; the role is read from the code.
 
 ## The captured list
 
-**Status:** confirmed.
+**Status:** confirmed, except the start state of the list, which is a **stand-in**.
 
 The player block holds a list of 8 entries from `+0x1bc`, each the column and the row of a node as two words; an entry whose
 dword is negative is empty. A capture of a building by a knight (`Knight_CaptureBuilding`, `0x430469`) ends, after
-`Territory_Update`, in the fragment `0x430b9b`. It tests bit 7 of byte 2 of the conqueror's block (the mark of a computer
-player, [INV-0019](../invariants.md#inv-0019)). Where it is set the fragment takes the position of the building's flag into
-the first empty entry; a full list drops the position. A person's capture reaches the test and records nothing.
+`Territory_Update`, in the fragment `0x430b9b`. It tests bit 7 of byte 2 of the conqueror's block, and that bit alone. The emulator's
+capture of the guard hut at 14,6 by player 0 shows it: with bits 7 and 6 set, the first entry holds the position of the hut's flag
+(15,7); with both clear, the list stays as it was (`capture-hut-computer` and `capture-hut-person` in
+`src/Adapters.Tests/computer-capture-list.txt`). The player setup (`0x42055e`) sets bit 7 together with bit 6 for a player whose start
+parameter byte is 1 to 11, so the bit is the mark of a computer player ([INV-0019](../invariants.md#inv-0019)). Where it is set the
+fragment takes the position of the building's flag into the first empty entry; a full list drops the position. A person's capture
+reaches the test and records nothing.
+
+**Start state (stand-in):** no routine that sets the list when a game starts is located: the player setup `0x42055e` clears `+0x1b4`,
+`+0x19a`, and `+0x1a0`, and the program index names no write of `+0x1bc` besides the capture fragment and the task. The engine starts
+all 8 entries empty. The emulator verbs `capture` and `roadtask` write -1 into each entry before the run, which is the verbs' choice and
+no recovered fact. Where the original's block starts zeroed, an entry reads as the node 0,0 and the first run of the task would work
+through 8 of them; that is not confirmed either way.
 
 ## The task
 

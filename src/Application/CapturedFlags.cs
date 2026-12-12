@@ -14,8 +14,8 @@ public sealed class CapturedFlags
     /// <summary>The entry at the index, or null where it is empty.</summary>
     public (int X, int Y)? this[int index] => _entries[index];
 
-    /// <summary>Takes the position into the first empty entry (<c>0x430b9b</c>); a full list drops it. Tells whether it was taken.</summary>
-    public bool Add(int x, int y)
+    /// <summary>Takes the position into the first empty entry (<c>0x430b9b</c>); a full list drops it.</summary>
+    public void Add(int x, int y)
     {
         for (var i = 0; i < Capacity; i++)
         {
@@ -23,11 +23,9 @@ public sealed class CapturedFlags
             {
                 _entries[i] = (x, y);
 
-                return true;
+                return;
             }
         }
-
-        return false;
     }
 
     /// <summary>Empties the entry.</summary>
