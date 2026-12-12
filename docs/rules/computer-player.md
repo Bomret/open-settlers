@@ -89,6 +89,6 @@ round, so a cycle's draws depend on the phase it starts from.
   table's high-water mark, is 50 or more; [Computer survey](computer-survey.md#the-survey)). The threshold word is held for a computer player only. The executor state starts at 0 and the castle's placement sets it to 1.
 - The rules of the game's own pass that run for the player with byte 2 bit 7 alone (the settler countdowns, the take-down of a site in a
   plank emergency and of an empty mine) are in [The emergency program](emergency-program.md). `ComputerCountdowns` holds the countdowns.
-- The game's digest mixes each computer player's number, character, intelligence, character words, executor state and count, goal timers, statistics, and site lists, and mixes
+- The game's digest mixes each computer player's number, character, intelligence, character words, executor state and count, settler countdowns, goal timers, statistics, and site lists, and mixes
   nothing for a game with no computer player ([ADR 0024](../adr/0024-the-computer-opponent-runs-in-the-simulation-and-acts-through-commands.md)).
   The game's dump lists `phases` and, for each computer player, `computer-N` ([Controls](../controls.md)).

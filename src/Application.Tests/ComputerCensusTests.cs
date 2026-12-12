@@ -168,12 +168,12 @@ public sealed class ComputerCensusTests
         var storages = new StorageTable(catalog);
         var other = players.FieldsOf(1)!;
         other.GoalTimers[0] = 5;
-        other.Sites.At464.Entries[0].Mark = 1;
+        other.Sites.All[0].Entries[0].Mark = 1;
 
         new Census(players, buildings, settlers, storages, catalog).Run(1);
 
         other.GoalTimers[0].Should().Be(5);
-        other.Sites.At464.Entries[0].Mark.Should().Be(1);
+        other.Sites.All[0].Entries[0].Mark.Should().Be(1);
         buildings[0].FillLow.Should().Be(0x23);
         players.ExecutorState[1].Should().Be(0);
     }

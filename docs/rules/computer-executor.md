@@ -3,7 +3,7 @@
 This note records the computer opponent's executor (`Ai_ExecutorEntry`, `0x46986d`): the state machine that gives the survey and the opponent
 tasks their turns, the rotation of the tasks, the census and the site-list pruning tasks, the threshold decay of the goal timers, and the command
 sink the engine gives the tasks. Evidence: the program index rows of `0x46986d`, `0x474bb8`, `0x474bf4`, `0x474265`, `0x46bab8`, `0x46bb9a`,
-`0x46bd68`, `0x46c19c`, `0x42a74a`, and `0x42a7ac`, and the emulator verbs `executor`, `cycle`, `census`, `decay`, and `prune`
+`0x46bd68`, `0x46c19c`, `0x46997a`, `0x46c262`, `0x47378a`, `0x46cf43`, `0x42a74a`, and `0x42a7ac`, and the emulator verbs `executor`, `cycle`, `census`, `decay`, and `prune`
 (`tools/GhidraDump/README.md`). The recordings are `src/Application.Tests/computer-executor.txt`, `computer-census.txt`, `computer-decay.txt`, and
 `computer-prune.txt`.
 
@@ -33,15 +33,25 @@ The table at `0x46997a` holds 16 slots of 8 bytes. A slot names the entry the tu
 |---|---|---|
 | 1, 5, 9, 13 | `0x474265` | the census, below |
 | 8 | `0x46bab8` | the site-list pruning, below |
-| 0 | `0x47378a` | not ported |
-| 2, 6, 10, 11, 14 | `0x469a7a` | not ported |
-| 3 | `0x46aaca` | not ported |
-| 4, 12 | `0x46c262` | not ported |
-| 7, 15 | `0x469db4` | not ported |
+| 0 | `0x47378a` | not ported: the settings task, which calls `0x46cf43` and then `0x473795` |
+| 2, 6, 10, 11, 14 | `0x469a7a` | not ported: the build task |
+| 3 | `0x46aaca` | not ported: the building review |
+| 4, 12 | `0x46c262` | not ported: the attack task |
+| 7, 15 | `0x469db4` | not ported: the roads-and-flags task |
 
 The engine builds the rotation in `ComputerExecutor.Of`. Each slot holds an `OpponentTask` (a name and one entry `Run(player)`); the entries not
-ported are `OpponentTask.Unported(name)`, named by their address, and do nothing. A slice that ports one passes it in under that name. The surge
-setting of the settler countdowns (`0x46d0b6`) lies in the task `0x46c262` and is part of that slice, not of the executor.
+ported are `OpponentTask.Unported(name)`, named by their address, and do nothing. A slice that ports one adds it to the tasks of `Of` under that name.
+
+### The surge
+
+**Status:** confirmed.
+
+The write of the settler countdowns at `0x46d0b6` lies in `0x46cf43`, not in the attack task `0x46c262` (which ends at its `RET` at `0x46cf30`). `0x46cf43`
+is the first call of the settings task `0x47378a` (slot 0). Where the countdowns `+0x1b0` and `+0x170` are both 0 and two sums of the player's words
+compare below their limits (`0x46d0a0`, `0x46d0a8`), it sets bit 2 and bit 4 of byte 2, `+0x170` to `0x4b0`, and `+0x1b0` to `0x3a98`. The engine
+does not port this: the slice that ports the settings task writes `ComputerCountdowns.Surge`, `.First`, `.SurgeRuns`, and `.SurgeEarly` there. The
+countdowns are in the digest of a computer player, so the write needs no further hook. Before the check, `0x46cf43` sets or clears bit 1 of byte 2 by a
+comparison with `+0x196` (a character word), and it works through the other player's block in the loop after the write; neither is decoded.
 **Engine rule:** a game without a computer player never runs the executor.
 
 ## The census
@@ -96,6 +106,12 @@ computer player, INV-0019) the routine raises the 25 words `+0x402` to `+0x432` 
 The routine also takes the elapsed units off `+0x1b8` (floor 0) and, where the player's second counter `+0x116` is not 0, raises `+0x1b8` to a
 value built from `+0x112` and `+0x116`. **Departure:** the engine does not hold `+0x1b8` or `+0x116` (the second counter is not ported), so it keeps
 no word the survey reads from them. A game without a computer player changes nothing, so its digest is unchanged.
+
+The word `+0x1b8` is the build task's (`0x469a7a`, slots 2, 6, 10, 11, and 14): that task reads it at `0x469d3f` and writes it at `0x46def0` and
+`0x46df00`. The slice that ports the build task holds `+0x1b8` and brings in the two other places that write it, the decay above and the reset to 0 at the end
+of state 1 (`0x474bb8`), which the executor does not do yet. The counter `+0x116` is moved by the placement and fight routines of the player block
+(`docs/rules/construction.md`, `military-buildings.md`, `military-fight.md`) and read only by this routine, in the part the engine leaves out; the slice that ports those counters
+brings it in.
 
 ## The command sink
 

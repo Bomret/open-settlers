@@ -143,25 +143,38 @@ public sealed class ComputerExecutorTests
         var players = Blocks([(1, 0)]);
         players.SetExecutorState(1, ComputerExecutor.Rotating);
         players.FieldsOf(1)!.ExecutorCount = ushort.MaxValue;
-        var ran = new List<string>();
+        // Each census adds the planks the castle's placement set aside to the plank sum; the pruning empties a marked entry on a node nobody owns.
+        players.Emergency(1).Arm(1, 0);
+        var fields = players.FieldsOf(1)!;
+        fields.Sites.All[0].Entries[0].Mark = 1;
         var executor = ComputerExecutor.Of(
             players,
             _ => { },
             new Census(players, [], [], new StorageTable(RingSearchesTests.Catalog()), RingSearchesTests.Catalog()),
-            new SitePruning(new Map(MapSize.Offered[0]), MadeProgram.MadeTables(), players),
-            new Dictionary<string, OpponentTask>
-            {
-                ["census"] = new("census", _ => ran.Add("census")),
-                ["pruning"] = new("pruning", _ => ran.Add("pruning")),
-            }
+            new SitePruning(new Map(MapSize.Offered[0]), MadeProgram.MadeTables(), players)
         );
 
-        for (var turn = 0; turn < 8 * ComputerExecutor.Slots; turn++)
+        List<int> censusTurns = [];
+        var pruningTurn = 0;
+        var planks = 0;
+        for (var turn = 1; turn <= 8 * ComputerExecutor.Slots; turn++)
         {
             executor.Turn(1);
+            if (fields.PlankSum != planks)
+            {
+                censusTurns.Add(turn);
+                planks = fields.PlankSum;
+            }
+
+            if (pruningTurn == 0 && fields.Sites.All[0].Entries[0].Mark == 0)
+            {
+                pruningTurn = turn;
+            }
         }
 
-        ran.Should().Equal("census", "census", "pruning", "census", "census");
+        // The first turn of the count 0xffff is the task turn of slot 0, so slot s runs on turn 8 s + 1.
+        censusTurns.Should().Equal(new[] { 9, 41, 73, 105 }, because: "slots 1, 5, 9, and 13");
+        pruningTurn.Should().Be(65, because: "slot 8");
     }
 
     static Game CycleGame(string command, RandomGenerator start, out StepDraws draws, out int[] players)

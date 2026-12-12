@@ -54,25 +54,15 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
 
     /// <summary>
     /// The executor of a game: the rotation's slots call the census and the pruning, and the original's other tasks do nothing yet
-    /// (<see cref="OpponentTask.Unported"/>); a slice that ports a task passes it in <paramref name="ported"/> under the entry's name.
+    /// (<see cref="OpponentTask.Unported"/>); a slice that ports a task adds it to the dictionary here under the entry's name.
     /// </summary>
-    public static ComputerExecutor Of(
-        PlayerBlocks players,
-        Action<int> survey,
-        Census census,
-        SitePruning pruning,
-        IReadOnlyDictionary<string, OpponentTask>? ported = null
-    )
+    public static ComputerExecutor Of(PlayerBlocks players, Action<int> survey, Census census, SitePruning pruning)
     {
         var tasks = new Dictionary<string, OpponentTask>
         {
             ["census"] = new("census", census.Run),
             ["pruning"] = new("pruning", pruning.Run),
         };
-        foreach (var (name, task) in ported ?? new Dictionary<string, OpponentTask>())
-        {
-            tasks[name] = task;
-        }
 
         return new ComputerExecutor(
             players,

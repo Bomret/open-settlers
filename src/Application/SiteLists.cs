@@ -51,27 +51,18 @@ public sealed class SiteList(int offset, int capacity, SiteListRule rule)
 /// <summary>The seven site lists of a computer player's block, in the order the pruning task works through them.</summary>
 public sealed class SiteLists
 {
-    /// <summary>The list at <c>+0x464</c>: 72 entries.</summary>
-    public SiteList At464 { get; } = new(0x464, 72, SiteListRule.Small);
-
-    /// <summary>The list at <c>+0x644</c>: 8 entries.</summary>
-    public SiteList At644 { get; } = new(0x644, 8, SiteListRule.Small);
-
-    /// <summary>The list at <c>+0x704</c>: 8 entries.</summary>
-    public SiteList At704 { get; } = new(0x704, 8, SiteListRule.Small);
-
-    /// <summary>The list at <c>+0x614</c>: 8 entries.</summary>
-    public SiteList At614 { get; } = new(0x614, 8, SiteListRule.Wide);
-
-    /// <summary>The list at <c>+0x674</c>: 24 entries.</summary>
-    public SiteList At674 { get; } = new(0x674, 24, SiteListRule.Wide);
-
-    /// <summary>The list at <c>+0x734</c>: 64 entries.</summary>
-    public SiteList At734 { get; } = new(0x734, 64, SiteListRule.Wide);
-
-    /// <summary>The list at <c>+0x914</c>: 72 entries.</summary>
-    public SiteList At914 { get; } = new(0x914, 72, SiteListRule.Enemy);
-
-    /// <summary>The lists in the order the pruning task works through them.</summary>
-    public SiteList[] All => [At464, At644, At704, At614, At674, At734, At914];
+    /// <summary>
+    /// The lists in the order the pruning task works through them: <c>+0x464</c> (72 entries), <c>+0x644</c> (8), <c>+0x704</c> (8), <c>+0x614</c> (8),
+    /// <c>+0x674</c> (24), <c>+0x734</c> (64), and <c>+0x914</c> (72).
+    /// </summary>
+    public SiteList[] All { get; } =
+    [
+        new(0x464, 72, SiteListRule.Small),
+        new(0x644, 8, SiteListRule.Small),
+        new(0x704, 8, SiteListRule.Small),
+        new(0x614, 8, SiteListRule.Wide),
+        new(0x674, 24, SiteListRule.Wide),
+        new(0x734, 64, SiteListRule.Wide),
+        new(0x914, 72, SiteListRule.Enemy),
+    ];
 }

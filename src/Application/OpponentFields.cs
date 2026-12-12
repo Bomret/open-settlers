@@ -39,7 +39,7 @@ public sealed class OpponentFields
     public OpponentCounters Counters { get; } = new();
 
     /// <summary>The word <c>+0x1b6</c>: the executor's count (<c>docs/rules/computer-executor.md</c>, "The executor"). The castle's placement starts it at 24.</summary>
-    public ushort ExecutorCount { get; internal set; }
+    public ushort ExecutorCount { get; set; }
 
     /// <summary>The 25 goal timers (the words <c>+0x402</c> on), which the threshold decay raises (<c>0x42a7ac</c>).</summary>
     public ushort[] GoalTimers { get; } = new ushort[Goals];
@@ -57,10 +57,10 @@ public sealed class OpponentFields
     public ushort[] Stock { get; } = new ushort[26];
 
     /// <summary>The word <c>+0x3de</c>, to which each census adds the planks the castle's placement set aside (an oddity, <c>docs/rules/computer-executor.md</c>).</summary>
-    public ushort PlankSum { get; internal set; }
+    public ushort PlankSum { get; set; }
 
     /// <summary>The word <c>+0x3e2</c>, to which each census adds the stones the castle's placement set aside.</summary>
-    public ushort StoneSum { get; internal set; }
+    public ushort StoneSum { get; set; }
 
     /// <summary>The executor's site lists, which the pruning task keeps clean.</summary>
     public SiteLists Sites { get; } = new();

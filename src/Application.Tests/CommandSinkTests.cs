@@ -100,7 +100,7 @@ public sealed class CommandSinkTests
     }
 
     [TestMethod]
-    public void TheCauseIsHistoryOnlyAndNoDigestOfTheGameReadsIt()
+    public void TheCauseIsHistoryOnlyAndNoCommandOrNodeOfTheGameCarriesIt()
     {
         var named = GameOf();
         var other = GameOf();
@@ -111,4 +111,80 @@ public sealed class CommandSinkTests
         named.Map.At(15, 5).Object.Should().Be(other.Map.At(15, 5).Object);
         named.AppliedCommands.Should().Equal(other.AppliedCommands);
     }
+
+    [TestMethod]
+    public void ARazeSentThroughTheSinkHasTheSenderInTheHistoryOfTheRazedThing()
+    {
+        var game = GameOf();
+        game.Sink.Send(Castle(1), "goal-test").Should().BeTrue();
+        game.Sink.Send(Flag(1, 15, 9), "goal-test").Should().BeTrue(because: "the flag stands first");
+        var flag = game.Flags.Count - 1;
+
+        game.Sink.Send(Raze(1, CommandKind.RemoveFlag, 15, 9), "task-test").Should().BeTrue();
+
+        game.History.EventsOf(game.History.FlagId(flag))
+            .Last()
+            .Cause.ToString()
+            .Should()
+            .StartWith("razed")
+            .And.EndWith("by task-test");
+    }
+
+    [TestMethod]
+    public void ACommandSentInsideARunningPassAppliesInThatTickAfterThePersonsCommands()
+    {
+        Game? game = null;
+        var sent = false;
+        game = GameBench.Create(
+            MadeProgram.MadeTables(),
+            GameBench.Flat(),
+            setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, Computer(1)] },
+            survey: player =>
+            {
+                sent = game!.Sink.Send(Castle(player), "survey-test");
+            }
+        );
+        game.Enqueue(Castle(0, 15, 25, game.TickCount));
+
+        game.Tick();
+
+        sent.Should().BeTrue(because: "the survey of the computer player runs in the first pass");
+        game.AppliedCommands.Select(command => command.Player).Should().Equal(0, 1);
+        game.AppliedCommands.Select(command => command.Tick).Distinct().Should().ContainSingle();
+    }
+
+    [TestMethod]
+    public void TheCastleOfAComputerPlayerStartsItsExecutorAtState1AndCount24AndAPersonsCastleDoesNot()
+    {
+        var game = GameOf();
+        game.Players.ExecutorState[1].Should().Be(0);
+
+        game.Sink.Send(Castle(1), "goal-test").Should().BeTrue();
+        game.Enqueue(Castle(0, 15, 25, game.TickCount));
+        game.Tick();
+
+        game.Players.ExecutorState[1].Should().Be(1);
+        game.Players.FieldsOf(1)!.ExecutorCount.Should().Be(24);
+        game.Players.ExecutorState[0].Should().Be(0);
+    }
+
+    static Command Flag(int player, int x, int y) =>
+        new()
+        {
+            Tick = 0,
+            Player = player,
+            Kind = CommandKind.PlaceFlag,
+            X = x,
+            Y = y,
+        };
+
+    static Command Raze(int player, int kind, int x, int y) =>
+        new()
+        {
+            Tick = 0,
+            Player = player,
+            Kind = kind,
+            X = x,
+            Y = y,
+        };
 }

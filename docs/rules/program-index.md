@@ -538,6 +538,13 @@ entries per phase (see "Item tables").
 | `0x46bb9a` | — | Pruning rule of the lists `+0x464`, `+0x644`, and `+0x704` (72, 8, and 8 entries). | confirmed | game | Called by `0x46bab8`. |
 | `0x46bd68` | — | Pruning rule of the lists `+0x614`, `+0x674`, and `+0x734` (8, 24, and 64 entries). | confirmed | game | Called by `0x46bab8`. |
 | `0x46c19c` | — | Pruning rule of the enemy list `+0x914` (72 entries). | confirmed | game | Called by `0x46bab8`. |
+| `0x46997a` | `Ai_TaskRotation` | Data: the rotation table, 16 slots of 8 bytes, each naming the task that executor state 2 calls on the eighth turn (`(count >> 3) & 15`). | confirmed | game | Read by `0x46986d`. [Computer executor](computer-executor.md#the-rotation). |
+| `0x47378a` | — | Slot 0 of the rotation, the settings task: calls `0x46cf43`, then `0x473795`, and returns. | confirmed | game | Slot 0 of `0x46997a`. [Computer executor](computer-executor.md#the-surge). |
+| `0x46cf43` | — | Starts the settler countdowns for a computer player: where `+0x1b0` and `+0x170` are both 0 and two sums of the player's words compare below their limits, sets bits 2 and 4 of byte 2, `+0x170` to `0x4b0`, and `+0x1b0` to `0x3a98` (the write at `0x46d0b6`); then walks the other player's block. Entry inferred: it is the target of the call at `0x47378a`; it ends at `0x46d5fe`. | confirmed | game | Called by `0x47378a`. [Computer executor](computer-executor.md#the-surge). |
+| `0x469a7a` | — | Slots 2, 6, 10, 11, and 14 of the rotation, the build task: reads `+0x1b8` (`0x469d3f`) and writes it (`0x46def0`, `0x46df00`). Role from those words and the plan of the opponent's tasks. | inferred | game | Slots of `0x46997a`. [Computer executor](computer-executor.md#the-threshold-decay). |
+| `0x46aaca` | — | Slot 3 of the rotation, the building review (role from the plan of the opponent's tasks; its code is not read). | inferred | game | Slot 3 of `0x46997a`. |
+| `0x469db4` | — | Slots 7 and 15 of the rotation, the roads-and-flags task (role from the plan of the opponent's tasks; its code is not read). | inferred | game | Slots 7 and 15 of `0x46997a`. |
+| `0x46c262` | — | Slots 4 and 12 of the rotation, the attack task: reads the strength word `+0x186` and its limits first; it ends at its `RET` at `0x46cf30` and holds no write of the countdowns. Role from the word it reads and the plan of the opponent's tasks. | inferred | game | Slots 4 and 12 of `0x46997a`. [Computer executor](computer-executor.md#the-rotation). |
 | `0x46e00b` | `Ai_SearchRoad` | The computer player's road search from the node in the player's words `+0xfc` and `+0xfe`: fills a grid of 19 by 19 cells ring by ring through `Ai_JudgeNode`, finds the cheapest paths in up to 21 layers, lists the flags and sites it reached, and calls `Ai_CommitRoad` for the cheapest target under the threshold and the limit until none is left ([Computer roads](computer-roads.md)). | confirmed | game | Called by `Ai_SearchFlagRoad`; calls `Ai_JudgeNode` and `Ai_CommitRoad`. |
 | `0x470032` | `Ai_JudgeNode` | Judges one grid cell of the road search for the player: a node of another player is left out; a flag becomes a target by the flag mode `+0x1a4`; other nodes get a cost or become a site target by bit 4 of player byte 3 and the evaluator ([Computer roads](computer-roads.md#the-judgment-of-a-node)). | confirmed | game | Called by `Ai_SearchRoad`; calls `BuildSite_Evaluate`. |
 | `0x46f7cb` | `Ai_CommitRoad` | Checks the chosen path (no road on a node before the last, a site end judged by the evaluator), puts a flag on a site end, writes the road through `Ai_WriteRoad`, and updates the player's threshold and limit words ([Computer roads](computer-roads.md#the-commit)). | confirmed | game | Called by `Ai_SearchRoad`. |
@@ -1785,11 +1792,17 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4694e0` | `Game_RequestQuit` | confirmed | Program start and game flow |
 | `0x4694f8` | — | inferred | Program start and game flow |
 | `0x46986d` | `Ai_ExecutorEntry` | confirmed | Simulation |
+| `0x46997a` | `Ai_TaskRotation` | confirmed | Simulation |
+| `0x469a7a` | — | inferred | Simulation |
+| `0x469db4` | — | inferred | Simulation |
 | `0x46a599` | `Ai_SearchFlagRoad` | confirmed | Simulation |
+| `0x46aaca` | — | inferred | Simulation |
 | `0x46bab8` | — | confirmed | Simulation |
 | `0x46bb9a` | — | confirmed | Simulation |
 | `0x46bd68` | — | confirmed | Simulation |
 | `0x46c19c` | — | confirmed | Simulation |
+| `0x46c262` | — | inferred | Simulation |
+| `0x46cf43` | — | confirmed | Simulation |
 | `0x46e00b` | `Ai_SearchRoad` | confirmed | Simulation |
 | `0x46f6f1` | `Ai_AvoidanceShapes` | confirmed | Simulation |
 | `0x46f722` | `Ai_AvoidanceShapes` | confirmed | Simulation |
@@ -1797,6 +1810,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46fe00` | `Ai_WriteRoad` | confirmed | Simulation |
 | `0x46fe6d` | `Ai_WalkRoad` | confirmed | Simulation |
 | `0x470032` | `Ai_JudgeNode` | confirmed | Simulation |
+| `0x47378a` | — | confirmed | Simulation |
 | `0x474265` | — | confirmed | Simulation |
 | `0x474bb8` | — | confirmed | Simulation |
 | `0x474bf4` | — | confirmed | Simulation |
@@ -1883,7 +1897,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 581 routines of the 513 functions in the dump's game code band and lists 44 more without a name: 538 confirmed, 74 inferred, 13 unknown.
+Coverage: the index names 582 routines of the 513 functions in the dump's game code band and lists 50 more without a name: 541 confirmed, 78 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:

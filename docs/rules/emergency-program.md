@@ -97,8 +97,8 @@ Each of these tests bit 7 of the player block's byte 2, the mark the player setu
 - **Take-down of an empty mine** (`0x4346ef`): see [Mining](mining.md).
 - **Settler countdowns** (`Player_MakeSettlers`, `0x428a75`): the words `+0x1b2` and `+0x1b0` each count down by one
   to 0 each pass of the settler routine for a player in the game with bit 7 set. The word `+0x170` counts down by
-  one for a player with bit 2 of byte 2 set (the executor sets it, `0x46d0b6`, together with bit 4 and the value
-  `0x4b0`); at 0 bits 5 and 2 are cleared, and where it reaches `0x3ff` bit 4 is cleared and bit 5 is set. From 0 it
+  one for a player with bit 2 of byte 2 set (the executor's settings task sets it, `0x46d0b6` in `0x46cf43`, together with bit 4 and the value
+  `0x4b0`; [Computer executor](computer-executor.md#the-surge)); at 0 bits 5 and 2 are cleared, and where it reaches `0x3ff` bit 4 is cleared and bit 5 is set. From 0 it
   wraps to `0xffff`. The countdowns do not change who is made a settler.
 
 ## In the engine
@@ -108,7 +108,7 @@ holds one state and one `ComputerCountdowns` for each player. `PlaceCastleHandle
 `BuildingPlacement` and `Removal` keep the first slots, and `SitePass`, `ToolmakerRules`, and `MinerRules` read the
 flags. **Not ported:** the messages 10 and 11, the effect of the `+0x170` bit 5 on the worker search
 (`Building_RequestWorker`, `0x42bf34`; it belongs to the executor), the second view swap of the player block, and
-the other uses of the word `+0x16e`. The emergency state is not in the game's digest; its effects are. Nor are the settler pass's countdowns: nothing writes them until the executor does.
+the other uses of the word `+0x16e`. The emergency state is not in the game's digest; its effects are. The settler pass's countdowns are in the digest of a computer player and of no other player; nothing writes them until the settings task of the executor is ported.
 
 Every game of the engine runs the program, as every game of the original does. A castle whose stock holds no plank, as the made-up tables' row 0
 does, is in the plank emergency at its first check, and a first site that needs nothing counts as ready at once and loses its slot (`warn-site-needs-nothing`),
