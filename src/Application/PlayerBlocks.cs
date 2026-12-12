@@ -202,6 +202,30 @@ public sealed partial class PlayerBlocks
     /// </summary>
     public IReadOnlyList<int> ExecutorState => _executorState;
 
+    // The clock at the last decay of the goal timers (0x42a74a copies the units elapsed since and resets them).
+    ushort _decayClock;
+
+    /// <summary>
+    /// The threshold decay (<c>0x42a74a</c>, at phase 32 while the clock runs): each computer player's goal timers rise by their share of the clock units
+    /// elapsed since the last decay. The word <c>+0x1b8</c>, which the same routine counts down and refills from the player's second counter
+    /// (<c>+0x116</c>, not ported), is not held.
+    /// </summary>
+    internal void DecayGoalTimers(ushort now)
+    {
+        var elapsed = (ushort)(now - _decayClock);
+        _decayClock = now;
+        for (var player = 0; player < Territory.Players; player++)
+        {
+            if (_fields[player] is { } fields)
+            {
+                GoalTimers.Decay(fields, elapsed);
+            }
+        }
+    }
+
+    /// <summary>Sets the executor state of a computer player (the executor's own writes and the castle's placement, <c>0x474d7e</c>).</summary>
+    internal void SetExecutorState(int player, int state) => _executorState[player] = state;
+
     /// <summary>
     /// Whether the player is in the game (byte 2 bit 6 of its block): the setup names it as an economy player. The player setup
     /// <c>0x42055e</c> sets the bit only for a player whose start parameters give it a non-zero start byte, so a player outside 0 to

@@ -254,6 +254,12 @@
 //   update:N:S0,S1,S2:CHAR:RNG:PLAYER:FILL:MODE:BYTES:F368,F3AC,F162:CALLS
 //                            the whole survey Ai_UpdatePlayer (0x474da3) CALLS times for PLAYER on the world of the verb search (MODE: own,
 //                            empty, flat, none, enemy joined by +); see the method update for the fields and the lines it prints
+//   executor:STATE:COUNT:TURNS   the executor's entry 0x46986d TURNS times on player 1's block (the words +0x1b4 and +0x1b6 in hexadecimal),
+//                            the survey and the tasks recorded and skipped; prints state, count, and what ran for each turn
+//   census:BUILDINGS:SETTLERS:STORAGES:OWED   the census task 0x474265; see the method census
+//   decay:ELAPSED:BLOCKS     the threshold decay 0x42a74a and 0x42a7ac; see the method decay
+//   prune:CLASSES:NODES:LISTS   the pruning task 0x46bab8 on the site lists; see the method prune
+//   cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS   PASSES passes of the phase step on an empty world with computer players; see cycle
 //   character:C
 //                            the routine 0x420ba0 for the character C (decimal, 1 to 11) on a zeroed player block: it prints the six words
 //                            it stores at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 (hexadecimal, words=).
@@ -505,6 +511,15 @@ public class EmulateMapStart extends GhidraScript {
                     case "morale" -> morale(rest);
                     case "phase" -> phase(rest);
                     case "character" -> character(rest);
+                    case "executor" -> executor(rest);
+                    case "census" -> census(rest);
+                    case "decay" -> decay(rest);
+                    case "prune" -> prune(rest);
+                    case "cycle" -> {
+                        reserveFlagZero = true;
+                        reserveBuildingZero = true;
+                        cycle(rest);
+                    }
                     case "warn" -> warn(rest);
                     case "sitepass" -> sitepass(rest);
                     case "toolmaker" -> toolmaker(rest);
@@ -2371,6 +2386,10 @@ public class EmulateMapStart extends GhidraScript {
             long sp = emu.readRegister("ESP").longValue();
             pc = getInt(sp);
             emu.writeRegister("ESP", sp + 4);
+            if (pc == RETURN) {
+                // A hook reached by a jump (a tail call) returns to the caller of the routine.
+                return;
+            }
         }
     }
 
@@ -2570,6 +2589,293 @@ public class EmulateMapStart extends GhidraScript {
             call(0x428a75);
         }
         println("EMU makesettlers in=" + rest.toUpperCase() + " blocks=" + miniBlocks());
+    }
+
+    // The executor's task entries (the table at 0x46997a): the census and the pruning are ported; the others are recorded and skipped.
+    private static final long SURVEY_ENTRY = 0x474da3L;
+    private static final long[] EXECUTOR_TASKS = {0x47378aL, 0x474265L, 0x469a7aL, 0x46aacaL, 0x46c262L, 0x469db4L, 0x46bab8L};
+    private static final long MINI_BITMAPS = 0x27500000L;
+    private static final long MINI_SCRATCH = 0x27600000L;
+
+    /**
+     * Runs the executor's entry 0x46986d once for the block. The survey is recorded and skipped unless realSurvey; the census and the pruning run
+     * unless they are skipped (realTasks false); the other tasks are always recorded and skipped. Returns what ran: survey, a task's address, or -.
+     */
+    private String runExecutor(long block, boolean realSurvey, boolean realTasks) throws Exception {
+        putInt(REGISTERS + 0x30, block);
+        java.util.List<Long> hooks = new java.util.ArrayList<>();
+        if (!realSurvey) {
+            hooks.add(SURVEY_ENTRY);
+        }
+        for (long task : EXECUTOR_TASKS) {
+            boolean ported = task == 0x474265L || task == 0x46bab8L;
+            if (!(ported && realTasks)) {
+                hooks.add(task);
+            }
+        }
+        String[] ran = {"-"};
+        runHooked(0x46986d, pc -> ran[0] = pc == SURVEY_ENTRY ? "survey" : Long.toHexString(pc),
+                hooks.stream().mapToLong(Long::longValue).toArray());
+        return ran[0];
+    }
+
+    /**
+     * executor:STATE:COUNT:TURNS (STATE and COUNT hexadecimal, the words +0x1b4 and +0x1b6 of player 1's block; TURNS decimal) runs the executor's
+     * entry TURNS times with the survey and every task recorded and skipped. Each turn prints the state, the count, and what ran.
+     */
+    private void executor(String rest) throws Exception {
+        String[] f = rest.split(":");
+        int turns = Integer.parseInt(f[2]);
+        prepare();
+        zero(PLAYERS, 0xa000);
+        long block = miniBlock(1);
+        putWord(block + 0x1b4, Integer.parseInt(f[0], 16));
+        putWord(block + 0x1b6, Integer.parseInt(f[1], 16));
+        putInt(STATE + 0x1fe, 0x40000000L);
+        for (int turn = 1; turn <= turns; turn++) {
+            String ran = runExecutor(block, false, false);
+            println("EMU executor in=" + rest.toUpperCase() + " turn=" + turn + " state=" + Integer.toHexString(getWord(block + 0x1b4))
+                    + " count=" + Integer.toHexString(getWord(block + 0x1b6)) + " ran=" + ran);
+        }
+    }
+
+    private int markSlots(String list, long bitmap) throws Exception {
+        int count = 0;
+        if (list == null || list.isEmpty() || list.equals("-")) {
+            return 0;
+        }
+        for (String item : list.split(";")) {
+            int slot = Integer.parseInt(item.split("=")[0], 16);
+            long at = bitmap + slot / 8;
+            int old = emu.readMemory(toAddr(at), 1)[0] & 0xff;
+            emu.writeMemory(toAddr(at), new byte[] {(byte) (old | (0x80 >> (slot % 8)))});
+            count = Math.max(count, slot + 1);
+        }
+        return count;
+    }
+
+    /**
+     * census:BUILDINGS:SETTLERS:STORAGES:OWED (hexadecimal) runs the census task 0x474265 for player 1. BUILDINGS are SLOT=36 digits (18 bytes),
+     * SETTLERS SLOT=32 digits (16 bytes), STORAGES SLOT=PP-W0,W1,...,W25 (the owner byte, the 26 stock words), OWED the bytes +0x164 and +0x165.
+     * The words +0x3de and +0x3e2 start at 100 and fffe. It prints them (o=), then the words +0x33c (21), +0x366 (27), and +0x39c (26) of the block.
+     */
+    private void census(String rest) throws Exception {
+        String[] f = rest.split(":", -1);
+        miniWorld("");
+        zero(MINI_BITMAPS, 0x1000);
+        zero(MINI_SCRATCH, 0x100);
+        long block = miniBlock(1);
+        miniBuildings(f[0]);
+        putInt(STATE + 0xa8, MINI_BITMAPS);
+        putWord(STATE + 0x260, markSlots(f[0], MINI_BITMAPS));
+        putInt(STATE + 0xa0, MINI_SETTLER);
+        putInt(STATE + 0xac, MINI_BITMAPS + 0x100);
+        if (!f[1].isEmpty() && !f[1].equals("-")) {
+            for (String item : f[1].split(";")) {
+                String[] p = item.split("=");
+                byte[] bytes = new byte[16];
+                for (int i = 0; i < 16; i++) {
+                    bytes[i] = (byte) Integer.parseInt(p[1].substring(2 * i, 2 * i + 2), 16);
+                }
+                emu.writeMemory(toAddr(MINI_SETTLER + 16L * Integer.parseInt(p[0], 16)), bytes);
+            }
+        }
+        putWord(STATE + 0x262, markSlots(f[1], MINI_BITMAPS + 0x100));
+        putInt(STATE + 0xf4, MINI_BITMAPS + 0x200);
+        if (!f[2].isEmpty() && !f[2].equals("-")) {
+            for (String item : f[2].split(";")) {
+                String[] p = item.split("=");
+                int slot = Integer.parseInt(p[0], 16);
+                String[] w = p[1].split("-");
+                emu.writeMemory(toAddr(MINI_STORAGES + 0x78L * slot), new byte[] {(byte) Integer.parseInt(w[0], 16)});
+                int[] stock = hexList(w[1], 26);
+                for (int e = 0; e < 26; e++) {
+                    putWord(MINI_STORAGES + 0x78L * slot + 6 + 2L * e, stock[e]);
+                }
+            }
+        }
+        putWord(STATE + 0x266, markSlots(f[2], MINI_BITMAPS + 0x200));
+        putInt(STATE + 0xbc, MINI_SCRATCH);
+        int[] owed = hexList(f.length > 3 ? f[3] : "", 2);
+        emu.writeMemory(toAddr(block + 0x164), new byte[] {(byte) owed[0], (byte) owed[1]});
+        putWord(block + 0x3de, 0x100);
+        putWord(block + 0x3e2, 0xfffe);
+        putInt(REGISTERS + 0x30, block);
+        call(0x474265);
+        println("EMU census in=" + rest.toUpperCase() + " o=" + Integer.toHexString(getWord(block + 0x3de)) + ","
+                + Integer.toHexString(getWord(block + 0x3e2)) + " a=" + wordsAt(block + 0x33c, 21) + " w=" + wordsAt(block + 0x366, 27) + " s="
+                + wordsAt(block + 0x39c, 26));
+    }
+
+    private String wordsAt(long at, int count) throws Exception {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            out.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(at + 2L * i)));
+        }
+        return out.toString();
+    }
+
+    /**
+     * decay:ELAPSED:BLOCKS (hexadecimal) runs 0x42a74a, which copies the elapsed clock units ELAPSED (+0x288) and runs the threshold decay 0x42a7ac
+     * for the four blocks. A block is BYTE2/OWNED/TOTAL/T0,T1,...,T24 (byte 2, the dwords +0x112 and +0x116, the 25 words +0x402 on).
+     * It prints each block's 25 words and the word +0x1b8.
+     */
+    private void decay(String rest) throws Exception {
+        String[] f = rest.split(":");
+        miniWorld("");
+        putWord(STATE + 0x288, Integer.parseInt(f[0], 16));
+        String[] blocks = f[1].split(";");
+        for (int p = 0; p < 4; p++) {
+            long block = miniBlock(p);
+            String[] b = blocks[p].split("/", -1);
+            emu.writeMemory(toAddr(block + 2), new byte[] {(byte) Integer.parseInt(b[0], 16)});
+            putInt(block + 0x112, Long.parseLong(b[1], 16));
+            putInt(block + 0x116, Long.parseLong(b[2], 16));
+            int[] timers = hexList(b[3], 25);
+            for (int i = 0; i < 25; i++) {
+                putWord(block + 0x402 + 2L * i, timers[i]);
+            }
+        }
+        call(0x42a74a);
+        StringBuilder out = new StringBuilder("EMU decay in=" + rest.toUpperCase());
+        for (int p = 0; p < 4; p++) {
+            out.append(" t").append(p).append("=").append(wordsAt(miniBlock(p) + 0x402, 25));
+        }
+        println(out.toString());
+    }
+
+    // The pruned lists: the offset in the player block, the entry count, and the routine.
+    private static final long[][] SITE_LISTS = {
+        {0x464, 72, 0x46bb9a}, {0x644, 8, 0x46bb9a}, {0x704, 8, 0x46bb9a}, {0x614, 8, 0x46bd68}, {0x674, 24, 0x46bd68},
+        {0x734, 64, 0x46bd68}, {0x914, 72, 0x46c19c}
+    };
+
+    /**
+     * prune:CLASSES:NODES:LISTS (hexadecimal) runs the pruning task 0x46bab8 for player 1 on the 32 by 32 mini map. CLASSES is the class byte of the
+     * object codes 0 to 15 as a string of 16 digits; NODES are X,Y,OWNER,OBJECT separated by ; (the owner code 0 to 7 of the node's byte 1 and
+     * its object code); LISTS are L=X,Y,MARK;X,Y,MARK... separated by /, L the list 0 to 6 in the order of the program (+0x464, +0x644, +0x704,
+     * +0x614, +0x674, +0x734, +0x914), its entries from entry 0. It prints each list as the entries with a mark left, ENTRY:MARK.
+     */
+    private void prune(String rest) throws Exception {
+        String[] f = rest.split(":", -1);
+        miniWorld("");
+        long block = miniBlock(1);
+        byte[] classes = new byte[128];
+        for (int i = 0; i < f[0].length(); i++) {
+            classes[i] = (byte) Character.digit(f[0].charAt(i), 16);
+        }
+        long table = MINI_SCRATCH + 0x1000;
+        emu.writeMemory(toAddr(table), classes);
+        putInt(STATE + 0xc8, table);
+        if (!f[1].isEmpty() && !f[1].equals("-")) {
+            for (String node : f[1].split(";")) {
+                int[] n = hexList(node, 4);
+                long at = MINI_MAP + (long) n[1] * 8 * 32 + n[0] * 4L;
+                emu.writeMemory(toAddr(at + 1), new byte[] {(byte) (n[2] << 5)});
+                emu.writeMemory(toAddr(at + 3), new byte[] {(byte) n[3]});
+            }
+        }
+        if (!f[2].isEmpty() && !f[2].equals("-")) {
+            for (String list : f[2].split("/")) {
+                String[] p = list.split("=");
+                long at = block + SITE_LISTS[Integer.parseInt(p[0], 16)][0];
+                String[] entries = p[1].split(";");
+                for (int e = 0; e < entries.length; e++) {
+                    int[] v = hexList(entries[e], 3);
+                    putWord(at + 6L * e, v[2]);
+                    putWord(at + 6L * e + 2, v[0]);
+                    putWord(at + 6L * e + 4, v[1]);
+                }
+            }
+        }
+        putInt(REGISTERS + 0x30, block);
+        call(0x46bab8);
+        StringBuilder out = new StringBuilder("EMU prune in=" + rest.toUpperCase());
+        for (int l = 0; l < SITE_LISTS.length; l++) {
+            out.append(" l").append(l).append("=");
+            boolean first = true;
+            for (int e = 0; e < SITE_LISTS[l][1]; e++) {
+                int mark = getWord(block + SITE_LISTS[l][0] + 6L * e);
+                if (mark != 0) {
+                    out.append(first ? "" : ",").append(e).append(":").append(Integer.toHexString(mark));
+                    first = false;
+                }
+            }
+            if (first) {
+                out.append("-");
+            }
+        }
+        println(out.toString());
+    }
+
+    /**
+     * cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS runs PASSES passes of the phase step 0x4291c2 on the empty world of the verb update (the map of
+     * gen:N:S0,S1,S2 with every node zero) from the phase PHASE (decimal) in a game of 49 phases. The pass whose phase would be 32 is skipped (the
+     * routine of phase 32 is not run). COMPUTERS are PLAYER/INTELLIGENCE/STATE/COUNT separated by ; (decimal, decimal, hexadecimal, hexadecimal):
+     * the computer players, whose castle bit is clear. The survey, the census, and the pruning run; the other tasks are recorded and skipped. It prints
+     * after each pass the phase, the generator's words, and each computer player's executor state and count.
+     */
+    private void cycle(String rest) throws Exception {
+        String[] f = rest.split(":");
+        worldTokens = java.util.Set.of("empty");
+        searchWorld(new String[] {f[0], f[1], "", "", "1", "0"}, true, false);
+        putInt(STATE + OFFSETS_POINTER, OFFSETS);
+        call(0x41f6a5);
+        int[] rng = words(f[2]);
+        int passes = Integer.parseInt(f[3]);
+        int phase = Integer.parseInt(f[4]);
+        String[] computers = f[5].split(";");
+        for (int p = 0; p < 4; p++) {
+            putInt(STATE + 0x64 + 4L * p, miniBlock(p));
+            putWord(miniBlock(p), p);
+        }
+        int[] players = new int[computers.length];
+        for (int c = 0; c < computers.length; c++) {
+            String[] v = computers[c].split("/");
+            int p = Integer.parseInt(v[0]);
+            players[c] = p;
+            long block = miniBlock(p);
+            emu.writeMemory(toAddr(block + 2), new byte[] {(byte) 0xc0});
+            putWord(block + 0x1ae, 13535 + 1300 * Integer.parseInt(v[1]));
+            putWord(block + 0x1b4, Integer.parseInt(v[2], 16));
+            putWord(block + 0x1b6, Integer.parseInt(v[3], 16));
+        }
+        zero(MINI_BITMAPS, 0x1000);
+        zero(MINI_SCRATCH, 0x2000);
+        putInt(STATE + 0xa8, MINI_BITMAPS);
+        putInt(STATE + 0xac, MINI_BITMAPS + 0x100);
+        putInt(STATE + 0xf4, MINI_BITMAPS + 0x200);
+        putInt(STATE + 0xa0, MINI_SETTLER);
+        putInt(STATE + 0xf0, MINI_STORAGES);
+        putWord(STATE + 0x260, 0);
+        putWord(STATE + 0x262, 0);
+        putWord(STATE + 0x266, 0);
+        putWord(STATE + 0x25e, 0);
+        putInt(STATE + 0xbc, MINI_SCRATCH);
+        long table = MINI_SCRATCH + 0x1000;
+        putInt(STATE + 0xc8, table);
+        putInt(STATE + 0x1fe, 0x40000000L);
+        putWord(STATE + 0x286, 49);
+        putWord(STATE + 0x26c, phase);
+        putWord(STATE + RNG_0, rng[0]);
+        putWord(STATE + RNG_1, rng[1]);
+        putWord(STATE + RNG_2, rng[2]);
+        for (int pass = 1; pass <= passes; pass++) {
+            int now = getWord(STATE + 0x26c);
+            if ((now + 1) % 49 == 32) {
+                putWord(STATE + 0x26c, 32);
+            } else {
+                long[] hooks = {0x47378aL, 0x469a7aL, 0x46aacaL, 0x46c262L, 0x469db4L};
+                runHooked(0x4291c2, pc -> { }, hooks);
+            }
+            StringBuilder out = new StringBuilder("EMU cycle in=" + rest.toUpperCase() + " pass=" + pass + " phase=" + getWord(STATE + 0x26c)
+                    + " rng=" + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2)));
+            for (int p : players) {
+                out.append(" p").append(p).append("=").append(Integer.toHexString(getWord(miniBlock(p) + 0x1b4))).append("/")
+                        .append(Integer.toHexString(getWord(miniBlock(p) + 0x1b6)));
+            }
+            println(out.toString());
+        }
     }
 
     private static final int[] SEARCH_TERRAIN = {

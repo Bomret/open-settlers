@@ -153,7 +153,8 @@ static class GameBench
             player => storages.Of(player).Castle is not null,
             id => causes.ForgetPlacement(id),
             territory,
-            players
+            players,
+            () => causes.Sender
         );
         territory.TakeDownLost = removal.TakeDownLostNode;
         var modules = JobModules.Build(
@@ -238,6 +239,14 @@ static class GameBench
         {
             EveryPassTurns = everyPassTurns,
             Survey = survey ?? (_ => { }),
+            Executor = ComputerExecutor
+                .Of(
+                    players,
+                    survey ?? (_ => { }),
+                    new Census(players, buildings, settlers, storages, tables.Catalog),
+                    new SitePruning(map, tables, players)
+                )
+                .Turn,
         };
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
         var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);

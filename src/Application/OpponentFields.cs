@@ -8,10 +8,18 @@ namespace OpenSettlers.Simulation;
 public sealed class OpponentFields
 {
     /// <summary>The word at <c>+0x368</c> of the player block; the flag condition (<c>0x476b2d</c>) tests it. Start value 0.</summary>
-    public ushort Field368 { get; set; }
+    public ushort Field368
+    {
+        get => Waiting[1];
+        set => Waiting[1] = value;
+    }
 
     /// <summary>The word at <c>+0x3ac</c> of the player block; the flag condition (<c>0x476b39</c>) tests it when the word at <c>+0x368</c> is 0. Start value 0.</summary>
-    public ushort Field3ac { get; set; }
+    public ushort Field3ac
+    {
+        get => Stock[8];
+        set => Stock[8] = value;
+    }
 
     /// <summary>
     /// The byte at <c>+0x162</c>, the player's start stock level (0 to 49, <c>docs/rules/castle.md</c>, "The start stock"); the castle condition
@@ -29,4 +37,31 @@ public sealed class OpponentFields
 
     /// <summary>The four arrays of counters the ring searches fill (<c>+0x1dc</c>); the arrays a search does not copy into keep their words from the last one.</summary>
     public OpponentCounters Counters { get; } = new();
+
+    /// <summary>The word <c>+0x1b6</c>: the executor's count (<c>docs/rules/computer-executor.md</c>, "The executor"). The castle's placement starts it at 24.</summary>
+    public ushort ExecutorCount { get; internal set; }
+
+    /// <summary>The 25 goal timers (the words <c>+0x402</c> on), which the threshold decay raises (<c>0x42a7ac</c>).</summary>
+    public ushort[] GoalTimers { get; } = new ushort[Goals];
+
+    /// <summary>The number of goal timers.</summary>
+    public const int Goals = 25;
+
+    /// <summary>The census's 21 ratios (the words <c>+0x33c</c> on): the fill of the player's buildings of a kind, as a fraction of 65536.</summary>
+    public ushort[] Ratios { get; } = new ushort[21];
+
+    /// <summary>The census's 27 counts of the settlers waiting in a storage, by job (the words <c>+0x366</c> on).</summary>
+    public ushort[] Waiting { get; } = new ushort[27];
+
+    /// <summary>The census's 26 stock counts of the player's storages, by entry of a storage item (the words <c>+0x39c</c> on).</summary>
+    public ushort[] Stock { get; } = new ushort[26];
+
+    /// <summary>The word <c>+0x3de</c>, to which each census adds the planks the castle's placement set aside (an oddity, <c>docs/rules/computer-executor.md</c>).</summary>
+    public ushort PlankSum { get; internal set; }
+
+    /// <summary>The word <c>+0x3e2</c>, to which each census adds the stones the castle's placement set aside.</summary>
+    public ushort StoneSum { get; internal set; }
+
+    /// <summary>The executor's site lists, which the pruning task keeps clean.</summary>
+    public SiteLists Sites { get; } = new();
 }

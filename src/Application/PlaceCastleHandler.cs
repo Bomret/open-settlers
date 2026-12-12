@@ -82,6 +82,14 @@ public sealed class PlaceCastleHandler(
             players.Emergency(command.Player).Arm(takesOff ? CastlePlanks : 0, takesOff ? CastleStones : 0);
         }
 
+        if (players is not null && players.IsComputer(command.Player))
+        {
+            // The executor's state 0 sites the castle of a computer player and, once it has placed it, sets state 1 and the count 24 (0x474d7e
+            // to 0x474d9d, INV-0019: the test of the player is the computer's own).
+            players.SetExecutorState(command.Player, ComputerExecutor.Counting);
+            players.FieldsOf(command.Player)!.ExecutorCount = ComputerExecutor.StartCount;
+        }
+
         territory.Update(x, y);
         supplies?.Of(command.Player).Start();
 

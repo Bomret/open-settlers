@@ -10,6 +10,10 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="computer-phases.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-executor.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-census.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-decay.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-prune.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="emergency-program.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="goal-choice.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-survey.txt" CopyToOutputDirectory="PreserveNewest" />

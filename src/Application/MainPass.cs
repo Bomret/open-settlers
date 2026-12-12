@@ -107,6 +107,7 @@ public sealed class MainPass(
             // then the players' settler caps, then the castles' goods go out to the requests.
             players?.StepMorale(map.Resource1Total);
             supplies?.UpdateCaps();
+            players?.DecayGoalTimers(clock.Now);
             emergency?.Run();
             distribution?.Run();
         }

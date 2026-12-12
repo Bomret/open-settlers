@@ -1,0 +1,486 @@
+# Expected values for the computer player's executor (docs/rules/computer-executor.md), captured from the original program in the emulator (ADR 0008):
+# tools/GhidraDump/emulate.py, the verbs executor and cycle. executor:STATE:COUNT:TURNS (hexadecimal state and count, the words +0x1b4 and +0x1b6
+# of the block; decimal turns) runs the executor's entry 0x46986d with the survey and every task recorded and skipped; each line is one turn: the state
+# and the count it leaves and what ran (survey, or the entry of the task). cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS runs the phase step 0x4291c2
+# for PASSES passes on an empty world (the map of gen:N:S0,S1,S2 with every node zero) with computer players written PLAYER/INTELLIGENCE/STATE/COUNT
+# (intelligence decimal, state and count hexadecimal): the survey, the census, and the pruning run, the other tasks are skipped, and the pass whose
+# phase would be 32 is skipped (its routine is not part of the executor). Each line is one pass: the phase left, the generator's words, and each
+# computer player's state/count.
+# executor-from-the-castle executor:1:18:170
+turn=1 state=1 count=17 ran=survey
+turn=2 state=1 count=16 ran=survey
+turn=3 state=1 count=15 ran=survey
+turn=4 state=1 count=14 ran=survey
+turn=5 state=1 count=13 ran=survey
+turn=6 state=1 count=12 ran=survey
+turn=7 state=1 count=11 ran=survey
+turn=8 state=1 count=10 ran=survey
+turn=9 state=1 count=f ran=survey
+turn=10 state=1 count=e ran=survey
+turn=11 state=1 count=d ran=survey
+turn=12 state=1 count=c ran=survey
+turn=13 state=1 count=b ran=survey
+turn=14 state=1 count=a ran=survey
+turn=15 state=1 count=9 ran=survey
+turn=16 state=1 count=8 ran=survey
+turn=17 state=1 count=7 ran=survey
+turn=18 state=1 count=6 ran=survey
+turn=19 state=1 count=5 ran=survey
+turn=20 state=1 count=4 ran=survey
+turn=21 state=1 count=3 ran=survey
+turn=22 state=1 count=2 ran=survey
+turn=23 state=1 count=1 ran=survey
+turn=24 state=2 count=ffff ran=survey
+turn=25 state=2 count=0 ran=47378a
+turn=26 state=2 count=1 ran=survey
+turn=27 state=2 count=2 ran=survey
+turn=28 state=2 count=3 ran=survey
+turn=29 state=2 count=4 ran=survey
+turn=30 state=2 count=5 ran=survey
+turn=31 state=2 count=6 ran=survey
+turn=32 state=2 count=7 ran=survey
+turn=33 state=2 count=8 ran=474265
+turn=34 state=2 count=9 ran=survey
+turn=35 state=2 count=a ran=survey
+turn=36 state=2 count=b ran=survey
+turn=37 state=2 count=c ran=survey
+turn=38 state=2 count=d ran=survey
+turn=39 state=2 count=e ran=survey
+turn=40 state=2 count=f ran=survey
+turn=41 state=2 count=10 ran=469a7a
+turn=42 state=2 count=11 ran=survey
+turn=43 state=2 count=12 ran=survey
+turn=44 state=2 count=13 ran=survey
+turn=45 state=2 count=14 ran=survey
+turn=46 state=2 count=15 ran=survey
+turn=47 state=2 count=16 ran=survey
+turn=48 state=2 count=17 ran=survey
+turn=49 state=2 count=18 ran=46aaca
+turn=50 state=2 count=19 ran=survey
+turn=51 state=2 count=1a ran=survey
+turn=52 state=2 count=1b ran=survey
+turn=53 state=2 count=1c ran=survey
+turn=54 state=2 count=1d ran=survey
+turn=55 state=2 count=1e ran=survey
+turn=56 state=2 count=1f ran=survey
+turn=57 state=2 count=20 ran=46c262
+turn=58 state=2 count=21 ran=survey
+turn=59 state=2 count=22 ran=survey
+turn=60 state=2 count=23 ran=survey
+turn=61 state=2 count=24 ran=survey
+turn=62 state=2 count=25 ran=survey
+turn=63 state=2 count=26 ran=survey
+turn=64 state=2 count=27 ran=survey
+turn=65 state=2 count=28 ran=474265
+turn=66 state=2 count=29 ran=survey
+turn=67 state=2 count=2a ran=survey
+turn=68 state=2 count=2b ran=survey
+turn=69 state=2 count=2c ran=survey
+turn=70 state=2 count=2d ran=survey
+turn=71 state=2 count=2e ran=survey
+turn=72 state=2 count=2f ran=survey
+turn=73 state=2 count=30 ran=469a7a
+turn=74 state=2 count=31 ran=survey
+turn=75 state=2 count=32 ran=survey
+turn=76 state=2 count=33 ran=survey
+turn=77 state=2 count=34 ran=survey
+turn=78 state=2 count=35 ran=survey
+turn=79 state=2 count=36 ran=survey
+turn=80 state=2 count=37 ran=survey
+turn=81 state=2 count=38 ran=469db4
+turn=82 state=2 count=39 ran=survey
+turn=83 state=2 count=3a ran=survey
+turn=84 state=2 count=3b ran=survey
+turn=85 state=2 count=3c ran=survey
+turn=86 state=2 count=3d ran=survey
+turn=87 state=2 count=3e ran=survey
+turn=88 state=2 count=3f ran=survey
+turn=89 state=2 count=40 ran=46bab8
+turn=90 state=2 count=41 ran=survey
+turn=91 state=2 count=42 ran=survey
+turn=92 state=2 count=43 ran=survey
+turn=93 state=2 count=44 ran=survey
+turn=94 state=2 count=45 ran=survey
+turn=95 state=2 count=46 ran=survey
+turn=96 state=2 count=47 ran=survey
+turn=97 state=2 count=48 ran=474265
+turn=98 state=2 count=49 ran=survey
+turn=99 state=2 count=4a ran=survey
+turn=100 state=2 count=4b ran=survey
+turn=101 state=2 count=4c ran=survey
+turn=102 state=2 count=4d ran=survey
+turn=103 state=2 count=4e ran=survey
+turn=104 state=2 count=4f ran=survey
+turn=105 state=2 count=50 ran=469a7a
+turn=106 state=2 count=51 ran=survey
+turn=107 state=2 count=52 ran=survey
+turn=108 state=2 count=53 ran=survey
+turn=109 state=2 count=54 ran=survey
+turn=110 state=2 count=55 ran=survey
+turn=111 state=2 count=56 ran=survey
+turn=112 state=2 count=57 ran=survey
+turn=113 state=2 count=58 ran=469a7a
+turn=114 state=2 count=59 ran=survey
+turn=115 state=2 count=5a ran=survey
+turn=116 state=2 count=5b ran=survey
+turn=117 state=2 count=5c ran=survey
+turn=118 state=2 count=5d ran=survey
+turn=119 state=2 count=5e ran=survey
+turn=120 state=2 count=5f ran=survey
+turn=121 state=2 count=60 ran=46c262
+turn=122 state=2 count=61 ran=survey
+turn=123 state=2 count=62 ran=survey
+turn=124 state=2 count=63 ran=survey
+turn=125 state=2 count=64 ran=survey
+turn=126 state=2 count=65 ran=survey
+turn=127 state=2 count=66 ran=survey
+turn=128 state=2 count=67 ran=survey
+turn=129 state=2 count=68 ran=474265
+turn=130 state=2 count=69 ran=survey
+turn=131 state=2 count=6a ran=survey
+turn=132 state=2 count=6b ran=survey
+turn=133 state=2 count=6c ran=survey
+turn=134 state=2 count=6d ran=survey
+turn=135 state=2 count=6e ran=survey
+turn=136 state=2 count=6f ran=survey
+turn=137 state=2 count=70 ran=469a7a
+turn=138 state=2 count=71 ran=survey
+turn=139 state=2 count=72 ran=survey
+turn=140 state=2 count=73 ran=survey
+turn=141 state=2 count=74 ran=survey
+turn=142 state=2 count=75 ran=survey
+turn=143 state=2 count=76 ran=survey
+turn=144 state=2 count=77 ran=survey
+turn=145 state=2 count=78 ran=469db4
+turn=146 state=2 count=79 ran=survey
+turn=147 state=2 count=7a ran=survey
+turn=148 state=2 count=7b ran=survey
+turn=149 state=2 count=7c ran=survey
+turn=150 state=2 count=7d ran=survey
+turn=151 state=2 count=7e ran=survey
+turn=152 state=2 count=7f ran=survey
+turn=153 state=2 count=80 ran=47378a
+turn=154 state=2 count=81 ran=survey
+turn=155 state=2 count=82 ran=survey
+turn=156 state=2 count=83 ran=survey
+turn=157 state=2 count=84 ran=survey
+turn=158 state=2 count=85 ran=survey
+turn=159 state=2 count=86 ran=survey
+turn=160 state=2 count=87 ran=survey
+turn=161 state=2 count=88 ran=474265
+turn=162 state=2 count=89 ran=survey
+turn=163 state=2 count=8a ran=survey
+turn=164 state=2 count=8b ran=survey
+turn=165 state=2 count=8c ran=survey
+turn=166 state=2 count=8d ran=survey
+turn=167 state=2 count=8e ran=survey
+turn=168 state=2 count=8f ran=survey
+turn=169 state=2 count=90 ran=469a7a
+turn=170 state=2 count=91 ran=survey
+# executor-first-turns executor:1:2:4
+turn=1 state=1 count=1 ran=survey
+turn=2 state=2 count=ffff ran=survey
+turn=3 state=2 count=0 ran=47378a
+turn=4 state=2 count=1 ran=survey
+# cycle-two-players cycle:1:1234,5678,9ABC:1,2,3:150:0:1/0/2/ffff;2/0/2/7
+pass=1 phase=1 rng=BD81,1578,AFED p1=2/ffff p2=2/7
+pass=2 phase=2 rng=CEB1,D6BA,B639 p1=2/ffff p2=2/7
+pass=3 phase=3 rng=CEB1,D6BA,B639 p1=2/ffff p2=2/7
+pass=4 phase=4 rng=CEB1,D6BA,B639 p1=2/ffff p2=2/7
+pass=5 phase=5 rng=DA71,91A9,49E4 p1=2/ffff p2=2/7
+pass=6 phase=6 rng=D5B5,37D7,3FF5 p1=2/ffff p2=2/7
+pass=7 phase=7 rng=D5B5,37D7,3FF5 p1=2/ffff p2=2/7
+pass=8 phase=8 rng=D5B5,37D7,3FF5 p1=2/ffff p2=2/7
+pass=9 phase=9 rng=DD00,77E7,A5ED p1=2/ffff p2=2/7
+pass=10 phase=10 rng=8B90,1BD1,A148 p1=2/ffff p2=2/7
+pass=11 phase=11 rng=8B90,1BD1,A148 p1=2/ffff p2=2/7
+pass=12 phase=12 rng=8B90,1BD1,A148 p1=2/ffff p2=2/7
+pass=13 phase=13 rng=DBC3,6C47,5B57 p1=2/ffff p2=2/7
+pass=14 phase=14 rng=6335,E51D,E46A p1=2/ffff p2=2/7
+pass=15 phase=15 rng=6335,E51D,E46A p1=2/ffff p2=2/7
+pass=16 phase=16 rng=6335,E51D,E46A p1=2/ffff p2=2/7
+pass=17 phase=17 rng=0FA7,09A3,EA0F p1=2/ffff p2=2/7
+pass=18 phase=18 rng=227E,44DB,2EA9 p1=2/ffff p2=2/7
+pass=19 phase=19 rng=227E,44DB,2EA9 p1=2/ffff p2=2/7
+pass=20 phase=20 rng=227E,44DB,2EA9 p1=2/ffff p2=2/7
+pass=21 phase=21 rng=EA1F,84F2,BA9C p1=2/ffff p2=2/7
+pass=22 phase=22 rng=E682,88A2,DA75 p1=2/ffff p2=2/7
+pass=23 phase=23 rng=E682,88A2,DA75 p1=2/ffff p2=2/7
+pass=24 phase=24 rng=E682,88A2,DA75 p1=2/ffff p2=2/7
+pass=25 phase=25 rng=1474,1064,C6FC p1=2/ffff p2=2/7
+pass=26 phase=26 rng=DF03,2A28,FBE2 p1=2/ffff p2=2/7
+pass=27 phase=27 rng=DF03,2A28,FBE2 p1=2/ffff p2=2/7
+pass=28 phase=28 rng=DF03,2A28,FBE2 p1=2/ffff p2=2/7
+pass=29 phase=29 rng=E559,F2FC,D1AB p1=2/ffff p2=2/7
+pass=30 phase=30 rng=E32C,48CE,7760 p1=2/ffff p2=2/7
+pass=31 phase=31 rng=E32C,48CE,7760 p1=2/ffff p2=2/7
+pass=32 phase=32 rng=E32C,48CE,7760 p1=2/ffff p2=2/7
+pass=33 phase=43 rng=155B,743C,7384 p1=2/ffff p2=2/8
+pass=34 phase=0 rng=37F1,7A10,5EEF p1=2/ffff p2=2/8
+pass=35 phase=1 rng=3366,DE97,7C5E p1=2/ffff p2=2/8
+pass=36 phase=2 rng=2037,ADF4,59D5 p1=2/ffff p2=2/8
+pass=37 phase=3 rng=2037,ADF4,59D5 p1=2/ffff p2=2/8
+pass=38 phase=4 rng=2037,ADF4,59D5 p1=2/ffff p2=2/8
+pass=39 phase=5 rng=A8DA,FDDE,3443 p1=2/ffff p2=2/8
+pass=40 phase=6 rng=55E1,A33B,A63F p1=2/ffff p2=2/8
+pass=41 phase=7 rng=55E1,A33B,A63F p1=2/ffff p2=2/8
+pass=42 phase=8 rng=55E1,A33B,A63F p1=2/ffff p2=2/8
+pass=43 phase=9 rng=0B88,EBCA,5D33 p1=2/ffff p2=2/8
+pass=44 phase=10 rng=B937,E513,EFDF p1=2/ffff p2=2/8
+pass=45 phase=11 rng=B937,E513,EFDF p1=2/ffff p2=2/8
+pass=46 phase=12 rng=B937,E513,EFDF p1=2/ffff p2=2/8
+pass=47 phase=13 rng=4214,9C91,667E p1=2/ffff p2=2/8
+pass=48 phase=14 rng=1985,E6C9,A251 p1=2/ffff p2=2/8
+pass=49 phase=15 rng=1985,E6C9,A251 p1=2/ffff p2=2/8
+pass=50 phase=16 rng=1985,E6C9,A251 p1=2/ffff p2=2/8
+pass=51 phase=17 rng=F04A,456A,92C4 p1=2/ffff p2=2/8
+pass=52 phase=18 rng=970E,84DA,4505 p1=2/ffff p2=2/8
+pass=53 phase=19 rng=970E,84DA,4505 p1=2/ffff p2=2/8
+pass=54 phase=20 rng=970E,84DA,4505 p1=2/ffff p2=2/8
+pass=55 phase=21 rng=2DA2,39F3,3509 p1=2/ffff p2=2/8
+pass=56 phase=22 rng=2B90,CAF4,7730 p1=2/ffff p2=2/8
+pass=57 phase=23 rng=2B90,CAF4,7730 p1=2/ffff p2=2/8
+pass=58 phase=24 rng=2B90,CAF4,7730 p1=2/ffff p2=2/8
+pass=59 phase=25 rng=C0A0,6D0E,669A p1=2/ffff p2=2/8
+pass=60 phase=26 rng=EED2,52F6,22EA p1=2/ffff p2=2/8
+pass=61 phase=27 rng=EED2,52F6,22EA p1=2/ffff p2=2/8
+pass=62 phase=28 rng=EED2,52F6,22EA p1=2/ffff p2=2/8
+pass=63 phase=29 rng=0BBD,D5F0,6503 p1=2/ffff p2=2/8
+pass=64 phase=30 rng=F696,3740,132E p1=2/ffff p2=2/8
+pass=65 phase=31 rng=F696,3740,132E p1=2/ffff p2=2/8
+pass=66 phase=32 rng=F696,3740,132E p1=2/ffff p2=2/8
+pass=67 phase=39 rng=CFC3,FE40,6BFF p1=2/ffff p2=2/9
+pass=68 phase=47 rng=A1DA,F8B1,C52D p1=2/ffff p2=2/a
+pass=69 phase=0 rng=A1DA,F8B1,C52D p1=2/ffff p2=2/a
+pass=70 phase=1 rng=8CD5,22D5,EAE2 p1=2/ffff p2=2/a
+pass=71 phase=2 rng=DAEF,BE42,6292 p1=2/ffff p2=2/a
+pass=72 phase=3 rng=DAEF,BE42,6292 p1=2/ffff p2=2/a
+pass=73 phase=4 rng=DAEF,BE42,6292 p1=2/ffff p2=2/a
+pass=74 phase=5 rng=C68B,2BC8,A852 p1=2/ffff p2=2/a
+pass=75 phase=6 rng=E44A,32B5,9E98 p1=2/ffff p2=2/a
+pass=76 phase=7 rng=E44A,32B5,9E98 p1=2/ffff p2=2/a
+pass=77 phase=8 rng=E44A,32B5,9E98 p1=2/ffff p2=2/a
+pass=78 phase=9 rng=2D1A,926E,084A p1=2/ffff p2=2/a
+pass=79 phase=10 rng=354D,6A4F,2555 p1=2/ffff p2=2/a
+pass=80 phase=11 rng=354D,6A4F,2555 p1=2/ffff p2=2/a
+pass=81 phase=12 rng=354D,6A4F,2555 p1=2/ffff p2=2/a
+pass=82 phase=13 rng=A496,4676,2619 p1=2/ffff p2=2/a
+pass=83 phase=14 rng=882D,CA61,74F0 p1=2/ffff p2=2/a
+pass=84 phase=15 rng=882D,CA61,74F0 p1=2/ffff p2=2/a
+pass=85 phase=16 rng=882D,CA61,74F0 p1=2/ffff p2=2/a
+pass=86 phase=17 rng=694E,06F3,5C94 p1=2/ffff p2=2/a
+pass=87 phase=18 rng=AF1A,AE42,6D1A p1=2/ffff p2=2/a
+pass=88 phase=19 rng=AF1A,AE42,6D1A p1=2/ffff p2=2/a
+pass=89 phase=20 rng=AF1A,AE42,6D1A p1=2/ffff p2=2/a
+pass=90 phase=21 rng=545C,AC8C,6F60 p1=2/ffff p2=2/a
+pass=91 phase=22 rng=0AEA,F26B,6841 p1=2/ffff p2=2/a
+pass=92 phase=23 rng=0AEA,F26B,6841 p1=2/ffff p2=2/a
+pass=93 phase=24 rng=0AEA,F26B,6841 p1=2/ffff p2=2/a
+pass=94 phase=25 rng=427F,4F36,BC19 p1=2/ffff p2=2/a
+pass=95 phase=26 rng=B2D3,78FB,4A89 p1=2/ffff p2=2/a
+pass=96 phase=27 rng=B2D3,78FB,4A89 p1=2/ffff p2=2/a
+pass=97 phase=28 rng=B2D3,78FB,4A89 p1=2/ffff p2=2/a
+pass=98 phase=29 rng=41FF,9CEB,8214 p1=2/ffff p2=2/a
+pass=99 phase=30 rng=D7A7,8A7E,7C1F p1=2/ffff p2=2/a
+pass=100 phase=31 rng=D7A7,8A7E,7C1F p1=2/ffff p2=2/a
+pass=101 phase=32 rng=D7A7,8A7E,7C1F p1=2/ffff p2=2/a
+pass=102 phase=34 rng=1E3A,C671,834E p1=2/0 p2=2/a
+pass=103 phase=38 rng=E27C,7A27,F8E1 p1=2/1 p2=2/a
+pass=104 phase=42 rng=4D73,4364,6607 p1=2/2 p2=2/a
+pass=105 phase=0 rng=B961,4EB3,819D p1=2/2 p2=2/a
+pass=106 phase=1 rng=F16F,D1A3,B321 p1=2/2 p2=2/a
+pass=107 phase=2 rng=923F,F45F,1734 p1=2/2 p2=2/a
+pass=108 phase=3 rng=923F,F45F,1734 p1=2/2 p2=2/a
+pass=109 phase=4 rng=923F,F45F,1734 p1=2/2 p2=2/a
+pass=110 phase=5 rng=4F31,2755,5D30 p1=2/2 p2=2/a
+pass=111 phase=6 rng=FED2,FDBB,BB07 p1=2/2 p2=2/a
+pass=112 phase=7 rng=FED2,FDBB,BB07 p1=2/2 p2=2/a
+pass=113 phase=8 rng=FED2,FDBB,BB07 p1=2/2 p2=2/a
+pass=114 phase=9 rng=944B,591C,4F1E p1=2/2 p2=2/a
+pass=115 phase=10 rng=1413,8E6A,DF5E p1=2/2 p2=2/a
+pass=116 phase=11 rng=1413,8E6A,DF5E p1=2/2 p2=2/a
+pass=117 phase=12 rng=1413,8E6A,DF5E p1=2/2 p2=2/a
+pass=118 phase=13 rng=CDF0,416E,02F0 p1=2/2 p2=2/a
+pass=119 phase=14 rng=4247,5852,CFC6 p1=2/2 p2=2/a
+pass=120 phase=15 rng=4247,5852,CFC6 p1=2/2 p2=2/a
+pass=121 phase=16 rng=4247,5852,CFC6 p1=2/2 p2=2/a
+pass=122 phase=17 rng=E386,86C6,39BD p1=2/2 p2=2/a
+pass=123 phase=18 rng=C239,7AA7,E895 p1=2/2 p2=2/a
+pass=124 phase=19 rng=C239,7AA7,E895 p1=2/2 p2=2/a
+pass=125 phase=20 rng=C239,7AA7,E895 p1=2/2 p2=2/a
+pass=126 phase=21 rng=5A5F,D12F,A6C4 p1=2/2 p2=2/a
+pass=127 phase=22 rng=BD36,C3CC,183D p1=2/2 p2=2/a
+pass=128 phase=23 rng=BD36,C3CC,183D p1=2/2 p2=2/a
+pass=129 phase=24 rng=BD36,C3CC,183D p1=2/2 p2=2/a
+pass=130 phase=25 rng=7334,2194,4318 p1=2/2 p2=2/a
+pass=131 phase=26 rng=0BE0,D71C,0B90 p1=2/2 p2=2/a
+pass=132 phase=27 rng=0BE0,D71C,0B90 p1=2/2 p2=2/a
+pass=133 phase=28 rng=0BE0,D71C,0B90 p1=2/2 p2=2/a
+pass=134 phase=29 rng=B993,446F,CD98 p1=2/2 p2=2/a
+pass=135 phase=30 rng=6549,A9E8,C4F9 p1=2/2 p2=2/a
+pass=136 phase=31 rng=6549,A9E8,C4F9 p1=2/2 p2=2/a
+pass=137 phase=32 rng=6549,A9E8,C4F9 p1=2/2 p2=2/a
+pass=138 phase=35 rng=7DC2,746E,D722 p1=2/2 p2=2/b
+pass=139 phase=38 rng=2CB2,074A,0373 p1=2/3 p2=2/b
+pass=140 phase=39 rng=E57D,7D90,5826 p1=2/3 p2=2/c
+pass=141 phase=0 rng=FEA3,55FD,BD9F p1=2/3 p2=2/c
+pass=142 phase=1 rng=9EAF,C55A,E4E8 p1=2/3 p2=2/c
+pass=143 phase=2 rng=3F44,4D9F,81A7 p1=2/3 p2=2/c
+pass=144 phase=3 rng=3F44,4D9F,81A7 p1=2/3 p2=2/c
+pass=145 phase=4 rng=3F44,4D9F,81A7 p1=2/3 p2=2/c
+pass=146 phase=5 rng=8033,6730,7CA0 p1=2/3 p2=2/c
+pass=147 phase=6 rng=4342,6F58,45C7 p1=2/3 p2=2/c
+pass=148 phase=7 rng=4342,6F58,45C7 p1=2/3 p2=2/c
+pass=149 phase=8 rng=4342,6F58,45C7 p1=2/3 p2=2/c
+pass=150 phase=9 rng=4699,BB43,CAF5 p1=2/3 p2=2/c
+# cycle-from-the-castle cycle:1:1234,5678,9ABC:1,2,3:150:0:1/0/1/18;2/0/1/2
+pass=1 phase=1 rng=BD81,1578,AFED p1=1/18 p2=1/2
+pass=2 phase=2 rng=CEB1,D6BA,B639 p1=1/18 p2=1/2
+pass=3 phase=3 rng=CEB1,D6BA,B639 p1=1/18 p2=1/2
+pass=4 phase=4 rng=CEB1,D6BA,B639 p1=1/18 p2=1/2
+pass=5 phase=5 rng=DA71,91A9,49E4 p1=1/18 p2=1/2
+pass=6 phase=6 rng=D5B5,37D7,3FF5 p1=1/18 p2=1/2
+pass=7 phase=7 rng=D5B5,37D7,3FF5 p1=1/18 p2=1/2
+pass=8 phase=8 rng=D5B5,37D7,3FF5 p1=1/18 p2=1/2
+pass=9 phase=9 rng=DD00,77E7,A5ED p1=1/18 p2=1/2
+pass=10 phase=10 rng=8B90,1BD1,A148 p1=1/18 p2=1/2
+pass=11 phase=11 rng=8B90,1BD1,A148 p1=1/18 p2=1/2
+pass=12 phase=12 rng=8B90,1BD1,A148 p1=1/18 p2=1/2
+pass=13 phase=13 rng=DBC3,6C47,5B57 p1=1/18 p2=1/2
+pass=14 phase=14 rng=6335,E51D,E46A p1=1/18 p2=1/2
+pass=15 phase=15 rng=6335,E51D,E46A p1=1/18 p2=1/2
+pass=16 phase=16 rng=6335,E51D,E46A p1=1/18 p2=1/2
+pass=17 phase=17 rng=0FA7,09A3,EA0F p1=1/18 p2=1/2
+pass=18 phase=18 rng=227E,44DB,2EA9 p1=1/18 p2=1/2
+pass=19 phase=19 rng=227E,44DB,2EA9 p1=1/18 p2=1/2
+pass=20 phase=20 rng=227E,44DB,2EA9 p1=1/18 p2=1/2
+pass=21 phase=21 rng=EA1F,84F2,BA9C p1=1/18 p2=1/2
+pass=22 phase=22 rng=E682,88A2,DA75 p1=1/18 p2=1/2
+pass=23 phase=23 rng=E682,88A2,DA75 p1=1/18 p2=1/2
+pass=24 phase=24 rng=E682,88A2,DA75 p1=1/18 p2=1/2
+pass=25 phase=25 rng=1474,1064,C6FC p1=1/18 p2=1/2
+pass=26 phase=26 rng=DF03,2A28,FBE2 p1=1/18 p2=1/2
+pass=27 phase=27 rng=DF03,2A28,FBE2 p1=1/18 p2=1/2
+pass=28 phase=28 rng=DF03,2A28,FBE2 p1=1/18 p2=1/2
+pass=29 phase=29 rng=E559,F2FC,D1AB p1=1/18 p2=1/2
+pass=30 phase=30 rng=E32C,48CE,7760 p1=1/18 p2=1/2
+pass=31 phase=31 rng=E32C,48CE,7760 p1=1/18 p2=1/2
+pass=32 phase=32 rng=E32C,48CE,7760 p1=1/18 p2=1/2
+pass=33 phase=43 rng=54ED,ED75,78DE p1=1/18 p2=1/1
+pass=34 phase=47 rng=2037,ADF4,59D5 p1=1/18 p2=2/ffff
+pass=35 phase=0 rng=2037,ADF4,59D5 p1=1/18 p2=2/ffff
+pass=36 phase=1 rng=A8DA,FDDE,3443 p1=1/18 p2=2/ffff
+pass=37 phase=2 rng=55E1,A33B,A63F p1=1/18 p2=2/ffff
+pass=38 phase=3 rng=55E1,A33B,A63F p1=1/18 p2=2/ffff
+pass=39 phase=4 rng=55E1,A33B,A63F p1=1/18 p2=2/ffff
+pass=40 phase=5 rng=0B88,EBCA,5D33 p1=1/18 p2=2/ffff
+pass=41 phase=6 rng=B937,E513,EFDF p1=1/18 p2=2/ffff
+pass=42 phase=7 rng=B937,E513,EFDF p1=1/18 p2=2/ffff
+pass=43 phase=8 rng=B937,E513,EFDF p1=1/18 p2=2/ffff
+pass=44 phase=9 rng=4214,9C91,667E p1=1/18 p2=2/ffff
+pass=45 phase=10 rng=1985,E6C9,A251 p1=1/18 p2=2/ffff
+pass=46 phase=11 rng=1985,E6C9,A251 p1=1/18 p2=2/ffff
+pass=47 phase=12 rng=1985,E6C9,A251 p1=1/18 p2=2/ffff
+pass=48 phase=13 rng=F04A,456A,92C4 p1=1/18 p2=2/ffff
+pass=49 phase=14 rng=970E,84DA,4505 p1=1/18 p2=2/ffff
+pass=50 phase=15 rng=970E,84DA,4505 p1=1/18 p2=2/ffff
+pass=51 phase=16 rng=970E,84DA,4505 p1=1/18 p2=2/ffff
+pass=52 phase=17 rng=2DA2,39F3,3509 p1=1/18 p2=2/ffff
+pass=53 phase=18 rng=2B90,CAF4,7730 p1=1/18 p2=2/ffff
+pass=54 phase=19 rng=2B90,CAF4,7730 p1=1/18 p2=2/ffff
+pass=55 phase=20 rng=2B90,CAF4,7730 p1=1/18 p2=2/ffff
+pass=56 phase=21 rng=C0A0,6D0E,669A p1=1/18 p2=2/ffff
+pass=57 phase=22 rng=EED2,52F6,22EA p1=1/18 p2=2/ffff
+pass=58 phase=23 rng=EED2,52F6,22EA p1=1/18 p2=2/ffff
+pass=59 phase=24 rng=EED2,52F6,22EA p1=1/18 p2=2/ffff
+pass=60 phase=25 rng=0BBD,D5F0,6503 p1=1/18 p2=2/ffff
+pass=61 phase=26 rng=F696,3740,132E p1=1/18 p2=2/ffff
+pass=62 phase=27 rng=F696,3740,132E p1=1/18 p2=2/ffff
+pass=63 phase=28 rng=F696,3740,132E p1=1/18 p2=2/ffff
+pass=64 phase=29 rng=F2C4,0401,13FB p1=1/18 p2=2/ffff
+pass=65 phase=30 rng=CC07,AAD0,3921 p1=1/18 p2=2/ffff
+pass=66 phase=31 rng=CC07,AAD0,3921 p1=1/18 p2=2/ffff
+pass=67 phase=32 rng=CC07,AAD0,3921 p1=1/18 p2=2/ffff
+pass=68 phase=35 rng=057E,190C,4B44 p1=1/18 p2=2/0
+pass=69 phase=43 rng=2EBA,AA73,E039 p1=1/18 p2=2/1
+pass=70 phase=0 rng=8CD5,22D5,EAE2 p1=1/18 p2=2/1
+pass=71 phase=1 rng=DAEF,BE42,6292 p1=1/18 p2=2/1
+pass=72 phase=2 rng=C68B,2BC8,A852 p1=1/18 p2=2/1
+pass=73 phase=3 rng=C68B,2BC8,A852 p1=1/18 p2=2/1
+pass=74 phase=4 rng=C68B,2BC8,A852 p1=1/18 p2=2/1
+pass=75 phase=5 rng=E44A,32B5,9E98 p1=1/18 p2=2/1
+pass=76 phase=6 rng=2D1A,926E,084A p1=1/18 p2=2/1
+pass=77 phase=7 rng=2D1A,926E,084A p1=1/18 p2=2/1
+pass=78 phase=8 rng=2D1A,926E,084A p1=1/18 p2=2/1
+pass=79 phase=9 rng=354D,6A4F,2555 p1=1/18 p2=2/1
+pass=80 phase=10 rng=A496,4676,2619 p1=1/18 p2=2/1
+pass=81 phase=11 rng=A496,4676,2619 p1=1/18 p2=2/1
+pass=82 phase=12 rng=A496,4676,2619 p1=1/18 p2=2/1
+pass=83 phase=13 rng=882D,CA61,74F0 p1=1/18 p2=2/1
+pass=84 phase=14 rng=694E,06F3,5C94 p1=1/18 p2=2/1
+pass=85 phase=15 rng=694E,06F3,5C94 p1=1/18 p2=2/1
+pass=86 phase=16 rng=694E,06F3,5C94 p1=1/18 p2=2/1
+pass=87 phase=17 rng=AF1A,AE42,6D1A p1=1/18 p2=2/1
+pass=88 phase=18 rng=545C,AC8C,6F60 p1=1/18 p2=2/1
+pass=89 phase=19 rng=545C,AC8C,6F60 p1=1/18 p2=2/1
+pass=90 phase=20 rng=545C,AC8C,6F60 p1=1/18 p2=2/1
+pass=91 phase=21 rng=0AEA,F26B,6841 p1=1/18 p2=2/1
+pass=92 phase=22 rng=427F,4F36,BC19 p1=1/18 p2=2/1
+pass=93 phase=23 rng=427F,4F36,BC19 p1=1/18 p2=2/1
+pass=94 phase=24 rng=427F,4F36,BC19 p1=1/18 p2=2/1
+pass=95 phase=25 rng=B2D3,78FB,4A89 p1=1/18 p2=2/1
+pass=96 phase=26 rng=41FF,9CEB,8214 p1=1/18 p2=2/1
+pass=97 phase=27 rng=41FF,9CEB,8214 p1=1/18 p2=2/1
+pass=98 phase=28 rng=41FF,9CEB,8214 p1=1/18 p2=2/1
+pass=99 phase=29 rng=D7A7,8A7E,7C1F p1=1/18 p2=2/1
+pass=100 phase=30 rng=B33A,AF03,5AE9 p1=1/18 p2=2/1
+pass=101 phase=31 rng=B33A,AF03,5AE9 p1=1/18 p2=2/1
+pass=102 phase=32 rng=B33A,AF03,5AE9 p1=1/18 p2=2/1
+pass=103 phase=35 rng=941E,F8D3,DE15 p1=1/18 p2=2/2
+pass=104 phase=0 rng=B961,4EB3,819D p1=1/18 p2=2/2
+pass=105 phase=1 rng=F16F,D1A3,B321 p1=1/18 p2=2/2
+pass=106 phase=2 rng=923F,F45F,1734 p1=1/18 p2=2/2
+pass=107 phase=3 rng=923F,F45F,1734 p1=1/18 p2=2/2
+pass=108 phase=4 rng=923F,F45F,1734 p1=1/18 p2=2/2
+pass=109 phase=5 rng=4F31,2755,5D30 p1=1/18 p2=2/2
+pass=110 phase=6 rng=FED2,FDBB,BB07 p1=1/18 p2=2/2
+pass=111 phase=7 rng=FED2,FDBB,BB07 p1=1/18 p2=2/2
+pass=112 phase=8 rng=FED2,FDBB,BB07 p1=1/18 p2=2/2
+pass=113 phase=9 rng=944B,591C,4F1E p1=1/18 p2=2/2
+pass=114 phase=10 rng=1413,8E6A,DF5E p1=1/18 p2=2/2
+pass=115 phase=11 rng=1413,8E6A,DF5E p1=1/18 p2=2/2
+pass=116 phase=12 rng=1413,8E6A,DF5E p1=1/18 p2=2/2
+pass=117 phase=13 rng=CDF0,416E,02F0 p1=1/18 p2=2/2
+pass=118 phase=14 rng=4247,5852,CFC6 p1=1/18 p2=2/2
+pass=119 phase=15 rng=4247,5852,CFC6 p1=1/18 p2=2/2
+pass=120 phase=16 rng=4247,5852,CFC6 p1=1/18 p2=2/2
+pass=121 phase=17 rng=E386,86C6,39BD p1=1/18 p2=2/2
+pass=122 phase=18 rng=C239,7AA7,E895 p1=1/18 p2=2/2
+pass=123 phase=19 rng=C239,7AA7,E895 p1=1/18 p2=2/2
+pass=124 phase=20 rng=C239,7AA7,E895 p1=1/18 p2=2/2
+pass=125 phase=21 rng=5A5F,D12F,A6C4 p1=1/18 p2=2/2
+pass=126 phase=22 rng=BD36,C3CC,183D p1=1/18 p2=2/2
+pass=127 phase=23 rng=BD36,C3CC,183D p1=1/18 p2=2/2
+pass=128 phase=24 rng=BD36,C3CC,183D p1=1/18 p2=2/2
+pass=129 phase=25 rng=7334,2194,4318 p1=1/18 p2=2/2
+pass=130 phase=26 rng=0BE0,D71C,0B90 p1=1/18 p2=2/2
+pass=131 phase=27 rng=0BE0,D71C,0B90 p1=1/18 p2=2/2
+pass=132 phase=28 rng=0BE0,D71C,0B90 p1=1/18 p2=2/2
+pass=133 phase=29 rng=B993,446F,CD98 p1=1/18 p2=2/2
+pass=134 phase=30 rng=6549,A9E8,C4F9 p1=1/18 p2=2/2
+pass=135 phase=31 rng=6549,A9E8,C4F9 p1=1/18 p2=2/2
+pass=136 phase=32 rng=6549,A9E8,C4F9 p1=1/18 p2=2/2
+pass=137 phase=35 rng=7DC2,746E,D722 p1=1/18 p2=2/3
+pass=138 phase=38 rng=2CB2,074A,0373 p1=1/17 p2=2/3
+pass=139 phase=39 rng=E57D,7D90,5826 p1=1/17 p2=2/4
+pass=140 phase=0 rng=FEA3,55FD,BD9F p1=1/17 p2=2/4
+pass=141 phase=1 rng=9EAF,C55A,E4E8 p1=1/17 p2=2/4
+pass=142 phase=2 rng=3F44,4D9F,81A7 p1=1/17 p2=2/4
+pass=143 phase=3 rng=3F44,4D9F,81A7 p1=1/17 p2=2/4
+pass=144 phase=4 rng=3F44,4D9F,81A7 p1=1/17 p2=2/4
+pass=145 phase=5 rng=8033,6730,7CA0 p1=1/17 p2=2/4
+pass=146 phase=6 rng=4342,6F58,45C7 p1=1/17 p2=2/4
+pass=147 phase=7 rng=4342,6F58,45C7 p1=1/17 p2=2/4
+pass=148 phase=8 rng=4342,6F58,45C7 p1=1/17 p2=2/4
+pass=149 phase=9 rng=4699,BB43,CAF5 p1=1/17 p2=2/4
+pass=150 phase=10 rng=A4D8,418A,7EF7 p1=1/17 p2=2/4

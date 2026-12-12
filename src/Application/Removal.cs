@@ -34,6 +34,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="forgetPlacement">The building's thing no longer carries the cause of the command that placed it.</param>
 /// <param name="territory">The territory a military building taken down gives up (null where the game keeps none).</param>
 /// <param name="players">The players' blocks: a building taken down is forgotten as its player's first site (null where the game keeps none).</param>
+/// <param name="sender">The goal or task of the computer opponent whose command is applied now (<see cref="Causes.Sender"/>), recorded in the raze causes; null where the game has none.</param>
 public sealed class Removal(
     SettlerMovement movement,
     SettlerTable settlers,
@@ -47,7 +48,8 @@ public sealed class Removal(
     Func<int, bool> hasCastle,
     Action<ThingId> forgetPlacement,
     Territory? territory = null,
-    PlayerBlocks? players = null
+    PlayerBlocks? players = null,
+    Func<string?>? sender = null
 )
 {
     // The command being applied that takes things down, joins roads, or splits one, for the cause of the events its changes record
@@ -212,7 +214,7 @@ public sealed class Removal(
             return false;
         }
 
-        _raze = Cause.Razed(history.FlagId(Map.At(index).LinkedSlot));
+        _raze = Cause.Razed(history.FlagId(Map.At(index).LinkedSlot)) with { Sender = sender?.Invoke() };
         TakeFlagDown(index);
         _raze = null;
 
@@ -228,7 +230,7 @@ public sealed class Removal(
             return false;
         }
 
-        _raze = Cause.Razed(history.BuildingId(buildings.SlotOf(building)));
+        _raze = Cause.Razed(history.BuildingId(buildings.SlotOf(building))) with { Sender = sender?.Invoke() };
         TakeBuildingDown(building);
         _raze = null;
 
@@ -266,7 +268,7 @@ public sealed class Removal(
 
         // A road has no ID: its cause names the flag it leaves from.
         var outer = _raze;
-        _raze ??= Cause.Razed(history.FlagId(road.FromSlot));
+        _raze ??= Cause.Razed(history.FlagId(road.FromSlot)) with { Sender = sender?.Invoke() };
         TakeRoadDown(index, first);
         TakeRoadDown(index, second);
         roads.Remove(road);
