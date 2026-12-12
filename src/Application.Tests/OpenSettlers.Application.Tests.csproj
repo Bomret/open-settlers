@@ -17,6 +17,7 @@
     <None Include="computer-needs.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-canbuild.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-placement.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-entry.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="emergency-program.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="goal-choice.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-survey.txt" CopyToOutputDirectory="PreserveNewest" />

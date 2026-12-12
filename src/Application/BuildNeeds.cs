@@ -1,3 +1,5 @@
+using System;
+
 namespace OpenSettlers.Simulation;
 
 /// <summary>
@@ -50,6 +52,87 @@ static class BuildNeeds
         Goal21(p);
         Goal22(p);
         Goal23(p);
+    }
+
+    /// <summary>
+    /// The build task's entry (<c>0x469a7a</c>) on the words of the player block. Where a build is possible (<see cref="CanBuild"/>) it zeroes the needs of
+    /// the goals 1 to 24, runs the needs (a restricted player's emergency program lets only the woodcutter, the sawmill, and the stonecutter run), takes the
+    /// largest need (the first of equals) and, where it reaches the threshold <c>+0x1b8</c>, halves the goal's timer and calls <paramref name="place"/>
+    /// with the goal. Where none is possible it runs the needs of the flag and the geologist: a flag need places the flag, a geologist need of 10000
+    /// the geologist, and otherwise <paramref name="survey"/> runs.
+    /// </summary>
+    internal static void Entry(NeedWords p, Action<int> place, Action survey)
+    {
+        if (!CanBuild(p))
+        {
+            Goal25(p);
+            if (p[0x400] != 0)
+            {
+                place(25);
+
+                return;
+            }
+
+            Goal24(p);
+            if (p[0x3fe] >= 0x2710)
+            {
+                place(24);
+            }
+            else
+            {
+                survey();
+            }
+
+            return;
+        }
+
+        for (var offset = Needs; offset < Needs + 0x30; offset += 2)
+        {
+            p[offset] = 0;
+        }
+
+        var flags = p[0x162] >> 8;
+        if ((flags & 0x40) == 0)
+        {
+            RunAll(p);
+        }
+        else
+        {
+            // The emergency program's flags: bit 3, 4, 5 are the woodcutter's, the sawmill's, and the stonecutter's site ready (0x469b95 to 0x469c11).
+            if ((flags & 8) == 0 && p[0x166] == 0)
+            {
+                Goal2(p);
+            }
+
+            if ((flags & 0x10) == 0 && p[0x168] == 0)
+            {
+                Goal17(p);
+            }
+
+            if ((flags & 0x20) == 0 && p[0x16a] == 0)
+            {
+                Goal4(p);
+            }
+        }
+
+        var best = 0;
+        var goal = 0;
+        for (var k = 1; k <= 25; k++)
+        {
+            if (best < p[Needs + (2 * (k - 1))])
+            {
+                best = p[Needs + (2 * (k - 1))];
+                goal = k;
+            }
+        }
+
+        if (goal == 0 || best < p[0x1b8])
+        {
+            return;
+        }
+
+        p[Timers + (2 * goal)] >>= 1;
+        place(goal);
     }
 
     /// <summary>

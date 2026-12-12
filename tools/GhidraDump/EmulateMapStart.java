@@ -254,6 +254,8 @@
 //   update:N:S0,S1,S2:CHAR:RNG:PLAYER:FILL:MODE:BYTES:F368,F3AC,F162:CALLS
 //                            the whole survey Ai_UpdatePlayer (0x474da3) CALLS times for PLAYER on the world of the verb search (MODE: own,
 //                            empty, flat, none, enemy joined by +); see the method update for the fields and the lines it prints
+//   entry:SETS               the build task's entry 0x469a7a on words of player 1's block (as the verb needs); its placement 0x46d832 and the survey
+//                            0x474da3 are recorded and skipped; see the method entry
 //   place:N:S0,S1,S2:CHAR:-:PLAYER:FILL:MODE:BYTES:F368,F3AC,F162:SETS:LISTS:OUTCOMES:GOAL
 //                            the build task's placement 0x46d832 (docs/rules/computer-build.md) on the world of the verb update with the goal
 //                            GOAL (decimal, the word +0x27a of the state); see the method place
@@ -546,6 +548,11 @@ public class EmulateMapStart extends GhidraScript {
                         reserveFlagZero = true;
                         reserveBuildingZero = true;
                         update(rest);
+                    }
+                    case "entry" -> {
+                        reserveFlagZero = true;
+                        reserveBuildingZero = true;
+                        entry(rest);
                     }
                     case "place" -> {
                         reserveFlagZero = true;
@@ -3218,6 +3225,48 @@ public class EmulateMapStart extends GhidraScript {
                 .append(Integer.toHexString(getWord(STATE + 0x36))).append(",").append(Integer.toHexString(getWord(STATE + 0x3a)))
                 .append(",").append(Long.toHexString(getInt(STATE + 0x3c))).append(",").append(getWord(STATE + 0x21c));
         println(out.toString());
+    }
+
+    /**
+     * entry:SETS runs the build task's entry 0x469a7a for player 1's block on the mini world with the words SETS (as the verb needs). The placement
+     * 0x46d832 (p) and the survey 0x474da3 (s) are recorded and skipped. It prints the call (call=p:GOAL with the state's word +0x27a, call=s, or - for
+     * none), the 25 words +0x3d0 on after the run (n=), and every other word of the block's first 0x900 bytes that the run changed (d=OFF=VALUE;...).
+     */
+    private void entry(String rest) throws Exception {
+        miniWorld("");
+        long block = miniBlock(1);
+        if (!rest.isEmpty() && !rest.equals("-")) {
+            for (String item : rest.split(";")) {
+                String[] p = item.split("=");
+                if (p[0].endsWith("/d")) {
+                    putInt(block + Long.parseLong(p[0].substring(0, p[0].length() - 2), 16), Long.parseLong(p[1], 16));
+                } else {
+                    putWord(block + Long.parseLong(p[0], 16), Integer.parseInt(p[1], 16));
+                }
+            }
+        }
+        int[] before = new int[0x480];
+        for (int i = 0; i < before.length; i++) {
+            before[i] = getWord(block + 2L * i);
+        }
+        putInt(REGISTERS + 0x30, block);
+        putWord(STATE + 0x27a, 0xffff);
+        String[] call = {"-"};
+        runHooked(0x469a7a, pc -> {
+            try {
+                call[0] = pc == 0x474da3 ? "s" : "p:" + getWord(STATE + 0x27a);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }, 0x46d832, 0x474da3);
+        StringBuilder diff = new StringBuilder();
+        for (int i = 0; i < before.length; i++) {
+            int now = getWord(block + 2L * i);
+            if (now != before[i] && (i < 0x3d0 / 2 || i >= 0x434 / 2 || (i >= 0x402 / 2 && i < 0x434 / 2))) {
+                diff.append(diff.length() == 0 ? "" : ";").append(Integer.toHexString(2 * i)).append("=").append(Integer.toHexString(now));
+            }
+        }
+        println("EMU entry in=" + rest.toUpperCase() + " call=" + call[0] + " n=" + wordsAt(block + 0x3d0, 25) + " d=" + diff);
     }
 
     /**
