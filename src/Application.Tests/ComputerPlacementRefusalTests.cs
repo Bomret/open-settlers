@@ -103,7 +103,9 @@ public sealed class ComputerPlacementRefusalTests
                 .Count(call => call.StartsWith("r ") || call.StartsWith("k ") || call.StartsWith("d "))
                 .Should()
                 .Be(0, because: name);
-            fields.BuildThreshold.Should().Be((ushort)RaisedThresholdOf(scenario), because: name);
+            // A goal with no engine building type sends nothing and raises nothing (AGoalWithNoEngineTypeSendsNothing).
+            var expected = sent.Count == 0 ? ThresholdOf(scenario.Command) : RaisedThresholdOf(scenario);
+            fields.BuildThreshold.Should().Be((ushort)expected, because: name);
         }
     }
 
