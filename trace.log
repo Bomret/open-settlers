@@ -1,0 +1,13 @@
+2026-12-12T13:10:59.684Z scope main ledger init feat/computer-opponent planned
+2026-12-12T13:10:59.689Z scope main ledger step set plan
+2026-12-12T13:11:14.257Z scope main edit impl CONTEXT.md
+2026-12-12T13:11:25.542Z scope main edit impl CONTEXT.md
+2026-12-12T13:11:25.685Z scope main edit impl docs/adr/0024-the-computer-opponent-runs-in-the-simulation-and-acts-through-commands.md
+2026-12-12T13:11:52.057Z scope main dispatch superdev:final-reviewer toolu_01WGs9a1R4sTcMKuscyTi4Fd Derive\x20criteria\x20for\x20computer\x20opponent a50d4040-306d-4ec7-b84c-8e88eac59229
+2026-12-12T13:11:52.142Z scope main dispatch-bind superdev:final-reviewer toolu_01WGs9a1R4sTcMKuscyTi4Fd ae1a69f3a909668cc
+2026-12-12T13:14:35.702Z scope main dispatch-end superdev:final-reviewer toolu_01WGs9a1R4sTcMKuscyTi4Fd completed
+2026-12-12T13:18:35.706Z scope main dispatch superdev:slice-readiness-reviewer toolu_01Hwoxy61S2XANKZQeaSLE33 Readiness\x20check\x20of\x20the\x20slice\x20draft a50d4040-306d-4ec7-b84c-8e88eac59229
+2026-12-12T13:18:35.828Z scope main dispatch-bind superdev:slice-readiness-reviewer toolu_01Hwoxy61S2XANKZQeaSLE33 aa9a8d7847fe27da7
+2026-12-12T13:20:56.732Z scope main dispatch-end superdev:slice-readiness-reviewer toolu_01Hwoxy61S2XANKZQeaSLE33 completed
+2026-12-12T14:24:08.058Z scope main ledger init feat/computer-opponent planned
+2026-12-12T14:28:44.442Z scope main ledger step clear
