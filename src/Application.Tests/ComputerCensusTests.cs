@@ -47,13 +47,7 @@ public sealed class ComputerCensusTests
     {
         var bytes = Bytes(item);
         var type = bytes[4] >> 2;
-        var building = new Building(
-            new BuildingType { Name = $"type-{type & 0x1f}" },
-            0,
-            0,
-            0,
-            constructing: (type & 0x20) != 0
-        )
+        var building = new Building(RingSearchesTests.TypeOf(type & 0x1f), 0, 0, 0, constructing: (type & 0x20) != 0)
         {
             Player = bytes[4] & 3,
             FillLow = bytes[8],

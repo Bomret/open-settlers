@@ -362,6 +362,76 @@ public static class GameFactory
         return game;
     }
 
+    /// <summary>
+    /// Sends the road the computer player's search chose, from the flag at (x, y): the flag where the road ends at a new one, then the road. A flag the
+    /// road leaves behind because the game refused the road is taken down again, as the original's search takes down the flag of a road it could not
+    /// build (<c>docs/rules/computer-roads.md</c>). Returns whether the road stands.
+    /// </summary>
+    internal static bool BuildRoad(
+        RoadNetwork network,
+        Func<Command, string, bool> send,
+        int player,
+        int x,
+        int y,
+        RoadPlan plan
+    )
+    {
+        const string Cause = "build task";
+        if (
+            plan.EndsAtNewFlag
+            && !send(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.PlaceFlag,
+                    X = plan.EndX,
+                    Y = plan.EndY,
+                },
+                Cause
+            )
+        )
+        {
+            return false;
+        }
+
+        // A flag on a road splits it, so the count is taken after the flag.
+        var count = network.Roads.Count;
+        send(
+            new Command
+            {
+                Tick = 0,
+                Player = player,
+                Kind = CommandKind.BuildRoad,
+                X = x,
+                Y = y,
+                Directions = [.. plan.Directions],
+            },
+            Cause
+        );
+        if (network.Roads.Count > count)
+        {
+            return true;
+        }
+
+        if (plan.EndsAtNewFlag)
+        {
+            send(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.RemoveFlag,
+                    X = plan.EndX,
+                    Y = plan.EndY,
+                },
+                Cause
+            );
+        }
+
+        return false;
+    }
+
     // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once the game does, and its road search
     // sends a flag where the road ends at a new one, then the road.
     static ComputerBuildTask BuildTask(
@@ -379,7 +449,6 @@ public static class GameFactory
     {
         // Only a game with a computer player runs the road search; the rule tables of another game may hold no avoidance shapes.
         var roads = players.HasComputer ? new ComputerRoads(tables, map, buildings, network, flags) : null;
-        const string Cause = "build task";
         var placement = new ComputerPlacement(
             players,
             map,
@@ -389,51 +458,21 @@ public static class GameFactory
             territory.OwnedNodes,
             send,
             (player, x, y, settings) =>
-                roads!.Run(
-                    player,
-                    x,
-                    y,
-                    settings,
-                    plan =>
-                    {
-                        if (
-                            plan.EndsAtNewFlag
-                            && !send(
-                                new Command
-                                {
-                                    Tick = 0,
-                                    Player = player,
-                                    Kind = CommandKind.PlaceFlag,
-                                    X = plan.EndX,
-                                    Y = plan.EndY,
-                                },
-                                Cause
-                            )
-                        )
-                        {
-                            return false;
-                        }
+                roads!.Run(player, x, y, settings, plan => BuildRoad(network, send, player, x, y, plan))
+        )
+        {
+            // ComputerRoads refuses the free-site mode (docs/rules/computer-build.md, "Stand-ins and departures").
+            FreeSiteRoads = false,
+        };
 
-                        // A flag on a road splits it, so the count is taken after the flag.
-                        var count = network.Roads.Count;
-                        send(
-                            new Command
-                            {
-                                Tick = 0,
-                                Player = player,
-                                Kind = CommandKind.BuildRoad,
-                                X = x,
-                                Y = y,
-                                Directions = [.. plan.Directions],
-                            },
-                            Cause
-                        );
-
-                        return network.Roads.Count > count;
-                    }
-                )
+        return new ComputerBuildTask(
+            players,
+            buildings,
+            tables.Catalog,
+            territory.OwnedNodes,
+            placement.Place,
+            survey,
+            send
         );
-
-        return new ComputerBuildTask(players, buildings, tables.Catalog, territory.OwnedNodes, placement.Place, survey);
     }
 }

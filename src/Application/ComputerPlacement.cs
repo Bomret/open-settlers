@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
@@ -43,8 +42,9 @@ public sealed class ComputerPlacement(
     const int LargeMask = 0x10;
     const int SmallMask = 0x18;
 
-    // The geologist's list and the castle's goal, and the goals the military bit turns away (0x46da07 to 0x46da34).
-    const int GeologistGoal = 0x19;
+    // The flag's goal (25), the geologist's list (25), and the castle's goal (24), as 0x46d85c to 0x46d8e2 tell them apart.
+    const int FlagGoal = 0x19;
+    const int GeologistList = 0x19;
     const int CastleGoal = 0x18;
 
     readonly RingSearches _searches = new(map, buildings, tables);
@@ -55,6 +55,15 @@ public sealed class ComputerPlacement(
     /// none. Called with the player and the flag's node.
     /// </summary>
     public Func<int, int, int, bool> AfterFlagHit { get; init; } = (_, _, _) => false;
+
+    /// <summary>
+    /// Whether the road search the placement is given joins a flag in the free-site mode (byte 3 bit 4). <b>Stand-in:</b> the engine's search has no such
+    /// mode (<see cref="ComputerRoads"/>), so the game builds the placement with false and a flag that would take that mode is not placed.
+    /// </summary>
+    public bool FreeSiteRoads { get; init; } = true;
+
+    // A test's score for a goal's list in place of the goal condition's, which only a world of the right counters reaches.
+    internal Func<int, ushort?>? Rescore { get; init; }
 
     /// <summary>Places the goal's building, flag, or geologist (the build task's goal 1 to 25: 24 is the geologist, 25 the flag).</summary>
     public void Place(int player, int goal)
@@ -73,7 +82,7 @@ public sealed class ComputerPlacement(
                 mode = 3;
                 mask = LargeMask;
             }
-            else if (goal == GeologistGoal)
+            else if (goal == FlagGoal)
             {
                 list = 0;
                 mode = -1;
@@ -81,7 +90,7 @@ public sealed class ComputerPlacement(
             }
             else if (hasCastle(player))
             {
-                list = GeologistGoal;
+                list = GeologistList;
                 mode = 0;
                 mask = MineMask;
             }
@@ -132,7 +141,7 @@ public sealed class ComputerPlacement(
             _searches.Run(fields.Counters, player, x, y, (SiteClass)site.Site);
             // The rescore reads the condition of the list's goal; a condition that records nothing leaves the score 0. The original compares it with the
             // entry's score, which was cleared above, so the comparison never turns the site down (0x46da86).
-            var rescore = new GoalConditions(fields.Counters, fields).Evaluate(list) ?? 0;
+            var rescore = (Rescore?.Invoke(list) ?? new GoalConditions(fields.Counters, fields).Evaluate(list)) ?? 0;
             if (rescore == 0)
             {
                 return;
@@ -158,7 +167,17 @@ public sealed class ComputerPlacement(
     // 0x46daff to 0x46dbf3: the flag; a score below 0x9470 takes the free-site mode.
     void PlaceFlag(int player, OpponentFields fields, int x, int y, int rescore)
     {
-        send(Flag(player, x, y), Cause);
+        // The engine's road search has no free-site mode, so the flag would stay with no road; it is not placed (stand-in, FreeSiteRoads).
+        if (rescore < FreeSiteScore && !FreeSiteRoads)
+        {
+            return;
+        }
+
+        if (!send(Flag(player, x, y), Cause))
+        {
+            return;
+        }
+
         var road = fields.Road;
         if (rescore < FreeSiteScore)
         {
@@ -214,8 +233,9 @@ public sealed class ComputerPlacement(
         StartRoadWords(fields, x, y, state);
         // 0x46debc: the threshold rises by 0x3000 less twice the nodes the player owns (at most 0xfff), saturating.
         var owned = Math.Min(ownedNodes(player), 0xfff);
+        var threshold = fields.BuildThreshold;
         fields.BuildThreshold = (ushort)Math.Min(fields.BuildThreshold + 0x3000 - (2 * owned), ushort.MaxValue);
-        send(
+        var placed = send(
             new Command
             {
                 Tick = 0,
@@ -227,6 +247,14 @@ public sealed class ComputerPlacement(
             },
             Cause
         );
+        if (!placed)
+        {
+            // Where the game refuses the site the building is not there: the raise is taken back and no road is searched from its flag's node.
+            fields.BuildThreshold = threshold;
+
+            return;
+        }
+
         var (flagX, flagY) = (Wrap(x + 1, map.Size.Width), Wrap(y + 1, map.Size.Height));
         if (AfterFlagHit(player, flagX, flagY))
         {
@@ -261,7 +289,11 @@ public sealed class ComputerPlacement(
         StartRoadWords(fields, x, y, state);
         if (state >= 6)
         {
-            send(Flag(player, flagX, flagY), Cause);
+            if (!send(Flag(player, flagX, flagY), Cause))
+            {
+                return;
+            }
+
             var road = fields.Road;
             if (AfterFlagHit(player, flagX, flagY))
             {
@@ -331,11 +363,9 @@ public sealed class ComputerPlacement(
             Y = y,
         };
 
-    // The content set's building type with the original code, or null: a type with no code is no goal and is never built.
+    // The content set's building type the goal builds, or null: a goal whose type the set lacks builds nothing.
     BuildingType? BuildingTypeOf(int goal) =>
-        tables.Catalog.Buildings.FirstOrDefault(entry => entry.OriginalCode == goal) is { } entry
-            ? new BuildingType { Name = entry.Name }
-            : null;
+        BuildGoals.TypeOf(goal) is { } type && tables.Catalog.EntryOf(type) is not null ? type : null;
 
     static int Wrap(int value, int size) => value & (size - 1);
 }

@@ -31,15 +31,6 @@ public sealed class DistributionSettings
     /// <summary>The slider step of the setting's word (the word divided by <see cref="DistributionSetting.WordsPerStep"/>, rounded down).</summary>
     public int Step(DistributionSetting setting) => Word(setting) / DistributionSetting.WordsPerStep;
 
-    /// <summary>Puts the raw word of a setting, as the original's routines write the word of the block (the computer player's build task, goal 3).</summary>
-    public void SetWord(DistributionSetting setting, ushort word)
-    {
-        if (_words.ContainsKey(setting))
-        {
-            _words[setting] = word;
-        }
-    }
-
     /// <summary>
     /// Sets the setting to the slider <paramref name="step"/>, as the original's panel click does: the word becomes the step times
     /// <see cref="DistributionSetting.WordsPerStep"/>. Refuses, changing nothing, a setting that is none of the settings and a step
@@ -53,6 +44,22 @@ public sealed class DistributionSettings
         }
 
         _words[setting] = DistributionSetting.WordOfStep(step);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Sets the setting to the exact <paramref name="word"/>, as the computer opponent's settings task writes it (<c>0x473795</c>). Refuses,
+    /// changing nothing, a setting that is none of the settings and a word outside 0 to 65535.
+    /// </summary>
+    public bool TrySetWord(DistributionSetting setting, int word)
+    {
+        if (!_words.ContainsKey(setting) || word < 0 || word > ushort.MaxValue)
+        {
+            return false;
+        }
+
+        _words[setting] = (ushort)word;
 
         return true;
     }

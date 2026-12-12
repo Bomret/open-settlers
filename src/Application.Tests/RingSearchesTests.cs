@@ -73,7 +73,8 @@ public sealed class RingSearchesTests
 
     static List<EmulatorFixture.Scenario> Load() => EmulatorFixture.Load(Recording);
 
-    static BuildingType TypeOf(int code) => new() { Name = $"type-{code}" };
+    // The type of an original code: the stable name of the type the build task's goal of that code builds (INV-0014), else a made-up name.
+    internal static BuildingType TypeOf(int code) => BuildGoals.TypeOf(code) ?? new() { Name = $"type-{code}" };
 
     internal static ContentCatalog Catalog() =>
         new(

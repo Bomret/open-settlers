@@ -119,7 +119,7 @@ static class BuildNeeds
         var goal = 0;
         for (var k = 1; k <= 25; k++)
         {
-            // A goal whose building type the content has no original code for is no goal (the plan's rule); the original has every type.
+            // A goal whose building type the content set lacks, or no player places, is no goal (BuildGoals); the original has every type.
             if (best < p[Needs + (2 * (k - 1))] && (available?.Invoke(k) ?? true))
             {
                 best = p[Needs + (2 * (k - 1))];
@@ -272,6 +272,7 @@ static class BuildNeeds
         }
         else
         {
+            // Stand-in: the word -0x12 is not recovered and reads 0 (docs/rules/computer-build.md), so this land gate never holds.
             var owned = (ushort)(((uint)p[0x112] | (uint)p[0x114] << 16) >> 7);
             if ((ushort)(owned + 3) < p[-0x12] || p[0x3bc] == 0 || p[0x390] == 0 || waiting < 3)
             {

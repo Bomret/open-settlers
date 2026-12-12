@@ -53,9 +53,24 @@ Oddities the port keeps:
    least 10000 the geologist is sent; otherwise the survey `0x474da3` runs.
 
 The engine rebuilds the words the entry reads from its own state each run (`ComputerBuildTask`): the counts of finished buildings (`+2 + 2t`) and sites
-(`+0x30 + 2t`) from the building table by original code, the census words, the needs and timers, the goal lists 0 to 25, the emergency state's flags and
-first sites (`+0x162` to `+0x16a`), the owned nodes (`+0x112`), the character word `+0x198`, `+0x1aa`, the threshold `+0x1b8`, and the distribution
-words. The word `-0x12` has no known meaning and reads as 0. A goal whose building type has no original code is no goal: the entry never chooses it.
+(`+0x30 + 2t`) from the building table by the goal of the building's type, the census words, the needs and timers, the goal lists 0 to 25, the emergency
+state's flags and first sites (`+0x162` to `+0x16a`), the owned nodes (`+0x112`), the character word `+0x198`, `+0x1aa`, the threshold `+0x1b8`, and the
+distribution words.
+
+**The goals as types (INV-0014).** A goal's number is the type code the original's placement builds (`0x449a63`, `0x46d832`); the engine names the type by
+its stable name (`BuildGoals`): goal 1 the fisher, 2 the woodcutter, 4 the stonecutter, 5 to 8 the granite, coal, iron, and gold mine, 9 the forester, 10 the
+storehouse, 11 the guard hut, 12 the farm, 13 the butcher, 14 the pig farm, 15 the mill, 16 the baker, 17 the sawmill, 18 the iron smelter, 19 the toolmaker,
+20 the weaponsmith, 21 the watchtower, 22 the large castle, and 23 the gold smelter. Goal 3 (the boat builder) has no engine type. The rule reads no original
+code, so the basic set, which gives its entries none, plays the same goals. A building type beyond these (a content set's own) is no goal and no count. A goal
+is available where its type is an entry of the content catalog that a player's placement builds (`BuildingPlacement.PlaceableOf`): the storehouse, which no
+player places, is never available, so the entry never chooses goal 10 and no storehouse placement raises `+0x1b8` or searches a road.
+
+**Goal 3's word.** Goal 3 writes the boat builder's planks word (`+0x14a`) to a value no step of the slider makes. The engine sends it as a command of the
+player, `SetSetting` with the exact word (`Command.Word`, `DistributionSettings.TrySetWord`), so no part of the simulation but the player's command path
+changes a player's setting (INV-0020); the command is sent where the word differs from the player's.
+
+**Stand-in:** the word `-0x12` (read in goal 24's land gate, `owned / 128 + 3` against it) is not recovered and reads as 0. The gate then never holds, so the
+geologist's need is never held back by it where the original's word, if above that count, would hold it back.
 
 ## The placement `0x46d832`
 
@@ -80,7 +95,8 @@ state 6, sets result 0, threshold `0x1e`, limit `0xc`.
   limit 8, result 0; the search runs with refill 8 (or limit 8 where the limit is set), and a result of `0x8000` or more takes the flag down again
   (`0x462153`). The geologist is sent to the flag's node (`0x42bdab`).
 - **Flag:** the flag is placed; a rescore under `0x9470` (the 0x88b8 flag score) calls `0x4655d4` and sets byte 3 bit 4 (the free-site mode of the road
-  search), otherwise the search takes mode 6. The result starts at `0xffff`; no take-down follows in this branch.
+  search), otherwise the search takes mode 6. The result starts at `0xffff`; no take-down follows in this branch. The engine places the flag only for
+  the mode-6 case (stand-ins below).
 
 The engine sends each placement as the computer player's command through the command sink (cause `build task`, ADR 0024): place building (`0x449a63`),
 place flag (`0x4422c5`), send geologist, remove flag, and remove building. Its road search is `ComputerRoads.Run` (`0x46e00b`), which sends a flag where the
@@ -89,8 +105,16 @@ road ends at a new one, then the road.
 **Stand-ins and departures:**
 
 - `0x4655d4` (the follow-up of a site's flag, which looks for a neighbor road to repair) is not recovered. The engine reports no hit: its flag and building
-  placement split a road themselves.
-- `ComputerRoads.Run` refuses the free-site mode, so a flag whose rescore is under `0x9470` is placed and gets no road.
+  placement split a road themselves. **Outcome:** where the original's follow-up hits, the road words become result 0, so a road search that then fails
+  leaves the building standing; the engine's "no hit" leaves result `0xffff` in node state 7 (and the starting words of the building's state), so a failed
+  search takes the building down.
+- `ComputerRoads.Run` refuses the free-site mode (`0x46f7cb` leaves the road's `+4` bits unwritten and `0x4655d4` runs after the flag there; the road command
+  does neither). A flag whose rescore is under `0x9470` would stay with no road, so the engine **does not place it** (`ComputerPlacement.FreeSiteRoads`
+  false): the goal's score is spent and nothing changes. The free-site mode is not ported.
+- A goal 24 with no castle placed takes the castle's mode in the original; the engine places no castle and does nothing.
+- **Refused commands (INV-0020).** The sink refuses what the rules refuse; the placement ends there, as the original's own test of a failed call ends it. A
+  refused building site raises no `+0x1b8` and searches no road; a refused flag (a flag goal, or a geologist's flag) searches no road and sends no
+  geologist. A road the game refuses (`GameFactory.BuildRoad`) takes down the flag the road would have ended at, so the search leaves no orphan flag.
 - The decay lowers `+0x1b8` and the end of executor state 1 resets it (`computer-executor.md`).
 
 ## The writer of player byte 3 bit 0

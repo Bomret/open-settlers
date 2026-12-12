@@ -62,4 +62,43 @@ public sealed class BuildEntryTests
             .Select(index => $"{2 * index:x}={words[2 * index]:x}");
         string.Join(';', changed).Should().Be(recorded["d"], because: "the other changed words");
     }
+
+    // The restricted program (flags 0x40) with a building possible and the goal 2's need at 0xffff: nothing else needs a thing in a bare block.
+    static NeedWords Restricted()
+    {
+        var words = new NeedWords();
+        words[0x162] = 0x4000;
+        words[0x390] = 3;
+        words[0x3bc] = 1;
+        words[0x3c4] = 1;
+
+        return words;
+    }
+
+    [TestMethod]
+    public void TheEntryPlacesTheGoalWithTheLargestNeed()
+    {
+        var words = Restricted();
+        words[0x404] = 0x1000;
+        var placed = -1;
+
+        BuildNeeds.Entry(words, goal => placed = goal, () => { }, _ => true);
+
+        placed.Should().Be(2);
+        words[0x404].Should().Be(0x800, because: "the chosen goal's timer is halved");
+        words[0x3d2].Should().Be(0xffff);
+    }
+
+    [TestMethod]
+    public void TheEntryNeverChoosesAGoalTheContentTurnsAway()
+    {
+        var words = Restricted();
+        words[0x404] = 0x1000;
+        var placed = -1;
+
+        BuildNeeds.Entry(words, goal => placed = goal, () => { }, goal => goal != 2);
+
+        placed.Should().NotBe(2, because: "the goal 2 has the largest need but the content turns it away");
+        words[0x404].Should().Be(0x1000, because: "the timer of a goal that is not placed is not halved");
+    }
 }

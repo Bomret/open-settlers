@@ -12,7 +12,7 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class ComputerBuildTaskTests
 {
-    static BuildingType TypeOf(int code) => new() { Name = $"type-{code}" };
+    static BuildingType TypeOf(int code) => RingSearchesTests.TypeOf(code);
 
     static (
         ComputerBuildTask Task,
@@ -20,7 +20,7 @@ public sealed class ComputerBuildTaskTests
         BuildingTable Buildings,
         List<(int Player, int Goal)> Placed,
         List<int> Surveyed
-    ) Task(Func<int, int>? ownedNodes = null)
+    ) Task(Func<int, int>? ownedNodes = null, List<Command>? sent = null, ContentCatalog? catalog = null)
     {
         var players = ComputerExecutorTests.Blocks([(1, 0)]);
         var buildings = new BuildingTable();
@@ -29,13 +29,105 @@ public sealed class ComputerBuildTaskTests
         var task = new ComputerBuildTask(
             players,
             buildings,
-            RingSearchesTests.Catalog(),
+            catalog ?? RingSearchesTests.Catalog(),
             ownedNodes ?? (_ => 0),
             (player, goal) => placed.Add((player, goal)),
-            surveyed.Add
+            surveyed.Add,
+            (command, _) =>
+            {
+                sent?.Add(command);
+
+                return true;
+            }
         );
 
         return (task, players, buildings, placed, surveyed);
+    }
+
+    // A catalog of the given stable names, with no original code at all: a content set that is not the original's.
+    static ContentCatalog CodelessCatalog(params BuildingType[] types) =>
+        new(
+            [],
+            types.Select(
+                (type, index) =>
+                    new BuildingEntry
+                    {
+                        Name = type.Name,
+                        TieRank = index + 1,
+                        Size = BuildingSize.None,
+                        Needs = new BuildingNeeds { Planks = 0, Stones = 0 },
+                        StandingDoor = 0,
+                        ConstructingDoor = 0,
+                        EarlyBlowStep = 0,
+                        LateBlowStep = 0,
+                        SecondFigure = false,
+                        IsStorage = false,
+                    }
+            ),
+            []
+        );
+
+    [TestMethod]
+    public void ABuildingTypeWithNoGoalIsNoGoalAndNoCount()
+    {
+        var (task, _, buildings, _, _) = Task(
+            catalog: CodelessCatalog(BuildingType.Woodcutter, new() { Name = "windmill" })
+        );
+        buildings.Add(new Building(new() { Name = "windmill" }, 0, 0, 0, constructing: false) { Player = 1 });
+        buildings.Add(new Building(BuildingType.Woodcutter, 0, 0, 0, constructing: false) { Player = 1 });
+
+        var words = task.WordsOf(1);
+
+        words[2 + (2 * 2)]
+            .Should()
+            .Be(1, because: "the woodcutter is goal 2, though the set gives its types no original code");
+        Enumerable
+            .Range(0, 24)
+            .Sum(code => words[2 + (2 * code)])
+            .Should()
+            .Be(1, because: "the type beyond the original's has no goal");
+    }
+
+    [TestMethod]
+    public void AGoalIsAvailableWhereItsTypeIsAnEntryThePlayersPlace()
+    {
+        var (task, _, _, _, _) = Task(
+            catalog: CodelessCatalog(BuildingType.Woodcutter, BuildingType.Storehouse, new() { Name = "windmill" })
+        );
+
+        task.Available(2).Should().BeTrue("a content set with no original codes builds the woodcutter");
+        task.Available(4).Should().BeFalse("the catalog holds no stonecutter");
+        task.Available(10).Should().BeFalse("no player places a storehouse");
+        task.Available(3).Should().BeFalse("goal 3 has no engine type");
+        task.Available(24).Should().BeTrue();
+        task.Available(25).Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void GoalThreesWordReachesTheDistributionThroughACommandOfThePlayer()
+    {
+        List<Command> sent = [];
+        var (task, players, _, _, _) = Task(sent: sent);
+        var fields = players.FieldsOf(1)!;
+        fields.Waiting[21] = 3;
+        fields.Stock[16] = 1;
+
+        task.Run(1);
+
+        sent.Should()
+            .ContainSingle(command => command.Kind == CommandKind.SetSetting)
+            .Which.Should()
+            .Match<Command>(command =>
+                command.Player == 1
+                && command.Setting == DistributionSetting.BoatBuilderPlanks
+                && command.Word == 35000
+                && command.Value == null
+            );
+        players
+            .Distribution[1]
+            .Word(DistributionSetting.BoatBuilderPlanks)
+            .Should()
+            .NotBe(35000, because: "the task changes no word itself");
     }
 
     [TestMethod]

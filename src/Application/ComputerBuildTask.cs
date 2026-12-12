@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
@@ -15,15 +14,20 @@ namespace OpenSettlers.Simulation;
 /// <param name="ownedNodes">The nodes a player owns (the dword <c>+0x112</c>).</param>
 /// <param name="place">Places the chosen goal for the player (<see cref="ComputerPlacement.Place"/>).</param>
 /// <param name="survey">Runs the survey (<c>0x474da3</c>) for the player.</param>
+/// <param name="send">Sends a command of the player and tells whether the rules applied it (<see cref="CommandSink.Send"/>).</param>
 public sealed class ComputerBuildTask(
     PlayerBlocks players,
     BuildingTable buildings,
     ContentCatalog catalog,
     Func<int, int> ownedNodes,
     Action<int, int> place,
-    Action<int> survey
+    Action<int> survey,
+    Func<Command, string, bool> send
 )
 {
+    // The cause the task's command carries in the history.
+    const string Cause = "build task";
+
     // The goal lists the entry reads: the flag's, the buildings' (1 to 24), and the geologist's (25), at +0x434 and 48 bytes apiece.
     const int FirstList = 0x434;
     const int ListBytes = 48;
@@ -52,10 +56,22 @@ public sealed class ComputerBuildTask(
             fields.GoalTimers[goal] = words[Timers + (2 * goal)];
         }
 
-        // Goal 3 (the boat builder's planks) writes the distribution word +0x14a.
-        if (DistributionSetting.AtOffset(0x14a) is { } setting)
+        // Goal 3 (the boat builder's planks) writes the distribution word +0x14a: a command of the player sets the exact word (INV-0020).
+        if (words[0x14a] != players.Distribution[player].Word(DistributionSetting.BoatBuilderPlanks))
         {
-            players.Distribution[player].SetWord(setting, words[0x14a]);
+            send(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.SetSetting,
+                    X = 0,
+                    Y = 0,
+                    Setting = DistributionSetting.BoatBuilderPlanks,
+                    Word = words[0x14a],
+                },
+                Cause
+            );
         }
 
         if (chosen != 0)
@@ -64,8 +80,8 @@ public sealed class ComputerBuildTask(
         }
     }
 
-    // The building goals 1 to 23 need a type of that original code; the geologist's goal 24 and the flag's goal 25 need none.
-    bool Available(int goal) => goal >= 24 || catalog.Buildings.Any(entry => entry.OriginalCode == goal);
+    // A building goal needs its type (BuildGoals); the geologist's goal 24 and the flag's goal 25 need none.
+    internal bool Available(int goal) => BuildGoals.IsAvailable(catalog, goal);
 
     /// <summary>Builds the words of the player's block the entry reads.</summary>
     internal NeedWords WordsOf(int player)
@@ -77,12 +93,7 @@ public sealed class ComputerBuildTask(
         for (var slot = 0; slot < buildings.Count; slot++)
         {
             var building = buildings[slot];
-            if (
-                building.IsFree
-                || building.Player != player
-                || catalog.EntryOf(building.Type)?.OriginalCode is not { } code
-                || code is < 0 or > 23
-            )
+            if (building.IsFree || building.Player != player || BuildGoals.GoalOf(building.Type) is not { } code)
             {
                 continue;
             }
