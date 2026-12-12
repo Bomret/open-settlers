@@ -32,13 +32,30 @@ public sealed class ComputerBuildingReviewTests
 
     static int Hex(string word) => int.Parse(word, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
+    // The stable type of the original's type number the recordings write (the jump table 0x46ac33); the other numbers have no handler.
+    static BuildingType TypeOf(int number) =>
+        number switch
+        {
+            1 => BuildingType.Fisher,
+            2 => BuildingType.Woodcutter,
+            4 => BuildingType.Stonecutter,
+            5 => BuildingType.GraniteMine,
+            6 => BuildingType.CoalMine,
+            7 => BuildingType.IronMine,
+            8 => BuildingType.GoldMine,
+            9 => BuildingType.Forester,
+            10 => BuildingType.Storehouse,
+            12 => BuildingType.Farm,
+            _ => new BuildingType { Name = $"type-{number}" },
+        };
+
     static Building BuildingOf(string item)
     {
         var bytes = System.Convert.FromHexString(item);
         var position = bytes[0] | (bytes[1] << 8);
         var type = (bytes[4] >> 2) & 0x1f;
         return new Building(
-            new BuildingType { Name = $"type-{type}" },
+            TypeOf(type),
             (position >> 2) & 31,
             position >> 8,
             bytes[6],
@@ -112,11 +129,17 @@ public sealed class ComputerBuildingReviewTests
             {
                 removed.Add($"{command.X},{command.Y}");
                 causes.Add(cause);
+                // As the engine's raze marks the building demolishing at once, so the farm count falls as the emulator's hook lowers the word.
+                foreach (var building in table.Where(b => !b.IsFree && b.X == command.X && b.Y == command.Y))
+                {
+                    building.IsDemolishing = true;
+                }
+
                 return command.Kind == CommandKind.RemoveBuilding && command.Player == 1;
             }
         );
 
-        var left = new BuildingReview(players, table, map, RingSearchesTests.Catalog(), () => sink).Run(1);
+        var left = new BuildingReview(players, table, map, () => sink).Run(1);
 
         var expected = scenario.Lines.Single();
         fields
@@ -172,7 +195,7 @@ public sealed class ComputerBuildingReviewTests
         game.Sink.Send(Of(CommandKind.PlaceFlag, 29, 26), "test").Should().BeTrue();
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, 28, 25, player: 1).Should().BeTrue();
         game.SetLayoutMode(false);
-        review = new BuildingReview(game.Players, game.Buildings, game.Map, tables.Catalog, () => game.Sink);
+        review = new BuildingReview(game.Players, game.Buildings, game.Map, () => game.Sink);
 
         return game;
     }
@@ -199,6 +222,34 @@ public sealed class ComputerBuildingReviewTests
             .Cause.ToString()
             .Should()
             .EndWith("by " + BuildingReview.Name);
+    }
+
+    // The emulator skips Building_Remove, so its recordings keep the farm count and show every farm of an overfull stock taken down. In a game the take-down
+    // marks the farm demolishing at once, the count falls, and the run stops taking farms down where the stock feeds the rest.
+    [TestMethod]
+    public void OfThreeFinishedFarmsAStockThatFeedsTwoRazesOnlyTheSurplusOne()
+    {
+        var game = GameWithAWoodcutterEach(out var review);
+        game
+            .Buildings.Single(building => building.Player == 1 && building.Type == BuildingType.Woodcutter)
+            .IsDemolishing = true;
+        game.SetLayoutMode(true);
+        foreach (var (x, y) in new[] { (22, 28), (26, 31), (30, 28) })
+        {
+            game.PlaceFinishedBuilding(BuildingType.Farm, x, y, player: 1).Should().BeTrue();
+        }
+
+        game.SetLayoutMode(false);
+        game.Players.FieldsOf(1)!.Stock[0] = 1600;
+
+        review.Run(1);
+
+        game.Buildings.Count(building =>
+                building is { Player: 1, IsDemolishing: false } && building.Type == BuildingType.Farm
+            )
+            .Should()
+            .Be(2);
+        game.AppliedCommands.Count(command => command.Kind == CommandKind.RemoveBuilding).Should().Be(1);
     }
 
     [TestMethod]

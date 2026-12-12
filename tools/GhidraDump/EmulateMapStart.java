@@ -2714,7 +2714,7 @@ public class EmulateMapStart extends GhidraScript {
      * +0x19a of the block. BUILDINGS are SLOT=36 digits (18 bytes) separated by ;. NODES are X,Y,A0,A1,A2,A3,B0,B1 separated by ; (the four bytes
      * of the node's record A and the first two of its record B). WORDS are FARMS,S0,...,S5 (the word +0x1a of the block and the stock words
      * +0x39c to +0x3a6). A storehouse's storage item (the pointer at 14 of its item) is a zeroed item of the storage table. The take-down
-     * 0x4617fd is recorded and skipped. It prints the cursor after the run (cursor=), the budget left (left=), and the take-downs as X,Y (rm=).
+     * 0x4617fd is recorded and skipped; a farm's take-down lowers the word +0x1a as Building_Remove does, so the count falls as in a game. It prints the cursor after the run (cursor=), the budget left (left=), and the take-downs as X,Y (rm=).
      */
     private void review(String rest) throws Exception {
         String[] f = rest.split(":", -1);
@@ -2758,7 +2758,19 @@ public class EmulateMapStart extends GhidraScript {
         java.util.List<String> removed = new java.util.ArrayList<>();
         runHooked(0x46aaca, pc -> {
             try {
-                removed.add(getWord(REGISTERS) + "," + getWord(REGISTERS + 4));
+                int x = getWord(REGISTERS);
+                int y = getWord(REGISTERS + 4);
+                removed.add(x + "," + y);
+                // Building_Remove lowers the finished-type count of the building it takes down (+0x2 + 2 * type, +0x1a for the farm, type 12).
+                if (!f[1].isEmpty() && !f[1].equals("-")) {
+                    for (String item : f[1].split(";")) {
+                        byte[] raw = java.util.HexFormat.of().parseHex(item.split("=")[1]);
+                        int position = (raw[0] & 0xff) | ((raw[1] & 0xff) << 8);
+                        if (((position >> 2) & 31) == x && (position >> 8) == y && ((raw[4] >> 2) & 0x1f) == 12) {
+                            putWord(block + 0x1a, getWord(block + 0x1a) - 1);
+                        }
+                    }
+                }
             } catch (Exception e) {
                 throw new IllegalStateException(e);
             }
