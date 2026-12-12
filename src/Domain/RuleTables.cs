@@ -92,9 +92,11 @@ public sealed class RuleTables
         ContentCatalog? catalog = null,
         byte noBuildingDoor = 0,
         EnemyScan? enemyScan = null,
-        FightBlows? fightBlows = null
+        FightBlows? fightBlows = null,
+        CharacterTable? characters = null
     )
     {
+        Characters = characters;
         if (classes.Length != ClassCount || startStock.Length != StartStockRows)
         {
             throw new ArgumentException("A class table holds 128 bytes and a start stock table 5 rows.");
@@ -359,6 +361,13 @@ public sealed class RuleTables
     /// <c>0x43274a</c>), and the basic set states stand-ins.
     /// </summary>
     public FightBlows FightBlows { get; }
+
+    /// <summary>
+    /// The six words each character gives a computer player (<c>0x420ba0</c>, <c>docs/rules/computer-player.md</c>): the History Edition source
+    /// reads the original's, and the basic set states its own. Null where a set states none; a game with a computer player is refused then,
+    /// and no hidden default plays in its place.
+    /// </summary>
+    public CharacterTable? Characters { get; }
 
     /// <summary>The same tables with other start values for the military settings (a test plays the emulator's zeroed player block). Nothing else changes.</summary>
     public RuleTables WithMilitaryDefaults(IReadOnlyDictionary<MilitarySetting, int> defaults)
