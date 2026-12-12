@@ -35,7 +35,7 @@ public sealed class Census(
         public int Weight { get; init; }
     }
 
-    static Share Of(int category, bool high, int weight) =>
+    static Share Fill(int category, bool high, int weight) =>
         new()
         {
             Category = category,
@@ -58,23 +58,23 @@ public sealed class Census(
         foreach (
             var (type, shares) in new (int, Share[])[]
             {
-                (3, [Of(0, false, 16)]),
-                (5, [Of(1, false, 16)]),
-                (6, [Of(2, false, 16)]),
-                (7, [Of(3, false, 16)]),
-                (8, [Of(4, false, 16)]),
-                (11, [Of(5, true, 4)]),
-                (13, [Of(7, false, 16)]),
-                (14, [Of(6, false, 16)]),
-                (15, [Of(8, false, 16)]),
-                (16, [Of(9, false, 16)]),
-                (17, [Of(10, true, 16)]),
-                (18, [Of(15, false, 16), Of(16, true, 16)]),
-                (19, [Of(11, false, 16), Of(12, true, 16)]),
-                (20, [Of(14, false, 16), Of(13, true, 16)]),
-                (21, [Of(5, true, 8)]),
-                (22, [Of(5, true, 16)]),
-                (23, [Of(17, false, 16), Of(18, true, 16)]),
+                (3, [Fill(0, false, 16)]),
+                (5, [Fill(1, false, 16)]),
+                (6, [Fill(2, false, 16)]),
+                (7, [Fill(3, false, 16)]),
+                (8, [Fill(4, false, 16)]),
+                (11, [Fill(5, true, 4)]),
+                (13, [Fill(7, false, 16)]),
+                (14, [Fill(6, false, 16)]),
+                (15, [Fill(8, false, 16)]),
+                (16, [Fill(9, false, 16)]),
+                (17, [Fill(10, true, 16)]),
+                (18, [Fill(15, false, 16), Fill(16, true, 16)]),
+                (19, [Fill(11, false, 16), Fill(12, true, 16)]),
+                (20, [Fill(14, false, 16), Fill(13, true, 16)]),
+                (21, [Fill(5, true, 8)]),
+                (22, [Fill(5, true, 16)]),
+                (23, [Fill(17, false, 16), Fill(18, true, 16)]),
             }
         )
         {
