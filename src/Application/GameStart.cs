@@ -26,10 +26,11 @@ public readonly record struct PlayerSetup
     /// <summary>
     /// The player's start stock level, 0 to 49: the second byte of its start parameters, which the player setup <c>0x42055e</c> stores at
     /// <c>+0x162</c> of its block (<c>docs/rules/castle.md</c>, "The start stock"). The engine reads it for a computer player, whose goal
-    /// condition 24 picks its last factors by it (<see cref="OpponentFields.StartStock"/>); the game's castle stock takes the level the
-    /// game is created with for player 0.
+    /// condition 24 picks its last factors by it (<see cref="OpponentFields.StartStock"/>). Null where the setup names none: the computer
+    /// player then takes the level the game hands its castles (the <c>stockLevel</c> the game is created with), as the original's one byte
+    /// does for both.
     /// </summary>
-    public byte StockLevel { get; init; }
+    public byte? StockLevel { get; init; }
 }
 
 /// <summary>

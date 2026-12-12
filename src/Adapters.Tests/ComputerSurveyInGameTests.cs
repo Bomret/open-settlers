@@ -21,7 +21,7 @@ public sealed class ComputerSurveyInGameTests
     // only draws of the first cycle.
     static Map FlatMap() => Layout.Read(LayoutText.Text(), "t").Layout!.BuildMap();
 
-    static PlayerSetup Computer(byte level = 0) =>
+    static PlayerSetup Computer(byte? level = null) =>
         new()
         {
             Player = 1,
@@ -35,13 +35,17 @@ public sealed class ComputerSurveyInGameTests
 
     // A game on the flat map with a computer player 1 and no castle yet: before a castle stands the survey judges the land of nobody, where the
     // evaluator names castle sites. No settler of a castle draws, so the survey's draws are the only draws of the first cycle.
-    static Game Started(PlayerSetup computer)
+    static Game Started(PlayerSetup computer, int stockLevel = 0)
     {
         var map = FlatMap();
 
         return GameFactory.Create(
-            MadeProgram.MadeTables(),
+            // The counter row of the empty object (code 0, the only object of the flat map) is the word at +0x40, so the searches count every node there.
+            MadeProgram.MadeTables(
+                objectCounters: new ObjectCounterTable([0x40, .. new byte[ObjectCounterTable.Count - 1]])
+            ),
             map,
+            stockLevel,
             setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, computer] }
         );
     }
@@ -55,11 +59,19 @@ public sealed class ComputerSurveyInGameTests
     }
 
     [TestMethod]
-    public void AComputerPlayerWhoseSetupNamesNoLevelStartsAtLevel0()
+    public void AComputerPlayerWhoseSetupNamesNoLevelTakesTheLevelOfTheGamesCastles()
     {
-        var game = Started(Computer());
+        var game = Started(Computer(), stockLevel: 12);
 
-        game.Players.FieldsOf(1)!.StartStock.Should().Be(0);
+        game.Players.FieldsOf(1)!.StartStock.Should().Be(12);
+    }
+
+    [TestMethod]
+    public void ALevelOfTheSetupWinsOverTheLevelOfTheGamesCastles()
+    {
+        var game = Started(Computer(5), stockLevel: 12);
+
+        game.Players.FieldsOf(1)!.StartStock.Should().Be(5);
     }
 
     [TestMethod]
@@ -87,14 +99,57 @@ public sealed class ComputerSurveyInGameTests
         create.Should().NotThrow();
     }
 
+    // The castle site of player 1 on the flat map; the first two surveys of its land (the passes 1 and 5) score sites round it.
+    const int CastleX = 6;
+    const int CastleY = 6;
+
+    static void PlaceCastleOfPlayer1(Game game)
+    {
+        game.Enqueue(
+            new Command
+            {
+                Tick = 0,
+                Player = 1,
+                Kind = CommandKind.PlaceCastle,
+                X = CastleX,
+                Y = CastleY,
+            }
+        );
+        game.ApplyCommands();
+    }
+
     [TestMethod]
     public void TheSurveyRunsInTheGameWithTheGamesDrawsAndLeavesItsCounters()
     {
+        RunsTheFirstCycle(withCastle: false);
+    }
+
+    // Before player 1's castle stands the survey judges nobody's land; once it stands it judges player 1's land and scores the sites on it, so a
+    // castle test that answers false for player 1 (the reference's answer is true) surveys other nodes, draws differently, and fills other lists.
+    [TestMethod]
+    public void TheSurveyOfAPlayerWithACastleScoresTheSitesOfItsLandWithTheGamesCastleTest()
+    {
+        var lists = RunsTheFirstCycle(withCastle: true);
+
+        Entries(lists).Should().NotBeEmpty();
+    }
+
+    static GoalLists RunsTheFirstCycle(bool withCastle)
+    {
         var game = Started(Computer(12));
+        var world = Started(new PlayerSetup { Player = 1 });
+        if (withCastle)
+        {
+            PlaceCastleOfPlayer1(game);
+            PlaceCastleOfPlayer1(world);
+        }
+
         var start = game.RandomState;
+        // With a castle the settlers of its table pass draw from the sixth pass on, and the reference's settlers draw from the world's own generator,
+        // so the run stops after the passes 1 and 5, the two surveys before them.
+        var ticks = withCastle ? 5 : TicksOfTheFirstCycle;
         // The reference world ticks beside the game, with player 1 an economy player so that nothing surveys in it; the survey runs on it by hand, after
         // the passes in which the game surveys (the passes' map changes come before the survey, and a game with no castle changes none after it).
-        var world = Started(new PlayerSetup { Player = 1 });
         var blocks = new PlayerBlocks(
             world.Tables.MilitaryDefaults,
             new GameStart { Players = [new PlayerSetup { Player = 0 }, Computer(12)] },
@@ -108,11 +163,11 @@ public sealed class ComputerSurveyInGameTests
             world.Flags,
             world.Tables,
             draws,
-            _ => false
+            player => withCastle && player == 1
         );
 
         var surveys = 0;
-        for (var tick = 0; tick < TicksOfTheFirstCycle; tick++)
+        for (var tick = 0; tick < ticks; tick++)
         {
             game.Tick();
             world.Tick();
@@ -125,15 +180,16 @@ public sealed class ComputerSurveyInGameTests
             game.RandomState.Should().Be(draws.Generator, $"after tick {tick + 1}, phase {world.PassPhase}");
         }
 
-        surveys.Should().Be(8);
+        surveys.Should().Be(withCastle ? 2 : 8);
         game.RandomState.Should().NotBe(start);
-        // The flat map holds no object and the counter table is made up, so the survey's counters hold the terrain's counts only and the goal lists stay
-        // empty (a goal's product is 0 without the counts of objects); the counters of the game and of the reference are the survey's trace.
+        // The counters of the game and of the reference are the survey's trace, and so are the goal lists the survey scored.
         Words(game.Players.FieldsOf(1)!.Counters)
             .Should()
             .Contain(word => word != 0)
             .And.Equal(Words(blocks.FieldsOf(1)!.Counters));
         Entries(game.Players.GoalsOf(1)!).Should().Equal(Entries(blocks.GoalsOf(1)!));
+
+        return game.Players.GoalsOf(1)!;
     }
 
     static ushort[] Words(OpponentCounters counters) =>

@@ -13,7 +13,8 @@ public static class GameFactory
     /// <summary>
     /// A game on <paramref name="map"/> with the rule tables of <paramref name="tables"/> (read from the install's program), at
     /// tick 0 with no command queued and no castle. The castle will hold the stock of <paramref name="stockLevel"/>
-    /// (<see cref="StartStock.At"/>). The game changes the map it is given: placing the castle writes the castle, its flag,
+    /// (<see cref="StartStock.At"/>), and a computer player whose setup names no level takes the same level
+    /// (<see cref="OpponentFields.StartStock"/>). The game changes the map it is given: placing the castle writes the castle, its flag,
     /// the heights, and the territory into the map. With <paramref name="everyPassTurns"/> each pass gives the settlers in
     /// motion one more turn (<see cref="MainPass.EveryPassTurns"/>). <paramref name="digest"/> is the game's digest port,
     /// <see cref="GameDigest"/> by default. With <paramref name="handsOutGoods"/> the pass of the last phase of each cycle runs the
@@ -61,7 +62,13 @@ public static class GameFactory
         );
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
-        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults, tables.Characters);
+        var players = new PlayerBlocks(
+            tables.MilitaryDefaults,
+            setup,
+            tables.DistributionDefaults,
+            tables.Characters,
+            (byte)stockLevel
+        );
         if (players.HasComputer && tables.ObjectCounters is null)
         {
             throw new ArgumentException(

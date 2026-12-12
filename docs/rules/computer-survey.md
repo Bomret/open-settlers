@@ -168,7 +168,10 @@ The goal conditions read three fields of the player block: the words at `+0x368`
 survey's census task, a later slice, is the lead for their writer) and the start stock level at `+0x162`. They are the opponent's own state
 (`OpponentFields`). The words start at 0. **Confirmed:** the player setup `0x42055e` stores the second byte of the player's start parameters (`+0x1d6 + 4 × player + 1`)
 at `+0x162`, for every player in the game, and nothing else writes it before the castle's placement reads it (`Castle_Place`, `0x442704`; [Castle](castle.md#the-start-stock)).
-The engine takes it from the setup (`PlayerSetup.StockLevel`, 0 to 49, 0 where the setup names none) into `OpponentFields.StartStock` of each computer player. The
+The engine takes it from the setup (`PlayerSetup.StockLevel`, 0 to 49) into `OpponentFields.StartStock` of each computer player. **Stand-in:** where the setup names no
+level, the computer player takes the level the game hands its castles (`GameFactory`'s `stockLevel`, from `--stock` or the layout's seed), because the original has one byte for both the castle's
+goods and goal condition 24 (`0x478d97`: below 8 the factors of the first group, 8 to 14 the second, 15 and more none), so the opponent scores the castle that holds those goods. Where a layout's castle
+names its own goods, it has no level in the engine (a **stand-in** of [Layouts](layouts.md#the-castles-goods)), and the opponent takes the game's level all the same, so goal 24 weighs it as a castle of that level. The
 characters of a computer player do not reach the goal conditions: they read counters and these three fields only.
 
 ## In the engine
@@ -236,6 +239,7 @@ node it scored round, or null. `OpponentFields` holds the counters (`Counters`) 
 byte 3, the counters, and the goal lists 0 to 34 match. `GameFactory` refuses a game with a computer player whose rule tables hold no object counter table
 (`RuleTables.ObjectCounters`), as it refuses one with no character tables. No recording holds a whole game, so `ComputerSurveyInGameTests` compares the survey of a seeded
 game made by the factory (its draws after each pass, its counters and its goal lists after the first cycle of 32 passes) with `ComputerOpponent.Survey` run on the same world from the
-same generator state, and checks that the setup's start stock level reaches `OpponentFields.StartStock`. A content-set building type with no original code has no goal (`ComputerOpponent`'s goal set), and the evaluator's
+same generator state, with and without player 1's castle (a game whose castle stands runs the first two surveys, since the castle's settlers draw from the sixth pass on, and its goal lists
+fill), and checks that the setup's start stock level, or the game's where the setup names none, reaches `OpponentFields.StartStock`. A content-set building type with no original code has no goal (`ComputerOpponent`'s goal set), and the evaluator's
 and the survey's building tests count it as no military building, so no goal list ever holds an entry for it
 (`ABuildingTypeWithNoOriginalCodeNeverEntersAGoalListThroughTheSurvey`). The site-list pruning task (`0x46bab8`) is not ported.
