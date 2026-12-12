@@ -47,6 +47,11 @@
       Link="computer-phases.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
+    <None
+      Include="..\Import.HistoryEdition.Tests\computer-characters.txt"
+      Link="computer-characters.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
     <None Include="castle-placement-distances.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="construction-scan.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="knight-no-road.txt" CopyToOutputDirectory="PreserveNewest" />

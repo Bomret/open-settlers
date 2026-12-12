@@ -222,6 +222,9 @@
 //                            byte 2 of the block and the word +0x1ae. The executor's entry 0x46986d is stopped at, not run. It prints the phase
 //                            the pass leaves (end=, hexadecimal), the player whose executor entry was called (exec=, - for none), and the
 //                            generator words after the routines (rng=).
+//   character:C
+//                            the routine 0x420ba0 for the character C (decimal, 1 to 11) on a zeroed player block: it prints the six words
+//                            it stores at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 (hexadecimal, words=).
 //   mission:N:S0,S1,S2:L:cx,cy:BUILDINGS
 //                            the placement of a mission enemy's buildings (docs/rules/military-buildings.md, "A second party's
 //                            buildings"): a game started as supply starts it (the map, the item tables with their dummies, the castle of
@@ -437,6 +440,7 @@ public class EmulateMapStart extends GhidraScript {
                     }
                     case "morale" -> morale(rest);
                     case "phase" -> phase(rest);
+                    case "character" -> character(rest);
                     case "supply" -> {
                         reserveFlagZero = true;
                         defaultPriorities = true;
@@ -1969,6 +1973,24 @@ public class EmulateMapStart extends GhidraScript {
         }
         println("EMU phase in=" + rest.toUpperCase() + " end=" + Integer.toHexString(getWord(STATE + 0x26c)) + " exec=" + exec
                 + " rng=" + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2)));
+    }
+
+    /**
+     * character:C (decimal) runs 0x420ba0, the routine the player setup calls for a character from 1 to 11, with the character in the word
+     * [EDI+8] and the player block in [EDI+0x30]. It prints the six words the routine stores at +0x18e to +0x198, in hexadecimal.
+     */
+    private void character(String rest) throws Exception {
+        prepare();
+        zero(PLAYERS, 0xa000);
+        long block = PLAYERS + 0x1000;
+        putInt(REGISTERS + 0x30, block);
+        putWord(REGISTERS + 8, Integer.parseInt(rest));
+        call(0x420ba0);
+        StringBuilder words = new StringBuilder();
+        for (int i = 0; i < 6; i++) {
+            words.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(block + 0x18e + 2L * i)));
+        }
+        println("EMU character in=" + rest + " words=" + words);
     }
 
     private Snapshot snapshot(int width, int height) throws Exception {
