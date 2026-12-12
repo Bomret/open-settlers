@@ -64,7 +64,8 @@ public static class CommandKind
     /// <summary>
     /// Set the distribution setting <see cref="Command.Setting"/> names to the slider step <see cref="Command.Value"/>
     /// (<c>docs/rules/distribution.md</c>), or the military setting <see cref="Command.Military"/> names to the value
-    /// (<c>docs/rules/military-settings.md</c>), as a click on the original's panels does. It aims at no node: its
+    /// (<c>docs/rules/military-settings.md</c>), as a click on the original's panels does; <see cref="Command.Word"/> in place of the value sets
+    /// a distribution setting's word exactly, as the computer player's settings task does (<c>docs/rules/computer-settings.md</c>). It aims at no node: its
     /// <see cref="Command.X"/> and <see cref="Command.Y"/> are 0 and the map's size does not bound them. Refused, with no change, where
     /// no setting or both kinds are named, the name is no setting's, the value is missing, or the value is outside the setting's range
     /// (a distribution step of 0 to <see cref="DistributionSetting.MaxStep"/>; a military setting's own range, an occupation never below

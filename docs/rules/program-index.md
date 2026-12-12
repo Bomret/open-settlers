@@ -539,8 +539,12 @@ entries per phase (see "Item tables").
 | `0x46bd68` | — | Pruning rule of the lists `+0x614`, `+0x674`, and `+0x734` (8, 24, and 64 entries). | confirmed | game | Called by `0x46bab8`. |
 | `0x46c19c` | — | Pruning rule of the enemy list `+0x914` (72 entries). | confirmed | game | Called by `0x46bab8`. |
 | `0x46997a` | `Ai_TaskRotation` | Data: the rotation table, 16 slots of 8 bytes, each naming the task that executor state 2 calls on the eighth turn (`(count >> 3) & 15`). | confirmed | game | Read by `0x46986d`. [Computer executor](computer-executor.md#the-rotation). |
-| `0x47378a` | — | Slot 0 of the rotation, the settings task: calls `0x46cf43`, then `0x473795`, and returns. | confirmed | game | Slot 0 of `0x46997a`. [Computer executor](computer-executor.md#the-surge). |
-| `0x46cf43` | — | Starts the settler countdowns for a computer player: where `+0x1b0` and `+0x170` are both 0 and two sums of the player's words compare below their limits, sets bits 2 and 4 of byte 2, `+0x170` to `0x4b0`, and `+0x1b0` to `0x3a98` (the write at `0x46d0b6`); then walks the other player's block. Entry inferred: it is the target of the call at `0x47378a`; it ends at `0x46d5fe`. | confirmed | game | Called by `0x47378a`. [Computer executor](computer-executor.md#the-surge). |
+| `0x47378a` | — | Slot 0 of the rotation, the settings task: calls `0x46cf43`, then `0x473795`, and returns. | confirmed | game | Slot 0 of `0x46997a`. [Computer settings](computer-settings.md#the-task). |
+| `0x46cf43` | — | The military half of the settings task: sets the attackers by a draw against `+0x196`, starts the surge countdowns (the write at `0x46d0b6`), asks `0x447770` for knights, sets the castle's defenders, finds the military level, and sets the occupation and kept minimum of the four lines. Entry inferred: it is the target of the call at `0x47378a`; it ends at `0x46d5fe`. | confirmed | game | Called by `0x47378a`. [Computer settings](computer-settings.md#the-military-half). |
+| `0x473795` | — | The distribution half of the settings task: writes the nine tool weights and the 14 requests from the owned nodes, the front line's occupation, and the census stock. | confirmed | game | Called by `0x47378a`. [Computer settings](computer-settings.md#the-distribution-half). |
+| `0x447770` | — | Makes up to a count of knights of level 0 from the player's waiting jobless settlers, one sword and one shield each; the panel's buttons for 1, 5, 20, and 100 knights (`0x4476ff` to `0x447722`) and `0x46cf43` call it. | confirmed | game | [Computer settings](computer-settings.md#the-recruiting-routine). |
+| `0x46d5ff` | — | Data: 17 rows of four occupations by military level, from the front line back. | confirmed | game | [Computer settings](computer-settings.md#the-military-half). |
+| `0x46d643` | — | Data: the knights of a guard hut, a watchtower, and a large castle at occupation 0 to 4. | confirmed | game | [Computer settings](computer-settings.md#the-military-half). |
 | `0x469a7a` | — | Slots 2, 6, 10, 11, and 14 of the rotation, the build task: reads `+0x1b8` (`0x469d3f`) and writes it (`0x46def0`, `0x46df00`). Role from those words and the plan of the opponent's tasks. | inferred | game | Slots of `0x46997a`. [Computer executor](computer-executor.md#the-threshold-decay). |
 | `0x46aaca` | — | Slot 3 of the rotation, the building review (role from the plan of the opponent's tasks; its code is not read). | inferred | game | Slot 3 of `0x46997a`. |
 | `0x469db4` | — | Slots 7 and 15 of the rotation, the roads-and-flags task (role from the plan of the opponent's tasks; its code is not read). | inferred | game | Slots 7 and 15 of `0x46997a`. |
@@ -1616,6 +1620,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x446f54` | — | unknown | Main loop |
 | `0x447699` | `Panel_LowerDefenders` | confirmed | Simulation |
 | `0x4476cc` | `Panel_RaiseDefenders` | confirmed | Simulation |
+| `0x447770` | — | confirmed | Simulation |
 | `0x4478e2` | `Panel_SetWeakAttackers` | confirmed | Simulation |
 | `0x44791c` | `Panel_SetStrongAttackers` | confirmed | Simulation |
 | `0x447d21` | `Geologist_Click` | confirmed | Simulation |
@@ -1803,6 +1808,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46c19c` | — | confirmed | Simulation |
 | `0x46c262` | — | inferred | Simulation |
 | `0x46cf43` | — | confirmed | Simulation |
+| `0x46d5ff` | — | confirmed | Simulation |
+| `0x46d643` | — | confirmed | Simulation |
 | `0x46e00b` | `Ai_SearchRoad` | confirmed | Simulation |
 | `0x46f6f1` | `Ai_AvoidanceShapes` | confirmed | Simulation |
 | `0x46f722` | `Ai_AvoidanceShapes` | confirmed | Simulation |
@@ -1811,6 +1818,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46fe6d` | `Ai_WalkRoad` | confirmed | Simulation |
 | `0x470032` | `Ai_JudgeNode` | confirmed | Simulation |
 | `0x47378a` | — | confirmed | Simulation |
+| `0x473795` | — | confirmed | Simulation |
 | `0x474265` | — | confirmed | Simulation |
 | `0x474bb8` | — | confirmed | Simulation |
 | `0x474bf4` | — | confirmed | Simulation |
@@ -1897,7 +1905,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 582 routines of the 513 functions in the dump's game code band and lists 50 more without a name: 541 confirmed, 78 inferred, 13 unknown.
+Coverage: the index names 582 routines of the 513 functions in the dump's game code band and lists 54 more without a name: 545 confirmed, 78 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:

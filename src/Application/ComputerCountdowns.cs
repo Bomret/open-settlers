@@ -3,7 +3,7 @@ namespace OpenSettlers.Simulation;
 /// <summary>
 /// The countdowns of a player's block that the settler pass runs down each pass (<c>Player_MakeSettlers</c>, <c>0x428a75</c>,
 /// <c>docs/rules/computer-player.md</c>). The executor's settings task starts them (<c>0x46d0b6</c> in <c>0x46cf43</c>, <c>docs/rules/computer-executor.md</c>,
-/// "The surge"); that task is not ported, so no rule writes them yet and they stay 0 and the bits clear until it comes.
+/// "The surge", <see cref="SettingsTask"/>); until it runs for a player they stay 0 and the bits clear.
 /// </summary>
 public sealed class ComputerCountdowns
 {
