@@ -1,0 +1,36 @@
+# Expected values for the distribution half 0x473795 of the settings task (docs/rules/computer-settings.md), captured from the original program in the
+# emulator (ADR 0008), by tools/GhidraDump/emulate.py with the verb distribute, written distribute:OWNED:FRONT:STOCK (hexadecimal; the header of
+# EmulateMapStart.java gives the fields). The player is player 1. A line holds t= (the nine tool weights, -0x80 on) and r= (the fourteen request
+# words, +0x140 on).
+# empty distribute:0:0:0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+t=fff0,fff0,fff0,fff0,fff0,fff0,fff0,fff0,fff0 r=ffff,3fff,3fff,1388,801f,0,fff0,fff0,ffff,ff00,1388,afc8,8000,ffff
+# rich-front4 distribute:2000:40:5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5
+t=0,aff5,0,0,0,0,0,2ffd,0 r=d7ff,7fff,777f,777f,ffff,1800,aff5,aff5,500a,fa00,ffff,afc8,9e00,ffff
+# front3 distribute:900:30:3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3
+t=0,6ff9,0,0,0,0,0,1ffe,0 r=e7ff,7fff,79ff,79ff,ffff,2800,6ff9,6ff9,9006,fc00,9fa6,afc8,9200,ffff
+# front2 distribute:500:20:80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80
+t=0,0,0,0,0,0,0,0,0 r=47ff,ffff,24ff,24ff,ffff,0,0,0,ffff,8000,ffff,afc8,ffff,81ff
+# front1 distribute:400:10:1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+t=fff,3ffc,fff,0,fff,fff,0,1ffe,0 r=f7ff,3fff,3eff,3eff,ffff,3800,3ffc,3ffc,ea60,fe00,cfa3,afc8,8600,ffff
+# front0-poor distribute:100:3:ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff,ffff
+t=0,0,0,0,0,0,0,0,0 r=47ff,ffff,24ff,24ff,ffff,0,0,0,ffff,8000,ffff,afc8,ffff,81ff
+# mixed-0 distribute:555:30:0,5,20,0,9,0,0,0,2,7f,0,0,3,1,7f,20,0,5,20,7f,7f,a,ffff,a,5,2
+t=0,fff0,0,0,0,0,0,0,0 r=47ff,ffff,feff,7530,801f,0,fff0,fff0,7530,ff00,7530,afc8,c000,ffff
+# mixed-1 distribute:abc:0:20,5,3,0,1,1,9,80,ffff,5,7f,7f,0,3,200,0,80,3,80,0,5,7f,a,2,1,9
+t=fff0,0,0,0,fff0,0,0,0,0 r=d7ff,7fff,127f,127f,801f,0,fff0,fff0,ffff,8000,ffff,afc8,c800,ffff
+# mixed-2 distribute:1905:0:a,20,1,dc6d,200,5,2,0,1,80,0,f84d,3,0,9,7f,1,a,9,9,a,0,0,a,0,7f
+t=0,eff1,0,0,0,0,fff0,fff0,0 r=47ff,ffff,24ff,24ff,801f,0,fff0,fff0,ffff,8000,ffff,afc8,a000,ffff
+# mixed-3 distribute:400:0:20,5,0,7f,1,5,a,0,a,a,0,0,200,a,20,2,1,ffff,80,200,20,1,ffff,20,80,7f
+t=0,3ffc,0,0,0,0,0,0,0 r=afff,7fff,7aff,7aff,ffff,0,3ffc,3ffc,ffff,ff00,cfa3,afc8,ca00,ffff
+# mixed-4 distribute:abc:32:200,2,5,0,a,2,a,5,2,2,2,2,7f,a,ffff,2b68,9,a,9,0,a,200,200,1,0,7f
+t=0,1ffe,0,0,fff0,0,0,0,fff r=efff,3fff,3bff,3bff,801f,0,fff0,fff0,7530,fd00,7530,afc8,ffff,81ff
+# mixed-5 distribute:555:40:80,1,0,ffff,20,9,63bd,0,2,20,ffff,3,d688,0,a,d75c,20,20,993,ffff,7f,ffff,1,a,20,5
+t=0,0,0,0,0,0,0,1ffe,0 r=47ff,ffff,24ff,24ff,ffff,3000,1ffe,1ffe,e001,fc00,ffff,afc8,ffff,81ff
+# mixed-6 distribute:2bab:32:20,2,3,ffff,20,20,ffff,a,7f,200,a,20,200,20,67b9,1,0,a,0,9,2,ffff,ffff,200,1,1
+t=2ffd,fff0,0,fff0,0,1ffe,0,0,0 r=47ff,ffff,b7ff,b7ff,801f,0,fff0,fff0,7530,df00,ffff,afc8,ffff,f9ff
+# mixed-7 distribute:abc:41:9,1,1,20,5,2,5,200,0,20,a,9,20,20,0,0,3,0,3,4255,d831,9,20,200,0,0
+t=fff0,7ff8,fff0,0,0,0,0,0,0 r=47ff,ffff,c8ff,c8ff,801f,0,fff0,fff0,f,f600,ffff,afc8,9800,ffff
+# mixed-8 distribute:555:30:3,80,ffff,0,0,8766,a,5,3,0,0,3,1,3,20,3,20,3,ffff,3,0,200,20,2,0,80
+t=0,0,0,0,0,fff0,0,0,0 r=ffff,3fff,3e7f,3e7f,801f,0,fff0,fff0,7530,fc00,7530,afc8,ffff,81ff
+# mixed-9 distribute:12345:40:200,2,2,9,0,0,80,9,0,80,c302,7f,200,0,1,3,0,5,20,2,3,5,0,9,a,20
+t=fff,fff0,0,0,1ffe,fff,0,fff0,0 r=47ff,ffff,24ff,24ff,801f,0,fff0,fff0,f,8000,ffff,afc8,ffff,81ff

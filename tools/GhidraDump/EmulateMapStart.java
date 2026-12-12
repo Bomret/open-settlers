@@ -282,6 +282,9 @@
 //                            byte names) and the settler's 16 bytes after the stretch (settler=; the take-down is skipped, so it does not
 //                            send the worker home)
 //   makesettlers:BLOCKS      Player_MakeSettlers (0x428a75) for the four blocks; prints the blocks
+//   distribute:OWNED:FRONT:STOCK   the distribution half 0x473795 of the settings task (docs/rules/computer-settings.md) for player 1: OWNED the dword
+//                            +0x112, FRONT the byte -1 of the block (the front line's occupation and kept minimum), STOCK the 26 words +0x39c (a
+//                            comma list); prints the nine tool weights (t=, -0x80 on) and the fourteen request words (r=, +0x140 on)
 //   disasm:ADDRESS:COUNT     the COUNT instructions from ADDRESS (hexadecimal); runs no game code, prints "EMU disasm ADDRESS TEXT"
 //   mission:N:S0,S1,S2:L:cx,cy:BUILDINGS
 //                            the placement of a mission enemy's buildings (docs/rules/military-buildings.md, "A second party's
@@ -526,6 +529,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "granite" -> granite(rest);
                     case "mineempty" -> mineempty(rest);
                     case "makesettlers" -> makesettlers(rest);
+                    case "distribute" -> distribute(rest);
                     case "disasm" -> disasm(rest);
                     case "actions" -> {
                         reserveFlagZero = true;
@@ -2251,6 +2255,22 @@ public class EmulateMapStart extends GhidraScript {
             words.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(block + 0x18e + 2L * i)));
         }
         println("EMU character in=" + rest + " words=" + words);
+    }
+
+    /** distribute:OWNED:FRONT:STOCK (hexadecimal) runs 0x473795 for player 1's block; see the header. */
+    private void distribute(String rest) throws Exception {
+        String[] f = rest.split(":", -1);
+        miniWorld("");
+        long block = miniBlock(1);
+        putInt(block + 0x112, Long.parseLong(f[0], 16));
+        emu.writeMemory(toAddr(block - 1), new byte[] {(byte) Integer.parseInt(f[1], 16)});
+        int[] stock = hexList(f[2], 26);
+        for (int e = 0; e < 26; e++) {
+            putWord(block + 0x39c + 2L * e, stock[e]);
+        }
+        putInt(REGISTERS + 0x30, block);
+        call(0x473795);
+        println("EMU distribute in=" + rest.toUpperCase() + " t=" + wordsAt(block - 0x80, 9) + " r=" + wordsAt(block + 0x140, 14));
     }
 
     // The mini world of the emergency program verbs: four player blocks, the building table, the flag table, the storage table, and a
