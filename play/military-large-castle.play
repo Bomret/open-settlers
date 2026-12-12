@@ -32,12 +32,15 @@ expect-count road = 4
 
 fast-forward until ticks >= 16000 max 30000
 wait 0.3
-expect planks = 0
-expect stones = 0
+# The castle ran out of both goods, so the emergency program (docs/rules/emergency-program.md) has paid back the 7 planks and the 2 stones the
+# castle's placement set aside.
+expect planks = 7
+expect stones = 2
 name castle 25 1 large-castle
 expect castle.constructing = true
 expect-count building = 2
 dump waiting
 shot waiting 25 3 4 2
 list waiting
-expect digest = 8011f8dd59f32290
+# Re-pinned for the emergency program, which every game runs (docs/rules/emergency-program.md): the set-aside goods come back to the stock.
+expect digest = c06e97f4d015a373

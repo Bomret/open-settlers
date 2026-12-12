@@ -48,7 +48,8 @@ expect-count road = 6
 fast-forward until ticks >= 12000 max 20000
 wait 0.3
 expect planks = 2
-expect stones = 0
+# The 2 stones the castle's placement set aside came back through the emergency program when the stones ran out (docs/rules/emergency-program.md).
+expect stones = 2
 name tower 25 1 watchtower
 name hut 26 4 guard-hut
 expect tower.constructing = true
@@ -57,4 +58,6 @@ expect hut.knights = 1
 dump built
 shot built 25 3 4 2
 list built
-expect digest = 34a4c7468efe256a
+# Re-pinned for the emergency program, which every game runs (docs/rules/emergency-program.md): the set-aside stones and planks come back and the
+# generator's words and the sites' requests move with them.
+expect digest = c1285b1092c69486
