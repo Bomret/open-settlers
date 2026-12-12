@@ -222,7 +222,19 @@ public static class GameFactory
             players,
             computer => opponent.Survey(computer),
             new Census(players, buildings, settlers, storages, tables.Catalog),
-            new SitePruning(map, tables, players)
+            new SitePruning(map, tables, players),
+            BuildTask(
+                players,
+                map,
+                buildings,
+                tables,
+                storages,
+                territory,
+                flags,
+                network,
+                (command, cause) => game!.Sink.Send(command, cause),
+                computer => opponent.Survey(computer)
+            )
         );
         var pass = new MainPass(
             clock,
@@ -348,5 +360,79 @@ public static class GameFactory
         );
 
         return game;
+    }
+
+    // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once the game does, and its road search
+    // sends a flag where the road ends at a new one, then the road.
+    static ComputerBuildTask BuildTask(
+        PlayerBlocks players,
+        Map map,
+        BuildingTable buildings,
+        RuleTables tables,
+        StorageTable storages,
+        Territory territory,
+        FlagTable flags,
+        RoadNetwork network,
+        Func<Command, string, bool> send,
+        Action<int> survey
+    )
+    {
+        var roads = new ComputerRoads(tables, map, buildings, network, flags);
+        const string cause = "build task";
+        var placement = new ComputerPlacement(
+            players,
+            map,
+            buildings,
+            tables,
+            player => storages.Of(player).Castle is not null,
+            territory.OwnedNodes,
+            send,
+            (player, x, y, settings) =>
+                roads.Run(
+                    player,
+                    x,
+                    y,
+                    settings,
+                    plan =>
+                    {
+                        if (
+                            plan.EndsAtNewFlag
+                            && !send(
+                                new Command
+                                {
+                                    Tick = 0,
+                                    Player = player,
+                                    Kind = CommandKind.PlaceFlag,
+                                    X = plan.EndX,
+                                    Y = plan.EndY,
+                                },
+                                cause
+                            )
+                        )
+                        {
+                            return false;
+                        }
+
+                        // A flag on a road splits it, so the count is taken after the flag.
+                        var count = network.Roads.Count;
+                        send(
+                            new Command
+                            {
+                                Tick = 0,
+                                Player = player,
+                                Kind = CommandKind.BuildRoad,
+                                X = x,
+                                Y = y,
+                                Directions = [.. plan.Directions],
+                            },
+                            cause
+                        );
+
+                        return network.Roads.Count > count;
+                    }
+                )
+        );
+
+        return new ComputerBuildTask(players, buildings, tables.Catalog, territory.OwnedNodes, placement.Place, survey);
     }
 }

@@ -59,9 +59,9 @@ static class BuildNeeds
     /// the goals 1 to 24, runs the needs (a restricted player's emergency program lets only the woodcutter, the sawmill, and the stonecutter run), takes the
     /// largest need (the first of equals) and, where it reaches the threshold <c>+0x1b8</c>, halves the goal's timer and calls <paramref name="place"/>
     /// with the goal. Where none is possible it runs the needs of the flag and the geologist: a flag need places the flag, a geologist need of 10000
-    /// the geologist, and otherwise <paramref name="survey"/> runs.
+    /// the geologist, and otherwise <paramref name="survey"/> runs. A goal <paramref name="available"/> turns away is never chosen.
     /// </summary>
-    internal static void Entry(NeedWords p, Action<int> place, Action survey)
+    internal static void Entry(NeedWords p, Action<int> place, Action survey, Func<int, bool>? available = null)
     {
         if (!CanBuild(p))
         {
@@ -119,7 +119,8 @@ static class BuildNeeds
         var goal = 0;
         for (var k = 1; k <= 25; k++)
         {
-            if (best < p[Needs + (2 * (k - 1))])
+            // A goal whose building type the content has no original code for is no goal (the plan's rule); the original has every type.
+            if (best < p[Needs + (2 * (k - 1))] && (available?.Invoke(k) ?? true))
             {
                 best = p[Needs + (2 * (k - 1))];
                 goal = k;
