@@ -181,6 +181,7 @@
   ],
 
   // The chance factor of each military level 0 to 16 in the computer opponent's attack task: 17 words that grow with the level, so a
-  // computer player with more of the knights its character allows attacks more readily. Every value is the project's own invention.
-  "attackChances": [500, 700, 1000, 1400, 1900, 2500, 3000, 3500, 4096, 5000, 7000, 10000, 15000, 20000, 28000, 36000, 45000],
+  // computer player with more of the knights its character allows attacks more readily. A plain ramp, 400 plus 800 for each level: every value is
+  // the project's own invention (a stand-in), and none is a word of the original's table.
+  "attackChances": [400, 1200, 2000, 2800, 3600, 4400, 5200, 6000, 6800, 7600, 8400, 9200, 10000, 10800, 11600, 12400, 13200],
 }

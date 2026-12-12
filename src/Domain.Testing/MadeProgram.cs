@@ -351,9 +351,9 @@ public static class MadeProgram
                 ),
         ]);
 
-    /// <summary>The table of chance factors as the original's program holds it (<c>0x46c240</c>), which the attack task's emulator recordings use.</summary>
+    /// <summary>The table of chance factors exactly as the original's program holds it (<c>0x46c240</c>, <c>attack-chances.txt</c>), which the attack task's emulator recordings use.</summary>
     public static AttackChanceTable MadeAttackChances() =>
-        new([500, 700, 1000, 1400, 1900, 2500, 3000, 3500, 4096, 5000, 7000, 10000, 15000, 20000, 28000, 36000, 45000]);
+        new([500, 700, 1000, 1400, 1900, 2500, 3000, 3500, 4096, 5000, 7000, 10000, 15000, 21000, 28000, 36000, 45000]);
 
     /// <summary>Made-up avoidance shapes: every cost of the farm's square is 5 and every cost of the forester's square is 2.</summary>
     public static RoadAvoidance MadeAvoidance() =>
