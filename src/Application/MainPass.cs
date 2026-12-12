@@ -32,10 +32,6 @@ public sealed class MainPass(
     IRandomDraws? draws = null
 )
 {
-    // The phases of a pass cycle (docs/rules/timing.md): 33 where no player is a computer player, and 49 where one is, as the original's
-    // player setup sets them (0x42055e). A game with no player blocks has no computer player.
-    const int PhasesWithNoComputerPlayer = 33;
-
     // The phases from this one on run no item table.
     const int TablePhases = 32;
 
@@ -85,7 +81,7 @@ public sealed class MainPass(
         }
 
         supplies?.Turn();
-        Phase = (Phase + 1) % (players?.PhaseCount ?? PhasesWithNoComputerPlayer);
+        Phase = (Phase + 1) % (players?.PhaseCount ?? PlayerBlocks.PhasesOfAGame);
         if (Phase < TablePhases && players is { } computers && computers.IsComputer(Phase & 3))
         {
             // The per-player update of phases 0 to 31 (Sim_StepPhase, 0x4291c2): the survey runs for the computer player of the phase.

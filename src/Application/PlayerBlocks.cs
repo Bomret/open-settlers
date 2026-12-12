@@ -21,10 +21,11 @@ public sealed class PlayerBlocks
     readonly bool[] _inGame = new bool[Territory.Players];
     readonly bool[] _secondParty = new bool[Territory.Players];
     readonly ComputerPlayer?[] _computer = new ComputerPlayer?[Territory.Players];
-    readonly ImmutableArray<ushort>[] _words = new ImmutableArray<ushort>[Territory.Players];
+    readonly int[] _executorState = new int[Territory.Players];
+    readonly CharacterTable? _characters;
 
     // The phases of a cycle: 33 where no player is a computer player, and 49 where one is (the player setup, 0x42055e).
-    const int PhasesOfAGame = 33;
+    internal const int PhasesOfAGame = 33;
     const int PhasesWithAComputerPlayer = 49;
 
     /// <summary>Blocks whose military settings start from <paramref name="militaryDefaults"/> and whose players are the setup's.</summary>
@@ -39,6 +40,7 @@ public sealed class PlayerBlocks
         CharacterTable? characters = null
     )
     {
+        _characters = characters;
         Military = [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
         var distribution = distributionDefaults ?? new Dictionary<DistributionSetting, ushort>();
         Distribution = [.. Enumerable.Range(0, Territory.Players).Select(_ => new DistributionSettings(distribution))];
@@ -75,14 +77,15 @@ public sealed class PlayerBlocks
                     );
                 }
 
-                var table =
-                    characters
-                    ?? throw new ArgumentException(
+                if (characters is null)
+                {
+                    throw new ArgumentException(
                         "The content set states no character tables, so no player can be a computer player.",
                         nameof(characters)
                     );
+                }
+
                 _computer[entry.Player] = computer;
-                _words[entry.Player] = table.Of(computer.Character);
             }
 
             // A second party is not in the game (0x42055e, 0x41eeeb): see IsSecondParty.
@@ -176,15 +179,15 @@ public sealed class PlayerBlocks
     /// </summary>
     /// <exception cref="InvalidOperationException">Where the player is no computer player.</exception>
     public ImmutableArray<ushort> WordsOf(int player) =>
-        IsComputer(player)
-            ? _words[player]
+        ComputerOf(player) is { } computer
+            ? _characters!.Of(computer.Character)
             : throw new InvalidOperationException($"Player {player} is no computer player.");
 
     /// <summary>
     /// The state of each computer player's executor (the word <c>+0x1b4</c>, the index of the routine the executor's entry <c>0x46986d</c> jumps
-    /// to); 0 at the start, where the executor sites the castle. Later slices step it.
+    /// to); 0 at the start, where the executor sites the castle. Only the executor's command path writes it, with its own slice.
     /// </summary>
-    public int[] ExecutorState { get; } = new int[Territory.Players];
+    public IReadOnlyList<int> ExecutorState => _executorState;
 
     /// <summary>
     /// Whether the player is in the game (byte 2 bit 6 of its block): the setup names it as an economy player. The player setup
