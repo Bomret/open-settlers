@@ -47,7 +47,7 @@ engine keeps.
 `0xffff`. Below 500 it judges nothing. Else the sum gives a number of farms the stock feeds: 8 below 600, 7 below 700, 6 below 800, 5 below 900, 4 below 1000,
 3 below 1500, 2 below 2000, else 1. The farm is taken down where the player's count of finished farms (the word `+0x1a`, the type's count that `Building_Remove`
 lowers at `0x461da0`) is above that number. The run goes on after the take-down and the count has fallen, so the handler takes farms down until the count no longer exceeds the
-fed number: only the surplus goes. The recordings (`farm-surplus`, `farm-rich`, `farm-removal-continues`) show the farm the emulator's hook lowers the word for, as `Building_Remove` does; the hook skips the routine itself.
+fed number: only the surplus goes. The recordings (`farm-surplus`, `farm-rich`, `farm-removal-continues`) show the farm the emulator's hook lowers the word for, as `Building_Remove` does, for a finished farm of the reviewed player only; the hook skips the routine itself. The recordings `fisher-water-triangle` (an object byte of the water mark alone, which counts as an object), `forester-lower-not-lowland`, and `forester-upper-not-lowland` (terrain bytes `0x50` and `0x05`, one nibble not lowland) pin the clauses of those two tests.
 
 **The storehouse** (`0x46b231`). A storehouse whose worker is inside (bit 6 of byte 5) is handled; any other returns at once. The handler searches the 258 spiral
 entries from the 7th for a military building of the player (the types 0xb, 0x15, 0x16, 0x18) that is occupied. It reads the sum of a set of the storehouse's storage words and its word `+0x40`, picks
