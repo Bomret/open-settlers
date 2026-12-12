@@ -87,6 +87,8 @@ round, so a cycle's draws depend on the phase it starts from.
 - **Departures:** the per-player update of phases 0 to 31 is skipped in the original while the clock step is 0 or `Table70_Count` is
   50 or more; the engine skips the first as a pause and does not hold the count, so the survey of a later slice judges the second
   itself. The threshold word is held for a computer player only. The executor state starts at 0 and no rule changes it yet.
+- The rules of the game's own pass that run for the player with byte 2 bit 7 alone (the settler countdowns, the take-down of a site in a
+  plank emergency and of an empty mine) are in [The emergency program](emergency-program.md). `ComputerCountdowns` holds the countdowns.
 - The game's digest mixes each computer player's number, character, intelligence, character words, and executor state, and mixes
   nothing for a game with no computer player ([ADR 0024](../adr/0024-the-computer-opponent-runs-in-the-simulation-and-acts-through-commands.md)).
   The game's dump lists `phases` and, for each computer player, `computer-N` ([Controls](../controls.md)).

@@ -213,6 +213,13 @@ executor entry was called, and the generator's words. `src/Application.Tests/com
 the rules they check. `character:C` runs `0x420ba0` for the character C (1 to 11) and prints the six words it stores; `src/Import.HistoryEdition.Tests/computer-characters.txt`
 holds its runs.
 
+### The emergency program verbs
+
+`warn`, `sitepass`, `toolmaker`, `granite`, `mineempty`, and `makesettlers` run the routines of the emergency program and the computer-only
+rules of the game's pass (`docs/rules/emergency-program.md`) on player blocks written `BYTE2/FLAGS/OWED/SLOTS/TIMER/STOCK/SET/COUNT`,
+every word in hexadecimal. The header of `EmulateMapStart.java` gives the arguments of each. `src/Application.Tests/emergency-program.txt` holds
+their runs.
+
 ### The draw verb
 
 `draw:WINDOWS:CX,CY:VERB:ARGS...` runs the settler draw path of the original's main loop. That is `0x42f4f1`, then `0x44ffe7` for

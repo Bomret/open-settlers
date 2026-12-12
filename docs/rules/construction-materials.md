@@ -55,7 +55,7 @@ The start byte for the stones is `0xff`. The start byte for the planks is the hi
 
 The same routine asks for the builder ([The builder](construction.md#the-request-for-a-builder)).
 
-**Not ported:** the branch of a player whose player-block byte `+0x163` has bit 1 set. The byte holds the flags of the emergency program, which `Player_CheckWarnings` (`0x42abed`) runs for every player. Inside that branch only the random take-down of a site in a plank emergency is the computer player's alone (`0x42d6bc`). The emergency program is not ported.
+The turn has branches for the emergency program that `Player_CheckWarnings` (`0x42abed`) runs for every player ([The emergency program](emergency-program.md)). With bit 1 of the player-block byte `+0x163` set (a plank emergency) and the site not among the player's first three sites (`0x42d6b9`), the plank rank is 0, and the random take-down of the site is the computer player's alone (`0x42d6bc`). The stone rank has the same branch with bit 2, where only the first stonecutter's site is the computer player's to take down (`0x42d82d`). The engine takes these branches.
 
 ## The request search
 

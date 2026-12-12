@@ -225,6 +225,23 @@
 //   character:C
 //                            the routine 0x420ba0 for the character C (decimal, 1 to 11) on a zeroed player block: it prints the six words
 //                            it stores at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 (hexadecimal, words=).
+//   warn:BLOCKS[:BUILDINGS]  the player check 0x42abac (docs/rules/emergency-program.md) on four player blocks written
+//                            BYTE2/FLAGS/OWED/SLOTS/TIMER/STOCK/SET/COUNT (hexadecimal; OWED, SLOTS, STOCK, SET, and COUNT are comma lists: the
+//                            owed planks and stones, the three first slots, the castle's planks and stones, the words +0x148 to +0x14e, and
+//                            +0x1b0, +0x1b2, +0x170) and optional building items SLOT=36 hex digits;...; prints the blocks after the
+//                            check and the messages posted (msgs=CODE@PLAYER)
+//   sitepass:E:BLOCKS:SLOT:BUILDING:FLAG:RNG[:fail]
+//                            the building pass's turn of one site (E p: 0x42d55f, E d: the digger entry 0x42d4a3) for player 1's block
+//                            and the building item in the slot, with the flag item and the generator words; the requests and the
+//                            take-down it calls are recorded (calls=req=JOB/TOOL,rm=X,Y); fail makes the request fail
+//   toolmaker:BLOCKS:BUILDING:FLAG[:fail]
+//                            the toolmaker's handler 0x42e522; prints the flag item and the calls
+//   granite:BLOCKS:TYPE:PLAYER
+//                            the start of a miner of a mine of the type (0x43dae0 to 0x43dbb9); prints the blocks
+//   mineempty:BLOCKS:TYPE:PLAYER:WORD
+//                            the miner's stretch 9 (0x43463a) for a mine whose word at +0xc is WORD; prints the word and the take-down
+//                            and message calls
+//   makesettlers:BLOCKS      Player_MakeSettlers (0x428a75) for the four blocks; prints the blocks
 //   mission:N:S0,S1,S2:L:cx,cy:BUILDINGS
 //                            the placement of a mission enemy's buildings (docs/rules/military-buildings.md, "A second party's
 //                            buildings"): a game started as supply starts it (the map, the item tables with their dummies, the castle of
