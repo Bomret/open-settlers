@@ -23,6 +23,7 @@ public sealed class PlayerBlocks
     readonly ComputerPlayer?[] _computer = new ComputerPlayer?[Territory.Players];
     readonly int[] _executorState = new int[Territory.Players];
     readonly GoalLists?[] _goals = new GoalLists?[Territory.Players];
+    readonly OpponentFields?[] _fields = new OpponentFields?[Territory.Players];
     readonly CharacterTable? _characters;
 
     // The phases of a cycle: 33 where no player is a computer player, and 49 where one is (the player setup, 0x42055e).
@@ -88,6 +89,7 @@ public sealed class PlayerBlocks
 
                 _computer[entry.Player] = computer;
                 _goals[entry.Player] = new GoalLists();
+                _fields[entry.Player] = new OpponentFields();
             }
 
             // A second party is not in the game (0x42055e, 0x41eeeb): see IsSecondParty.
@@ -169,6 +171,9 @@ public sealed class PlayerBlocks
 
     /// <summary>The goal lists of a computer player (<c>+0x434</c>, empty at the start); null for a player that is none.</summary>
     public GoalLists? GoalsOf(int player) => Valid(player) ? _goals[player] : null;
+
+    /// <summary>The fields of a computer player's block that the goal conditions read (<see cref="OpponentFields"/>); null for a player that is none.</summary>
+    public OpponentFields? FieldsOf(int player) => Valid(player) ? _fields[player] : null;
 
     /// <summary>
     /// The threshold a draw of phases 33 to 48 must stay below to give the executor its turn (the word <c>+0x1ae</c>): 13535 plus 1300 for each step

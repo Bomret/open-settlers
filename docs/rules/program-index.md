@@ -624,16 +624,37 @@ entries per phase (see "Item tables").
 | `0x475ef6` | `Ai_ScoreAttackIronDeposit` | Goal `0x20`: scores an attack target by the iron deposits around it: the geologist's iron signs plus iron mines. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
 | `0x475fd5` | `Ai_ScoreAttackCoalDeposit` | Goal `0x21`: scores an attack target by the coal deposits around it: the geologist's coal signs plus coal mines. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
 | `0x4760b4` | `Ai_ScoreAttackStoneDeposit` | Goal `0x22`: scores an attack target by the stone deposits around it: the geologist's granite signs plus granite mines, and the stone heaps in ring 2. The arithmetic is confirmed, the meaning likely. | inferred | game | Only caller is `Ai_RunActions`; calls `Ai_EvaluateAction`. |
-| `0x47619e` | `Ai_ChooseGoal` | Tests about 25 goal bits one by one through the goal conditions `0x476af1` to `0x47895d`, each hit recorded through `Ai_RecordGoal`; works on arrays at player `+0x1dc` to `+0x33c`. | inferred | game | Only caller is `Ai_UpdatePlayer`. |
+| `0x47619e` | `Ai_ChooseGoal` | Points the registers `+0x20` to `+0x2c` at the four counter arrays at player `+0x1dc`, `+0x234`, `+0x28c`, and `+0x2e4`. Then for each of the goals 0 to 25 whose bit the goal mask in register `+8` holds, in order, it calls the goal's condition and records the score the condition leaves in the low word of register `+0x1c` through `Ai_RecordGoal` where the condition's flags say so (a non-zero word, and for the goals 5 to 8 a non-zero product) ([The goal conditions](computer-survey.md#the-goal-conditions)). | confirmed | game | Only caller is `Ai_UpdatePlayer`. Emulator verb `choose`. |
 | `0x476529` | `Ai_RecordGoal` | Records a score for the goal in `eax` and the node at `+0xfc` and `+0xfe` of the player's block in the goal's list at `+0x434` (eight entries of six bytes): an entry that holds the node takes the score; otherwise the score replaces the last entry with the least score, unless it is lower ([Computer survey](computer-survey.md#the-goal-lists)). | confirmed | game | Called by `Ai_ChooseGoal` and `Ai_RunActions`. Emulator-checked through the scorers. |
-| `0x47661b` | — | An evaluator that eleven goal conditions of `Ai_ChooseGoal` share; clamps a value to 3999 at `0x47664e`. | unknown | game | Called by `0x4772f7`, `0x47872c`, and nine others. |
-| `0x476862` | — | An evaluator that five goal conditions of `Ai_ChooseGoal` share. | unknown | game | Called by `0x476b6b`, `0x476caf`, `0x476eb4`, `0x476f68`, `0x477b61`. |
-| `0x4769ed` | — | An evaluator that five goal conditions of `Ai_ChooseGoal` share. | unknown | game | Called by `0x477073`, `0x477114`, `0x4771b5`, `0x477256`, `0x478823`. |
-| `0x476af1` | — | The first goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`. |
-| `0x47820f` | — | A goal condition of `Ai_ChooseGoal`; clamps a value to 3999 at `0x478294`. | unknown | game | Only caller is `Ai_ChooseGoal`. |
-| `0x47849d` | — | A goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`. |
-| `0x47872c` | — | A goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
-| `0x47895d` | — | The last and largest goal condition of `Ai_ChooseGoal`. | unknown | game | Only caller is `Ai_ChooseGoal`. |
+| `0x47661b` | `Ai_GoalFactorsOne` | Six factors that eleven goal conditions share, multiplied onto the running product: the owner counters weighed as a whole (clamped to 3999 at `0x47664e` and to 19999 at `0x4766a8`), the military buildings, and two more. It also shifts the register `+0x14` left by 2; `Ai_RunSearches` reads that register's word (`0x479025`), so the shift matters only to a caller that leaves a non-zero high byte there ([The goal conditions](computer-survey.md#the-goal-conditions)). | confirmed | game | Called by the conditions of the goals 9, 10, 12 to 14, 16 to 20, and 23. Emulator verb `choose`. |
+| `0x476862` | `Ai_GoalFactorsTwo` | Five factors that five goal conditions share, multiplied onto the running product: complements of owner counters of the second and third arrays, and two weighted counters. | confirmed | game | Called by the conditions of the goals 1 to 4 and 15. Emulator verb `choose`. |
+| `0x4769ed` | `Ai_GoalFactorsThree` | Three factors that five goal conditions share, multiplied onto the running product: complements of two owner counters of the second array and a factor over the military buildings. | confirmed | game | Called by the conditions of the goals 5 to 8 and 25. Emulator verb `choose`. |
+| `0x476af1` | `Ai_GoalCondition00` | Goal 0, the flag: the score `0x9c40` where no other node is near and the road counter is 0, `0x88b8` where the road counter is `0xffff`, the counter at `0xa` (nodes with the water mark) is at least 12, and the word at player `+0x368` or at `+0x3ac` is not 0; otherwise nothing. | confirmed | game | Only caller is `Ai_ChooseGoal`. Emulator verb `choose`. |
+| `0x476b6b` | `Ai_GoalCondition01` | Goal 1: `Ai_GoalFactorsTwo`, then factors over the counters at `0xa` and `0xc`; nothing where the near count at `0xa` is below `0x50`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x476862`. |
+| `0x476caf` | `Ai_GoalCondition02` | Goal 2: `Ai_GoalFactorsTwo`, then factors over the counters at `0xe`, `0x1c`, `0x1e`, `0x2c`, `0x3a`, `0x3c`, and `0x4a`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x476862`. |
+| `0x476eb4` | `Ai_GoalCondition03` | Goal 3: `Ai_GoalFactorsTwo`, then two factors over `0x1e`, `0x3a`, and `0x2c`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x476862`. |
+| `0x476f68` | `Ai_GoalCondition04` | Goal 4: `Ai_GoalFactorsTwo`, then factors over `0x1e`, `0x3a`, `0x40`, and `0x12`; the product is 0 where a building of the type 4 lies near (offset `0x12`, third array's 3 rings). | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x476862`. |
+| `0x477073` | `Ai_GoalCondition05` | Goal 5: `Ai_GoalFactorsThree`, then factors over `0x48` and `0x14`. Ends on the whole product's flags. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x4769ed`. |
+| `0x477114` | `Ai_GoalCondition06` | Goal 6: `Ai_GoalFactorsThree`, then factors over `0x46` and `0x16`. Ends on the whole product's flags. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x4769ed`. |
+| `0x4771b5` | `Ai_GoalCondition07` | Goal 7: `Ai_GoalFactorsThree`, then factors over `0x44` and `0x18`. Ends on the whole product's flags. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x4769ed`. |
+| `0x477256` | `Ai_GoalCondition08` | Goal 8: `Ai_GoalFactorsThree`, then factors over `0x42` and `0x1a`. Ends on the whole product's flags. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x4769ed`. |
+| `0x4772f7` | `Ai_GoalCondition09` | Goal 9: `Ai_GoalFactorsOne`, then factors over `0x1c`, `0xe`, `0x2c`, `0x4a`, and `0x3c`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x4774f1` | `Ai_GoalCondition10` | Goal 10: `Ai_GoalFactorsOne`, then factors over `0x1e` and `0x3a`; the product is 0 where other players' nodes lie near; then owner factors of the second and first arrays. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x477656` | `Ai_GoalCondition11` | Goal 11: factors over the owner counters 2 and 4 and the counter `0x20` (the building type 11, a military one); the product is 0 where one lies in the near rings. | confirmed | game | Only caller is `Ai_ChooseGoal`. |
+| `0x4777f3` | `Ai_GoalCondition12` | Goal 12: `Ai_GoalFactorsOne`, then factors over `0x4a`, `0x3e`, and the counters `0x22` to `0x2a`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x4779c2` | `Ai_GoalCondition13` | Goal 13: `Ai_GoalFactorsOne`, then factors over `0x26`, `0x22`, and `0x24` of the second array. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x477ab8` | `Ai_GoalCondition14` | Goal 14: `Ai_GoalFactorsOne`, then factors over `0x22` and `0x24` of the second array. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x477b61` | `Ai_GoalCondition15` | Goal 15: `Ai_GoalFactorsTwo`, then factors over `0x1e`, `0x3a`, `0x22`, `0x2a`, and `0x28`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x476862`. |
+| `0x477cac` | `Ai_GoalCondition16` | Goal 16: `Ai_GoalFactorsOne`, then factors over `0x28`, `0x22`, and `0x2a` of the second array. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x477da2` | `Ai_GoalCondition17` | Goal 17: `Ai_GoalFactorsOne`, then factors over `0xe`, `0x1c`, and `0x2c` of the second array. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x477e98` | `Ai_GoalCondition18` | Goal 18: `Ai_GoalFactorsOne`, then factors over `0x18`, `0x16`, `0x2e`, `0x30`, and `0x32`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x478021` | `Ai_GoalCondition19` | Goal 19: `Ai_GoalFactorsOne`, then factors over `0x2c`, `0x2e`, and `0x30`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x478118` | `Ai_GoalCondition20` | Goal 20: `Ai_GoalFactorsOne`, then factors over `0x16`, `0x2e`, and `0x32`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x47820f` | `Ai_GoalCondition21` | Goal 21: owner and military factors, then a clamp of a sum of the counters `0xc` to `0x3a` of the second array to 511 (the clamp to 3999 at `0x478294` is the owner counters'). | confirmed | game | Only caller is `Ai_ChooseGoal`. |
+| `0x47849d` | `Ai_GoalCondition22` | Goal 22: as goal 21 with other limits and shifts. | confirmed | game | Only caller is `Ai_ChooseGoal`. |
+| `0x47872c` | `Ai_GoalCondition23` | Goal 23: `Ai_GoalFactorsOne`, then factors over `0x1a`, `0x16`, and `0x38`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x47661b`. |
+| `0x478823` | `Ai_GoalCondition25` | Goal 25, the geologist: `Ai_GoalFactorsThree`, then factors over `0x14` to `0x1a` of the fourth array and `0x42` to `0x48` and `0x56` of the third and fourth. The clamp at `0x478916` replaces a sum from `0xff` with `0x18`, not with `0xfe`. | confirmed | game | Only caller is `Ai_ChooseGoal`; calls `0x4769ed`. |
+| `0x47895d` | `Ai_GoalCondition24` | Goal 24, the castle: 15 factors over the owner counters, the terrain counters 6 and 8, `0xa`, `0x3c`, `0x3e`, `0x40`, and `0x4c` to `0x52`, then by the start stock level at player `+0x162` (below 8, 8 to 14, 15 and more) three, two, or no more. | confirmed | game | Only caller is `Ai_ChooseGoal`. |
 | `0x478f2b` | `Ai_RunSearches` | Clears the first counter array at player `+0x1dc`, then runs the ring searches of the site class at player `+0x101` (0 none, 1 flag, 2 mine, 3 small, 4 large, 5 castle, written by `BuildSite_Evaluate`), each followed by a copy of the sum into one of the other three arrays. [The ring searches](computer-survey.md#the-ring-searches). | confirmed | game | Only caller is `Ai_UpdatePlayer`. Emulator verb `search`. |
 | `0x479213` | `Ai_ObjectCounters` | Data: 128 bytes, one per map object code, each the byte offset of the counter a ring search adds the ring weight to (0 counts nothing, bit 7 sends the search to the node's building type). Counter offsets, not weights. | confirmed | game | Loaded at `0x479053`, `0x4790ac`, `0x479105`, `0x47914f`, `0x479196`, `0x4791ec`. |
 | `0x479293` | `Ai_RingScanFull` | A ring search that counts owners, objects by the table, terrain, and deposits (the castle class's). Calls itself once for each ring. | confirmed | game | Called by `Ai_RunSearches`. |
@@ -1753,16 +1774,37 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x475ef6` | `Ai_ScoreAttackIronDeposit` | inferred | Simulation |
 | `0x475fd5` | `Ai_ScoreAttackCoalDeposit` | inferred | Simulation |
 | `0x4760b4` | `Ai_ScoreAttackStoneDeposit` | inferred | Simulation |
-| `0x47619e` | `Ai_ChooseGoal` | inferred | Simulation |
+| `0x47619e` | `Ai_ChooseGoal` | confirmed | Simulation |
 | `0x476529` | `Ai_RecordGoal` | confirmed | Simulation |
-| `0x47661b` | — | unknown | Simulation |
-| `0x476862` | — | unknown | Simulation |
-| `0x4769ed` | — | unknown | Simulation |
-| `0x476af1` | — | unknown | Simulation |
-| `0x47820f` | — | unknown | Simulation |
-| `0x47849d` | — | unknown | Simulation |
-| `0x47872c` | — | unknown | Simulation |
-| `0x47895d` | — | unknown | Simulation |
+| `0x47661b` | `Ai_GoalFactorsOne` | confirmed | Simulation |
+| `0x476862` | `Ai_GoalFactorsTwo` | confirmed | Simulation |
+| `0x4769ed` | `Ai_GoalFactorsThree` | confirmed | Simulation |
+| `0x476af1` | `Ai_GoalCondition00` | confirmed | Simulation |
+| `0x476b6b` | `Ai_GoalCondition01` | confirmed | Simulation |
+| `0x476caf` | `Ai_GoalCondition02` | confirmed | Simulation |
+| `0x476eb4` | `Ai_GoalCondition03` | confirmed | Simulation |
+| `0x476f68` | `Ai_GoalCondition04` | confirmed | Simulation |
+| `0x477073` | `Ai_GoalCondition05` | confirmed | Simulation |
+| `0x477114` | `Ai_GoalCondition06` | confirmed | Simulation |
+| `0x4771b5` | `Ai_GoalCondition07` | confirmed | Simulation |
+| `0x477256` | `Ai_GoalCondition08` | confirmed | Simulation |
+| `0x4772f7` | `Ai_GoalCondition09` | confirmed | Simulation |
+| `0x4774f1` | `Ai_GoalCondition10` | confirmed | Simulation |
+| `0x477656` | `Ai_GoalCondition11` | confirmed | Simulation |
+| `0x4777f3` | `Ai_GoalCondition12` | confirmed | Simulation |
+| `0x4779c2` | `Ai_GoalCondition13` | confirmed | Simulation |
+| `0x477ab8` | `Ai_GoalCondition14` | confirmed | Simulation |
+| `0x477b61` | `Ai_GoalCondition15` | confirmed | Simulation |
+| `0x477cac` | `Ai_GoalCondition16` | confirmed | Simulation |
+| `0x477da2` | `Ai_GoalCondition17` | confirmed | Simulation |
+| `0x477e98` | `Ai_GoalCondition18` | confirmed | Simulation |
+| `0x478021` | `Ai_GoalCondition19` | confirmed | Simulation |
+| `0x478118` | `Ai_GoalCondition20` | confirmed | Simulation |
+| `0x47820f` | `Ai_GoalCondition21` | confirmed | Simulation |
+| `0x47849d` | `Ai_GoalCondition22` | confirmed | Simulation |
+| `0x47872c` | `Ai_GoalCondition23` | confirmed | Simulation |
+| `0x478823` | `Ai_GoalCondition25` | confirmed | Simulation |
+| `0x47895d` | `Ai_GoalCondition24` | confirmed | Simulation |
 | `0x478f2b` | `Ai_RunSearches` | confirmed | Simulation |
 | `0x479213` | `Ai_ObjectCounters` | confirmed | Simulation |
 | `0x479293` | `Ai_RingScanFull` | confirmed | Simulation |
@@ -1802,7 +1844,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 541 routines of the 513 functions in the dump's game code band and lists 43 more without a name: 487 confirmed, 75 inferred, 22 unknown.
+Coverage: the index names 570 routines of the 513 functions in the dump's game code band and lists 35 more without a name: 517 confirmed, 74 inferred, 14 unknown.
 <!-- coverage:end -->
 
 Open anchors:

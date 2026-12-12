@@ -1,9 +1,9 @@
 # Computer survey
 
 This note records the computer opponent's survey (`Ai_UpdatePlayer`, `0x474da3`) as far as the engine ports it: the counters that the survey fills for a
-node, the ring searches that fill them, the goal lists, and the attack scorers. The node sampling, the goal conditions (`Ai_ChooseGoal`, `0x47619e`),
-and the pruning task have their sections when their slices land. Evidence: the program index rows of `0x475244` to `0x4760b4`, `0x476529`, and `0x478f2b`
-to `0x479ade`, and the emulator verbs `search` and `actions` (`tools/GhidraDump/emulate.py`).
+node, the ring searches that fill them, the goal lists, the attack scorers, and the goal conditions (`Ai_ChooseGoal`, `0x47619e`). The node sampling
+and the pruning task have their sections when their slices land. Evidence: the program index rows of `0x475244` to `0x47895d`, and `0x478f2b`
+to `0x479ade`, and the emulator verbs `search`, `actions`, and `choose` (`tools/GhidraDump/emulate.py`).
 
 ## The counters
 
@@ -127,6 +127,45 @@ added, the clamp, the shift, and the constant:
 the industry score is 0. Where the sampling finds no enemy building the scorers do not run; run on a node with nothing around it they still record scores
 (the emulator's empty map), so the empty list is the sampling's doing.
 
+## The goal conditions
+
+**Status:** confirmed by the emulator (the verb `choose`: 43 runs, with the ring searches of every site class on random, empty, and own-land maps, and with
+the counters filled directly).
+
+`Ai_ChooseGoal` (`0x47619e`) takes the goal mask in a register (bit k asks for the goal k, 0 to 25) and walks the goals in order. For each goal whose bit is
+set it calls the goal's condition (`Ai_GoalCondition00` to `Ai_GoalCondition25`, `0x476af1` to `0x47895d`, in the program index) and records the score
+the condition leaves in the node's list through `Ai_RecordGoal` where the condition's flags say so. The goal mask is the caller's (the survey computes it
+from the site class and the player's settings); the engine takes it as a parameter.
+
+A condition is a product of factors over the counters of the four arrays. A factor is a counter (or a sum of counters, each array weighted by shifts) clamped
+to a limit, shifted left, and either added to a constant or complemented. The product starts at `0xffffffff` and multiplies as the attack scorers do (the
+low word times the 16-bit factor, the halves swapped), so the score is the high word. Three sets of factors are shared (`Ai_GoalFactorsOne`, `0x47661b`;
+`Ai_GoalFactorsTwo`, `0x476862`; `Ai_GoalFactorsThree`, `0x4769ed`), each called by the conditions the program index lists.
+
+Where a condition records:
+
+- Goals 0 to 4 and 9 to 25 test the score word after the last factor: a score of 0 records nothing.
+- Goals 5 to 8 (`0x477073`, `0x477114`, `0x4771b5`, `0x477256`) return straight after the last multiplication, so they test the whole 32-bit product: a
+  product that is not 0 with a high word of 0 records the score 0, which marks the node as scored. (The earlier notes' "the early exit of goal 1 records
+  score 0" is wrong: its exit at `0x476b8c` leaves the score word 0, which records nothing.)
+- Goal 0, the flag (`0x476af1`), is no product: it scores `0x9c40` where no other node is near and the road counter is 0, `0x88b8` where the road counter
+  is `0xffff`, the counter at `0xa` is at least 12, and the word at player `+0x368` or at `+0x3ac` is not 0, and nothing otherwise.
+- Goal 1 (`0x476b6b`) gives up where the third array's counter at `0xa` is below `0x50`; it subtracts `0x50` from it before the clamp.
+- Goals 4, 10, and 11 set the whole product to 0 where a counter says so (`0x477010`, `0x47758a`, `0x477795`), and the later factors multiply that 0.
+- Goal 24, the castle (`0x47895d`), picks its last factors by the player's start stock level at `+0x162`: below 8 three (`0x478ddd` to `0x478e76`), from 8
+  to 14 two (`0x478ebf`, `0x478f04`), from 15 none (`0x478d97`, `0x478da7`).
+
+**Oddities:** the geologist's condition (`0x478823`) clamps a sum to `0x18` where it reaches `0xff`, not to `0xfe` (`0x478916`). `Ai_GoalFactorsOne` shifts the
+register `+0x14` left by 2 (`0x476626`). `Ai_RunSearches` tells the classes 3 and 2 by the byte of that register and the classes 4, 1, and 5 by its word
+(`0x479011` to `0x479040`), and stores only its low byte (`0x47900e`), so a high byte that an earlier routine left there makes the class 4, 1, or 5 run
+the searches of class 0. The emulator shows it: a second run of class 1 in one launch ran class 0's searches, because the first left the register's
+high byte non-zero. The engine assumes a zero high byte (the verb clears the register before each node). Whether the survey's node sampling
+(`0x474da3`, a later part of the slice) leaves it zero is the open question of the draw order.
+
+The goal conditions read three fields of the player block that no engine rule writes yet: the words at `+0x368` and `+0x3ac` (the flag condition; the
+survey's census task, a later slice, is the lead for their writer) and the start stock level at `+0x162`. They are the opponent's own state
+(`OpponentFields`) and start at 0. The characters of a computer player do not reach the goal conditions: they read counters and these three fields only.
+
 ## In the engine
 
 - `ObjectCounterTable` (`src/Domain/`) and `RuleTables.ObjectCounters`: the History Edition source reads the table (`ProgramTablesImporter.ObjectCounters`,
@@ -140,3 +179,8 @@ the industry score is 0. Where the sampling finds no enemy building the scorers 
   holds an entry for it (**departure**: the original has no such type). The goal lists enter the game digest of a game with a computer player only.
 - `AttackScorers.Run` (`src/Application/`) runs the nine scorers for a node; `src/Application.Tests/attack-scorers.txt` holds the emulator's runs and
   `AttackScorersTests` replays them.
+- `GoalChoice.Run` (`src/Application/`) runs the goal conditions for the goals of a mask and records through `GoalLists.Record`; each condition is
+  a method of `GoalConditions` that carries the address of each factor. A goal number is the original's, so a building type with no original code has
+  no goal and no list (the test `ABuildingTypeWithNoOriginalCodeNeverEntersAGoalList`). `OpponentFields` (`PlayerBlocks.FieldsOf`) holds the three
+  block fields the conditions read. `src/Application.Tests/goal-choice.txt` holds the emulator's runs (the counters and the lists) and `GoalChoiceTests`
+  replays them.

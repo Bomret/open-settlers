@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="computer-phases.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="goal-choice.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="ring-searches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="attack-scorers.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

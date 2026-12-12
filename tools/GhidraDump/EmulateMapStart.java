@@ -241,6 +241,16 @@
 //                            scorers, which record into the goal lists at +0x434 (goal k at +0x434 + 48 k, eight entries of a word score and a
 //                            dword (y << 16) | x). It prints the lists of the goals 26 to 34 after the last node (g26= to g34=, 48 bytes each) and the
 //                            object counter table (table=, 128 bytes).
+//   choose:N:S0,S1,S2:CLASS:X,Y;X,Y;...:PLAYER:FILL:EMPTY:MASK:F368,F3AC,F162[:SEED:LIMIT[:SETS]]
+//                            the goal choice of the survey (docs/rules/computer-survey.md, Ai_ChooseGoal 0x47619e): on the world of the verb
+//                            search (EMPTY is "empty" for a map of zero nodes, "own" for the random map with every node owned by PLAYER (owner 4 + PLAYER mod 4), else "-"), for each node X,Y in turn the ring searches 0x478f2b
+//                            of the site class CLASS and then the goal choice with the goal mask MASK (hexadecimal, the register +8), which
+//                            records into the goal lists at +0x434. F368, F3AC, and F162 (hexadecimal) are the player block's word +0x368,
+//                            word +0x3ac, and byte +0x162. It prints the four counter arrays after the last node (a0= to a3=, 44 hexadecimal words each, as the verb search does) and the lists of the goals 0 to 25 (g0= to g25=, 48
+//                            bytes each) and the object counter table (table=). With SEED and LIMIT (hexadecimal) the searches do not run:
+//                            each of the 176 words of the four counter arrays is a draw of the generator of the verb search from SEED,
+//                            mod LIMIT, before each node (the generator goes on from node to node), then each
+//                            SET A.OFFSET=VALUE (hexadecimal, ; between them, array A, byte offset, word) of the optional last part is put.
 //   character:C
 //                            the routine 0x420ba0 for the character C (decimal, 1 to 11) on a zeroed player block: it prints the six words
 //                            it stores at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 (hexadecimal, words=).
@@ -464,6 +474,11 @@ public class EmulateMapStart extends GhidraScript {
                         reserveFlagZero = true;
                         reserveBuildingZero = true;
                         actions(rest);
+                    }
+                    case "choose" -> {
+                        reserveFlagZero = true;
+                        reserveBuildingZero = true;
+                        choose(rest);
                     }
                     case "search" -> {
                         reserveFlagZero = true;
@@ -2034,7 +2049,7 @@ public class EmulateMapStart extends GhidraScript {
      * The world of the verbs search and actions: the map of the geometry gen:PARTS[0]:PARTS[1] rewritten from the generator of PARTS[5] (every node
      * zero where EMPTY), the building table, and the block of the player PARTS[4]; returns the block's address.
      */
-    private long searchWorld(String[] parts, boolean empty) throws Exception {
+    private long searchWorld(String[] parts, boolean empty, boolean own) throws Exception {
         int[] size = generate(parts[0] + ":" + parts[1], false);
         int width = size[1];
         int height = size[2];
@@ -2054,7 +2069,7 @@ public class EmulateMapStart extends GhidraScript {
                     fill[0] = (fill[0] * 1103515245L + 12345L) & 0xffffffffL;
                     r[i] = (int) ((fill[0] >>> 16) & 0x7fff);
                 }
-                int owner = r[0] % 5 == 0 ? 0 : r[0] % 5 + 3;
+                int owner = own ? 4 + (player & 3) : r[0] % 5 == 0 ? 0 : r[0] % 5 + 3;
                 int roads = (r[1] & 3) == 0 ? (r[1] >> 2) & 0x3f : 0;
                 int terrain = SEARCH_TERRAIN[r[2] % 15];
                 int object = SEARCH_OBJECTS[r[3] % 28];
@@ -2085,7 +2100,7 @@ public class EmulateMapStart extends GhidraScript {
         int klass = Integer.parseInt(parts[2]);
         String[] xy = parts[3].split(",");
         int player = Integer.parseInt(parts[4]);
-        long block = searchWorld(parts, false);
+        long block = searchWorld(parts, false, false);
         putWord(block, player);
         putWord(block + 0xfc, Integer.parseInt(xy[0]));
         putWord(block + 0xfe, Integer.parseInt(xy[1]));
@@ -2116,7 +2131,7 @@ public class EmulateMapStart extends GhidraScript {
         String[] parts = rest.split(":");
         int klass = Integer.parseInt(parts[2]);
         int player = Integer.parseInt(parts[4]);
-        long block = searchWorld(parts, parts.length > 6 && parts[6].equalsIgnoreCase("empty"));
+        long block = searchWorld(parts, parts.length > 6 && parts[6].equalsIgnoreCase("empty"), false);
         putWord(block, player);
         emu.writeMemory(toAddr(block + 0x101), new byte[] {(byte) klass});
         putInt(REGISTERS + 0x30, block);
@@ -2129,6 +2144,68 @@ public class EmulateMapStart extends GhidraScript {
         }
         StringBuilder out = new StringBuilder("EMU actions in=" + rest.toUpperCase());
         for (int goal = 0x1a; goal <= 0x22; goal++) {
+            out.append(" g").append(goal).append("=");
+            for (byte v : emu.readMemory(toAddr(block + 0x434 + 48L * goal), 48)) {
+                out.append(String.format("%02X", v & 0xff));
+            }
+        }
+        out.append(" table=");
+        for (byte v : emu.readMemory(toAddr(0x479213), 128)) {
+            out.append(String.format("%02X", v & 0xff));
+        }
+        println(out.toString());
+    }
+
+    /** The verb choose: see the header. */
+    private void choose(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        int klass = Integer.parseInt(parts[2]);
+        int player = Integer.parseInt(parts[4]);
+        long block = searchWorld(parts, parts[6].equalsIgnoreCase("empty"), parts[6].equalsIgnoreCase("own"));
+        String[] fields = parts[8].split(",");
+        putWord(block, player);
+        emu.writeMemory(toAddr(block + 0x101), new byte[] {(byte) klass});
+        putWord(block + 0x368, Integer.parseInt(fields[0], 16));
+        putWord(block + 0x3ac, Integer.parseInt(fields[1], 16));
+        emu.writeMemory(toAddr(block + 0x162), new byte[] {(byte) Integer.parseInt(fields[2], 16)});
+        putInt(REGISTERS + 0x30, block);
+        long[] words = {parts.length > 10 ? Long.parseLong(parts[9], 16) & 0xffffffffL : 0};
+        for (String node : parts[3].split(";")) {
+            String[] xy = node.split(",");
+            putWord(block + 0xfc, Integer.parseInt(xy[0]));
+            putWord(block + 0xfe, Integer.parseInt(xy[1]));
+            if (parts.length > 10) {
+                // The words of the four arrays come from the generator of the verb search (seed PARTS[9], hexadecimal), each draw mod PARTS[10]
+                // (hexadecimal), array by array; the searches do not run.
+                for (int i = 0; i < 4 * 44; i++) {
+                    words[0] = (words[0] * 1103515245L + 12345L) & 0xffffffffL;
+                    putWord(block + 0x1dc + 2L * i, (int) (((words[0] >>> 16) & 0x7fff) % Long.parseLong(parts[10], 16)));
+                }
+                if (parts.length > 11) {
+                    for (String set : parts[11].split(";")) {
+                        String[] at = set.split("[.=]");
+                        putWord(block + 0x1dc + 0x58L * Integer.parseInt(at[0], 16) + Integer.parseInt(at[1], 16), Integer.parseInt(at[2], 16));
+                    }
+                }
+            } else {
+                // The class dispatch (0x479011 to 0x479040) compares the byte of the register +0x14 for the classes 3 and 2 and its word for 4, 1,
+                // and 5, and the byte store at 0x47900e leaves the high byte as the last routine left it: the verb clears the register, as a
+                // caller that leaves a zero high byte does.
+                putInt(REGISTERS + 0x14, 0);
+                call(0x478f2b);
+            }
+            // The searches use the register +8, so the mask goes in after them.
+            putInt(REGISTERS + 0x8, Long.parseLong(parts[7], 16));
+            call(0x47619e);
+        }
+        StringBuilder out = new StringBuilder("EMU choose in=" + rest.toUpperCase());
+        for (int k = 0; k < 4; k++) {
+            out.append(" a").append(k).append("=");
+            for (int i = 0; i < 44; i++) {
+                out.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(block + 0x1dc + 0x58L * k + 2L * i)));
+            }
+        }
+        for (int goal = 0; goal <= 25; goal++) {
             out.append(" g").append(goal).append("=");
             for (byte v : emu.readMemory(toAddr(block + 0x434 + 48L * goal), 48)) {
                 out.append(String.format("%02X", v & 0xff));

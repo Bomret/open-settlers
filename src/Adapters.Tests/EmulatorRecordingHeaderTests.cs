@@ -32,6 +32,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "flag-goods.txt",
         "food-sites.txt",
         "geologist-walks.txt",
+        "goal-choice.txt",
         "grain-split-farm.txt",
         "grain-split-settings.txt",
         "grain-split.txt",

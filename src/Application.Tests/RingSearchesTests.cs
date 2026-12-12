@@ -98,7 +98,7 @@ public sealed class RingSearchesTests
         );
 
     // The verb's number generator: s = s * 1103515245 + 12345 in 32 bits, a draw is (s >> 16) & 0x7fff.
-    sealed class Draws(uint seed)
+    internal sealed class Draws(uint seed)
     {
         public int Next()
         {
@@ -108,7 +108,7 @@ public sealed class RingSearchesTests
         }
     }
 
-    internal static (Map Map, BuildingTable Buildings) World(uint fill, bool empty = false)
+    internal static (Map Map, BuildingTable Buildings) World(uint fill, bool empty = false, int? ownedBy = null)
     {
         var draws = new Draws(fill);
         var map = new Map(MapSize.Offered[0]);
@@ -118,7 +118,13 @@ public sealed class RingSearchesTests
             {
                 var r = Enumerable.Range(0, 6).Select(_ => draws.Next()).ToArray();
                 ref var node = ref map.At(x, y);
-                node.Owner = new Owner { Code = r[0] % 5 == 0 ? 0 : (r[0] % 5) + 3 };
+                node.Owner = new Owner
+                {
+                    Code =
+                        ownedBy is { } player ? 4 + (player & 3)
+                        : r[0] % 5 == 0 ? 0
+                        : (r[0] % 5) + 3,
+                };
                 node.Roads = new RoadSet { Bits = (byte)((r[1] & 3) == 0 ? (r[1] >> 2) & 0x3f : 0) };
                 var terrain = Terrains[r[2] % 15];
                 node.Upper = new Terrain { Code = terrain >> 4 };
