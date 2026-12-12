@@ -104,6 +104,31 @@ public sealed class OriginalCodeBoundaryTests
             "the survey's goals are the original's building codes 1 to 24, and a type with none is no goal (slice 02 of the computer opponent, ADR 0024); the goal list is indexed by that number"
         ),
         new(
+            @"^src/Application/BuildSite\.cs$",
+            @"^military = nodes\[i\]\.Object\.Code is >= 2 and < 5 && IsMilitary\(tables, buildings, nodes\[i\]\.LinkedSlot\);$",
+            "the evaluator's scan of the second ring (0x44bf01) takes the object codes 2 to 4 for a building, as the original's does; the codes are the map's, no original code of the catalog (slice 02 of the computer opponent)"
+        ),
+        new(
+            @"^src/Application/BuildSite\.cs$",
+            @"^&& tables\.Catalog\.EntryOf\(buildings\[slot\]\.Type\)\?\.OriginalCode is \{ \} code$",
+            "the evaluator sets its bit 0 for a building of the original's types 11, 21, 22, and 24 (0x44bf85 to 0x44bf9f), which only the original code names (slice 02 of the computer opponent, ADR 0024)"
+        ),
+        new(
+            @"^src/Application/ComputerOpponent\.cs$",
+            @"^\(set, entry\) => entry\.OriginalCode is >= 1 and <= 24 and var code \? set \| \(1u << code\) : set$",
+            "the survey scores the goal of each building code 1 to 24 that the content set has a type for; a type with no code is no goal (slice 02 of the computer opponent, ADR 0024)"
+        ),
+        new(
+            @"^src/Application/ComputerOpponent\.cs$",
+            @"^if \(node\.Owner\.Code < 4 \|\| node\.Object\.Code is < 2 or >= 5\)$",
+            "the survey tests the owner bits and the building object codes 2 to 4 of a node as the original does (0x475015 to 0x47503a); they are no original codes of the catalog"
+        ),
+        new(
+            @"^src/Application/ComputerOpponent\.cs$",
+            @"^return tables\.Catalog\.EntryOf\(building\.Type\)\?\.OriginalCode is \{ \} code$",
+            "the survey's attack branch asks for a building of the original's types 11, 21, 22, and 24 (0x4750c4 to 0x4750da), which only the original code names (slice 02 of the computer opponent, ADR 0024)"
+        ),
+        new(
             @"^src/(Domain/(RuleTables|MapObject|Fnv1a)|Application/(HutWork|StonecutterRules|FarmerRules))\.cs$",
             @"(^|\W)(mapObject|sapling|Object)\s*\.\s*Code$",
             "a map object code is no original code of the catalog",

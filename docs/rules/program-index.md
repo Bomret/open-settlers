@@ -392,7 +392,9 @@ entries per phase (see "Item tables").
 | Address | Name | Role | Status | Layer | Anchor |
 | --- | --- | --- | --- | --- | --- |
 | `0x4291c2` | `Sim_StepPhase` | Advances `Sim_Phase` and calls the routine for the new phase. Phases 0 to 31 use the table at `0x42923c`: the per-player update for player `phase & 3`, skipped while the clock step is 0 or `Table70_Count` is 50 or more. Phase 32 and up use the table at `0x4292ee`. The random draws happen in those phase-table routines ([Timing](timing.md#rules-that-count-passes)). | confirmed | game | Called by `Main_Loop`; tables at `0x4292ee` and `0x42923c`. |
-| `0x474da3` | `Ai_UpdatePlayer` | Per-player update for the players whose block has bits 7 and 6 of byte 2 set (inferred: active computer players). | inferred | game | Reached from `Sim_StepPhase`; calls `Rng_Step`. |
+| `0x474da3` | `Ai_UpdatePlayer` | The computer opponent's survey: tries `8 * (width / 32) * (height / 32)` random nodes (two `Rng_Step` draws each, high word first, masked to the node offsets of record A), and ends at the first node that passes. A free node of the player's own land (nobody's before its castle) is judged by `0x44b63a`; with a node state of 5 or more and a site, it takes the goal mask of `0x475230`, runs `Ai_RunSearches` and `Ai_ChooseGoal`. A node of another player with a finished, occupied military building of enemy distance 3 and own land within 258 spiral entries runs the searches of class 0 and `Ai_RunActions` ([Computer survey](computer-survey.md#the-survey)). | confirmed | game | Reached from `Ai_PhaseUpdate` (`0x429580`); calls `Rng_Step`, `0x44b63a`, `0x478f2b`, `0x47619e`, `0x4754b0`. |
+| `0x475230` | — | Data: the goal masks of the site classes 1 to 5, five dwords. | confirmed | game | Read at `0x474f6f`. |
+| `0x44b63a` | `BuildSite_EvaluateAt` | The evaluator entered with a node offset in register `+0x1c` (the survey's): sets bit 1 of byte 3 of the player block, clears the node state and the site, builds the 37 node offsets and goes on at `0x44ba52`; the caller has tested the node's owner, object, and roads. | confirmed | game | Called by `Ai_UpdatePlayer`. |
 | `0x46414d` | `Table70_Pass` | Processes the phase's slice of `Table70` (the flags whose slot divided by 32 is the phase, phases 0 to 31): for each flag in use, its goods (not read), then through `0x464c36` its roads. | confirmed | game | Called by `Main_Loop`. [Carriers](carriers.md#the-flag-pass). |
 | `0x464c36` | `Flag_VisitRoads` | The part of `0x46414d` after a flag's goods: for each direction from north to east that holds a road, sets the flag status bit of a road that holds a carrier and is not busy, and asks `0x42b455` for a carrier for a road whose byte shows none, unless the flag's status bit 7 says a request found none since the retry scan. A busy road (three or more goods heading along it, byte `+0x219` of the load) sets no bit and asks for another carrier unless one is on the way or its carriers equal `Road_CarrierCapacities` (read at `0x465189`); at a flag with 7 or more goods (`+0x24e`) the bits of the busy roads and of the roads that just asked go out at `0x46520b`. The same Ghidra function holds the end of a good's direction step: at `0x46501a` a good given a road on which another good waits takes the waiting place only with a higher transport priority ([Goods](goods.md#the-turn-of-a-flags-goods)). | confirmed | game | Called by `0x46414d`. [Carriers](carriers.md#the-flag-pass), [A busy road](carriers.md#a-busy-road). |
 | `0x464bb2` | `Flag_SeedRoadSearch` | Seeds the search for a good's direction with the flag's carrier roads, by the number of goods heading that way ([Goods](goods.md)). | confirmed | game | Called by `Table70_Pass`. |
@@ -839,7 +841,7 @@ The rules are in [Build sites](build-sites.md) and [Castle](castle.md).
 | `0x4300f1` | `Settler_StateRejoined` | State `0x45`: a carrier that waited at the end of a road that was joined takes state `0x43` with the highest road direction of its node as its heading, and runs it. | confirmed | game | State table entry. |
 | `0x43bc52` | `Carrier_WaitAtEnd` | The end of a carrier's road: with a road that holds two carriers the carrier counts its turns and after four leaves the road; with a good waiting at the far end it does nothing; else it takes state `0x42`. Taking it, it writes the player (low two bits of the settler's byte 0) with bit 7 set (`0x43bcf0`) to byte 1 of record B of its node and clears the node's settler word. | confirmed | game | Called by the step routines of `0x43ad78` (`0x43b788` and siblings). |
 | `0x44b6e6` | `BuildSite_Evaluate` | Judges the node in the player block (`+0xfc`, `+0xfe`) and leaves the node state, the site, and the height at `+0x100` to `+0x102`. | confirmed | game | Called by the click handlers, `Castle_PlaceAtStart`, `Building_Free`, the computer player, and `BuildHelp_DrawRowMarkers`, its only caller on the drawing side. |
-| `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | A copy of the judgment from the south-east node on, also entered from `0x44b63a`. | inferred | game | Called by `BuildSite_Evaluate` and `0x44b63a`. |
+| `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | The judgment from the south-east node on, for a node with no road bits and no object: also entered from `0x44b63a`. It clears bit 1 of byte 3 of the player block where no node of the first ring holds a flag (`0x44bb91`), and sets or clears bit 0 where a node of the second ring holds a building of type 11, 21, 22, or 24 (`0x44bf01` to `0x44bfc9`). | inferred | game | Called by `BuildSite_Evaluate` and `0x44b63a`. |
 | `0x44bd72` | `BuildSite_EvaluateBuilding` | The judgment for a node that holds a building, with its own copy of the conditions; its third-ring term (`0x44c151` to `0x44c204`) widens the range of the heights by the target height of a large site that waits for its digger ([the digger](digging.md#a-site-that-waits-in-the-build-site-evaluator)). | inferred | game | Called by `BuildSite_Evaluate` and `BuildSite_EvaluateFromSouthEast`. |
 | `0x44be72` | `BuildSite_SortTriangle` | Sorts one terrain code into plain land, mountain, or other kind. | confirmed | game | Called by `BuildSite_EvaluateBuilding`. |
 | `0x45e375` | `Territory_Update` | Gives the nodes around a changed node their owners. It runs five passes over the scratch grid: the influence of every castle and occupied military building, the owner assignment with the per-player owned-node counts, the take-down (`0x45ed5f`), and the enemy-distance rescan. | confirmed | game | Called by the start-of-mission placement (`0x41f2d2`), `Castle_Place` (`0x442704`), and `Building_Remove` (`0x4617fd`); the removal calls it for a military building only where the word at 10 of the item, the settler inside, is not 0. [Territory](territory.md). |
@@ -1606,6 +1608,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x44acdc` | `AttackWindow_Raise` | confirmed | Views, panels, and drawing |
 | `0x44ad2b` | `AttackWindow_Attack` | confirmed | Views, panels, and drawing |
 | `0x44ad82` | `Attack_Launch` | confirmed | Views, panels, and drawing |
+| `0x44b63a` | `BuildSite_EvaluateAt` | confirmed | Simulation |
 | `0x44b6ce` | `Road_UpdateCursor` | confirmed | Roads |
 | `0x44b6e6` | `BuildSite_Evaluate` | confirmed | Castle and build sites |
 | `0x44ba52` | `BuildSite_EvaluateFromSouthEast` | inferred | Castle and build sites |
@@ -1762,7 +1765,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4694e0` | `Game_RequestQuit` | confirmed | Program start and game flow |
 | `0x4694f8` | — | inferred | Program start and game flow |
 | `0x46986d` | `Ai_ExecutorEntry` | confirmed | Simulation |
-| `0x474da3` | `Ai_UpdatePlayer` | inferred | Simulation |
+| `0x474da3` | `Ai_UpdatePlayer` | confirmed | Simulation |
+| `0x475230` | — | confirmed | Simulation |
 | `0x475244` | `Ai_EvaluateAction` | confirmed | Simulation |
 | `0x4754b0` | `Ai_RunActions` | confirmed | Simulation |
 | `0x47556e` | `Ai_ScoreAttackWeapons` | inferred | Simulation |
@@ -1844,7 +1848,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 570 routines of the 513 functions in the dump's game code band and lists 35 more without a name: 517 confirmed, 74 inferred, 14 unknown.
+Coverage: the index names 571 routines of the 513 functions in the dump's game code band and lists 36 more without a name: 520 confirmed, 73 inferred, 14 unknown.
 <!-- coverage:end -->
 
 Open anchors:

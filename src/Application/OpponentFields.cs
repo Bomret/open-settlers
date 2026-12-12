@@ -19,4 +19,14 @@ public sealed class OpponentFields
     /// player; the zeroed start value is level 0.
     /// </summary>
     public byte StartStock { get; set; }
+
+    /// <summary>
+    /// Byte <c>+3</c> of the player block, of which the build-site evaluator writes bits 0 and 1 (<see cref="SiteBits"/>); the survey reads them
+    /// for the goal mask (<c>0x474f95</c> to <c>0x474fc4</c>). Bit 0 is written only where the evaluator reaches its scan, so it keeps its
+    /// value from an earlier judgment. Start value 0.
+    /// </summary>
+    public byte SiteBits { get; set; }
+
+    /// <summary>The four arrays of counters the ring searches fill (<c>+0x1dc</c>); the arrays a search does not copy into keep their words from the last one.</summary>
+    public OpponentCounters Counters { get; } = new();
 }

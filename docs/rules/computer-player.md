@@ -83,10 +83,10 @@ round, so a cycle's draws depend on the phase it starts from.
   ([Players](layouts.md#players)). Only players 1 to 3 can be computer players: player 0 is played by a person.
 - `ComputerPhases` (`src/Application/ComputerPhases.cs`) runs the routines of phases 33 to 48. `MainPass` runs them where the game has a
   computer player and calls the survey entry in the per-player update of phases 0 to 31 (`MainPass.Survey`) and the executor entry
-  (`MainPass.Executor`); both do nothing until their slices fill them, so neither draws.
+  (`MainPass.Executor`); `GameFactory` sets the survey to `ComputerOpponent.Survey`; the executor does nothing until its slice fills it.
 - **Departures:** the per-player update of phases 0 to 31 is skipped in the original while the clock step is 0 or `Table70_Count` is
-  50 or more; the engine skips the first as a pause and does not hold the count, so the survey of a later slice judges the second
-  itself. The threshold word is held for a computer player only. The executor state starts at 0 and no rule changes it yet.
+  50 or more; the engine skips the first as a pause and judges the second in the survey (`ComputerOpponent.Survey` returns at once while `FlagTable.Count`, the
+  table's high-water mark, is 50 or more; [Computer survey](computer-survey.md#the-survey)). The threshold word is held for a computer player only. The executor state starts at 0 and no rule changes it yet.
 - The game's digest mixes each computer player's number, character, intelligence, character words, and executor state, and mixes
   nothing for a game with no computer player ([ADR 0024](../adr/0024-the-computer-opponent-runs-in-the-simulation-and-acts-through-commands.md)).
   The game's dump lists `phases` and, for each computer player, `computer-N` ([Controls](../controls.md)).

@@ -125,6 +125,16 @@ public sealed class GameDigest : IGameDigest
                     hash = Mix(Mix(Mix(hash, best.Score), best.X), best.Y);
                 }
             }
+
+            var fields = game.Players.FieldsOf(player)!;
+            hash = Mix(hash, fields.SiteBits);
+            for (var array = 0; array < OpponentCounters.Arrays; array++)
+            {
+                for (var word = 0; word < OpponentCounters.ArrayWords; word++)
+                {
+                    hash = Mix(hash, fields.Counters[array, word]);
+                }
+            }
         }
     }
 

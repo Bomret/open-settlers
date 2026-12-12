@@ -60,9 +60,17 @@ public static class BuildSite
         int y,
         int player,
         bool hasCastle,
-        IReadOnlyList<Building>? buildings = null
+        IReadOnlyList<Building>? buildings = null,
+        OpponentFields? opponent = null
     )
     {
+        // The evaluator sets bit 1 of byte +3 of the player block when it starts (0x44b63a, 0x44b6e6); it is the computer player's survey that reads
+        // the byte, so only a call that hands the opponent's fields keeps it.
+        if (opponent is not null)
+        {
+            opponent.SiteBits |= SiteBits.Flag;
+        }
+
         var owner = hasCastle ? Owner.Player(player) : Owner.Nobody;
 
         var nodes = new Node[Nodes];
@@ -146,6 +154,12 @@ public static class BuildSite
                 flagNear = true;
                 break;
             }
+        }
+
+        if (!flagNear && opponent is not null)
+        {
+            // 0x44bb91: bit 1 goes where no node of the first ring holds a flag.
+            opponent.SiteBits &= unchecked((byte)~SiteBits.Flag);
         }
 
         if (!flagNear && hasCastle)
@@ -259,6 +273,20 @@ public static class BuildSite
             site = 3;
         }
 
+        if (opponent is not null)
+        {
+            // 0x44bf01 to 0x44bfc9: bit 0 is set where a node of the second ring holds a building of type 11, 21, 22, or 24, else cleared.
+            var military = false;
+            for (var i = 7; i <= 18 && !military; i++)
+            {
+                military = nodes[i].Object.Code is >= 2 and < 5 && IsMilitary(tables, buildings, nodes[i].LinkedSlot);
+            }
+
+            opponent.SiteBits = military
+                ? (byte)(opponent.SiteBits | SiteBits.Military)
+                : (byte)(opponent.SiteBits & ~SiteBits.Military);
+        }
+
         for (var i = 1; i <= 6; i++)
         {
             var c = Class(i);
@@ -367,4 +395,22 @@ public static class BuildSite
             Height = level,
         };
     }
+
+    // Whether the building in the slot has the original type 11, 21, 22, or 24 (the evaluator ignores the site bit of the type byte, 0x7c).
+    static bool IsMilitary(RuleTables tables, IReadOnlyList<Building>? buildings, int slot) =>
+        buildings is not null
+        && slot < buildings.Count
+        && !buildings[slot].IsFree
+        && tables.Catalog.EntryOf(buildings[slot].Type)?.OriginalCode is { } code
+        && (code & 0x1f) is 11 or 21 or 22 or 24;
+}
+
+/// <summary>The bits of byte <c>+3</c> of a player block that the build-site evaluator writes (<c>docs/rules/build-sites.md</c>).</summary>
+public static class SiteBits
+{
+    /// <summary>Bit 0: a building of type 11, 21, 22, or 24 stands within the second ring of the node judged last.</summary>
+    public const int Military = 1;
+
+    /// <summary>Bit 1: a flag stands on a node of the first ring, or the judgment ended before it looked.</summary>
+    public const int Flag = 2;
 }

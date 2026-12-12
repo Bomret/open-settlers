@@ -108,45 +108,106 @@ public sealed class RingSearchesTests
         }
     }
 
-    internal static (Map Map, BuildingTable Buildings) World(uint fill, bool empty = false, int? ownedBy = null)
+    // The tokens of a world (joined by +) are those of the verb update: flat, none, enemy, busy (the header of the verb in EmulateMapStart.java).
+    internal static (Map Map, BuildingTable Buildings) World(
+        uint fill,
+        bool empty = false,
+        int? ownedBy = null,
+        int size = 1,
+        string mode = ""
+    )
     {
+        var tokens = mode.Split('+');
         var draws = new Draws(fill);
-        var map = new Map(MapSize.Offered[0]);
-        for (var y = 0; y < Size && !empty; y++)
+        var map = new Map(MapSize.Offered[size - 1]);
+        var width = map.Size.Width;
+        var height = map.Size.Height;
+        var self = ownedBy ?? 0;
+        for (var y = 0; y < height && !empty; y++)
         {
-            for (var x = 0; x < Size; x++)
+            for (var x = 0; x < width; x++)
             {
                 var r = Enumerable.Range(0, 6).Select(_ => draws.Next()).ToArray();
                 ref var node = ref map.At(x, y);
-                node.Owner = new Owner
-                {
-                    Code =
-                        ownedBy is { } player ? 4 + (player & 3)
-                        : r[0] % 5 == 0 ? 0
-                        : (r[0] % 5) + 3,
-                };
-                node.Roads = new RoadSet { Bits = (byte)((r[1] & 3) == 0 ? (r[1] >> 2) & 0x3f : 0) };
+                var owner =
+                    ownedBy is not null && tokens.Contains("own") ? 4 + (self & 3)
+                    : ownedBy is { } player && mode == "" ? 4 + (player & 3)
+                    : r[0] % 5 == 0 ? 0
+                    : (r[0] % 5) + 3;
+                var roads = (r[1] & 3) == 0 ? (r[1] >> 2) & 0x3f : 0;
                 var terrain = Terrains[r[2] % 15];
+                var code = Objects[r[3] % 28];
+                var water = r[4] % 6 == 0;
+                var deposit = r[5] % 3 == 0 ? (r[5] >> 2) & 0xff : 0;
+                if (tokens.Contains("flat"))
+                {
+                    roads = (r[1] & 15) == 0 ? (r[1] >> 4) & 0x3f : 0;
+                    terrain = r[2] % 16 == 0 ? Terrains[r[2] / 16 % 15] : 0x55;
+                    if (x is >= 4 and < 10 && y is >= 4 and < 10)
+                    {
+                        terrain = 0xcc;
+                    }
+
+                    code = r[3] % 10 == 0 ? Objects[r[3] / 10 % 28] : 0;
+                    water = false;
+                    deposit = 0;
+                }
+
+                if (tokens.Contains("none"))
+                {
+                    owner = 0;
+                }
+
+                if (tokens.Contains("enemy"))
+                {
+                    owner = x < width / 2 ? 4 + (self & 3) : 4 + ((self + 1) & 3);
+                    if (x >= width / 2 && r[3] % 3 == 0)
+                    {
+                        code = 2 + (r[3] / 3 % 3);
+                    }
+                }
+
+                if (tokens.Contains("busy") && owner == 4 + (self & 3))
+                {
+                    roads = 1;
+                }
+
+                node.Owner = new Owner { Code = owner };
+                node.Roads = new RoadSet { Bits = (byte)roads };
                 node.Upper = new Terrain { Code = terrain >> 4 };
                 node.Lower = new Terrain { Code = terrain & 0xf };
-                var code = Objects[r[3] % 28];
                 node.Object = new MapObject { Code = (byte)code };
-                node.WaterTriangle = r[4] % 6 == 0;
+                node.WaterTriangle = water;
                 if (code is 1 or 2 or 3 or 4 or 0x7f)
                 {
-                    node.LinkTo(((y * Size) + x) % 64);
+                    node.LinkTo(((y * width) + x) % 64);
                 }
-                else if (r[5] % 3 == 0)
+                else if (deposit != 0)
                 {
-                    node.LakeDetail = (r[5] >> 2) & 0xff;
+                    node.LakeDetail = deposit;
                 }
             }
         }
 
         var buildings = new BuildingTable();
+        var enemy = tokens.Contains("enemy");
         for (var slot = 0; slot < 64; slot++)
         {
-            buildings.Add(new Building(TypeOf(((5 * slot) + 2) % 32), 0, 0, 0, constructing: slot % 4 == 3));
+            // Under "enemy" the buildings stand at the verb's nodes, occupied, with the enemy distance 3.
+            var building = new Building(
+                TypeOf(((5 * slot) + 2) % 32),
+                enemy ? 5 * slot % width : 0,
+                enemy ? 3 * slot % height : 0,
+                0,
+                constructing: slot % 4 == 3
+            );
+            if (enemy)
+            {
+                building.Occupied = true;
+                building.EnemyDistance = 3;
+            }
+
+            buildings.Add(building);
         }
 
         return (map, buildings);

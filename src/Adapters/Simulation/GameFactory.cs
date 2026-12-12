@@ -192,6 +192,15 @@ public static class GameFactory
         carriers.Register(behaviours);
         hut.Register(behaviours);
         walkHome.Register(behaviours);
+        var opponent = new ComputerOpponent(
+            players,
+            map,
+            buildings,
+            flags,
+            tables,
+            draws,
+            player => storages.Of(player).Castle is not null
+        );
         var pass = new MainPass(
             clock,
             tables,
@@ -216,6 +225,15 @@ public static class GameFactory
         )
         {
             EveryPassTurns = everyPassTurns,
+            // The survey of a computer player (phases 0 to 31): its castle bit is set once the player has its castle.
+            Survey = players.HasComputer
+                ? (
+                    computer =>
+                    {
+                        opponent.Survey(computer);
+                    }
+                )
+                : _ => { },
         };
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
         var placement = new BuildingPlacement(

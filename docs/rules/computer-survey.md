@@ -2,8 +2,8 @@
 
 This note records the computer opponent's survey (`Ai_UpdatePlayer`, `0x474da3`) as far as the engine ports it: the counters that the survey fills for a
 node, the ring searches that fill them, the goal lists, the attack scorers, and the goal conditions (`Ai_ChooseGoal`, `0x47619e`). The node sampling
-and the pruning task have their sections when their slices land. Evidence: the program index rows of `0x475244` to `0x47895d`, and `0x478f2b`
-to `0x479ade`, and the emulator verbs `search`, `actions`, and `choose` (`tools/GhidraDump/emulate.py`).
+is the last section, "The survey". The site-list pruning task (`0x46bab8`) is not ported yet. Evidence: the program index rows of `0x474da3`, `0x475244`
+to `0x47895d`, and `0x478f2b` to `0x479ade`, and the emulator verbs `search`, `actions`, `choose`, and `update` (`tools/GhidraDump/emulate.py`).
 
 ## The counters
 
@@ -159,8 +159,10 @@ Where a condition records:
 register `+0x14` left by 2 (`0x476626`). `Ai_RunSearches` tells the classes 3 and 2 by the byte of that register and the classes 4, 1, and 5 by its word
 (`0x479011` to `0x479040`), and stores only its low byte (`0x47900e`), so a high byte that an earlier routine left there makes the class 4, 1, or 5 run
 the searches of class 0. The emulator shows it: a second run of class 1 in one launch ran class 0's searches, because the first left the register's
-high byte non-zero. The engine assumes a zero high byte (the verb clears the register before each node). Whether the survey's node sampling
-(`0x474da3`, a later part of the slice) leaves it zero is the open question of the draw order.
+high byte non-zero. The survey leaves it zero: before it calls `Ai_RunSearches` it stores the shift of the row (the word at `+0x30` of the game state, 6 on
+the maps of 32 columns, plus 2) in the register's low word (`0x474f17`, `0x4751a3`), which overwrites the high byte, and the stored class replaces
+only the low byte. The engine therefore runs the class the survey names. The emulator confirms it: the scenario `survey-size1-own-char9-r14` starts every
+call with the register at `0xffffffff` and leaves the lists and the draws of the scenario that starts it at 0.
 
 The goal conditions read three fields of the player block that no engine rule writes yet: the words at `+0x368` and `+0x3ac` (the flag condition; the
 survey's census task, a later slice, is the lead for their writer) and the start stock level at `+0x162`. They are the opponent's own state
@@ -184,3 +186,51 @@ survey's census task, a later slice, is the lead for their writer) and the start
   no goal and no list (the test `ABuildingTypeWithNoOriginalCodeNeverEntersAGoalList`). `OpponentFields` (`PlayerBlocks.FieldsOf`) holds the three
   block fields the conditions read. `src/Application.Tests/goal-choice.txt` holds the emulator's runs (the counters and the lists) and `GoalChoiceTests`
   replays them.
+
+## The survey
+
+**Status:** confirmed by the emulator (the verb `update`: seven scenarios of 12 to 40 calls of the whole `Ai_UpdatePlayer`, on maps of the three sizes, with
+the nodes, the evaluator's verdict, byte 3 of the block, the generator words after each call, the counter arrays, and the goal lists 0 to 34).
+
+`Ai_UpdatePlayer` (`0x474da3`) is called for the player `phase & 3` by `Ai_PhaseUpdate` (`0x429580`) where the player's byte 2 holds bits 7 and 6 (the
+test of a computer player, INV-0019). `Sim_StepPhase` (`0x4291c2`) skips the whole per-player update while the flag table's count (`Table70_Count`,
+`+0x25e`, the table's high-water mark) is 50 or more (`0x42920e` to `0x429221`); the engine holds the count (`FlagTable.Count`) and skips the survey at the same limit.
+
+The survey tries `8 * (width / 32) * (height / 32)` nodes (the word at `+0x21c`, shifted left by 3, `0x474da6` to `0x474db6`). For each it draws twice
+(`Rng_Step`, `0x466ade`): the first draw is the high word and the second the low word of a 32-bit number, which is masked to the offsets of record A of the
+nodes (`0x474e0d` to `0x474e17`). The node's column is the offset's bits 2 and up, its row the bits from `log2(width) + 3` up. The survey ends at the
+first node that passes one of the two branches below, and does nothing for a node that passes neither. The owner a free node must have is the player's
+(its number plus 4) where byte 2 bit 0 of the block (the castle bit) is set, and nobody's before (`0x474dc5` to `0x474de8`).
+
+**A free node of the player's own land** (`0x474e37`): the node's object has class 0 (the size table's byte, `+0xc8`) and its flag byte holds no road bit.
+The build-site evaluator is then entered at `0x44b63a`, which judges the node from `0x44ba52` ([Build sites](build-sites.md)). The survey goes on where the node
+state is 5 or more and the site is not 0. The goal mask is the table at `0x475230` by site class (1 to 5: `0x1`, `0x20001e0`, `0x8a1e`, `0xfffe1e`, `0x1000000`),
+with the goals 11, 21, and 22 taken out where bit 0 of byte 3 of the block is set (`0x474fa9`) and the goal 0 where bit 1 is (`0x474fc4`). The node goes to `+0xfc`,
+`+0xfe`, `Ai_RunSearches` runs for the site class, and `Ai_ChooseGoal` for the mask.
+
+Byte 3 holds two bits that the evaluator writes: bit 1 is set when the evaluator starts and cleared at `0x44bb91` where no node of the first ring holds a
+flag, so it stays set where the judgment ended earlier. Bit 0 is written only where the judgment reaches `0x44bf01` (plain land all round the node): set where a
+node of the second ring holds a building of type 11, 21, 22, or 24, cleared otherwise; a judgment that ends earlier leaves the bit as the last judgment left it.
+The type test there ignores the construction bit of the type byte (`& 0x7c`). The engine keeps the byte as `OpponentFields.SiteBits`, which the evaluator takes
+as an optional argument; a person's placement hands none and sees no change.
+
+**An enemy node** (`0x475015`): the node's owner is another player's (the owner bits' high bit is set), the object is a building (codes 2 to 4), the building the node
+links to is of type 11, 21, 22, or 24 with the construction bit clear (`& 0xfc`), and its status byte holds the occupied bit and the enemy distance 3
+(`& 0x13 == 0x13`, `0x4750e0` to `0x4750f1`), and a node of the player's own land lies within 258 entries of the spiral table, counted from the 7th, round the
+building (`0x47510a` to `0x47516d`; the original adds the building's own offset). The program's table holds after its entry 258 the six rotations of
+the seed (9, 0), where the engine's spiral formula gives (9, 8): the entries 259 to 264 are read from the program (the emulator's verb `offsets`). The survey
+then clears the site class, runs `Ai_RunSearches` for class 0 and `Ai_RunActions`.
+
+**Oddities:** a node that fails the evaluator's conditions after the evaluator ran still ends only that try; the evaluator's byte 3 writes stay. A free node of
+class 0 in the evaluator (no site) never passes, so the survey never runs the class 0 searches for a free node. The attack lists stay empty until a try reaches an
+enemy node, which needs no own free node to pass first, so a player with free land seldom reaches one (the scenario `survey-size3-enemy` gives every node of the
+player's land a road).
+
+## The survey in the engine
+
+`ComputerOpponent.Survey(player)` (`src/Application/`) is the survey; `GameFactory` sets it as `MainPass.Survey` for a game with a computer player. It returns the
+node it scored round, or null. `OpponentFields` holds the counters (`Counters`) and byte 3 (`SiteBits`); both enter the game digest of a computer player.
+`src/Application.Tests/computer-survey.txt` holds the emulator's runs and `ComputerSurveyTests` replays them: the nodes, the generator words after every call,
+byte 3, the counters, and the goal lists 0 to 34 match. A content-set building type with no original code has no goal (`GoalLists.GoalOf`), and the evaluator's
+and the survey's building tests count it as no military building, so no goal list ever holds an entry for it
+(`ABuildingTypeWithNoOriginalCodeNeverEntersAGoalListThroughTheSurvey`). The site-list pruning task (`0x46bab8`) is not ported.
