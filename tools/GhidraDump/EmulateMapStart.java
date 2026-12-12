@@ -368,6 +368,8 @@
 //                            player 0's, a building that became the attackers' own), burn (bit 5 of the target's byte 5, a building marked
 //                            as taken down), fill=N (the target's byte 8 holds N knights in its high nibble, with no knight behind them),
 //                            worker (bit 6 of the target's byte 5, the worker inside, which the military handler's tail reads),
+//                            computer (bits 7 and 6 of byte 2 of player 0's block, the computer mark; it also empties the list of captured
+//                            flags at +0x1bc and prints it as the line clist=), clist (the same list and line without the mark: a person's capture),
 //                            home=x/y/T/SENT (a building of player 0 with SENT knights outside, the attackers' home), raze@P (the home is
 //                            taken down by 0x4617fd before pass P), p0b=OFFSET/VALUE (a byte of player 0's block, for example p0b=-4/68 for
 //                            the occupation and kept bytes of a line), full=N (N passes of the whole simulation after the passes of the knights,
@@ -398,6 +400,12 @@
 //                            commit changed, and a line "done" the word +0x19e and the player words the search left. HUTS (optional,
 //                            fx,fy,T;...) stand finished buildings of the type T north-west of the flags fx,fy before the searches, as
 //                            the HUTS of remove do (type 9 a forester's hut, 12 a farm: the shapes the search's avoidance reads).
+//   roadtask:N:S0,S1,S2:L:cx,cy:FLAGS:ROADS:ENTRIES/CURSOR/W0/W21/RUNS[:HUTS]
+//                            the roads-and-flags task 0x469db4 (docs/rules/computer-flag-roads.md) on the world airoad builds, RUNS times. ENTRIES
+//                            are the captured list x,y;x,y (+0x1bc), CURSOR the dword +0x1a0, W0 and W21 the words +0x366 and +0x390 (hexadecimal).
+//                            A run prints a line for each road search (the start and the player words), flag search (connect), flag
+//                            placement (place), and commit it reaches, and a line "done" with how it ended (return or survey), the cursor, the
+//                            list, and the changes of the run.
 //   stockrows:x             the five rows of start stock numbers the placement interpolates (0x442e8a)
 //   offsets:N:S0,S1,S2       the 295 masked node offsets Map_BuildNeighborOffsets (0x41f6a5) builds from the spiral table on the map of the
 //                            size N, each a signed number of nodes from the node itself (the offsets the enemy scan 0x45f402 reads), and the
@@ -465,6 +473,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "flagput" -> flagput(rest);
                     case "road" -> road(rest);
                     case "airoad" -> airoad(rest);
+                    case "roadtask" -> roadtask(rest);
                     case "roaddraw" -> roaddraw(rest);
                     case "worker" -> worker(rest, false);
                     case "wood" -> worker(rest, true);
@@ -1557,6 +1566,131 @@ public class EmulateMapStart extends GhidraScript {
                     getWord(player + 0x19c)) + " thr=" + String.format("%04X", getWord(player + 0x1ba)) + " a6="
                     + String.format("%04X", getWord(player + 0x1a6)) + " at=" + getWord(player + 0xfc) + "," + getWord(player + 0xfe)
                     + " changes=" + changes(mapBefore, emu.readMemory(toAddr(MAP), bytes), width, height) + " items="
+                    + flagItems(itemsBefore, emu.readMemory(toAddr(TABLES), ROAD_ITEMS * ITEM_SIZE)));
+        }
+    }
+
+    /**
+     * The roads-and-flags task 0x469db4 on a game started as airoad starts it. REST is N:S0,S1,S2:L:cx,cy:FLAGS:ROADS:SETUP[:HUTS] with
+     * SETUP = ENTRIES/CURSOR/W0/W21/RUNS: ENTRIES the captured list x,y;x,y (+0x1bc), CURSOR the dword +0x1a0, W0 and W21 the words
+     * +0x366 and +0x390 (hexadecimal), RUNS the number of runs. The lines show the entry points the task reaches in order.
+     */
+    private void roadtask(String rest) throws Exception {
+        String[] parts = rest.split(":");
+        String label = "roadtask size=" + parts[0] + " seed=" + parts[1] + " castle=" + parts[3] + " level=" + parts[2];
+        int[] size = startWorld(parts, label);
+        if (size == null) {
+            return;
+        }
+        int width = size[1];
+        int height = size[2];
+        int bytes = height * 8 * width;
+        long player = PLAYERS + 0x1000;
+        putInt(STATE + 0xb4, AI_BUFFER);
+        putInt(STATE + 0xb8, AI_BUFFER + 0x10000);
+        putInt(STATE + 0xbc, AI_BUFFER + 0x20000);
+        zero(AI_BUFFER, 0x30000);
+        if (!parts[5].isEmpty()) {
+            for (String road : parts[5].split(";")) {
+                if (!silentRoad(width, road)) {
+                    println("EMU " + label + " road=" + road + " NOT-BUILT");
+                }
+            }
+        }
+        String[] setup = parts[6].split("/");
+        if (parts.length > 7 && !parts[7].isEmpty()) {
+            for (String hut : parts[7].split(";")) {
+                String[] b = hut.split(",");
+                standHut(label, width, height, Integer.parseInt(b[0]), Integer.parseInt(b[1]), Integer.parseInt(b[2]));
+            }
+        }
+        putInt(REGISTERS + 0x30, player);
+        StringBuilder geometry = new StringBuilder();
+        for (int i = 0; i < 0x44; i += 4) {
+            geometry.append(" ").append(Integer.toHexString(i)).append("=").append(hex(STATE + i, 4));
+        }
+        println("EMU " + label + " geometry" + geometry);
+        for (int i = 0; i < 8; i++) {
+            putInt(player + 0x1bc + 4L * i, 0xffffffffL);
+        }
+        if (!setup[0].isEmpty()) {
+            int i = 0;
+            for (String entry : setup[0].split(";")) {
+                String[] xy = entry.split(",");
+                putWord(player + 0x1bc + 4L * i, Integer.parseInt(xy[0]));
+                putWord(player + 0x1bc + 4L * i + 2, Integer.parseInt(xy[1]));
+                i++;
+            }
+        }
+        putInt(player + 0x1a0, Long.parseLong(setup[1], 16));
+        putWord(player + 0x366, Integer.parseInt(setup[2], 16));
+        putWord(player + 0x390, Integer.parseInt(setup[3], 16));
+        int runs = Integer.parseInt(setup[4]);
+        long[] stops = {RETURN, 0x474da3, 0x46e00b, 0x46a599, 0x4422c5, 0x46f6c6, 0x46f6cb};
+        for (int run = 1; run <= runs; run++) {
+            String text = label + " run=" + run;
+            byte[] mapBefore = emu.readMemory(toAddr(MAP), bytes).clone();
+            byte[] itemsBefore = emu.readMemory(toAddr(TABLES), ROAD_ITEMS * ITEM_SIZE).clone();
+            byte[] mapAt = mapBefore;
+            byte[] itemsAt = itemsBefore;
+            long esp = emu.readRegister("ESP").longValue() - 4;
+            emu.writeRegister("ESP", esp);
+            putInt(esp, RETURN);
+            emu.writeRegister(emu.getPCRegister(), 0x469db4);
+            for (long stop : stops) {
+                emu.setBreakpoint(toAddr(stop));
+            }
+            String ended = "return";
+            while (true) {
+                emu.run(monitor);
+                if (emu.getLastError() != null) {
+                    throw new IllegalStateException("emulation failed: " + emu.getLastError());
+                }
+                long pc = emu.readRegister(emu.getPCRegister()).longValue();
+                if (pc == RETURN) {
+                    break;
+                }
+                if (pc == 0x474da3) {
+                    ended = "survey";
+                    break;
+                }
+                if (pc == 0x46e00b) {
+                    println("EMU " + text + " search at=" + getWord(player + 0xfc) + "," + getWord(player + 0xfe) + " words="
+                            + String.format("%04X/%04X/%04X/%04X/%04X", getWord(player + 0x1a4), getWord(player + 0x19c),
+                            getWord(player + 0x1ba), getWord(player + 0x1a8), getWord(player + 0x19e)));
+                } else if (pc == 0x46a599) {
+                    long x = getInt(REGISTERS) >> 2;
+                    long y = getInt(REGISTERS + 4) >> (getWord(STATE + 0x30) + 2);
+                    println("EMU " + text + " connect at=" + (x & 0xffff) + "," + y);
+                } else if (pc == 0x4422c5) {
+                    println("EMU " + text + " place at=" + getWord(player + 0xfc) + "," + getWord(player + 0xfe));
+                } else if (pc == 0x46f6c6) {
+                    mapAt = emu.readMemory(toAddr(MAP), bytes).clone();
+                    itemsAt = emu.readMemory(toAddr(TABLES), ROAD_ITEMS * ITEM_SIZE).clone();
+                    text = text + " commit path=" + aiPath(getInt(REGISTERS), getInt(REGISTERS + 4)) + " from="
+                            + getWord(player + 0xfc) + "," + getWord(player + 0xfe) + " type=" + getWord(STATE + 0x248)
+                            + " score=" + getWord(STATE + 0x24e);
+                } else if (pc == 0x46f6cb) {
+                    boolean failed = emu.readRegister("SF").intValue() != 0;
+                    byte[] mapNow = emu.readMemory(toAddr(MAP), bytes);
+                    byte[] itemsNow = emu.readMemory(toAddr(TABLES), ROAD_ITEMS * ITEM_SIZE);
+                    println("EMU " + text + (failed ? " FAILED" : " BUILT") + " changes=" + changes(mapAt, mapNow, width, height)
+                            + " items=" + flagItems(itemsAt, itemsNow));
+                    text = label + " run=" + run;
+                }
+                emu.step(monitor);
+            }
+            for (long stop : stops) {
+                emu.clearBreakpoint(toAddr(stop));
+            }
+            emu.writeRegister("ESP", esp + 4);
+            StringBuilder list = new StringBuilder();
+            for (int i = 0; i < 8; i++) {
+                list.append(" ").append(hex(player + 0x1bc + 4L * i, 4));
+            }
+            println("EMU " + label + " run=" + run + " done ended=" + ended + " cursor=" + hex(player + 0x1a0, 4) + " list="
+                    + list.toString().trim() + " at=" + getWord(player + 0xfc) + "," + getWord(player + 0xfe) + " changes="
+                    + changes(mapBefore, emu.readMemory(toAddr(MAP), bytes), width, height) + " items="
                     + flagItems(itemsBefore, emu.readMemory(toAddr(TABLES), ROAD_ITEMS * ITEM_SIZE)));
         }
     }
@@ -5241,6 +5375,16 @@ public class EmulateMapStart extends GhidraScript {
             emu.writeMemory(toAddr(target + 5), new byte[] {(byte) (emu.readMemory(toAddr(target + 5), 1)[0] | 0x20)});
         }
         for (String option : options) {
+            if (option.equals("computer")) {
+                // Bits 7 and 6 of byte 2 of player 0's block, the conqueror's: a computer player (0x430b9b tests bit 7).
+                emu.writeMemory(toAddr(player0 + 2), new byte[] {(byte) (emu.readMemory(toAddr(player0 + 2), 1)[0] | 0xc0)});
+            }
+            if (option.equals("computer") || option.equals("clist")) {
+                // The list's entries are empty (negative) where the game's setup has run; the verb's zeroed block has none.
+                for (int i = 0; i < 8; i++) {
+                    putInt(player0 + 0x1bc + 4L * i, 0xffffffffL);
+                }
+            }
             if (option.startsWith("fill=")) {
                 emu.writeMemory(toAddr(target + 8), new byte[] {(byte) (Integer.parseInt(option.substring(5)) << 4)});
             }
@@ -5382,6 +5526,14 @@ public class EmulateMapStart extends GhidraScript {
         println("end pass=" + last + " p0=" + playerWords(player0) + " p1=" + playerWords(player1) + " res1=" + getInt(STATE + 0x4c)
                 + " dist=" + distances() + " b=" + hex(target + 4, 14));
         java.util.Map<String, String> worldAfter = windowOf(targetX, targetY, 8);
+        if (options.contains("computer") || options.contains("clist")) {
+            // The conqueror's list of captured flags (+0x1bc, eight entries of the column and the row words) and the node of the target's flag.
+            StringBuilder captured = new StringBuilder("clist=");
+            for (int i = 0; i < 8; i++) {
+                captured.append(i == 0 ? "" : ";").append(getWord(player0 + 0x1bc + 4L * i)).append(",").append(getWord(player0 + 0x1be + 4L * i));
+            }
+            println(captured.toString());
+        }
         println("owners0=" + ownerRows(worldBefore));
         println("owners1=" + ownerRows(worldAfter));
         StringBuilder world = new StringBuilder("world=");

@@ -71,6 +71,15 @@ public sealed class OpponentFields
     /// <summary>The word <c>+0x1ac</c>: the knights of every level the settings task counted.</summary>
     public ushort KnightTotal { get; set; }
 
+    /// <summary>The list of captured flags (<c>+0x1bc</c>), which the roads-and-flags task connects.</summary>
+    public CapturedFlags Captured { get; } = new();
+
+    /// <summary>
+    /// Where the roads-and-flags task's sweep of the map goes on (<c>+0x1a0</c>): the index of a node, row by row. The original stores a
+    /// byte offset into its node array, which the same node gives.
+    /// </summary>
+    public int ScanCursor { get; set; }
+
     /// <summary>The executor's site lists, which the pruning task keeps clean.</summary>
     public SiteLists Sites { get; } = new();
 }

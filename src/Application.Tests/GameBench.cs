@@ -254,6 +254,15 @@ static class GameBench
                         territory.OwnedNodes,
                         passDraws ?? draws,
                         () => game!.Sink
+                    ),
+                    flagRoads: new FlagRoads(
+                        players,
+                        map,
+                        player => storages.Of(player).FlagSlot,
+                        tables,
+                        () => new ComputerRoads(tables, map, buildings, network, flags),
+                        () => game!.Sink,
+                        survey ?? (_ => { })
                     )
                 )
                 .Turn,

@@ -549,7 +549,8 @@ entries per phase (see "Item tables").
 | `0x46aaca` | — | The building review, slot 3 of the rotation: walks the computer player's finished buildings from the cursor `+0x19a` with a budget of 500 and calls the handler of each type through the table at `0x46ac33`. Ported (`BuildingReview`; [Computer building review](computer-building-review.md)). | confirmed | game | Slot 3 of `0x46997a`. |
 | `0x46ac33` | — | Data: the review's jump table, one 8-byte `JMP` for each building type 0 to 24 (the handlers `0x46ad7c` fisher, `0x46ae21` woodcutter, `0x46aeb9` stonecutter, `0x46af50` to `0x46b0f7` the four mines, `0x46b184` forester, `0x46b231` storehouse, `0x46b910` farm; the other types go to a `RET`). | confirmed | game | Read by `0x46aaca`. |
 | `0x46ba4b` | — | The review's take-down: turns the building's node offset into the column and the row and calls `Building_Remove` (`0x4617fd`). | confirmed | game | Called by the handlers of `0x46aaca`. |
-| `0x469db4` | — | Slots 7 and 15 of the rotation, the roads-and-flags task (role from the plan of the opponent's tasks; its code is not read). | inferred | game | Slots 7 and 15 of `0x46997a`. |
+| `0x469db4` | `Ai_RoadsAndFlagsTask` | Slots 7 and 15 of the rotation, the roads-and-flags task: takes up to eight entries of the captured list at `+0x1bc`, finds the nearest own flag within 16 rings of each, runs the road search from the entry (`0x46e00b`) or first puts a flag near the middle to a far one (`Flag_Place`, `0x4422c5`) and connects it (`0x46a599`); where no entry got that far it sweeps the map from `+0x1a0` for own flags and gives each to `0x46a599`, or runs the survey (`0x474da3`) where too few settlers wait ([Computer flag roads](computer-flag-roads.md)). | confirmed | game | Slots 7 and 15 of `0x46997a`; calls `0x44b6e6`, `0x4422c5`, `0x46e00b`, `0x46a599`. Emulator verb `roadtask`. |
+| `0x430b9b` | — | A tail of the capture (`Knight_CaptureBuilding`) of a building of another player: where byte 2 bit 7 of the conqueror's block is set (a computer player) it takes the flag's position into the first free entry of the list at `+0x1bc` (a full list drops it) ([Computer flag roads](computer-flag-roads.md#the-captured-list)). | confirmed | game | Reached by the capture after `Territory_Update`. |
 | `0x46c262` | — | Slots 4 and 12 of the rotation, the attack task: reads the strength word `+0x186` and its limits first; it ends at its `RET` at `0x46cf30` and holds no write of the countdowns. Role from the word it reads and the plan of the opponent's tasks. | inferred | game | Slots 4 and 12 of `0x46997a`. [Computer executor](computer-executor.md#the-rotation). |
 | `0x46e00b` | `Ai_SearchRoad` | The computer player's road search from the node in the player's words `+0xfc` and `+0xfe`: fills a grid of 19 by 19 cells ring by ring through `Ai_JudgeNode`, finds the cheapest paths in up to 21 layers, lists the flags and sites it reached, and calls `Ai_CommitRoad` for the cheapest target under the threshold and the limit until none is left ([Computer roads](computer-roads.md)). | confirmed | game | Called by `Ai_SearchFlagRoad`; calls `Ai_JudgeNode` and `Ai_CommitRoad`. |
 | `0x470032` | `Ai_JudgeNode` | Judges one grid cell of the road search for the player: a node of another player is left out; a flag becomes a target by the flag mode `+0x1a4`; other nodes get a cost or become a site target by bit 4 of player byte 3 and the evaluator ([Computer roads](computer-roads.md#the-judgment-of-a-node)). | confirmed | game | Called by `Ai_SearchRoad`; calls `BuildSite_Evaluate`. |
@@ -1437,6 +1438,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43013b` | `Knight_ArriveAtFlag` | confirmed | Simulation |
 | `0x43028d` | `Knight_ReinforceOwnBuilding` | confirmed | Simulation |
 | `0x430469` | `Knight_CaptureBuilding` | confirmed | Simulation |
+| `0x430b9b` | — | confirmed | Simulation |
 | `0x430c5b` | `Node_TakeDownForConquest` | confirmed | Simulation |
 | `0x430ee9` | `Player_SwapInSecondView` | confirmed | Input |
 | `0x430fd3` | `Player_SwapOutSecondView` | confirmed | Input |
@@ -1801,7 +1803,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46986d` | `Ai_ExecutorEntry` | confirmed | Simulation |
 | `0x46997a` | `Ai_TaskRotation` | confirmed | Simulation |
 | `0x469a7a` | — | inferred | Simulation |
-| `0x469db4` | — | inferred | Simulation |
+| `0x469db4` | `Ai_RoadsAndFlagsTask` | confirmed | Simulation |
 | `0x46a599` | `Ai_SearchFlagRoad` | confirmed | Simulation |
 | `0x46aaca` | — | confirmed | Simulation |
 | `0x46ac33` | — | confirmed | Simulation |
@@ -1909,7 +1911,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 582 routines of the 513 functions in the dump's game code band and lists 56 more without a name: 548 confirmed, 77 inferred, 13 unknown.
+Coverage: the index names 583 routines of the 513 functions in the dump's game code band and lists 56 more without a name: 550 confirmed, 76 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:

@@ -167,8 +167,8 @@ it steps in (frame `0x28` plus the height difference, state 4, mode `0xff`, the 
    north-west) take the conqueror's owner bits; the roads and a flag on the five nodes other than the flag and the building are taken
    down (`0x430c5b`); the flag's owner bits change; the roads that leave the flag are taken down by their direction bits (`0x430985`); the
    attacker's node link is cleared and it takes the building's node; the building's byte 4 takes the conqueror's owner bits and byte 8
-   becomes 1; the attacker takes state 4, mode `0xff`. `Territory_Update` (`0x45e375`) runs for the building. Where player byte 2 bit 7 is set (**inferred:** a
-   computer player) an entry with the flag's position joins a list at `+0x1bc`; no recording and no engine path reaches it.
+   becomes 1; the attacker takes state 4, mode `0xff`. `Territory_Update` (`0x45e375`) runs for the building. Where player byte 2 bit 7 is set (the computer
+   mark, [INV-0019](../invariants.md#inv-0019); the code at `0x430b9b` tests that bit, and the capture recordings of `computer-capture-list.txt` show the effect) an entry with the flag's position joins a list at `+0x1bc` (`0x430b9b`, [Computer flag roads](computer-flag-roads.md#the-captured-list)); the engine's capture fills the list for a computer player.
 4. The building stays standing with its flag. The recordings show the owner bits 1 to 0, byte 5 `0x10` (occupied, distance 0), byte 8 `0x10`
    after the attacker's entry, the list head the attacker's slot, the flag's owner bits changed, the conqueror's owned count up by what the
    other player lost (217 to 407 and 190 to 0 in `capture-hut`), and every building's enemy distance 0. Strength and counts of knights, the gold
@@ -276,7 +276,7 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
   step (up to a full word).
 - **Not ported:** the messages (`Msg_Post`), the castle's take-down (the engine's castle branch of `Building_Remove` is not ported, so an attacker at
   any castle goes home, whoever owns it, and the conqueror's adjustment (`+0x15e`) stays 0), the owner's type counts (`+0x116`, `+0x112`
-  weights and the type count word: only the node count is blind), the `+0x1bc` list of a computer player, and the first castle's byte 8 value `0xff` in
+  weights and the type count word: only the node count is blind), and the first castle's byte 8 value `0xff` in
   the defender's step back in. The state-2 knight branch is ported in part: the look ends on a knight of another player in a `Walks` activity (slice 06, part B).
 - `Building.Occupied` is a stored flag, set at the first knight's entry (`KnightRules.Start`), at a layout's or a roster's placement of knights
   (`Garrison`, `CastleRoster`), and at a capture, and cleared by the take-down, as the original's bit 4 of byte 5. A defender out in a fight and an

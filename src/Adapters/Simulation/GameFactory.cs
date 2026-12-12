@@ -236,6 +236,15 @@ public static class GameFactory
                 territory.OwnedNodes,
                 draws,
                 () => game!.Sink
+            ),
+            flagRoads: new FlagRoads(
+                players,
+                map,
+                player => storages.Of(player).FlagSlot,
+                tables,
+                () => new ComputerRoads(tables, map, buildings, network, flags),
+                () => game!.Sink,
+                computer => opponent.Survey(computer)
             )
         );
         var pass = new MainPass(

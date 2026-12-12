@@ -124,6 +124,8 @@
     <None Include="pig-removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="pig-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-roads.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-flag-roads.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-capture-list.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="removals.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="road-builds.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="road-splits.txt" CopyToOutputDirectory="PreserveNewest" />
