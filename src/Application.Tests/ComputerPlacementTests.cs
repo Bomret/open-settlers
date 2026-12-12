@@ -91,12 +91,7 @@ public sealed class ComputerPlacementTests
         OpponentFields Fields,
         GoalLists Goals,
         List<Command> Sent
-    ) Replay(
-        string name,
-        Func<Command, bool>? accept = null,
-        bool freeSiteRoads = true,
-        Func<int, ushort?>? rescore = null
-    )
+    ) Replay(string name, Func<Command, bool>? accept = null, bool freeSiteRoads = true)
     {
         var scenario = EmulatorFixture.Load(Recording).Single(candidate => candidate.Name == name);
         var arguments = scenario.Command.Split(':');
@@ -231,7 +226,6 @@ public sealed class ComputerPlacementTests
         )
         {
             FreeSiteRoads = freeSiteRoads,
-            Rescore = rescore,
             AfterFlagHit = (_, x, y) =>
             {
                 calls.Add(Snapshot("a", x, y));

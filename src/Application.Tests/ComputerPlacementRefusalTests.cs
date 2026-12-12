@@ -130,61 +130,89 @@ public sealed class ComputerPlacementRefusalTests
     [TestMethod]
     public void AFlagThatWouldTakeTheFreeSiteModeIsNotPlacedWhereTheRoadSearchHasNoSuchMode()
     {
-        // The flag goal (25) of the recordings that places a flag, with the rescore of the flag condition's water-mark case, 0x88b8.
-        var flags = Names()
-            .Where(name =>
-                ComputerPlacementTests.GoalOf(
-                    EmulatorFixture.Load("computer-placement.txt").Single(s => s.Name == name)
-                ) == 25
-                && ComputerPlacementTests.Replay(name, rescore: _ => 0x88b8).Calls.FirstOrDefault()?.StartsWith("f ")
-                    == true
-            )
-            .ToList();
+        var (sent, searches, _) = PlaceTheFlag(freeSiteRoads: false);
+        var (originalSent, originalSearches, originalFields) = PlaceTheFlag(freeSiteRoads: true);
 
-        flags.Should().NotBeEmpty("a recorded world of the flag goal holds a site the flag condition scores");
-        foreach (var name in flags)
+        // The world scores the flag 0x88b8 (the flag condition's water-mark case), which the original joins by a road search of the free-site mode.
+        originalSent.Should().ContainSingle(command => command.Kind == CommandKind.PlaceFlag);
+        originalSearches.Should().HaveCount(1);
+        (originalFields.SiteBits & SiteBits.FreeSites).Should().NotBe(0, "the flag takes the free-site mode");
+        sent.Should().BeEmpty("the flag would stay with no road");
+        searches.Should().BeEmpty();
+    }
+
+    // The flag goal (25) in a world of the player's own land with water around the node 10,10: the flag condition scores it 0x88b8, and the game's
+    // answer to a command is made up. Returns the commands sent and the modes of the road searches.
+    static (List<Command> Sent, List<int> Searches, OpponentFields Fields) PlaceTheFlag(
+        bool freeSiteRoads,
+        Func<Command, bool>? accept = null
+    )
+    {
+        var players = ComputerExecutorTests.Blocks([(1, 0)]);
+        var (map, buildings) = RingSearchesTests.World(1, empty: true, ownedBy: 1);
+        var tables = MadeProgram.MadeTables().WithCatalog(RingSearchesTests.Catalog());
+        for (var index = 0; index < map.Count; index++)
         {
-            var (_, original, _, _, _) = ComputerPlacementTests.Replay(name, rescore: _ => 0x88b8);
-            var (_, calls, _, _, sent) = ComputerPlacementTests.Replay(
-                name,
-                freeSiteRoads: false,
-                rescore: _ => 0x88b8
-            );
-
-            original
-                .Any(call => call.StartsWith("r ") && (Convert.ToInt32(call.Split(' ')[^1], 16) & 0x10) != 0)
-                .Should()
-                .BeTrue(because: $"{name}: the original's flag takes the free-site mode");
-            sent.Should().BeEmpty(because: $"{name}: the flag would stay with no road");
-            calls.Should().BeEmpty();
+            map.At(index).Owner = Owner.Player(1);
+            map.At(index).Height = 1;
+            map.At(index).Upper = Terrain.Lowland;
+            map.At(index).Lower = Terrain.Lowland;
         }
+
+        for (var y = 8; y <= 12; y++)
+        {
+            for (var x = 8; x <= 12; x++)
+            {
+                if (x != 10 || y != 10)
+                {
+                    map.At(x, y).Upper = new Terrain { Code = 0 };
+                    map.At(x, y).Lower = new Terrain { Code = 0 };
+                }
+
+                map.At(x, y).WaterTriangle = true;
+            }
+        }
+
+        List<Command> sent = [];
+        List<int> searches = [];
+        var placement = new ComputerPlacement(
+            players,
+            map,
+            buildings,
+            tables,
+            _ => true,
+            _ => 0,
+            (command, _) =>
+            {
+                sent.Add(command);
+
+                return accept?.Invoke(command) ?? true;
+            },
+            (_, _, _, settings) =>
+            {
+                searches.Add(settings.Mode);
+
+                return 0;
+            }
+        )
+        {
+            FreeSiteRoads = freeSiteRoads,
+        };
+        players.FieldsOf(1)!.Field368 = 1;
+        players.GoalsOf(1)!.Record(0, 1, 10, 10);
+
+        placement.Place(1, 25);
+
+        return (sent, searches, players.FieldsOf(1)!);
     }
 
     [TestMethod]
     public void ARefusedFlagOfTheFlagGoalSearchesNoRoad()
     {
-        var flags = Names()
-            .Where(name =>
-                ComputerPlacementTests.GoalOf(
-                    EmulatorFixture.Load("computer-placement.txt").Single(s => s.Name == name)
-                ) == 25
-                && ComputerPlacementTests.Replay(name, rescore: _ => 0x9c40).Calls.FirstOrDefault()?.StartsWith("f ")
-                    == true
-            )
-            .ToList();
+        var (sent, searches, _) = PlaceTheFlag(freeSiteRoads: true, command => command.Kind != CommandKind.PlaceFlag);
 
-        flags.Should().NotBeEmpty("a recorded world of the flag goal holds a site the flag condition scores");
-        foreach (var name in flags)
-        {
-            var (_, calls, _, _, sent) = ComputerPlacementTests.Replay(
-                name,
-                command => command.Kind != CommandKind.PlaceFlag,
-                rescore: _ => 0x9c40
-            );
-
-            sent.Should().ContainSingle(because: name);
-            calls.Should().HaveCount(1, because: $"{name}: no road search from a node with no flag");
-        }
+        sent.Should().ContainSingle();
+        searches.Should().BeEmpty("no road search from a node with no flag");
     }
 
     [TestMethod]

@@ -62,9 +62,6 @@ public sealed class ComputerPlacement(
     /// </summary>
     public bool FreeSiteRoads { get; init; } = true;
 
-    // A test's score for a goal's list in place of the goal condition's, which only a world of the right counters reaches.
-    internal Func<int, ushort?>? Rescore { get; init; }
-
     /// <summary>Places the goal's building, flag, or geologist (the build task's goal 1 to 25: 24 is the geologist, 25 the flag).</summary>
     public void Place(int player, int goal)
     {
@@ -141,7 +138,7 @@ public sealed class ComputerPlacement(
             _searches.Run(fields.Counters, player, x, y, (SiteClass)site.Site);
             // The rescore reads the condition of the list's goal; a condition that records nothing leaves the score 0. The original compares it with the
             // entry's score, which was cleared above, so the comparison never turns the site down (0x46da86).
-            var rescore = (Rescore?.Invoke(list) ?? new GoalConditions(fields.Counters, fields).Evaluate(list)) ?? 0;
+            var rescore = new GoalConditions(fields.Counters, fields).Evaluate(list) ?? 0;
             if (rescore == 0)
             {
                 return;
