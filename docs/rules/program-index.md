@@ -527,6 +527,12 @@ entries per phase (see "Item tables").
 | `0x420ba0` | `Ai_SetCharacter` | Copies the six words of a computer player's character into its block: it turns the character (word `+8` of the EDI block) into the byte index `2 × (character - 1)` and stores the word at that index of each of six tables of 11 words, at `0x420c41`, `0x420c57`, `0x420c6d`, `0x420c83`, `0x420c99`, and `0x420caf`, at `+0x18e`, `+0x190`, `+0x192`, `+0x194`, `+0x196`, and `+0x198` of the player block ([Computer player](computer-player.md#the-character-words)). | confirmed | game | Called by `0x42055e` for a start byte of 1 to 11; `ProgramTablesImporter.CharacterWords` reads the tables, the emulator verb `character` runs it. |
 | `0x420c41` | `Ai_CharacterTables` | Data: the six tables of the character words, 11 words each (22 bytes apart), one word for each character 1 to 11. | confirmed | game | Read by `Ai_SetCharacter`; `ProgramTablesImporter.CharacterWords`. |
 | `0x46986d` | `Ai_ExecutorEntry` | The executor's entry, called by the routines of phases 33 to 48: it returns at once while the clock step (`+0x1fe`) is 0; otherwise it jumps through a table by the word `+0x1b4` of the calling player's block, the executor state, whose state 0 leads to `0x474bf4` ([Computer player](computer-player.md#the-phases-of-the-computer-players)). | confirmed | game | Called by `0x4293f6`, `0x42944d`, `0x4294a4`, and `0x4294fb`; the states' routines are recovered with the executor's slice. |
+| `0x46e00b` | `Ai_SearchRoad` | The computer player's road search from the node in the player's words `+0xfc` and `+0xfe`: fills a grid of 19 by 19 cells ring by ring through `Ai_JudgeNode`, finds the cheapest paths in up to 21 layers, lists the flags and sites it reached, and calls `Ai_CommitRoad` for the cheapest target under the threshold and the limit until none is left ([Computer roads](computer-roads.md)). | confirmed | game | Called by `Ai_SearchFlagRoad`; calls `Ai_JudgeNode` and `Ai_CommitRoad`. |
+| `0x470032` | `Ai_JudgeNode` | Judges one grid cell of the road search for the player: a node of another player is left out; a flag becomes a target by the flag mode `+0x1a4`; other nodes get a cost or become a site target by bit 4 of player byte 3 and the evaluator ([Computer roads](computer-roads.md#the-judgment-of-a-node)). | confirmed | game | Called by `Ai_SearchRoad`; calls `BuildSite_Evaluate`. |
+| `0x46f7cb` | `Ai_CommitRoad` | Checks the chosen path (no road on a node before the last, a site end judged by the evaluator), puts a flag on a site end, writes the road through `Ai_WriteRoad`, and updates the player's threshold and limit words ([Computer roads](computer-roads.md#the-commit)). | confirmed | game | Called by `Ai_SearchRoad`. |
+| `0x46fe00` | `Ai_WriteRoad` | Writes the road's nodes and the flag items' road bits, direction bytes, length class, and far-flag pointers, one node at a time through `0x45086a` ([Computer roads](computer-roads.md#the-commit)). | confirmed | game | Called by `Ai_CommitRoad`. |
+| `0x46fe6d` | `Ai_WalkRoad` | Walks a path of three-bit codes from a node and checks that no node before the last has road bits. | confirmed | game | Called by `Ai_CommitRoad`. |
+| `0x46a599` | `Ai_SearchFlagRoad` | The flag search: stamps the flags a flag's roads reach, sets the flag mode, threshold, and limit by whether a storage's flag lies within three layers, and runs `Ai_SearchRoad` from the flag ([Computer roads](computer-roads.md#the-flag-search)). | confirmed | game | Reads the request byte `+0x42` of the flag items; calls `Route_NextGeneration`. |
 | `0x42a3f1` | `Player_UpdateSettlerCaps` | Counts the players in the game and sums their owned nodes (`+0x112`); where the settler table has at least as many free slots (`+0x48`) as players, shifts the sum into 16 bits and runs `Player_UpdateSettlerCap` for each player. Mission 6's second party is not in the game, so it is in neither the count nor the sum. | confirmed | game | Called by `0x42965c`. [New settlers](new-settlers.md#the-cap). |
 | `0x42a567` | `Player_UpdateSettlerCap` | The player's cap of settlers: its share of the owned nodes times `+0x4a`, plus `+0x58`; sets bit 2 of player byte 3 where the sum of the player's 27 counts at `-0x3a` to `-6` is below the cap, else clears it. | confirmed | game | Called by `Player_UpdateSettlerCaps`. [New settlers](new-settlers.md#the-cap). |
 | `0x42b18d` | `Player_StepMorale` | Calls `0x42b1ce` for each of the four player blocks. | confirmed | game | Called by `0x42965c`. [Gold and morale](military-gold.md#the-morale-step). |
@@ -1741,6 +1747,12 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4694e0` | `Game_RequestQuit` | confirmed | Program start and game flow |
 | `0x4694f8` | — | inferred | Program start and game flow |
 | `0x46986d` | `Ai_ExecutorEntry` | confirmed | Simulation |
+| `0x46a599` | `Ai_SearchFlagRoad` | confirmed | Simulation |
+| `0x46e00b` | `Ai_SearchRoad` | confirmed | Simulation |
+| `0x46f7cb` | `Ai_CommitRoad` | confirmed | Simulation |
+| `0x46fe00` | `Ai_WriteRoad` | confirmed | Simulation |
+| `0x46fe6d` | `Ai_WalkRoad` | confirmed | Simulation |
+| `0x470032` | `Ai_JudgeNode` | confirmed | Simulation |
 | `0x474da3` | `Ai_UpdatePlayer` | inferred | Simulation |
 | `0x475244` | `Ai_EvaluateAction` | inferred | Simulation |
 | `0x4754b0` | `Ai_RunActions` | confirmed | Simulation |
@@ -1802,7 +1814,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 532 routines of the 513 functions in the dump's game code band and lists 52 more without a name: 474 confirmed, 79 inferred, 31 unknown.
+Coverage: the index names 538 routines of the 513 functions in the dump's game code band and lists 52 more without a name: 480 confirmed, 79 inferred, 31 unknown.
 <!-- coverage:end -->
 
 Open anchors:

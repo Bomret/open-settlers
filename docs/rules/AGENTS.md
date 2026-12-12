@@ -167,4 +167,5 @@ When the dump is missing, build it before you investigate.
 - [The fight](military-fight.md): how a defender comes out, the states of both knights, the draws that decide the winner and shape the blows, the loss of the loser's weight, and the capture of an empty building.
 - [Gold and morale](military-gold.md): the gold a military building holds and asks for, the knights' counts and weight, and the phase routine that forms a player's morale, gold total, and strength.
 - [Computer player](computer-player.md): how the player setup marks a computer player, the six words of its character, and the draws of the phases 33 to 48 that give its executor a turn.
+- [Computer roads](computer-roads.md): the computer player's road search, its judgment of a node, its commit, and the flag search that starts it.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.
