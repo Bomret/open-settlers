@@ -372,7 +372,7 @@ public sealed class ComputerRoads(
     /// (<c>docs/rules/computer-roads.md</c>): the evaluator sets it and clears it only where the node passes its first checks
     /// and none of the six nodes around holds a flag.
     /// </summary>
-    (int State, int Site, bool Bit1) Judge(int player, int x, int y)
+    internal (int State, int Site, bool Bit1) Judge(int player, int x, int y)
     {
         var result = BuildSite.Evaluate(tables, map, x, y, player, true, buildings);
         var node = map.At(x, y);

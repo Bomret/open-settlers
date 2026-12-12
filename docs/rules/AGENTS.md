@@ -168,6 +168,7 @@ When the dump is missing, build it before you investigate.
 - [Gold and morale](military-gold.md): the gold a military building holds and asks for, the knights' counts and weight, and the phase routine that forms a player's morale, gold total, and strength.
 - [Computer player](computer-player.md): how the player setup marks a computer player, the six words of its character, and the draws of the phases 33 to 48 that give its executor a turn.
 - [Computer roads](computer-roads.md): the computer player's road search, its judgment of a node, its commit, and the flag search that starts it.
+- [Computer flag roads](computer-flag-roads.md): the roads-and-flags task, the list of captured flags it works through, and its sweep for unconnected flags.
 - [Computer executor](computer-executor.md): the executor's states, the rotation of the opponent tasks, the census and site-list pruning tasks, the threshold decay of the goal timers, and the command sink.
 - [The emergency program](emergency-program.md): the flags of the player block's byte `+0x163` that the player check sets when the castle runs out of planks or stones, what they change in the building pass, the digger, the toolmaker, and the mines, and the rules of the game's pass that run for computer players alone.
 - [Computer survey](computer-survey.md): the counters of a computer player's survey, the ring searches that fill them, the goal lists, and the attack scorers.

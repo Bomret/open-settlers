@@ -37,7 +37,7 @@ The table at `0x46997a` holds 16 slots of 8 bytes. A slot names the entry the tu
 | 2, 6, 10, 11, 14 | `0x469a7a` | not ported: the build task |
 | 3 | `0x46aaca` | not ported: the building review |
 | 4, 12 | `0x46c262` | not ported: the attack task |
-| 7, 15 | `0x469db4` | not ported: the roads-and-flags task |
+| 7, 15 | `0x469db4` | the roads-and-flags task ([Computer flag roads](computer-flag-roads.md)) |
 
 The engine builds the rotation in `ComputerExecutor.Of`. Each slot holds an `OpponentTask` (a name and one entry `Run(player)`); the entries not
 ported are `OpponentTask.Unported(name)`, named by their address, and do nothing. A slice that ports one adds it to the tasks of `Of` under that name.

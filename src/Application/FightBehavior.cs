@@ -148,6 +148,14 @@ public sealed class FightBehavior(JobParts parts)
         building.Player = settler.Player;
         building.Occupied = true;
         building.KnightsComing = 1;
+
+        // A computer player's capture lists the building's flag for the roads-and-flags task (0x430b9b, byte 2 bit 7 of the conqueror's block, INV-0019).
+        if (parts.Players is { } players && players.IsComputer(settler.Player) && parts.Flags is { } flags)
+        {
+            var flag = flags[building.Flag];
+            players.FieldsOf(settler.Player)!.Captured.Add(flag.X, flag.Y);
+        }
+
         StepIn(slot, settler, node);
         territory.ScanEnemyDistance(building);
         territory.Update(building.X, building.Y);

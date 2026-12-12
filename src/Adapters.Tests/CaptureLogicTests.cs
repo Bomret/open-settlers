@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Adapters.Testing;
@@ -492,5 +493,87 @@ public sealed class CaptureLogicTests
         (hut.Knights.Contains(attacker), game.Settlers[attacker].Activity is AtEnemyFlag)
             .Should()
             .Be((false, false), because: "the building holds its room and the attacker goes home");
+    }
+
+    // A guard hut of player 0 with an empty list, and an attacker of player 1 on its flag: player 1 is a computer player where the layout says so.
+    static (Game Game, Building Hut) StagedForPlayer1(bool computer)
+    {
+        var key = computer ? ", \"computer\": {\"character\": 3, \"intelligence\": 20}" : "";
+        var read = Layout.Read(
+            LayoutText.Text(
+                extra: "\n"
+                    + $$""" "castle": [{"x": 10, "y": 10}, {"x": 10, "y": 26, "player": 1{{key}}}], """
+                    + """ "buildings": [{"type": "guard-hut", "x": 14, "y": 12, "player": 0}] """
+            ),
+            "test.jsonc"
+        );
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
+        var classes = new ObjectClass[RuleTables.ClassCount];
+        classes[MapObject.Flag.Code] = 3;
+        var tables = new RuleTables(
+            classes,
+            MadeProgram.MadeStartStock(),
+            catalog: TestCatalog.StandIn(TestCatalog.Buildings()),
+            characters: computer ? MadeProgram.MadeCharacters() : null,
+            objectCounters: computer ? new ObjectCounterTable(new byte[ObjectCounterTable.Count]) : null
+        );
+        var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
+        read.Layout.Apply(game).Should().BeNull();
+        var hut = game.Buildings.Single(building => building.Player == 0 && building.X == 14);
+        foreach (var slot in hut.Knights)
+        {
+            game.Settlers[slot].Activity = new RawState { StateCode = 0 };
+        }
+
+        hut.Knights.Clear();
+        var flag = game.Flags[hut.Flag];
+        var attacker = game.StandKnight(flag.X, flag.Y, 1);
+        game.Settlers[attacker].Activity = new AtEnemyFlag
+        {
+            Trip = new Trip
+            {
+                Remaining = new Vector(0, 0),
+                Purpose = new Attacks(),
+                Memory = 0x34,
+            },
+        };
+
+        return (game, hut);
+    }
+
+    [TestMethod]
+    public void AComputerPlayersCaptureListsTheFlagOfTheBuildingForItsRoadsAndFlagsTask()
+    {
+        var (game, hut) = StagedForPlayer1(computer: true);
+        var flag = game.Flags[hut.Flag];
+
+        Run(game, 400);
+
+        hut.Player.Should().Be(1, because: "the computer player's attacker captured the hut");
+        var list = game.Players.FieldsOf(1)!.Captured;
+        (list[0], list[1])
+            .Should()
+            .Be(((flag.X, flag.Y), null), because: "the capture put the hut's flag into the first entry (0x430b9b)");
+
+        // The emulator's capture of the hut at 14,6 by a computer player lists the node south-east of the hut, the hut's flag (computer-capture-list.txt).
+        var recorded = File.ReadAllLines("computer-capture-list.txt")
+            .Single(line => line.StartsWith("clist=", StringComparison.Ordinal));
+        var first = recorded["clist=".Length..].Split(';')[0].Split(',').Select(int.Parse).ToArray();
+        (first[0] - 14, first[1] - 6)
+            .Should()
+            .Be((flag.X - hut.X, flag.Y - hut.Y), because: "the flag's place relative to the hut is the recording's");
+    }
+
+    [TestMethod]
+    public void APersonsCaptureRecordsNothingInTheListOfAComputerPlayer()
+    {
+        var (game, hut, _) = Staged();
+
+        Run(game, 400);
+
+        hut.Player.Should().Be(0, because: "the person's attacker captured the hut");
+        game.Players.FieldsOf(0)
+            .Should()
+            .BeNull(because: "a person's block holds no list (0x430b9b tests the computer mark of the conqueror)");
     }
 }
