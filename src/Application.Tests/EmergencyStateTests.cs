@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
+using OpenSettlers.Domain.Testing;
 using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
@@ -64,6 +65,46 @@ public sealed class EmergencyStateTests
         (state.Over, state.PlankShortage, state.Timer, state.OwedPlanks, state.OwedStones)
             .Should()
             .Be((false, false, 0, 7, 2));
+    }
+
+    // 0x42abed returns at once for a player whose byte 2 bit 6 is clear, and the verbs that run without the settler supply leave it clear:
+    // a world that leaves its player out of the game still takes the player's castle command, and the placement starts no program.
+    [TestMethod]
+    public void ThePlacementOfTheCastleOfAPlayerOutOfTheGameStartsNoProgram()
+    {
+        var game = GameBench.Create(ConstructionTables.Tables(), GameBench.Flat(), setup: GameStart.Replay);
+
+        GameBench.Do(game, CommandKind.PlaceCastle, 15, 5);
+
+        game.Buildings.Count.Should().Be(1, because: "the player still gives commands");
+        game.Players.Emergency(0).Over.Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void ThePlayerCheckLeavesAnArmedProgramOfAPlayerOutOfTheGameUntouched()
+    {
+        var players = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), GameStart.Replay);
+        var storages = new StorageTable(TestCatalog.Default);
+        storages
+            .Of(0)
+            .Place(
+                new Castle
+                {
+                    X = 3,
+                    Y = 3,
+                    Height = 1,
+                },
+                new Dictionary<Good, int>()
+            );
+        players.Emergency(0).Arm(7, 2);
+
+        var buildings = new BuildingTable();
+        new EmergencyCheck(players, storages, buildings).Run();
+
+        players
+            .Emergency(0)
+            .PlankShortage.Should()
+            .BeFalse(because: "the castle holds no plank and the check returns for the player");
     }
 
     // **Engine rule:** a castle command that names its own stock takes nothing off a start stock, so it sets nothing aside (the original always

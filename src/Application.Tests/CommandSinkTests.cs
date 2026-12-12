@@ -168,6 +168,24 @@ public sealed class CommandSinkTests
         game.Players.ExecutorState[0].Should().Be(0);
     }
 
+    [TestMethod]
+    public void TheCastleOfAComputerPlayerStartsItsExecutorWhereTheGamesPersonIsOutOfTheGame()
+    {
+        var game = GameBench.Create(
+            MadeProgram.MadeTables(),
+            GameBench.Flat(),
+            setup: new GameStart { Players = [new PlayerSetup { Player = 0, OutOfGame = true }, Computer(1)] }
+        );
+
+        game.Sink.Send(Castle(1), "goal-test").Should().BeTrue();
+
+        game.Players.ExecutorState[1].Should().Be(ComputerExecutor.Counting);
+        game.Players.FieldsOf(1)!.ExecutorCount.Should().Be(ComputerExecutor.StartCount);
+        game.Players.Emergency(1)
+            .Over.Should()
+            .BeFalse(because: "the computer player is in the game, so its program runs");
+    }
+
     static Command Flag(int player, int x, int y) =>
         new()
         {

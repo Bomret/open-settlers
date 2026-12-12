@@ -17,7 +17,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="causes">The causes.</param>
 /// <param name="territory">The territory update, which gives the castle its start territory once the castle stands in the building table.</param>
 /// <param name="supplies">The settler supplies: the placing player's counts from the placement; null in a game without them.</param>
-/// <param name="players">The players' blocks: the placing player's emergency program starts; null in a game without them.</param>
+/// <param name="players">The players' blocks: the placing player's emergency program starts where its byte 2 bit 6 is set (<see cref="PlayerBlocks.HasGameBit"/>) and a computer player's executor starts; null in a game without them.</param>
 public sealed class PlaceCastleHandler(
     RuleTables tables,
     Map map,
@@ -74,7 +74,7 @@ public sealed class PlaceCastleHandler(
         System.Collections.Generic.List<int> castleSettlers = [];
         roster.CreateCastleSettlers(command.Player, x, y, flagSlot, castleSettlers, command.Settlers);
         castle.Anchor(buildingSlot, flagSlot);
-        if (players is not null && players.IsInGame(command.Player))
+        if (players is not null && players.HasGameBit(command.Player))
         {
             // The placement (0x442704) starts the player's emergency program and sets the planks and stones it took off the start stock aside;
             // a command that names its own stock takes none off.

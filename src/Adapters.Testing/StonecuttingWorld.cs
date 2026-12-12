@@ -87,7 +87,8 @@ public static class StonecuttingWorld
         var game = GameFactory.Create(
             tables ?? MadeProgram.WoodcuttingTables(Workers()),
             made,
-            everyPassTurns: everyPass
+            everyPassTurns: everyPass,
+            setup: GameStart.Replay
         );
         game.Enqueue(
             new Command

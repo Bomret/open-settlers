@@ -20,6 +20,7 @@ public sealed partial class PlayerBlocks
 
     readonly bool[] _inGame = new bool[Territory.Players];
     readonly bool[] _secondParty = new bool[Territory.Players];
+    readonly bool[] _outOfGame = new bool[Territory.Players];
     readonly ComputerPlayer?[] _computer = new ComputerPlayer?[Territory.Players];
     readonly int[] _executorState = new int[Territory.Players];
     readonly GoalLists?[] _goals = new GoalLists?[Territory.Players];
@@ -89,6 +90,14 @@ public sealed partial class PlayerBlocks
                     );
                 }
 
+                if (entry.OutOfGame)
+                {
+                    throw new ArgumentException(
+                        $"Player {entry.Player} is a computer player, whose bit 7 comes with bit 6: it cannot be out of the game.",
+                        nameof(setup)
+                    );
+                }
+
                 _computer[entry.Player] = computer;
                 _goals[entry.Player] = new GoalLists();
                 // 0x42055e stores the second start parameter byte at +0x162 for every player in the game.
@@ -104,6 +113,7 @@ public sealed partial class PlayerBlocks
             else
             {
                 _inGame[entry.Player] = true;
+                _outOfGame[entry.Player] = entry.OutOfGame;
             }
         }
 
@@ -227,11 +237,19 @@ public sealed partial class PlayerBlocks
     internal void SetExecutorState(int player, int state) => _executorState[player] = state;
 
     /// <summary>
-    /// Whether the player is in the game (byte 2 bit 6 of its block): the setup names it as an economy player. The player setup
-    /// <c>0x42055e</c> sets the bit only for a player whose start parameters give it a non-zero start byte, so a player outside 0 to
-    /// <see cref="Territory.Players"/> - 1 and a second party are in none.
+    /// Whether the player is in the game, the engine's command gate (the mission start <c>0x41eeeb</c> and the player setup <c>0x42055e</c>): the
+    /// setup names it as an economy player. The player setup sets byte 2 bit 6 only for a player whose start parameters give it a non-zero start
+    /// byte, so a player outside 0 to <see cref="Territory.Players"/> - 1 and a second party are in none. A player of a replay world gives its
+    /// commands but may lack the bit (<see cref="HasGameBit"/>).
     /// </summary>
     public bool IsInGame(int player) => Valid(player) && _inGame[player];
+
+    /// <summary>
+    /// Whether byte 2 bit 6 of the player's block is set: the player is in the game and its setup does not leave the bit clear
+    /// (<see cref="PlayerSetup.OutOfGame"/>). The player check <c>0x42abed</c> returns at once without it, so the castle's placement starts
+    /// no emergency program for such a player (<c>docs/rules/emergency-program.md</c>).
+    /// </summary>
+    public bool HasGameBit(int player) => IsInGame(player) && !_outOfGame[player];
 
     /// <summary>
     /// Whether the setup marks the player as a second party: a player with buildings and no castle that is not in the game. Its

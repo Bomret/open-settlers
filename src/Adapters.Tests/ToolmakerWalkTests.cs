@@ -122,7 +122,7 @@ public sealed class ToolmakerWalkTests
             TestProgram.Tables(),
             map,
             int.Parse(parts[3], CultureInfo.InvariantCulture),
-            emergencyProgram: false
+            setup: GameStart.Replay
         );
         var castle = Points(parts[4]).Single();
         var flags = Points(parts[5]);
