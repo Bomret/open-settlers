@@ -82,7 +82,9 @@ public static class ConstructionWorld
             everyPassTurns: everyPassTurns,
             settlerSupply: settlerSupply,
             settlerRate: settlerRate,
-            withoutModulesOf: withoutModulesOf
+            withoutModulesOf: withoutModulesOf,
+            // The emulator verbs run without the settler supply leave the player out of the game.
+            setup: settlerSupply ? null : GameStart.Replay
         );
         game.Enqueue(
             new Command

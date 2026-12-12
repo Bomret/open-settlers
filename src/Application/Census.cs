@@ -1,5 +1,6 @@
 using System;
 using OpenSettlers.Domain;
+using Share = (int Category, bool High, int Weight);
 
 namespace OpenSettlers.Simulation;
 
@@ -22,8 +23,8 @@ public sealed class Census(
 )
 {
     // The kinds of fill a building type adds to a category: a count of a fill byte against a weight (the helpers 0x474790, 0x4747c2, 0x4747f4,
-    // 0x474826). The low byte of the fill word is byte 8, the high byte byte 9.
-    readonly record struct Share(int Category, bool High, int Weight);
+    // 0x474826). The low byte of the fill word is byte 8, the high byte byte 9. A share is the category the fill is added to, whether it
+    // counts the high fill byte (byte 9) instead of the low one (byte 8), and the weight the category's weight grows by.
 
     // The categories of the building types 3 to 23 (the jump table at 0x47434a); the types not listed add to none.
     static readonly Share[][] Shares = Table();
@@ -40,23 +41,23 @@ public sealed class Census(
         foreach (
             var (type, shares) in new (int, Share[])[]
             {
-                (3, [new(0, false, 16)]),
-                (5, [new(1, false, 16)]),
-                (6, [new(2, false, 16)]),
-                (7, [new(3, false, 16)]),
-                (8, [new(4, false, 16)]),
-                (11, [new(5, true, 4)]),
-                (13, [new(7, false, 16)]),
-                (14, [new(6, false, 16)]),
-                (15, [new(8, false, 16)]),
-                (16, [new(9, false, 16)]),
-                (17, [new(10, true, 16)]),
-                (18, [new(15, false, 16), new(16, true, 16)]),
-                (19, [new(11, false, 16), new(12, true, 16)]),
-                (20, [new(14, false, 16), new(13, true, 16)]),
-                (21, [new(5, true, 8)]),
-                (22, [new(5, true, 16)]),
-                (23, [new(17, false, 16), new(18, true, 16)]),
+                (3, [(0, false, 16)]),
+                (5, [(1, false, 16)]),
+                (6, [(2, false, 16)]),
+                (7, [(3, false, 16)]),
+                (8, [(4, false, 16)]),
+                (11, [(5, true, 4)]),
+                (13, [(7, false, 16)]),
+                (14, [(6, false, 16)]),
+                (15, [(8, false, 16)]),
+                (16, [(9, false, 16)]),
+                (17, [(10, true, 16)]),
+                (18, [(15, false, 16), (16, true, 16)]),
+                (19, [(11, false, 16), (12, true, 16)]),
+                (20, [(14, false, 16), (13, true, 16)]),
+                (21, [(5, true, 8)]),
+                (22, [(5, true, 16)]),
+                (23, [(17, false, 16), (18, true, 16)]),
             }
         )
         {

@@ -167,7 +167,9 @@ reads no rate, makes no new settler and digests as before.
 - `PlaceCastleHandler` starts the placing player's supply at the castle's placement, with the clock of the placement. Before
   the placement the supply does not turn.
 - `MainPass.Run` turns the supply of each player in the game, in player order, after the objects' turn and before the phase
-  step, as `0x4286d8` runs `Player_MakeSettlers`. The
+  step, as `0x4286d8` runs `Player_MakeSettlers`. A player is "in the game" here by byte 2 bit 6 (`PlayerBlocks.HasGameBit`), not by
+  the command gate (`PlayerBlocks.IsInGame`): a replay world's player that gives commands with the bit clear is passed by, and
+  counts in neither p nor n. The
   turn follows [The settler timer](#the-settler-timer) in 16-bit arithmetic, so the period holds across the clock's wrap.
 - Each try feeds the knight accumulator, and makes a settler without a job in the next slot of `Game.Settlers`: on the
   castle's node, waiting in the castle (`WaitsInCastle`), stamped with the clock, with the history fill and a `settler-made`

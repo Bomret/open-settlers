@@ -291,7 +291,7 @@ public sealed class LayoutKnightsTests
             "test.jsonc"
         );
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
-        var game = GameFactory.Create(TestProgram.Tables(), read.Layout!.BuildMap());
+        var game = GameFactory.Create(TestProgram.Tables(), read.Layout!.BuildMap(), setup: GameStart.Replay);
 
         read.Layout.Apply(game).Should().BeNull();
 

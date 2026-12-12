@@ -118,6 +118,30 @@ public sealed class PlayerSupplyTests
         Settlers(game, 0).Should().BeGreaterThan(20);
     }
 
+    // Player_MakeSettlers (0x428a75) acts only on a block whose byte 2 bit 6 is set, which a player out of the game lacks although it
+    // gives commands (docs/rules/new-settlers.md).
+    [TestMethod]
+    public void APlayerOutOfTheGameMakesNoSettlersAndTakesNoShareOfTheLand()
+    {
+        var game = GameBench.Create(
+            ConstructionTables.Tables(),
+            GameBench.Flat(Size),
+            settlerSupply: true,
+            settlerRate: Rate,
+            setup: new GameStart
+            {
+                Players = [new PlayerSetup { Player = 0, OutOfGame = true }, new PlayerSetup { Player = 1 }],
+            }
+        );
+        GameBench.Apply(game, CommandKind.PlaceCastle, 15, 5).Should().BeTrue();
+        var before = Settlers(game, 0);
+
+        Run(game, 400);
+
+        Settlers(game, 0).Should().Be(before);
+        game.SupplyStateOf(0)!.Cap.Should().Be(0);
+    }
+
     [TestMethod]
     public void WithTwoPlayersEachCapIsItsShareOfTheTableByOwnedLand()
     {

@@ -27,7 +27,11 @@ public static class GameFactory
     /// game leaves out, which the tests of the converter worker use to play an original converter without its own module (ADR 0022); a
     /// game of play never gives it. The <paramref name="setup"/> names the players in the game and any second party, which is
     /// not in the game, as the original's player setup (<c>0x42055e</c>) fixes them at the start; without it the game has player 0 alone
-    /// (<see cref="GameStart.Default"/>).
+    /// (<see cref="GameStart.Default"/>). Every game runs the player's emergency program (<see cref="EmergencyState"/>), which the castle's
+    /// placement starts, as the original runs it for a player in the game (byte 2 bit 6). A setup that marks a player
+    /// <see cref="PlayerSetup.OutOfGame"/> (<see cref="GameStart.Replay"/>) leaves the bit clear, as the emulator verbs that run without the
+    /// settler supply do: that player still gives commands, but its placement starts no program and the player check
+    /// <c>0x42abed</c> skips it. The worlds that replay such a recording say so; a game of play never does.
     /// </summary>
     public static Game Create(
         RuleTables tables,

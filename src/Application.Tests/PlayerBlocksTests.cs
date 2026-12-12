@@ -149,6 +149,88 @@ public sealed class PlayerBlocksTests
         one.Should().Be(0x2800);
     }
 
+    // 0x428a75 acts only on a block whose byte 2 bit 6 is set (docs/rules/new-settlers.md), so a player out of the game, which still
+    // gives commands, gets no countdown step.
+    [TestMethod]
+    public void APlayerOutOfTheGameGetsNoCountdownStepWhereAPlayerInTheGameDoes()
+    {
+        var blocks = new PlayerBlocks(
+            new Dictionary<MilitarySetting, int>(),
+            new GameStart
+            {
+                Players = [new PlayerSetup { Player = 0, OutOfGame = true }, new PlayerSetup { Player = 1 }],
+            }
+        );
+        foreach (var player in new[] { 0, 1 })
+        {
+            blocks.Countdowns(player).SurgeRuns = true;
+            blocks.Countdowns(player).Surge = 9;
+        }
+
+        blocks.StepCountdowns();
+
+        blocks.Countdowns(0).Surge.Should().Be(9);
+        blocks.Countdowns(1).Surge.Should().Be(8);
+    }
+
+    [TestMethod]
+    public void AComputerPlayerMarkedOutOfTheGameIsRefusedNamingThePlayer()
+    {
+        var setup = new GameStart
+        {
+            Players =
+            [
+                new PlayerSetup { Player = 0 },
+                new PlayerSetup
+                {
+                    Player = 1,
+                    OutOfGame = true,
+                    Computer = new ComputerPlayer
+                    {
+                        Character = new Character { Value = 1 },
+                        Intelligence = new Intelligence { Value = 0 },
+                    },
+                },
+            ],
+        };
+
+        var build = () =>
+            new PlayerBlocks(
+                new Dictionary<MilitarySetting, int>(),
+                setup,
+                characters: new CharacterTable([
+                    .. Enumerable.Range(0, 11).Select(_ => new ushort[CharacterTable.Words]),
+                ])
+            );
+
+        build
+            .Should()
+            .Throw<ArgumentException>()
+            .WithMessage("Player 1 is a computer player*cannot be out of the game*");
+    }
+
+    [TestMethod]
+    public void ASecondPartyMarkedOutOfTheGameIsRefusedNamingThePlayer()
+    {
+        var setup = new GameStart
+        {
+            Players =
+            [
+                new PlayerSetup { Player = 0 },
+                new PlayerSetup
+                {
+                    Player = 1,
+                    SecondParty = true,
+                    OutOfGame = true,
+                },
+            ],
+        };
+
+        var build = () => new PlayerBlocks(new Dictionary<MilitarySetting, int>(), setup);
+
+        build.Should().Throw<ArgumentException>().WithMessage("Player 1 is a second party*already outside the game*");
+    }
+
     [TestMethod]
     public void TheDefaultSetupHasPlayer0AloneAsAnEconomyPlayer()
     {

@@ -21,7 +21,7 @@ public sealed class EmergencyCheck(PlayerBlocks players, StorageTable storages, 
         for (var player = 0; player < Territory.Players; player++)
         {
             // 0x42abed: the check returns for a player that is not in the game (byte 2 bit 6), and where the program is over (bit 0).
-            if (players.IsInGame(player) && !players.Emergency(player).Over)
+            if (players.HasGameBit(player) && !players.Emergency(player).Over)
             {
                 Check(players.Emergency(player), storages.Of(player));
             }

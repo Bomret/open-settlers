@@ -31,6 +31,15 @@ public readonly record struct PlayerSetup
     /// does for both.
     /// </summary>
     public byte? StockLevel { get; init; }
+
+    /// <summary>
+    /// Whether the player's byte 2 bit 6 ("in the game") stays clear although it gives commands. The emulator verbs that run without the
+    /// settler supply (<c>construct</c>, <c>remove</c>, <c>goods</c>, among others) call neither the player setup <c>0x42055e</c> nor the supply's
+    /// start, so the original's player check <c>0x42abed</c> returns at once for their player and its castle starts no emergency program
+    /// (<c>docs/rules/emergency-program.md</c>). A world that replays such a recording sets it. A game of play never does, and a computer
+    /// player cannot, since its bit 7 comes with bit 6, and a second party cannot, since it is already outside the game. The setup refuses both.
+    /// </summary>
+    public bool OutOfGame { get; init; }
 }
 
 /// <summary>
@@ -41,6 +50,9 @@ public sealed record GameStart
 {
     /// <summary>The setup of a game of one player: player 0, an economy player.</summary>
     public static GameStart Default { get; } = new() { Players = [new PlayerSetup { Player = 0 }] };
+
+    /// <summary>The setup of a world that replays an emulator recording whose player is out of the game (<see cref="PlayerSetup.OutOfGame"/>): player 0 alone.</summary>
+    public static GameStart Replay { get; } = new() { Players = [new PlayerSetup { Player = 0, OutOfGame = true }] };
 
     /// <summary>The players the setup names, each once: the economy players in the game and any second party.</summary>
     public required IReadOnlyList<PlayerSetup> Players { get; init; }
