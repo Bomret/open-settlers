@@ -44,7 +44,8 @@ public sealed class AiTokenTests
                 catalog: withAiToken ? TestCatalog.WithAiToken(door: 8) : TestCatalog.WithDoors(),
                 noBuildingDoor: 8
             ),
-            map
+            map,
+            emergencyProgram: false
         );
         Do(game, CommandKind.PlaceCastle, 15, 5);
         Do(game, CommandKind.PlaceFlag, 18, 6);

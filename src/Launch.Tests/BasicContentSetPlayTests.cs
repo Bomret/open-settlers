@@ -88,7 +88,7 @@ public sealed class BasicContentSetPlayTests
         var tables = new OpenSettlersRuleTables(folder).Read();
         Seed.TryParse(LoopSeed, out var seed, out var problem).Should().BeTrue(because: problem);
         var map = MapGenerator.Generate(tables, seed.ToMapSeed(), MapSize.Offered[0]);
-        var game = GameFactory.Create(tables, map, everyPassTurns: true, handsOutGoods: true);
+        var game = GameFactory.Create(tables, map, everyPassTurns: true, handsOutGoods: true, emergencyProgram: false);
 
         // The castle holds 5 planks and 4 stones (the first start stock row's 12 and 6 less its own site's 7 and 2): as
         // many planks as the sawmill (3 planks, 2 stones) and the woodcutter's hut (2 planks) need. The sawmill's site at
@@ -207,7 +207,8 @@ public sealed class BasicContentSetPlayTests
             map,
             stockLevel,
             everyPassTurns: true,
-            handsOutGoods: true
+            handsOutGoods: true,
+            emergencyProgram: false
         );
         read.Layout.Apply(game).Should().BeNull();
 
@@ -452,7 +453,8 @@ public sealed class BasicContentSetPlayTests
             tables,
             MapGenerator.Generate(tables, seed.ToMapSeed(), MapSize.Offered[0]),
             everyPassTurns: true,
-            handsOutGoods: true
+            handsOutGoods: true,
+            emergencyProgram: false
         );
         Do(game, CommandKind.PlaceCastle, 24, 3);
         var planks = game.CastleStock.Planks;

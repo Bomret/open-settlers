@@ -26,7 +26,12 @@ public sealed class ConstructionDeliveryTests
             "test.jsonc"
         );
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
-        var game = GameFactory.Create(ConstructionTables.Tables(), read.Layout!.BuildMap(), handsOutGoods: true);
+        var game = GameFactory.Create(
+            ConstructionTables.Tables(),
+            read.Layout!.BuildMap(),
+            handsOutGoods: true,
+            emergencyProgram: false
+        );
         read.Layout.Apply(game).Should().BeNull();
 
         return game;

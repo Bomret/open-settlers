@@ -40,7 +40,8 @@ public static class ConstructionWorld
     public static IReadOnlyList<Job> CastleJobsWithout(params Job[] jobs) =>
         [.. CastleJobs.Where(job => !jobs.Contains(job))];
 
-    // With castleSettlers the castle holds those settlers after its first in place of its 20 first settlers (CastleJobsWithout).
+    // With castleSettlers the castle holds those settlers after its first in place of its 20 first settlers (CastleJobsWithout). The castle's
+    // placement starts no emergency program unless emergencyProgram is set: the made-up stock holds no plank, which would restrict the sites.
     public static Game Create(
         RuleTables? tables = null,
         bool handsOutGoods = false,
@@ -48,7 +49,8 @@ public static class ConstructionWorld
         bool settlerSupply = false,
         int settlerRate = 0,
         IReadOnlyList<Job>? castleSettlers = null,
-        IReadOnlyCollection<System.Type>? withoutModulesOf = null
+        IReadOnlyCollection<System.Type>? withoutModulesOf = null,
+        bool emergencyProgram = false
     )
     {
         var map = MapGenerator.Generate(
@@ -76,7 +78,8 @@ public static class ConstructionWorld
             everyPassTurns: everyPassTurns,
             settlerSupply: settlerSupply,
             settlerRate: settlerRate,
-            withoutModulesOf: withoutModulesOf
+            withoutModulesOf: withoutModulesOf,
+            emergencyProgram: emergencyProgram
         );
         game.Enqueue(
             new Command
