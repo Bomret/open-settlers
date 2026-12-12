@@ -9,7 +9,7 @@ namespace OpenSettlers.Domain;
 /// <see cref="Knight"/> holds one name for each level, and an <see cref="UnportedJob"/> holds any other number as a raw field.
 /// The generator writes <see cref="Name"/>, <see cref="NameEvidence"/>, <see cref="Named"/>, <see cref="Ported"/>, and <see cref="Of"/> from the
 /// job types, and refuses two jobs with one name. A caller names a job by its type (<c>new Woodcutter()</c>, <c>is Woodcutter</c>) or by its
-/// stable name through <see cref="Named"/>. No rule reads <see cref="OriginalCode"/>: a source of the original's data and the exporters do.
+/// stable name through <see cref="Named"/>. A rule reads <see cref="OriginalCode"/> only where the original's own statistics index by it: the computer opponent's census counts the waiting settlers by it (INV-0014 and its allow-list in <c>OriginalCodeBoundaryTests</c>). A source of the original's data and the exporters read it too.
 /// </summary>
 public abstract partial record Job
 {

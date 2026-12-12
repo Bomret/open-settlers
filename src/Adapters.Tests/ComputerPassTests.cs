@@ -88,6 +88,103 @@ public sealed class ComputerPassTests
         game.Digest().Should().NotBe(before);
     }
 
+    // Each change is one word of the computer player's executor state, its countdowns, or its site lists, and the digest must follow it.
+    public static IEnumerable<object[]> OpponentChanges =>
+        new (string, System.Action<OpponentFields, ComputerCountdowns>)[]
+        {
+            ("executor count", (fields, _) => fields.ExecutorCount = 24),
+            ("plank sum", (fields, _) => fields.PlankSum = 3),
+            ("stone sum", (fields, _) => fields.StoneSum = 3),
+            ("goal timer", (fields, _) => fields.GoalTimers[24] = 5),
+            ("census ratio", (fields, _) => fields.Ratios[20] = 5),
+            ("census waiting", (fields, _) => fields.Waiting[26] = 5),
+            ("census stock", (fields, _) => fields.Stock[25] = 5),
+            ("site entry mark", (fields, _) => fields.Sites.All[6].Entries[71].Mark = 1),
+            ("site entry column", (fields, _) => fields.Sites.All[0].Entries[0].X = 7),
+            ("site entry row", (fields, _) => fields.Sites.All[3].Entries[7].Y = 7),
+            ("first countdown", (_, countdowns) => countdowns.First = 9),
+            ("second countdown", (_, countdowns) => countdowns.Second = 9),
+            ("surge countdown", (_, countdowns) => countdowns.Surge = 9),
+            ("surge runs", (_, countdowns) => countdowns.SurgeRuns = true),
+            ("surge early", (_, countdowns) => countdowns.SurgeEarly = true),
+            ("surge late", (_, countdowns) => countdowns.SurgeLate = true),
+        }.Select(change => new object[] { change.Item1, change.Item2 });
+
+    [TestMethod]
+    [DynamicData(nameof(OpponentChanges))]
+    public void TheDigestOfAGameWithAComputerPlayerFollowsEachWordOfItsExecutorStateCountdownsAndSiteLists(
+        string word,
+        System.Action<OpponentFields, ComputerCountdowns> change
+    )
+    {
+        var game = GameFactory.Create(
+            MadeProgram.MadeTables(),
+            new Map(MapSize.Offered[0]),
+            digest: new GameDigest(),
+            setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, ComputerOf(3, 20)] }
+        );
+        var before = game.Digest();
+
+        change(game.Players.FieldsOf(1)!, game.Players.Countdowns(1));
+
+        game.Digest().Should().NotBe(before, because: word);
+    }
+
+    [TestMethod]
+    public void TheCauseASinkCommandCarriesIsHistoryOnlyAndNoDigestOfTheGameReadsIt()
+    {
+        ulong DigestAfter(string cause)
+        {
+            var map = new Map(MapSize.Offered[0]);
+            for (var index = 0; index < map.Count; index++)
+            {
+                map.At(index).Height = 1;
+                map.At(index).Upper = Terrain.Lowland;
+                map.At(index).Lower = Terrain.Lowland;
+            }
+
+            var game = GameFactory.Create(
+                MadeProgram.MadeTables(),
+                map,
+                digest: new GameDigest(),
+                setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, ComputerOf(3, 20)] }
+            );
+            game.Sink.Send(
+                    new Command
+                    {
+                        Tick = 0,
+                        Player = 1,
+                        Kind = CommandKind.PlaceCastle,
+                        X = 15,
+                        Y = 5,
+                    },
+                    cause
+                )
+                .Should()
+                .BeTrue();
+
+            return game.Digest();
+        }
+
+        DigestAfter("goal-a").Should().Be(DigestAfter("goal-b"));
+    }
+
+    [TestMethod]
+    public void TheDigestOfAGameWithNoComputerPlayerReadsNoOpponentState()
+    {
+        var game = GameFactory.Create(
+            MadeProgram.MadeTables(),
+            new Map(MapSize.Offered[0]),
+            digest: new GameDigest(),
+            setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, new PlayerSetup { Player = 1 }] }
+        );
+        var before = game.Digest();
+
+        game.Players.Countdowns(1).Surge = 9;
+
+        game.Digest().Should().Be(before);
+    }
+
     [TestMethod]
     public void TheDigestOfAGameWithAnEconomyPlayerAndNoComputerPlayerIsNotTheOneOfAGameWithAComputerPlayer()
     {

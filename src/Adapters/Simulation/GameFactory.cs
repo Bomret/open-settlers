@@ -158,7 +158,8 @@ public static class GameFactory
             player => storages.Of(player).Castle is not null,
             id => causes.ForgetPlacement(id),
             territory,
-            players
+            players,
+            () => causes.Sender
         );
         territory.TakeDownLost = removal.TakeDownLostNode;
         // The job rules modules (ADR 0016): the generated registry builds each from the shared parts.
@@ -217,6 +218,12 @@ public static class GameFactory
             draws,
             player => storages.Of(player).Castle is not null
         );
+        var executor = ComputerExecutor.Of(
+            players,
+            computer => opponent.Survey(computer),
+            new Census(players, buildings, settlers, storages, tables.Catalog),
+            new SitePruning(map, tables, players)
+        );
         var pass = new MainPass(
             clock,
             tables,
@@ -255,6 +262,7 @@ public static class GameFactory
             EveryPassTurns = everyPassTurns,
             // The survey of a computer player (phases 0 to 31): its castle bit is set once the player has its castle.
             Survey = computer => opponent.Survey(computer),
+            Executor = executor.Turn,
         };
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
         var placement = new BuildingPlacement(

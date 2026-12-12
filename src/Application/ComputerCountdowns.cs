@@ -2,28 +2,28 @@ namespace OpenSettlers.Simulation;
 
 /// <summary>
 /// The countdowns of a player's block that the settler pass runs down each pass (<c>Player_MakeSettlers</c>, <c>0x428a75</c>,
-/// <c>docs/rules/computer-player.md</c>). The executor starts them (<c>0x46d0b6</c>); no other rule writes them yet, so they stay 0 and
-/// the bits clear until the executor comes.
+/// <c>docs/rules/computer-player.md</c>). The executor's settings task starts them (<c>0x46d0b6</c> in <c>0x46cf43</c>, <c>docs/rules/computer-executor.md</c>,
+/// "The surge"); that task is not ported, so no rule writes them yet and they stay 0 and the bits clear until it comes.
 /// </summary>
 public sealed class ComputerCountdowns
 {
     /// <summary>The word <c>+0x1b0</c>, which counts down to 0 for a computer player.</summary>
-    public int First { get; internal set; }
+    public int First { get; set; }
 
     /// <summary>The word <c>+0x1b2</c>, which counts down to 0 for a computer player.</summary>
-    public int Second { get; internal set; }
+    public int Second { get; set; }
 
     /// <summary>The word <c>+0x170</c>, which counts down while <see cref="SurgeRuns"/> and wraps below 0.</summary>
-    public int Surge { get; internal set; }
+    public int Surge { get; set; }
 
     /// <summary>Byte 2 bit 2 of the player's block: the word <see cref="Surge"/> counts down.</summary>
-    public bool SurgeRuns { get; internal set; }
+    public bool SurgeRuns { get; set; }
 
     /// <summary>Byte 2 bit 4: the first stretch of the countdown, which ends where the word reaches <c>0x3ff</c>.</summary>
-    public bool SurgeEarly { get; internal set; }
+    public bool SurgeEarly { get; set; }
 
     /// <summary>Byte 2 bit 5: the second stretch, which ends where the word reaches 0.</summary>
-    public bool SurgeLate { get; internal set; }
+    public bool SurgeLate { get; set; }
 
     // The word's value where the first stretch ends (0x428b6e).
     const int FirstStretchEnd = 0x3ff;

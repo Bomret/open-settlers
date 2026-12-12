@@ -114,6 +114,26 @@ public sealed class OriginalCodeBoundaryTests
             "the survey scores the goal of each building code 1 to 24 that the content set has a type for; a type with no code is no goal (slice 02 of the computer opponent, ADR 0024)"
         ),
         new(
+            @"^src/Application/Census\.cs$",
+            @"^\|\| catalog\.EntryOf\(building\.Type\)\?\.OriginalCode is not \{ \} code$",
+            "the census counts the buildings by the original's type code (0x474265, the jump table at 0x47434a), which only the original code names (slice 03 of the computer opponent, ADR 0024)"
+        ),
+        new(
+            @"^src/Application/Census\.cs$",
+            @"^&& settler\.Job\.OriginalCode is \{ \} code$",
+            "the census counts the waiting settlers by the original's job number, the index of its statistics array (0x474979, slice 03 of the computer opponent, ADR 0024)"
+        ),
+        new(
+            @"^src/Application/Census\.cs$",
+            @"^if \(entry\.OriginalCode is >= 1 and var code && code <= fields\.Stock\.Length\)$",
+            "the census sums the stock by the original's good code, the index of its statistics array (0x474a71, slice 03 of the computer opponent, ADR 0024)"
+        ),
+        new(
+            @"^src/Application/SitePruning\.cs$",
+            @"^return node\.Owner\.Code >= 4 && node\.Owner != own && tables\.ClassOf\(node\.Object\)\.Value >= EnemyClass;$",
+            "the enemy site list keeps a node whose owner bits mark another player's land (0x46c19c); that is the owner byte of the node, no original code of the catalog (slice 03 of the computer opponent, ADR 0024)"
+        ),
+        new(
             @"^src/Application/ComputerOpponent\.cs$",
             @"^if \(node\.Owner\.Code < 4 \|\| node\.Object\.Code is < 2 or >= 5\)$",
             "the survey tests the owner bits and the building object codes 2 to 4 of a node as the original does (0x475015 to 0x47503a); they are no original codes of the catalog"

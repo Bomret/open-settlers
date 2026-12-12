@@ -135,6 +135,29 @@ public sealed class GameDigest : IGameDigest
                     hash = Mix(hash, fields.Counters[array, word]);
                 }
             }
+
+            hash = Mix(Mix(Mix(hash, fields.ExecutorCount), fields.PlankSum), fields.StoneSum);
+            var countdowns = game.Players.Countdowns(player);
+            hash = Mix(Mix(Mix(hash, countdowns.First), countdowns.Second), countdowns.Surge);
+            hash = Mix(
+                hash,
+                (countdowns.SurgeRuns ? 1 : 0) | (countdowns.SurgeEarly ? 2 : 0) | (countdowns.SurgeLate ? 4 : 0)
+            );
+            foreach (var words in new[] { fields.GoalTimers, fields.Ratios, fields.Waiting, fields.Stock })
+            {
+                foreach (var word in words)
+                {
+                    hash = Mix(hash, word);
+                }
+            }
+
+            foreach (var list in fields.Sites.All)
+            {
+                foreach (var entry in list.Entries)
+                {
+                    hash = Mix(Mix(Mix(hash, entry.Mark), entry.X), entry.Y);
+                }
+            }
         }
     }
 

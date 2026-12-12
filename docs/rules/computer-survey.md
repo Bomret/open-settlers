@@ -2,7 +2,7 @@
 
 This note records the computer opponent's survey (`Ai_UpdatePlayer`, `0x474da3`) as far as the engine ports it: the counters that the survey fills for a
 node, the ring searches that fill them, the goal lists, the attack scorers, and the goal conditions (`Ai_ChooseGoal`, `0x47619e`). The node sampling
-is the last section, "The survey". The site-list pruning task (`0x46bab8`) is not ported yet. Evidence: the program index rows of `0x474da3`, `0x475244`
+is the last section, "The survey". The site-list pruning task (`0x46bab8`) is in [Computer executor](computer-executor.md#the-pruning-task). Evidence: the program index rows of `0x474da3`, `0x475244`
 to `0x47895d`, and `0x478f2b` to `0x479ade`, and the emulator verbs `search`, `actions`, `choose`, and `update` (`tools/GhidraDump/emulate.py`).
 
 ## The counters

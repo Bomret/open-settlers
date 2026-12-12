@@ -216,6 +216,14 @@ executor entry was called, and the generator's words. `src/Application.Tests/com
 the rules they check. `character:C` runs `0x420ba0` for the character C (1 to 11) and prints the six words it stores; `src/Import.HistoryEdition.Tests/computer-characters.txt`
 holds its runs.
 
+The executor's verbs (`docs/rules/computer-executor.md`) print one `EMU` line per run, and the recordings are in `src/Application.Tests/`:
+`executor:STATE:COUNT:TURNS` runs the entry `0x46986d` for player 1 and prints state, count, and what ran per turn (`computer-executor.txt`);
+`cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS` runs whole passes of a game with computer players on an empty world and prints the phase, the generator,
+and each executor after each pass (`computer-executor.txt`); `census:BUILDINGS:SETTLERS:STORAGES:OWED` runs `0x474265` on items it writes
+(`computer-census.txt`); `decay:ELAPSED:BLOCKS` runs `0x42a74a` and `0x42a7ac` on player blocks (`computer-decay.txt`);
+`prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`). The header of `EmulateMapStart.java`
+gives each encoding.
+
 ### The emergency program verbs
 
 `warn`, `sitepass`, `toolmaker`, `granite`, `mineempty`, and `makesettlers` run the routines of the emergency program and the computer-only
