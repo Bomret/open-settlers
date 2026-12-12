@@ -297,6 +297,10 @@ public sealed class GameDigest : IGameDigest
             if (command.Setting is { } setting)
             {
                 applied = Mix(Mix(applied, (long)Fnv1a.Of(setting.Name)), command.Value ?? -1);
+                if (command.Word is { } word)
+                {
+                    applied = Mix(applied, word);
+                }
             }
 
             if (command.Military is { } military)
