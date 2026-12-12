@@ -262,7 +262,8 @@ public static class MadeProgram
         byte largeBuildingClass = 0,
         CharacterTable? characters = null,
         ObjectCounterTable? objectCounters = null,
-        byte[]? objectSizes = null
+        byte[]? objectSizes = null,
+        bool withoutObjectCounters = false
     )
     {
         var classes = new ObjectClass[RuleTables.ClassCount];
@@ -316,7 +317,10 @@ public static class MadeProgram
             distribution: distribution,
             distributionDefaults: distributionDefaults ?? RankDefaults(plankRankBase, millRankBase, 0),
             characters: characters ?? MadeCharacters(),
-            objectCounters: objectCounters,
+            // A table that counts nothing, unless a test gives one or asks for none (a set that states no table).
+            objectCounters: withoutObjectCounters
+                ? null
+                : objectCounters ?? new ObjectCounterTable(new byte[ObjectCounterTable.Count]),
             // A request a test gives replaces the made-up one of the same job.
             jobData:
             [

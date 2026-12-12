@@ -62,6 +62,14 @@ public static class GameFactory
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
         var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults, tables.Characters);
+        if (players.HasComputer && tables.ObjectCounters is null)
+        {
+            throw new ArgumentException(
+                "The content set states no object counter table, so no player can be a computer player.",
+                nameof(tables)
+            );
+        }
+
         var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
@@ -226,14 +234,7 @@ public static class GameFactory
         {
             EveryPassTurns = everyPassTurns,
             // The survey of a computer player (phases 0 to 31): its castle bit is set once the player has its castle.
-            Survey = players.HasComputer
-                ? (
-                    computer =>
-                    {
-                        opponent.Survey(computer);
-                    }
-                )
-                : _ => { },
+            Survey = computer => opponent.Survey(computer),
         };
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
         var placement = new BuildingPlacement(

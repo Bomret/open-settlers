@@ -1,9 +1,9 @@
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// The fields of a computer player's block that the goal conditions read and that no rule of the engine writes yet
+/// The fields of a computer player's block that the goal conditions read
 /// (<c>docs/rules/computer-survey.md</c>, "The goal conditions"). They are the opponent's own state. The original's census and setup write them;
-/// the engine's census task and setup do so when they are ported, and until then each holds its start value: a block that is zeroed.
+/// the engine's setup writes the start stock level, and the words the census writes keep their start value, a zeroed block's, until its task is ported.
 /// </summary>
 public sealed class OpponentFields
 {
@@ -15,8 +15,8 @@ public sealed class OpponentFields
 
     /// <summary>
     /// The byte at <c>+0x162</c>, the player's start stock level (0 to 49, <c>docs/rules/castle.md</c>, "The start stock"); the castle condition
-    /// (<c>0x478d97</c>) picks its last factors by it. The setup writes it, so the survey's caller hands the game's level where it runs a computer
-    /// player; the zeroed start value is level 0.
+    /// (<c>0x478d97</c>) picks its last factors by it. The player setup writes it (<c>0x42055e</c>); the engine takes it from the setup
+    /// (<see cref="PlayerSetup.StockLevel"/>), and a setup that names none gives level 0.
     /// </summary>
     public byte StartStock { get; set; }
 

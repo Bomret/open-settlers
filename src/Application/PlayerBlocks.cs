@@ -89,7 +89,8 @@ public sealed class PlayerBlocks
 
                 _computer[entry.Player] = computer;
                 _goals[entry.Player] = new GoalLists();
-                _fields[entry.Player] = new OpponentFields();
+                // 0x42055e stores the second start parameter byte at +0x162 for every player in the game.
+                _fields[entry.Player] = new OpponentFields { StartStock = entry.StockLevel };
             }
 
             // A second party is not in the game (0x42055e, 0x41eeeb): see IsSecondParty.

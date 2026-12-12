@@ -164,9 +164,12 @@ the maps of 32 columns, plus 2) in the register's low word (`0x474f17`, `0x4751a
 only the low byte. The engine therefore runs the class the survey names. The emulator confirms it: the scenario `survey-size1-own-char9-r14` starts every
 call with the register at `0xffffffff` and leaves the lists and the draws of the scenario that starts it at 0.
 
-The goal conditions read three fields of the player block that no engine rule writes yet: the words at `+0x368` and `+0x3ac` (the flag condition; the
+The goal conditions read three fields of the player block: the words at `+0x368` and `+0x3ac` (the flag condition; no engine rule writes them yet, and the
 survey's census task, a later slice, is the lead for their writer) and the start stock level at `+0x162`. They are the opponent's own state
-(`OpponentFields`) and start at 0. The characters of a computer player do not reach the goal conditions: they read counters and these three fields only.
+(`OpponentFields`). The words start at 0. **Confirmed:** the player setup `0x42055e` stores the second byte of the player's start parameters (`+0x1d6 + 4 × player + 1`)
+at `+0x162`, for every player in the game, and nothing else writes it before the castle's placement reads it (`Castle_Place`, `0x442704`; [Castle](castle.md#the-start-stock)).
+The engine takes it from the setup (`PlayerSetup.StockLevel`, 0 to 49, 0 where the setup names none) into `OpponentFields.StartStock` of each computer player. The
+characters of a computer player do not reach the goal conditions: they read counters and these three fields only.
 
 ## In the engine
 
@@ -176,20 +179,19 @@ survey's census task, a later slice, is the lead for their writer) and the start
   is the low five bits of its catalog entry's original code; a building of a type with no original code counts nothing, since the original has no such
   type (**departure**). The original's table holds even offsets only, and the engine's counters are words, so an odd offset is not ported.
 - `src/Application.Tests/ring-searches.txt` holds the emulator's runs and `RingSearchesTests` replays them.
-- `GoalLists` (`src/Application/`) holds the 35 lists of a computer player (`PlayerBlocks.GoalsOf`) and records as `Ai_RecordGoal` does. `GoalLists.GoalOf`
-  names the goal of a building type: its original code 1 to 24; a type with no original code, and a code outside 1 to 24, is no goal, so no list ever
-  holds an entry for it (**departure**: the original has no such type). The goal lists enter the game digest of a game with a computer player only.
+- `GoalLists` (`src/Application/`) holds the 35 lists of a computer player (`PlayerBlocks.GoalsOf`) and records as `Ai_RecordGoal` does. The goals the survey scores are
+  the flag, the geologist, and the building goals 1 to 24 for which the content set has a type with that original code (`ComputerOpponent`'s goal set); a goal
+  no type names is no goal, so no list ever holds an entry for a type with no code (**departure**: the original has all 24 types). The goal lists enter the game digest of a game with a computer player only.
 - `AttackScorers.Run` (`src/Application/`) runs the nine scorers for a node; `src/Application.Tests/attack-scorers.txt` holds the emulator's runs and
   `AttackScorersTests` replays them.
 - `GoalChoice.Run` (`src/Application/`) runs the goal conditions for the goals of a mask and records through `GoalLists.Record`; each condition is
-  a method of `GoalConditions` that carries the address of each factor. A goal number is the original's, so a building type with no original code has
-  no goal and no list (the test `ABuildingTypeWithNoOriginalCodeNeverEntersAGoalList`). `OpponentFields` (`PlayerBlocks.FieldsOf`) holds the three
+  a method of `GoalConditions` that carries the address of each factor. A goal number is the original's. `OpponentFields` (`PlayerBlocks.FieldsOf`) holds the three
   block fields the conditions read. `src/Application.Tests/goal-choice.txt` holds the emulator's runs (the counters and the lists) and `GoalChoiceTests`
   replays them.
 
 ## The survey
 
-**Status:** confirmed by the emulator (the verb `update`: seven scenarios of 12 to 40 calls of the whole `Ai_UpdatePlayer`, on maps of the three sizes, with
+**Status:** confirmed by the emulator (the verb `update`: nine scenarios of 12 to 60 calls of the whole `Ai_UpdatePlayer`, on maps of the three sizes and for the characters 1, 2, 3, 4, 5, 6, 7, 9, and 11, with
 the nodes, the evaluator's verdict, byte 3 of the block, the generator words after each call, the counter arrays, and the goal lists 0 to 34).
 
 `Ai_UpdatePlayer` (`0x474da3`) is called for the player `phase & 3` by `Ai_PhaseUpdate` (`0x429580`) where the player's byte 2 holds bits 7 and 6 (the
@@ -231,6 +233,9 @@ player's land a road).
 `ComputerOpponent.Survey(player)` (`src/Application/`) is the survey; `GameFactory` sets it as `MainPass.Survey` for a game with a computer player. It returns the
 node it scored round, or null. `OpponentFields` holds the counters (`Counters`) and byte 3 (`SiteBits`); both enter the game digest of a computer player.
 `src/Application.Tests/computer-survey.txt` holds the emulator's runs and `ComputerSurveyTests` replays them: the nodes, the generator words after every call,
-byte 3, the counters, and the goal lists 0 to 34 match. A content-set building type with no original code has no goal (`GoalLists.GoalOf`), and the evaluator's
+byte 3, the counters, and the goal lists 0 to 34 match. `GameFactory` refuses a game with a computer player whose rule tables hold no object counter table
+(`RuleTables.ObjectCounters`), as it refuses one with no character tables. No recording holds a whole game, so `ComputerSurveyInGameTests` compares the survey of a seeded
+game made by the factory (its draws after each pass, its counters and its goal lists after the first cycle of 32 passes) with `ComputerOpponent.Survey` run on the same world from the
+same generator state, and checks that the setup's start stock level reaches `OpponentFields.StartStock`. A content-set building type with no original code has no goal (`ComputerOpponent`'s goal set), and the evaluator's
 and the survey's building tests count it as no military building, so no goal list ever holds an entry for it
 (`ABuildingTypeWithNoOriginalCodeNeverEntersAGoalListThroughTheSurvey`). The site-list pruning task (`0x46bab8`) is not ported.
