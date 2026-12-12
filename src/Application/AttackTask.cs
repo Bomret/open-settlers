@@ -88,25 +88,69 @@ public sealed class AttackTask(
             return;
         }
 
-        // The goal's list is walked best entry first; an entry is taken off the list when it is looked at, valid or not.
+        // The goal's list is scanned for its best entry again after each target that fails; an entry is taken off the list when it is looked at.
         var list = GoalLists.FirstAttack + picked;
         var own = Owner.Player(player);
         while (goals.Best(list) is { } entry)
         {
-            var target = goals[list, entry];
-            goals.Clear(list, entry);
-            ref var node = ref map.At(target.X, target.Y);
-            // simplicity: a node whose building is no military building sends the original's scan on into the next list (0x46ca1f), which
-            // reads and may write memory outside the list; the engine goes on with the next entry of this list instead (docs/rules/computer-attack.md).
-            if (node.Owner == own || !opponent.IsAttackTarget(own, in node))
+            if (Look(player, goals, own, list, entry))
             {
+                return;
+            }
+        }
+    }
+
+    // One pass of the original's scan from 0x46c852 with the list's best entry; true where the pass ended in a target the task went on with.
+    bool Look(int player, GoalLists goals, Owner own, int list, int first)
+    {
+        // The scan's pointer: the entries of all lists are one run, so the entries after the list's are the next goal's.
+        var cursor = (list + 1) * GoalLists.Entries;
+        (int List, int Entry)? taken = (list, first);
+        var mark = goals[list, first].Score;
+        while (true)
+        {
+            // simplicity: where no entry of the next lists is better, the original takes the first words of the map as the entry, reads a node from
+            // them, and clears a map word. The engine takes it as a node that fails and clears no word; the original's words past the
+            // last list are read as no entry (docs/rules/computer-attack.md, "The target").
+            if (taken is not { } at)
+            {
+                return false;
+            }
+
+            var target = goals[at.List, at.Entry];
+            goals.Clear(at.List, at.Entry);
+            ref var node = ref map.At(target.X, target.Y);
+            if (node.Owner == own || node.Owner.Code < 4 || node.Object.Code is < 2 or >= 5)
+            {
+                return false;
+            }
+
+            if (!opponent.HoldsMilitaryBuilding(node))
+            {
+                // The scan goes on from where it stopped, over as many entries as the object code and one, and takes a greater mark than the last.
+                taken = null;
+                for (int left = node.Object.Code; left >= 0; left--, cursor++)
+                {
+                    var (nextList, nextEntry) = (cursor / GoalLists.Entries, cursor % GoalLists.Entries);
+                    if (nextList < GoalLists.Goals && goals[nextList, nextEntry].Score > mark)
+                    {
+                        mark = goals[nextList, nextEntry].Score;
+                        taken = (nextList, nextEntry);
+                    }
+                }
+
                 continue;
+            }
+
+            if (!opponent.IsAttackTarget(own, in node))
+            {
+                return false;
             }
 
             opponent.SearchTarget(player, target.X, target.Y);
             Attack(player, target.X, target.Y, buildings[node.LinkedSlot]);
 
-            return;
+            return true;
         }
     }
 

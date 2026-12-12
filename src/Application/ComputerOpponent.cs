@@ -156,21 +156,24 @@ public sealed class ComputerOpponent(
         return true;
     }
 
+    /// <summary>
+    /// Whether the building on a node is a finished building of type 11, 21, 22, or 24 (<c>0x46ca00</c> to <c>0x46ca1f</c>): the check that, where it fails,
+    /// sends the attack task's scan on into the next goal's list (<c>docs/rules/computer-attack.md</c>, "The target").
+    /// </summary>
+    internal bool HoldsMilitaryBuilding(in Node node) => MilitaryBuilding(node.LinkedSlot);
+
     // 0x47509c to 0x4750f1: a finished building of type 11, 21, 22, or 24 that is occupied with the enemy distance 3 (byte 5 & 0x13 == 0x13).
-    bool AttackableBuilding(int slot)
-    {
-        if (slot >= buildings.Count || buildings[slot].IsFree || buildings[slot].Constructing)
-        {
-            return false;
-        }
+    bool AttackableBuilding(int slot) =>
+        MilitaryBuilding(slot)
+        && (buildings[slot].Occupied || buildings[slot].AtWork)
+        && buildings[slot].EnemyDistance == 3;
 
-        var building = buildings[slot];
-
-        return tables.Catalog.EntryOf(building.Type)?.OriginalCode is { } code
-            && (code & 0x1f) is 11 or 21 or 22 or 24
-            && (building.Occupied || building.AtWork)
-            && building.EnemyDistance == 3;
-    }
+    bool MilitaryBuilding(int slot) =>
+        slot < buildings.Count
+        && !buildings[slot].IsFree
+        && !buildings[slot].Constructing
+        && tables.Catalog.EntryOf(buildings[slot].Type)?.OriginalCode is { } code
+        && (code & 0x1f) is 11 or 21 or 22 or 24;
 
     // 0x475110 to 0x47516f: a node of the player's own land within the 258 spiral entries from the 7th, round the building's node.
     bool OwnLandNear(Owner own, Building building)
