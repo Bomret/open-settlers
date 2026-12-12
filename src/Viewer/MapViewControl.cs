@@ -637,7 +637,13 @@ public partial class MapViewControl(
         }
 
         // The rows lie in a scrolling panel over the canvas's top left, which the 23 rows would overflow the button column with.
-        _settingsOverlay = new PanelContainer { Visible = false, Position = new Vector2(8, 8) };
+        // The world's sprites draw at absolute z-indexes above 0, so the panel takes the highest z-index to draw over them.
+        _settingsOverlay = new PanelContainer
+        {
+            Visible = false,
+            Position = new Vector2(8, 8),
+            ZIndex = (int)RenderingServer.CanvasItemZMax,
+        };
         var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(400, 420) };
         scroll.AddChild(_settingsPanel);
         _settingsOverlay.AddChild(scroll);
