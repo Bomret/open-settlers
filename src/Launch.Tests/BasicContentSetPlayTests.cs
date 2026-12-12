@@ -116,18 +116,21 @@ public sealed class BasicContentSetPlayTests
             return "the castle's planks never left it for the sites";
         }
 
-        // A third site only the sawmill's planks can pay for, a stonecutter's at 23,4 with its flag at 24,5.
+        // A third site, a stonecutter's at 23,4 with its flag at 24,5. The castle holds no plank, so the player's plank emergency starts at
+        // the next check (docs/rules/emergency-program.md) and two checks later pays the 7 planks the castle's placement set aside back, as the
+        // original does (the emulator's warn-timer-ends-planks-paid): the castle's returned planks pay the site, the first stonecutter's, which
+        // the emergency lets ask for planks, as well as the sawmill's.
         Do(game, CommandKind.PlaceBuilding, 23, 4, building: BuildingType.Stonecutter);
         Do(game, CommandKind.BuildRoad, 25, 4, [2, 3]);
         var stonecutter = game.Buildings[3];
-        var planksFromCastle = false;
+        var planksPaidBack = false;
         if (
             !Until(
                 game,
                 LoopCap,
                 () =>
                 {
-                    planksFromCastle |= game.CastleStock.Planks > 0;
+                    planksPaidBack |= game.CastleStock.Planks > 0;
 
                     return !game.Buildings.Any(building => building.Constructing);
                 }
@@ -138,9 +141,9 @@ public sealed class BasicContentSetPlayTests
                 + string.Join(", ", game.Buildings.Where(b => b.Constructing).Select(b => b.Type.ToString()));
         }
 
-        if (planksFromCastle || stonecutter.Constructing)
+        if (!planksPaidBack || stonecutter.Constructing)
         {
-            return "the stonecutter's planks did not come from the sawmill";
+            return "the castle did not pay its set-aside planks back, or the stonecutter's site stands unfinished";
         }
 
         if (game.Map.At(25, 1).Height != level)
@@ -401,7 +404,7 @@ public sealed class BasicContentSetPlayTests
     }
 
     [TestMethod]
-    public void TheConstructionLoopPlaysOnTheCheckedInFilesUntilASiteIsPaidWithTheSawmillsPlanks()
+    public void TheConstructionLoopPlaysOnTheCheckedInFilesUntilTheThirdSiteIsBuiltFromThePlanksTheCastlePaidBack()
     {
         ConstructionLoop(CheckedIn(), out _).Should().BeNull();
     }
@@ -475,8 +478,14 @@ public sealed class BasicContentSetPlayTests
 
         game.CastleStock.Planks.Should()
             .Be(planks - tables.NeedsOf(building).Planks, because: "the castle paid the planks");
+        // A building that takes the castle's last stone starts the player's stone emergency, which pays the 2 stones the castle's placement
+        // set aside back (docs/rules/emergency-program.md).
+        var left = stones - tables.NeedsOf(building).Stones;
         game.CastleStock.Stones.Should()
-            .Be(stones - tables.NeedsOf(building).Stones, because: "the castle paid the stones");
+            .Be(
+                left == 0 ? 2 : left,
+                because: "the castle paid the stones, and got its set-aside 2 back where it ran out"
+            );
         if (large)
         {
             game.Map.At(x, y).Height.Should().Be(target, because: "the digger levelled the ground");

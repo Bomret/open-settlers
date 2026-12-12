@@ -24,9 +24,8 @@ or a good from a mine's code (INV-0014).
 
 At the first entry (byte 11 not 0 at the door) the start routine also sets bit 4 and clears bit 3 of the mine's status, and its flag asks for
 class 0 in the first request word at rank 0 (bytes `+0x42` to `+0x44` of the flag item). Class 0 is the class of the fish, the meat, and the
-bread in the table at `0x464117`. For the granite mine it also sets bit 5 of the player's byte `+0x163`. That byte holds the flags of the
-player's emergency program, which every player runs: the player check `Player_CheckWarnings` (`0x42abed`) reads bit 5 with bits 3 and 4 (`0x42b08a`) before it posts message 11 and
-clears them, and a second routine (`0x42afa1`) sets the bit as well. **Not ported:** the engine has no hints or messages.
+bread in the table at `0x464117`. For the granite mine it also sets bit 5 of the player's byte `+0x163` (`0x43db97`), whether the program is over or not. That byte holds the flags of the
+player's emergency program, which every player runs ([The emergency program](emergency-program.md)): the player check `Player_CheckWarnings` (`0x42abed`) reads bit 5 with bits 3 and 4 (`0x42b08a`) before it ends the program. The engine sets the bit as the original does. **Not ported:** the engine has no hints or messages.
 
 ## The request for food
 
@@ -78,14 +77,22 @@ same stretch 8 follows the third try where none hit, with byte 13 still 0.
 The mine's word at 12 is a history of its cycles. The stretch 9 reads it before it shifts it: where it is exactly `0x8000`, the mine has made
 15 cycles with no good since the cycle that last brought one, and the original calls `Msg_Post` (`0x431c31`) with the message `4` for the
 granite mine (the type less 5, times 32, plus 4), the node of the mine, and the player. `Msg_Post` writes it into the first free of the
-player's 64 message slots and sets bit 3 of the player's byte 2. In the same case, for a player with bit 7 of byte 2 set (**inferred:** a computer player), the original also
-takes the mine down (`0x4617fd`); **not ported** (the engine has no computer player). The shift that follows makes the word 0, so the report is
+player's 64 message slots and sets bit 3 of the player's byte 2. In the same case, for a player with bit 7 of byte 2 set (the test is of that bit alone, `0x4346ef`, so a computer player), the original also
+takes the mine down (`0x4617fd`) before it posts the message, and the engine does so. The stretch's other writes follow the call: the mode byte
+has gone up first (`0x43463d`), then the word shifts, the frame becomes `0x80`, and `0x180` is added to the timer. Where the sum does not carry the
+original's loop goes on with the stretch the mode byte names (`0x434345`), and the turn ends where it carries. A mine of any other player stays.
+The emulator shows the word, the take-down and message calls, the frame, the timer, and the mode byte of the stretch for a computer player's mine of
+each of the four types, and for a person's mine and a carry of the timer for type 5 (`mine-*` in `src/Application.Tests/emergency-program.txt`; the verb `mineempty`
+skips the take-down call, so it does not show what the take-down does to the worker). **Stand-in:** after a take-down the engine ends the turn at
+once, where the original's loop would take the next stretch if the take-down left the mode byte as the stretch wrote it; what the take-down leaves
+there is not recorded. The shift that follows makes the word 0, so the report is
 made once for each time the word reaches `0x8000`: a mine that digs again and then runs dry again reports again. A mine that has never brought a
 good keeps the word it was placed with. The engine records the report as the event `mine-empty` on the mine (the slot list of the messages is
 not ported: nothing reads or clears it).
 
-The emulator shows both: the scenario `mine-granite-empties` has the report in the pass 11816, once, with the message `4` at the node of the
-mine, and `pl=09/20` for the player's bytes (bit 3 of byte 2 and bit 5 of `+0x163` set).
+The emulator shows the report once: the scenario `mine-granite-empties` (`src/Adapters.Tests/mine-work.txt`) has it in the pass 11816 as `empty=1`,
+and the scenarios `mine-empty-type-5-computer` to `-type-8-computer` (`src/Application.Tests/emergency-program.txt`) show the message call `msg=`
+for each type. The recordings hold no player bytes: bit 3 of byte 2 and bit 5 of `+0x163` come from the routines `0x431c31` and `0x43dae0`.
 
 ## The count of gold
 
@@ -111,5 +118,4 @@ given back), the goods on their way to the mine's flag are taken back (`ReleaseG
   byte as a deposit; the object test refuses such a node in both, so no try differs.
 - The basic set's `digs` keys, goods with class 0 for the food (`fish`, `meat`, `bread`), and its hand-out steps for that class are
   stand-ins (`content/basic/`).
-- **Not ported:** the player statistic of the goods made, bit 5 of the player's byte `+0x163` (the emergency program), the message slots, and the removal of an empty mine
-  for a computer player.
+- **Not ported:** the player statistic of the goods made and the message slots.

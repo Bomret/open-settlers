@@ -144,7 +144,8 @@ public sealed class BuilderTests
         var materialOrder = new ushort[TestCatalog.BuildingSlots];
         materialOrder[TestCatalog.CodeOf(BuildingType.Forester)] = order;
         var game = ConstructionWorld.Create(
-            ConstructionTables.Tables(stepTime: 300, needs: needs, materialOrder: materialOrder)
+            ConstructionTables.Tables(stepTime: 300, needs: needs, materialOrder: materialOrder),
+            planks: 1
         );
         ConstructionWorld.Site(game, BuildingType.Forester, SiteX, SiteY);
         var site = game.Buildings[1];
@@ -251,7 +252,7 @@ public sealed class BuilderTests
     [TestMethod]
     public void AJoblessSettlerWithAHammerFromTheStockBuildsWhereTheBuilderIsBusy()
     {
-        var game = ConstructionWorld.Create();
+        var game = ConstructionWorld.Create(planks: 1);
         game.CastleStock.Add(ConstructionTables.BuilderTool);
         var tools = game.CastleStock.Count(ConstructionTables.BuilderTool);
         ConstructionWorld.Site(game, BuildingType.Forester, SiteX, SiteY);

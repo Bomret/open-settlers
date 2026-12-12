@@ -225,6 +225,26 @@
 //   character:C
 //                            the routine 0x420ba0 for the character C (decimal, 1 to 11) on a zeroed player block: it prints the six words
 //                            it stores at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 (hexadecimal, words=).
+//   warn:BLOCKS[:BUILDINGS]  the player check 0x42abac (docs/rules/emergency-program.md) on four player blocks written
+//                            BYTE2/FLAGS/OWED/SLOTS/TIMER/STOCK/SET/COUNT (hexadecimal; OWED, SLOTS, STOCK, SET, and COUNT are comma lists: the
+//                            owed planks and stones, the three first slots, the castle's planks and stones, the words +0x148 to +0x14e, and
+//                            +0x1b0, +0x1b2, +0x170) and optional building items SLOT=36 hex digits;...; prints the blocks after the
+//                            check and the messages posted (msgs=CODE@PLAYER)
+//   sitepass:E:BLOCKS:SLOT:BUILDING:FLAG:RNG[:fail]
+//                            the building pass's turn of one site (E p: 0x42d55f, E d: the digger entry 0x42d4a3) for player 1's block
+//                            and the building item in the slot, with the flag item and the generator words; the requests and the
+//                            take-down it calls are recorded (calls=req=JOB/TOOL,rm=X,Y); fail makes the request fail
+//   toolmaker:BLOCKS:BUILDING:FLAG[:fail]
+//                            the toolmaker's handler 0x42e522; prints the flag item and the calls
+//   granite:BLOCKS:TYPE:PLAYER
+//                            the start of a miner of a mine of the type (0x43dae0 to 0x43dbb9); prints the blocks
+//   mineempty:BLOCKS:TYPE:PLAYER:WORD[:TIMER]
+//                            the miner's stretch 9 (0x43463a) for a mine whose word at +0xc is WORD; prints the word and the take-down
+//                            and message calls, how the stretch ended (end=ret: the turn ends; end=next: the loop runs the stretch its mode
+//                            byte names) and the settler's 16 bytes after the stretch (settler=; the take-down is skipped, so it does not
+//                            send the worker home)
+//   makesettlers:BLOCKS      Player_MakeSettlers (0x428a75) for the four blocks; prints the blocks
+//   disasm:ADDRESS:COUNT     the COUNT instructions from ADDRESS (hexadecimal); runs no game code, prints "EMU disasm ADDRESS TEXT"
 //   mission:N:S0,S1,S2:L:cx,cy:BUILDINGS
 //                            the placement of a mission enemy's buildings (docs/rules/military-buildings.md, "A second party's
 //                            buildings"): a game started as supply starts it (the map, the item tables with their dummies, the castle of
@@ -453,6 +473,13 @@ public class EmulateMapStart extends GhidraScript {
                     case "morale" -> morale(rest);
                     case "phase" -> phase(rest);
                     case "character" -> character(rest);
+                    case "warn" -> warn(rest);
+                    case "sitepass" -> sitepass(rest);
+                    case "toolmaker" -> toolmaker(rest);
+                    case "granite" -> granite(rest);
+                    case "mineempty" -> mineempty(rest);
+                    case "makesettlers" -> makesettlers(rest);
+                    case "disasm" -> disasm(rest);
                     case "supply" -> {
                         reserveFlagZero = true;
                         defaultPriorities = true;
@@ -2156,6 +2183,340 @@ public class EmulateMapStart extends GhidraScript {
             words.append(i == 0 ? "" : ",").append(Integer.toHexString(getWord(block + 0x18e + 2L * i)));
         }
         println("EMU character in=" + rest + " words=" + words);
+    }
+
+    // The mini world of the emergency program verbs: four player blocks, the building table, the flag table, the storage table, and a
+    // 32 by 32 map of links, in memory the other verbs leave alone.
+    private static final long MINI_BUILDINGS = 0x27000000L;
+    private static final long MINI_FLAGS = 0x27100000L;
+    private static final long MINI_STORAGES = 0x27200000L;
+    private static final long MINI_MAP = 0x27300000L;
+    private static final long MINI_SETTLER = 0x27400000L;
+
+    private static long miniBlock(int player) {
+        return PLAYERS + 0x1000 + 0x2000L * player;
+    }
+
+    private static int[] hexList(String list, int count) {
+        int[] values = new int[count];
+        String[] parts = list == null || list.isEmpty() ? new String[0] : list.split(",");
+        for (int i = 0; i < count && i < parts.length; i++) {
+            values[i] = Integer.parseInt(parts[i], 16);
+        }
+        return values;
+    }
+
+    /**
+     * Builds the mini world from four player blocks written BYTE2/FLAGS/OWED/SLOTS/TIMER/STOCK/SET/COUNT (every field optional,
+     * hexadecimal, a list written with commas): BYTE2 the block's byte 2; FLAGS its byte +0x163; OWED the bytes +0x164 and +0x165; SLOTS the
+     * words +0x166, +0x168, and +0x16a; TIMER the word +0x16c; STOCK the planks and the stones of the player's storage item (the words
+     * +0x14 and +0x18); SET the words +0x148, +0x14a, +0x14c, and +0x14e; COUNT the words +0x1b0, +0x1b2, and +0x170. Player p's storage is
+     * item p of the storage table.
+     */
+    private void miniWorld(String blocks) throws Exception {
+        prepare();
+        zero(PLAYERS, 0xa000);
+        zero(MINI_BUILDINGS, 0x2000);
+        zero(MINI_FLAGS, 0x2000);
+        zero(MINI_STORAGES, 0x1000);
+        zero(MINI_MAP, 0x4000);
+        zero(MINI_SETTLER, 0x100);
+        putInt(STATE + 0x98, MINI_FLAGS);
+        putInt(STATE + 0x9c, MINI_BUILDINGS);
+        putInt(STATE + 0xf0, MINI_STORAGES);
+        putInt(STATE + 0x24, MINI_MAP);
+        putWord(STATE + 0x1c2, 32);
+        putWord(STATE + 0x1c4, 32);
+        call(0x42195c);
+        String[] list = blocks.split(";");
+        for (int p = 0; p < 4; p++) {
+            long block = miniBlock(p);
+            putInt(STATE + 0x64 + 4L * p, block);
+            putWord(block, p);
+            putWord(block + 0x108, p);
+            String[] f = (p < list.length ? list[p] : "").split("/", -1);
+            emu.writeMemory(toAddr(block + 2), new byte[] {(byte) hexList(f.length > 0 ? f[0] : "", 1)[0]});
+            emu.writeMemory(toAddr(block + 0x163), new byte[] {(byte) hexList(f.length > 1 ? f[1] : "", 1)[0]});
+            int[] owed = hexList(f.length > 2 ? f[2] : "", 2);
+            emu.writeMemory(toAddr(block + 0x164), new byte[] {(byte) owed[0], (byte) owed[1]});
+            int[] slots = hexList(f.length > 3 ? f[3] : "", 3);
+            for (int i = 0; i < 3; i++) {
+                putWord(block + 0x166 + 2L * i, slots[i]);
+            }
+            putWord(block + 0x16c, hexList(f.length > 4 ? f[4] : "", 1)[0]);
+            int[] stock = hexList(f.length > 5 ? f[5] : "", 2);
+            putWord(MINI_STORAGES + 0x78L * p + 0x14, stock[0]);
+            putWord(MINI_STORAGES + 0x78L * p + 0x18, stock[1]);
+            int[] set = hexList(f.length > 6 ? f[6] : "", 4);
+            for (int i = 0; i < 4; i++) {
+                putWord(block + 0x148 + 2L * i, set[i]);
+            }
+            int[] count = hexList(f.length > 7 ? f[7] : "", 3);
+            putWord(block + 0x1b0, count[0]);
+            putWord(block + 0x1b2, count[1]);
+            putWord(block + 0x170, count[2]);
+        }
+    }
+
+    private String miniBlockLine(int p) throws Exception {
+        long block = miniBlock(p);
+        return hex(block + 2, 1) + "/" + hex(block + 0x163, 1) + "/" + hex(block + 0x164, 1) + "," + hex(block + 0x165, 1) + "/"
+                + Integer.toHexString(getWord(block + 0x166)) + "," + Integer.toHexString(getWord(block + 0x168)) + ","
+                + Integer.toHexString(getWord(block + 0x16a)) + "/" + Integer.toHexString(getWord(block + 0x16c)) + "/"
+                + Integer.toHexString(getWord(MINI_STORAGES + 0x78L * p + 0x14)) + ","
+                + Integer.toHexString(getWord(MINI_STORAGES + 0x78L * p + 0x18)) + "//"
+                + Integer.toHexString(getWord(block + 0x1b0)) + "," + Integer.toHexString(getWord(block + 0x1b2)) + ","
+                + Integer.toHexString(getWord(block + 0x170));
+    }
+
+    private String miniBlocks() throws Exception {
+        StringBuilder out = new StringBuilder();
+        for (int p = 0; p < 4; p++) {
+            out.append(p == 0 ? "" : ";").append(miniBlockLine(p));
+        }
+        return out.toString();
+    }
+
+    /** Writes the building items of SLOT=36 hexadecimal digits;... (18 bytes each) at their slots of the building table. */
+    private void miniBuildings(String list) throws Exception {
+        if (list == null || list.isEmpty() || list.equals("-")) {
+            return;
+        }
+        for (String item : list.split(";")) {
+            String[] parts = item.split("=");
+            long at = MINI_BUILDINGS + 0x12L * Integer.parseInt(parts[0], 16);
+            byte[] bytes = new byte[0x12];
+            for (int i = 0; i < 0x12 && 2 * i + 1 < parts[1].length(); i++) {
+                bytes[i] = (byte) Integer.parseInt(parts[1].substring(2 * i, 2 * i + 2), 16);
+            }
+            emu.writeMemory(toAddr(at), bytes);
+        }
+    }
+
+    private String miniBuilding(int slot) throws Exception {
+        return hex(MINI_BUILDINGS + 0x12L * slot, 0x12);
+    }
+
+    /**
+     * Runs the routine at the entry to its return, with the calls to the addresses in hooks recorded and skipped: at a hook the callback
+     * runs and the routine returns at once to its caller, as a call that did nothing would.
+     */
+    private void runHooked(long entry, java.util.function.LongConsumer onHook, long... hooks) throws Exception {
+        long esp = emu.readRegister("ESP").longValue() - 4;
+        emu.writeRegister("ESP", esp);
+        putInt(esp, RETURN);
+        long[] stops = new long[hooks.length + 1];
+        stops[0] = RETURN;
+        System.arraycopy(hooks, 0, stops, 1, hooks.length);
+        long pc = entry;
+        while (true) {
+            long stop = runTo(pc, stops);
+            if (stop == RETURN) {
+                return;
+            }
+            onHook.accept(stop);
+            long sp = emu.readRegister("ESP").longValue();
+            pc = getInt(sp);
+            emu.writeRegister("ESP", sp + 4);
+        }
+    }
+
+    /**
+     * warn:BLOCKS[:BUILDINGS] (hexadecimal; the blocks as miniWorld, the buildings as miniBuildings) runs the player check 0x42abac for the four
+     * blocks: Player_CheckWarnings (0x42abed) for each in player order, with the call to the message routine Msg_Post (0x431c31) recorded and
+     * skipped. It prints the blocks after the run as BYTE2/FLAGS/OWED/SLOTS/TIMER/STOCK//COUNT, the messages posted as CODE@PLAYER, and the
+     * building items.
+     */
+    private void warn(String rest) throws Exception {
+        String[] f = rest.split(":");
+        miniWorld(f[0]);
+        miniBuildings(f.length > 1 ? f[1] : "-");
+        java.util.List<String> posted = new java.util.ArrayList<>();
+        runHooked(0x42abac, pc -> {
+            try {
+                posted.add(Integer.toHexString(getWord(REGISTERS)) + "@" + getWord(REGISTERS + 8));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }, 0x431c31);
+        println("EMU warn in=" + rest.toUpperCase() + " blocks=" + miniBlocks() + " msgs=" + (posted.isEmpty() ? "-" : String.join(",", posted)));
+    }
+
+    /**
+     * sitepass:E:BLOCKS:SLOT:BUILDING:FLAG:RNG[:fail] (hexadecimal) runs the building pass's turn of the building site in the slot SLOT of the
+     * building table (the item BUILDING, 36 digits) for the entry E: p the site's turn 0x42d55f, which asks for the builder, keeps the two ranks,
+     * and takes a site down (0x4617fd), or d the digger's request from 0x42d4a3 on, for a large site that is not levelled. The building's flag is
+     * flag slot 1, whose request bytes +0x42 to +0x45 are FLAG (8 digits). RNG are the generator's words. The worker request 0x42be63 and the
+     * take-down 0x4617fd are recorded and skipped; with fail the request fails (the sign flag is set). It prints the building item, the flag's
+     * bytes +0x42 to +0x45, the request as JOB/TOOL, the take-down as X,Y, and the generator's words.
+     */
+    private void sitepass(String rest) throws Exception {
+        String[] f = rest.split(":");
+        miniWorld(f[1]);
+        int slot = Integer.parseInt(f[2], 16);
+        miniBuildings(slot + "=" + f[3]);
+        putWord(MINI_BUILDINGS + 0x12L * slot + 6, 1);
+        long flagItem = MINI_FLAGS + 0x46L;
+        for (int i = 0; i < 4; i++) {
+            emu.writeMemory(toAddr(flagItem + 0x42 + i), new byte[] {(byte) Integer.parseInt(f[4].substring(2 * i, 2 * i + 2), 16)});
+        }
+        int[] rng = words(f[5]);
+        putWord(STATE + RNG_0, rng[0]);
+        putWord(STATE + RNG_1, rng[1]);
+        putWord(STATE + RNG_2, rng[2]);
+        boolean fail = f.length > 6 && f[6].equals("fail");
+        putInt(REGISTERS + 0x24, MINI_BUILDINGS + 0x12L * slot);
+        putWord(REGISTERS + 8, slot);
+        java.util.List<String> calls = new java.util.ArrayList<>();
+        runHooked(f[0].equals("d") ? 0x42d4a3 : 0x42d55f, pc -> {
+            try {
+                if (pc == 0x42be63) {
+                    calls.add("req=" + Integer.toHexString((int) getInt(REGISTERS)) + "/" + Integer.toHexString((int) getInt(REGISTERS + 0x18)));
+                    emu.writeRegister("SF", fail ? 1 : 0);
+                } else {
+                    calls.add("rm=" + Integer.toHexString(getWord(REGISTERS)) + "," + Integer.toHexString(getWord(REGISTERS + 4)));
+                }
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }, 0x42be63, 0x4617fd);
+        println("EMU sitepass in=" + rest.toUpperCase() + " bld=" + miniBuilding(slot) + " flag=" + hex(flagItem + 0x42, 4) + " calls="
+                + (calls.isEmpty() ? "-" : String.join(",", calls)) + " rng=" + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1))
+                + "," + hex4(getWord(STATE + RNG_2)));
+    }
+
+    /**
+     * toolmaker:BLOCKS:BUILDING:FLAG[:fail] (hexadecimal) runs the toolmaker's handler 0x42e522 for the building in slot 1 (the item BUILDING, 36
+     * digits, its bytes at +0xe to +0x11 replaced by the pointer to the flag item) with the flag's bytes +0x42 to +0x45 FLAG (8 digits). The worker
+     * request 0x42be63 is recorded and skipped. It prints the flag's four bytes and the request as JOB/TOOL/TOOL.
+     */
+    private void toolmaker(String rest) throws Exception {
+        String[] f = rest.split(":");
+        miniWorld(f[0]);
+        miniBuildings("1=" + f[1]);
+        long flagItem = MINI_FLAGS + 0x46L;
+        putInt(MINI_BUILDINGS + 0x12 + 0xe, flagItem);
+        for (int i = 0; i < 4; i++) {
+            emu.writeMemory(toAddr(flagItem + 0x42 + i), new byte[] {(byte) Integer.parseInt(f[2].substring(2 * i, 2 * i + 2), 16)});
+        }
+        boolean fail = f.length > 3 && f[3].equals("fail");
+        putInt(REGISTERS + 0x24, MINI_BUILDINGS + 0x12);
+        putWord(REGISTERS + 8, 1);
+        java.util.List<String> calls = new java.util.ArrayList<>();
+        runHooked(0x42e522, pc -> {
+            try {
+                calls.add("req=" + Integer.toHexString((int) getInt(REGISTERS)) + "/" + Integer.toHexString((int) getInt(REGISTERS + 0x18)) + "/"
+                        + Integer.toHexString((int) getInt(REGISTERS + 0x1c)));
+                emu.writeRegister("SF", fail ? 1 : 0);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }, 0x42be63);
+        println("EMU toolmaker in=" + rest.toUpperCase() + " flag=" + hex(flagItem + 0x42, 4) + " calls=" + (calls.isEmpty() ? "-" : String.join(",", calls)));
+    }
+
+    /**
+     * granite:BLOCKS:TYPE:PLAYER (hexadecimal) runs the start routine of the miner (0x43dae0) up to the digging byte it writes (0x43dbb9) for a
+     * miner of PLAYER in the mine of the type TYPE (building slot 1, the miner's node the node its link names). It prints the blocks after the
+     * run as warn does.
+     */
+    private void granite(String rest) throws Exception {
+        String[] f = rest.split(":");
+        miniWorld(f[0]);
+        int type = Integer.parseInt(f[1], 16);
+        int player = Integer.parseInt(f[2], 16);
+        int node = 2 * 256 + 3 * 4;
+        putInt(MINI_SETTLER + 4, node);
+        emu.writeMemory(toAddr(MINI_SETTLER), new byte[] {(byte) player});
+        putWord(MINI_MAP + node, 1);
+        emu.writeMemory(toAddr(MINI_BUILDINGS + 0x12 + 4), new byte[] {(byte) (type << 2 | player)});
+        putInt(REGISTERS + 0x24, MINI_SETTLER);
+        putInt(REGISTERS + 0x2c, MINI_MAP);
+        runTo(0x43dae0, 0x43dbb9);
+        println("EMU granite in=" + rest.toUpperCase() + " blocks=" + miniBlocks());
+    }
+
+    /**
+     * mineempty:BLOCKS:TYPE:PLAYER:WORD[:TIMER] (hexadecimal) runs the stretch 9 of the miner (0x43463a) for a miner at the mine of the type TYPE of PLAYER
+     * (building slot 1 at the node 3,2) whose word at 12 is WORD, with the miner's timer TIMER (0 where none). The message routine 0x431c31 and the take-down 0x4617fd are recorded and
+     * skipped. It prints the mine's word at 12 after the run, the take-down as X,Y, and the message as CODE/NODE/PLAYER.
+     */
+    private void mineempty(String rest) throws Exception {
+        String[] f = rest.split(":");
+        miniWorld(f[0]);
+        int type = Integer.parseInt(f[1], 16);
+        int player = Integer.parseInt(f[2], 16);
+        int node = 2 * 256 + 3 * 4;
+        putInt(MINI_SETTLER + 4, node);
+        emu.writeMemory(toAddr(MINI_SETTLER + 0xb), new byte[] {9});
+        putWord(MINI_MAP + node, 1);
+        putInt(MINI_BUILDINGS + 0x12, node);
+        emu.writeMemory(toAddr(MINI_BUILDINGS + 0x12 + 4), new byte[] {(byte) (type << 2 | player)});
+        putWord(MINI_BUILDINGS + 0x12 + 0xc, Integer.parseInt(f[3], 16));
+        if (f.length > 4) {
+            putWord(MINI_SETTLER + 2, Integer.parseInt(f[4], 16));
+        }
+        putInt(REGISTERS + 0x24, MINI_SETTLER);
+        putInt(REGISTERS + 0x2c, MINI_MAP);
+        java.util.List<String> calls = new java.util.ArrayList<>();
+        long esp = emu.readRegister("ESP").longValue() - 4;
+        emu.writeRegister("ESP", esp);
+        putInt(esp, RETURN);
+        long pc = 0x43463a;
+        String end;
+        while (true) {
+            long stop = runTo(pc, RETURN, 0x434345, 0x4617fd, 0x431c31);
+            if (stop == RETURN || stop == 0x434345) {
+                // 0x434345 is the loop's dispatch of the next stretch (the timer add did not carry), the return ends the turn.
+                end = stop == RETURN ? "ret" : "next";
+                break;
+            }
+            if (stop == 0x4617fd) {
+                calls.add("rm=" + Integer.toHexString(getWord(REGISTERS)) + "," + Integer.toHexString(getWord(REGISTERS + 4)));
+            } else {
+                calls.add("msg=" + Integer.toHexString(getWord(REGISTERS)) + "/" + Long.toHexString(getInt(REGISTERS + 4)) + "/"
+                        + Integer.toHexString(getWord(REGISTERS + 8)));
+            }
+            long sp = emu.readRegister("ESP").longValue();
+            pc = getInt(sp);
+            emu.writeRegister("ESP", sp + 4);
+        }
+        println("EMU mineempty in=" + rest.toUpperCase() + " word=" + Integer.toHexString(getWord(MINI_BUILDINGS + 0x12 + 0xc)) + " calls="
+                + (calls.isEmpty() ? "-" : String.join(",", calls)) + " end=" + end + " settler=" + hex(MINI_SETTLER, 16));
+    }
+
+    /**
+     * disasm:ADDRESS:COUNT (hexadecimal address, decimal count) prints the COUNT instructions that start at ADDRESS, one line each
+     * "EMU disasm ADDRESS TEXT". It runs no code of the game: it reads the program's bytes, to place an address of the rule notes.
+     */
+    private void disasm(String rest) throws Exception {
+        int colon = rest.indexOf(':');
+        Address at = toAddr(Long.parseLong(rest.substring(0, colon), 16));
+        int count = Integer.parseInt(rest.substring(colon + 1));
+        disassemble(at);
+        for (int index = 0; index < count; index++) {
+            ghidra.program.model.listing.Instruction instruction = getInstructionAt(at);
+            if (instruction == null) {
+                println("EMU disasm " + at + " ?");
+                break;
+            }
+            println("EMU disasm " + at + " " + instruction);
+            at = instruction.getNext() == null ? at.add(instruction.getLength()) : instruction.getNext().getAddress();
+        }
+    }
+
+    /**
+     * makesettlers:BLOCKS (hexadecimal, the blocks as miniWorld) runs the settler supply's player routine Player_MakeSettlers (0x428a75) for each
+     * of the four blocks in player order. A block without the castle bit (byte 2 bit 0) makes no settler. It prints the blocks after the
+     * run as warn does.
+     */
+    private void makesettlers(String rest) throws Exception {
+        miniWorld(rest);
+        for (int p = 0; p < 4; p++) {
+            putInt(REGISTERS + 0x30, miniBlock(p));
+            call(0x428a75);
+        }
+        println("EMU makesettlers in=" + rest.toUpperCase() + " blocks=" + miniBlocks());
     }
 
     private Snapshot snapshot(int width, int height) throws Exception {

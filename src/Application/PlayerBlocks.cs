@@ -13,7 +13,7 @@ namespace OpenSettlers.Simulation;
 /// and the morale they set (<see cref="Morale"/>, <c>docs/rules/military-gold.md</c>), its military settings (<see cref="Military"/>),
 /// and its count of knights defending the castle.
 /// </summary>
-public sealed class PlayerBlocks
+public sealed partial class PlayerBlocks
 {
     // The player of the person who plays: a mission's second party is a computer player, never this one (the mission start, 0x41eeeb).
     const int HumanPlayer = 0;

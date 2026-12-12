@@ -27,9 +27,9 @@ public static class SawmillWorld
     public const int SawmillFlag = 4;
 
     /// <summary>The game with the sawmill standing and its flag joined to the castle's by a road.</summary>
-    public static (Game Game, Building Sawmill) World(bool handsOutGoods = false)
+    public static (Game Game, Building Sawmill) World(bool handsOutGoods = false, int planks = 0)
     {
-        var game = ConstructionWorld.Create(ConstructionTables.Tables(), handsOutGoods);
+        var game = ConstructionWorld.Create(ConstructionTables.Tables(), handsOutGoods, planks: planks);
         ConstructionWorld.Do(game, CommandKind.PlaceFlag, 15, 9);
         ConstructionWorld.Do(game, CommandKind.BuildRoad, 16, 6, [2, 2, 2, 3]);
         Huts.PlaceAndTick(game, SawmillX, SawmillY, BuildingType.Sawmill)

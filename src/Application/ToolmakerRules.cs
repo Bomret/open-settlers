@@ -9,9 +9,9 @@ namespace OpenSettlers.Simulation;
 /// ranks of its flag's two requests for a plank and an iron, the start routine of job 18 at the door (<c>0x43d511</c>) writes them, and state
 /// 0x28 (<c>0x432e04</c>) takes a plank and an iron out of the building's fill, works in three stretches of 0x600 clock units (the first 0x5ff),
 /// picks the tool by the player's nine tool weights with one draw of the game's generator, and sends the worker out with it (state 0xb,
-/// <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. **Not ported:** the branch of the handler for a
-/// player whose block byte <c>+0x163</c> has bit 1 set (every player's emergency program, which sets the plank rank to 0), and the
-/// player statistic the step out counts (the goods made). It is the rules module of the toolmaker job (<see cref="JobRules{TJob}"/>) and takes the two-input request
+/// <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. In a plank emergency of the player's emergency
+/// program (<see cref="EmergencyState.PlankShortage"/>, <c>0x42e59d</c>, the test of the flag byte's bit 1) the handler sets the plank rank to 0. **Not ported:** the player
+/// statistic the step out counts (the goods made). It is the rules module of the toolmaker job (<see cref="JobRules{TJob}"/>) and takes the two-input request
 /// (<see cref="TwoInputRequest"/>) from its parts.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
@@ -22,6 +22,7 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
     readonly DistributionSettings[] _settings = parts.Settings;
+    readonly PlayerBlocks? _players = parts.Players;
     readonly IRandomDraws _draws = parts.Draws;
 
     // The frame of the work (0x432e84 to 0x432e8c), the time the first stretch takes (the timer's start), and what each further stretch adds
@@ -61,14 +62,16 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
 
     /// <summary>
     /// The handler of the toolmaker's type (<c>0x42e522</c>) after its request for a worker, in the turn of each building that is no site: with
-    /// the worker inside, or where the request it just made found no worker (as for the mill), the rank of the flag's request for planks is the
+    /// the worker inside (a request that found no worker keeps no rank, unlike the mill's), the rank of the flag's request for planks is the
     /// player's start rank (<see cref="DistributionSetting.ToolmakerPlanks"/>) shifted right by the planks the building holds, on site and on the
     /// way, and the rank of the request for iron is that of <see cref="DistributionSetting.ToolmakerIron"/> shifted right by its irons; each is 0
     /// where the building holds eight or more. A building of another type is left alone.
     /// </summary>
     public override void Turn(Building toolmaker)
     {
-        if (toolmaker.Type != BuildingType.Toolmaker || !FoodHutRequest.KeepsRank(toolmaker))
+        // 0x42e588: the test of bit 6 reads the status copy the request routine's job number overwrote where the request was made, so a
+        // request that found no worker keeps no rank (toolmaker-asks-fails in emergency-program.txt), unlike the mill's.
+        if (toolmaker.Type != BuildingType.Toolmaker || toolmaker.Constructing || !toolmaker.WorkerInside)
         {
             return;
         }
@@ -78,7 +81,9 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
             _flags,
             toolmaker,
             Good.Plank,
-            _settings[toolmaker.Player].Rank(DistributionSetting.ToolmakerPlanks),
+            _players?.Emergency(toolmaker.Player) is { PlankShortage: true }
+                ? (byte)0
+                : _settings[toolmaker.Player].Rank(DistributionSetting.ToolmakerPlanks),
             Good.Iron,
             _settings[toolmaker.Player].Rank(DistributionSetting.ToolmakerIron)
         );

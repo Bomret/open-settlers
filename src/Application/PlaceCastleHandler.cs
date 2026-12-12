@@ -17,6 +17,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="causes">The causes.</param>
 /// <param name="territory">The territory update, which gives the castle its start territory once the castle stands in the building table.</param>
 /// <param name="supplies">The settler supplies: the placing player's counts from the placement; null in a game without them.</param>
+/// <param name="players">The players' blocks: the placing player's emergency program starts; null in a game without them.</param>
 public sealed class PlaceCastleHandler(
     RuleTables tables,
     Map map,
@@ -28,9 +29,14 @@ public sealed class PlaceCastleHandler(
     GameHistory history,
     Causes causes,
     Territory territory,
-    SettlerSupplies? supplies = null
+    SettlerSupplies? supplies = null,
+    PlayerBlocks? players = null
 ) : ICommandHandler
 {
+    // The planks and stones the placement takes off the start stock (0x442704, StartStock).
+    const int CastlePlanks = 7;
+    const int CastleStones = 2;
+
     /// <inheritdoc/>
     public int Kind => CommandKind.PlaceCastle;
 
@@ -68,6 +74,14 @@ public sealed class PlaceCastleHandler(
         System.Collections.Generic.List<int> castleSettlers = [];
         roster.CreateCastleSettlers(command.Player, x, y, flagSlot, castleSettlers, command.Settlers);
         castle.Anchor(buildingSlot, flagSlot);
+        if (players is not null && players.IsInGame(command.Player))
+        {
+            // The placement (0x442704) starts the player's emergency program and sets the planks and stones it took off the start stock aside;
+            // a command that names its own stock takes none off.
+            var takesOff = command.Stock is null;
+            players.Emergency(command.Player).Arm(takesOff ? CastlePlanks : 0, takesOff ? CastleStones : 0);
+        }
+
         territory.Update(x, y);
         supplies?.Of(command.Player).Start();
 

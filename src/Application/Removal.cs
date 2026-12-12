@@ -33,6 +33,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="hasCastle">Whether the player's castle is placed: the player's click on a node is refused before.</param>
 /// <param name="forgetPlacement">The building's thing no longer carries the cause of the command that placed it.</param>
 /// <param name="territory">The territory a military building taken down gives up (null where the game keeps none).</param>
+/// <param name="players">The players' blocks: a building taken down is forgotten as its player's first site (null where the game keeps none).</param>
 public sealed class Removal(
     SettlerMovement movement,
     SettlerTable settlers,
@@ -45,7 +46,8 @@ public sealed class Removal(
     Action<int> beginWalkHome,
     Func<int, bool> hasCastle,
     Action<ThingId> forgetPlacement,
-    Territory? territory = null
+    Territory? territory = null,
+    PlayerBlocks? players = null
 )
 {
     // The command being applied that takes things down, joins roads, or splits one, for the cause of the events its changes record
@@ -856,6 +858,12 @@ public sealed class Removal(
         }
     }
 
+    /// <summary>
+    /// Takes the building down as the game's own pass does (a computer player's take-down of a site or of an empty mine), with no click: the
+    /// effects of the click's take-down without its checks.
+    /// </summary>
+    public void TakeDown(Building building) => TakeBuildingDown(building);
+
     // 0x4617fd for a building that is not the castle: the building is marked taken down (it burns for 0x7ff clock units, Burn), its
     // node and its flag lose the marks of the building, its worker walks home, the goods that wait for it lose their destination
     // (ReleaseGoodsFor), and its flag goes where no road leaves it. A military building first gives its territory up where a knight
@@ -870,6 +878,9 @@ public sealed class Removal(
             return;
         }
 
+        // 0x462ad5: the player's first sites that name the building's slot are forgotten (the original does it before its mark test, which
+        // changes nothing: a marked building was forgotten when it was marked).
+        players?.Emergency(building.Player).Forget(buildings.SlotOf(building));
         var flag = flags[building.Flag];
         var flagNode = Map.Index(flag.X, flag.Y);
         building.IsDemolishing = true;

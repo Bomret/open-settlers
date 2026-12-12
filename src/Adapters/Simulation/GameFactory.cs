@@ -142,7 +142,8 @@ public static class GameFactory
             walkHome.Begin,
             player => storages.Of(player).Castle is not null,
             id => causes.ForgetPlacement(id),
-            territory
+            territory,
+            players
         );
         territory.TakeDownLost = removal.TakeDownLostNode;
         // The job rules modules (ADR 0016): the generated registry builds each from the shared parts.
@@ -205,14 +206,26 @@ public static class GameFactory
             hut,
             removal,
             roster,
-            new SitePass(map, flags, tables, settings, modules, roster.AskForWorker),
+            new SitePass(
+                map,
+                flags,
+                tables,
+                settings,
+                modules,
+                roster.AskForWorker,
+                players,
+                buildings,
+                draws,
+                removal
+            ),
             modules,
             handsOutGoods
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
             supplies,
             players,
-            draws
+            draws,
+            new EmergencyCheck(players, storages, buildings)
         )
         {
             EveryPassTurns = everyPassTurns,
@@ -282,7 +295,8 @@ public static class GameFactory
                         history,
                         causes,
                         territory,
-                        supplies
+                        supplies,
+                        players
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),

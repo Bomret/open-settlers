@@ -1,0 +1,68 @@
+namespace OpenSettlers.Simulation;
+
+/// <summary>
+/// The countdowns of a player's block that the settler pass runs down each pass (<c>Player_MakeSettlers</c>, <c>0x428a75</c>,
+/// <c>docs/rules/computer-player.md</c>). The executor starts them (<c>0x46d0b6</c>); no other rule writes them yet, so they stay 0 and
+/// the bits clear until the executor comes.
+/// </summary>
+public sealed class ComputerCountdowns
+{
+    /// <summary>The word <c>+0x1b0</c>, which counts down to 0 for a computer player.</summary>
+    public int First { get; internal set; }
+
+    /// <summary>The word <c>+0x1b2</c>, which counts down to 0 for a computer player.</summary>
+    public int Second { get; internal set; }
+
+    /// <summary>The word <c>+0x170</c>, which counts down while <see cref="SurgeRuns"/> and wraps below 0.</summary>
+    public int Surge { get; internal set; }
+
+    /// <summary>Byte 2 bit 2 of the player's block: the word <see cref="Surge"/> counts down.</summary>
+    public bool SurgeRuns { get; internal set; }
+
+    /// <summary>Byte 2 bit 4: the first stretch of the countdown, which ends where the word reaches <c>0x3ff</c>.</summary>
+    public bool SurgeEarly { get; internal set; }
+
+    /// <summary>Byte 2 bit 5: the second stretch, which ends where the word reaches 0.</summary>
+    public bool SurgeLate { get; internal set; }
+
+    // The word's value where the first stretch ends (0x428b6e).
+    const int FirstStretchEnd = 0x3ff;
+
+    /// <summary>Counts the two words down by one, each to 0 and no further.</summary>
+    internal void StepWords()
+    {
+        if (Second != 0)
+        {
+            Second--;
+        }
+
+        if (First != 0)
+        {
+            First--;
+        }
+    }
+
+    /// <summary>
+    /// Where the surge runs, takes one off its word (a 16-bit word, so 0 wraps to <c>0xffff</c>); at 0 the surge and its late stretch end, and at
+    /// <c>0x3ff</c> the early stretch becomes the late one.
+    /// </summary>
+    internal void StepSurge()
+    {
+        if (!SurgeRuns)
+        {
+            return;
+        }
+
+        Surge = (Surge - 1) & 0xffff;
+        if (Surge == 0)
+        {
+            SurgeLate = false;
+            SurgeRuns = false;
+        }
+        else if (Surge == FirstStretchEnd)
+        {
+            SurgeEarly = false;
+            SurgeLate = true;
+        }
+    }
+}
