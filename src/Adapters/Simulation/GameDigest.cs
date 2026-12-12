@@ -90,8 +90,30 @@ public sealed class GameDigest : IGameDigest
         }
 
         MixOtherPlayers(game, ref hash);
+        MixComputerPlayers(game, ref hash);
 
         return hash;
+    }
+
+    // The computer opponent's state (ADR 0024): each computer player's number, character, intelligence, the six words of its character, and its
+    // executor state. A game with no computer player mixes nothing here, so its digest stays as it was.
+    static void MixComputerPlayers(Game game, ref ulong hash)
+    {
+        for (var player = 1; player < Territory.Players; player++)
+        {
+            if (game.Players.ComputerOf(player) is not { } computer)
+            {
+                continue;
+            }
+
+            hash = Mix(Mix(Mix(Mix(hash, (long)Fnv1a.Of("computer")), player), computer.Character.Value), computer.Intelligence.Value);
+            foreach (var word in game.Players.WordsOf(player))
+            {
+                hash = Mix(hash, word);
+            }
+
+            hash = Mix(hash, game.Players.ExecutorState[player]);
+        }
     }
 
     static void MixSupply(SupplyState supply, ref ulong hash)

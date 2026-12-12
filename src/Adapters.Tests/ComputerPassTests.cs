@@ -41,6 +41,43 @@ public sealed class ComputerPassTests
         return phases;
     }
 
+    static ulong DigestOf(params PlayerSetup[] players) =>
+        GameFactory
+            .Create(
+                MadeProgram.MadeTables(),
+                new Map(MapSize.Offered[0]),
+                digest: new GameDigest(),
+                setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, .. players] }
+            )
+            .Digest();
+
+    static PlayerSetup ComputerOf(int character, int intelligence) =>
+        new()
+        {
+            Player = 1,
+            Computer = new ComputerPlayer
+            {
+                Character = new Character { Value = character },
+                Intelligence = new Intelligence { Value = intelligence },
+            },
+        };
+
+    [TestMethod]
+    public void TheDigestOfAGameWithAComputerPlayerFollowsItsCharacterAndItsIntelligence()
+    {
+        var digest = DigestOf(ComputerOf(3, 20));
+
+        DigestOf(ComputerOf(3, 20)).Should().Be(digest);
+        DigestOf(ComputerOf(4, 20)).Should().NotBe(digest);
+        DigestOf(ComputerOf(3, 21)).Should().NotBe(digest);
+    }
+
+    [TestMethod]
+    public void TheDigestOfAGameWithAnEconomyPlayerAndNoComputerPlayerIsNotTheOneOfAGameWithAComputerPlayer()
+    {
+        DigestOf(new PlayerSetup { Player = 1 }).Should().NotBe(DigestOf(ComputerOf(1, 0)));
+    }
+
     [TestMethod]
     public void AGameWithAComputerPlayerRunsPhasesAbove32AndNeverPast48()
     {
