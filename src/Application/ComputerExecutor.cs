@@ -61,7 +61,8 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
         Action<int> survey,
         Census census,
         SitePruning pruning,
-        BuildingReview? review = null
+        BuildingReview? review = null,
+        SettingsTask? settings = null
     )
     {
         var tasks = new Dictionary<string, OpponentTask>
@@ -72,6 +73,11 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
         if (review is not null)
         {
             tasks["task-46aaca"] = new(BuildingReview.Name, player => review.Run(player));
+        }
+
+        if (settings is not null)
+        {
+            tasks["task-47378a"] = settings.AsTask();
         }
 
         return new ComputerExecutor(

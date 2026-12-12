@@ -33,7 +33,7 @@ The table at `0x46997a` holds 16 slots of 8 bytes. A slot names the entry the tu
 |---|---|---|
 | 1, 5, 9, 13 | `0x474265` | the census, below |
 | 8 | `0x46bab8` | the site-list pruning, below |
-| 0 | `0x47378a` | not ported: the settings task, which calls `0x46cf43` and then `0x473795` |
+| 0 | `0x47378a` | the settings task, which calls `0x46cf43` and then `0x473795` ([Computer settings](computer-settings.md)) |
 | 2, 6, 10, 11, 14 | `0x469a7a` | not ported: the build task |
 | 3 | `0x46aaca` | the building review, ported ([Computer building review](computer-building-review.md)) |
 | 4, 12 | `0x46c262` | not ported: the attack task |
@@ -48,10 +48,10 @@ ported are `OpponentTask.Unported(name)`, named by their address, and do nothing
 
 The write of the settler countdowns at `0x46d0b6` lies in `0x46cf43`, not in the attack task `0x46c262` (which ends at its `RET` at `0x46cf30`). `0x46cf43`
 is the first call of the settings task `0x47378a` (slot 0). Where the countdowns `+0x1b0` and `+0x170` are both 0 and two sums of the player's words
-compare below their limits (`0x46d0a0`, `0x46d0a8`), it sets bit 2 and bit 4 of byte 2, `+0x170` to `0x4b0`, and `+0x1b0` to `0x3a98`. The engine
-does not port this: the slice that ports the settings task writes `ComputerCountdowns.Surge`, `.First`, `.SurgeRuns`, and `.SurgeEarly` there. The
-countdowns are in the digest of a computer player, so the write needs no further hook. Before the check, `0x46cf43` sets or clears bit 1 of byte 2 by a
-comparison with `+0x196` (a character word), and it works through the other player's block in the loop after the write; neither is decoded.
+compare below their limits (`0x46d0a0`, `0x46d0a8`), it sets bit 2 and bit 4 of byte 2, `+0x170` to `0x4b0`, and `+0x1b0` to `0x3a98`. The settings task
+writes `ComputerCountdowns.Surge`, `.First`, `.SurgeRuns`, and `.SurgeEarly` there. The countdowns are in the digest of a computer player, so the write
+needs no further hook. Before the check, `0x46cf43` sets or clears the strong attackers by a comparison with `+0x196` (a character word). The sums,
+the recruiting, and the rest of the routine are in [Computer settings](computer-settings.md#the-military-half).
 **Engine rule:** a game without a computer player never runs the executor.
 
 ## The census

@@ -131,6 +131,9 @@ public static class EventType
     /// <summary>The castle posts a knight as a defender, into state <c>0x4b</c> (<c>0x42e7e0</c>); the other thing is the castle or the knight.</summary>
     public const string DefenderPosted = "defender-posted";
 
+    /// <summary>A jobless settler becomes a knight of level 0 by the recruit command (<c>0x447770</c>); the other thing is the castle.</summary>
+    public const string KnightRecruited = "knight-recruited";
+
     /// <summary>The castle sends a defender back to wait in its storage (<c>0x42e7e0</c>); the other thing is the castle or the knight.</summary>
     public const string DefenderReleased = "defender-released";
 
@@ -363,6 +366,7 @@ public static class EventType
         FightWon,
         Captured,
         DefenderPosted,
+        KnightRecruited,
         DefenderReleased,
         DefendersSwapped,
         Occupied,

@@ -15,16 +15,21 @@ public sealed class SetSettingHandler(PlayerBlocks players, StorageTable storage
     /// <inheritdoc/>
     public bool Handle(Command command)
     {
-        if (command.Value is not { } value || (command.Setting is null) == (command.Military is null))
+        // A distribution setting takes a step or a word, a military setting a value.
+        if (
+            (command.Setting is null) == (command.Military is null)
+            || (command.Value is null) == (command.Word is null)
+        )
         {
             return false;
         }
 
+        var value = command.Value ?? 0;
         string change;
         if (command.Setting is { } setting)
         {
             var settings = players.Distribution[command.Player];
-            if (!settings.TrySet(setting, value))
+            if (!(command.Word is { } word ? settings.TrySetWord(setting, word) : settings.TrySet(setting, value)))
             {
                 return false;
             }
@@ -34,7 +39,7 @@ public sealed class SetSettingHandler(PlayerBlocks players, StorageTable storage
         else
         {
             var military = command.Military!.Value;
-            if (!players.Military[command.Player].TrySet(military, value))
+            if (command.Word is not null || !players.Military[command.Player].TrySet(military, value))
             {
                 return false;
             }

@@ -15,6 +15,7 @@
     <None Include="computer-decay.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-prune.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-review.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-settings.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="emergency-program.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="goal-choice.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-survey.txt" CopyToOutputDirectory="PreserveNewest" />
