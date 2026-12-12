@@ -532,7 +532,9 @@ entries per phase (see "Item tables").
 | `0x46f7cb` | `Ai_CommitRoad` | Checks the chosen path (no road on a node before the last, a site end judged by the evaluator), puts a flag on a site end, writes the road through `Ai_WriteRoad`, and updates the player's threshold and limit words ([Computer roads](computer-roads.md#the-commit)). | confirmed | game | Called by `Ai_SearchRoad`. |
 | `0x46fe00` | `Ai_WriteRoad` | Writes the road's nodes and the flag items' road bits, direction bytes, length class, and far-flag pointers, one node at a time through `0x45086a` ([Computer roads](computer-roads.md#the-commit)). | confirmed | game | Called by `Ai_CommitRoad`. |
 | `0x46fe6d` | `Ai_WalkRoad` | Walks a path of three-bit codes from a node and checks that no node before the last has road bits. | confirmed | game | Called by `Ai_CommitRoad`. |
-| `0x46a599` | `Ai_SearchFlagRoad` | The flag search: stamps the flags a flag's roads reach, sets the flag mode, threshold, and limit by whether a storage's flag lies within three layers, and runs `Ai_SearchRoad` from the flag ([Computer roads](computer-roads.md#the-flag-search)). | confirmed | game | Reads the request byte `+0x42` of the flag items; calls `Route_NextGeneration`. |
+| `0x46a599` | `Ai_SearchFlagRoad` | The flag search: stamps the flags a flag's roads reach, sets the flag mode, threshold, and limit by whether the walk met a storage's flag by the end of its third layer or a later one, and runs `Ai_SearchRoad` from the flag ([Computer roads](computer-roads.md#the-flag-search)). | confirmed | game | Reads the request byte `+0x42` of the flag items; calls `Route_NextGeneration`. |
+| `0x4655d4` | `Ai_AfterSiteFlag` | Called by `Ai_CommitRoad` after the flag of a site end in node state 7 (the free-site mode): looks at the six nodes around the player's node for road bits of the same owner, runs `0x465d55` for each hit, takes roads down through `Road_TakeDown`, and calls `0x45086a`. Not recovered further ([Computer roads](computer-roads.md#the-commit)). | inferred | game | Called by `Ai_CommitRoad`. |
+| `0x46f6f1`, `0x46f722` | `Ai_AvoidanceShapes` | Data: the cost shapes of the road search's avoidance, 49 bytes around a farm (7 rows of 7) and 169 bytes around a forester's hut (13 rows of 13). | confirmed | game | Read by `Ai_SearchRoad`; the History Edition source reads them into `RuleTables.RoadAvoidance`. [Computer roads](computer-roads.md#costs-and-layers). |
 | `0x42a3f1` | `Player_UpdateSettlerCaps` | Counts the players in the game and sums their owned nodes (`+0x112`); where the settler table has at least as many free slots (`+0x48`) as players, shifts the sum into 16 bits and runs `Player_UpdateSettlerCap` for each player. Mission 6's second party is not in the game, so it is in neither the count nor the sum. | confirmed | game | Called by `0x42965c`. [New settlers](new-settlers.md#the-cap). |
 | `0x42a567` | `Player_UpdateSettlerCap` | The player's cap of settlers: its share of the owned nodes times `+0x4a`, plus `+0x58`; sets bit 2 of player byte 3 where the sum of the player's 27 counts at `-0x3a` to `-6` is below the cap, else clears it. | confirmed | game | Called by `Player_UpdateSettlerCaps`. [New settlers](new-settlers.md#the-cap). |
 | `0x42b18d` | `Player_StepMorale` | Calls `0x42b1ce` for each of the four player blocks. | confirmed | game | Called by `0x42965c`. [Gold and morale](military-gold.md#the-morale-step). |
@@ -1725,6 +1727,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46414d` | `Table70_Pass` | confirmed | Simulation |
 | `0x464bb2` | `Flag_SeedRoadSearch` | confirmed | Simulation |
 | `0x464c36` | `Flag_VisitRoads` | confirmed | Simulation |
+| `0x4655d4` | `Ai_AfterSiteFlag` | inferred | Simulation |
 | `0x4662e2` | `Road_SplitAtFlag` | confirmed | Roads |
 | `0x466719` | `Road_LinkHalf` | confirmed | Roads |
 | `0x466ade` | `Rng_Step` | confirmed | Random generator and map start |
@@ -1749,6 +1752,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46986d` | `Ai_ExecutorEntry` | confirmed | Simulation |
 | `0x46a599` | `Ai_SearchFlagRoad` | confirmed | Simulation |
 | `0x46e00b` | `Ai_SearchRoad` | confirmed | Simulation |
+| `0x46f6f1` | `Ai_AvoidanceShapes` | confirmed | Simulation |
+| `0x46f722` | `Ai_AvoidanceShapes` | confirmed | Simulation |
 | `0x46f7cb` | `Ai_CommitRoad` | confirmed | Simulation |
 | `0x46fe00` | `Ai_WriteRoad` | confirmed | Simulation |
 | `0x46fe6d` | `Ai_WalkRoad` | confirmed | Simulation |
@@ -1814,7 +1819,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 538 routines of the 513 functions in the dump's game code band and lists 52 more without a name: 480 confirmed, 79 inferred, 31 unknown.
+Coverage: the index names 541 routines of the 513 functions in the dump's game code band and lists 52 more without a name: 482 confirmed, 80 inferred, 31 unknown.
 <!-- coverage:end -->
 
 Open anchors:
