@@ -222,7 +222,8 @@ public static class GameFactory
             players,
             computer => opponent.Survey(computer),
             new Census(players, buildings, settlers, storages, tables.Catalog),
-            new SitePruning(map, tables, players)
+            new SitePruning(map, tables, players),
+            new BuildingReview(players, buildings, map, () => game!.Sink)
         );
         var pass = new MainPass(
             clock,

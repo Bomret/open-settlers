@@ -257,6 +257,7 @@
 //   executor:STATE:COUNT:TURNS   the executor's entry 0x46986d TURNS times on player 1's block (the words +0x1b4 and +0x1b6 in hexadecimal),
 //                            the survey and the tasks recorded and skipped; prints state, count, and what ran for each turn
 //   census:BUILDINGS:SETTLERS:STORAGES:OWED   the census task 0x474265; see the method census
+//   review:CURSOR:BUILDINGS:NODES:WORDS   the building review 0x46aaca; see the method review
 //   decay:ELAPSED:BLOCKS     the threshold decay 0x42a74a and 0x42a7ac; see the method decay
 //   prune:CLASSES:NODES:LISTS   the pruning task 0x46bab8 on the site lists; see the method prune
 //   cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS   PASSES passes of the phase step on an empty world with computer players; see cycle
@@ -513,6 +514,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "character" -> character(rest);
                     case "executor" -> executor(rest);
                     case "census" -> census(rest);
+                    case "review" -> review(rest);
                     case "decay" -> decay(rest);
                     case "prune" -> prune(rest);
                     case "cycle" -> {
@@ -2705,6 +2707,79 @@ public class EmulateMapStart extends GhidraScript {
         println("EMU census in=" + rest.toUpperCase() + " o=" + Integer.toHexString(getWord(block + 0x3de)) + ","
                 + Integer.toHexString(getWord(block + 0x3e2)) + " a=" + wordsAt(block + 0x33c, 21) + " w=" + wordsAt(block + 0x366, 27) + " s="
                 + wordsAt(block + 0x39c, 26));
+    }
+
+    /**
+     * review:CURSOR:BUILDINGS:NODES:WORDS (hexadecimal) runs the building review 0x46aaca for player 1 on the 32 by 32 mini map. CURSOR is the word
+     * +0x19a of the block. BUILDINGS are SLOT=36 digits (18 bytes) separated by ;. NODES are X,Y,A0,A1,A2,A3,B0,B1 separated by ; (the four bytes
+     * of the node's record A and the first two of its record B). WORDS are FARMS,S0,...,S5 (the word +0x1a of the block and the stock words
+     * +0x39c to +0x3a6). A storehouse's storage item (the pointer at 14 of its item) is a zeroed item of the storage table. The take-down
+     * 0x4617fd is recorded and skipped; a farm's take-down lowers the word +0x1a as Building_Remove does, so the count falls as in a game. It prints the cursor after the run (cursor=), the budget left (left=), and the take-downs as X,Y (rm=).
+     */
+    private void review(String rest) throws Exception {
+        String[] f = rest.split(":", -1);
+        miniWorld("");
+        zero(MINI_BITMAPS, 0x1000);
+        putInt(STATE + OBJECT_SIZES_POINTER, OBJECT_SIZES);
+        call(SPIRAL_BUILDER);
+        putInt(STATE + OFFSETS_POINTER, OFFSETS);
+        call(0x41f6a5);
+        long block = miniBlock(1);
+        miniBuildings(f[1]);
+        putInt(STATE + 0xa8, MINI_BITMAPS);
+        putWord(STATE + 0x260, markSlots(f[1], MINI_BITMAPS));
+        if (!f[1].isEmpty() && !f[1].equals("-")) {
+            for (String item : f[1].split(";")) {
+                int slot = Integer.parseInt(item.split("=")[0], 16);
+                if (((emu.readMemory(toAddr(MINI_BUILDINGS + 0x12L * slot + 4), 1)[0] >> 2) & 0x1f) == 10) {
+                    putInt(MINI_BUILDINGS + 0x12L * slot + 0xe, MINI_STORAGES + 0x78L * (8 + slot));
+                }
+            }
+        }
+        if (!f[2].isEmpty() && !f[2].equals("-")) {
+            for (String node : f[2].split(";")) {
+                String[] p = node.split(",");
+                long at = MINI_MAP + Long.parseLong(p[1], 16) * 8 * 32 + Long.parseLong(p[0], 16) * 4L;
+                for (int i = 0; i < 4; i++) {
+                    emu.writeMemory(toAddr(at + i), new byte[] {(byte) Integer.parseInt(p[2 + i], 16)});
+                }
+                for (int i = 0; i < 2; i++) {
+                    emu.writeMemory(toAddr(at + 4 * 32 + i), new byte[] {(byte) Integer.parseInt(p[6 + i], 16)});
+                }
+            }
+        }
+        int[] words = hexList(f[3], 7);
+        putWord(block + 0x1a, words[0]);
+        for (int i = 0; i < 6; i++) {
+            putWord(block + 0x39c + 2L * i, words[1 + i]);
+        }
+        putWord(block + 0x19a, Integer.parseInt(f[0], 16));
+        putInt(REGISTERS + 0x30, block);
+        java.util.List<String> removed = new java.util.ArrayList<>();
+        runHooked(0x46aaca, pc -> {
+            try {
+                int x = getWord(REGISTERS);
+                int y = getWord(REGISTERS + 4);
+                removed.add(x + "," + y);
+                // Building_Remove lowers the finished-type count of the building it takes down (+0x2 + 2 * type, +0x1a for the farm, type 12) in
+                // the block of the building's owner, on its finished-building branch only: the item's owner (byte 4, bits 0 to 1) is the reviewed
+                // player 1 and its site bit (byte 4, bit 7) is clear.
+                if (!f[1].isEmpty() && !f[1].equals("-")) {
+                    for (String item : f[1].split(";")) {
+                        byte[] raw = java.util.HexFormat.of().parseHex(item.split("=")[1]);
+                        int position = (raw[0] & 0xff) | ((raw[1] & 0xff) << 8);
+                        if (((position >> 2) & 31) == x && (position >> 8) == y && ((raw[4] >> 2) & 0x1f) == 12 && (raw[4] & 3) == 1
+                                && (raw[4] & 0x80) == 0) {
+                            putWord(block + 0x1a, getWord(block + 0x1a) - 1);
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }, 0x4617fd);
+        println("EMU review in=" + rest.toUpperCase() + " cursor=" + Integer.toHexString(getWord(block + 0x19a)) + " left="
+                + Integer.toHexString(getWord(REGISTERS + 0x1c)) + " rm=" + (removed.isEmpty() ? "-" : String.join(";", removed)));
     }
 
     private String wordsAt(long at, int count) throws Exception {

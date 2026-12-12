@@ -56,13 +56,23 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
     /// The executor of a game: the rotation's slots call the census and the pruning, and the original's other tasks do nothing yet
     /// (<see cref="OpponentTask.Unported"/>); a slice that ports a task adds it to the dictionary here under the entry's name.
     /// </summary>
-    public static ComputerExecutor Of(PlayerBlocks players, Action<int> survey, Census census, SitePruning pruning)
+    public static ComputerExecutor Of(
+        PlayerBlocks players,
+        Action<int> survey,
+        Census census,
+        SitePruning pruning,
+        BuildingReview? review = null
+    )
     {
         var tasks = new Dictionary<string, OpponentTask>
         {
             ["census"] = new("census", census.Run),
             ["pruning"] = new("pruning", pruning.Run),
         };
+        if (review is not null)
+        {
+            tasks["task-46aaca"] = new(BuildingReview.Name, player => review.Run(player));
+        }
 
         return new ComputerExecutor(
             players,

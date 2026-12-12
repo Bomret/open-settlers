@@ -221,7 +221,8 @@ The executor's verbs (`docs/rules/computer-executor.md`) print one `EMU` line pe
 `cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS` runs whole passes of a game with computer players on an empty world and prints the phase, the generator,
 and each executor after each pass (`computer-executor.txt`); `census:BUILDINGS:SETTLERS:STORAGES:OWED` runs `0x474265` on items it writes
 (`computer-census.txt`); `decay:ELAPSED:BLOCKS` runs `0x42a74a` and `0x42a7ac` on player blocks (`computer-decay.txt`);
-`prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`). The header of `EmulateMapStart.java`
+`prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`);
+`review:CURSOR:BUILDINGS:NODES:WORDS` runs the building review `0x46aaca` and records its take-downs (`computer-review.txt`). The header of `EmulateMapStart.java`
 gives each encoding.
 
 ### The emergency program verbs

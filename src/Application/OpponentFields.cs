@@ -41,6 +41,9 @@ public sealed class OpponentFields
     /// <summary>The word <c>+0x1b6</c>: the executor's count (<c>docs/rules/computer-executor.md</c>, "The executor"). The castle's placement starts it at 24.</summary>
     public ushort ExecutorCount { get; set; }
 
+    /// <summary>The word <c>+0x19a</c>: the slot of the building the building review reviews next (<c>docs/rules/computer-building-review.md</c>). Start value 0.</summary>
+    public ushort ReviewCursor { get; set; }
+
     /// <summary>The 25 goal timers (the words <c>+0x402</c> on), which the threshold decay raises (<c>0x42a7ac</c>).</summary>
     public ushort[] GoalTimers { get; } = new ushort[Goals];
 
