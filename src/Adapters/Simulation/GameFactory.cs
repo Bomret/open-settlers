@@ -61,7 +61,7 @@ public static class GameFactory
         );
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
-        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults);
+        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults, tables.Characters);
         var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();

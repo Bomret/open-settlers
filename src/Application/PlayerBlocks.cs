@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using OpenSettlers.Domain;
 
@@ -19,15 +20,23 @@ public sealed class PlayerBlocks
 
     readonly bool[] _inGame = new bool[Territory.Players];
     readonly bool[] _secondParty = new bool[Territory.Players];
+    readonly ComputerPlayer?[] _computer = new ComputerPlayer?[Territory.Players];
+    readonly ImmutableArray<ushort>[] _words = new ImmutableArray<ushort>[Territory.Players];
+
+    // The phases of a cycle: 33 where no player is a computer player, and 49 where one is (the player setup, 0x42055e).
+    const int PhasesOfAGame = 33;
+    const int PhasesWithAComputerPlayer = 49;
 
     /// <summary>Blocks whose military settings start from <paramref name="militaryDefaults"/> and whose players are the setup's.</summary>
     /// <param name="militaryDefaults">The start values of the military settings (<see cref="RuleTables.MilitaryDefaults"/>).</param>
     /// <param name="setup">The game's setup (<see cref="GameStart.Default"/>: player 0 alone).</param>
     /// <param name="distributionDefaults">The start words of the distribution settings (<see cref="RuleTables.DistributionDefaults"/>); none where the game has no rule tables.</param>
+    /// <param name="characters">The six words of each character (<see cref="RuleTables.Characters"/>); null where the set states none, which refuses a setup with a computer player.</param>
     public PlayerBlocks(
         IReadOnlyDictionary<MilitarySetting, int> militaryDefaults,
         GameStart? setup = null,
-        IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null
+        IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null,
+        CharacterTable? characters = null
     )
     {
         Military = [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
@@ -54,6 +63,26 @@ public sealed class PlayerBlocks
                     "Player 0 is the economy player and cannot be a second party.",
                     nameof(setup)
                 );
+            }
+
+            if (entry.Computer is { } computer)
+            {
+                if (entry.Player == HumanPlayer || entry.SecondParty)
+                {
+                    throw new ArgumentException(
+                        $"Player {entry.Player} is no computer player: player 0 and a second party are not.",
+                        nameof(setup)
+                    );
+                }
+
+                var table =
+                    characters
+                    ?? throw new ArgumentException(
+                        "The content set states no character tables, so no player can be a computer player.",
+                        nameof(characters)
+                    );
+                _computer[entry.Player] = computer;
+                _words[entry.Player] = table.Of(computer.Character);
             }
 
             // A second party is not in the game (0x42055e, 0x41eeeb): see IsSecondParty.
@@ -113,6 +142,47 @@ public sealed class PlayerBlocks
 
     /// <summary>The number of players in the game: the economy players the setup names, without a second party.</summary>
     public int InGame { get; }
+
+    /// <summary>Whether any player in the game is a computer player.</summary>
+    public bool HasComputer => _computer.Any(computer => computer is not null);
+
+    /// <summary>
+    /// The phases of a pass cycle (the state's word <c>+0x286</c>): 49 where a computer player is in the game, as the player setup
+    /// <c>0x42055e</c> sets it, and 33 in every other game, a second party's included (<c>docs/rules/timing.md</c>).
+    /// </summary>
+    public int PhaseCount => HasComputer ? PhasesWithAComputerPlayer : PhasesOfAGame;
+
+    /// <summary>
+    /// Whether the player is a computer player: its block's byte 2 holds both bit 7 and bit 6, as the player setup <c>0x42055e</c> sets
+    /// them for a player in the game whose character is from 1 to 11. The phases 33 to 48 draw for such a player, and the survey runs for it
+    /// (<c>0x4293f6</c>, <c>0x429580</c>).
+    /// </summary>
+    public bool IsComputer(int player) => Valid(player) && _computer[player] is not null;
+
+    /// <summary>The character and intelligence of a computer player; null for a player that is none.</summary>
+    public ComputerPlayer? ComputerOf(int player) => Valid(player) ? _computer[player] : null;
+
+    /// <summary>
+    /// The threshold a draw of phases 33 to 48 must stay below to give the executor its turn (the word <c>+0x1ae</c>): 13535 plus 1300 for each step
+    /// of the player's intelligence. The setup stores it for every player in the game; the engine holds it for a computer player.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Where the player is no computer player.</exception>
+    public int Threshold(int player) =>
+        ComputerOf(player)?.Intelligence.Threshold
+        ?? throw new InvalidOperationException($"Player {player} is no computer player.");
+
+    /// <summary>
+    /// The six words a computer player's character gave it (<c>0x420ba0</c>, the words <c>+0x18e</c> to <c>+0x198</c>).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Where the player is no computer player.</exception>
+    public ImmutableArray<ushort> WordsOf(int player) =>
+        IsComputer(player) ? _words[player] : throw new InvalidOperationException($"Player {player} is no computer player.");
+
+    /// <summary>
+    /// The state of each computer player's executor (the word <c>+0x1b4</c>, the index of the routine the executor's entry <c>0x46986d</c> jumps
+    /// to); 0 at the start, where the executor sites the castle. Later slices step it.
+    /// </summary>
+    public int[] ExecutorState { get; } = new int[Territory.Players];
 
     /// <summary>
     /// Whether the player is in the game (byte 2 bit 6 of its block): the setup names it as an economy player. The player setup
