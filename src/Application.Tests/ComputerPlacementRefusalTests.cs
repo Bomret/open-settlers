@@ -9,8 +9,8 @@ using OpenSettlers.Simulation;
 namespace OpenSettlers.Tests;
 
 // The placement's commands go through the game's sink, which refuses what the rules do not allow (INV-0020). The engine ends the placement where
-// a call fails (a departure: the original tests no result of the call, docs/rules/computer-build.md): no threshold raise for a building that was not
-// placed, and no road search from a node that holds no flag. The recorded placements (computer-placement.txt) supply the worlds of the buildings,
+// a call fails (a departure: the original tests no result of the call, docs/rules/computer-build.md): no follow-up, geologist, or road search over a
+// node that holds no building or flag. The raise of +0x1b8 stays, as the original keeps it. The recorded placements (computer-placement.txt) supply the worlds of the buildings,
 // and the flag goal's world is built here; the game's answer is made up.
 [TestClass]
 public sealed class ComputerPlacementRefusalTests
@@ -39,8 +39,19 @@ public sealed class ComputerPlacementRefusalTests
             .FirstOrDefault();
     }
 
+    // The word +0x1b8 after the placement's raise (0x46def0), as the building call (0x46df0a) recorded it; the recorded start value where the placement
+    // makes no building call.
+    static int RaisedThresholdOf(EmulatorFixture.Scenario scenario)
+    {
+        var first = scenario.Lines.FirstOrDefault(line => line.ContainsKey("call"));
+
+        return first is not null && first["call"] == "b"
+            ? int.Parse(first["w"].Split(',')[0], NumberStyles.HexNumber, CultureInfo.InvariantCulture)
+            : ThresholdOf(scenario.Command);
+    }
+
     [TestMethod]
-    public void ARefusedBuildingRaisesNoThresholdAndSearchesNoRoad()
+    public void ARefusedBuildingKeepsTheRaiseAndSearchesNoRoad()
     {
         var names = StartingWith("b");
 
@@ -56,7 +67,7 @@ public sealed class ComputerPlacementRefusalTests
             calls.Should().HaveCount(1, because: $"{name}: no follow-up and no road search");
             fields
                 .BuildThreshold.Should()
-                .Be((ushort)ThresholdOf(scenario.Command), because: $"{name}: the raise of +0x1b8 is not kept");
+                .Be((ushort)RaisedThresholdOf(scenario), because: $"{name}: the original keeps the raise of +0x1b8 over a failed call");
         }
     }
 
@@ -80,7 +91,7 @@ public sealed class ComputerPlacementRefusalTests
 
     // A full building table, no land left, or no room for a flag: the game refuses every command of the placement.
     [TestMethod]
-    public void AGameThatRefusesEveryCommandLeavesTheThresholdAndSendsAtMostOne()
+    public void AGameThatRefusesEveryCommandKeepsTheRaiseAndSendsAtMostOne()
     {
         foreach (var name in Names())
         {
@@ -92,7 +103,7 @@ public sealed class ComputerPlacementRefusalTests
                 .Count(call => call.StartsWith("r ") || call.StartsWith("k ") || call.StartsWith("d "))
                 .Should()
                 .Be(0, because: name);
-            fields.BuildThreshold.Should().Be((ushort)ThresholdOf(scenario.Command), because: name);
+            fields.BuildThreshold.Should().Be((ushort)RaisedThresholdOf(scenario), because: name);
         }
     }
 

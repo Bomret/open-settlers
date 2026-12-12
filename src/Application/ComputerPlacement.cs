@@ -230,7 +230,6 @@ public sealed class ComputerPlacement(
         StartRoadWords(fields, x, y, state);
         // 0x46debc: the threshold rises by 0x3000 less twice the nodes the player owns (at most 0xfff), saturating.
         var owned = Math.Min(ownedNodes(player), 0xfff);
-        var threshold = fields.BuildThreshold;
         fields.BuildThreshold = (ushort)Math.Min(fields.BuildThreshold + 0x3000 - (2 * owned), ushort.MaxValue);
         var placed = send(
             new Command
@@ -246,9 +245,7 @@ public sealed class ComputerPlacement(
         );
         if (!placed)
         {
-            // Where the game refuses the site the building is not there: the raise is taken back and no road is searched from its flag's node.
-            fields.BuildThreshold = threshold;
-
+            // Where the game refuses the site the building is not there, so no road is searched from its flag's node. The raise above stays: the original keeps it.
             return;
         }
 

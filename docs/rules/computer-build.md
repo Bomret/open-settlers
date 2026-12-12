@@ -117,10 +117,11 @@ road ends at a new one, then the road.
   `Building_Place` (`0x449a63`, at `0x46df0a`), and the next instruction after the call (`0x46df0f`) goes on to the node masks and the follow-up
   `0x4655d4` with no test of the call. The flag goal's call of `Flag_Place` (`0x4422c5`, at `0x46db15`) is followed by the comparison with `0x9470`
   (`0x46db2a`) and the road search, again with no test (the flags of the call are saved and restored around the score word at `0x46daff` to `0x46db29`).
-  The callees do refuse inside: `Building_Place` tests the result of its own helper `0x45da8f` at `0x449a9d`. So the original keeps the raise and
-  runs the follow-up and the road search over a refused site, and the engine does neither: a refused building site raises no `+0x1b8` (the engine takes
-  the raise back) and searches no road; a refused flag (a flag goal, or a geologist's flag) searches no road and sends no geologist. The original's
-  tables cannot make the call fail in a game it plays (the sites come from its own evaluator), so the refusal exists only for the engine's rules.
+  The callees do refuse inside: `Building_Place` tests the result of its own helper `0x45da8f` (`Table18_Allocate`, the building table's allocator) at
+  `0x449a9d`, so a full building table makes the call fail in a game the original plays. The original keeps the `+0x1b8` raise over a failed call and
+  runs the follow-up and the road search over the site. The engine keeps the raise too. It departs only by skipping what would run over a node with
+  nothing on it: a refused building site gets no follow-up and no road search, and a refused flag (a flag goal, or a geologist's flag) gets no road
+  search and sends no geologist.
   A road the game refuses (`GameFactory.BuildRoad`) takes down the flag the road would have ended at, so the search leaves no orphan flag.
 - The decay lowers `+0x1b8` and the end of executor state 1 resets it (`computer-executor.md`).
 
