@@ -7,7 +7,7 @@ namespace OpenSettlers.Simulation;
 /// One pass of the original's main loop for the item tables (ADR 0005): the clock step, the scan that clears the retry bits
 /// (<c>0x428728</c>), the objects' turn, the phase step (<c>0x4291c2</c>), then the slices of the flag table (<c>0x46414d</c>,
 /// the carriers' requests only), the building table (<c>0x42cb2d</c>), and the settler table (<c>0x42f3d9</c>); at the last phase of the
-/// cycle, where one is given, the castle's hand-out of goods (<c>0x42965c</c>). Where the game runs it, the settler supply turns after
+/// cycle, where one is given, the player check (<c>0x42abac</c>, the emergency program) and the castle's hand-out of goods (<c>0x42965c</c>). Where the game runs it, the settler supply turns after
 /// the objects' turn, as the end of <c>0x4286d8</c> runs <c>Player_MakeSettlers</c>. The original's other passes (the players' other
 /// timers, the sound) are not ported.
 /// </summary>
@@ -29,7 +29,8 @@ public sealed class MainPass(
     StorageDistribution? distribution = null,
     SettlerSupplies? supplies = null,
     PlayerBlocks? players = null,
-    IRandomDraws? draws = null
+    IRandomDraws? draws = null,
+    EmergencyCheck? emergency = null
 )
 {
     // The phases from this one on run no item table.
@@ -81,6 +82,7 @@ public sealed class MainPass(
         }
 
         supplies?.Turn();
+        players?.StepCountdowns();
         Phase = (Phase + 1) % (players?.PhaseCount ?? PlayerBlocks.PhasesOfAGame);
         if (Phase < TablePhases && players is { } computers && computers.IsComputer(Phase & 3))
         {
@@ -105,6 +107,7 @@ public sealed class MainPass(
             // then the players' settler caps, then the castles' goods go out to the requests.
             players?.StepMorale(map.Resource1Total);
             supplies?.UpdateCaps();
+            emergency?.Run();
             distribution?.Run();
         }
 

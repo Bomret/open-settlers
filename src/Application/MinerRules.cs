@@ -11,9 +11,9 @@ namespace OpenSettlers.Simulation;
 /// tries at random nodes of the first 32 entries of the spiral, brings up the good of a try that took a unit off a deposit of his mine's type,
 /// and carries it out (state 0xb, <c>0x43e1d0</c>). The building's word at 12 shifts left with each cycle and takes a 1 for a cycle that
 /// brought a good: where it is <c>0x8000</c> the mine has gone 15 cycles without one, and the original posts its "mine empty" message
-/// (<c>0x431c31</c>), here the event <see cref="EventType.MineEmpty"/>. **Not ported:** the player statistic the step out counts (the goods
-/// made), bit 5 of the player's byte <c>+0x163</c> the granite mine's start sets (every player's emergency program), and the removal
-/// of the mine for a computer player (<c>0x4617fd</c>, taken at the same cycle). It is the rules module of the Miner job (<see cref="JobRules{TJob}"/>).
+/// (<c>0x431c31</c>), here the event <see cref="EventType.MineEmpty"/>. The granite mine's start sets the stonecutter bit of the player's emergency program
+/// (<see cref="EmergencyState.StonecutterReady"/>, <c>0x43db97</c>), and a computer player's empty mine is taken down at the same cycle
+/// (<c>0x4346ef</c>). **Not ported:** the player statistic the step out counts (the goods made). It is the rules module of the Miner job (<see cref="JobRules{TJob}"/>).
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
@@ -25,6 +25,8 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     readonly HutWork _hut = parts.Hut;
     readonly IRandomDraws _draws = parts.Draws;
     readonly DistributionSettings[] _settings = parts.Settings;
+    readonly PlayerBlocks? _players = parts.Players;
+    readonly Removal? _removal = parts.Removal;
 
     // What the mine's flag asks for: class 0 of the first request word (0x43dc42), the class of the fish, the meat, and the bread
     // (the table at 0x464117).
@@ -141,6 +143,12 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     /// </summary>
     public override void Start(int slot, Settler settler, Building mine)
     {
+        if (mine.Type == BuildingType.GraniteMine)
+        {
+            // 0x43db97: the start of a granite mine's miner sets the player's stonecutter bit of the emergency program (byte +0x163 bit 5).
+            _players?.Emergency(mine.Player).StonecutterReady = true;
+        }
+
         _movement.Release(_movement.Map.Index(settler.X, settler.Y));
         var residue = _movement.ResidueOf(settler.Activity);
         if (residue.Mode != 0)
@@ -301,21 +309,33 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     // brought a good.
     bool Load(Settler settler, Mines mines, Building? mine)
     {
+        // The stretch moves on before anything else (0x43463a), so the mode a worker sent home carries is the next stretch.
+        Becomes(settler, mines with { Phase = Carrying });
+        var takenDown = false;
         if (mine is not null)
         {
             mine.AtWork = true;
             if (mine.Progress == EmptyWord)
             {
+                // 0x4346ef: a computer player's empty mine is taken down before the message goes out (the computer player's test is bit 7 of
+                // the player's byte 2, INV-0019). The miner is sent home by the take-down and finishes the stretch's other writes.
+                if (_players?.IsComputer(mine.Player) == true)
+                {
+                    _removal?.TakeDown(mine);
+                    takenDown = true;
+                }
+
                 _history.RecordBuilding(_buildings.SlotOf(mine), EventType.MineEmpty, Cause.Settlers);
             }
 
             mine.Progress = (ushort)((mine.Progress << 1) + (mines.Dug.IsNone ? 0 : 1));
         }
 
-        Becomes(settler, mines with { Phase = Carrying });
         settler.Frame = LoadingFrame;
 
-        return AddTime(settler, LoadTime);
+        // A miner the take-down sent home no longer takes the next stretch in this turn, where the original's loop would run the stretch
+        // 10 on a settler in state 0x1c (departure, after a timer add that does not carry).
+        return AddTime(settler, LoadTime) && !takenDown;
     }
 
     // The stretch 10 (0x4347c1): the node goes. With no good he waits again (stretch 0, timer 0). With one he steps out with it (state 0xb,

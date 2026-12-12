@@ -152,7 +152,8 @@ static class GameBench
             walkHome.Begin,
             player => storages.Of(player).Castle is not null,
             id => causes.ForgetPlacement(id),
-            territory
+            territory,
+            players
         );
         territory.TakeDownLost = removal.TakeDownLostNode;
         var modules = JobModules.Build(
@@ -166,6 +167,8 @@ static class GameBench
                 Draws = draws,
                 LayGood = (flag, place, good) => goods.LayGood(flag, place, good),
                 Hut = hut,
+                Players = players,
+                Removal = removal,
             }
         );
         foreach (var module in modules)
@@ -208,15 +211,29 @@ static class GameBench
             hut,
             removal,
             roster,
-            new SitePass(map, flags, tables, settings, modules, roster.AskForWorker),
+            new SitePass(
+                map,
+                flags,
+                tables,
+                settings,
+                modules,
+                roster.AskForWorker,
+                players,
+                buildings,
+                passDraws ?? draws,
+                removal
+            ),
             modules,
             handsOutGoods
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
             supplies,
             // The pass reads the player blocks and the draws only for a game with a computer player, so the other bench games keep the pass they had.
-            players.HasComputer ? players : null,
-            players.HasComputer ? passDraws ?? draws : null
+            players.HasComputer
+                ? players
+                : null,
+            players.HasComputer ? passDraws ?? draws : null,
+            new EmergencyCheck(players, storages, buildings)
         )
         {
             EveryPassTurns = everyPassTurns,
@@ -289,7 +306,8 @@ static class GameBench
                         history,
                         causes,
                         territory,
-                        supplies
+                        supplies,
+                        players
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),

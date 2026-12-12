@@ -9,9 +9,9 @@ namespace OpenSettlers.Simulation;
 /// ranks of its flag's two requests for a plank and an iron, the start routine of job 18 at the door (<c>0x43d511</c>) writes them, and state
 /// 0x28 (<c>0x432e04</c>) takes a plank and an iron out of the building's fill, works in three stretches of 0x600 clock units (the first 0x5ff),
 /// picks the tool by the player's nine tool weights with one draw of the game's generator, and sends the worker out with it (state 0xb,
-/// <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. **Not ported:** the branch of the handler for a
-/// player whose block byte <c>+0x163</c> has bit 1 set (every player's emergency program, which sets the plank rank to 0), and the
-/// player statistic the step out counts (the goods made). It is the rules module of the toolmaker job (<see cref="JobRules{TJob}"/>) and takes the two-input request
+/// <c>0x43e1d0</c>), who lays it on the flag (state 0xd, <c>0x43c6aa</c>) and goes back in. In a plank emergency of the player's emergency
+/// program (<see cref="EmergencyState.PlankShortage"/>, <c>0x42e59d</c>) the handler sets the plank rank to 0. **Not ported:** the player
+/// statistic the step out counts (the goods made). It is the rules module of the toolmaker job (<see cref="JobRules{TJob}"/>) and takes the two-input request
 /// (<see cref="TwoInputRequest"/>) from its parts.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
@@ -22,6 +22,7 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
     readonly GameHistory _history = parts.History;
     readonly HutWork _hut = parts.Hut;
     readonly DistributionSettings[] _settings = parts.Settings;
+    readonly PlayerBlocks? _players = parts.Players;
     readonly IRandomDraws _draws = parts.Draws;
 
     // The frame of the work (0x432e84 to 0x432e8c), the time the first stretch takes (the timer's start), and what each further stretch adds
@@ -78,7 +79,9 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
             _flags,
             toolmaker,
             Good.Plank,
-            _settings[toolmaker.Player].Rank(DistributionSetting.ToolmakerPlanks),
+            _players?.Emergency(toolmaker.Player) is { Over: false, PlankShortage: true }
+                ? (byte)0
+                : _settings[toolmaker.Player].Rank(DistributionSetting.ToolmakerPlanks),
             Good.Iron,
             _settings[toolmaker.Player].Rank(DistributionSetting.ToolmakerIron)
         );

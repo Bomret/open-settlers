@@ -48,6 +48,11 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <None
+      Include="..\Application.Tests\emergency-program.txt"
+      Link="emergency-program.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
       Include="..\Import.HistoryEdition.Tests\computer-characters.txt"
       Link="computer-characters.txt"
       CopyToOutputDirectory="PreserveNewest"

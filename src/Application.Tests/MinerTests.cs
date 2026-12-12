@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Simulation;
@@ -48,11 +49,19 @@ public sealed class MinerTests
         public required int Slot { get; init; }
     }
 
-    static Rig Build(BuildingType type, params ushort[] draws)
+    static Rig Build(BuildingType type, params ushort[] draws) => BuildFor(null, type, draws);
+
+    // The rig with the player blocks of a game, whose player 1 is the mine's (a computer player where the blocks name one), and a removal.
+    static Rig BuildFor(PlayerBlocks? players, BuildingType type, params ushort[] draws)
     {
         var bench = new BehaviourBench(ConstructionTables.Tables(), draws);
+        if (players is not null)
+        {
+            bench.RaiseAndOwn();
+        }
+
         var flag = bench.Flags.Add(HutX + 1, HutY + 1);
-        var mine = new Building(type, HutX, HutY, flag) { WorkerInside = true };
+        var mine = new Building(type, HutX, HutY, flag) { WorkerInside = true, Player = players is null ? 0 : 1 };
         var slot = bench.Buildings.Add(mine);
         bench.Map.At(HutX, HutY).LinkTo(slot);
         bench.Map.At(HutX, HutY).Object = MapObject.Hut;
@@ -88,6 +97,23 @@ public sealed class MinerTests
             Draws = bench.Draws,
             LayGood = layGood,
             Hut = hut,
+            Players = players,
+            Removal = players is null
+                ? null
+                : new Removal(
+                    bench.Movement,
+                    bench.Settlers,
+                    bench.Buildings,
+                    bench.Flags,
+                    bench.Roads,
+                    bench.History,
+                    new NoCarriers(),
+                    new CodePriorities(),
+                    _ => { },
+                    _ => true,
+                    _ => { },
+                    players: players
+                ),
         };
         var registry = Registry(bench, hut, parts, new Causes(bench.History, bench.Buildings, walkHome));
         var rules = JobModules.Build(parts).OfType<MinerRules>().Single();
@@ -264,6 +290,46 @@ public sealed class MinerTests
         Run(rig, 3);
 
         Reports(rig).Should().Be(1, because: "the next empty cycle reports nothing: the bit is gone");
+    }
+
+    // 0x4346ef: the stretch that finds the word at 0x8000 takes a computer player's mine down, and the same stretch of a person's mine takes none.
+    [TestMethod]
+    public void AnEmptyMineOfAComputerPlayerIsTakenDownAndAPersonsIsNot()
+    {
+        foreach (var computer in new[] { true, false })
+        {
+            var rig = BuildFor(
+                TestPlayers.Blocks(computer),
+                BuildingType.CoalMine,
+                NoFoodCheck,
+                FirstEntry,
+                FirstEntry,
+                FirstEntry
+            );
+            rig.Mine.Progress = 0x8000;
+
+            Run(rig, 3);
+
+            rig.Mine.IsDemolishing.Should()
+                .Be(computer, because: computer ? "a computer player's mine goes" : "a person's mine stays");
+            Reports(rig).Should().Be(1, because: "both report the empty mine");
+        }
+    }
+
+    // 0x43db97: the start of a granite mine's miner sets the player's stonecutter bit, the start of another mine's does not.
+    [TestMethod]
+    public void TheStartOfAGraniteMinesMinerSetsTheStonecutterBitOfTheEmergencyProgram()
+    {
+        foreach (var (type, expected) in new[] { (BuildingType.GraniteMine, true), (BuildingType.CoalMine, false) })
+        {
+            var players = TestPlayers.Blocks(false);
+            var rig = BuildFor(players, type, NoFoodCheck);
+            players.Emergency(1).Arm(7, 2);
+
+            rig.Rules.Start(rig.Slot, rig.Miner, rig.Mine);
+
+            players.Emergency(1).StonecutterReady.Should().Be(expected, because: type.Name);
+        }
     }
 
     [TestMethod]

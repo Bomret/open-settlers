@@ -125,6 +125,26 @@ public sealed class PlayerRankReaderTests
         Rank(rig, Good.Iron).Should().Be(RankOf(1));
     }
 
+    // 0x42e59d: a plank emergency of the player's emergency program sets the toolmaker's plank rank to 0; the iron rank stays.
+    [TestMethod]
+    public void AToolmakersPlankRankIsZeroInAPlankEmergencyOfItsPlayer()
+    {
+        var rig = Build(BuildingType.Toolmaker, 1);
+        var players = TestPlayers.Blocks(false);
+        players.Emergency(1).Arm(7, 2);
+        var parts = rig.Parts with { Players = players };
+        var rules = JobModules.Build(parts).OfType<ToolmakerRules>().Single();
+
+        rules.Turn(rig.Building);
+        Rank(rig, Good.Plank).Should().Be(RankOf(1), because: "no emergency");
+
+        players.Emergency(1).PlankShortage = true;
+        rules.Turn(rig.Building);
+
+        Rank(rig, Good.Plank).Should().Be(0);
+        Rank(rig, Good.Iron).Should().Be(RankOf(1));
+    }
+
     [TestMethod]
     public void AToolmakersPickFollowsTheToolWeightsOfThePlayerItMakesTheToolFor()
     {

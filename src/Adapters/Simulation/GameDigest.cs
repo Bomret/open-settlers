@@ -91,8 +91,29 @@ public sealed class GameDigest : IGameDigest
 
         MixOtherPlayers(game, ref hash);
         MixComputerPlayers(game, ref hash);
+        MixCountdowns(game, ref hash);
 
         return hash;
+    }
+
+    // The countdowns of the settler pass (+0x1b0, +0x1b2, +0x170) of each player, only where they hold something the executor raised: a game
+    // with no computer player mixes nothing here, so its digest stays as it was. The emergency program's state (+0x163 to +0x16c) is not mixed:
+    // it shows in the goods, requests, and buildings it changes, and a game's digest stays the one the game's play gives.
+    static void MixCountdowns(Game game, ref ulong hash)
+    {
+        for (var player = 0; player < Territory.Players; player++)
+        {
+            var countdowns = game.Players.Countdowns(player);
+            if (countdowns.First != 0 || countdowns.Second != 0 || countdowns.Surge != 0 || countdowns.SurgeRuns)
+            {
+                hash = Mix(Mix(Mix(hash, (long)Fnv1a.Of("countdowns")), player), countdowns.First);
+                hash = Mix(Mix(hash, countdowns.Second), countdowns.Surge);
+                hash = Mix(
+                    hash,
+                    (countdowns.SurgeRuns ? 1 : 0) | (countdowns.SurgeEarly ? 2 : 0) | (countdowns.SurgeLate ? 4 : 0)
+                );
+            }
+        }
     }
 
     // The computer opponent's state (ADR 0024): each computer player's number, character, intelligence, the six words of its character, and its
