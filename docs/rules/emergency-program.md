@@ -13,9 +13,9 @@ recording is `src/Application.Tests/emergency-program.txt`.
 
 **Status:** confirmed.
 
-The player block holds, from `+0x163`: the flag byte; the planks and the stones the castle's placement set aside
-(the bytes `+0x164` and `+0x165`); the slots of the first woodcutter, sawmill, and stonecutter (the words
-`+0x166`, `+0x168`, `+0x16a`); and a timer (the word `+0x16c`). The flag byte's bits:
+The player block holds, from `+0x163`, four things. The first is the flag byte. The second is the planks and the stones the castle's placement set aside
+(the bytes `+0x164` and `+0x165`). The third is the slots of the first woodcutter, sawmill, and stonecutter (the words
+`+0x166`, `+0x168`, `+0x16a`). The fourth is a timer (the word `+0x16c`). The flag byte's bits:
 
 | Bit | Meaning |
 |---|---|
@@ -49,17 +49,17 @@ names the removed building's slot. The slot 0 is the castle's.
 morale and the settler caps and before the castle's hand-out of goods. It returns for a player not in the game and
 where bit 0 is set. Otherwise, in order:
 
-1. Where bit 1 is clear and the castle's planks are 0: set bit 1; where bit 2 is clear set bit 6 (and post message
-   10); the timer becomes 2.
+1. Where bit 1 is clear and the castle's planks are 0: set bit 1. Where bit 2 is clear set bit 6 (and post message
+   10). The timer becomes 2.
 2. The same for stones with bit 2 and the other bit (message 10, timer 2).
-3. Where the timer is not 0 it falls by one; at 0 the owed planks go back to the castle's stock if bit 1 is set,
+3. Where the timer is not 0 it falls by one. At 0 the owed planks go back to the castle's stock if bit 1 is set,
    and the owed stones if bit 2 is set (each count then 0).
 4. For each of the three first slots whose ready bit is clear and whose word is not 0: the building is ready where it
    is finished, or where it is a site whose fill bytes, added as bytes and shifted right by 4, equal its two needs
    added as bytes. Then the bit is set and the word is 0. **Oddity:** the sum carries the goods on the way (the low
    nibbles) into the high nibble, so a site with goods on the way does not count as ready.
-5. Where bits 3, 4, and 5 are all set: bit 0 is set; where bit 1 or 2 is set, bit 6 is cleared (message 11); bits 1
-   and 2 are cleared; the owed planks and stones go to the castle, whatever the flags were.
+5. Where bits 3, 4, and 5 are all set: bit 0 is set. Where bit 1 or 2 is set, bit 6 is cleared (message 11); bits 1
+   and 2 are cleared. The owed planks and stones go to the castle, whatever the flags were.
 
 The engine does not post the messages. The player check runs once per pass cycle, as the phase routine runs it.
 
@@ -71,13 +71,13 @@ The engine does not post the messages. The player check runs once per pass cycle
   request-failed bit is set and the pass ends there, after the progress word is set to 1: no builder is asked for
   and no rank is kept.
 - **The digger** (`0x42d4e9`, [Digging](digging.md)): with bit 6 set only the woodcutter, stonecutter, and sawmill
-  sites ask for a digger; any other type fails its request.
+  sites ask for a digger. Any other type fails its request.
 - **The ranks** ([Construction materials](construction-materials.md)): with bit 1 set and the site not among the
   first three (the three slots are tested from `0x42d67d`), the plank rank is 0 (`0x42d66d`). With bit 2 set (`0x42d7d6`),
   the first woodcutter's and sawmill's sites (`0x42d7f4`, `0x42d805`) keep the normal stone rank, and every other site
   has stone rank 0.
 - **The toolmaker** (`0x42e59d` in the handler `0x42e522`, [Toolmaking](toolmaking.md)): with bit 1 set the plank rank is 0. The boat
-  builder's handler (`0x42e4a4`) does the same for its word at `+0x14a`; the engine has no boat builder.
+  builder's handler (`0x42e4a4`) does the same for its word at `+0x14a`. The engine has no boat builder.
 - **The mines** (`Miner_Start`, `0x43dae0`): the start of a granite mine's miner sets bit 5, even when the program
   is over.
 
@@ -93,12 +93,12 @@ Each of these tests bit 7 of the player block's byte 2, the mark the player setu
   right by 5 as a 16-bit word. A draw below the limit takes the site down (`Building_Remove`) and ends the turn. A
   person's site keeps rank 0 and takes no draw.
 - **Take-down in a stone emergency** (`0x42d82d`): the same, with the stone rank. **Oddity:** only the first
-  stonecutter's site takes the draw; every other site just has stone rank 0.
+  stonecutter's site takes the draw. Every other site just has stone rank 0.
 - **Take-down of an empty mine** (`0x4346ef`): see [Mining](mining.md).
 - **Settler countdowns** (`Player_MakeSettlers`, `0x428a75`): the words `+0x1b2` and `+0x1b0` each count down by one
   to 0 each pass of the settler routine for a player in the game with bit 7 set. The word `+0x170` counts down by
   one for a player with bit 2 of byte 2 set (the executor's settings task sets it, `0x46d0b6` in `0x46cf43`, together with bit 4 and the value
-  `0x4b0`; [Computer executor](computer-executor.md#the-surge)); at 0 bits 5 and 2 are cleared, and where it reaches `0x3ff` bit 4 is cleared and bit 5 is set. From 0 it
+  `0x4b0`; [Computer executor](computer-executor.md#the-surge)). At 0 bits 5 and 2 are cleared, and where it reaches `0x3ff` bit 4 is cleared and bit 5 is set. From 0 it
   wraps to `0xffff`. The countdowns do not change who is made a settler.
 
 ## In the engine
@@ -108,7 +108,7 @@ holds one state and one `ComputerCountdowns` for each player. `PlaceCastleHandle
 `BuildingPlacement` and `Removal` keep the first slots, and `SitePass`, `ToolmakerRules`, and `MinerRules` read the
 flags. **Not ported:** the messages 10 and 11, the effect of the `+0x170` bit 5 on the worker search
 (`Building_RequestWorker`, `0x42bf34`; it belongs to the executor), the second view swap of the player block, and
-the other uses of the word `+0x16e`. The emergency state is not in the game's digest; its effects are. The settler pass's countdowns are in the digest of a computer player and of no other player; nothing writes them until the settings task of the executor is ported.
+the other uses of the word `+0x16e`. The emergency state is not in the game's digest. Its effects are. The settler pass's countdowns are in the digest of a computer player and of no other player; nothing writes them until the settings task of the executor is ported.
 
 Every game of play runs the program, as every game of the original does: a game of play puts every player with a castle in the game. The program runs for a player whose byte 2 bit 6 ("in the game", `PlayerBlocks.HasGameBit`) is set. The player setup `0x42055e` sets the bit for a player with a non-zero start byte ([Computer player](computer-player.md#the-player-setup)), and the settler supply's start sets it for the emulator verb `supply` (`startSettlerSupply` in `tools/GhidraDump/EmulateMapStart.java`, which writes the block "as `0x42055e` writes it"). The other verbs that place a castle (`construct`, `remove`, `goods`, `mine` among them) call neither, so the player's byte 2 stays 0 (inferred from the verb source and the emulator's zeroed memory, not captured): the player gives its commands but is not in the game, `0x42abed` returns at once, and their recordings hold no program. The engine models the two apart: the command gate (`PlayerBlocks.IsInGame`, the player is in the setup as an economy player) and the bit (`PlayerBlocks.HasGameBit`). A world that replays such a recording (every emulator verb but `supply`, `mission` and the verbs that build on it included) leaves player 0 out through its setup (`PlayerSetup.OutOfGame`, `GameStart.Replay`, `Setups.ReplayWithSecondParty` for a world with a second party, which stays as the mission start makes it), and then `PlaceCastleHandler` starts no program and `EmergencyCheck` skips the player. The setup refuses `OutOfGame` on a computer player, whose bit 7 comes with bit 6, and on a second party, which is already outside the game. The countdowns of the settler pass and the settler supply (`Player_MakeSettlers`, `0x428a75`, and the caps of `0x42a3f1`) read the bit, as the original's routines test byte 2 bit 6, so a player out of the game gets no step and counts in no share. A castle whose stock holds no plank, as the made-up tables' row 0
 does, is in the plank emergency at its first check, and a first site that needs nothing counts as ready at once and loses its slot (`warn-site-needs-nothing`),

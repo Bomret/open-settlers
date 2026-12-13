@@ -184,11 +184,11 @@ of `EmulateMapStart.java`, and the rules they check are in `docs/rules/build-sit
 that put a flag; `castle` with sites adds the same count after the castle stands. The `flagput` command places flags
 with the button after a castle; `road` draws roads between those flags with the original's cursor update, click step,
 and commit, and `roaddraw` runs the three strip routines that draw a road (`docs/rules/roads.md`). The `airoad` command builds the same
-start as `road` (and, in an optional last part, stands finished buildings, such as a farm or a forester's hut whose avoidance the search reads) and runs the computer player's road search (`0x46e00b`) or its flag search (`0x46a599`) with player words it takes;
+start as `road` (and, in an optional last part, stands finished buildings, such as a farm or a forester's hut whose avoidance the search reads) and runs the computer player's road search (`0x46e00b`) or its flag search (`0x46a599`) with player words it takes.
 its form is in the header of `EmulateMapStart.java`, and it prints the target list, each commit with the map and flag item
 changes, and the player words after the search (`docs/rules/computer-roads.md`). The `roadtask` command starts the same world,
 fills the captured list, the sweep's cursor, and the two waiting-settler words, and runs the roads-and-flags task (`0x469db4`)
-once or more; it prints each road search, flag search, flag placement, and commit the task reaches and the state after each run
+once or more. It prints each road search, flag search, flag placement, and commit the task reaches and the state after each run
 (`docs/rules/computer-flag-roads.md`). The `tables:x`
 command prints the digest of the spiral table and the object codes of the large objects. The `supply` command runs the
 settler supply of the original in a castle game at a settler rate and start stock level it takes, for example
@@ -214,19 +214,19 @@ and the gold total. `src/Domain.Tests/morale-formula.txt` holds its runs. `docs/
 ### The computer player verbs
 
 `phase:P:COUNT:S0,S1,S2:B0;B1;B2;B3` runs the routine of phases 33 to 48 that the phase table gives phase P (hexadecimal) on four player blocks written as
-`FLAGS/THRESHOLD` (byte 2 and the word `+0x1ae`, hexadecimal), stopping at the executor's entry `0x46986d`; it prints the phase left, the player whose
+`FLAGS/THRESHOLD` (byte 2 and the word `+0x1ae`, hexadecimal), stopping at the executor's entry `0x46986d`. It prints the phase left, the player whose
 executor entry was called, and the generator's words. `src/Application.Tests/computer-phases.txt` holds its games, and `docs/rules/computer-player.md`
 the rules they check. `character:C` runs `0x420ba0` for the character C (1 to 11) and prints the six words it stores; `src/Import.HistoryEdition.Tests/computer-characters.txt`
 holds its runs.
 
 The executor's verbs (`docs/rules/computer-executor.md`) print one `EMU` line per run, and the recordings are in `src/Application.Tests/`:
-`executor:STATE:COUNT:TURNS[:THRESHOLD]` runs the entry `0x46986d` for player 1 and prints state, count, and what ran per turn, and with a threshold (the word `+0x1b8`) also prints it as `thr=` (`computer-executor.txt`);
+`executor:STATE:COUNT:TURNS[:THRESHOLD]` runs the entry `0x46986d` for player 1 and prints state, count, and what ran per turn, and with a threshold (the word `+0x1b8`) also prints it as `thr=` (`computer-executor.txt`).
 `cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS` runs whole passes of a game with computer players on an empty world and prints the phase, the generator,
 and each executor after each pass (`computer-executor.txt`); `census:BUILDINGS:SETTLERS:STORAGES:OWED` runs `0x474265` on items it writes
-(`computer-census.txt`); `decay:ELAPSED:BLOCKS` runs `0x42a74a` and `0x42a7ac` on player blocks, a block's optional fifth part being the word `+0x1b8`, which the line lists as `b0=` to `b3=` (`computer-decay.txt`);
-`prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`);
-`review:CURSOR:BUILDINGS:NODES:WORDS` runs the building review `0x46aaca` and records its take-downs (`computer-review.txt`);
-`aiattack:RNG:WORDS:STOCK:LISTS:BUILDINGS:NODES:SETTLERS:COUNTED` runs the attack task `0x46c262` for player 1, with its counting, search, and launch calls recorded and skipped, each node address it forms recorded (`N`), and the map's first 8 bytes after the run (`m=`) and row shift (`s=`) printed (`computer-attack.txt`);
+(`computer-census.txt`); `decay:ELAPSED:BLOCKS` runs `0x42a74a` and `0x42a7ac` on player blocks, a block's optional fifth part being the word `+0x1b8`, which the line lists as `b0=` to `b3=` (`computer-decay.txt`).
+`prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`).
+`review:CURSOR:BUILDINGS:NODES:WORDS` runs the building review `0x46aaca` and records its take-downs (`computer-review.txt`).
+`aiattack:RNG:WORDS:STOCK:LISTS:BUILDINGS:NODES:SETTLERS:COUNTED` runs the attack task `0x46c262` for player 1, with its counting, search, and launch calls recorded and skipped, each node address it forms recorded (`N`), and the map's first 8 bytes after the run (`m=`) and row shift (`s=`) printed (`computer-attack.txt`).
 `distribute:OWNED:FRONT:STOCK` runs `0x473795`, `settings:RNG:BLOCK:BUILDINGS:SETTLERS:STORAGES` runs `0x46cf43` with the recruiting call skipped,
 and `recruit:COUNT:SETTLERS:STORAGES` runs `0x447770` (`computer-settings.txt`). The header of `EmulateMapStart.java`
 gives each encoding.

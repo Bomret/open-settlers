@@ -29,8 +29,8 @@ Steps, in order. Word arithmetic is 16-bit.
    swords, and the shields of each storage. Nothing is made where none is makeable or fewer than 10 are jobless. The count is the makeable less
    what the player's 10 jobless would lack: where the jobless left over are 10 or more, all the makeable; else the makeable less the shortfall to 10,
    and none where that is 0 or less. The count goes to the recruiting routine below.
-4. **Defenders.** The knights of every level are summed (the word `+0x1ac`, after the recruiting). The castle wants a quarter of them plus 3; from 30
-   the part above 30 counts half, and from 50 again half; at most 99. This is the castle-defenders setting.
+4. **Defenders.** The knights of every level are summed (the word `+0x1ac`, after the recruiting). The castle wants a quarter of them plus 3. From 30
+   the part above 30 counts half, and from 50 again half. At most 99. This is the castle-defenders setting.
 5. **The level.** The knights less the defenders (none below 0), less an eighth of that, are the free knights. Each finished guard hut, watchtower, and large
    castle of the player is counted by its enemy distance, 0 to 3. A level is 16 less a row of the table at `0x46d5ff` (17 rows of four occupations,
    from the front line back, 4,4,4,4 at the top down to 0,0,0,0). A row's room is the sum over the buildings of what the table at `0x46d643`
@@ -42,17 +42,17 @@ Steps, in order. Word arithmetic is 16-bit.
 
 ## The recruiting routine
 
-**Status:** confirmed. The four buttons of the person's panel call it with 1, 5, 20, and 100 (`0x4476ff` to `0x447722`); the sound is 2 where any knight was
+**Status:** confirmed. The four buttons of the person's panel call it with 1, 5, 20, and 100 (`0x4476ff` to `0x447722`). The sound is 2 where any knight was
 made and 4 where none.
 
 For each settler in table order that waits in a storage of the player (state 1), has no job, and whose storage holds a sword and a shield, the routine
 takes one of each, clears the storage's list head of the jobless, and gives the settler the job of a knight of level 0. The player's counts of
 knights (`-0x10`, `-0xe`, and `+0x11a`) change with it. It stops where the count is made. The list head is cleared whenever a knight is made,
 whether or not it names the settler (recordings `recruit-two-storages` and `recruit-mixed-0`, where the head of the second storage names no settler of
-it); it stays where no knight is made (`recruit-no-shield`). The engine's command is `Recruit` (`CommandKind.Recruit`), which applies for players 0 to 3
-by this rule and refuses a count outside 1 to 65535 and a call that makes none. `PlayerEconomyTests` replays the one-storage `recruit:` recordings;
+it). It stays where no knight is made (`recruit-no-shield`). The engine's command is `Recruit` (`CommandKind.Recruit`), which applies for players 0 to 3
+by this rule and refuses a count outside 1 to 65535 and a call that makes none. `PlayerEconomyTests` replays the one-storage `recruit:` recordings.
 the recordings with two storages are not representable (the engine has one storage per player). The map view and the game view offer no control that
-sends `Recruit`; only the settings task sends it.
+sends `Recruit`. Only the settings task sends it.
 
 ## The distribution half
 
@@ -66,7 +66,7 @@ the engine sends each as an exact word (`Command.Word` of `SetSetting`). The rul
 
 - The words `+0x16`, `+0x18`, `+0x2c`, and `+0x2e` of the player block have no writer in the program that was found. The engine holds them 0.
   **Inferred.**
-- The jobless word `+0x40` of a storage is the count of the player's jobless settlers that wait in the castle; the engine has one storage per player.
+- The jobless word `+0x40` of a storage is the count of the player's jobless settlers that wait in the castle. The engine has one storage per player.
   **Inferred.**
 
 ## Engine rule

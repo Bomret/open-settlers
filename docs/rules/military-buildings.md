@@ -328,7 +328,7 @@ player there shifted left by 6: the flag has four frames for each player, with n
   with no second party keeps its digest. The engine does not write player 0's `0x40404040`, which only the mission 6 branch writes.
 - The morale step (`0x42b18d`) runs for each of the four player blocks in player order, whether the player is in the game or not; the share
   counts the players in the game, which leaves the second party out.
-- **Not ported:** the player's other counts of settlers. The second counter (`+0x116`) is the weight counter ([The weight counter](computer-executor.md#the-weight-counter)); the engine holds it, and the mission start's `0x1d` for a second party (`PlayerBlocks.Weight`).
+- **Not ported:** the player's other counts of settlers. The second counter (`+0x116`) is the weight counter ([The weight counter](computer-executor.md#the-weight-counter)). The engine holds it, and the mission start's `0x1d` for a second party (`PlayerBlocks.Weight`).
 
 ## The attack arrival
 

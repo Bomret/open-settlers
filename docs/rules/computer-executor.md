@@ -11,8 +11,8 @@ sink the engine gives the tasks. Evidence: the program index rows of `0x46986d`,
 
 **Status:** confirmed.
 
-The executor turn is one call of the entry for a computer player (`Computer player`, [the phases](computer-player.md#the-phases-of-the-computer-players)
-gives the draw that grants it). The word `+0x1b4` is the state and the word `+0x1b6` the count.
+The executor turn is one call of the entry for a computer player. The draw that grants it is in [the phases](computer-player.md#the-phases-of-the-computer-players).
+The word `+0x1b4` is the state and the word `+0x1b6` the count.
 
 | State | The turn |
 |---|---|
@@ -41,7 +41,7 @@ The table at `0x46997a` holds 16 slots of 8 bytes. A slot names the entry the tu
 | 4, 12 | `0x46c262` | the attack task, ported ([Computer attack](computer-attack.md)) |
 | 7, 15 | `0x469db4` | the roads-and-flags task ([Computer flag roads](computer-flag-roads.md)) |
 
-The engine builds the rotation in `ComputerExecutor.Of`. Each slot holds an `OpponentTask` (a name and one entry `Run(player)`); the entries not
+The engine builds the rotation in `ComputerExecutor.Of`. Each slot holds an `OpponentTask` (a name and one entry `Run(player)`). The entries not
 ported are `OpponentTask.Unported(name)`, named by their address, and do nothing. A slice that ports one adds it to the tasks of `Of` under that name.
 
 ### The surge
@@ -108,12 +108,12 @@ computer player, INV-0019) the routine raises the 25 words `+0x402` to `+0x432` 
 The routine also takes the elapsed units off `+0x1b8` (floor 0) and refills it from the owned nodes `+0x112` and the weight counter `+0x116`
 (`0x42a801` to `0x42a860`). Where `+0x116` is not 0 it divides the owned nodes times 128 (as 32 bits, the high bits lost) by the low word of
 `+0x116` with a 16-bit division. A quotient below `0x400` lifts `+0x1b8` to the quotient's complement in ten bits (xor `0x3ff`) times 64, where that
-is not lower than the word; a quotient of `0x400` or more changes nothing. So a player that owns few nodes for its weight gets a high threshold.
+is not lower than the word. A quotient of `0x400` or more changes nothing. So a player that owns few nodes for its weight gets a high threshold.
 The recordings `decay-refill-0` to `decay-refill-3` pin the rule (quotients of 0, `0x1b9`, `0x200`, `0x3ff`, `0x400`, and `0x80`, a threshold above
 and below the refill, a block that is no computer player, and a counter whose low word is the divisor).
 
 **Departure:** the 16-bit division faults in the original where the quotient does not fit 16 bits or the low word of `+0x116` is 0 (a player with
-512 owned nodes for each unit of its weight, or a counter that is a multiple of `0x10000`); the engine skips the refill in those cases
+512 owned nodes for each unit of its weight, or a counter that is a multiple of `0x10000`). The engine skips the refill in those cases
 (`GoalTimers.Decay`). The engine holds `+0x1b8` (`OpponentFields.BuildThreshold`), takes the owned nodes from `Territory`, and holds `+0x116` as
 `PlayerBlocks.Weight`. A game without a computer player changes nothing.
 
@@ -127,7 +127,7 @@ for example a woodcutter's hut 2, a guard hut 3, a toolmaker 9, a large castle 1
 
 - The castle's placement adds 20 (`0x442704`, the castle's own entry in the table).
 - The end of a construction adds the type's weight (`0x43ef20`, the add at `0x43f059`).
-- A take-down of a finished building takes the type's weight off (`Building_Remove`, `0x4617fd`); a site, which carries the construction mark, takes none off.
+- A take-down of a finished building takes the type's weight off (`Building_Remove`, `0x4617fd`). A site, which carries the construction mark, takes none off.
 - A capture takes the building's weight off the old owner and adds it to the conqueror (`0x430611`, `0x430658`).
 - `Player_MakeSettlers` (`0x428a75`) sets the counter back to 0, as it does the owned nodes `+0x112` and the strength `+0x11a`, when it has reached
   `0xffff0000` (a take-down of a building the counter never counted wraps it below 0).
@@ -143,7 +143,7 @@ The wrap of `+0x112` and `+0x11a` is not ported (the engine derives the owned no
 counter for a computer player. `OpponentFields` and the digest follow ADR 0024.
 
 The word `+0x1b8` is the build task's (`0x469a7a`, slots 2, 6, 10, 11, and 14, [Computer build task](computer-build.md)): that task reads it at `0x469d3f` and
-raises it at `0x46def0` and `0x46df00`; the decay above lowers it and the end of state 1 (`0x474bb8`) resets it to 0
+raises it at `0x46def0` and `0x46df00`. The decay above lowers it and the end of state 1 (`0x474bb8`) resets it to 0
 (`src/Application.Tests/computer-executor.txt`, `executor-threshold-*`). The counter `+0x116` is moved as [The weight counter](#the-weight-counter) states.
 
 ## The command sink
@@ -154,5 +154,5 @@ The original's tasks place buildings and send orders by calling the game's routi
 cause)` applies the command of a computer player at once, through the same handlers `Game.Apply` uses, in the tick and the pass of the call, and returns
 false where the rules refuse it, changing nothing. It keeps the checks of a person's command (the player is in the game, no second party, the node is on
 the map) and refuses player 0 and any player that is no computer player. An applied command enters `AppliedCommands` and `Revision` and is never queued,
-so the queue and a person's queued commands are unchanged. The cause names the goal or the task; the history records it (`Cause.Sender`, shown as
+so the queue and a person's queued commands are unchanged. The cause names the goal or the task. The history records it (`Cause.Sender`, shown as
 `by <name>`) and no rule and no digest reads it.

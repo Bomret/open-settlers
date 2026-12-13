@@ -15,7 +15,7 @@ cover. Four rules matter here:
 
 - A start byte that is not 0 puts the player in the game (byte 2 of its block, bit 6).
 - A start byte of 1 to 11 also sets bit 7 of that byte. Both bits together mark a **computer player**
-  ([Computer player](../../CONTEXT.md)); the start byte is its **character**. Where the start byte is 0 or above 11, the
+  ([Computer player](../../CONTEXT.md)). The start byte is its **character**. Where the start byte is 0 or above 11, the
   player is no computer player: bit 7 stays clear. A start byte of 12 or more is the free game's other kind of
   player, which the engine does not port.
 - For every player in the game the setup stores the word `13535 + 1300 × intelligence` at `+0x1ae` of the block.
@@ -34,7 +34,7 @@ cover. Four rules matter here:
 `Ai_SetCharacter` (`0x420ba0`) copies one word of each of six tables of 11 words into the player block: the word of the
 character 1 to 11, from the tables at `0x420c41`, `0x420c57`, `0x420c6d`, `0x420c83`, `0x420c99`, and `0x420caf`, to
 `+0x18e`, `+0x190`, `+0x192`, `+0x194`, `+0x196`, and `+0x198`. The words cap the computer player's military level,
-weigh its attacks, mask the attack targets it may choose, and cap its drive to expand; the notes of the routines that
+weigh its attacks, mask the attack targets it may choose, and cap its drive to expand. The notes of the routines that
 read them name each word. `src/Import.HistoryEdition.Tests/computer-characters.txt` holds the words the routine stores
 for each character, as the emulator verb `character` printed them, and the install test of the importer compares the
 tables with them.
@@ -84,9 +84,9 @@ round, so a cycle's draws depend on the phase it starts from.
 - `ComputerPhases` (`src/Application/ComputerPhases.cs`) runs the routines of phases 33 to 48. `MainPass` runs them where the game has a
   computer player and calls the survey entry in the per-player update of phases 0 to 31 (`MainPass.Survey`) and the executor entry
   (`MainPass.Executor`); `GameFactory` sets the survey to `ComputerOpponent.Survey` and the executor to `ComputerExecutor` ([Computer executor](computer-executor.md)).
-- **Departures:** the per-player update of phases 0 to 31 is skipped in the original while the clock step is 0 or `Table70_Count` is
-  50 or more; the engine skips the first as a pause and judges the second in the survey (`ComputerOpponent.Survey` returns at once while `FlagTable.Count`, the
-  table's high-water mark, is 50 or more; [Computer survey](computer-survey.md#the-survey)). The threshold word is held for a computer player only. The executor state starts at 0 and the castle's placement sets it to 1.
+- **Departures:** the original skips the per-player update of phases 0 to 31 while the clock step is 0 or `Table70_Count` is
+  50 or more. The engine skips the first as a pause and judges the second in the survey. `ComputerOpponent.Survey` returns at once while `FlagTable.Count`, the
+  table's high-water mark, is 50 or more ([Computer survey](computer-survey.md#the-survey)). The threshold word is held for a computer player only. The executor state starts at 0 and the castle's placement sets it to 1.
 - The rules of the game's own pass that run for the player with byte 2 bit 7 alone (the settler countdowns, the take-down of a site in a
   plank emergency and of an empty mine) are in [The emergency program](emergency-program.md). `ComputerCountdowns` holds the countdowns.
 - The game's digest mixes each computer player's number, character, intelligence, character words, executor state and count, settler countdowns, goal timers, statistics, and site lists, and mixes

@@ -11,7 +11,7 @@ game recorded and skipped. The follow-up of a placed flag, `0x4655d4`, is not re
 
 ## The needs
 
-Goal k (1 to 25) owns the need word at `+0x3d0 + 2 * (k - 1)` of the player block. Goals 1 to 23 are building types; goal 24 is
+Goal k (1 to 25) owns the need word at `+0x3d0 + 2 * (k - 1)` of the player block. Goals 1 to 23 are building types. Goal 24 is
 the geologist and goal 25 the flag. Each routine reads the player's per-type building and site counts (`+2 + 2t`, `+0x30 + 2t`),
 the census arrays (ratios `+0x33c`, waiting `+0x366`, stock `+0x39c`), the goal timer `+0x400 + 2k`, and the goal's site list
 (`+0x434 + 48 * goal`), and writes the word. All arithmetic is 16 bit with saturating steps.
@@ -47,7 +47,7 @@ Oddities the port keeps:
 2. Possible: the needs 1 to 23 are zeroed. Without byte `+0x163` bit 6 (not restricted) all needs run in the order goal 25, 24, 1,
    2, 3, 4, 5, 8, 6, 7, 9, 11, 12, 14, 15, then 10, 13, 16 to 23. Restricted, only goal 2 (bit 3 and `+0x166` clear), goal 17
    (bit 4 and `+0x168` clear), and goal 4 (bit 5 and `+0x16a` clear) run (the emergency state's flags).
-3. The largest need among goals 1 to 25 (the first of equals) names the goal; it must be at least the threshold word `+0x1b8`. The goal's
+3. The largest need among goals 1 to 25 (the first of equals) names the goal. It must be at least the threshold word `+0x1b8`. The goal's
    timer `+0x400 + 2 * goal` is halved and the placement runs.
 4. Not possible: goal 25 runs, and where `+0x400` is non-zero the flag is placed; otherwise goal 24 runs and where `+0x3fe` is at
    least 10000 the geologist is sent; otherwise the survey `0x474da3` runs.
@@ -57,7 +57,7 @@ The engine rebuilds the words the entry reads from its own state each run (`Comp
 state's flags and first sites (`+0x162` to `+0x16a`), the owned nodes (`+0x112`), the character word `+0x198`, `+0x1aa`, the threshold `+0x1b8`, and the
 distribution words.
 
-**The goals as types (INV-0014).** A goal's number is the type code the original's placement builds (`0x449a63`, `0x46d832`); the engine names the type by
+**The goals as types (INV-0014).** A goal's number is the type code the original's placement builds (`0x449a63`, `0x46d832`). The engine names the type by
 its stable name (`BuildGoals`): goal 1 the fisher, 2 the woodcutter, 4 the stonecutter, 5 to 8 the granite, coal, iron, and gold mine, 9 the forester, 10 the
 storehouse, 11 the guard hut, 12 the farm, 13 the butcher, 14 the pig farm, 15 the mill, 16 the baker, 17 the sawmill, 18 the iron smelter, 19 the toolmaker,
 20 the weaponsmith, 21 the watchtower, 22 the large castle, and 23 the gold smelter. Goal 3 (the boat builder) has no engine type. The rule reads no original
@@ -67,7 +67,7 @@ player places, is never available, so the entry never chooses goal 10 and no sto
 
 **Goal 3's word.** Goal 3 writes the boat builder's planks word (`+0x14a`) to a value no step of the slider makes. The engine sends it as a command of the
 player, `SetSetting` with the exact word (`Command.Word`, `DistributionSettings.TrySetWord`), so no part of the simulation but the player's command path
-changes a player's setting (INV-0020); the command is sent where the word differs from the player's.
+changes a player's setting (INV-0020). The command is sent where the word differs from the player's.
 
 **Stand-in:** the word `-0x12` (read in goal 24's land gate, `owned / 128 + 3` against it) is not recovered and reads as 0. The gate then never holds, so the
 geologist's need is never held back by it where the original's word, if above that count, would hold it back.
@@ -75,27 +75,27 @@ geologist's need is never held back by it where the original's word, if above th
 ## The placement `0x46d832`
 
 Goal numbers here are the entry's: 1 to 23 the building types, 24 the geologist, 25 the flag. The goal picks the list (the flag's list 0, the
-geologist's list 25, a building's list by its code), a mode, and a site-class mask: the flag takes mode -1 and mask 2; the geologist, with the castle bit
-(byte 2 bit 0) set, takes mode 0 and mask 4; goals 5 to 8 take mode 2 and mask 4; goals 10, 12 to 14, and 16 to 23 take mode 3 and mask 0x10; the others take
+geologist's list 25, a building's list by its code), a mode, and a site-class mask: the flag takes mode -1 and mask 2. The geologist, with the castle bit
+(byte 2 bit 0) set, takes mode 0 and mask 4. Goals 5 to 8 take mode 2 and mask 4. Goals 10, 12 to 14, and 16 to 23 take mode 3 and mask 0x10. The others take
 mode 2 and mask 0x18. Without the castle bit goal 24 takes mode 3 and mask 0x10, a castle; **the engine does not place a castle** and the entry's goal 24 does
 nothing then.
 
 The loop picks the list entry with the greatest score (the first of equals), clears its score, evaluates the node, and goes on where the evaluator's
 state is at least 5 and the site class is in the mask. A military building (goals 11, 21, 22) is skipped where player byte 3 bit 0 is set. It runs the ring
-searches for the node and the rescore `0x4709c6` (jump table `0x4709e4`, one entry per goal; the engine's goal conditions); a rescore of 0 ends the
+searches for the node and the rescore `0x4709c6` (jump table `0x4709e4`, one entry per goal; the engine's goal conditions). A rescore of 0 ends the
 placement.
 
-The road words start as threshold 0, limit 0, result `0xffff`, refill `0xc`; the flag at (x + 1, y + 1) of a building holding roads in state 5, or a flag in
+The road words start as threshold 0, limit 0, result `0xffff`, refill `0xc`. The flag at (x + 1, y + 1) of a building holding roads in state 5, or a flag in
 state 6, sets result 0, threshold `0x1e`, limit `0xc`.
 
 - **Building:** the threshold `+0x1b8` rises by `0x3000 - 2 * min(owned nodes, 0xfff)`, saturating at `0xffff` (`0x46def0`, `0x46df00`). The building is placed
   at (x, y), its flag at (x + 1, y + 1). Where `0x4655d4` hits, the road words become threshold `0x46`, limit `0xc`, result 0. The road search runs from
-  the flag in mode 0; where its result (`+0x19e`) is `0x8000` or more (the search built no road) the building is removed (`0x4617fd`).
-- **Geologist:** the flag at (x + 1, y + 1) is placed where the node's state is at least 6; where `0x4655d4` hits the road words become threshold `0x32`,
-  limit 8, result 0; the search runs with refill 8 (or limit 8 where the limit is set), and a result of `0x8000` or more takes the flag down again
+  the flag in mode 0. Where its result (`+0x19e`) is `0x8000` or more (the search built no road) the building is removed (`0x4617fd`).
+- **Geologist:** the flag at (x + 1, y + 1) is placed where the node's state is at least 6. Where `0x4655d4` hits the road words become threshold `0x32`,
+  limit 8, result 0. The search runs with refill 8 (or limit 8 where the limit is set), and a result of `0x8000` or more takes the flag down again
   (`0x462153`). The geologist is sent to the flag's node (`0x42bdab`).
-- **Flag:** the flag is placed; a rescore under `0x9470` (the 0x88b8 flag score) calls `0x4655d4` and sets byte 3 bit 4 (the free-site mode of the road
-  search), otherwise the search takes mode 6. The result starts at `0xffff`; no take-down follows in this branch. The engine places the flag only for
+- **Flag:** the flag is placed. A rescore under `0x9470` (the 0x88b8 flag score) calls `0x4655d4` and sets byte 3 bit 4 (the free-site mode of the road
+  search), otherwise the search takes mode 6. The result starts at `0xffff`. No take-down follows in this branch. The engine places the flag only for
   the mode-6 case (stand-ins below).
 
 The engine sends each placement as the computer player's command through the command sink (cause `build task`, ADR 0024): place building (`0x449a63`),
@@ -106,12 +106,12 @@ road ends at a new one, then the road.
 
 - `0x4655d4` (the follow-up of a site's flag, which looks for a neighbor road to repair) is not recovered. The engine reports no hit: its flag and building
   placement split a road themselves. **Outcome:** where the original's follow-up hits, the road words become result 0, so a road search that then fails
-  leaves the building standing; the engine's "no hit" leaves result `0xffff` in node state 7 (and the starting words of the building's state), so a failed
+  leaves the building standing. The engine's "no hit" leaves result `0xffff` in node state 7 (and the starting words of the building's state), so a failed
   search takes the building down.
 - `ComputerRoads.Run` refuses the free-site mode (`0x46f7cb` leaves the road's `+4` bits unwritten and `0x4655d4` runs after the flag there; the road command
   does neither). A flag whose rescore is under `0x9470` would stay with no road, so the engine **does not place it** (`ComputerPlacement.FreeSiteRoads`
   false): the goal's score is spent and nothing changes. The free-site mode is not ported.
-- A goal 24 with no castle placed takes the castle's mode in the original; the engine places no castle and does nothing.
+- A goal 24 with no castle placed takes the castle's mode in the original. The engine places no castle and does nothing.
 - **Refused commands (INV-0020). Departure.** The sink refuses what the rules refuse, and the engine ends the placement there. The original does not:
   its caller tests no result of the building call or of the flag call. The raise of `+0x1b8` (`0x46def0`, `0x46df00`) runs before the call of
   `Building_Place` (`0x449a63`, at `0x46df0a`), and the next instruction after the call (`0x46df0f`) goes on to the node masks and the follow-up

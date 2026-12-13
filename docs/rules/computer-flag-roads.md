@@ -5,28 +5,28 @@ This note records the computer player's roads-and-flags task (`Ai_RoadsAndFlagsT
 search it calls are in [Computer roads](computer-roads.md). Evidence: the program index rows of `0x469db4`, `0x430b9b`,
 `0x46e00b`, `0x46a599`, `0x44b6e6`, and `0x4422c5`, and the emulator verb `roadtask` (`tools/GhidraDump/README.md`), whose
 recording `src/Adapters.Tests/computer-flag-roads.txt` the tests of `FlagRoads` replay. The survey report of the plan named no
-routine for this task; the role is read from the code.
+routine for this task. The role is read from the code.
 
 ## The captured list
 
 **Status:** confirmed, except the start state of the list, which is a **stand-in**.
 
-The player block holds a list of 8 entries from `+0x1bc`, each the column and the row of a node as two words; an entry whose
+The player block holds a list of 8 entries from `+0x1bc`, each the column and the row of a node as two words. An entry whose
 dword is negative is empty. A capture of a building by a knight (`Knight_CaptureBuilding`, `0x430469`) ends, after
 `Territory_Update`, in the fragment `0x430b9b`. The code at `0x430b9b` tests bit 7 of byte 2 of the conqueror's block and no other bit: it
 reads the byte, tests that one bit, and branches on the result. The emulator's capture of the guard hut at
 14,6 by player 0 shows the effect, with bits 7 and 6 set or clear together: with both set, the first entry holds the position of the
-hut's flag (15,7); with both clear, the list stays as it was (`capture-hut-computer` and `capture-hut-person` in
+hut's flag (15,7). With both clear, the list stays as it was (`capture-hut-computer` and `capture-hut-person` in
 `src/Adapters.Tests/computer-capture-list.txt`). The recordings do not separate bit 7 from bit 6. The player setup (`0x42055e`) sets bit 7 together with bit 6 for a player whose start
 parameter byte is 1 to 11, so the bit is the mark of a computer player ([INV-0019](../invariants.md#inv-0019)). Where it is set the
-fragment takes the position of the building's flag into the first empty entry; a full list drops the position. A person's capture
+fragment takes the position of the building's flag into the first empty entry. A full list drops the position. A person's capture
 reaches the test and records nothing.
 
 **Start state (stand-in):** no routine that sets the list when a game starts is located: the player setup `0x42055e` clears `+0x1b4`,
 `+0x19a`, and `+0x1a0`, and the program index names no write of `+0x1bc` besides the capture fragment and the task. The engine starts
 all 8 entries empty. The emulator verbs `capture` and `roadtask` write -1 into each entry before the run, which is the verbs' choice and
 no recovered fact. Where the original's block starts zeroed, an entry reads as the node 0,0 and the first run of the task would work
-through 8 of them; that is not confirmed either way.
+through 8 of them. That is not confirmed either way.
 
 ## The task
 
@@ -56,7 +56,7 @@ An entry that got as far as a road search counts as done. When any entry is done
   (`0x474da3`) in place of the sweep and ends.
 - Otherwise it sweeps the map. The cursor in `+0x1a0` names a node, counted row by row, and the sweep takes the budget plus 1
   nodes from it, wrapping at the end of the map. Each node that holds a flag of the player goes to the flag search. A search that
-  built a road or found a storage (the word `+0x19e` is not `0xffff` afterward) ends the sweep by emptying the budget; a search that
+  built a road or found a storage (the word `+0x19e` is not `0xffff` afterward) ends the sweep by emptying the budget. A search that
   found neither takes 600 off the budget. A flag with six roads costs nothing. The cursor then names the node after the last one
   taken.
 
@@ -80,7 +80,7 @@ Where the engine departs from the program:
   player with the building. The engine sends the road as `BuildRoad` from the entry, and the command needs a flag of the player at the
   start (ADR 0024, INV-0020: the computer has no road rule a person lacks), so the road is refused. No flag is put on the entry. The
   entry still counts as done, the road search ends there, and the run ends. In the original the road then stands with no flag at its
-  start node (what happens to it later is not recorded); in the engine no road is built, so the nodes along the path stay free. An
+  start node (what happens to it later is not recorded). In the engine no road is built, so the nodes along the path stay free. An
   entry whose flag belongs to another player ends the same way.
   `TheOriginalBuildsARoadFromACapturedNodeWithNoFlagAndTheEngineRefusesIt` and
   `ARoadFromAnEntryWhoseFlagBelongsToAnotherPlayerIsRefused` pin the engine's side.
