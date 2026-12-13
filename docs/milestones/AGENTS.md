@@ -12,7 +12,9 @@ is the input to that milestone's `/superdev:plan` interview.
 - [M8 Mining and metal](m8-mining-and-metal.md)
 - [M9 Military](m9-military.md)
 - [M10 Computer opponent](m10-computer-opponent.md)
-- [M11 Free-play release](m11-free-play-release.md)
+- [M11 Storehouse](m11-storehouse.md)
+- [M12 Waterways](m12-waterways.md)
+- [M13 Free-play release](m13-free-play-release.md)
 
 ## Leads
 

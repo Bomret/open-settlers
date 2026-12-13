@@ -1,6 +1,6 @@
-# M11 Free-play release: scope
+# M13 Free-play release: scope
 
-Goal and done condition: [roadmap, M11](../roadmap.md#m11-free-play-release). Marks:
+Goal and done condition: [roadmap, M13](../roadmap.md#m13-free-play-release). Marks:
 [Leads](AGENTS.md#leads).
 
 ## Start menu
