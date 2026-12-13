@@ -447,7 +447,7 @@ public sealed class FastForwardTests
         Problem("fast-forward until nosuch >= 1 max 5")
             .Should()
             .Be(
-                "play/t.play line 1: unknown field 'nosuch', use ticks, logs, planks, stones, fish, pigs, meat, grain, flour, bread, knights, swords, shields, flag-goods:<column>,<row>"
+                "play/t.play line 1: unknown field 'nosuch', use ticks, time, logs, planks, stones, fish, pigs, meat, grain, flour, bread, knights, swords, shields, flag-goods:<column>,<row>"
             );
     }
 

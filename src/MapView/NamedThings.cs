@@ -186,6 +186,7 @@ public sealed class NamedThings
     {
         var at =
             step.Mark is not null ? "@" + step.Mark
+            : step.At is not null ? "@" + step.At
             : step.Tick is { } t ? $"@{t}"
             : "";
         var text = $"expect {step.Alias}.{step.Field}{at} {step.Op} {step.Value}";

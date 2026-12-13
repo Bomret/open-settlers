@@ -151,8 +151,10 @@ public sealed record PlayState
             return $"expect {expect.Field}: the map view has no {expect.Field}, use --game-view";
         }
 
-        var holds = PlayFields.IsNumeric(expect.Field)
-            ? Compare(Number(expect.Field), double.Parse(expect.Value, CultureInfo.InvariantCulture), expect)
+        var holds =
+            expect.Field == PlayFields.Time ? HoldsAtTime(expect)
+            : PlayFields.IsNumeric(expect.Field)
+                ? Compare(Number(expect.Field), double.Parse(expect.Value, CultureInfo.InvariantCulture), expect)
             : Text(expect.Field) == expect.Value;
 
         return holds ? null : $"expect {expect.Field} {expect.Op} {expect.Value} failed: actual {Text(expect.Field)}";
@@ -265,10 +267,24 @@ public sealed record PlayState
         return game.CastleStock.Count(good);
     }
 
+    // The game time of the ticks against the step's game time, in whole centiseconds, so a bound between two ticks compares
+    // exactly as written.
+    bool HoldsAtTime(ExpectStep expect)
+    {
+        PlayScript.TimeValue(expect.Value, expect.Op, out var wanted);
+        var actual =
+            (Ticks ?? throw new InvalidOperationException("the map view has no time")) * GameTime.CentisecondsPerTick;
+
+        return Compare(actual.CompareTo(wanted), 0, expect.Op);
+    }
+
     string Text(string field) =>
         field switch
         {
             PlayFields.Seed => Seed,
+            PlayFields.Time => GameTime
+                .Of(Ticks ?? throw new InvalidOperationException("the map view has no time"))
+                .ToString(),
             PlayFields.Digest => (Game ?? throw new InvalidOperationException("no game runs"))
                 .Digest()
                 .ToString("x16", CultureInfo.InvariantCulture),
@@ -317,6 +333,12 @@ public static class PlayFields
 
     /// <summary>The game's tick count, in the game view only.</summary>
     public const string Ticks = "ticks";
+
+    /// <summary>
+    /// The game time of the game's tick count, in the game view only. It is written, read, and compared as a game time
+    /// (<see cref="GameTime"/>), never as a number.
+    /// </summary>
+    public const string Time = "time";
 
     /// <summary>The castle's log count, in the game view only.</summary>
     public const string Logs = "logs";
@@ -372,8 +394,8 @@ public static class PlayFields
     /// </summary>
     public static readonly string[] Food = ["fish", "pigs", "meat", "grain", "flour", "bread"];
 
-    /// <summary>The fields the game view dumps after <see cref="All"/>: the log, plank, and stone counts, then <see cref="Food"/>, then the knights, swords, and shields.</summary>
-    public static readonly string[] Game = [Ticks, Logs, Planks, Stones, .. Food, Knights, Swords, Shields];
+    /// <summary>The fields the game view dumps after <see cref="All"/>: the ticks and their game time, the log, plank, and stone counts, then <see cref="Food"/>, then the knights, swords, and shields.</summary>
+    public static readonly string[] Game = [Ticks, Time, Logs, Planks, Stones, .. Food, Knights, Swords, Shields];
 
     /// <summary>
     /// The start of the field of a flag's goods, in the game view only: <c>flag-goods:&lt;column&gt;,&lt;row&gt;</c> is the
@@ -457,6 +479,6 @@ public static class PlayFields
         || MilitarySettingOf(field) is not null
         || StockOf(field) is not null;
 
-    /// <summary>Whether the field is a number; the seed and the digest are text and take only <c>=</c>.</summary>
-    public static bool IsNumeric(string field) => field != Seed && field != Digest;
+    /// <summary>Whether the field is a number; the seed and the digest are text and take only <c>=</c>, and the time is a game time.</summary>
+    public static bool IsNumeric(string field) => field != Seed && field != Digest && field != Time;
 }

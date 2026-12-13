@@ -1,11 +1,17 @@
-# The game view shows game time on the basic content set: the woodcutter's hut of layouts/woodcutter.jsonc runs to tick 1000, the
-# seed bar reads its game time beside the tick, and the hut's events file leads each line with the game time of its tick. It needs
-# no install. Run it with:
+# The game view shows and takes game time on the basic content set: the woodcutter's hut of layouts/woodcutter.jsonc runs to the game
+# time 1:20.00 (tick 1000), the seed bar reads its game time beside the tick, the dump writes it beside the ticks, a check reads the hut
+# at a game time, and the hut's events file leads each line with the game time of its tick. It needs no install. Run it with:
 #   sh tools/play-run.sh basic-game-time --layout layouts/woodcutter.jsonc --content content/basic --fps 10
 wait 0.3
 name hut 13 10 building
-fast-forward until ticks >= 1000 max 1000
+fast-forward until time >= 0:08.00 max 0:30
+wait 0.1
+expect time = 0:08.00
+fast-forward until time >= 1:20.00 max 1:20
 wait 0.1
 shot seed-bar
+expect time >= 1:20.00
 expect ticks >= 1000
+expect hut.x@0:08.00 = 13
+dump state
 events hut hut

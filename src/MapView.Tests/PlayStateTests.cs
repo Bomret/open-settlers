@@ -74,7 +74,7 @@ public sealed class PlayStateTests
     public void AGameViewDumpAddsTheTicksAndTheCastlesGoodsAfterTheMapViewFields()
     {
         var expected =
-            "camera-x=120\ncamera-y=40\nzoom=1.2500\nseed=1234567812345678\nsize=2\nticks=300\nlogs=4\nplanks=9\nstones=2\n"
+            "camera-x=120\ncamera-y=40\nzoom=1.2500\nseed=1234567812345678\nsize=2\nticks=300\ntime=0:24.00\nlogs=4\nplanks=9\nstones=2\n"
             + "fish=1\npigs=2\nmeat=3\ngrain=4\nflour=5\nbread=6\nknights=3\nswords=2\nshields=1\n";
 
         GameState.Dump().Should().Be(expected);
@@ -161,7 +161,7 @@ public sealed class PlayStateTests
             .Dump()
             .Should()
             .EndWith(
-                "ticks=1\nlogs=3\nplanks=53\nstones=28\nfish=0\npigs=0\nmeat=0\ngrain=0\nflour=0\nbread=0\nknights=0\nswords=0\nshields=0\n"
+                "ticks=1\ntime=0:00.08\nlogs=3\nplanks=53\nstones=28\nfish=0\npigs=0\nmeat=0\ngrain=0\nflour=0\nbread=0\nknights=0\nswords=0\nshields=0\n"
             );
         state.Check(Expect("planks", "=", "53")).Should().BeNull();
         state.Check(Expect("stones", "=", "28")).Should().BeNull();
@@ -283,7 +283,7 @@ public sealed class PlayStateTests
     public void AGameViewDumpListsTheGoodsOfEachFlagThatHoldsSomeByRowThenColumn()
     {
         var expected =
-            "camera-x=120\ncamera-y=40\nzoom=1.2500\nseed=1234567812345678\nsize=2\nticks=300\nlogs=4\nplanks=9\nstones=2\n"
+            "camera-x=120\ncamera-y=40\nzoom=1.2500\nseed=1234567812345678\nsize=2\nticks=300\ntime=0:24.00\nlogs=4\nplanks=9\nstones=2\n"
             + "fish=1\npigs=2\nmeat=3\ngrain=4\nflour=5\nbread=6\nknights=3\nswords=2\nshields=1\n"
             + "flag-goods:3,1=1\nflag-goods:27,5=2\n";
 

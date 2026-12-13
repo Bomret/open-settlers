@@ -34,6 +34,68 @@ public readonly record struct GameTime
         return new(ticks);
     }
 
+    /// <summary>
+    /// Reads a game time written <c>[h:]m:ss[.f]</c> as whole centiseconds, which need not fall on a tick: an optional hours
+    /// part of one or more digits, minutes of one or more digits (exactly two after hours), exactly two digits of seconds,
+    /// and an optional fraction of one or two digits. Minutes and seconds stay below 60, the digits are ASCII, and the value
+    /// stays within the span of <see cref="MaxTicks"/>. False for any other text.
+    /// </summary>
+    public static bool TryParse(string text, out long centiseconds)
+    {
+        centiseconds = 0;
+        var dot = text.IndexOf('.', StringComparison.Ordinal);
+        var hundredths = 0L;
+        if (dot >= 0)
+        {
+            var fraction = text[(dot + 1)..];
+            if (fraction.Length is not (1 or 2) || !IsDigits(fraction))
+            {
+                return false;
+            }
+
+            hundredths =
+                long.Parse(fraction, NumberStyles.None, CultureInfo.InvariantCulture) * (fraction.Length == 1 ? 10 : 1);
+        }
+
+        var parts = (dot < 0 ? text : text[..dot]).Split(':');
+        if (
+            parts.Length is not (2 or 3)
+            || !Array.TrueForAll(parts, IsDigits)
+            || parts[^1].Length != 2
+            || (parts.Length == 3 && parts[1].Length != 2)
+        )
+        {
+            return false;
+        }
+
+        if (
+            !Int128.TryParse(
+                parts.Length == 3 ? parts[0] : "0",
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out var hours
+            )
+            || !Int128.TryParse(parts[^2], NumberStyles.None, CultureInfo.InvariantCulture, out var minutes)
+            || minutes >= 60
+        )
+        {
+            return false;
+        }
+
+        var seconds = int.Parse(parts[^1], NumberStyles.None, CultureInfo.InvariantCulture);
+        var total = hours * CentisecondsPerHour + minutes * CentisecondsPerMinute + seconds * 100 + hundredths;
+        if (seconds >= 60 || total > MaxTicks * CentisecondsPerTick)
+        {
+            return false;
+        }
+
+        centiseconds = (long)total;
+
+        return true;
+    }
+
+    static bool IsDigits(string part) => part.Length > 0 && !part.AsSpan().ContainsAnyExceptInRange('0', '9');
+
     /// <summary>A moment as a person reads it: its game time, then its tick, as <c>1:20.00 (tick 1000)</c>.</summary>
     public static string Moment(long tick) => string.Create(CultureInfo.InvariantCulture, $"{Of(tick)} (tick {tick})");
 
