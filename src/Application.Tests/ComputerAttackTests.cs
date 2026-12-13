@@ -35,9 +35,17 @@ public sealed class ComputerAttackTests
         }
     }
 
+    // The recordings of the original's defect at 0x46ca00 (docs/rules/computer-attack.md, "The target"): where the target holds no finished military
+    // building, the original's scan reads on into the next goal's list or the map's first words. The engine does not copy it (ADR 0026), so these
+    // recordings stay as records of the original and the task is not held to them.
+    static readonly string[] Defect = ["jump-", "window-two-greater-", "stray-"];
+
     public static IEnumerable<object[]> Cases =>
         Load()
-            .Where(scenario => scenario.Command.StartsWith("aiattack:", StringComparison.Ordinal))
+            .Where(scenario =>
+                scenario.Command.StartsWith("aiattack:", StringComparison.Ordinal)
+                && !Defect.Any(prefix => scenario.Name.StartsWith(prefix, StringComparison.Ordinal))
+            )
             .Select(scenario => new object[] { scenario.Name });
 
     public static IEnumerable<object[]> ChanceCases =>
@@ -272,6 +280,7 @@ public sealed class ComputerAttackTests
     static (string Calls, string Generator, string Lists, string Cause) Run(string command)
     {
         var world = Build(command);
+        var before = Enumerable.Range(0, world.Map.Count).Select(index => world.Map.At(index)).ToArray();
         var calls = new List<string>();
         var causes = new List<string>();
         var sink = new CommandSink(
@@ -309,6 +318,11 @@ public sealed class ComputerAttackTests
 
         task.Run(Player);
 
+        Enumerable
+            .Range(0, world.Map.Count)
+            .Select(index => world.Map.At(index))
+            .Should()
+            .Equal(before, because: "the task writes no map byte");
         var generator = world.Draws.Generator;
 
         return (
@@ -344,6 +358,40 @@ public sealed class ComputerAttackTests
         {
             cause.Should().Be(AttackTask.Name);
         }
+    }
+
+    [TestMethod]
+    public void WhereTheTargetHoldsNoFinishedMilitaryBuildingTheScanStartsAgainFromTheGoalsList()
+    {
+        // Goal 0's best entry (10,10) holds a site of a guard hut (object code 2), its second (14,10) an enemy guard hut; goal 1's first entry
+        // (12,10) is greater and lies within the site's object code and one past the list, where the original's scan goes on (triage #600).
+        // The stand-in (ADR 0026): the site's entry is cleared, the scan starts again from goal 0's list, and goal 1's entry keeps its mark.
+        const string Command =
+            "aiattack:0001,0002,0003:9000,4,0,0,0,2,3,67a7,100,1,100,400,40:100,100,100,100:0=a,a,100;e,a,80/1=c,a,200:"
+            + "1=280a0000ac13000000000100000000000000;2=300a00002c13000000000200000000000000;3=380a00002c13000000000300000000000000:"
+            + "a,a,0,80,0,2,1,0;c,a,0,80,0,2,2,0;e,a,0,80,0,2,3,0;8,a,0,a0,0,0,0,0:"
+            + "1=5c000000000000000000000000000000;2=5c000000000000000000000000000000;3=5c000000000000000000000000000000:1,20";
+
+        var (calls, _, lists, _) = Run(Command);
+
+        calls.Should().Be("A(1)@14,10", because: "the task attacks the goal's next best entry");
+        lists.Should().Be("1:c,a,200", because: "the next goal's entry keeps its mark");
+    }
+
+    [TestMethod]
+    public void WhereTheGoalsListHoldsNoMarkAfterSuchATargetTheTaskEndsWithNoSurveyAndNoCommand()
+    {
+        // Goal 0 holds only the site's entry; goal 1's greater entry lies where the original's scan goes on.
+        const string Command =
+            "aiattack:0001,0002,0003:9000,4,0,0,0,2,3,67a7,100,1,100,400,40:100,100,100,100:0=a,a,100/1=c,a,200:"
+            + "1=280a0000ac13000000000100000000000000;2=300a00002c13000000000200000000000000:"
+            + "a,a,0,80,0,2,1,0;c,a,0,80,0,2,2,0;8,a,0,a0,0,0,0,0:"
+            + "1=5c000000000000000000000000000000;2=5c000000000000000000000000000000;3=5c000000000000000000000000000000:1,20";
+
+        var (calls, _, lists, _) = Run(Command);
+
+        calls.Should().BeEmpty(because: "the goal's list holds no mark left");
+        lists.Should().Be("1:c,a,200", because: "the next goal's entry keeps its mark");
     }
 
     [TestMethod]
