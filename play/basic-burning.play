@@ -1,7 +1,7 @@
 # A building taken down burns on the basic content set: the woodcutter's hut of layouts/woodcutter.jsonc at 13,10 is razed with the
 # Remove button, stays drawn with the basic set's flames over it, which flicker from shot to shot, and is gone once the burn frees its
 # node. It needs no install. Run it with:
-#   sh tools/play-run.sh basic-burning --layout layouts/woodcutter.jsonc --content-set basic --fps 10
+#   sh tools/play-run.sh basic-burning --layout layouts/woodcutter.jsonc --content content/basic --fps 10
 wait 0.3
 scroll up 2
 name hut 13 10 building

@@ -2,7 +2,7 @@
 # mountain site (a mine on a node that holds a site for a small building is refused), and the two smelters, the toolmaker, and the
 # weaponsmith only on a site for a large building (a large type on a mountain site is refused). Every toggle is pressed once, which fails the
 # run where a button is not shown. It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
-#   sh tools/play-run.sh basic-mining-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+#   sh tools/play-run.sh basic-mining-sites --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and the mountain lies to the south: the nodes 25,8 and 28,9 are mine
 # sites, whose flags stand at 26,9 and 29,10. The rules are the basic set's stand-ins (ADR 0018).
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check

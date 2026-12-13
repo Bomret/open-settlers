@@ -1,5 +1,5 @@
 # Zooms the map view in with the wheel and a key, then pans it with a key and a drag.
-# Run it as the README's "Run a play script" shows: --map --play play/zoom-pan.play.
+# Run it as the README's "Run a play script" shows: --content "$SIEDLER_DIR" --map --play play/zoom-pan.play.
 # Each shot comes after a wait, because a step takes effect in the frame after it.
 wait 0.3
 expect zoom = 1

@@ -40,11 +40,11 @@ public sealed class PreviewClashTests
     [TestMethod]
     public void AMissingInstallWinsOverTheClash()
     {
-        var args = LaunchArgs.Parse([], null);
+        var args = LaunchArgs.Parse(["--content", "/no/such/folder"]);
 
         var state = AssetBrowserState.Open(LaunchInstall.Assets(args), selectFirst: false, previewClash: "clash");
 
-        state.Message.Should().Contain("no install given");
+        state.Message.Should().Contain("content folder not found");
     }
 
     [TestMethod]

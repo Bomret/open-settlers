@@ -9,7 +9,7 @@ namespace OpenSettlers.Assets;
 /// <summary>The asset check's outcome: the process exit code and the report, one line each.</summary>
 public sealed record CheckReport
 {
-    /// <summary>0 when every entry was read, 1 when an entry cannot be read or a listed file is missing, 2 when there is no usable install, 3 when two kinds share a name, 4 when a launch argument is bad.</summary>
+    /// <summary>0 when every entry was read, 1 when an entry cannot be read or a listed file is missing, 2 when the launch names no usable content, 3 when two kinds share a name, 4 when a launch argument is bad or names a content set in the content format, which the check does not read.</summary>
     public required int ExitCode { get; init; }
 
     /// <summary>The report lines, in the order the check wrote them.</summary>
@@ -34,14 +34,23 @@ public static class AssetCheck
             : null;
 
     /// <summary>
-    /// Runs the check over the kinds of the assets port <c>assets</c>. Exit code 4 (a bad launch argument) wins over all;
+    /// Runs the check over the kinds of the assets port <c>assets</c>. Exit code 4 (a bad launch argument, or a content set
+    /// in the content format, <see cref="LaunchInstall.KindRefusal(LaunchArgs)"/>) wins over all;
     /// exit code 2 (the port has no usable data, with the reason its <c>IOException</c> gives) wins over 1; exit code 3
     /// (two kinds of one name) stops the check before it reads. A kind or an asset that throws <c>IOException</c>,
     /// <c>InvalidDataException</c> or <c>UnauthorizedAccessException</c> fails only itself; the check goes on with the
     /// rest. Any other exception propagates to the caller. A file that fails as a whole is reported once, however many
-    /// kinds list it.
+    /// kinds list it. This overload opens the folder <c>args</c> names to decide the content-format refusal.
     /// </summary>
-    public static CheckReport Run(LaunchArgs args, IAssetsSource assets)
+    public static CheckReport Run(LaunchArgs args, IAssetsSource assets) =>
+        Run(args, assets, args.Problems.Count > 0 ? null : LaunchInstall.KindRefusal(args));
+
+    /// <summary>
+    /// As <see cref="Run(LaunchArgs, IAssetsSource)"/>, with the content-format refusal decided by the caller, which opened
+    /// the folder already (<see cref="LaunchInstall.KindRefusal(LaunchArgs, ContentSet)"/>): <c>kindRefusal</c> is its text, or
+    /// null where there is none. This overload opens nothing.
+    /// </summary>
+    public static CheckReport Run(LaunchArgs args, IAssetsSource assets, string? kindRefusal)
     {
         if (args.Problems.Count > 0)
         {
@@ -50,6 +59,11 @@ public static class AssetCheck
                 ExitCode = LaunchArgs.BadArgumentExitCode,
                 Lines = [$"ERROR {string.Join("; ", args.Problems)}"],
             };
+        }
+
+        if (kindRefusal is not null)
+        {
+            return new CheckReport { ExitCode = LaunchArgs.BadArgumentExitCode, Lines = [$"ERROR {kindRefusal}"] };
         }
 
         IReadOnlyList<IAssetKind> kinds;

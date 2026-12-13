@@ -25,9 +25,13 @@ public sealed class AssetBrowserStateTests
     [TestMethod]
     public void APortWithNoUsableDataGivesOneMessageAndNoCategories()
     {
-        var state = AssetBrowserState.Open(LaunchInstall.Assets(LaunchArgs.Parse([], null)));
+        var state = AssetBrowserState.Open(LaunchInstall.Assets(LaunchArgs.Parse(["--content", "/no/such/folder"])));
 
-        state.Message.Should().Be($"no install given: {LaunchInstall.HowToGive}");
+        state
+            .Message.Should()
+            .Be(
+                $"content folder not found: {System.IO.Path.GetFullPath("/no/such/folder")} ({LaunchInstall.HowToGive})"
+            );
         state.Categories.Should().BeEmpty();
     }
 

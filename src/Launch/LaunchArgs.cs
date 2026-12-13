@@ -24,40 +24,25 @@ public enum LaunchMode
     SeedInfo,
 }
 
-/// <summary>The content set the run draws from (ADR 0018); the <c>--content-set</c> flag names it.</summary>
-public enum ContentSetName
-{
-    /// <summary>The History Edition install's own art, the default (<c>history-edition</c>).</summary>
-    HistoryEdition,
-
-    /// <summary>The repository's own content set <c>content/basic/</c> (<c>basic</c>).</summary>
-    Basic,
-}
-
 /// <summary>
 /// The user arguments after <c>--</c>, read once. <c>--check</c> selects <see cref="LaunchMode.Check"/>, <c>--map</c>
 /// selects <see cref="LaunchMode.Map"/>, <c>--game-view</c> selects <see cref="LaunchMode.GameView"/>, <c>--seed-info</c>
 /// selects <see cref="LaunchMode.SeedInfo"/>. <c>--layout &lt;file&gt;</c> selects
 /// <see cref="LaunchMode.GameView"/> on that layout (alone or with <c>--game-view</c>). No mode flag
-/// selects <see cref="LaunchMode.Browser"/>. <c>--game &lt;dir&gt;</c> names the install and wins over the
-/// <c>SIEDLER_DIR</c> value. <c>--seed &lt;seed&gt;</c> (every form <see cref="Seed.TryParse"/> takes, quoted when
+/// selects <see cref="LaunchMode.Browser"/>. <c>--content &lt;folder&gt;</c> names the content folder (ADR 0025), and every
+/// mode needs it: every mode opens content. The parse reads no environment variable and opens no folder;
+/// <see cref="LaunchInstall"/> opens it. <c>--seed &lt;seed&gt;</c> (every form <see cref="Seed.TryParse"/> takes, quoted when
 /// it holds spaces) and <c>--size &lt;1|2|3&gt;</c> belong to <c>--map</c>, <c>--game-view</c>, and <c>--seed-info</c> only.
-/// <c>--content-set &lt;basic|history-edition&gt;</c> names the <see cref="ContentSetName"/> of the map view, the game
-/// view, and seed info (the History Edition without it) and belongs to <c>--map</c>, <c>--game-view</c>, <c>--layout</c>,
-/// and <c>--seed-info</c> only. The basic set reads no install: <see cref="Game"/> is null on it whatever the environment
-/// holds, and any <c>--game</c> (also repeated or empty) is a bad argument.
 /// <para>
 /// Every bad argument is a line in <see cref="Problems"/> and the launch exits with <see cref="BadArgumentExitCode"/>
-/// before it opens the install or a window, so that code wins over the exit code 2 of a missing install. The bad
+/// before it opens the content folder or a window, so that code wins over the exit code 2 of unusable content. The bad
 /// arguments: a flag that needs a value and has none, at the end or before another flag (its value is never read
-/// as a path); an unknown flag; a bad seed (an unquoted four-group seed is one); a bad size (anything but an
+/// as a path), or whose value is empty; an unknown flag, the retired <c>--content-set</c>, <c>--game</c>, and
+/// <c>--graphics</c> included; no <c>--content</c>; a bad seed (an unquoted four-group seed is one); a bad size (anything but an
 /// integer the original offers); two different mode flags, which select no mode (the browser); <c>--seed</c> or
-/// <c>--size</c> with <c>--check</c> or without a mode flag; a repeated <c>--seed</c>, <c>--size</c>, or
-/// <c>--play</c>, or <c>--layout</c> (a repeated <c>--game</c> keeps the first); <c>--layout</c> with <c>--seed</c>,
-/// <c>--size</c>, <c>--map</c>, <c>--check</c>, or <c>--seed-info</c> (the layout holds its own seed and size); a
-/// <c>--content-set</c> that names no known set, repeats, or comes with <c>--check</c> or no mode
-/// flag and no layout; <c>--game</c> with <c>--content-set basic</c>. Each <c>--content-set</c> problem
-/// names the known sets (<see cref="KnownContentSets"/>).
+/// <c>--size</c> with <c>--check</c> or without a mode flag; a repeated <c>--content</c>, <c>--seed</c>, <c>--size</c>,
+/// <c>--play</c>, or <c>--layout</c>; <c>--layout</c> with <c>--seed</c>,
+/// <c>--size</c>, <c>--map</c>, <c>--check</c>, or <c>--seed-info</c> (the layout holds its own seed and size).
 /// <c>--stock &lt;0..40&gt;</c> sets the start stock level of the human player (<see cref="Stock"/>) and belongs to
 /// <c>--game-view</c> without a layout only; a value that is no integer from 0 to 40, a repeat, or another mode is a bad argument.
 /// Two different mode flags with <c>--stock</c> give only the mode problem. <c>--rate &lt;0..40&gt;</c> sets the settler rate of the
@@ -70,11 +55,11 @@ public enum ContentSetName
 /// </summary>
 public sealed class LaunchArgs
 {
-    /// <summary>The process exit code for a bad argument. Exit code 2 stays "no usable install".</summary>
+    /// <summary>The process exit code for a bad argument. Exit code 2 stays "no usable content".</summary>
     public const int BadArgumentExitCode = 4;
 
-    /// <summary>The flag that names the install.</summary>
-    public const string GameFlag = "--game";
+    /// <summary>The flag that names the content folder.</summary>
+    public const string ContentFlag = "--content";
 
     /// <summary>The flag that selects the asset check.</summary>
     public const string CheckFlag = "--check";
@@ -99,15 +84,6 @@ public sealed class LaunchArgs
 
     /// <summary>The flag that names the layout file of a game view (<see cref="LaunchMode.GameView"/>).</summary>
     public const string LayoutFlag = "--layout";
-
-    /// <summary>The flag that names the content set (<see cref="ContentSetName"/>) of the run.</summary>
-    public const string ContentSetFlag = "--content-set";
-
-    /// <summary>
-    /// A flag the launch refuses with a message that names <see cref="ContentSetFlag"/>, the flag that picks the content set
-    /// (and with it the graphics source).
-    /// </summary>
-    const string RetiredGraphicsFlag = "--graphics";
 
     /// <summary>The flag that gives the start stock level of the human player in the game view.</summary>
     public const string StockFlag = "--stock";
@@ -134,20 +110,11 @@ public sealed class LaunchArgs
     /// <summary>The highest settler rate the free-game screen's bar sets.</summary>
     const int MaxRate = 40;
 
-    /// <summary>The known content sets as the flag spells them, which the refusals name.</summary>
-    const string KnownContentSets = "basic, history-edition";
-
-    // The suffix that names the known sets on every refusal of the content-set flag.
-    static string Known(string flag) => flag == ContentSetFlag ? $" (known sets: {KnownContentSets})" : "";
-
-    /// <summary>The environment variable that stands in for <see cref="GameFlag"/>.</summary>
-    public const string GameVariable = "SIEDLER_DIR";
-
     /// <summary>The run's mode; <see cref="LaunchMode.Browser"/> when two different mode flags clash.</summary>
     public required LaunchMode Mode { get; init; }
 
-    /// <summary>The install folder as given; null when none was given or the game flag lacked its value.</summary>
-    public string? Game { get; init; }
+    /// <summary>The content folder as given; null when no valid content flag was given.</summary>
+    public string? Content { get; init; }
 
     /// <summary>The seed as given, for display; null when no valid seed flag was given.</summary>
     public string? SeedText { get; init; }
@@ -157,9 +124,6 @@ public sealed class LaunchArgs
 
     /// <summary>The size the size flag gave; null when no valid size flag was given.</summary>
     public MapSize? Size { get; init; }
-
-    /// <summary>The content set the content-set flag named; <see cref="ContentSetName.HistoryEdition"/> without it.</summary>
-    public ContentSetName ContentSet { get; init; }
 
     /// <summary>The layout file path as given; null when no valid layout flag was given.</summary>
     public string? Layout { get; init; }
@@ -186,27 +150,20 @@ public sealed class LaunchArgs
     public IReadOnlyList<string> Problems { get; init; } = [];
 
     /// <summary>
-    /// Reads <c>args</c>, the arguments after <c>--</c>. <c>siedlerDir</c> is the value of the
-    /// <c>SIEDLER_DIR</c> environment variable, null or empty when unset; it is used only when the game flag is
-    /// absent. <c>movieMaker</c> tells whether Godot runs under Movie Maker, which <c>--play</c> needs. <c>startWindow</c> is
-    /// the window's pixel size at startup; <c>--play</c> under Movie Maker needs exactly
+    /// Reads <c>args</c>, the arguments after <c>--</c>. <c>movieMaker</c> tells whether Godot runs under Movie Maker, which
+    /// <c>--play</c> needs. <c>startWindow</c> is the window's pixel size at startup; <c>--play</c> under Movie Maker needs exactly
     /// <see cref="PlayWindowWidth"/> x <see cref="PlayWindowHeight"/>, and null, the default, is no such size. Never throws. A
     /// stray argument that is no flag and no flag's value is ignored.
     /// </summary>
-    public static LaunchArgs Parse(
-        string[] args,
-        string? siedlerDir,
-        bool movieMaker = false,
-        (int Width, int Height)? startWindow = null
-    )
+    public static LaunchArgs Parse(string[] args, bool movieMaker = false, (int Width, int Height)? startWindow = null)
     {
         string? play = null;
         var playGiven = false;
         string? layout = null;
         var layoutGiven = false;
         var problems = new List<string>();
-        string? game = null;
-        var gameGiven = false;
+        string? content = null;
+        var contentGiven = false;
         string? modeFlag = null;
         string? conflictFlag = null;
         LaunchMode? mode = null;
@@ -215,8 +172,6 @@ public sealed class LaunchArgs
         MapSize? size = null;
         var seedGiven = false;
         var sizeGiven = false;
-        var contentSet = ContentSetName.HistoryEdition;
-        var contentSetGiven = false;
         int? stock = null;
         var stockGiven = false;
         int? rate = null;
@@ -225,27 +180,16 @@ public sealed class LaunchArgs
         for (var i = 0; i < args.Length; i++)
         {
             var flag = args[i];
-            if (
-                flag
-                is GameFlag
-                    or SeedFlag
-                    or SizeFlag
-                    or PlayFlag
-                    or LayoutFlag
-                    or ContentSetFlag
-                    or StockFlag
-                    or RateFlag
-            )
+            if (flag is ContentFlag or SeedFlag or SizeFlag or PlayFlag or LayoutFlag or StockFlag or RateFlag)
             {
                 // The value is the next argument unless it is missing or another flag; it is not consumed
                 // then, so a mode flag after the flag still selects its mode.
                 if (i + 1 >= args.Length || args[i + 1].StartsWith("--"))
                 {
-                    problems.Add($"{flag} needs a value{Known(flag)}");
-                    gameGiven |= flag == GameFlag;
+                    problems.Add($"{flag} needs a value");
+                    contentGiven |= flag == ContentFlag;
                     playGiven |= flag == PlayFlag;
                     layoutGiven |= flag == LayoutFlag;
-                    contentSetGiven |= flag == ContentSetFlag;
                     stockGiven |= flag == StockFlag;
                     rateGiven |= flag == RateFlag;
 
@@ -253,47 +197,25 @@ public sealed class LaunchArgs
                 }
 
                 var value = args[++i];
-                if (flag == GameFlag)
-                {
-                    if (!gameGiven)
-                    {
-                        game = value.Length > 0 ? value : null;
-                        if (game is null)
-                        {
-                            problems.Add($"{GameFlag} needs a value");
-                        }
-                    }
-
-                    gameGiven = true;
-                }
-                else if (
-                    flag == PlayFlag && playGiven
+                if (
+                    flag == ContentFlag && contentGiven
+                    || flag == PlayFlag && playGiven
                     || flag == LayoutFlag && layoutGiven
                     || flag == SeedFlag && seedGiven
                     || flag == SizeFlag && sizeGiven
-                    || flag == ContentSetFlag && contentSetGiven
                     || flag == StockFlag && stockGiven
                     || flag == RateFlag && rateGiven
                 )
                 {
-                    problems.Add($"repeated {flag}{Known(flag)}");
+                    problems.Add($"repeated {flag}");
                 }
-                else if (flag == ContentSetFlag)
+                else if (flag == ContentFlag)
                 {
-                    contentSetGiven = true;
-                    var named = value switch
+                    contentGiven = true;
+                    content = value.Length > 0 ? value : null;
+                    if (content is null)
                     {
-                        "history-edition" => ContentSetName.HistoryEdition,
-                        "basic" => ContentSetName.Basic,
-                        _ => (ContentSetName?)null,
-                    };
-                    if (named is { } set)
-                    {
-                        contentSet = set;
-                    }
-                    else
-                    {
-                        problems.Add($"bad {ContentSetFlag} '{value}'{Known(flag)}");
+                        problems.Add($"{ContentFlag} needs a value");
                     }
                 }
                 else if (flag == StockFlag)
@@ -332,7 +254,7 @@ public sealed class LaunchArgs
                     play = value.Length > 0 ? value : null;
                     if (play is null)
                     {
-                        problems.Add($"{PlayFlag} needs a value{Known(flag)}");
+                        problems.Add($"{PlayFlag} needs a value");
                     }
                 }
                 else if (flag == LayoutFlag)
@@ -341,7 +263,7 @@ public sealed class LaunchArgs
                     layout = value.Length > 0 ? value : null;
                     if (layout is null)
                     {
-                        problems.Add($"{LayoutFlag} needs a value{Known(flag)}");
+                        problems.Add($"{LayoutFlag} needs a value");
                     }
                 }
                 else if (flag == SeedFlag)
@@ -398,10 +320,6 @@ public sealed class LaunchArgs
 
                 minimized = true;
             }
-            else if (flag == RetiredGraphicsFlag)
-            {
-                problems.Add($"{RetiredGraphicsFlag} is gone, use {ContentSetFlag} (known sets: {KnownContentSets})");
-            }
             else if (flag.StartsWith("--"))
             {
                 problems.Add($"unknown flag {flag}");
@@ -452,18 +370,10 @@ public sealed class LaunchArgs
             }
         }
 
-        if (contentSetGiven && !layoutGiven && modeFlag is null or CheckFlag)
+        if (!contentGiven)
         {
-            var where = modeFlag is null ? "the asset browser" : modeFlag;
-            problems.Add(
-                $"{ContentSetFlag} does not apply to {where}, use {MapFlag}, {GameViewFlag}, or {SeedInfoFlag} (known sets: {KnownContentSets})"
-            );
-        }
-
-        if (gameGiven && contentSet == ContentSetName.Basic)
-        {
-            // The basic set reads no install: a --game, repeated or empty too, names one for nothing.
-            problems.Add($"{GameFlag} does not apply to {ContentSetFlag} basic, which reads no install");
+            // Every mode opens content, and no environment variable stands in for the flag (ADR 0025, INV-0022).
+            problems.Add($"{ContentFlag} <folder> is missing: it names the folder of the content set");
         }
 
         if (stockGiven && conflictFlag is null && (modeFlag != GameViewFlag || layoutGiven))
@@ -507,16 +417,10 @@ public sealed class LaunchArgs
             Play = play,
             Layout = layout,
             Mode = mode ?? (layoutGiven ? LaunchMode.GameView : LaunchMode.Browser),
-            // The basic set opens no install, so neither the flag nor the environment names one.
-            Game =
-                contentSet == ContentSetName.Basic ? null
-                : gameGiven ? game
-                : string.IsNullOrEmpty(siedlerDir) ? null
-                : siedlerDir,
+            Content = content,
             SeedText = seedText,
             Seed = seed,
             Size = size,
-            ContentSet = contentSet,
             Stock = stock,
             Rate = rate,
             Minimized = minimized,

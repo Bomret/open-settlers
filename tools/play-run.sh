@@ -1,45 +1,15 @@
 #!/bin/sh
 # Runs a play script under Movie Maker, from the repository root, and reuses the stored result when its inputs
-# are unchanged:
-#   sh tools/play-run.sh <stem> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--content-set <set>] --fps <n> [--fresh] [--repro]
-# The script is play/<stem>.play and the install is SIEDLER_DIR, which --content-set basic neither needs nor passes (the
-# result key and the Godot launch line then hold no install path). Without --game-view the map view runs;
-# --game-view runs the game view with --seed and --size; --layout runs the game view on the layout file and
-# implies --game-view (a layout holds its own seed and size, so --layout with --seed or --size exits 2, and so
-# does a missing layout file or an empty layout value). The input hash covers the mode, the layout's path and
-# content, the content and path of every tracked or untracked, not ignored file under src/, scenes/ and content/ except
-# those of test projects (*.Tests), helper projects (*.Testing), and src/Testing/ (a change to a test or a test
-# helper alone keeps a stored run valid), the project files (project.godot, OpenSettlers.csproj, global.json, Directory.Build.props), the play script, the seed, the size, the content set (history-edition when none is given), the
-# fps, the Godot version and the SIEDLER_DIR path (not on the basic set). --content-set takes basic or history-edition, once. A result is stored in
-# play-out/.cache/<hash>/ only for exit status 0 or 1. Each call past the argument checks appends one line to
-# play-out/runs.log; the line names the mode (map or game-view), the layout, and the content set. Bad arguments exit 2 and leave no trace.
-# Calls for one stem run one at a time through the lock play-out/.lock-<stem>, which holds the owner's pid: a
-# call waits on a live owner (a process of another user counts as live), says so once on stderr, and takes over
-# the lock of a dead one, or of one with no pid older than 5 seconds, under the takeover mutex
-# play-out/.lock-<stem>.takeover. The comments beside the lock code state the protocol: the liveness check, the
-# mutex, and its reapers. Two gaps are left, and each needs a call that stalls or is killed. A holder that stalls
-# more than 5 seconds between creating the mutex and writing its pid reads as holding none, so a reaper can remove
-# it and a third call can take the path: two holders, and one can remove a lock another took. A reaper killed
-# inside its step leaves its reap directory, and two calls that both judge it stale can remove it one after the
-# other's new reaper has made it: two reapers of one holder, and the one that finishes second can remove a mutex a
-# live holder took. An empty --size or --seed exits 2. An unwritable play-out/ exits 2. A run builds OpenSettlers.csproj first; a
-# failed build starts no Godot, stores nothing, and exits 3. Build and Godot run through `mise exec`, which
-# supplies the pinned tools and $GODOT. PLAY_RUN_MISE replaces the mise binary (default mise), PLAY_RUN_GODOT
-# the Godot binary (default $GODOT from mise.toml), PLAY_RUN_DOTNET the dotnet binary (default dotnet).
-# --repro (once; --fresh beside it changes nothing) neither reads nor writes the cache: under the one lock it builds once,
-# runs Godot twice with the same arguments, the second time with the launch flag --minimized, and compares the runs.
-# play-out/<stem>/ keeps the visible run's output and play-out/.repro/<stem>/hidden/ the hidden run's, a path no stem
-# can name (a stem starts with no dot). Exit 0 is a match: both runs exit alike and write the same files with the
-# same bytes. Exit 5 is no match: the exit statuses differ, the hidden run printed that its window was never hidden,
-# or a file differs; the line names the first file in byte order of its name and whether a run lacks it or the
-# bytes differ. A failed build exits 3 and runs nothing; a run that exits neither 0 nor 1 ends repro mode with its
-# status and no comparison. A signal during the hidden run puts the visible run's output back in play-out/<stem>/
-# and exits 130. The log line's last field is repro-<outcome>: match, differ, never-hidden, build, or run.
+# are unchanged (docs/agents/verification.md states the rest):
+#   sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] --fps <n> [--fresh] [--repro]
+# The input hash does not cover the files of a content folder outside src/, scenes/ and content/, such as an install:
+# after an edit to one, pass --fresh. PLAY_RUN_MISE, PLAY_RUN_GODOT, and PLAY_RUN_DOTNET replace the mise, Godot, and
+# dotnet binaries.
 set -u
 
 usage() {
   echo "play-run.sh: $1" >&2
-  echo "usage: sh tools/play-run.sh <stem> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--content-set <set>] --fps <n> [--fresh] [--repro]" >&2
+  echo "usage: sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] --fps <n> [--fresh] [--repro]" >&2
   exit 2
 }
 
@@ -57,27 +27,24 @@ fresh=
 repro=
 mode=map
 layout=
-content_set=
+content=
 while [ $# -gt 0 ]; do
   case "$1" in
-    --seed | --size | --fps | --layout | --content-set)
+    --seed | --size | --fps | --layout | --content)
       [ $# -ge 2 ] || usage "$1 needs a value"
       case "$1" in
         --seed) [ -n "$2" ] || usage "--seed needs a value"; seed=$2 ;;
         --size) [ -n "$2" ] || usage "--size needs a value"; size=$2 ;;
         --fps) fps=$2 ;;
         --layout) [ -n "$2" ] || usage "--layout needs a file"; layout=$2 ;;
-        --content-set)
-          [ -z "$content_set" ] || usage "repeated --content-set"
-          case "$2" in
-            basic | history-edition) content_set=$2 ;;
-            *) usage "--content-set takes basic or history-edition" ;;
-          esac
+        --content)
+          [ -z "$content" ] || usage "repeated --content"
+          [ -n "$2" ] || usage "--content needs a folder"
+          content=$2
           ;;
       esac
       shift 2
       ;;
-    --graphics) usage "--graphics is gone, use --content-set" ;;
     --game-view)
       mode=game-view
       shift
@@ -108,8 +75,9 @@ if [ -n "$layout" ]; then
 fi
 script=play/$stem.play
 [ -f "$script" ] || usage "no play script $script"
-# The basic content set reads no install: it needs no SIEDLER_DIR, passes no --game, and ignores the variable.
-[ "$content_set" = basic ] || [ -n "${SIEDLER_DIR:-}" ] || usage "set SIEDLER_DIR to a History Edition install, or run --content-set basic"
+[ -n "$content" ] || usage "--content <folder> is missing: it names the content folder, such as content/basic"
+# The physical absolute path, so every spelling of one folder (relative, ./, a trailing /, a symlink) is one key.
+folder=$(CDPATH= cd -- "$content" 2>/dev/null && pwd -P) || usage "no content folder $content"
 mise=${PLAY_RUN_MISE:-mise}
 dotnet=${PLAY_RUN_DOTNET:-dotnet}
 
@@ -235,11 +203,9 @@ hash=$(
     [ -n "$layout" ] && echo "layout-content $(git hash-object -- "$layout")"
     echo "seed $seed"
     echo "size $size"
-    echo "content-set ${content_set:-history-edition}"
+    echo "content $folder"
     echo "fps $fps"
     echo "godot $version"
-    # No install path on the basic set, so its result is the same whatever SIEDLER_DIR holds.
-    [ "$content_set" = basic ] && echo "siedler none" || echo "siedler $SIEDLER_DIR"
   } | git hash-object --stdin
 )
 
@@ -250,13 +216,11 @@ entry=$cache/$hash
 # Runs the play script under Godot with the arguments in $extra after it, writing into $out and the log into $log;
 # sets $status.
 play() {
-  set -- --path . --write-movie "$out/frame.png" --fixed-fps "$fps" --
-  [ "$content_set" = basic ] || set -- "$@" --game "$SIEDLER_DIR"
+  set -- --path . --write-movie "$out/frame.png" --fixed-fps "$fps" -- --content "$folder"
   if [ "$mode" = game-view ]; then set -- "$@" --game-view; else set -- "$@" --map; fi
   [ -n "$layout" ] && set -- "$@" --layout "$layout"
   [ -n "$seed" ] && set -- "$@" --seed "$seed"
   [ -n "$size" ] && set -- "$@" --size "$size"
-  [ -n "$content_set" ] && set -- "$@" --content-set "$content_set"
   godot "$@" --play "$script" $extra >"$log" 2>&1
   status=$?
 }
@@ -372,6 +336,6 @@ fi
 
 head=$(git rev-parse HEAD 2>/dev/null || echo none)
 if [ -n "$(git status --porcelain)" ]; then dirty=dirty; else dirty=clean; fi
-printf '%s\t%s\t%s\t%s\t%s\tmode=%s\tlayout=%s\tseed=%s\tsize=%s\tfps=%s\tcontent-set=%s\texit=%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$hash" \
-  "$head" "$dirty" "$stem" "$mode" "$layout" "$seed" "$size" "$fps" "${content_set:-history-edition}" "$status" "$how" >>play-out/runs.log
+printf '%s\t%s\t%s\t%s\t%s\tmode=%s\tlayout=%s\tseed=%s\tsize=%s\tfps=%s\tcontent=%s\texit=%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$hash" \
+  "$head" "$dirty" "$stem" "$mode" "$layout" "$seed" "$size" "$fps" "$folder" "$status" "$how" >>play-out/runs.log
 exit "$status"

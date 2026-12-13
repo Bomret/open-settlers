@@ -2,7 +2,7 @@
 # holds 2 knights, and the second party's guard hut at 25,14 holds one knight and is at the enemy distance 3. The front line keeps no knight, so the own hut keeps the first
 # step of its room table (1) and can send 1. The checks are those of play/basic-attack.play, the fight at the flag and the capture included; the History Edition's source draws the cross as the
 # flag mark of the enemy distance 3 (the shot "target"). Run it with the install in SIEDLER_DIR:
-#   sh tools/play-run.sh attack --layout layouts/second-party-weak.jsonc --fps 10
+#   sh tools/play-run.sh attack --content "$SIEDLER_DIR" --layout layouts/second-party-weak.jsonc --fps 10
 wait 0.3
 name own 12 14 guard-hut
 name post 25 14 guard-hut

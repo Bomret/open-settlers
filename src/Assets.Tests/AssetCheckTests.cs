@@ -11,7 +11,10 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class AssetCheckTests
 {
-    static readonly LaunchArgs Check = LaunchArgs.Parse(["--check"], null);
+    // A content folder that does not exist: the fake port stands in for it, and the launch's own port finds nothing.
+    const string NoFolder = "/no/such/folder";
+
+    static readonly LaunchArgs Check = LaunchArgs.Parse(["--check", "--content", NoFolder]);
 
     static Asset Entry(string kind, string file, string? entry, Func<Preview>? load = null, bool alias = false) =>
         new()
@@ -166,13 +169,16 @@ public sealed class AssetCheckTests
         var report = AssetCheck.Run(Check, LaunchInstall.Assets(Check));
 
         report.ExitCode.Should().Be(2);
-        report.Lines.ToList().Should().Equal([$"ERROR no install given: {LaunchInstall.HowToGive}"]);
+        report
+            .Lines.ToList()
+            .Should()
+            .Equal([$"ERROR content folder not found: {Path.GetFullPath(NoFolder)} ({LaunchInstall.HowToGive})"]);
     }
 
     [TestMethod]
     public void ABadArgumentExitsFourBeforeThePortIsAsked()
     {
-        var args = LaunchArgs.Parse(["--check", "--map"], null);
+        var args = LaunchArgs.Parse(["--check", "--map", "--content", NoFolder]);
 
         var report = AssetCheck.Run(args, LaunchInstall.Assets(args));
 
@@ -183,9 +189,27 @@ public sealed class AssetCheckTests
     [TestMethod]
     public void AFlagWithoutItsValueExitsFour()
     {
-        var report = AssetCheck.Run(LaunchArgs.Parse(["--check", "--game"], null), new FakeAssets());
+        var report = AssetCheck.Run(LaunchArgs.Parse(["--check", "--content"]), new FakeAssets());
 
         report.ExitCode.Should().Be(4);
-        report.Lines.Any(l => l.Contains("--game needs a value")).Should().BeTrue();
+        report.Lines.Any(l => l.Contains("--content needs a value")).Should().BeTrue();
+    }
+
+    [TestMethod]
+    public void AContentSetInTheContentFormatExitsFourBeforeThePortIsAsked()
+    {
+        var basic = PythonTool.InRepo("content", "basic");
+        var args = LaunchArgs.Parse(["--check", "--content", basic]);
+
+        // An empty port would pass with exit code 0, so the exit code shows the check refused before it.
+        var report = AssetCheck.Run(args, new FakeAssets());
+
+        report.ExitCode.Should().Be(LaunchArgs.BadArgumentExitCode);
+        report
+            .Lines.ToList()
+            .Should()
+            .Equal([
+                $"ERROR the asset check (--check) reads only an install, and {Path.GetFullPath(basic)} is a content set in the content format",
+            ]);
     }
 }

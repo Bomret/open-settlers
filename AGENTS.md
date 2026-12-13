@@ -2,8 +2,10 @@
 
 An open-source engine for Die Siedler (Blue Byte, 1993) on Godot 4 with C#. It ships no game content of
 the original and reads the files of a Die Siedler install the user owns. The map view and the game view draw
-through a content set: the History Edition install's art and rules, or the repository's basic set, which runs
-without an install (`content/`, ADR 0014, ADR 0015, ADR 0018). See `README.md` for layout and usage.
+through a content set: the History Edition install's art and rules, or a set in the content format, such as the
+repository's basic set, which runs without an install (`content/`, ADR 0014, ADR 0015, ADR 0018). A run opens its
+content set through `--content <folder>`, and the folder's marker picks the source (ADR 0025). See `README.md` for
+layout and usage.
 
 ## Where to read
 
@@ -23,14 +25,16 @@ interface that returns dedicated types, never a format type.
 - `src/Import.HistoryEdition/` reads the install (formats, assets, program tables, graphics) and implements every
   port. Its readers and tables are internal; its public types are the ones the host builds, plus `JobTableNames`
   for the adapters.
-- `src/Import.OpenSettlers/` reads `content/basic/` and implements the graphics source, the rule tables port, and the walk steps port.
+- `src/Import.OpenSettlers/` reads any folder in the content format (`docs/content-format.md`), such as `content/basic/`,
+  and implements the graphics source, the rule tables port, and the walk steps port.
 - A rule tables source builds the content catalog (ADR 0020) and hands it over as `RuleTables.Catalog`:
   `ProgramTablesImporter.Catalog` in the History Edition source builds the original's entries, `StandInRules` in the
   Open Settlers source builds the basic set's. The rules, the adapters, and the map view read it from the rule tables.
   The adapters take only the state names from the History Edition source, through `JobTableNames`; goods, building
   types, and jobs take theirs from the catalog.
 - The map view, `src/Assets/`, the domain, and the application name no source type. The launch code and the asset
-  browser build a source.
+  browser build a source. The launch code opens the folder that `--content` names: `Siedler1.exe` opens the History
+  Edition source, and `content.json` opens the Open Settlers source (INV-0022). No environment variable names content.
 
 Each library has a test project beside it, `src/<Name>.Tests/`, and only that project sees the library's internals
 (ADR 0019, INV-0012, INV-0013). `src/Testing/` and `src/<Name>.Testing/` hold the test helpers, and

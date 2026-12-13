@@ -4,7 +4,7 @@
 # forge gets its worker and lays a sword on its flag; that sword reaches the castle, and the castle makes a knight
 # (play/mining-chain-basic.play runs the chain on the basic set, where the castle starts with no coal, no pliers, and no weapons). Run it with seed
 # 4455544685788647 and size 1:
-#   sh tools/play-run.sh mining-chain --game-view --seed 4455544685788647 --size 1 --fps 10
+#   sh tools/play-run.sh mining-chain --content "$SIEDLER_DIR" --game-view --seed 4455544685788647 --size 1 --fps 10
 # On that map the castle's click places it at 7,8 (flag 8,9). Its start stock holds the original's food, 100 coal, 150 iron, 30 iron ore, 197 swords and
 # 197 shields, and many tools. So each step asserts what the start stock cannot give:
 # - A road ends at each building's flag and its carrier carries a good for the building into it, so a good on the flag of the mine (9,4), the

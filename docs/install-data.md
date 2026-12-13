@@ -5,8 +5,8 @@ reader turns it into, and which part of the engine uses the result. [ADR 0006](a
 decides which files are read. The formats are in `docs/rules/` (linked below). The program addresses are in
 `ProgramTablesImporter` and in [the program index](rules/program-index.md).
 
-`Install` (`src/Assets/Install.cs`) opens the install folder named by `--game` or `SIEDLER_DIR`. It refuses a
-folder without `Siedler1.exe`. Every reader below gets its bytes through `Install.ReadAll`, which matches each
+`Install` (`src/Import.HistoryEdition/Install.cs`) opens the install folder that `--content` names. It refuses a folder without `Siedler1.exe`. The launch code
+(`src/Launch/LaunchInstall.cs`) refuses a folder that also holds `content.json` (ADR 0025). Every reader below gets its bytes through `Install.ReadAll`, which matches each
 path segment without regard to letter case.
 
 ## Overview
