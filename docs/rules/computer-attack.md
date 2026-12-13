@@ -73,13 +73,17 @@ overwrote (`0x46c94f`), so the original takes the map's first words as its entry
 height byte, whose top 3 bits are the owner) of record A of node (0,0), and no other byte (`m=` of `stray-reads-first-words`: the bytes `55 ff` of node (0,0)
 become `00 00`, its terrain and object bytes stay). It then reads the target words from the words that follow: x is bytes 2 and 3 of node (0,0) (the terrain
 byte, then the object byte), y is bytes 0 and 1 of node (1,0) (the flag byte, then the height byte with the owner bits). The node is read from the flat
-position `(y shifted left by 6 for 32 columns, 7 for 64) + x` (the low word of the sum, no carry into the high word), in records of 4 bytes, and the checks
+position `(y shifted left by 6 for 32 columns, 7 for 64) + x` (the low word of the sum, no carry into the high word; **inferred** from the
+code at `0x46c91c` to `0x46c949`: no recording has a sum past `0x10000`, e.g. y `0x3ff`, x `0x50`, which would take an emulator run
+with the map's first bytes set to those words), in records of 4 bytes, and the checks
 above run on it; a node that holds a military building goes on to the ring searches and the attack with the target words x and y as they are
 (`stray-reads-first-words`, `stray-first-words-not-enemy-land`). A row holds the records A of its columns, then the records B ([Map form](map-form.md#the-originals-layout)):
 
 - Where x is from the column count to twice it, the position lies in the records B of row y, and the check fails (`stray-x-in-record-b`: byte 1 of a record B, whose
   bit 7 marks a waiting carrier, is 0 there; its byte 3 would be the object code, which no recovered rule writes, **inferred**). The engine fails the entry.
-- Where x is twice the column count or more, the position lies in a later row: the node of row `y + x / (2 * columns)`, column `x mod (2 * columns)`
+- Where x is twice the column count or more, the position lies in a later row: row `y + x / (2 * columns)`, column `x mod (2 * columns)`. Where that
+  column is at or past the column count, the position falls in the records B of that row again and the check fails as in the first bullet; only a column
+  below the column count names a node
   (`stray-flat-position-attack`: x `0x4e`, y `0xa` reads node (14, 11) and attacks with the target words (78, 10); `stray-flat-position-none` fails with no
   building there, where a wrapped column would have read the enemy building at (14, 10)). The engine reads that node, then runs the searches and the attack
   with the words, which its map wraps.
@@ -90,7 +94,9 @@ above run on it; a node that holds a military building goes on to the ring searc
 task sends commands only (ADR 0024, INV-0020), so node (0,0) keeps its roads, flag mark, height, and owner where the original clears them. (2) Past the last
 goal's list (the goal 34) the original reads the words that follow the lists in the player block; the engine reads them as entries with no mark
 (`jump-last-goal`). Where the node the first words form holds a building that is no military one and no entry is better, the original reads on through memory
-without end (an emulator run of that case did not end and was stopped; no recording holds it); the engine ends the pass at the second such node past the lists.
+(an emulator run of that case did not end and was stopped; what the game reads there is not recovered, and no recording holds it); the engine ends the pass at the
+second such node past the lists. **Inferred:** a stray whose node holds an enemy building that is no military one (the running mark reloaded, a second stray reading
+the map's first words again) has no recording either; the engine's reading follows the code at `0x46c91c` to `0x46c949` and the emulator run of the case above.
 
 The task then runs the ring searches of class 0 round the target (`0x478f2b` with the class byte `+0x101` cleared), which refill the player's counters, and the
 scorer dispatch `0x4709c6`. The score the dispatch leaves is compared with the mark of the entry the task cleared, so the branch that would rescore the list

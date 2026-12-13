@@ -152,6 +152,9 @@ public sealed class ComputerRoads(
             JudgeNode(cells, c, ring, player, x, y, settings, ref flagTargets, ref siteTargets);
     }
 
+    // The flags the flag search stamps in one layer at most (0x46a599; the number is the original's, where it stops is inferred).
+    const int LayerFlagLimit = 994;
+
     /// <summary>
     /// The flag search (<c>0x46a599</c>) for the flag on the node: a flag with all six roads does nothing. Otherwise it
     /// stamps the flags the roads reach, layer by layer, and where it reaches a storage's flag (it stops at the end of the
@@ -203,7 +206,7 @@ public sealed class ComputerRoads(
                 for (var d = Direction.Count - 1; d >= 0; d--)
                 {
                     var neighbour = network.FlagNeighbour(slot, d);
-                    if (neighbour >= 0 && stamped.Add(neighbour))
+                    if (neighbour >= 0 && next.Count < LayerFlagLimit && stamped.Add(neighbour))
                     {
                         found |= isStorageFlag(neighbour);
                         next.Add(neighbour);

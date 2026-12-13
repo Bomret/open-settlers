@@ -124,8 +124,10 @@ public sealed class AttackTask(
                 // Where no entry the scan read is better, the original takes the first words of the map as its entry (the pointer of the
                 // entry is the map's start): the target words come from them, and the node is read from them as flat memory. It also clears the
                 // first word of the map (node (0,0)'s flag byte and height byte), which no command of a person does; the engine writes none
-                // (docs/rules/computer-attack.md, "The target"). simplicity: the original goes on through the memory past the last list when
-                // the node it forms is a building again and nothing is better; the engine ends the pass at the second such node past the lists.
+                // (docs/rules/computer-attack.md, "The target"). simplicity: the original goes on past the last list when the node it forms
+                // is a building again and nothing is better; what it reads there is not recovered (one emulator run did not end), and the engine
+                // ends the pass at the second such node past the lists. A stray whose node holds an enemy non-military building is
+                // inferred, not recorded.
                 if (stray && cursor >= GoalLists.Goals * GoalLists.Entries)
                 {
                     return false;
@@ -191,7 +193,7 @@ public sealed class AttackTask(
     }
 
     // The node at the flat position of the original's address (0x46c91c to 0x46c949): the row word shifted left by the row's bit count and the
-    // column word added to its low word, in records of 4 bytes. A row holds the records A of its columns, then the records B (docs/rules/map-form.md),
+    // column word added to its low word (inferred: no recording has a sum past 0x10000), in records of 4 bytes. A row holds the records A of its columns, then the records B (docs/rules/map-form.md),
     // so the position is a node of record A only where it lies in the first half of a row of the map; null where it lies in the half of the
     // records B (the original reads byte 3 of such a record, which no rule writes: 0, no object) or past the map (memory the engine has no word of).
     int? FlatNode(int x, int y)

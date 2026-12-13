@@ -52,7 +52,7 @@ whether or not it names the settler (recordings `recruit-two-storages` and `recr
 it); it stays where no knight is made (`recruit-no-shield`). The engine's command is `Recruit` (`CommandKind.Recruit`), which applies for players 0 to 3
 by this rule and refuses a count outside 1 to 65535 and a call that makes none. `PlayerEconomyTests` replays the one-storage `recruit:` recordings;
 the recordings with two storages are not representable (the engine has one storage per player). The map view and the game view offer no control that
-sends `Recruit` yet: only the settings task sends it.
+sends `Recruit`; only the settings task sends it.
 
 ## The distribution half
 

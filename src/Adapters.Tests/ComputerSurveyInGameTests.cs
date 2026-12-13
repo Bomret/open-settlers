@@ -75,6 +75,18 @@ public sealed class ComputerSurveyInGameTests
     }
 
     [TestMethod]
+    [DataRow(-1)]
+    [DataRow(256)]
+    public void AStockLevelOutsideAByteIsRefused(int stockLevel)
+    {
+        var map = FlatMap();
+
+        var create = () => GameFactory.Create(MadeProgram.MadeTables(), map, stockLevel: stockLevel);
+
+        create.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [TestMethod]
     public void AGameWithAComputerPlayerAndNoObjectCounterTableIsRefused()
     {
         var map = FlatMap();

@@ -107,7 +107,9 @@ become `+0x1a4` = -2, threshold 100, limit 20, `+0x19e` = 0, so a storage any nu
 layers, gives -2, and the walk goes on layer by layer until it meets one. Where the walk runs out of flags with no storage met,
 `+0x1a4` = -1, threshold 0, limit 0, `+0x1a8` = 12, `+0x19e` = 0xffff. The recordings `-deep` (the castle's flag four roads
 from the start: -2) and `-nostorage` (no road reaches a storage: -1) pin both ends. A layer also stops once 994 flags are
-stamped; the engine has no such cap. The search clears bit 4 of player byte 3 and runs the road search from the flag's node.
+stamped. The engine stops stamping once the layer being built holds 994 flags (`ALayerOfTheFlagSearchStampsNoMoreThan994Flags`).
+**Inferred:** whether the 994 counts the layer or all stamped flags, and whether the original stamps the flag that passes the limit,
+are not recorded, as no emulator run reaches a layer that large. The search clears bit 4 of player byte 3 and runs the road search from the flag's node.
 The port reads a flag as a storage's flag through a caller-given test; the emulator's castle flag is the only flag with that
 bit in the recordings.
 
@@ -122,5 +124,4 @@ has no named target. It scores every flag and every site in reach from the start
 that wants a road to a named node would have to filter the list, and no routine of the program does. Porting the original's
 shape outranks the planned name, so the callers of this slice use `Run` and `ConnectFlag`.
 
-Where the engine departs from the program: the free-site mode builds no road (above), a layer of the flag search has no cap
-of 994 flags, and the basic set's avoidance shapes are its own.
+Where the engine departs from the program: the free-site mode builds no road (above), and the basic set's avoidance shapes are its own.

@@ -23,6 +23,8 @@ gives the draw that grants it). The word `+0x1b4` is the state and the word `+0x
 
 The count word wraps at 16 bits. The task of a turn runs in place of the survey on one turn of eight.
 
+**Engine rule:** a game without a computer player never runs the executor.
+
 ## The rotation
 
 **Status:** confirmed.
@@ -52,7 +54,6 @@ compare below their limits (`0x46d0a0`, `0x46d0a8`), it sets bit 2 and bit 4 of 
 writes `ComputerCountdowns.Surge`, `.First`, `.SurgeRuns`, and `.SurgeEarly` there. The countdowns are in the digest of a computer player, so the write
 needs no further hook. Before the check, `0x46cf43` sets or clears the strong attackers by a comparison with `+0x196` (a character word). The sums,
 the recruiting, and the rest of the routine are in [Computer settings](computer-settings.md#the-military-half).
-**Engine rule:** a game without a computer player never runs the executor.
 
 ## The census
 

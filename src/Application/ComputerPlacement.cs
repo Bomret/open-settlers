@@ -247,7 +247,8 @@ public sealed class ComputerPlacement(
         );
         if (!placed)
         {
-            // Where the game refuses the site the building is not there, so no road is searched from its flag's node. The raise above stays: the original keeps it.
+            // Where the game refuses the site the building is not there, so no road is searched from its flag's node. The raise above
+            // stays: the original keeps it.
             return;
         }
 

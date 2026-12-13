@@ -10,8 +10,8 @@ namespace OpenSettlers.Tests;
 
 // The placement's commands go through the game's sink, which refuses what the rules do not allow (INV-0020). The engine ends the placement where
 // a call fails (a departure: the original tests no result of the call, docs/rules/computer-build.md): no follow-up, geologist, or road search over a
-// node that holds no building or flag. The raise of +0x1b8 stays, as the original keeps it. The recorded placements (computer-placement.txt) supply the worlds of the buildings,
-// and the flag goal's world is built here; the game's answer is made up.
+// node that holds no building or flag. The raise of +0x1b8 stays, as the original keeps it. The recorded placements
+// (computer-placement.txt) supply the worlds of the buildings, and the flag goal's world is built here; the game's answer is made up.
 [TestClass]
 public sealed class ComputerPlacementRefusalTests
 {
@@ -67,7 +67,10 @@ public sealed class ComputerPlacementRefusalTests
             calls.Should().HaveCount(1, because: $"{name}: no follow-up and no road search");
             fields
                 .BuildThreshold.Should()
-                .Be((ushort)RaisedThresholdOf(scenario), because: $"{name}: the original keeps the raise of +0x1b8 over a failed call");
+                .Be(
+                    (ushort)RaisedThresholdOf(scenario),
+                    because: $"{name}: the original keeps the raise of +0x1b8 over a failed call"
+                );
         }
     }
 

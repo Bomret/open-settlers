@@ -50,7 +50,8 @@ public sealed class ComputerAttackInGameTests
         return game;
     }
 
-    static ThingEvent[] Sent(Game game) => [.. game.History.Events.All.Where(e => e.Type == EventType.KnightSentToAttack)];
+    static ThingEvent[] Sent(Game game) =>
+        [.. game.History.Events.All.Where(e => e.Type == EventType.KnightSentToAttack)];
 
     [TestMethod]
     public void TheRotationOfAGameRunsTheAttackTaskAndItsAttackLaunchesKnightsAgainstTheEnemyMilitaryBuilding()
@@ -70,7 +71,8 @@ public sealed class ComputerAttackInGameTests
         }
 
         var sent = Sent(game);
-        sent.Should().NotBeEmpty(because: "the rotation's attack slot ran the task and its Attack command launched knights");
+        sent.Should()
+            .NotBeEmpty(because: "the rotation's attack slot ran the task and its Attack command launched knights");
         sent.Select(e => e.Cause.Sender).Should().OnlyContain(sender => sender == AttackTask.Name);
         game.AppliedCommands.Should()
             .Contain(command =>

@@ -177,8 +177,8 @@ at `+0x162`, for every player in the game, and nothing else writes it before the
 The engine takes it from the setup (`PlayerSetup.StockLevel`, 0 to 49) into `OpponentFields.StartStock` of each computer player. **Stand-in:** where the setup names no
 level, the computer player takes the level the game hands its castles (`GameFactory`'s `stockLevel`, from `--stock` or the layout's seed), because the original has one byte for both the castle's
 goods and goal condition 24 (`0x478d97`: below 8 the factors of the first group, 8 to 14 the second, 15 and more none), so the opponent scores the castle that holds those goods. Where a layout's castle
-names its own goods, it has no level in the engine (a **stand-in** of [Layouts](layouts.md#the-castles-goods)), and the opponent takes the game's level all the same, so goal 24 weighs it as a castle of that level. The
-characters of a computer player do not reach the goal conditions: they read counters and these three fields only.
+names its own goods, it has no level in the engine (a **stand-in** of [Layouts](layouts.md#the-castles-goods)), and the opponent takes the game's level all the same, so goal 24 weighs it as a castle of that level. **Stand-in:** a level that the setup names (`PlayerSetup.StockLevel`) reaches goal 24 only; that player's castle still
+holds the goods of the game's level, so goal 24 can weigh another level than the castle holds. The characters of a computer player do not reach the goal conditions: they read counters and these three fields only.
 
 ## In the engine
 

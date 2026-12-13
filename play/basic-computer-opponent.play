@@ -24,8 +24,10 @@ name guard 24 21 guard-hut
 name north 21 7 guard-hut
 expect cutter.player = 1
 expect cutter.constructing = false
+# Each step checks that a road object stands on the node, for each node of the path; it does not check that the nodes link.
 expect-at 27 15 road
 expect-at 23 15 road
+expect-at 23 14 road
 expect-at 24 14 road
 expect-at 25 14 road
 expect-at 26 15 road

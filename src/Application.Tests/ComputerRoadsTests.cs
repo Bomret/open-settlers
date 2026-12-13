@@ -470,4 +470,56 @@ public sealed class ComputerRoadsTests
             .Should()
             .BeNull();
     }
+
+    [TestMethod]
+    public void ALayerOfTheFlagSearchStampsNoMoreThan994Flags()
+    {
+        // A tree of flags from slot 0 whose layers hold 1, 5, 25, 125, 625, and 1000 flags (the first flag has five roads, a flag of
+        // the search six at most, so never all six). The fifth layer is the first to pass 994.
+        var size = MapSize.Offered[2];
+        var map = GameBench.Flat(size);
+        for (var index = 0; index < map.Count; index++)
+        {
+            map.At(index).Owner = Owner.Player(0);
+        }
+
+        var flags = new FlagTable();
+        var network = new RoadNetwork();
+        flags.Add(0, 0);
+        var layer = new List<(int Slot, int Up)> { (0, -1) };
+        foreach (var width in new[] { 5, 25, 125, 625, 1000 })
+        {
+            var next = new List<(int Slot, int Up)>();
+            foreach (var (parent, up) in layer)
+            {
+                foreach (var direction in Enumerable.Range(0, Direction.Count).Where(d => d != up))
+                {
+                    if (next.Count == width)
+                    {
+                        break;
+                    }
+
+                    var slot = flags.Add(flags.Count % size.Width, flags.Count / size.Width);
+                    network.Add(
+                        new Road
+                        {
+                            FromSlot = parent,
+                            FromDirection = direction,
+                            ToSlot = slot,
+                            ToDirection = (direction + 3) % Direction.Count,
+                            Directions = [direction],
+                            Water = false,
+                        }
+                    );
+                    next.Add((slot, (direction + 3) % Direction.Count));
+                }
+            }
+
+            layer = next;
+        }
+
+        var settings = RoadsOn(map, flags: flags, network: network).ConnectFlag(0, 0, 0, _ => false, _ => false)!;
+
+        settings.Stamped.Should().HaveCount(1 + 5 + 25 + 125 + 625 + 994);
+    }
 }

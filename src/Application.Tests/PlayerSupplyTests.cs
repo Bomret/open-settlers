@@ -134,12 +134,30 @@ public sealed class PlayerSupplyTests
             }
         );
         GameBench.Apply(game, CommandKind.PlaceCastle, 15, 5).Should().BeTrue();
+        game.Enqueue(
+            new Command
+            {
+                Tick = game.TickCount,
+                Player = 1,
+                Kind = CommandKind.PlaceCastle,
+                X = 15,
+                Y = 5 + South,
+            }
+        );
+        game.ApplyCommands();
+        game.OwnedNodes(1).Should().BeGreaterThan(0);
         var before = Settlers(game, 0);
 
         Run(game, 400);
 
         Settlers(game, 0).Should().Be(before);
         game.SupplyStateOf(0)!.Cap.Should().Be(0);
+        game.SupplyStateOf(1)!
+            .Cap.Should()
+            .Be(
+                SettlerTable.SizeOf(Size),
+                because: "player 1 is the only player in the game, so p is 1 and it keeps the whole table"
+            );
     }
 
     [TestMethod]

@@ -46,6 +46,8 @@ public static class GameFactory
         GameStart? setup = null
     )
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(stockLevel);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(stockLevel, byte.MaxValue);
         // Two code-less entries of one kind with one word: the flag word, the carrier's mode, the building table's item, a settler's
         // item, the snapshot, and the digest could not tell them apart.
         var catalog = tables.Catalog;

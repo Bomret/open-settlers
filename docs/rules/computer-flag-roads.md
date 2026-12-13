@@ -79,7 +79,9 @@ Where the engine departs from the program:
   entry is the position of a flag at the capture and the task reads it in a later slot, after the flag was taken down or went to another
   player with the building. The engine sends the road as `BuildRoad` from the entry, and the command needs a flag of the player at the
   start (ADR 0024, INV-0020: the computer has no road rule a person lacks), so the road is refused. No flag is put on the entry. The
-  entry still counts as done, the road search ends there, and the run ends. An entry whose flag belongs to another player ends the same way.
+  entry still counts as done, the road search ends there, and the run ends. In the original the road then stands with no flag at its
+  start node (what happens to it later is not recorded); in the engine no road is built, so the nodes along the path stay free. An
+  entry whose flag belongs to another player ends the same way.
   `TheOriginalBuildsARoadFromACapturedNodeWithNoFlagAndTheEngineRefusesIt` and
   `ARoadFromAnEntryWhoseFlagBelongsToAnotherPlayerIsRefused` pin the engine's side.
 - A `PlaceFlag` the rules refuse leaves the candidate node and the walk goes on with the next
