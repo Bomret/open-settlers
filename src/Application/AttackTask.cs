@@ -193,9 +193,10 @@ public sealed class AttackTask(
     }
 
     // The node at the flat position of the original's address (0x46c91c to 0x46c949): the row word shifted left by the row's bit count and the
-    // column word added to its low word (inferred: no recording has a sum past 0x10000), in records of 4 bytes. A row holds the records A of its columns, then the records B (docs/rules/map-form.md),
-    // so the position is a node of record A only where it lies in the first half of a row of the map; null where it lies in the half of the
-    // records B (the original reads byte 3 of such a record, which no rule writes: 0, no object) or past the map (memory the engine has no word of).
+    // column word added to its low word (inferred: no recording has a sum past 0x10000), in records of 4 bytes.
+    // A row holds the records A of its columns, then the records B (docs/rules/map-form.md), so the position is a node of record A only
+    // where it lies in the first half of a row of the map; null where it lies in the half of the records B (the original reads byte 3
+    // of such a record, which no rule writes: 0, no object) or past the map (memory the engine has no word of).
     int? FlatNode(int x, int y)
     {
         var shift = System.Numerics.BitOperations.Log2((uint)map.Size.Width) + 1;

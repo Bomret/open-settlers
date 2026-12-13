@@ -12,7 +12,8 @@ and the player statistics the phases run) are in the [program index](../rules/pr
 geologist (25), and the attack goals 26 to 34 ([Computer survey](../rules/computer-survey.md)).
 
 The computer opponent plays `layouts/computer-opponent.jsonc` on both content sets with no command for player 1: it builds its economy, grows its
-territory, and attacks player 0's castle and then its guard hut. `play/computer-opponent.play` checks the History Edition run, `play/basic-computer-opponent.play` the basic set's,
+territory, and attacks player 0. On the History Edition it attacks the castle, then the guard hut, and captures the hut (`play/computer-opponent.play`); on the basic set it attacks
+the guard hut twice and the hut holds (`play/basic-computer-opponent.play`),
 and `src/Launch.Tests/ComputerOpponentLayoutTests.cs` runs both headless and pins one digest for each.
 
 ## Open
