@@ -232,6 +232,8 @@ public sealed class FightBehavior(JobParts parts)
             return;
         }
 
+        // 0x431ac3 to 0x431ad0: where bit 0 of the building's byte 12 is set, the call clears it and posts the message (not ported).
+        building.UnderAttack = false;
         var defenderSlot = building.Knights[0];
         building.Knights.RemoveAt(0);
         building.KnightsComing++;

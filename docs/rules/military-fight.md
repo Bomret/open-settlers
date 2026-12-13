@@ -37,9 +37,13 @@ State `0x2c` (`0x43196a`, the attacker waits at the flag) tests the building aga
 castle, in their state of occupation). With an empty list the attacker goes back to state `0x34` (frame `0xb3`, timer `0x7f`), which captures.
 Otherwise:
 
-1. Where bit 0 of the building's byte 12 is set, the routine clears it and posts a message (`0x431c31`, `Msg_Post`). The launch sets the
-   bit (`0x44b27e`); this post is the only reader found. The bit sends no defender. (Slice 05's reading that it forbids a defence was a
-   misreading.)
+1. Where bit 0 of the building's byte 12 is set (the building is under attack), the routine clears it (`0x431aa4` tests it, `0x431ac3` to
+   `0x431ad0` clear it) and posts a message (`0x431c31`, `Msg_Post`). The launch sets the bit (`0x44b27e`). This state is the only place found
+   that reads or clears it, so the bit stays set from the launch until the first attacker that reaches the flag of a building with a knight
+   left; a building captured by an attacker that finds the list empty keeps it, and so does the one whose attackers all fall before any arrives.
+   The bit sends no defender. (Slice 05's reading that it forbids a defence was a misreading.) **Confirmed** by reading the code at those
+   addresses; `AttackCommandTests.TheAttackersArrivalAtAFlagOfABuildingWithKnightsClearsItsUnderAttackFlag` pins the engine to it
+   (`Building.UnderAttack`); the message is not ported.
 2. The attacker takes state `0x2d` (frame `0xa8`, timer 0).
 3. The building's byte 8 goes down by `0xf` (the high nibble, a knight inside, falls by one and the low nibble, a knight outside, rises by one).
    The first castle (byte 8 `0xff`) lowers the player word `+0x18c` by 1 instead.
