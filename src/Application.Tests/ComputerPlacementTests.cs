@@ -222,7 +222,8 @@ public sealed class ComputerPlacementTests
                 calls.Add(Snapshot("r", x, y));
 
                 return Outcome() == 'f' ? 0xffff : 0;
-            }
+            },
+            RingSearchesTests.Fixture
         )
         {
             FreeSiteRoads = freeSiteRoads,

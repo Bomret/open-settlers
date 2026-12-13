@@ -17,6 +17,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="ownedNodes">The nodes the player owns (the dword <c>+0x112</c>).</param>
 /// <param name="send">Sends a command of the player and tells whether the rules applied it (<see cref="CommandSink.Send"/>).</param>
 /// <param name="roadSearch">Runs the road search from a node with the settings and returns its word <c>+0x19e</c>.</param>
+/// <param name="numbering">The numbers the ring searches count the building types by; the game's own where null.</param>
 public sealed class ComputerPlacement(
     PlayerBlocks players,
     Map map,
@@ -25,7 +26,8 @@ public sealed class ComputerPlacement(
     Func<int, bool> hasCastle,
     Func<int, int> ownedNodes,
     Func<Command, string, bool> send,
-    Func<int, int, int, RoadSearchSettings, int> roadSearch
+    Func<int, int, int, RoadSearchSettings, int> roadSearch,
+    OpponentNumbering? numbering = null
 )
 {
     // The goals whose placement takes a large site (and the goals the first test of 0x46d85c lets through): 10, 12 to 14, and 16 to 25 (the bits of 0x3ff7400).
@@ -47,7 +49,7 @@ public sealed class ComputerPlacement(
     const int GeologistList = 0x19;
     const int CastleGoal = 0x18;
 
-    readonly RingSearches _searches = new(map, buildings, tables);
+    readonly RingSearches _searches = new(map, buildings, tables, numbering);
 
     /// <summary>
     /// The follow-up the original runs after the flag of a building or a geologist's flag (<c>0x4655d4</c>): it tells whether it found a neighbor road to

@@ -913,9 +913,26 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         table[1].Should().Be(56, because: "the flag");
         table[3].Should().Be(ObjectCounterTable.Building, because: "a large building");
-        table[8].Should().Be(48, because: "a tree");
-        table[79].Should().Be(52, because: "a stone heap");
         table[127].Should().Be(0);
+    }
+
+    // The scorers of the computer opponent's goals 2 and 4 read the trees at the offset 0x3c and the stone heaps at 0x40
+    // (docs/rules/computer-survey.md, "The counters"); the offsets 0x30 and 0x34 are the counters of building types.
+    [TestMethod]
+    public void TheBasicSetCountsEveryTreeAtTheOffsetTheTreeGoalReadsAndEveryStoneHeapAtTheStoneGoalsOffset()
+    {
+        var table = Checked().ObjectCounters!;
+
+        Enumerable
+            .Range(MapObject.FirstTreeCode, MapObject.EndTreeCode - MapObject.FirstTreeCode)
+            .Select(code => (int)table[code])
+            .Should()
+            .AllBeEquivalentTo(0x3c, because: "the trees");
+        Enumerable
+            .Range(MapObject.FirstHeapCode, MapObject.LastHeapCode - MapObject.FirstHeapCode + 1)
+            .Select(code => (int)table[code])
+            .Should()
+            .AllBeEquivalentTo(0x40, because: "the stone heaps");
     }
 
     [TestMethod]
@@ -929,7 +946,7 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         Refuses(
             World,
-            "[0, 56, 128, 128, 128, 0, 0, 0, 48, 48, 48, 48, 48, 48, 48, 48],",
+            "[0, 56, 128, 128, 128, 0, 0, 0, 60, 60, 60, 60, 60, 60, 60, 60],",
             "[0, 56, 128],",
             "objectCounters[0]",
             "holds 3"

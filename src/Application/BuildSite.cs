@@ -279,7 +279,7 @@ public static class BuildSite
             var military = false;
             for (var i = 7; i <= 18 && !military; i++)
             {
-                military = nodes[i].Object.Code is >= 2 and < 5 && IsMilitary(tables, buildings, nodes[i].LinkedSlot);
+                military = nodes[i].Object.Code is >= 2 and < 5 && IsMilitary(buildings, nodes[i].LinkedSlot);
             }
 
             opponent.SiteBits = military
@@ -396,13 +396,12 @@ public static class BuildSite
         };
     }
 
-    // Whether the building in the slot has the original type 11, 21, 22, or 24 (the evaluator ignores the site bit of the type byte, 0x7c).
-    static bool IsMilitary(RuleTables tables, IReadOnlyList<Building>? buildings, int slot) =>
+    // Whether the building in the slot is of the type the original numbers 11, 21, 22, or 24 (the evaluator ignores the site bit of the type byte, 0x7c).
+    static bool IsMilitary(IReadOnlyList<Building>? buildings, int slot) =>
         buildings is not null
         && slot < buildings.Count
         && !buildings[slot].IsFree
-        && tables.Catalog.EntryOf(buildings[slot].Type)?.OriginalCode is { } code
-        && (code & 0x1f) is 11 or 21 or 22 or 24;
+        && OpponentNumbering.Original.IsMilitary(buildings[slot].Type);
 }
 
 /// <summary>The bits of byte <c>+3</c> of a player block that the build-site evaluator writes (<c>docs/rules/build-sites.md</c>).</summary>

@@ -17,6 +17,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="tables">The rule tables.</param>
 /// <param name="draws">The game's random draws.</param>
 /// <param name="hasCastle">Whether the player's castle bit (byte 2 bit 0 of its block) is set: the player has placed its castle.</param>
+/// <param name="numbering">The numbers the goals and the counters go by; the game's own where null.</param>
 public sealed class ComputerOpponent(
     PlayerBlocks players,
     Map map,
@@ -24,9 +25,12 @@ public sealed class ComputerOpponent(
     FlagTable flags,
     RuleTables tables,
     IRandomDraws draws,
-    Func<int, bool> hasCastle
+    Func<int, bool> hasCastle,
+    OpponentNumbering? numbering = null
 )
 {
+    readonly OpponentNumbering _numbering = numbering ?? OpponentNumbering.Original;
+
     // The per-player update is skipped while the flag table's count is this or more (0x42920e to 0x429221).
     const int FlagLimit = 50;
 
@@ -45,13 +49,15 @@ public sealed class ComputerOpponent(
 
     static readonly (int Dx, int Dy)[] ScanTail = [(9, 0), (9, 9), (0, 9), (-9, 0), (-9, -9), (0, -9)];
 
-    readonly RingSearches _searches = new(map, buildings, tables);
+    readonly RingSearches _searches = new(map, buildings, tables, numbering);
 
-    // The goals the survey scores: the flag (0), the geologist (25), and the building goals 1 to 24 for which the content set has a type with
-    // that original code. A goal no type names is no goal (departure: the original has all 24 types), so a type with no code is in no list.
+    // The goals the survey scores: the flag (0), the geologist (25), and the building goals 1 to 24 for which the content set has the type
+    // the goal's number names (OpponentNumbering). A goal no type names is no goal (departure: the original has all 24 types), so a type the
+    // original lacks is in no list.
     readonly uint _goals = tables.Catalog.Buildings.Aggregate(
         0x1u | (1u << 25),
-        (set, entry) => entry.OriginalCode is >= 1 and <= 24 and var code ? set | (1u << code) : set
+        (set, entry) =>
+            (numbering ?? OpponentNumbering.Original).OfBuilding(entry.Name) is { } number ? set | (1u << number) : set
     );
 
     /// <summary>
@@ -172,8 +178,7 @@ public sealed class ComputerOpponent(
         slot < buildings.Count
         && !buildings[slot].IsFree
         && !buildings[slot].Constructing
-        && tables.Catalog.EntryOf(buildings[slot].Type)?.OriginalCode is { } code
-        && (code & 0x1f) is 11 or 21 or 22 or 24;
+        && _numbering.IsMilitary(buildings[slot].Type);
 
     // 0x475110 to 0x47516f: a node of the player's own land within the 258 spiral entries from the 7th, round the building's node.
     bool OwnLandNear(Owner own, Building building)

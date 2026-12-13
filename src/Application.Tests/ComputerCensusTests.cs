@@ -32,7 +32,6 @@ public sealed class ComputerCensusTests
                 .Select(code => new GoodEntry
                 {
                     Name = $"good-{code}",
-                    OriginalCode = code,
                     Counter = FillCounter.Low,
                     HandoverCounter = FillCounter.Low,
                     CountsAgainstResource1 = false,
@@ -139,7 +138,7 @@ public sealed class ComputerCensusTests
         fields.PlankSum = 0x100;
         fields.StoneSum = 0xfffe;
 
-        new Census(players, buildings, settlers, storages, catalog).Run(1);
+        new Census(players, buildings, settlers, storages, catalog, RingSearchesTests.Fixture).Run(1);
 
         var expected = scenario.Lines.Single();
         string Words(IEnumerable<ushort> words) =>
@@ -164,7 +163,7 @@ public sealed class ComputerCensusTests
         other.GoalTimers[0] = 5;
         other.Sites.All[0].Entries[0].Mark = 1;
 
-        new Census(players, buildings, settlers, storages, catalog).Run(1);
+        new Census(players, buildings, settlers, storages, catalog, RingSearchesTests.Fixture).Run(1);
 
         other.GoalTimers[0].Should().Be(5);
         other.Sites.All[0].Entries[0].Mark.Should().Be(1);
