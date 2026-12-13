@@ -8,8 +8,10 @@ using OpenSettlers.Simulation;
 namespace OpenSettlers.Tests;
 
 // layouts/computer-opponent.jsonc as the game view starts it: player 1 is a computer player and nobody gives it a command. The run's bound and
-// the digest at it are pinned for the History Edition's tables, the set the layout is made for (play/computer-opponent.play checks the same
-// moments in the game view). Two runs from the seed and the layout alone give one digest (INV-0002), the computer player's decisions included.
+// the digest at it are pinned for each content set: the History Edition's tables (play/computer-opponent.play checks the same moments in the game view)
+// and the basic set's (play/basic-computer-opponent.play, and ADR 0024, INV-0014: the opponent selects the building types and goods it counts by their
+// stable names, so it plays on a catalog that states no original code). Two runs from the seed and the layout alone give one digest (INV-0002), the
+// computer player's decisions included.
 [TestClass]
 public sealed class ComputerOpponentLayoutTests
 {
@@ -18,6 +20,13 @@ public sealed class ComputerOpponentLayoutTests
 
     // The game view's digest at the tick Bound, as play/computer-opponent.play dumps it.
     const ulong HistoryEditionDigest = 0x4b5ec0c2ec7b3e0aUL;
+
+    // The basic set's run ends at the tick play/basic-computer-opponent.play ends at: the fourth guard hut is placed at 22,3 by then, and the attacks on the
+    // hut are launched at 11206 and 17718. The hut holds one knight and stays player 0's.
+    const int BasicBound = 19000;
+
+    // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it.
+    const ulong BasicDigest = 0xaad72ff0242e3eb1UL;
 
     // The nodes player 0's castle and guard hut stand on, which the computer player attacks.
     const int HutX = 12;
@@ -43,10 +52,10 @@ public sealed class ComputerOpponentLayoutTests
         return game!;
     }
 
-    static Game Played(RuleTables tables)
+    static Game Played(RuleTables tables, int bound = Bound)
     {
         var game = Started(tables);
-        for (var tick = 0; tick < Bound; tick++)
+        for (var tick = 0; tick < bound; tick++)
         {
             game.Tick();
         }
@@ -75,6 +84,44 @@ public sealed class ComputerOpponentLayoutTests
     public void TwoRunsOnTheBasicSetGiveOneDigest()
     {
         Played(Basic()).Digest().Should().Be(Played(Basic()).Digest());
+    }
+
+    [TestMethod]
+    public void TheDigestAtTheBoundOnTheBasicSetIsPinned()
+    {
+        Played(Basic(), BasicBound).Digest().Should().Be(BasicDigest);
+    }
+
+    [TestMethod]
+    public void TheComputerPlayerBuildsGrowsItsTerritoryAndAttacksPlayer0OnTheBasicSet()
+    {
+        var game = Started(Basic());
+        var castleOnly = game.OwnedNodes(1);
+        for (var tick = 0; tick < BasicBound; tick++)
+        {
+            game.Tick();
+        }
+
+        var held = string.Join(
+            ", ",
+            game.Buildings.Where(b => b.Player == 1 && !b.IsFree)
+                .Select(b => $"{b.Type.Name}{(b.Constructing ? "*" : "")}{(b.Occupied ? "+" : "")}")
+        );
+        game.Buildings.Count(b => b.Player == 1 && !b.IsFree && !b.Constructing && b.Type.Name != "castle")
+            .Should()
+            .BeGreaterThan(3, because: $"player 1 finished buildings, it holds: {held}");
+        game.Buildings.Count(b => b.Player == 1 && IsMilitary(b) && b.Occupied)
+            .Should()
+            .BePositive(because: $"a military building of player 1 is occupied, it holds: {held}");
+        game.OwnedNodes(1).Should().BeGreaterThan(castleOnly, because: "the territory grew beyond the castle's");
+        var hut = game.Buildings.Single(b => b.X == HutX && b.Y == HutY);
+        game.History.EventsOf(game.History.BuildingId(game.Buildings.ToList().IndexOf(hut)))
+            .Select(e => e.Type)
+            .Should()
+            .Contain(
+                EventType.AttackLaunched,
+                because: "player 1 attacked the hut: whether its one knight falls is a draw of the fight"
+            );
     }
 
     [TestMethod]

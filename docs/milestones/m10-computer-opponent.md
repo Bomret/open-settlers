@@ -11,6 +11,10 @@ and the player statistics the phases run) are in the [program index](../rules/pr
 [Computer building review](../rules/computer-building-review.md) state the rules. The goals are the building types 1 to 24 (goal 24 the castle), the
 geologist (25), and the attack goals 26 to 34 ([Computer survey](../rules/computer-survey.md)).
 
+The computer opponent plays `layouts/computer-opponent.jsonc` on both content sets with no command for player 1: it builds its economy, grows its
+territory, and attacks player 0's guard hut. `play/computer-opponent.play` checks the History Edition run, `play/basic-computer-opponent.play` the basic set's,
+and `src/Launch.Tests/ComputerOpponentLayoutTests.cs` runs both headless and pins one digest for each.
+
 ## Open
 
 - **likely:** the word at player `+0x116` has no task that owns it: the placement and the fight move it, and only `0x42a7ac` reads it, so the engine does

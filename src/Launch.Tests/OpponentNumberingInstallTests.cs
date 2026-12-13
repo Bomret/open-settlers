@@ -5,7 +5,7 @@ using OpenSettlers.Simulation;
 namespace OpenSettlers.Tests;
 
 // The opponent's numbering against the install's catalog, which the Application tests cannot reach: it keeps the History Edition opponent's
-// statistics on the numbers the program gives (ADR 0024), now that the recorded suites run on codeless catalogs.
+// statistics on the numbers the program gives (ADR 0024); the recorded suites run on codeless catalogs.
 [TestClass]
 public sealed class OpponentNumberingInstallTests
 {
