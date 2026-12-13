@@ -498,10 +498,10 @@ public sealed class BasicContentSetPlayTests
         game.Flags[site.Flag].Y.Should().Be(flagY);
     }
 
-    // The settler supply at rate 40, a period of 125 passes, on the loop's map: the castle's first settlers take every sword and
-    // shield of the start stock, so the knight the second try owes is not made and stays owed, and both new settlers are without a job.
+    // The settler supply at rate 40, a period of 125 passes, on the loop's map: the castle's start stock holds swords and shields beyond
+    // those of the first settlers, so the knight the second try owes is made from one of each, and the first new settler is without a job.
     [TestMethod]
-    public void TheSettlerSupplyMakesSettlersWithoutAJobAndNoKnightOnTheBasicSet()
+    public void TheSettlerSupplyMakesASettlerWithoutAJobAndTheKnightItOwesOnTheBasicSet()
     {
         var tables = new OpenSettlersRuleTables(CheckedIn()).Read();
         Seed.TryParse(LoopSeed, out var seed, out var problem).Should().BeTrue(because: problem);
@@ -513,6 +513,9 @@ public sealed class BasicContentSetPlayTests
         );
         Do(game, CommandKind.PlaceCastle, 24, 3);
         var count = game.Settlers.Count;
+        var swords = game.CastleStock.Count(Good.Sword);
+        var shields = game.CastleStock.Count(Good.Shield);
+        swords.Should().BePositive(because: "the start stock holds swords beyond the first settlers'");
 
         for (var pass = 0; pass < 2 * 125 + 1; pass++)
         {
@@ -523,10 +526,10 @@ public sealed class BasicContentSetPlayTests
             .Select(settler => settler.Job)
             .ToArray()
             .Should()
-            .Equal([new Jobless(), new Jobless()]);
-        game.SupplyState!.KnightsOwed.Should().Be(1, because: "the knight the second try owes stays owed");
-        game.CastleStock.Count(Good.Sword).Should().Be(0, because: "the castle stock holds no sword");
-        game.CastleStock.Count(Good.Shield).Should().Be(0, because: "the castle stock holds no shield");
+            .Equal([new Jobless(), new Knight(0)]);
+        game.SupplyState!.KnightsOwed.Should().Be(0, because: "the knight the second try owes is made");
+        game.CastleStock.Count(Good.Sword).Should().Be(swords - 1, because: "the knight takes a sword");
+        game.CastleStock.Count(Good.Shield).Should().Be(shields - 1, because: "the knight takes a shield");
     }
 
     [TestMethod]

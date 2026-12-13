@@ -28,7 +28,11 @@ the searches name (byte offsets in the array):
 **Status:** confirmed. `Ai_ObjectCounters` (`0x479213`) holds one byte for each object code 0 to 127. A byte 1 to 127 is the offset of the counter that
 the object adds to; 0 counts nothing for the object; a byte with bit 7 set sends the search to the type of the building the node links to. The
 History Edition source reads the table from the program, the basic set states its own invented values (**stand-in**), and a set that states none is
-refused at load (`RuleTables.ObjectCounters`). A game on tables with none is refused when a computer player is set up.
+refused at load (`RuleTables.ObjectCounters`). A game on tables with none is refused when a computer player is set up. The basic set's values are **stand-in**, but
+the goals read fixed offsets, so it counts the trees at `0x3c` and the stone heaps at `0x40`, where the goals 2 and 4 and the goals that keep clear of trees read
+them (`0x30` and `0x34` are the counters of building types); `TheBasicSetCountsEveryTreeAtTheOffsetTheTreeGoalReadsAndEveryStoneHeapAtTheStoneGoalsOffset` pins them.
+The goal 11's need counts the knights waiting in the castle and the pairs of sword and shield left in its stock, so the basic set's start stock holds swords and
+shields beyond the first settlers' and the castle's defenders (`content/basic/rules/goods.jsonc`, **stand-in**).
 
 ## The ring searches
 
@@ -179,12 +183,13 @@ characters of a computer player do not reach the goal conditions: they read coun
 - `ObjectCounterTable` (`src/Domain/`) and `RuleTables.ObjectCounters`: the History Edition source reads the table (`ProgramTablesImporter.ObjectCounters`,
   which refuses a program whose search routine loads another address); the basic set states it in `content/basic/rules/world.jsonc`.
 - `OpponentCounters` and `RingSearches` (`src/Application/`) hold the arrays and run the searches over the map and the building table. A building's type
-  is the low five bits of its catalog entry's original code; a building of a type with no original code counts nothing, since the original has no such
-  type (**departure**). The original's table holds even offsets only, and the engine's counters are words, so an odd offset is not ported.
+  is the low five bits of the number the original gives its stable type (`OpponentNumbering`, so the counters read no original code of the catalog and the basic
+  set plays the same); a building of a type the original lacks counts nothing, since the original has no such type (**departure**). The original's table holds even offsets only, and the engine's counters are words, so an odd offset is not ported.
 - `src/Application.Tests/ring-searches.txt` holds the emulator's runs and `RingSearchesTests` replays them.
 - `GoalLists` (`src/Application/`) holds the 35 lists of a computer player (`PlayerBlocks.GoalsOf`) and records as `Ai_RecordGoal` does. The goals the survey scores are
-  the flag, the geologist, and the building goals 1 to 24 for which the content set has a type with that original code (`ComputerOpponent`'s goal set); a goal
-  no type names is no goal, so no list ever holds an entry for a type with no code (**departure**: the original has all 24 types). The goal lists enter the game digest of a game with a computer player only.
+  the flag, the geologist, and the building goals 1 to 24 for which the content set has the stable type that the goal's number names (`ComputerOpponent`'s goal set, `OpponentNumbering`); a goal
+  no type names is no goal, so no list ever holds an entry for a type the original lacks (**departure**: the original has all 24 types). The opponent selects by stable types on both
+  content sets: a catalog entry's original code plays no part. The goal lists enter the game digest of a game with a computer player only.
 - `AttackScorers.Run` (`src/Application/`) runs the nine scorers for a node; `src/Application.Tests/attack-scorers.txt` holds the emulator's runs and
   `AttackScorersTests` replays them.
 - `GoalChoice.Run` (`src/Application/`) runs the goal conditions for the goals of a mask and records through `GoalLists.Record`; each condition is
@@ -240,6 +245,7 @@ byte 3, the counters, and the goal lists 0 to 34 match. `GameFactory` refuses a 
 (`RuleTables.ObjectCounters`), as it refuses one with no character tables. No recording holds a whole game, so `ComputerSurveyInGameTests` compares the survey of a seeded
 game made by the factory (its draws after each pass, its counters and its goal lists after the first cycle of 32 passes) with `ComputerOpponent.Survey` run on the same world from the
 same generator state, with and without player 1's castle (a game whose castle stands runs the first two surveys, since the castle's settlers draw from the sixth pass on, and its goal lists
-fill), and checks that the setup's start stock level, or the game's where the setup names none, reaches `OpponentFields.StartStock`. A content-set building type with no original code has no goal (`ComputerOpponent`'s goal set), and the evaluator's
+fill), and checks that the setup's start stock level, or the game's where the setup names none, reaches `OpponentFields.StartStock`. A content-set building type the original lacks has no goal (`ComputerOpponent`'s goal set), and the evaluator's
 and the survey's building tests count it as no military building, so no goal list ever holds an entry for it
-(`ABuildingTypeWithNoOriginalCodeNeverEntersAGoalListThroughTheSurvey`). The site-list pruning task (`0x46bab8`) is not ported.
+(`ABuildingTypeTheOriginalLacksNeverEntersAGoalListThroughTheSurvey`); a stable type whose entry has no original code does
+(`ABuildingTypeOfTheOriginalWithNoOriginalCodeEntersAGoalListThroughTheSurvey`, `ComputerOpponentBasicSetTests`). The site-list pruning task (`0x46bab8`) is not ported.

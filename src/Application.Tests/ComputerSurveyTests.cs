@@ -136,7 +136,16 @@ public sealed class ComputerSurveyTests
             Player = player,
             State = state,
             Draws = draws,
-            Survey = new ComputerOpponent(players, map, buildings, flags, tables, draws, _ => castle, RingSearchesTests.Fixture),
+            Survey = new ComputerOpponent(
+                players,
+                map,
+                buildings,
+                flags,
+                tables,
+                draws,
+                _ => castle,
+                RingSearchesTests.Fixture
+            ),
             Final = final,
             Map = map,
             Buildings = buildings,

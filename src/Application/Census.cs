@@ -96,11 +96,7 @@ public sealed class Census(
         for (var slot = 0; slot < buildings.Count; slot++)
         {
             var building = buildings[slot];
-            if (
-                building.IsFree
-                || building.Player != player
-                || _numbering.OfBuilding(building.Type) is not { } number
-            )
+            if (building.IsFree || building.Player != player || _numbering.OfBuilding(building.Type) is not { } number)
             {
                 continue;
             }

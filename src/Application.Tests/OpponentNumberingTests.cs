@@ -56,7 +56,11 @@ public sealed class OpponentNumberingTests
             .BeEquivalentTo(["guard-hut", "watchtower", "large-castle", "castle"]);
     }
 
-    static (Census Census, OpponentFields Fields) Counted(ContentCatalog catalog, IEnumerable<Building> buildings, int plank)
+    static (Census Census, OpponentFields Fields) Counted(
+        ContentCatalog catalog,
+        IEnumerable<Building> buildings,
+        int plank
+    )
     {
         var players = ComputerExecutorTests.Blocks([(1, 0)]);
         var table = new BuildingTable();
@@ -68,7 +72,15 @@ public sealed class OpponentNumberingTests
         var storages = new StorageTable(catalog);
         storages
             .Of(1)
-            .Place(new Castle { X = 3, Y = 3, Height = 1 }, new Dictionary<Good, int> { [Good.Plank] = plank });
+            .Place(
+                new Castle
+                {
+                    X = 3,
+                    Y = 3,
+                    Height = 1,
+                },
+                new Dictionary<Good, int> { [Good.Plank] = plank }
+            );
         var census = new Census(players, table, new SettlerTable { Capacity = 8 }, storages, catalog);
         census.Run(1);
 
@@ -90,7 +102,10 @@ public sealed class OpponentNumberingTests
 
         var (_, fields) = Counted(Codeless(), [mine], plank: 0);
 
-        fields.Ratios[1].Should().Be(12288, because: "the granite mine is the original's type 5: 3 of 16 in category 1");
+        fields
+            .Ratios[1]
+            .Should()
+            .Be(12288, because: "the granite mine is the original's type 5: 3 of 16 in category 1");
     }
 
     [TestMethod]
@@ -118,6 +133,8 @@ public sealed class OpponentNumberingTests
 
         var (_, fields) = Counted(catalog, [burner], plank: 0);
 
-        fields.Ratios.Should().OnlyContain(ratio => ratio == ushort.MaxValue, because: "no category has a weight (0 of 0)");
+        fields
+            .Ratios.Should()
+            .OnlyContain(ratio => ratio == ushort.MaxValue, because: "no category has a weight (0 of 0)");
     }
 }
