@@ -13,15 +13,19 @@ namespace OpenSettlers.Simulation;
 /// <param name="buildings">The building table.</param>
 /// <param name="settlers">The settler table.</param>
 /// <param name="storages">The storages: the player's castle holds the stock.</param>
-/// <param name="catalog">The content catalog: the original's codes of the building types, jobs, and goods.</param>
+/// <param name="catalog">The content catalog: the goods the stock sums over.</param>
+/// <param name="numbering">The numbers the statistics count by; the game's own where null.</param>
 public sealed class Census(
     PlayerBlocks players,
     BuildingTable buildings,
     SettlerTable settlers,
     StorageTable storages,
-    ContentCatalog catalog
+    ContentCatalog catalog,
+    OpponentNumbering? numbering = null
 )
 {
+    readonly OpponentNumbering _numbering = numbering ?? OpponentNumbering.Original;
+
     // The kinds of fill a building type adds to a category: a count of a fill byte against a weight (the helpers 0x474790, 0x4747c2, 0x4747f4,
     // 0x474826). The low byte of the fill word is byte 8, the high byte byte 9. A share is the category the fill is added to, whether it
     // counts the high fill byte (byte 9) instead of the low one (byte 8), and the weight the category's weight grows by.
@@ -92,11 +96,7 @@ public sealed class Census(
         for (var slot = 0; slot < buildings.Count; slot++)
         {
             var building = buildings[slot];
-            if (
-                building.IsFree
-                || building.Player != player
-                || catalog.EntryOf(building.Type)?.OriginalCode is not { } code
-            )
+            if (building.IsFree || building.Player != player || _numbering.OfBuilding(building.Type) is not { } number)
             {
                 continue;
             }
@@ -113,7 +113,7 @@ public sealed class Census(
                 continue;
             }
 
-            foreach (var share in Shares[code & (SiteType - 1)] ?? [])
+            foreach (var share in Shares[number & (SiteType - 1)] ?? [])
             {
                 Add(counts, weights, share.Category, Count(share.High ? high : low), share.Weight);
             }
@@ -164,10 +164,10 @@ public sealed class Census(
         var storage = storages.Of(player);
         foreach (var entry in catalog.Goods)
         {
-            if (entry.OriginalCode is >= 1 and var code && code <= fields.Stock.Length)
+            if (_numbering.OfGood(entry.Name) is { } number && number <= fields.Stock.Length)
             {
-                var sum = fields.Stock[code - 1] + storage.Count(new Good { Name = entry.Name });
-                fields.Stock[code - 1] = (ushort)Math.Min(sum, ushort.MaxValue);
+                var sum = fields.Stock[number - 1] + storage.Count(new Good { Name = entry.Name });
+                fields.Stock[number - 1] = (ushort)Math.Min(sum, ushort.MaxValue);
             }
         }
 

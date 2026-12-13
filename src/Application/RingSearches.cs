@@ -39,9 +39,17 @@ public enum SiteClass
 /// <remarks>The searches over a map, the building table that names a node's building, and the tables of the content set.</remarks>
 /// <param name="map">The map.</param>
 /// <param name="buildings">The building table; a node's link names the slot of its building.</param>
-/// <param name="tables">The rule tables: the object counter table and the catalog that gives a building type its original code.</param>
-public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables tables)
+/// <param name="tables">The rule tables: the object counter table.</param>
+/// <param name="numbering">The numbers the building counters go by; the game's own where null.</param>
+public sealed class RingSearches(
+    Map map,
+    BuildingTable buildings,
+    RuleTables tables,
+    OpponentNumbering? numbering = null
+)
 {
+    readonly OpponentNumbering _numbering = numbering ?? OpponentNumbering.Original;
+
     // The six directions of a ring walk in the order the original takes them (the neighbors north to east, 0x479293 and its siblings).
     static readonly int[] WalkDirections = [5, 4, 3, 2, 1, 0];
 
@@ -117,7 +125,7 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
                 "The rule tables hold no object counter table for the ring searches."
             );
         counters.ClearFirst();
-        var walk = new Walk(map, buildings, tables, table, counters, x, y, player);
+        var walk = new Walk(map, buildings, _numbering, table, counters, x, y, player);
         var index = (int)siteClass is >= 1 and <= 5 ? (int)siteClass : 0;
         if (index == 0)
         {
@@ -145,7 +153,7 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
     sealed class Walk(
         Map map,
         BuildingTable buildings,
-        RuleTables tables,
+        OpponentNumbering numbering,
         ObjectCounterTable table,
         OpponentCounters counters,
         int x,
@@ -326,9 +334,9 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
         // The byte the original keeps at the node's record B: the link to a flag or a building, or the deposit.
         static int RawLink(ref Node node) => node.Link ?? node.LakeDetail;
 
-        // The building type that counts for a slot: bits 2 to 6 of its type byte, which are the low five bits of its original code. A slot that
-        // holds no building, and a building whose type carries no original code, count nothing (the original's table holds only the types it
-        // numbers). A site is skipped where the search says so.
+        // The building type that counts for a slot: bits 2 to 6 of its type byte, which are the low five bits of the number the original gives
+        // the type (OpponentNumbering). A slot that holds no building, and a building of a type the original lacks, count nothing (the original's
+        // table holds only the types it numbers). A site is skipped where the search says so.
         int? TypeCounter(int slot, bool skipSites)
         {
             if (slot >= buildings.Count || buildings[slot].IsFree || (skipSites && buildings[slot].Constructing))
@@ -336,7 +344,7 @@ public sealed class RingSearches(Map map, BuildingTable buildings, RuleTables ta
                 return null;
             }
 
-            return tables.Catalog.EntryOf(buildings[slot].Type)?.OriginalCode is { } code ? code & 0x1f : null;
+            return numbering.OfBuilding(buildings[slot].Type) is { } number ? number & 0x1f : null;
         }
     }
 }

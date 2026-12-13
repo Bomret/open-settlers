@@ -9,8 +9,8 @@ namespace OpenSettlers.Simulation;
 /// places the goal it chose.
 /// </summary>
 /// <param name="players">The player blocks: the opponent fields, the goal lists, the emergency program, and the distribution words.</param>
-/// <param name="buildings">The building table: the counts of the player's buildings and sites by original code.</param>
-/// <param name="catalog">The content catalog: the original codes of the building types.</param>
+/// <param name="buildings">The building table: the counts of the player's buildings and sites by the number the original gives the type.</param>
+/// <param name="catalog">The content catalog: which building types the set has.</param>
 /// <param name="ownedNodes">The nodes a player owns (the dword <c>+0x112</c>).</param>
 /// <param name="place">Places the chosen goal for the player (<see cref="ComputerPlacement.Place"/>).</param>
 /// <param name="survey">Runs the survey (<c>0x474da3</c>) for the player.</param>
@@ -89,7 +89,7 @@ public sealed class ComputerBuildTask(
         var fields = players.FieldsOf(player)!;
         var words = new NeedWords();
 
-        // +0x2 and +0x30: the player's finished buildings and its sites by original code (Building_Place counts a site at +0x30 plus twice the code).
+        // +0x2 and +0x30: the player's finished buildings and its sites by the number of the type (Building_Place counts a site at +0x30 plus twice the code).
         for (var slot = 0; slot < buildings.Count; slot++)
         {
             var building = buildings[slot];
