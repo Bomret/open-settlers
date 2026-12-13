@@ -76,6 +76,9 @@ sealed record StandInBuilding
     /// <summary>How much gold the building holds, 1 to 15; 0 for a type that is no military building.</summary>
     public int GoldRoom { get; init; }
 
+    /// <summary>The weight the finished building adds to its player's weight counter, 0 to 255.</summary>
+    public int Weight { get; init; }
+
     /// <summary>What the building is as the target of an attack; null for a type that is no military building.</summary>
     public AttackRule? Attack { get; init; }
 
@@ -132,8 +135,27 @@ sealed record StandInRules
     /// <summary>The castle's rank that breaks a tie between two building types, 1 to 255.</summary>
     public required int CastleTieRank { get; init; }
 
+    // The castle's weight (a stand-in, the project's own): a military building weighs the knights it holds, and the castle holds more than the
+    // large castle's ten.
+    const int CastleWeight = 12;
+
     /// <summary>What the castle claims of the territory from its placement.</summary>
     public required TerritoryClaim CastleClaim { get; init; }
+
+    /// <summary>The six words of each character 1 to 11 (stand-ins), one row for each character.</summary>
+    public required IReadOnlyList<ushort[]> Characters { get; init; }
+
+    /// <summary>The costs the computer player's road search adds around a farm (stand-ins), 7 rows of 7.</summary>
+    public required byte[] AvoidFarm { get; init; }
+
+    /// <summary>The costs the computer player's road search adds around a forester's hut (stand-ins), 13 rows of 13.</summary>
+    public required byte[] AvoidForester { get; init; }
+
+    /// <summary>The counter each object code adds to in the computer opponent's ring searches (stand-ins), 128 entries.</summary>
+    public required IReadOnlyList<byte> ObjectCounters { get; init; }
+
+    /// <summary>The chance factor of each military level in the computer opponent's attack task (stand-ins), 17 entries.</summary>
+    public required IReadOnlyList<ushort> AttackChances { get; init; }
 
     /// <summary>The values the players' military settings start from (stand-ins), one for each setting.</summary>
     public required IReadOnlyDictionary<MilitarySetting, int> Military { get; init; }
@@ -180,6 +202,7 @@ sealed record StandInRules
             LateBlowStep = 0,
             SecondFigure = false,
             IsStorage = true,
+            Weight = CastleWeight,
             Claim = CastleClaim,
         };
         var buildings = Buildings
@@ -189,6 +212,7 @@ sealed record StandInRules
                 TieRank = entry.Value.TieRank,
                 KnightRoom = entry.Value.KnightRoom,
                 GoldRoom = entry.Value.GoldRoom,
+                Weight = entry.Value.Weight,
                 Attack = entry.Value.Attack,
                 OccupationRoom = entry.Value.OccupationRoom,
                 Claim = entry.Value.Claim,
@@ -259,6 +283,10 @@ sealed record StandInRules
                 distribution: [.. Distribution.Select(order => order.ToArray())],
                 distributionDefaults: Settings,
                 militaryDefaults: Military,
+                characters: new CharacterTable([.. Characters]),
+                roadAvoidance: new RoadAvoidance(AvoidFarm, AvoidForester),
+                objectCounters: new ObjectCounterTable([.. ObjectCounters]),
+                attackChances: new AttackChanceTable([.. AttackChances]),
                 jobData:
                 [
                     (new Builder(), new WorkerRequest { Job = new Builder(), Tool = BuilderTool }),

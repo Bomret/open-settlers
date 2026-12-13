@@ -124,7 +124,7 @@ public sealed class SecondPartyPassesTests
             tables,
             map,
             int.Parse(command[3], CultureInfo.InvariantCulture),
-            setup: Setups.WithSecondParty()
+            setup: Setups.ReplayWithSecondParty()
         );
         var castle = command[4].Split(',').Select(int.Parse).ToArray();
         game.Enqueue(

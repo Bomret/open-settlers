@@ -166,4 +166,14 @@ When the dump is missing, build it before you investigate.
 - [The attack](military-attack.md): the click that opens the attack window, the count of knights it offers, its buttons, the launch that picks the knights, and their walk to the target's flag.
 - [The fight](military-fight.md): how a defender comes out, the states of both knights, the draws that decide the winner and shape the blows, the loss of the loser's weight, and the capture of an empty building.
 - [Gold and morale](military-gold.md): the gold a military building holds and asks for, the knights' counts and weight, and the phase routine that forms a player's morale, gold total, and strength.
+- [Computer player](computer-player.md): how the player setup marks a computer player, the six words of its character, and the draws of the phases 33 to 48 that give its executor a turn.
+- [Computer roads](computer-roads.md): the computer player's road search, its judgment of a node, its commit, and the flag search that starts it.
+- [Computer flag roads](computer-flag-roads.md): the roads-and-flags task, the list of captured flags it works through, and its sweep for unconnected flags.
+- [Computer executor](computer-executor.md): the executor's states, the rotation of the opponent tasks, the census and site-list pruning tasks, the threshold decay of the goal timers, the weight counter of a player's buildings, and the command sink.
+- [Computer building review](computer-building-review.md): the computer player's building review task: its walk over the buildings and the take-downs of the ones with nothing left to work on.
+- [Computer settings](computer-settings.md): the settings task of the computer player: the surge, the recruiting of knights, the castle's defenders, the military level and the occupation of the lines, and the distribution words it writes.
+- [Computer build task](computer-build.md): the 25 needs of the build task, the entry that picks the largest, the can-build check, and the placement that follows.
+- [Computer attack](computer-attack.md): the attack task of the computer player: the chance to attack, the goal and the target it takes, and the count of knights it sends.
+- [The emergency program](emergency-program.md): the flags of the player block's byte `+0x163` that the player check sets when the castle runs out of planks or stones, what they change in the building pass, the digger, the toolmaker, and the mines, and the rules of the game's pass that run for computer players alone.
+- [Computer survey](computer-survey.md): the counters of a computer player's survey, the ring searches that fill them, the goal lists, and the attack scorers.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.

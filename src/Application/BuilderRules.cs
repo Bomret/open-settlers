@@ -24,6 +24,7 @@ public sealed class BuilderRules(JobParts parts) : JobRules<Builder>(parts)
     readonly IRandomDraws _draws = parts.Draws;
     readonly HutWork _hut = parts.Hut;
     readonly Territory? _territory = parts.Territory;
+    readonly PlayerBlocks? _players = parts.Players;
 
     // The frame of the builder looking for a material (0x62, and 0x64 for the second figure), the frame of a blow (0x66 to 0x69 by the
     // draw's low two bits, four more for the second figure), and the timer the start routine gives.
@@ -209,6 +210,12 @@ public sealed class BuilderRules(JobParts parts) : JobRules<Builder>(parts)
         site.Worker = 0;
         site.Constructing = false;
         site.Site = null;
+        // 0x43f053: the finished building adds its type's weight to its player's weight counter (+0x116).
+        if (_players is not null)
+        {
+            _players.Weight[site.Player] += (uint)(_movement.Tables.Catalog.EntryOf(site.Type)?.Weight ?? 0);
+        }
+
         if (_movement.Tables.Catalog.EntryOf(site.Type) is { KnightRoom: > 0 })
         {
             // 0x43ef20 calls the scan of the enemy distance for the types 0xb, 0x15, and 0x16 (0x45f402).

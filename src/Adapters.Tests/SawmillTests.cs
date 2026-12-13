@@ -100,7 +100,8 @@ public sealed class SawmillTests
     [TestMethod]
     public void APlankFromTheSawmillGoesToASiteThatAsksForPlanksInsteadOfTheCastle()
     {
-        var (game, _) = World();
+        // The castle holds a plank: a castle with none starts the plank emergency, which gives the forester's site no plank rank.
+        var (game, _) = World(planks: 1);
         SawmillerInside(game);
         ConstructionWorld.Site(game, BuildingType.Forester, 17, 5);
         var site = game.Buildings.Single(building => building.Type == BuildingType.Forester);
@@ -198,10 +199,12 @@ public sealed class SawmillTests
     }
 
     [TestMethod]
-    public void PlanksSawnFromTwoLogsBuildAForesterSiteWhileTheCastleHoldsNoPlank()
+    public void PlanksSawnFromTwoLogsBuildAForesterSiteWhileTheCastleKeepsItsPlanks()
     {
-        var (game, _) = World(handsOutGoods: true);
-        while (game.CastleStock.Take(Good.Plank)) { }
+        // A castle with no plank is in the plank emergency, in which a forester's site asks for none (docs/rules/emergency-program.md), so
+        // the castle holds planks that it does not hand out (no hand-out): the sawmill's planks are the only ones the site can get.
+        var (game, _) = World(planks: 3);
+        var planks = game.CastleStock.Planks;
 
         SawmillerInside(game);
         ConstructionWorld.Site(game, BuildingType.Forester, 17, 5);
@@ -216,6 +219,6 @@ public sealed class SawmillTests
         }
 
         site.Constructing.Should().BeFalse(because: "the forester's site is built from the planks the sawmill made");
-        game.CastleStock.Planks.Should().Be(0, because: "none came from, or went to, the castle's stock");
+        game.CastleStock.Planks.Should().Be(planks, because: "none came from, or went to, the castle's stock");
     }
 }

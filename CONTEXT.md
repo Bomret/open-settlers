@@ -222,9 +222,48 @@ the game only through commands. A person plays player 0.
 _Avoid_: faction, team, side
 
 **Second party**
-A player in the game that has buildings but no castle, as a mission's enemy starts (`0x41eeeb`). Its military
-buildings fill with knights at the start and get none later, since it has no storage.
+A player that has buildings but no castle and is not in the game, as a mission's enemy starts (`0x41eeeb`): its
+start parameters name no player, so the player setup leaves its block unmarked, and the mission start marks only
+the castle bit. Its military buildings fill with knights at the start and get none later, since it has no storage.
+It makes no new settlers and counts in no share of the players in the game.
 _Avoid_: dummy player, enemy (an enemy is any other player)
+
+**Computer player**
+A player in the game, 1 to 3, whose commands the computer opponent sends. A layout marks it on its castle entry,
+with its character and its intelligence. A game with a computer player runs 49 phases instead of 33.
+_Avoid_: AI player, bot, CPU
+
+**Computer opponent**
+The part of the simulation that decides a computer player's commands: the survey, which scores sites and attack
+targets for each goal (`Ai_UpdatePlayer`, `0x474da3`), and the executor, which runs one opponent task in turn
+(`0x46986d`). It changes the game only through commands, as a person does (ADR 0024).
+_Avoid_: AI, bot, controller
+
+**Character**
+The kind of a computer player, 1 to 11. It picks the six words that cap its military level, weigh its attacks, mask
+the attack targets it may choose, and cap its drive to expand (`0x420ba0`).
+_Avoid_: personality, difficulty
+
+**Intelligence**
+How often a computer player's executor runs, 0 to 40 (`0x42055e`): the higher it is, the likelier its turn in the
+phases of the computer players.
+_Avoid_: difficulty, level, skill
+
+**Goal**
+What the computer opponent scores sites or targets for: a building type, a flag, the castle, a geologist's mine
+site, or one of the nine kinds of attack target. Each goal keeps the eight best sites or targets the survey found.
+_Avoid_: objective, intent
+
+**Opponent task**
+One of the executor's seven routines (build, census, attack, roads and flags, settings, building review, site-list
+pruning), run in a fixed rotation.
+_Avoid_: job (a job is a settler's), action
+
+**Emergency program**
+The flags of a player's byte `+0x163`, which the player check `Player_CheckWarnings` (`0x42abed`) sets for every
+player, and the changes the building pass, the digger, the toolmaker, and the mines make while they are set. Only
+its random take-down of building sites is a computer player's alone (`0x42d6bc`).
+_Avoid_: crisis mode, plank mode
 
 **Storage**
 A building that holds a player's goods and the settlers who wait in it: the player's castle. Each storage belongs
@@ -254,8 +293,9 @@ _Avoid_: id, key, slug
 
 **Original code**
 The number the original game gives a good, building type, or job, kept as an optional attribute of its catalog
-entry. Only the History Edition importer and the exporters read it, and the map view's readout reads whether an
-entry has one to decide whether it shows a raw value beside the name. An entry the original lacks has none.
+entry. Only the History Edition importer and the exporters read it. The map view's readout reads whether an
+entry has one, to decide whether it shows a raw value beside the name.
+The computer opponent's census reads the job's code to count the waiting settlers by job (INV-0014). No other rule of the opponent reads an original code. An entry the original lacks has none.
 _Avoid_: id, type code (as identity)
 
 **ObjectClass**

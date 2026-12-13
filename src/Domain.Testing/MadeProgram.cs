@@ -259,13 +259,27 @@ public static class MadeProgram
         IEnumerable<(Job Job, object Data)>? jobData = null,
         ContentCatalog? catalog = null,
         byte[]? roadCapacities = null,
-        byte largeBuildingClass = 0
+        byte largeBuildingClass = 0,
+        CharacterTable? characters = null,
+        RoadAvoidance? roadAvoidance = null,
+        ObjectCounterTable? objectCounters = null,
+        byte[]? objectSizes = null,
+        bool withoutObjectCounters = false,
+        AttackChanceTable? attackChances = null,
+        bool withoutAttackChances = false,
+        bool withoutRoadAvoidance = false
     )
     {
         var classes = new ObjectClass[RuleTables.ClassCount];
         classes[MapObject.Flag.Code] = 3;
         classes[2] = buildingClass;
         classes[3] = largeBuildingClass;
+        for (var code = 0; code < (objectSizes?.Length ?? 0); code++)
+        {
+            // The size byte of each object code, as a recording of the original's table at 0x41e640 holds it.
+            classes[code] = objectSizes![code];
+        }
+
         var rows = new byte[RuleTables.WalkRowCount * RuleTables.WalkRowSize];
         for (var row = 0; row < RuleTables.WalkRowCount; row++)
         {
@@ -306,6 +320,14 @@ public static class MadeProgram
             noBuildingDoor: 8,
             distribution: distribution,
             distributionDefaults: distributionDefaults ?? RankDefaults(plankRankBase, millRankBase, 0),
+            characters: characters ?? MadeCharacters(),
+            roadAvoidance: withoutRoadAvoidance ? null : roadAvoidance ?? MadeAvoidance(),
+            // A table that counts nothing, unless a test gives one or asks for none (a set that states no table).
+            objectCounters: withoutObjectCounters
+                ? null
+                : objectCounters ?? new ObjectCounterTable(new byte[ObjectCounterTable.Count]),
+            // The original's table of chance factors, unless a test gives one or asks for none.
+            attackChances: withoutAttackChances ? null : attackChances ?? MadeAttackChances(),
             // A request a test gives replaces the made-up one of the same job.
             jobData:
             [
@@ -316,6 +338,30 @@ public static class MadeProgram
             ]
         );
     }
+
+    /// <summary>Made-up character words: the word w of character c is <c>1000 * c + w</c>, so a lookup of the wrong row or word shows.</summary>
+    public static CharacterTable MadeCharacters() =>
+        new([
+            .. Enumerable
+                .Range(Character.First, Character.Last)
+                .Select(character =>
+                    Enumerable
+                        .Range(0, CharacterTable.Words)
+                        .Select(word => (ushort)((1000 * character) + word))
+                        .ToArray()
+                ),
+        ]);
+
+    /// <summary>The table of chance factors exactly as the original's program holds it (<c>0x46c240</c>, <c>attack-chances.txt</c>), which the attack task's emulator recordings use.</summary>
+    public static AttackChanceTable MadeAttackChances() =>
+        new([500, 700, 1000, 1400, 1900, 2500, 3000, 3500, 4096, 5000, 7000, 10000, 15000, 21000, 28000, 36000, 45000]);
+
+    /// <summary>Made-up avoidance shapes: every cost of the farm's square is 5 and every cost of the forester's square is 2.</summary>
+    public static RoadAvoidance MadeAvoidance() =>
+        new(
+            [.. Enumerable.Repeat((byte)5, RoadAvoidance.FarmSide * RoadAvoidance.FarmSide)],
+            [.. Enumerable.Repeat((byte)2, RoadAvoidance.ForesterSide * RoadAvoidance.ForesterSide)]
+        );
 
     // The made-up kind table of a made-up class table: a good counts in the byte of the word that asks for it (the first word's low
     // byte, the second's high), and a good that no word asks for counts in none, as the program's table does.

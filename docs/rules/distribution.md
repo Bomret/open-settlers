@@ -102,7 +102,9 @@ words by a fixed displacement.
   weaponsmith's coal and iron settings ([Weaponsmithing](weaponsmithing.md)), each through `DistributionSettings`.
 - `CommandKind.SetSetting` (8) takes a `Command.Setting` and a `Command.Value`, the step of the bar, 0 to 50 (`SetSettingHandler`). It aims
   at no node, so the map does not bound its `X` and `Y`. It sets the words of the command's player. A command with no setting, with a name that is no setting's, or with a step out of
-  range changes nothing. Two commands of a tick both apply, in the order of the setting's name and then the step (`CommandQueue`).
+  range changes nothing. Two commands of a tick both apply, in the order of the setting's name and then the step (`CommandQueue`). A command
+  may carry `Command.Word`, an exact word 0 to 65535, in place of the step. The computer player's settings task sends its words so
+  ([Computer settings](computer-settings.md#the-distribution-half)).
 - The digest mixes each applied setting command, and each setting whose word differs from the content set's default, so a game that changes
   no setting keeps the digest it had. The history records the change as a `setting-set` event of the castle, with the setting's name and
   its new word. A setting changed before the castle stands is applied and digested but leaves no event, since the history has no building

@@ -106,6 +106,22 @@ public sealed record PlayState
                 text.Append(field).Append('=').Append(Text(field)).Append('\n');
             }
 
+            text.Append(PlayFields.Phases).Append('=').Append(Game.Players.PhaseCount).Append('\n');
+            for (var player = 0; player < Territory.Players; player++)
+            {
+                if (Game.Players.ComputerOf(player) is { } computer)
+                {
+                    text.Append(PlayFields.ComputerOf(player))
+                        .Append("=character:")
+                        .Append(computer.Character.Value)
+                        .Append(",intelligence:")
+                        .Append(computer.Intelligence.Value)
+                        .Append(",executor:")
+                        .Append(Game.Players.ExecutorState[player])
+                        .Append('\n');
+                }
+            }
+
             text.Append(PlayFields.Digest)
                 .Append('=')
                 .Append(Game.Digest().ToString("x16", CultureInfo.InvariantCulture))
@@ -334,6 +350,15 @@ public static class PlayFields
 
     /// <summary>Player 0's knight strength (<c>Players.Strength</c>, the dword <c>+0x11a</c>), in the game view where a game runs.</summary>
     public const string Strength = "strength";
+
+    /// <summary>The phases of the game's pass cycle, 33 or 49 (<c>Players.PhaseCount</c>, the state's word <c>+0x286</c>), listed in the game view's dump after the player's fields.</summary>
+    public const string Phases = "phases";
+
+    /// <summary>
+    /// The field of the computer player <paramref name="player"/>: <c>computer-N</c>, whose value gives its character, its intelligence, and its executor
+    /// state. The dump lists one for each computer player, after <see cref="Phases"/>, and none for another player.
+    /// </summary>
+    public static string ComputerOf(int player) => $"computer-{player}";
 
     /// <summary>The fields of player 0's block, which a dump lists after the military settings where a game runs.</summary>
     public static readonly string[] Player = [Morale, GoldTotal, Strength];

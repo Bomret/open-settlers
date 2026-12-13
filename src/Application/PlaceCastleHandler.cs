@@ -17,6 +17,10 @@ namespace OpenSettlers.Simulation;
 /// <param name="causes">The causes.</param>
 /// <param name="territory">The territory update, which gives the castle its start territory once the castle stands in the building table.</param>
 /// <param name="supplies">The settler supplies: the placing player's counts from the placement; null in a game without them.</param>
+/// <param name="players">
+/// The players' blocks: the placing player's emergency program starts where its byte 2 bit 6 is set
+/// (<see cref="PlayerBlocks.HasGameBit"/>) and a computer player's executor starts; null in a game without them.
+/// </param>
 public sealed class PlaceCastleHandler(
     RuleTables tables,
     Map map,
@@ -28,9 +32,15 @@ public sealed class PlaceCastleHandler(
     GameHistory history,
     Causes causes,
     Territory territory,
-    SettlerSupplies? supplies = null
+    SettlerSupplies? supplies = null,
+    PlayerBlocks? players = null
 ) : ICommandHandler
 {
+    // The planks and stones the placement takes off the start stock (0x442704, StartStock).
+    const int CastlePlanks = 7;
+
+    const int CastleStones = 2;
+
     /// <inheritdoc/>
     public int Kind => CommandKind.PlaceCastle;
 
@@ -68,6 +78,25 @@ public sealed class PlaceCastleHandler(
         System.Collections.Generic.List<int> castleSettlers = [];
         roster.CreateCastleSettlers(command.Player, x, y, flagSlot, castleSettlers, command.Settlers);
         castle.Anchor(buildingSlot, flagSlot);
+        // The placement adds the weight of the castle's catalog entry to the player's weight counter (+0x116): the History Edition's is 20
+        // (the immediate at 0x442704, the castle's entry in the table at 0x41e615), and the same entry rules the capture of a castle.
+        players?.Weight[command.Player] += (uint)(tables.Catalog.EntryOf(BuildingType.Castle)?.Weight ?? 0);
+        if (players is not null && players.HasGameBit(command.Player))
+        {
+            // The placement (0x442704) starts the player's emergency program and sets the planks and stones it took off the start stock aside;
+            // a command that names its own stock takes none off.
+            var takesOff = command.Stock is null;
+            players.Emergency(command.Player).Arm(takesOff ? CastlePlanks : 0, takesOff ? CastleStones : 0);
+        }
+
+        if (players is not null && players.IsComputer(command.Player))
+        {
+            // The executor's state 0 sites the castle of a computer player and, once it has placed it, sets state 1 and the count 24 (0x474d7e
+            // to 0x474d9d, INV-0019: the test of the player is the computer's own).
+            players.SetExecutorState(command.Player, ComputerExecutor.Counting);
+            players.FieldsOf(command.Player)!.ExecutorCount = ComputerExecutor.StartCount;
+        }
+
         territory.Update(x, y);
         supplies?.Of(command.Player).Start();
 

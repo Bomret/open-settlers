@@ -37,9 +37,13 @@ State `0x2c` (`0x43196a`, the attacker waits at the flag) tests the building aga
 castle, in their state of occupation). With an empty list the attacker goes back to state `0x34` (frame `0xb3`, timer `0x7f`), which captures.
 Otherwise:
 
-1. Where bit 0 of the building's byte 12 is set, the routine clears it and posts a message (`0x431c31`, `Msg_Post`). The launch sets the
-   bit (`0x44b27e`); this post is the only reader found. The bit sends no defender. (Slice 05's reading that it forbids a defence was a
-   misreading.)
+1. Where bit 0 of the building's byte 12 is set (the building is under attack), the routine clears it (`0x431aa4` tests it, `0x431ac3` to
+   `0x431ad0` clear it) and posts a message (`0x431c31`, `Msg_Post`). The launch sets the bit (`0x44b27e`). This state is the only place found
+   that reads or clears it, so the bit stays set from the launch until the first attacker that reaches the flag of a building with a knight
+   left. A building captured by an attacker that finds the list empty keeps it, and so does the one whose attackers all fall before any arrives.
+   The bit sends no defender. (Slice 05's reading that it forbids a defence was a misreading.) **Confirmed** by reading the code at those
+   addresses; `AttackCommandTests.TheAttackersArrivalAtAFlagOfABuildingWithKnightsClearsItsUnderAttackFlag` pins the engine to it
+   (`Building.UnderAttack`). The message is not ported.
 2. The attacker takes state `0x2d` (frame `0xa8`, timer 0).
 3. The building's byte 8 goes down by `0xf` (the high nibble, a knight inside, falls by one and the low nibble, a knight outside, rises by one).
    The first castle (byte 8 `0xff`) lowers the player word `+0x18c` by 1 instead.
@@ -161,14 +165,14 @@ it steps in (frame `0x28` plus the height difference, state 4, mode `0xff`, the 
    gold](military-gold.md#the-morale-step)), and `Building_Remove` (`0x4617fd`) takes the castle down. The castle burns and the attacker goes
    home (`capture-castle`). Where the owner's byte 5 bit 6 is set `Building_Remove` lowers the owner's `+0x15e` again; the recording had it clear.
 3. **Any other type:** the flag's goods are released (`Flag_ReleaseGoods`, `0x4312ed`); each owner's `+0x116` and `+0x112` move by the
-   building's weight (a table byte, 0 for a hut) and 7, and each owner's count of that type moves by 1 (the old owner's falls to 65535 where it held 0, as
+   building's weight (the table byte at `0x41e615`, `0x4305c8` to `0x430661`, [The weight counter](computer-executor.md#the-weight-counter)) and 7, and each owner's count of that type moves by 1 (the old owner's falls to 65535 where it held 0, as
    the mission's placement does not count its huts); every building on the second ring, 12 nodes, is taken down with `Building_Remove`
    whoever owns it (`0x430719`); the seven nodes of the building (its flag south-east, then south-west, west, the node, east, north-east,
    north-west) take the conqueror's owner bits; the roads and a flag on the five nodes other than the flag and the building are taken
    down (`0x430c5b`); the flag's owner bits change; the roads that leave the flag are taken down by their direction bits (`0x430985`); the
    attacker's node link is cleared and it takes the building's node; the building's byte 4 takes the conqueror's owner bits and byte 8
-   becomes 1; the attacker takes state 4, mode `0xff`. `Territory_Update` (`0x45e375`) runs for the building. Where player byte 2 bit 7 is set (**inferred:** a
-   computer player) an entry with the flag's position joins a list at `+0x1bc`; no recording and no engine path reaches it.
+   becomes 1. The attacker takes state 4, mode `0xff`. `Territory_Update` (`0x45e375`) runs for the building. Where player byte 2 bit 7 is set (the computer
+   mark, [INV-0019](../invariants.md#inv-0019); the code at `0x430b9b` tests that bit, and the capture recordings of `computer-capture-list.txt` show the effect) an entry with the flag's position joins a list at `+0x1bc` (`0x430b9b`, [Computer flag roads](computer-flag-roads.md#the-captured-list)). The engine's capture fills the list for a computer player.
 4. The building stays standing with its flag. The recordings show the owner bits 1 to 0, byte 5 `0x10` (occupied, distance 0), byte 8 `0x10`
    after the attacker's entry, the list head the attacker's slot, the flag's owner bits changed, the conqueror's owned count up by what the
    other player lost (217 to 407 and 190 to 0 in `capture-hut`), and every building's enemy distance 0. Strength and counts of knights, the gold
@@ -275,8 +279,8 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
 - **The arrival** of a knight at the flag clears its timer (`0x43858f`), so the attacker acts at its next turn; the first port left the timer of the last
   step (up to a full word).
 - **Not ported:** the messages (`Msg_Post`), the castle's take-down (the engine's castle branch of `Building_Remove` is not ported, so an attacker at
-  any castle goes home, whoever owns it, and the conqueror's adjustment (`+0x15e`) stays 0), the owner's type counts (`+0x116`, `+0x112`
-  weights and the type count word: only the node count is blind), the `+0x1bc` list of a computer player, and the first castle's byte 8 value `0xff` in
+  any castle goes home, whoever owns it, and the conqueror's adjustment (`+0x15e`) stays 0), the owner's type count word and the owned nodes' adjustment of 7 (`+0x112`;
+  the engine derives the node count; the weight `+0x116` moves, [The weight counter](computer-executor.md#the-weight-counter)), and the first castle's byte 8 value `0xff` in
   the defender's step back in. The state-2 knight branch is ported in part: the look ends on a knight of another player in a `Walks` activity (slice 06, part B).
 - `Building.Occupied` is a stored flag, set at the first knight's entry (`KnightRules.Start`), at a layout's or a roster's placement of knights
   (`Garrison`, `CastleRoster`), and at a capture, and cleared by the take-down, as the original's bit 4 of byte 5. A defender out in a fight and an

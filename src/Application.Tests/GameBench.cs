@@ -74,12 +74,14 @@ static class GameBench
         bool handsOutGoods = false,
         bool settlerSupply = false,
         int settlerRate = 0,
-        GameStart? setup = null
+        GameStart? setup = null,
+        Action<int>? survey = null,
+        IRandomDraws? passDraws = null
     )
     {
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
-        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults);
+        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults, tables.Characters);
         var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
@@ -150,7 +152,9 @@ static class GameBench
             walkHome.Begin,
             player => storages.Of(player).Castle is not null,
             id => causes.ForgetPlacement(id),
-            territory
+            territory,
+            players,
+            () => causes.Sender
         );
         territory.TakeDownLost = removal.TakeDownLostNode;
         var modules = JobModules.Build(
@@ -164,6 +168,8 @@ static class GameBench
                 Draws = draws,
                 LayGood = (flag, place, good) => goods.LayGood(flag, place, good),
                 Hut = hut,
+                Players = players,
+                Removal = removal,
             }
         );
         foreach (var module in modules)
@@ -206,15 +212,60 @@ static class GameBench
             hut,
             removal,
             roster,
-            new SitePass(map, flags, tables, settings, modules, roster.AskForWorker),
+            new SitePass(
+                map,
+                flags,
+                tables,
+                settings,
+                modules,
+                roster.AskForWorker,
+                players,
+                buildings,
+                passDraws ?? draws,
+                removal
+            ),
             modules,
             handsOutGoods
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
-            supplies
+            supplies,
+            // The pass reads the player blocks and the draws only for a game with a computer player, so the other bench games keep the pass they had.
+            players.HasComputer
+                ? players
+                : null,
+            players.HasComputer ? passDraws ?? draws : null,
+            new EmergencyCheck(players, storages, buildings)
         )
         {
             EveryPassTurns = everyPassTurns,
+            Survey = survey ?? (_ => { }),
+            Executor = ComputerExecutor
+                .Of(
+                    players,
+                    survey ?? (_ => { }),
+                    new Census(players, buildings, settlers, storages, tables.Catalog),
+                    new SitePruning(map, tables, players),
+                    review: new BuildingReview(players, buildings, map, () => game!.Sink),
+                    settings: new SettingsTask(
+                        players,
+                        buildings,
+                        settlers,
+                        storages.Of,
+                        territory.OwnedNodes,
+                        passDraws ?? draws,
+                        () => game!.Sink
+                    ),
+                    flagRoads: new FlagRoads(
+                        players,
+                        map,
+                        player => storages.Of(player).FlagSlot,
+                        tables,
+                        () => new ComputerRoads(tables, map, buildings, network, flags),
+                        () => game!.Sink,
+                        survey ?? (_ => { })
+                    )
+                )
+                .Turn,
         };
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
         var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
@@ -283,7 +334,8 @@ static class GameBench
                         history,
                         causes,
                         territory,
-                        supplies
+                        supplies,
+                        players
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),
@@ -294,6 +346,7 @@ static class GameBench
                     new SetSettingHandler(players, storages, history, causes),
                     new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
+                    new RecruitHandler(settlers, storages, players, history, causes),
                 ],
                 Supplies = supplies,
                 Digest = new NoDigest(),

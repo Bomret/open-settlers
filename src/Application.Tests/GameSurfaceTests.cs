@@ -89,6 +89,7 @@ public sealed class GameSurfaceTests
             "Settings",
             "SettlerRoom",
             "Settlers",
+            "Sink",
             "SupplyState",
             "Tables",
             "TickCount",

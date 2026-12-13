@@ -4,7 +4,7 @@
 # weaponsmith's forge get its worker; and the weaponsmith makes a sword and a shield of one coal and one iron, from which the castle makes a new knight.
 # It needs no install and no SIEDLER_DIR. Run it with seed 4455544685788647 and size 1:
 #   sh tools/play-run.sh mining-chain-basic --game-view --content-set basic --seed 4455544685788647 --size 1 --fps 10
-# On that map the castle's click places it at 7,8 (flag 8,9); its start stock holds 4 fish, 3 meat, 3 bread, two pickaxes, three hammers, two saws, and no pliers.
+# On that map the castle's click places it at 7,8 (flag 8,9); its start stock holds 4 fish, 3 meat, 3 bread, two pickaxes, three hammers, two saws, 12 swords and 12 shields, and no pliers.
 # Two guard huts at 7,5 and 5,5 widen the territory over the mountain's edge. The geologists go to the flags 9,4 and 1,6. The iron mine stands at 8,3 (flag 9,4)
 # and the coal mine at 0,3 (flag 1,4). The iron smelter stands at 10,8, the toolmaker at 6,10, and the weaponsmith at 12,11. The rules are the basic set's
 # stand-ins (ADR 0018). The digest covers the whole chain: the guard huts' knights, the signs, the mines' food, the smelter's metal, the toolmaker's
@@ -20,10 +20,12 @@
 # sign. Moved parts, named by a probe in both trees: the applied commands, the carriers' flag cursor, the settlers' bytes and states, the castle's
 # waiting list, the generator's words, the map's object, lake, and resource layers, and the tick, clock, and supply of the digest, whose waits end at
 # other ticks. The stock, the flags, and the defenders stay.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 expect seed = 4455544685788647
 expect size = 1
-# The castle wants 3 defenders from the start and posts its three knights as such, and a fresh game has no settler without a job for the guard
-# huts' knights (docs/rules/military-settings.md): the script sets the castle's defenders to 1, so two knights wait for the huts. The
+# The castle wants 3 defenders from the start and posts its three knights as such (docs/rules/military-settings.md): the script sets the
+# castle's defenders to 1, so the knights the castle makes of its swords and shields wait for the huts. The
 # digest holds the defender, the settlers' states, and the generator's draws of the knight that keeps the castle.
 set-setting castle-defenders 1
 wait 0.3
@@ -86,10 +88,11 @@ shot signs 5 2 6 2
 expect-at 10 1 sign-type-2-small
 expect-at 10 2 sign-type-2-small
 expect-at 29 2 sign-type-3-large
-expect-at 0 3 sign-type-3-small
+expect-at 30 2 sign-type-3-small
 dump signs
 
-# The mines stand on the signed ground, the smelter, the toolmaker, and the weaponsmith on large sites near the castle.
+# The iron mine stands on signed ground. The coal mine stands at 0,3, a small coal deposit that this geologist's walk leaves unsigned (the walk follows
+# the shared generator, which the start stock moves). The smelter, the toolmaker, and the weaponsmith stand on large sites near the castle.
 button Iron mine
 click-tile 8 3
 button Iron mine
@@ -152,7 +155,7 @@ set-setting pliers-weight 0
 wait 0.3
 expect setting:hammer-weight = 32750
 list before-tools
-expect knights = 1
+expect knights = 11
 
 # The toolmaker has planks for two tools: the first is a hammer, which a weaponsmith needs beside the pliers, and the second the pliers. The toolmaker's
 # own worker took the castle's one hammer, so the first hammer in the castle is the toolmaker's.
@@ -202,15 +205,19 @@ shot forge 12 11 3 3
 fast-forward until stock:sword >= 1 max 200000
 wait 0.3
 expect stock:sword = 1
-expect knights = 1
+expect knights = 11
 dump sword-made
 
 # The castle makes a new knight of the sword and the shield and a settler without a job.
-fast-forward until knights >= 2 max 200000
+fast-forward until knights >= 12 max 200000
 wait 0.3
-expect knights = 2
+expect knights = 12
 expect stock:sword = 0
 expect stock:shield = 0
 dump knight-made
 list knight-made
-expect digest = 8b28194df153c443
+# Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
+# knights from the spare pairs, so 11 knights stand when the forge starts (one before), the forge's sword and shield make the 12th, and the settlers' bytes, the
+# supply, and the generator's draws move, and with them the nodes the geologists sign (the coal mine's node 0,3 is left unsigned). The pin before this one was
+# already stale on the scope's tip, which the start stock did not cause.
+expect digest = 724a4a0d8d6527d4

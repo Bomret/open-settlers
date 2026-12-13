@@ -54,7 +54,7 @@ public static class WoodcuttingWorld
             }
         }
 
-        var game = GameFactory.Create(MadeProgram.WoodcuttingTables(), map);
+        var game = GameFactory.Create(MadeProgram.WoodcuttingTables(), map, setup: GameStart.Replay);
         game.Enqueue(
             new Command
             {

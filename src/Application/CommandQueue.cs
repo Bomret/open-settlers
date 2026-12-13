@@ -91,6 +91,11 @@ public sealed class CommandQueue
             order = Nullable.Compare(a.Value, b.Value);
         }
 
+        if (order == 0)
+        {
+            order = Nullable.Compare(a.Word, b.Word);
+        }
+
         // The directions of a road, compared one by one, the shorter first where one is the start of the other.
         var (da, db) = (a.Directions ?? [], b.Directions ?? []);
         for (var i = 0; order == 0 && i < Math.Min(da.Count, db.Count); i++)

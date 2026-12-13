@@ -204,12 +204,24 @@ game starts:
 - two castle entries of the list for one player. A file holds one `castle` key, so the list is the only way to name a player's castle twice (a second `castle` key is refused as given twice).
 
 The layout reads the whole file before it applies an entry, and fills the game's setup ([Layout.Setup](#in-the-engine)) from it:
-player 0, and every other player an entry names, is in the game. A player with building entries and no castle entry is a
-second party ([below](#a-second-partys-buildings)). Every other player has an economy: its castle, flags, roads, and
-buildings are placed as player 0's are, and a finished building's worker comes from the player's own castle. The setup
-decides this, not the place of an entry in the file, so a player's buildings may come before its castle entry. A building
-entry placed before its player's castle stands refuses as player 0's does ("the castle must stand").
+player 0, and every other player an entry names, is named in the setup. A player with building entries and no castle
+entry is a second party ([below](#a-second-partys-buildings)), which is not in the game. Every other player is in the game
+with an economy: its castle, flags, roads, and buildings are placed as player 0's are, and a finished building's worker
+comes from the player's own castle. The setup decides this, not the place of an entry in the file, so a player's
+buildings may come before its castle entry. A building entry placed before its player's castle stands refuses as player
+0's does ("the castle must stand").
+A castle entry of player 1, 2, or 3 also takes `"computer": {"character": 1 to 11, "intelligence": 0 to 40}`, which makes the
+player a computer player ([Computer player](computer-player.md)). A computer player is in the game with an economy and runs the
+49 phases of a game with a computer player. The file refuses with the entry named and no game starts. The refusals are a `character` or `intelligence`
+outside its range, missing, or no whole number, an unknown key inside `computer`, a `computer` that is no object, and a `computer` on player 0's
+castle, whether the castle is a single object or a list entry. A person plays player 0. Another entry (flags, roads,
+buildings) takes no `computer` key, so the key is an unknown key there. A computer player and a second party may share a game. A layout
+with no `computer` key loads and plays as before. The key is a stand-in of the engine's own form. The original takes both from the free game's settings.
 `layouts/two-players.jsonc` gives two players the same woodcutter, sawmill, and roads on mirrored ground, 16 rows apart.
+`layouts/computer-opponent.jsonc` makes player 1 a computer player of the character 3 and the intelligence 40, 10 columns from a guard hut of player 0.
+`play/computer-opponent.play` checks, in the game view with the History Edition's art and rules, that it builds, grows its territory, and attacks player 0, and
+`play/basic-computer-opponent.play` checks the same on the basic content set (the attack is launched at the guard hut, which holds).
+`src/Launch.Tests/ComputerOpponentLayoutTests.cs` runs both headless to the tick bound each script ends at and pins the digest of each set.
 
 ## A second party's buildings
 
@@ -217,7 +229,7 @@ entry placed before its player's castle stands refuses as player 0's does ("the 
 ([Military buildings](military-buildings.md#a-second-partys-buildings)).
 
 A finished-building entry of a player with no castle entry (`"player": 1`, for example) belongs to a second party, as the enemy of the training mission 6
-does. The second party has no castle, no storage, and sends no commands: `Game.Apply` refuses a command whose player is not in the game or is a second party. Its buildings are
+does. The second party has no castle, no storage, and sends no commands: `Game.Apply` refuses a command whose player is not in the game, and a second party is not. Its buildings are
 military buildings (`guard-hut`, `watchtower`, `large-castle`, or a type the content set gives room for knights).
 
 The knights are created inside the building, not taken from the castle (INV-0005, as amended). With no `knights` object the building is filled
@@ -245,7 +257,7 @@ Some settlers have no entry state here. These are every other state of a settler
 
 ## In the engine
 
-`Layout.Placement.cs` reads the `buildings`, `settlers`, and `goods` keys. It reads the castle entry's `stock` and `settlers` too. They travel on the castle's command (`Command.Stock` and `Command.Settlers`) to `PlaceCastleHandler` and `CastleRoster.CreateCastleSettlers`. `Game.PlaceFinishedBuilding` stands the finished building
+`Layout.Placement.cs` reads the castle entry's `computer` key into `Layout.Setup` (`PlayerSetup.Computer`), which the game start carries to `PlayerBlocks`. `Layout.Placement.cs` reads the `buildings`, `settlers`, and `goods` keys. It reads the castle entry's `stock` and `settlers` too. They travel on the castle's command (`Command.Stock` and `Command.Settlers`) to `PlaceCastleHandler` and `CastleRoster.CreateCastleSettlers`. `Game.PlaceFinishedBuilding` stands the finished building
 (`BuildingPlacement.PlaceFinished`). For a building of a job whose rules module declares `CanStandInHut` (a woodcutter, a stonecutter, a forester, a miller, a fisher, a farmer, a butcher, a baker, or a pig farmer; `WalkBehavior.StandsWorker`) the entry then calls `WalkBehavior.StandWorkerInHut` (`Game.Walks`), the entry state of
 the settler in his hut.
 `CarrierBehavior.PlaceCarrierOnRoad` and `GoodsTransport.PlaceGood` are the carrier's and the good's. A settler for a road that the layout has not built before it fails the

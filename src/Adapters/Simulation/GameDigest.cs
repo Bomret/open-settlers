@@ -6,8 +6,8 @@ namespace OpenSettlers.Simulation;
 /// <summary>
 /// The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it): the
 /// tick, the commands applied, the castle and its stock, the flags, the total of resource 1, the buildings and settlers as
-/// the original's items hold them, the goods, the random generator, every map layer (the owners with them), the owned-node counts where they differ from the map, the distribution settings that differ from the defaults, and the settler supply where the game runs
-/// it. A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
+/// the original's items hold them, the goods, the random generator, every map layer (the owners with them), the owned-node counts where they differ from the map, the distribution settings that differ from the defaults, the settler supply where the game runs
+/// it, and the state of each player's emergency program where it differs from the setup's. A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
 /// original's encoding (ADR 0013), so the digest does not change with the typed representation.
 /// </summary>
 public sealed class GameDigest : IGameDigest
@@ -90,8 +90,126 @@ public sealed class GameDigest : IGameDigest
         }
 
         MixOtherPlayers(game, ref hash);
+        MixEmergency(game, ref hash);
+        MixComputerPlayers(game, ref hash);
 
         return hash;
+    }
+
+    // Each player's emergency program (docs/rules/emergency-program.md): the seven flags of the byte +0x163, the timer, the two owed amounts, and
+    // the three first sites. A player whose program stands as the player setup left it (over, nothing noted) mixes nothing.
+    static void MixEmergency(Game game, ref ulong hash)
+    {
+        for (var player = 0; player < Territory.Players; player++)
+        {
+            var state = game.Players.Emergency(player);
+            var flags =
+                (state.Over ? 1 : 0)
+                | (state.PlankShortage ? 2 : 0)
+                | (state.StoneShortage ? 4 : 0)
+                | (state.WoodcutterReady ? 8 : 0)
+                | (state.SawmillReady ? 16 : 0)
+                | (state.StonecutterReady ? 32 : 0)
+                | (state.Restricted ? 64 : 0);
+            if (
+                flags == 1
+                && state.Timer == 0
+                && state.OwedPlanks == 0
+                && state.OwedStones == 0
+                && state.FirstWoodcutter == 0
+                && state.FirstSawmill == 0
+                && state.FirstStonecutter == 0
+            )
+            {
+                continue;
+            }
+
+            hash = Mix(Mix(Mix(hash, (long)Fnv1a.Of("emergency")), player), flags);
+            hash = Mix(Mix(Mix(hash, state.Timer), state.OwedPlanks), state.OwedStones);
+            hash = Mix(Mix(Mix(hash, state.FirstWoodcutter), state.FirstSawmill), state.FirstStonecutter);
+        }
+    }
+
+    // The computer opponent's state (ADR 0024): each computer player's number, character, intelligence, the six words of its character, and its
+    // executor state. A game with no computer player mixes nothing here, so its digest stays as it was.
+    static void MixComputerPlayers(Game game, ref ulong hash)
+    {
+        for (var player = 1; player < Territory.Players; player++)
+        {
+            if (game.Players.ComputerOf(player) is not { } computer)
+            {
+                continue;
+            }
+
+            hash = Mix(
+                Mix(Mix(Mix(hash, (long)Fnv1a.Of("computer")), player), computer.Character.Value),
+                computer.Intelligence.Value
+            );
+            foreach (var word in game.Players.WordsOf(player))
+            {
+                hash = Mix(hash, word);
+            }
+
+            hash = Mix(hash, game.Players.ExecutorState[player]);
+            hash = Mix(hash, game.Players.Weight[player]);
+            var goals = game.Players.GoalsOf(player)!;
+            for (var goal = 0; goal < GoalLists.Goals; goal++)
+            {
+                for (var entry = 0; entry < GoalLists.Entries; entry++)
+                {
+                    var best = goals[goal, entry];
+                    hash = Mix(Mix(Mix(hash, best.Score), best.X), best.Y);
+                }
+            }
+
+            var fields = game.Players.FieldsOf(player)!;
+            hash = Mix(hash, fields.SiteBits);
+            for (var array = 0; array < OpponentCounters.Arrays; array++)
+            {
+                for (var word = 0; word < OpponentCounters.ArrayWords; word++)
+                {
+                    hash = Mix(hash, fields.Counters[array, word]);
+                }
+            }
+
+            hash = Mix(Mix(Mix(hash, fields.ExecutorCount), fields.PlankSum), fields.StoneSum);
+            hash = Mix(hash, fields.ReviewCursor);
+            hash = Mix(Mix(hash, fields.MilitaryLevel), fields.KnightTotal);
+            hash = Mix(hash, fields.ScanCursor);
+            for (var i = 0; i < CapturedFlags.Capacity; i++)
+            {
+                hash = fields.Captured[i] is { } captured
+                    ? Mix(Mix(Mix(hash, 1), captured.X), captured.Y)
+                    : Mix(hash, 0);
+            }
+
+            hash = Mix(hash, fields.BuildThreshold);
+            var road = fields.Road;
+            hash = Mix(Mix(Mix(Mix(Mix(hash, road.Mode), road.Limit), road.Threshold), road.Refill), road.Result);
+            var countdowns = game.Players.Countdowns(player);
+            hash = Mix(Mix(Mix(hash, countdowns.First), countdowns.Second), countdowns.Surge);
+            hash = Mix(
+                hash,
+                (countdowns.SurgeRuns ? 1 : 0) | (countdowns.SurgeEarly ? 2 : 0) | (countdowns.SurgeLate ? 4 : 0)
+            );
+            foreach (
+                var words in new[] { fields.GoalTimers, fields.Needs, fields.Ratios, fields.Waiting, fields.Stock }
+            )
+            {
+                foreach (var word in words)
+                {
+                    hash = Mix(hash, word);
+                }
+            }
+
+            foreach (var list in fields.Sites.All)
+            {
+                foreach (var entry in list.Entries)
+                {
+                    hash = Mix(Mix(Mix(hash, entry.Mark), entry.X), entry.Y);
+                }
+            }
+        }
     }
 
     static void MixSupply(SupplyState supply, ref ulong hash)
@@ -106,13 +224,13 @@ public sealed class GameDigest : IGameDigest
         hash = Mix(hash, supply.MayMake ? 1 : 0);
     }
 
-    // The settings, supply, and storage of players 1 to 3, only where the player is in the game with an economy of its own (no second
-    // party has a castle): a game of player 0 alone mixes nothing here, so its digest stays as it was.
+    // The settings, supply, and storage of players 1 to 3, only where the player is in the game with an economy of its own (a second
+    // party is not in the game and has no castle): a game of player 0 alone mixes nothing here, so its digest stays as it was.
     static void MixOtherPlayers(Game game, ref ulong hash)
     {
         for (var player = 1; player < Territory.Players; player++)
         {
-            if (!game.Players.IsInGame(player) || game.Players.IsSecondParty(player))
+            if (!game.Players.IsInGame(player))
             {
                 continue;
             }
@@ -230,6 +348,10 @@ public sealed class GameDigest : IGameDigest
             if (command.Setting is { } setting)
             {
                 applied = Mix(Mix(applied, (long)Fnv1a.Of(setting.Name)), command.Value ?? -1);
+                if (command.Word is { } word)
+                {
+                    applied = Mix(applied, word);
+                }
             }
 
             if (command.Military is { } military)
@@ -237,8 +359,8 @@ public sealed class GameDigest : IGameDigest
                 applied = Mix(Mix(applied, (long)Fnv1a.Of(military.Name)), command.Value ?? -1);
             }
 
-            // The count of an attack is the command's value.
-            if (command.Kind == CommandKind.Attack)
+            // The count of an attack or of a recruit is the command's value.
+            if (command.Kind == CommandKind.Attack || command.Kind == CommandKind.Recruit)
             {
                 applied = Mix(applied, command.Value ?? -1);
             }
