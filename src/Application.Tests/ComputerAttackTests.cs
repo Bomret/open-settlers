@@ -38,13 +38,33 @@ public sealed class ComputerAttackTests
     // The recordings of the original's defect at 0x46ca00 (docs/rules/computer-attack.md, "The target"): where the target holds no finished military
     // building, the original's scan reads on into the next goal's list or the map's first words. The engine does not copy it (ADR 0026), so these
     // recordings stay as records of the original and the task is not held to them.
-    static readonly string[] Defect = ["jump-", "window-two-greater-", "stray-"];
+    static readonly HashSet<string> Defect =
+    [
+        "jump-better-entry",
+        "jump-equal-entry",
+        "jump-lower-entry",
+        "jump-reach-code-2",
+        "jump-reach-code-4",
+        "jump-reach-code-3-entry-4",
+        "jump-chain",
+        "jump-better-not-a-target",
+        "jump-site",
+        "jump-last-goal",
+        "jump-middle-goal",
+        "window-two-greater-second",
+        "window-two-greater-first",
+        "stray-reads-first-words",
+        "stray-first-words-not-enemy-land",
+        "stray-x-in-record-b",
+        "stray-y-past-the-map",
+        "stray-flat-position-attack",
+        "stray-flat-position-none",
+    ];
 
     public static IEnumerable<object[]> Cases =>
         Load()
             .Where(scenario =>
-                scenario.Command.StartsWith("aiattack:", StringComparison.Ordinal)
-                && !Defect.Any(prefix => scenario.Name.StartsWith(prefix, StringComparison.Ordinal))
+                scenario.Command.StartsWith("aiattack:", StringComparison.Ordinal) && !Defect.Contains(scenario.Name)
             )
             .Select(scenario => new object[] { scenario.Name });
 
