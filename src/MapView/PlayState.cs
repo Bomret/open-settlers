@@ -271,11 +271,10 @@ public sealed record PlayState
     // exactly as written.
     bool HoldsAtTime(ExpectStep expect)
     {
-        PlayScript.TimeValue(expect.Value, expect.Op, out var wanted);
         var actual =
             (Ticks ?? throw new InvalidOperationException("the map view has no time")) * GameTime.CentisecondsPerTick;
 
-        return Compare(actual.CompareTo(wanted), 0, expect.Op);
+        return Compare(actual.CompareTo(expect.TimeCentiseconds), 0, expect.Op);
     }
 
     string Text(string field) =>

@@ -107,6 +107,8 @@ public sealed class PlayGameTimeTests
     [DataRow("1:00.123")]
     [DataRow("-1:00")]
     [DataRow("25620477880152:09:18.01")]
+    [DataRow("945228797002606842953818353977134:00:00")]
+    [DataRow("1152921504606846976")]
     public void AMalformedOrTooLateAtTargetIsRefusedNamingIt(string target)
     {
         var script = Parse($"name f 18 6 flag\nexpect f.x@{target} = 18");
@@ -203,6 +205,10 @@ public sealed class PlayGameTimeTests
     [DataRow("expect time = 0:00.10", "'0:00.10' falls between two ticks: 0:00.08 (tick 1) and 0:00.16 (tick 2)")]
     [DataRow("expect time >= 1:60", "'1:60' is no game time")]
     [DataRow("expect time >= now", "'now' is no game time")]
+    [DataRow(
+        "expect time >= 945228797002606842953818353977134:00:00",
+        "'945228797002606842953818353977134:00:00' is no game time"
+    )]
     [DataRow("expect ticks >= 1:20.00", "'1:20.00' is not a number")]
     public void ATimeCheckOffTheTicksOrMalformedIsRefusedNamingTheValue(string line, string reason)
     {

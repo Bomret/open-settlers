@@ -94,6 +94,7 @@ public sealed class GameTimeTests
     [DataRow("١:20")]
     [DataRow("25620477880152:09:18.01")]
     [DataRow("99999999999999999999:00:00")]
+    [DataRow("945228797002606842953818353977134:00:00")]
     public void ATextOutsideTheGameTimeFormOrItsSpanIsNotRead(string text)
     {
         GameTime.TryParse(text, out _).Should().BeFalse(because: $"'{text}' is no game time a game counts");

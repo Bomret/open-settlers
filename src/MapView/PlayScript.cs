@@ -226,6 +226,9 @@ public sealed record ExpectStep : PlayStep, IPlayCondition
     /// <summary>The value as written: a number, the seed's words joined by single spaces, or the digest's hex digits.</summary>
     public required string Value { get; init; }
 
+    /// <summary>For the time field, <see cref="Value"/> as whole centiseconds; 0 for every other field.</summary>
+    public long TimeCentiseconds { get; init; }
+
     /// <inheritdoc/>
     public string? Check(PlayState state) => state.Check(this);
 }
@@ -909,7 +912,7 @@ public sealed class PlayScript
     // The value of a time check in centiseconds: a game time (it holds ':') or digits alone, which name a tick. With '=' it
     // names a moment, which must fall on a tick; a bound of the other operators compares as written. Null when it reads,
     // else the problem naming the value.
-    internal static string? TimeValue(string text, string op, out long centiseconds)
+    static string? TimeValue(string text, string op, out long centiseconds)
     {
         centiseconds = 0;
         if (!text.Contains(':', StringComparison.Ordinal))
@@ -992,9 +995,10 @@ public sealed class PlayScript
         }
 
         var value = string.Join(' ', args[2..]);
+        var wantedCentiseconds = 0L;
         if (args[0] == PlayFields.Time)
         {
-            if (TimeValue(value, args[1], out _) is { } badTime)
+            if (TimeValue(value, args[1], out wantedCentiseconds) is { } badTime)
             {
                 return (null, badTime);
             }
@@ -1018,6 +1022,7 @@ public sealed class PlayScript
                 Field = args[0],
                 Op = args[1],
                 Value = value,
+                TimeCentiseconds = wantedCentiseconds,
             },
             null
         );
@@ -1107,6 +1112,11 @@ public sealed class PlayScript
             var target = rest[(at + 1)..];
             if (long.TryParse(target, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
             {
+                if (parsed > GameTime.MaxTicks)
+                {
+                    return (null, GameTimeProblem(target, out _));
+                }
+
                 tick = parsed;
             }
             else if (target.Contains(':', StringComparison.Ordinal))

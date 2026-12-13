@@ -77,6 +77,7 @@ public readonly record struct GameTime
             )
             || !Int128.TryParse(parts[^2], NumberStyles.None, CultureInfo.InvariantCulture, out var minutes)
             || minutes >= 60
+            || hours > MaxTicks * CentisecondsPerTick / CentisecondsPerHour
         )
         {
             return false;
@@ -97,7 +98,7 @@ public readonly record struct GameTime
     static bool IsDigits(string part) => part.Length > 0 && !part.AsSpan().ContainsAnyExceptInRange('0', '9');
 
     /// <summary>A moment as a person reads it: its game time, then its tick, as <c>1:20.00 (tick 1000)</c>.</summary>
-    public static string Moment(long tick) => string.Create(CultureInfo.InvariantCulture, $"{Of(tick)} (tick {tick})");
+    public static string Moment(long tick) => $"{Of(tick)} (tick {tick})";
 
     /// <summary>The game time as text: <c>m:ss.ss</c> below one hour, <c>h:mm:ss.ss</c> from one hour.</summary>
     public override string ToString()
