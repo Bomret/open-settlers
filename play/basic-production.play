@@ -1,7 +1,7 @@
 # The production chains on the basic content set, with no install: bread from the farm's grain through the mill and the baker, meat from
 # the pig farm and the butcher, and fish from the fisher, each reaching the castle. It needs no install and no SIEDLER_DIR. Run it with
-# seed 4455544685788642 and size 1 (picked with `mise run seed-info -- --content-set basic --seed 4455544685788642`):
-#   sh tools/play-run.sh basic-production --game-view --content-set basic --seed 4455544685788642 --size 1 --fps 10
+# seed 4455544685788642 and size 1 (picked with `mise run seed-info -- --content content/basic --seed 4455544685788642`):
+#   sh tools/play-run.sh basic-production --game-view --content content/basic --seed 4455544685788642 --size 1 --fps 10
 # On that map the castle's click places it at 15,5 (flag 16,6). Its start stock holds 16 planks, 11 stones, 3 grain, 1 flour, 1 pig, 2 meat,
 # 2 bread, and 2 fish; a lake lies east of 18,5. Sites at 18,5 (small), 18,9 and 20,12 (large) have their flags at 19,6, 19,10, and 21,13.
 #

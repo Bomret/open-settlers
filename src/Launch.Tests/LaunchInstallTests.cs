@@ -7,79 +7,76 @@ using OpenSettlers.Simulation;
 namespace OpenSettlers.Tests;
 
 // The ports the launch builds from its arguments (LaunchInstall.Assets, LaunchInstall.RuleTables) through the commands that read
-// them. Each launch is parsed with no SIEDLER_DIR, so an install of the host does not stand in.
+// them. The launch reads the folder --content names and no environment variable.
 [TestClass]
 public sealed class LaunchInstallTests
 {
-    // Seed info on the basic set reads the rule files of content/basic/ and nothing else: no install is named anywhere,
-    // and SIEDLER_DIR points at a folder that does not exist.
+    const string SeedText = "1234567812345678";
+
+    static int SeedInfoOn(string folder, out string text)
+    {
+        Seed.TryParse(SeedText, out var seed, out _);
+
+        return SeedInfo.Run(
+            LaunchInstall.RuleTables(LaunchArgs.Parse(["--seed-info", "--seed", SeedText, "--content", folder])),
+            SeedText,
+            seed,
+            MapSize.Offered[0],
+            out text
+        );
+    }
+
+    // A copy of the basic set in a temp folder: the folder outside content/basic/ a modder's set stands in.
+    static string CopyOfTheBasicSet()
+    {
+        var copy = Path.Combine(Path.GetTempPath(), "open-settlers-set-" + Guid.NewGuid().ToString("N"));
+        var basic = PythonTool.InRepo("content", "basic");
+        foreach (var file in Directory.EnumerateFiles(basic, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(copy, Path.GetRelativePath(basic, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+
+        return copy;
+    }
+
+    // Seed info on the basic set reads the rule files of content/basic/ and nothing else: no install is named anywhere.
     [TestMethod]
     public void SeedInfoOnTheBasicSetReadsTheRuleFilesAndNoInstall()
     {
-        var missing = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        var args = LaunchArgs.Parse(["--seed-info", "--seed", "1234567812345678", "--content-set", "basic"], missing);
-        Seed.TryParse("1234567812345678", out var seed, out _);
-
-        var code = SeedInfo.Run(
-            LaunchInstall.RuleTables(args, PythonTool.RepoRoot()),
-            "1234567812345678",
-            seed,
-            MapSize.Offered[0],
-            out var text
-        );
+        var code = SeedInfoOn(PythonTool.InRepo("content", "basic"), out var text);
 
         code.Should().Be(0, because: text);
-        text.Should().Contain("1234567812345678");
+        text.Should().Contain(SeedText);
     }
 
     [TestMethod]
-    public void SeedInfoOnABrokenBasicRuleFileExitsWithNoTablesAndNamesTheFileAndKey()
+    public void SeedInfoOnACopyOfTheBasicSetReadsTheCopysRuleFiles()
     {
-        var project = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        var content = Path.Combine(project, "content", "basic");
-        Directory.CreateDirectory(Path.Combine(content, "rules"));
-        foreach (var file in OpenSettlersRuleTables.Files)
-        {
-            File.Copy(Path.Combine(PythonTool.RepoRoot(), "content", "basic", file), Path.Combine(content, file));
-        }
-
-        File.WriteAllText(Path.Combine(content, OpenSettlersRuleTables.WorldFile), "{ \"objectClasses\": 3 }");
-        var args = LaunchArgs.Parse(["--seed-info", "--seed", "1234567812345678", "--content-set", "basic"], null);
-        Seed.TryParse("1234567812345678", out var seed, out _);
+        var copy = CopyOfTheBasicSet();
+        File.WriteAllText(Path.Combine(copy, OpenSettlersRuleTables.WorldFile), "{ \"objectClasses\": 3 }");
         try
         {
-            var code = SeedInfo.Run(
-                LaunchInstall.RuleTables(args, project),
-                "1234567812345678",
-                seed,
-                MapSize.Offered[0],
-                out var text
-            );
+            var code = SeedInfoOn(copy, out var text);
 
             code.Should().Be(SeedInfo.NoTablesExitCode);
             text.Should().Contain("rules/world.jsonc: ");
         }
         finally
         {
-            Directory.Delete(project, true);
+            Directory.Delete(copy, true);
         }
     }
 
     [TestMethod]
-    public void SeedInfoOnAMissingInstallFolderExitsWithNoTablesAndNamesTheFolder()
+    public void SeedInfoOnAMissingFolderExitsWithNoTablesAndNamesTheFolder()
     {
         var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        Seed.TryParse("1234567812345678", out var seed, out _);
 
-        var code = SeedInfo.Run(
-            LaunchInstall.RuleTables(LaunchArgs.Parse(["--game", folder], null), PythonTool.RepoRoot()),
-            "1234567812345678",
-            seed,
-            MapSize.Offered[0],
-            out var text
-        );
+        var code = SeedInfoOn(folder, out var text);
 
         code.Should().Be(SeedInfo.NoTablesExitCode);
-        text.Should().Contain($"install folder not found: {folder}");
+        text.Should().Contain($"content folder not found: {folder}");
     }
 }

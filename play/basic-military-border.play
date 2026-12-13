@@ -3,7 +3,7 @@
 # the castle owns, and a road joins it to the castle's flag at 11,11) is built from the castle's stock, asks the castle for a knight, and a
 # knight walks out and occupies it, which grows the territory; the woodcutter's hut is then placed on the node that was outside it.
 # Run it on the basic set, with no install (the History Edition's counterpart is play/military-border.play):
-#   sh tools/play-run.sh basic-military-border --layout layouts/military-border.jsonc --content-set basic --fps 10
+#   sh tools/play-run.sh basic-military-border --layout layouts/military-border.jsonc --content content/basic --fps 10
 # The castle's start settlers include geologists, miners, and a toolmaker. The basic set names these jobs without a number, so the digest takes their job and their place in the castle's waiting list by stable name.
 # The castle wants 3 defenders from the start and posts its three knights as such, so none would be left for the guard hut
 # (docs/rules/military-settings.md): the script sets the castle's defenders to 1, so one knight stands in the castle, two wait, and the hut

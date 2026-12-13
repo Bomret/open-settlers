@@ -260,7 +260,7 @@ public sealed class GraphicsSourceBoundaryTests
             .Equal(["OpenSettlersSource", "content/basic"]);
         ContentSetNames("using OpenSettlers.Import.ContentSet;").Should().Equal(["Import.ContentSet"]);
         ContentSetNames("new WoodcutterKey()").Should().Equal(["WoodcutterKey"]);
-        ContentSetNames("ContentSetName.Basic and InputEventKey").Should().BeEmpty();
+        ContentSetNames("ContentSet.ContentFormat and InputEventKey").Should().BeEmpty();
     }
 
     // The positive control of the History Edition check: it fails on a planted violation.
@@ -271,7 +271,7 @@ public sealed class GraphicsSourceBoundaryTests
             .Should()
             .Equal(["HistoryEditionSource", "Install"]);
         HistoryEditionNames("using OpenSettlers.Import.HistoryEdition;").Should().Equal(["Import.HistoryEdition"]);
-        HistoryEditionNames("ContentSetName.HistoryEdition and the install's folder").Should().BeEmpty();
+        HistoryEditionNames("ContentSet.HistoryEdition and the install's folder").Should().BeEmpty();
     }
 
     // A global using leaves the namespace out of the file: the check still finds the public types by name.

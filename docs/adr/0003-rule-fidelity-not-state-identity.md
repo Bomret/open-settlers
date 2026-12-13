@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0004](0004-history-edition-is-the-reference-install.md)
+**Amended by:** [ADR 0004](0004-history-edition-is-the-reference-install.md), [ADR 0026](0026-the-engine-does-not-reproduce-a-defect-of-the-original.md)
 
 The engine reproduces the rules and constants of `SIED.EXE`, each with its address as evidence. The
 engine advances a deterministic simulation in fixed ticks. Where the program shows an order or a

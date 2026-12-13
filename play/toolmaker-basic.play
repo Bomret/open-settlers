@@ -5,7 +5,7 @@
 # and sends the saw to the castle, where the sawmill's request makes the settler without a job a sawmiller with it.
 # The script fast-forwards to the moment the toolmaker is at work, shows him, and runs on to the sawmiller.
 # Run it on the layout with the basic content set, with no install:
-#   sh tools/play-run.sh toolmaker-basic --layout layouts/toolmaker.jsonc --content-set basic --fps 10
+#   sh tools/play-run.sh toolmaker-basic --layout layouts/toolmaker.jsonc --content content/basic --fps 10
 
 wait 0.3
 expect stock:saw = 0

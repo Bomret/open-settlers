@@ -24,7 +24,7 @@ public sealed class TextKindTests
     {
         using var fake = Install3("ALPHA=\"one\"\r\n", "ALPHA=\"eins\"\r\nbroken\r\n", "ALPHA=\"un\"\r\n");
 
-        var args = LaunchArgs.Parse(["--check", "--game", fake.Root], null);
+        var args = LaunchArgs.Parse(["--check", "--content", fake.Root]);
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "text"));
 

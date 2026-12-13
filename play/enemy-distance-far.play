@@ -2,7 +2,7 @@
 # is the emulator's in src/Adapters.Tests/enemy-distances.txt: third-group). It flies the mark of distance 1 and keeps all 3 knights of its full room over 20000 ticks: the mission
 # start sets the second party's occupation to 4 on every line (0x41eeeb), so the building wants 3 at each distance. Under the start values of player 0 (the occupation 2 at
 # distance 1) it would want 2 and send a knight out. Run it on the History Edition (SIEDLER_DIR set; the basic set's scan is a stand-in and reads other distances):
-#   sh tools/play-run.sh enemy-distance-far --layout layouts/enemy-distance-far.jsonc --fps 10
+#   sh tools/play-run.sh enemy-distance-far --content "$SIEDLER_DIR" --layout layouts/enemy-distance-far.jsonc --fps 10
 # The digest covers the buildings' status bytes (the enemy distance in the two low bits) and the knights' lists, so a change to the scan, the rescan, or a second party's
 # occupation settings moves it (INV-0007). It is the value of this layout's run at 20000 ticks on the History Edition; re-pin it after a change to those rules.
 # It also mixes in the player of each flag that is not player 0's (GameDigest) and player 0's settler cap, the whole settler table, since player 0 is the only player in the game and a second party shares neither the table nor its land (SettlerSupplies.UpdateCaps, docs/rules/new-settlers.md).

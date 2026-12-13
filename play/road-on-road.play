@@ -1,4 +1,4 @@
-#   sh tools/play-run.sh road-on-road --game-view --seed 1234567812345678 --size 1 --fps 10
+#   sh tools/play-run.sh road-on-road --content "$SIEDLER_DIR" --game-view --seed 1234567812345678 --size 1 --fps 10
 # The road from the castle flag 22,5 to 27,5 runs east; a road from the flag 25,7 north onto 25,5 is refused.
 expect seed = 1234567812345678
 expect size = 1

@@ -15,15 +15,16 @@ namespace OpenSettlers.Viewer;
 /// The project's main scene. With <c>--check</c> it runs the asset check, prints the report, and quits with its
 /// exit code; otherwise it draws the asset browser: the categories, the assets of the selected kind, and the
 /// preview of the selected asset.
-///   godot --headless --path . -- --check --game &lt;install&gt;
-///   godot --path . -- --game &lt;install&gt;
-///   godot --path . -- --map --game &lt;install&gt;   (the map view, <see cref="MapViewControl"/>)
-///   godot --path . -- --map --seed 1234567812345678 --size 2 --game &lt;install&gt;
-///   godot --path . --write-movie play-out/&lt;stem&gt;/frame.png --fixed-fps 30 -- --map --play &lt;script&gt;
+///   godot --headless --path . -- --check --content &lt;install&gt;
+///   godot --path . -- --content &lt;install&gt;
+///   godot --path . -- --map --content &lt;folder&gt;   (the map view, <see cref="MapViewControl"/>)
+///   godot --path . -- --map --seed 1234567812345678 --size 2 --content &lt;folder&gt;
+///   godot --path . --write-movie play-out/&lt;stem&gt;/frame.png --fixed-fps 30 -- --map --play &lt;script&gt; --content &lt;folder&gt;
 ///   (a play run, <see cref="PlayDriver"/>; <c>--game-view</c> in place of <c>--map</c> runs it on the game view)
-///   godot --path . -- --map --content-set basic   (the basic content set: no install, no <c>--game</c>, no <c>SIEDLER_DIR</c>)
-/// <c>SIEDLER_DIR</c> stands in for <c>--game</c> on the History Edition. A bad argument prints its problem and quits with
-/// exit code 4 before the install is opened.
+/// <c>--content</c> names the folder of an install or of a content set in the content format, such as
+/// <c>content/basic</c>; a relative path is resolved against the working directory. A bad argument prints its problem
+/// and quits with exit code 4 before the content is opened; the asset check and the asset browser quit with exit code 4
+/// on a content set in the content format, because they read only an install.
 /// </summary>
 public partial class AssetBrowserView : Control
 {
@@ -41,7 +42,6 @@ public partial class AssetBrowserView : Control
         var window = DisplayServer.WindowGetSize();
         var args = LaunchArgs.Parse(
             OS.GetCmdlineUserArgs(),
-            System.Environment.GetEnvironmentVariable(LaunchArgs.GameVariable),
             movieMaker: !string.IsNullOrEmpty(Engine.GetWriteMoviePath()),
             startWindow: (window.X, window.Y)
         );
@@ -54,12 +54,29 @@ public partial class AssetBrowserView : Control
             return;
         }
 
+        // The asset check and the asset browser open the folder once, here, and read the refusal and the port from that open.
+        IAssetsSource? assets = null;
+        ContentSet? opened = null;
+        if (args.Mode is LaunchMode.Check or LaunchMode.Browser)
+        {
+            assets = LaunchInstall.Assets(args, out opened);
+            if (LaunchInstall.KindRefusal(args, opened) is { } refusal)
+            {
+                // The asset check and the asset browser read only an install; no window opens for a content set in the
+                // content format.
+                GD.PrintErr($"ERROR {refusal}");
+                GetTree().Quit(LaunchArgs.BadArgumentExitCode);
+
+                return;
+            }
+        }
+
         if (args.Mode == LaunchMode.SeedInfo)
         {
             // Seed info reads the large objects through the rule tables port. A Godot callback exception does not set
             // the exit code, so this owns it.
             var code = SeedInfo.Run(
-                LaunchInstall.RuleTables(args, ProjectSettings.GlobalizePath("res://")),
+                LaunchInstall.RuleTables(args),
                 args.SeedText!,
                 args.Seed!.Value,
                 args.Size ?? MapSize.Offered[0],
@@ -81,7 +98,7 @@ public partial class AssetBrowserView : Control
 
         if (args.Mode == LaunchMode.Check)
         {
-            RunCheck(args, LaunchInstall.Assets(args));
+            RunCheck(args, assets!, opened);
 
             return;
         }
@@ -95,7 +112,7 @@ public partial class AssetBrowserView : Control
 
         var views = PreviewView.Discover();
         _state = AssetBrowserState.Open(
-            LaunchInstall.Assets(args),
+            assets!,
             selectFirst: false,
             previewClash: PreviewClash.Of(views.Select(v => (v.GetType().Name, v.PreviewType)))
         );
@@ -127,7 +144,7 @@ public partial class AssetBrowserView : Control
             AnchorBottom = 1,
         };
 
-    // Without an install the map view exits as the asset check does: the same message and exit code 2. A Godot
+    // Without usable content the map view exits as the asset check does: the same message and exit code 2. A Godot
     // callback exception does not set the exit code, so this owns it.
     void RunMap(LaunchArgs args)
     {
@@ -161,28 +178,27 @@ public partial class AssetBrowserView : Control
 
         var open = (MapLaunch.Open)decision;
         var layout = open.Layout;
-        var install = open.Install;
         var script = open.Script;
         var folder = open.PlayOutFolder;
-        // MapLaunch opened the install on the History Edition and none on the basic set, so the install decides the content set
-        // once and the History Edition's tables come from the install already open.
+        // MapLaunch opened the content folder once, so its kind decides the source, and the History Edition's tables come
+        // from the install already open.
         IRuleTablesSource tablesSource;
         Func<RuleTables?, GraphicsLoad> loadGraphics;
         Func<IWalkSteps> loadSteps;
-        if (install is null)
+        if (open.Content is not ContentSet.HistoryEdition { Install: var install })
         {
-            var basicFolder = LaunchInstall.BasicFolder(ProjectSettings.GlobalizePath("res://"));
-            tablesSource = new OpenSettlersRuleTables(basicFolder);
+            var contentFolder = open.Content.Folder;
+            tablesSource = new OpenSettlersRuleTables(contentFolder);
             // The view calls this where it catches a read failure: a broken content set names its file and key, and the
             // view draws no map, as for a missing install file. The walk steps arrive with the graphics, and the view calls
             // loadSteps only where a successful graphics load carries none, so no view path calls it here; a call still reads
             // the walk steps file and raises its own fault.
             loadGraphics = _ => new GraphicsLoad
             {
-                Source = OpenSettlersSource.Load(basicFolder, new GodotImageDecoder()),
-                Steps = OpenSettlersWalkSteps.Load(basicFolder),
+                Source = OpenSettlersSource.Load(contentFolder, new GodotImageDecoder()),
+                Steps = OpenSettlersWalkSteps.Load(contentFolder),
             };
-            loadSteps = () => OpenSettlersWalkSteps.Load(basicFolder);
+            loadSteps = () => OpenSettlersWalkSteps.Load(contentFolder);
         }
         else
         {
@@ -211,12 +227,12 @@ public partial class AssetBrowserView : Control
     }
 
     // A Godot callback exception does not set the exit code, so the check owns it.
-    void RunCheck(LaunchArgs args, IAssetsSource assets)
+    void RunCheck(LaunchArgs args, IAssetsSource assets, ContentSet? opened)
     {
         int code;
         try
         {
-            var report = AssetCheck.Run(args, assets);
+            var report = AssetCheck.Run(args, assets, LaunchInstall.KindRefusal(args, opened));
             foreach (var line in report.Lines)
             {
                 GD.Print(line);

@@ -1,9 +1,9 @@
 # The construction loop on the basic content set, from a fresh game, with no install: a person places a sawmill site and a woodcutter's site,
 # a digger levels the sawmill's ground, the castle's planks and stones reach both sites over the roads and the builders build them, the
 # woodcutter's logs reach the sawmill, and the planks it saws build a third site, a stonecutter's, that the castle could not pay for.
-# It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1 (picked with `mise run seed-info -- --content-set
-# basic --seed 1234567812345634`):
-#   sh tools/play-run.sh basic-construction --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+# It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1 (picked with `mise run seed-info -- --content
+# content/basic --seed 1234567812345634`):
+#   sh tools/play-run.sh basic-construction --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4. The castle holds 6 planks and 5 stones at the start: the sawmill
 # (3 planks, 2 stones) and the woodcutter's hut (2 planks) take 5 planks and 2 stones, so one plank and 3 stones stay, and the stonecutter's
 # hut (2 planks) waits for the sawmill's planks. The sawmill's site at 25,1 has its flag at 26,2, the woodcutter's at 26,4 its flag at 27,5. The rules are the basic

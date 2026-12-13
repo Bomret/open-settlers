@@ -22,7 +22,8 @@ namespace OpenSettlers.Tests;
 // FAKE_BUILD_STATUS. Both append their name and arguments to the order file. A test that needs two calls to
 // overlap holds the gate shut and polls for the effect it waits on, so it depends on no sleep and no clock.
 // The git fixture repository is built once per class and copied for each test. tools/play-run.sh is a POSIX
-// shell script.
+// shell script. A call whose arguments name no --content gets --content content/basic appended, unless the test
+// passes no content folder.
 [TestClass]
 [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
 public class PlayRunWrapperTests
@@ -282,7 +283,7 @@ public class PlayRunWrapperTests
             .Should()
             .BeTrue(because: $"timed out after 30 s waiting for {what}");
 
-    Running Start(string[] args, Dictionary<string, string?>? env = null)
+    Running Start(string[] args, Dictionary<string, string?>? env = null, string? content = "content/basic")
     {
         var info = new ProcessStartInfo("sh")
         {
@@ -296,9 +297,16 @@ public class PlayRunWrapperTests
             info.ArgumentList.Add(arg);
         }
 
+        if (content is not null && !args.Contains("--content"))
+        {
+            info.ArgumentList.Add("--content");
+            info.ArgumentList.Add(content);
+        }
+
         info.Environment["PLAY_RUN_MISE"] = Path.Combine(_fake, "mise");
         info.Environment["PLAY_RUN_GODOT"] = Path.Combine(_fake, "godot");
         info.Environment["PLAY_RUN_DOTNET"] = Path.Combine(_fake, "dotnet");
+        // The wrapper reads no SIEDLER_DIR; an install path here shows it changes nothing.
         info.Environment["SIEDLER_DIR"] = Siedler;
         info.Environment["FAKE_DIR"] = _fake;
         foreach (var (key, value) in env ?? [])
@@ -316,10 +324,31 @@ public class PlayRunWrapperTests
         return new Running(Process.Start(info)!, "sh");
     }
 
-    (int Status, string Stdout, string Stderr) Run(string[] args, Dictionary<string, string?>? env = null)
+    (int Status, string Stdout, string Stderr) Run(
+        string[] args,
+        Dictionary<string, string?>? env = null,
+        string? content = "content/basic"
+    )
     {
-        using var running = Start(args, env);
+        using var running = Start(args, env, content);
         return running.Finish();
+    }
+
+    // The physical absolute path of the folder at path, relative to the fixture repository: the path the wrapper passes.
+    string Physical(string path)
+    {
+        using var sh = Process.Start(
+            new ProcessStartInfo("sh", ["-c", "cd \"$1\" && pwd -P", "sh", path])
+            {
+                WorkingDirectory = _repo,
+                RedirectStandardOutput = true,
+            }
+        )!;
+        var physical = sh.StandardOutput.ReadToEnd().Trim();
+        sh.WaitForExit();
+        sh.ExitCode.Should().Be(0, because: $"no folder {path}");
+
+        return physical;
     }
 
     [TestMethod]
@@ -352,8 +381,10 @@ public class PlayRunWrapperTests
     [TestMethod]
     public void EachChangedHashedInputStartsGodotAgain()
     {
-        var args = new List<string>(Args);
+        var args = new List<string>([.. Args, "--content", "content/basic"]);
         var env = new Dictionary<string, string?>();
+        // A content folder outside the hashed folders: only its path tells it apart.
+        Write("alt/content.json", "{}");
         var steps = new (string Input, Action Change)[]
         {
             ("src", () => Write("src/Game.cs", "class Game { int x; }")),
@@ -368,9 +399,9 @@ public class PlayRunWrapperTests
             ("seed", () => args[2] = "xyz"),
             ("size", () => args[4] = "3"),
             ("no-seed", () => args.RemoveRange(1, 2)),
-            ("fps", () => args[^1] = "30"),
+            ("fps", () => args[args.IndexOf("--fps") + 1] = "30"),
             ("version", () => env["FAKE_VERSION"] = "4.8.stable.mono"),
-            ("siedler", () => env["SIEDLER_DIR"] = "/games/other"),
+            ("content", () => args[args.IndexOf("--content") + 1] = "alt"),
         };
         Run([.. args], env);
         var expected = 1;
@@ -839,7 +870,7 @@ public class PlayRunWrapperTests
     }
 
     // Each run has its own mode, layout path or seed and size, so none reuses an earlier entry and each
-    // rewrites the args file. A SIEDLER_DIR with spaces is one element of the line.
+    // rewrites the args file. A content folder with spaces is one element of the line.
     [TestMethod]
     public void GodotGetsTheLaunchLineOfEachMode()
     {
@@ -851,6 +882,7 @@ public class PlayRunWrapperTests
 
         Write("play/a.layout", "layout");
         Write("play/b.layout", "layout");
+        var basic = Physical("content/basic");
 
         Run(Args);
         var map = File.ReadAllLines(Path.Combine(_fake, "args"));
@@ -859,28 +891,32 @@ public class PlayRunWrapperTests
         map[^2..].Should().Equal(["--play", "play/demo.play"]);
         LaunchLine()
             .Should()
-            .Equal(["--fixed-fps", "10", "--", "--game", Siedler, "--map", "--seed", "abc", "--size", "2"]);
+            .Equal(["--fixed-fps", "10", "--", "--content", basic, "--map", "--seed", "abc", "--size", "2"]);
 
         Run([.. Args, "--game-view"]);
         LaunchLine()
             .Should()
-            .Equal(["--fixed-fps", "10", "--", "--game", Siedler, "--game-view", "--seed", "abc", "--size", "2"]);
+            .Equal(["--fixed-fps", "10", "--", "--content", basic, "--game-view", "--seed", "abc", "--size", "2"]);
 
         Run(["demo", "--layout", "play/a.layout", "--fps", "10"]);
         LaunchLine()
             .Should()
-            .Equal(["--fixed-fps", "10", "--", "--game", Siedler, "--game-view", "--layout", "play/a.layout"]);
+            .Equal(["--fixed-fps", "10", "--", "--content", basic, "--game-view", "--layout", "play/a.layout"]);
 
         Run(["demo", "--game-view", "--layout", "play/b.layout", "--fps", "10"]);
         LaunchLine()
             .Should()
-            .Equal(["--fixed-fps", "10", "--", "--game", Siedler, "--game-view", "--layout", "play/b.layout"]);
+            .Equal(["--fixed-fps", "10", "--", "--content", basic, "--game-view", "--layout", "play/b.layout"]);
 
         Run(["demo", "--fps", "10"]);
         var whole = File.ReadAllLines(Path.Combine(_fake, "args"));
         whole.Should().NotContain("--seed");
         whole.Should().NotContain("--size");
-        Calls.Should().Be(5, because: "a run did not start Godot, so the args file is stale");
+
+        Write("an install/Siedler1.exe", "");
+        Run(["demo", "--fps", "10"], content: "an install");
+        LaunchLine().Should().Equal(["--fixed-fps", "10", "--", "--content", Physical("an install"), "--map"]);
+        Calls.Should().Be(6, because: "a run did not start Godot, so the args file is stale");
     }
 
     // Mode, layout path and layout bytes are hashed, a repeated call reuses, and the map and the game view
@@ -911,94 +947,62 @@ public class PlayRunWrapperTests
         Calls.Should().Be(5, because: "the layout bytes are not hashed");
     }
 
+    // Every spelling of one folder resolves to its physical path: one result key, one launch path, one log field.
     [TestMethod]
-    public void GodotGetsTheContentSetFlagOnlyWhereTheRunGaveOne()
+    [UnsupportedOSPlatform("windows")]
+    public void EverySpellingOfOneContentFolderGivesOneResult()
     {
-        string[] Launch() => File.ReadAllLines(Path.Combine(_fake, "args"));
+        File.CreateSymbolicLink(Path.Combine(_repo, "link"), Path.Combine(_repo, "content", "basic"));
+        var basic = Physical("content/basic");
+        string[] spellings = ["content/basic", "./content/basic", "content/basic/", basic, "link"];
 
-        Run([.. Args, "--content-set", "basic"]);
-        Launch()[^6..].Should().Equal(["--size", "2", "--content-set", "basic", "--play", "play/demo.play"]);
+        foreach (var spelling in spellings)
+        {
+            var (status, _, stderr) = Run(Args, content: spelling);
 
-        Run(["demo", "--fps", "10", "--content-set", "history-edition"]);
-        Launch()[^4..^2].Should().Equal(["--content-set", "history-edition"]);
+            status.Should().Be(0, because: stderr);
+            Calls.Should().Be(1, because: $"{spelling} did not reuse the result of content/basic");
+        }
 
-        Run(["demo", "--fps", "10", "--seed", "abc"]);
-        Launch().Should().NotContain("--content-set");
-    }
-
-    // The basic set reads no install: the wrapper neither requires SIEDLER_DIR nor passes --game, and the result does not depend
-    // on the variable, so a run with it unset and a run with it set share one stored result.
-    [TestMethod]
-    public void ABasicRunNeedsNoSiedlerDirPassesNoGameFlagAndStoresOneResultForAnyValue()
-    {
-        string[] Own = [.. Args, "--content-set", "basic"];
-        var unset = new Dictionary<string, string?> { ["SIEDLER_DIR"] = null };
-        var other = new Dictionary<string, string?> { ["SIEDLER_DIR"] = "/games/other" };
-
-        var (status, _, stderr) = Run(Own, unset);
-
-        status.Should().Be(0, because: stderr);
-        Calls.Should().Be(1);
-        File.ReadAllLines(Path.Combine(_fake, "args")).Should().NotContain("--game");
-
-        var (reusedStatus, _, _) = Run(Own, other);
-        reusedStatus.Should().Be(0);
-        Calls.Should().Be(1, because: "a run with SIEDLER_DIR set did not reuse the result of a run with it unset");
-        Run(Own);
-        Calls.Should().Be(1, because: "a run with the install's own path did not reuse the stored result");
-        Directory.GetDirectories(Out(".cache")).Length.Should().Be(1, because: "one result is stored for every value");
-        LogLines[0].Split('\t')[10..12].Should().Equal(["content-set=basic", "exit=0"]);
-    }
-
-    [TestMethod]
-    public void ABasicRunPassesNoGameFlagWhereSiedlerDirIsSetToo()
-    {
-        Run([.. Args, "--content-set", "basic"]);
-
-        File.ReadAllLines(Path.Combine(_fake, "args")).Should().NotContain("--game");
-        File.ReadAllLines(Path.Combine(_fake, "args")).Should().NotContain(Siedler);
-    }
-
-    [TestMethod]
-    public void AHistoryEditionRunStillNeedsSiedlerDirAndPassesItAsGame()
-    {
-        AssertUsageError(
-            Run(
-                [.. Args, "--content-set", "history-edition"],
-                new Dictionary<string, string?> { ["SIEDLER_DIR"] = null }
-            ),
-            "history edition, unset"
-        );
-
-        Run([.. Args, "--content-set", "history-edition"]);
         var args = File.ReadAllLines(Path.Combine(_fake, "args"));
-        args[Array.IndexOf(args, "--game") + 1].Should().Be(Siedler);
+        args[Array.IndexOf(args, "--content") + 1].Should().Be(basic);
+        LogLines.Select(l => l.Split('\t')[10]).Distinct().Should().Equal([$"content={basic}"]);
     }
 
-    // The two sets never share a result, and the default is the History Edition: naming it changes nothing. A
-    // change to the basic set's files, a new file in it included, starts Godot again.
+    // The wrapper reads no SIEDLER_DIR and passes no --game: the result is the same whatever the variable holds.
     [TestMethod]
-    public void TheContentSetAndItsFilesAreHashed()
+    public void TheWrapperReadsNoSiedlerDir()
     {
-        string[] History = [.. Args, "--content-set", "history-edition"];
-        string[] Own = [.. Args, "--content-set", "basic"];
+        Run(Args, new Dictionary<string, string?> { ["SIEDLER_DIR"] = null }).Status.Should().Be(0);
+        Run(Args, new Dictionary<string, string?> { ["SIEDLER_DIR"] = "/games/other" }).Status.Should().Be(0);
+
+        Calls.Should().Be(1, because: "a run with SIEDLER_DIR set did not reuse the result of a run with it unset");
+        var args = File.ReadAllLines(Path.Combine(_fake, "args"));
+        args.Should().NotContain("--game");
+        args.Should().NotContain(Siedler);
+    }
+
+    // Two folders never share a result. A change to the basic set's files, a new file in it included, starts Godot
+    // again.
+    [TestMethod]
+    public void TheContentFolderAndItsFilesAreHashed()
+    {
+        Write("alt/content.json", "{}");
 
         Run(Args);
-        Run(History);
-        Calls.Should().Be(1, because: "naming the History Edition is not the default");
-        Run(Own);
-        Calls.Should().Be(2, because: "a basic run reused a History Edition result");
-        Run(Own);
+        Run(Args, content: "alt");
+        Calls.Should().Be(2, because: "a run on another folder reused the basic set's result");
+        Run(Args);
         Calls.Should().Be(2, because: "a repeated basic call did not reuse");
 
         Write("content/basic/manifest.json", "{ }");
-        Run(Own);
+        Run(Args);
         Calls.Should().Be(3, because: "an edited manifest did not start Godot");
         Write("content/basic/terrain/new.png", "png");
-        Run(Own);
+        Run(Args);
         Calls.Should().Be(4, because: "a new image did not start Godot");
         File.Delete(Path.Combine(_repo, "content/basic/manifest.json"));
-        Run(Own);
+        Run(Args);
         Calls.Should().Be(5, because: "a removed manifest did not start Godot");
     }
 
@@ -1074,7 +1078,7 @@ public class PlayRunWrapperTests
                 "seed=abc",
                 "size=2",
                 "fps=10",
-                "content-set=history-edition",
+                $"content={Physical("content/basic")}",
                 "exit=0",
                 "run",
             ]);
@@ -1103,9 +1107,12 @@ public class PlayRunWrapperTests
     [DataRow("missing layout", "demo", "--layout", "play/none.layout", "--fps", "10")]
     [DataRow("layout with no value", "demo", "--fps", "10", "--layout")]
     [DataRow("empty layout", "demo", "--layout", "", "--fps", "10")]
-    [DataRow("unknown content set", "demo", "--content-set", "retro", "--fps", "10")]
-    [DataRow("content set with no value", "demo", "--fps", "10", "--content-set")]
-    [DataRow("repeated content set", "demo", "--content-set", "basic", "--content-set", "basic", "--fps", "10")]
+    [DataRow("content with no value", "demo", "--fps", "10", "--content")]
+    [DataRow("empty content", "demo", "--content", "", "--fps", "10")]
+    [DataRow("repeated content", "demo", "--content", "content/basic", "--content", "content/basic", "--fps", "10")]
+    [DataRow("missing content folder", "demo", "--content", "nowhere", "--fps", "10")]
+    [DataRow("content is a file", "demo", "--content", "content/basic/manifest.json", "--fps", "10")]
+    [DataRow("retired content-set flag", "demo", "--content-set", "basic", "--fps", "10")]
     [DataRow("retired graphics flag", "demo", "--graphics", "basic", "--fps", "10")]
     [DataRow("repeated repro", "demo", "--repro", "--fps", "10", "--repro")]
     [DataRow("no args")]
@@ -1130,17 +1137,13 @@ public class PlayRunWrapperTests
     }
 
     [TestMethod]
-    public void TheGraphicsFlagIsRefusedWithAMessageThatNamesTheContentSetFlag()
+    public void AMissingContentFlagExitsTwoNamingIt()
     {
-        var result = Run(["demo", "--graphics", "basic", "--fps", "10"]);
+        var result = Run(Args, content: null);
 
-        AssertUsageError(result, "graphics flag");
-        result.Stderr.Should().Contain("--graphics is gone, use --content-set");
+        AssertUsageError(result, "no --content");
+        result.Stderr.Should().Contain("--content <folder> is missing");
     }
-
-    [TestMethod]
-    public void AnUnsetSiedlerDirExitsTwo() =>
-        AssertUsageError(Run(Args, new Dictionary<string, string?> { ["SIEDLER_DIR"] = null }), "unset");
 
     [TestMethod]
     public void AFailingVersionReadExitsTwo() =>

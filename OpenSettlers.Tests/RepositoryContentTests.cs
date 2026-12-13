@@ -187,13 +187,14 @@ public sealed class RepositoryContentTests
 
             var checkedIn = Path.Combine(root, "content", "basic");
             var expected = SetFiles(generated);
-            // The rule files and the walk steps file are hand-written, not generated: exactly the files the rule tables port
-            // and the walk steps port name are exempt.
+            // The rule files, the walk steps file, and the content descriptor are hand-written, not generated: exactly the files
+            // the rule tables port, the walk steps port, and the content descriptor name are exempt.
             var actual = SetFiles(checkedIn)
                 .Where(file =>
                     file != ".gdignore"
                     && !OpenSettlersRuleTables.Files.Contains(file)
                     && file != OpenSettlersWalkSteps.WalkStepsFile
+                    && file != ContentDescriptor.File
                 )
                 .ToList();
             var differences = expected
@@ -222,6 +223,19 @@ public sealed class RepositoryContentTests
                 Directory.Delete(generated, true);
             }
         }
+    }
+
+    // The content format's document shows the basic set's descriptor as its example, so the example is the file the set
+    // holds, and the README links the document.
+    [TestMethod]
+    public void TheContentFormatDocumentShowsTheBasicSetsDescriptor()
+    {
+        var root = RepositoryRoot();
+        var document = File.ReadAllText(Path.Combine(root, "docs", "content-format.md"));
+        var descriptor = File.ReadAllText(Path.Combine(root, "content", "basic", ContentDescriptor.File));
+
+        document.Should().Contain($"```json\n{descriptor}```");
+        File.ReadAllText(Path.Combine(root, "README.md")).Should().Contain("(docs/content-format.md)");
     }
 
     // The stages of a stone heap (the object codes 0x48 to 0x4f) shrink as the stonecutter cuts it, so each stage has an image of its
@@ -414,6 +428,34 @@ public sealed class RepositoryContentTests
         tracked.Should().Contain("src/Viewer/Water.gdshader.uid");
         var offences = UidOffences(tracked);
         offences.Should().BeEmpty(because: $"unpaired Godot .uid files: {string.Join(", ", offences)}");
+    }
+
+    // Every play script's header names its run with --content and a folder that the shell splits into its own word, so a
+    // copied line runs, and the verification guide's search for the basic-set scripts finds exactly those on content/basic.
+    [TestMethod]
+    public void EachPlayScriptsRunLineNamesItsContentFolder()
+    {
+        var content = new System.Text.RegularExpressions.Regex(
+            """--content (content/basic|"\$SIEDLER_DIR"|<install>)( |$)"""
+        );
+        var offences = new List<string>();
+        foreach (var script in Directory.GetFiles(Path.Combine(RepositoryRoot(), "play"), "*.play").Order())
+        {
+            var runLines = File.ReadLines(script)
+                .TakeWhile(line => line.StartsWith('#'))
+                .Where(line => line.Contains("play-run.sh") || line.Contains("--play"))
+                .ToList();
+            if (runLines.Count == 0 || runLines.Any(line => !content.IsMatch(line)))
+            {
+                offences.Add(Path.GetFileName(script));
+            }
+        }
+
+        offences
+            .Should()
+            .BeEmpty(
+                because: $"play scripts whose run line lacks a well-formed --content: {string.Join(", ", offences)}"
+            );
     }
 
     [TestMethod]

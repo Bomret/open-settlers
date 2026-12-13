@@ -1,7 +1,7 @@
 # A second party's land near a building of player 0 (layouts/second-party.jsonc): the readouts name each military building's enemy distance and the
 # knights it wants at that distance, and the building flies the distance mark on its flag, raised by the knights inside. Run it on the basic content
 # set, with no install and no SIEDLER_DIR:
-#   sh tools/play-run.sh basic-enemy-distance --layout layouts/second-party.jsonc --content-set basic --fps 10
+#   sh tools/play-run.sh basic-enemy-distance --layout layouts/second-party.jsonc --content content/basic --fps 10
 wait 0.3
 name own 12 14 guard-hut
 name post 25 14 guard-hut

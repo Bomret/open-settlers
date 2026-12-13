@@ -3,7 +3,7 @@
 # smelters' flags, each smelter works, and the iron and the gold go back to the castle. The script fast-forwards to the moment a smelter worker
 # is at work, lists the things and takes a shot of each smelter then, and runs on to the castle's new iron and first gold.
 # Run it on the layout with the basic content set, with no install; the castle's stock there holds none of the five goods:
-#   sh tools/play-run.sh smelters-basic --layout layouts/smelters.jsonc --content-set basic --fps 10
+#   sh tools/play-run.sh smelters-basic --layout layouts/smelters.jsonc --content content/basic --fps 10
 
 wait 0.3
 expect stock:iron = 0

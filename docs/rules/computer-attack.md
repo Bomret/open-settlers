@@ -46,57 +46,43 @@ word), and the goal is the first whose running sum passes it. A sum of 0 hands t
 
 ## The target
 
-**Status:** confirmed. **Emulated:** two entries with the better one invalid, a list with only an invalid entry, ties, the player's own building, a building of
-the types guard hut, watchtower, large castle, and castle, a site, a building of another type, a target with no land of the player's own near it, a node that
-holds no building, the player's own occupied military building (`target-own-military-building*`), and the scan into the next goal's list (`jump-*`: a
-better, an equal, and a lower entry in the next list, the object codes 2, 3, and 4, a better entry that is a non-military building too, one that is no target,
-a site, and the goals 3, 0, and 8), two entries above the mark in one window in both orders (`window-two-greater-*`), and the first words of the map as the entry, with
-the map's first bytes set (`stray-*`).
+**Status:** confirmed, except step 2, where the engine's behavior is a **stand-in** for a defect of the original (ADR 0026). **Emulated:** two entries with
+the better one invalid, a list with only an invalid entry, ties, the player's own building, a building of the types guard hut, watchtower, large castle, and
+castle, a site, a building of another type, a target with no land of the player's own near it, a node that holds no building, and the player's own occupied
+military building (`target-own-military-building*`). The defect of step 2 is recorded too: the scan into the next goal's list (`jump-*`: a better, an equal,
+and a lower entry in the next list, the object codes 2, 3, and 4, a better entry that is a non-military building too, one that is no target, a site, and the
+goals 3, 0, and 8), two entries above the mark in one window in both orders (`window-two-greater-*`), and the first words of the map as the entry, with the
+map's first bytes set (`stray-*`). These recordings show the original; the engine is not held to them.
 
 The task takes the entry of the goal's list with the greatest mark (the first of equals) and clears its mark, valid or not. A list with no mark left ends the
 task at its `RET`, with no survey. The checks of the entry's node run in this order:
 
 1. The node is no target, and the scan starts again from the goal's list (the next best entry), where it is not another player's land, is the player's own land,
    or holds no building object (the codes 2 to 4).
-2. The building on it is no finished building of the types guard hut, watchtower, large castle, or castle (`ComputerOpponent.HoldsMilitaryBuilding`): the scan
-   goes on from where it stopped (`0x46ca1f` into `0x46c899`) over the entries that follow, which are the entries of the next goal's list, as many as the node's
-   object code and one. It keeps a running mark, which starts as the mark of the entry it just cleared, and takes an entry whose mark is greater than the running mark,
-   which then becomes the running mark: of several entries above the mark in one window it takes the greatest, the first of equal marks (`window-two-greater-second`
-   takes the later entry of the marks `0x200` and `0x300`, `window-two-greater-first` the earlier of `0x300` and `0x200`). A second such node goes on in the same way
-   from the entry after the last one read, with the running mark it holds. The scan ends in the entry it took, which is cleared and looked at as the first was.
+2. The building on it is no finished building of the types guard hut, watchtower, large castle, or castle (`ComputerOpponent.HoldsMilitaryBuilding`).
+   **Stand-in** (ADR 0026): the scan starts again from the goal's list, as for the other checks. The original has a defect here, described below.
 3. The building is no occupied one at the enemy distance 3, or no node of the player's own lies among the 258 spiral entries from the seventh round it: the
    scan starts again from the goal's list. These two are the survey's checks of an enemy building ([Computer survey](computer-survey.md#the-survey)), which the
    engine shares (`ComputerOpponent.IsAttackTarget`).
 
-**No greater mark** (`stray-*`, with the map's first bytes set): the pointer of the scan's entry still holds the map's start, which the node pointer of step 3
-overwrote (`0x46c94f`), so the original takes the map's first words as its entry. It clears the first word of the map: byte 0 (the flag byte) and byte 1 (the
-height byte, whose top 3 bits are the owner) of record A of node (0,0), and no other byte (`m=` of `stray-reads-first-words`: the bytes `55 ff` of node (0,0)
-become `00 00`, its terrain and object bytes stay). It then reads the target words from the words that follow: x is bytes 2 and 3 of node (0,0) (the terrain
-byte, then the object byte), y is bytes 0 and 1 of node (1,0) (the flag byte, then the height byte with the owner bits). The node is read from the flat
-position `(y shifted left by 6 for 32 columns, 7 for 64) + x` (the low word of the sum, no carry into the high word; **inferred** from the
-code at `0x46c91c` to `0x46c949`: no recording has a sum past `0x10000`, for example y `0x3ff`, x `0x50`, which would take an emulator run
-with the map's first bytes set to those words), in records of 4 bytes, and the checks
-above run on it. A node that holds a military building goes on to the ring searches and the attack with the target words x and y as they are
-(`stray-reads-first-words`, `stray-first-words-not-enemy-land`). A row holds the records A of its columns, then the records B ([Map form](map-form.md#the-originals-layout)):
+**The defect of step 2.** Every other failed check of the task (`0x46c95f`, `0x46c976`, `0x46c98e`, `0x46c997`, `0x46ca36`) returns to the scan's setup at
+`0x46c852`, which points the scan at the goal's list again. The check of step 2 (`0x46ca00` to `0x46ca1f`) jumps into the scan loop at `0x46c899`, past that
+setup. The scan then runs on stale state:
 
-- Where x is from the column count to twice it, the position lies in the records B of row y, and the check fails (`stray-x-in-record-b`: byte 1 of a record B, whose
-  bit 7 marks a waiting carrier, is 0 there; its byte 3 would be the object code, which no recovered rule writes, **inferred**). The engine fails the entry.
-- Where x is twice the column count or more, the position lies in a later row: row `y + x / (2 * columns)`, column `x mod (2 * columns)`. Where that
-  column is at or past the column count, the position falls in the records B of that row again and the check fails as in the first bullet. Only a column
-  below the column count names a node
-  (`stray-flat-position-attack`: x `0x4e`, y `0xa` reads node (14, 11) and attacks with the target words (78, 10); `stray-flat-position-none` fails with no
-  building there, where a wrapped column would have read the enemy building at (14, 10)). The engine reads that node, then runs the searches and the attack
-  with the words, which its map wraps.
-- Where the row is past the map, the original reads memory the engine has no word of (`stray-y-past-the-map`: the emulator's zeros fail). **Stand-in:** the engine
-  fails the entry.
+- Its cursor stands after the list it scanned, so it reads the entries of the next goal's list.
+- Its count is the node's object code, so it reads as many entries as that code and one.
+- Its entry pointer holds the map's start, which the node-address step wrote over it (`0x46c94c`, `0x46c94f`).
 
-**Stand-ins:** (1) the engine does not clear the first word of the map: no command of a person changes the flag and height bytes of a node, and the attack
-task sends commands only (ADR 0024, INV-0020), so node (0,0) keeps its roads, flag mark, height, and owner where the original clears them. (2) Past the last
-goal's list (the goal 34) the original reads the words that follow the lists in the player block. The engine reads them as entries with no mark
-(`jump-last-goal`). Where the node the first words form holds a building that is no military one and no entry is better, the original reads on through memory
-(an emulator run of that case did not end and was stopped; what the game reads there is not recovered, and no recording holds it). The engine ends the pass at the
-second such node past the lists. **Inferred:** a stray whose node holds an enemy building that is no military one (the running mark reloaded, a second stray reading
-the map's first words again) has no recording either. The engine's reading follows the code at `0x46c91c` to `0x46c949` and the emulator run of the case above.
+Its effect in the original's game: the scan takes an entry of the next goal's list whose mark is greater than the mark of the entry it cleared (of several,
+the greatest, the first of equals: `window-two-greater-second`, `window-two-greater-first`), clears it, and looks at it as at the first entry. A second such
+node reads on from there. Past the goal 34 it reads the words that follow the lists in the player block (`jump-last-goal`). Where no entry it reads is greater,
+it takes the map's first words as its entry: it clears byte 0 (the flag byte: the road directions and the flag mark) and byte 1 (the height byte with the
+owner bits) of node (0,0) (`m=` of `stray-reads-first-words`), forms the target words from the bytes of nodes (0,0) and (1,0), reads a node at the flat
+position they form, and may attack there (`stray-*`). Where that node again holds a building of another type, it reads on through memory (an emulator run of
+that case did not end).
+
+A game reaches the defect where a goal entry's node holds an enemy site or an enemy building of another type than the four, for example one placed after the
+survey scored the node (**inferred**: no address shows a game that reaches it).
 
 The task then runs the ring searches of class 0 round the target (`0x478f2b` with the class byte `+0x101` cleared), which refill the player's counters, and the
 scorer dispatch `0x4709c6`. The score the dispatch leaves is compared with the mark of the entry the task cleared, so the branch that would rescore the list
@@ -122,6 +108,8 @@ bits, which faults where a quotient passes a word. No game reaches it, so the en
   states its own 17 words (`attackChances` in `world.jsonc`: 450 plus 800 for each level, **stand-in**; none is a word of the original's table). A game with a computer player on tables with none is refused.
 - `ComputerAttackInGameTests` (`src/Adapters.Tests/`) runs a game `GameFactory` makes, with a computer player and a person's guard hut, and checks that the
   rotation runs the task and its `Attack` launches knights with the cause "attack".
-- The task writes no state of its own: it clears marks of the goal lists and refills the counters, which the digest mixes already.
+- The task writes no state of its own and no map byte: it clears marks of the goal lists and refills the counters, which the digest mixes already.
+- `ComputerAttackTests` (`src/Application.Tests/`) replays every `aiattack` recording but the defect's (`jump-*`, `window-two-greater-*`, `stray-*`), and pins
+  the stand-in of step 2 on the engine.
 - Replays of the original's runs that start without the settler supply leave player 0 out of the game in the original. The recordings of `aiattack` do not use the
   game's players, so they need no such setup.
