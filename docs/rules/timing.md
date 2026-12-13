@@ -183,5 +183,12 @@ requests only ([Carriers](carriers.md#the-flag-pass)), and the slices of the bui
 settler in a state the view draws in motion. It also gives that turn to the castle's settler while the
 castle is built, and to the geologist while he searches at his flag.
 
-The clock starts at 0 and gains 8 a pass. The phase at 0 goes to 1 on the first pass. Of the players' timers only the
+The clock starts at 0 and gains 8 a pass. The engine keeps the clock's whole units as a 16-bit value, so the clock
+wraps every 8,192 ticks. A stamp holds the clock at the moment a wait starts. The engine takes the units since a stamp
+only through `ClockUnits.Since` in `src/Domain/ClockUnits.cs`, which subtracts modulo 2^16, so a wait across the
+wrap counts right. The game time is the tick count times 80 milliseconds (`GameTime` in
+`src/Application/GameTime.cs`): the seed bar, the history's refusals, and the play scripts write it as `m:ss.ss` or
+`h:mm:ss.ss`.
+
+The phase at 0 goes to 1 on the first pass. Of the players' timers only the
 settler supply is in the engine, in a game that runs it ([New settlers](new-settlers.md#in-the-engine)).
