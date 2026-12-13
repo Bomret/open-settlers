@@ -263,6 +263,7 @@
 //                            the survey and the tasks recorded and skipped; prints state, count, and what ran for each turn
 //   census:BUILDINGS:SETTLERS:STORAGES:OWED   the census task 0x474265; see the method census
 //   review:CURSOR:BUILDINGS:NODES:WORDS   the building review 0x46aaca; see the method review
+//   aiattack:RNG:WORDS:STOCK:LISTS:BUILDINGS:NODES:SETTLERS:COUNTED   the attack task 0x46c262; see the method aiattack
 //   decay:ELAPSED:BLOCKS     the threshold decay 0x42a74a and 0x42a7ac; see the method decay (a block's optional fifth part is the word +0x1b8; b0= to b3= print it)
 //   needs:ADDRS:SETS         the build task's need routines (0x470b74 to 0x473504) run alone on words of player 1's block; see the method needs
 //   prune:CLASSES:NODES:LISTS   the pruning task 0x46bab8 on the site lists; see the method prune
@@ -536,6 +537,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "executor" -> executor(rest);
                     case "census" -> census(rest);
                     case "review" -> review(rest);
+                    case "aiattack" -> aiattack(rest);
                     case "decay" -> decay(rest);
                     case "needs" -> needs(rest);
                     case "prune" -> prune(rest);
@@ -3139,6 +3141,174 @@ public class EmulateMapStart extends GhidraScript {
         }, 0x4617fd);
         println("EMU review in=" + rest.toUpperCase() + " cursor=" + Integer.toHexString(getWord(block + 0x19a)) + " left="
                 + Integer.toHexString(getWord(REGISTERS + 0x1c)) + " rm=" + (removed.isEmpty() ? "-" : String.join(";", removed)));
+    }
+
+    /**
+     * aiattack:RNG:WORDS:STOCK:LISTS:BUILDINGS:NODES:SETTLERS:COUNTED (hexadecimal) runs the attack task 0x46c262 for player 1 on the 32 by 32
+     * mini map. RNG are the generator's three words. WORDS are STRENGTHRATIO,LEVEL,K0,K1,K2,K3,K4,THRESHOLD,W192,W194,W190,MORALE,STRENGTH (the
+     * words +0x186, +0x1aa, -0xe to -6, +0x1ae, +0x192, +0x194, +0x190, +0x184, and the dword +0x11a). STOCK are the stock words +0x3ae, +0x3b0,
+     * +0x3b4, and +0x3b6. LISTS are G=X,Y,MARK;X,Y,MARK... separated by / for the attack goal G 0 to 8 (goal 26 + G), entries from entry 0.
+     * BUILDINGS are SLOT=36 digits (18 bytes) and NODES X,Y,A0,A1,A2,A3,B0,B1, as the verb review; SETTLERS are SLOT=32 digits (16 bytes).
+     * COUNTED are LISTED,TOTAL, the words +0x128 and +0x132 that the count of knights 0x444780 leaves (the routine is recorded and skipped, as
+     * are the ring searches 0x478f2b, the scorer dispatch 0x4709c6, and the launch 0x44ad82). It prints the calls in order (ev=: S the survey
+     * 0x474da3, R(x,y) the searches, C(x,y) the count, A(n) the launch with the count the task stored at +0x136), the generator's words (g=),
+     * the goal's lists after the run (l=, GOAL:X,Y,MARK for each entry with a mark), the target words (+0xfc, +0xfe, +0x134), the first 8 bytes
+     * of the map after the run (m=: record A of the nodes (0,0) and (1,0)), and the map's row shift (s=, the word +0x30). Each time the task forms
+     * the address of a node from the target words (0x46c949) the calls hold NX,Y=OFFSET:BYTES, the byte offset from the map's start and the six bytes
+     * there (? where the emulator cannot read them).
+     */
+    private void aiattack(String rest) throws Exception {
+        String[] f = rest.split(":", -1);
+        miniWorld("");
+        zero(MINI_BITMAPS, 0x1000);
+        zero(MINI_SCRATCH, 0x100);
+        putInt(STATE + OBJECT_SIZES_POINTER, OBJECT_SIZES);
+        call(SPIRAL_BUILDER);
+        putInt(STATE + OFFSETS_POINTER, OFFSETS);
+        call(0x41f6a5);
+        int[] rng = hexList(f[0], 3);
+        for (int i = 0; i < 3; i++) {
+            putWord(STATE + RNG_0 + 2L * i, rng[i]);
+        }
+        long block = miniBlock(1);
+        String[] w = f[1].split(",", -1);
+        putWord(block + 0x186, Integer.parseInt(w[0], 16));
+        putWord(block + 0x1aa, Integer.parseInt(w[1], 16));
+        for (int i = 0; i < 5; i++) {
+            putWord(block - 0xe + 2L * i, Integer.parseInt(w[2 + i], 16));
+        }
+        putWord(block + 0x1ae, Integer.parseInt(w[7], 16));
+        putWord(block + 0x192, Integer.parseInt(w[8], 16));
+        putWord(block + 0x194, Integer.parseInt(w[9], 16));
+        putWord(block + 0x190, Integer.parseInt(w[10], 16));
+        putWord(block + 0x184, Integer.parseInt(w[11], 16));
+        putInt(block + 0x11a, Long.parseLong(w[12], 16));
+        int[] stock = hexList(f[2], 4);
+        putWord(block + 0x3ae, stock[0]);
+        putWord(block + 0x3b0, stock[1]);
+        putWord(block + 0x3b4, stock[2]);
+        putWord(block + 0x3b6, stock[3]);
+        if (!f[3].isEmpty() && !f[3].equals("-")) {
+            for (String list : f[3].split("/")) {
+                String[] g = list.split("=");
+                int goal = 26 + Integer.parseInt(g[0], 16);
+                String[] entries = g[1].split(";");
+                for (int e = 0; e < entries.length; e++) {
+                    int[] v = hexList(entries[e], 3);
+                    long at = block + 0x434 + 48L * goal + 6L * e;
+                    putWord(at, v[2]);
+                    putWord(at + 2, v[0]);
+                    putWord(at + 4, v[1]);
+                }
+            }
+        }
+        miniBuildings(f[4]);
+        if (!f[5].isEmpty() && !f[5].equals("-")) {
+            for (String node : f[5].split(";")) {
+                String[] p = node.split(",");
+                long at = MINI_MAP + Long.parseLong(p[1], 16) * 8 * 32 + Long.parseLong(p[0], 16) * 4L;
+                for (int i = 0; i < 4; i++) {
+                    emu.writeMemory(toAddr(at + i), new byte[] {(byte) Integer.parseInt(p[2 + i], 16)});
+                }
+                for (int i = 0; i < 2; i++) {
+                    emu.writeMemory(toAddr(at + 4 * 32 + i), new byte[] {(byte) Integer.parseInt(p[6 + i], 16)});
+                }
+            }
+        }
+        putInt(STATE + 0xa0, MINI_SETTLER);
+        if (!f[6].isEmpty() && !f[6].equals("-")) {
+            for (String item : f[6].split(";")) {
+                String[] p = item.split("=");
+                byte[] bytes = new byte[16];
+                for (int i = 0; i < 16; i++) {
+                    bytes[i] = (byte) Integer.parseInt(p[1].substring(2 * i, 2 * i + 2), 16);
+                }
+                emu.writeMemory(toAddr(MINI_SETTLER + 16L * Integer.parseInt(p[0], 16)), bytes);
+            }
+        }
+        int[] counted = hexList(f[7], 2);
+        putInt(STATE + 0xbc, MINI_SCRATCH);
+        putInt(REGISTERS + 0x30, block);
+        java.util.List<String> events = new java.util.ArrayList<>();
+        // The chance word (the frame's word +0) and the draw (its word +0x1c) after the first Rng_Step (0x466ade) at 0x46c3f0 are read at 0x46c3f5.
+        long esp = emu.readRegister("ESP").longValue() - 4;
+        emu.writeRegister("ESP", esp);
+        putInt(esp, RETURN);
+        long[] hooks = {0x474da3, 0x478f2b, 0x4709c6, 0x444780, 0x44ad82};
+        long[] stops = new long[hooks.length + 3];
+        stops[0] = RETURN;
+        stops[1] = 0x46c3f5L;
+        // 0x46c949: the node address the target words give is formed (the frame's dword +0x1c, in bytes from the map's start).
+        stops[2] = 0x46c949L;
+        System.arraycopy(hooks, 0, stops, 3, hooks.length);
+        long at0 = 0x46c262L;
+        while (true) {
+            long pc = runTo(at0, stops);
+            if (pc == RETURN) {
+                break;
+            }
+            if (pc == 0x46c949L) {
+                long offset = getInt(REGISTERS + 0x1c);
+                String bytes;
+                try {
+                    bytes = hex(MINI_MAP + offset, 6);
+                } catch (Exception e) {
+                    bytes = "?";
+                }
+                events.add("N" + Integer.toHexString(getWord(block + 0xfc)) + "," + Integer.toHexString(getWord(block + 0xfe)) + "="
+                        + Long.toHexString(offset) + ":" + bytes);
+                emu.clearBreakpoint(toAddr(pc));
+                emu.step(monitor);
+                at0 = emu.readRegister(emu.getPCRegister()).longValue();
+                if (emu.getLastError() != null) {
+                    throw new IllegalStateException("emulation failed: " + emu.getLastError());
+                }
+                continue;
+            }
+            if (pc == 0x46c3f5L) {
+                events.add("P" + Integer.toHexString(getWord(REGISTERS)) + "/" + Integer.toHexString(getWord(REGISTERS + 0x1c)));
+                emu.clearBreakpoint(toAddr(0x46c3f5L));
+                stops[1] = RETURN;
+                at0 = pc;
+                continue;
+            }
+            try {
+                String at = "(" + getWord(block + 0xfc) + "," + getWord(block + 0xfe) + ")";
+                if (pc == 0x474da3L) {
+                    events.add("S");
+                } else if (pc == 0x478f2bL) {
+                    events.add("R" + at);
+                } else if (pc == 0x444780L) {
+                    events.add("C" + at);
+                    putWord(block + 0x128, counted[0]);
+                    putWord(block + 0x132, counted[1]);
+                } else if (pc == 0x44ad82L) {
+                    events.add("A(" + Integer.toHexString(getWord(block + 0x136)) + ")");
+                }
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            long sp = emu.readRegister("ESP").longValue();
+            at0 = getInt(sp);
+            emu.writeRegister("ESP", sp + 4);
+            if (at0 == RETURN) {
+                break;
+            }
+        }
+        StringBuilder lists = new StringBuilder();
+        for (int goal = 26; goal < 35; goal++) {
+            for (int e = 0; e < 8; e++) {
+                long at = block + 0x434 + 48L * goal + 6L * e;
+                if (getWord(at) != 0) {
+                    lists.append(lists.length() == 0 ? "" : ";").append(goal - 26).append(":").append(Integer.toHexString(getWord(at + 2)))
+                            .append(",").append(Integer.toHexString(getWord(at + 4))).append(",").append(Integer.toHexString(getWord(at)));
+                }
+            }
+        }
+        println("EMU aiattack in=" + rest.toUpperCase() + " ev=" + (events.isEmpty() ? "-" : String.join(" ", events)) + " g="
+                + wordsAt(STATE + RNG_0, 3) + " l=" + (lists.length() == 0 ? "-" : lists) + " t=" + Integer.toHexString(getWord(block + 0xfc))
+                + "," + Integer.toHexString(getWord(block + 0xfe)) + "," + Integer.toHexString(getWord(block + 0x134)) + " m="
+                + hex(MINI_MAP, 8) + " s=" + Integer.toHexString(getWord(STATE + 0x30)));
     }
 
     private String wordsAt(long at, int count) throws Exception {

@@ -880,6 +880,33 @@ public sealed partial class OpenSettlersRuleTablesTests
     }
 
     [TestMethod]
+    public void TheBasicSetStatesItsOwnAttackChanceTable()
+    {
+        var table = Checked().AttackChances!;
+
+        table.Words.Should().HaveCount(AttackChanceTable.Count);
+        table.Words[0].Should().Be(450);
+        table.Words[16].Should().Be(13250);
+        table.Words.Should().BeInAscendingOrder(because: "the chance grows with the level");
+        table
+            .Words.Intersect(MadeProgram.MadeAttackChances().Words)
+            .Should()
+            .BeEmpty(because: "no word is the original's");
+    }
+
+    [TestMethod]
+    public void ASetThatLeavesOutTheAttackChancesIsRefusedAtLoad()
+    {
+        Refuses(World, "\"attackChances\": [", "\"attackChancesTypo\": [", "attackChances", "missing");
+    }
+
+    [TestMethod]
+    public void AnAttackChanceTableOfAnotherLengthIsRefused()
+    {
+        Refuses(World, "[450, 1250, 2050, ", "[450, ", "attackChances", "holds");
+    }
+
+    [TestMethod]
     public void TheBasicSetStatesItsOwnObjectCounterTable()
     {
         var table = Checked().ObjectCounters!;

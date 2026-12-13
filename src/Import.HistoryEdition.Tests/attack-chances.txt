@@ -1,0 +1,6 @@
+# Expected values for the attack task's table of chances (docs/rules/computer-attack.md), captured from the original program in the emulator (ADR 0008), by
+# tools/GhidraDump/emulate.py with the verb peek: the 34 bytes at 0x46c240 (17 words, one for each military level) and the 6 bytes of the load at 0x46c2b6.
+# attack-table peek:46c240:34
+bytes=F401BC02E80378056C07C409B80BAC0D00108813581B1027983A0852606DA08CC8AF
+# attack-table-load peek:46c2b6:6
+bytes=8D3540C24600

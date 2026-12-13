@@ -90,6 +90,31 @@ public sealed class ComputerSurveyInGameTests
     }
 
     [TestMethod]
+    public void AGameWithAComputerPlayerAndNoAttackChanceTableIsRefused()
+    {
+        var map = FlatMap();
+
+        var create = () =>
+            GameFactory.Create(
+                MadeProgram.MadeTables(withoutAttackChances: true),
+                map,
+                setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, Computer()] }
+            );
+
+        create.Should().Throw<ArgumentException>().WithMessage("*attack chance*");
+    }
+
+    [TestMethod]
+    public void AGameWithNoComputerPlayerNeedsNoAttackChanceTable()
+    {
+        var map = FlatMap();
+
+        var create = () => GameFactory.Create(MadeProgram.MadeTables(withoutAttackChances: true), map);
+
+        create.Should().NotThrow();
+    }
+
+    [TestMethod]
     public void AGameWithNoComputerPlayerNeedsNoObjectCounterTable()
     {
         var map = FlatMap();

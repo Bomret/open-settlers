@@ -173,6 +173,7 @@ When the dump is missing, build it before you investigate.
 - [Computer building review](computer-building-review.md): the computer player's building review task: its walk over the buildings and the take-downs of the ones with nothing left to work on.
 - [Computer settings](computer-settings.md): the settings task of the computer player: the surge, the recruiting of knights, the castle's defenders, the military level and the occupation of the lines, and the distribution words it writes.
 - [Computer build task](computer-build.md): the 25 needs of the build task, the entry that picks the largest, the can-build check, and the placement that follows.
+- [Computer attack](computer-attack.md): the attack task of the computer player: the chance to attack, the goal and the target it takes, and the count of knights it sends.
 - [The emergency program](emergency-program.md): the flags of the player block's byte `+0x163` that the player check sets when the castle runs out of planks or stones, what they change in the building pass, the digger, the toolmaker, and the mines, and the rules of the game's pass that run for computer players alone.
 - [Computer survey](computer-survey.md): the counters of a computer player's survey, the ring searches that fill them, the goal lists, and the attack scorers.
 - [Layouts](layouts.md): how a layout starts settlers and puts goods on flags, and the entry states the engine allows.

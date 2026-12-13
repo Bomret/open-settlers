@@ -36,7 +36,7 @@ The table at `0x46997a` holds 16 slots of 8 bytes. A slot names the entry the tu
 | 0 | `0x47378a` | the settings task, which calls `0x46cf43` and then `0x473795` ([Computer settings](computer-settings.md)) |
 | 2, 6, 10, 11, 14 | `0x469a7a` | the build task, [Computer build task](computer-build.md) |
 | 3 | `0x46aaca` | the building review, ported ([Computer building review](computer-building-review.md)) |
-| 4, 12 | `0x46c262` | not ported: the attack task |
+| 4, 12 | `0x46c262` | the attack task, ported ([Computer attack](computer-attack.md)) |
 | 7, 15 | `0x469db4` | the roads-and-flags task ([Computer flag roads](computer-flag-roads.md)) |
 
 The engine builds the rotation in `ComputerExecutor.Of`. Each slot holds an `OpponentTask` (a name and one entry `Run(player)`); the entries not

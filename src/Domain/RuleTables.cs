@@ -95,9 +95,11 @@ public sealed class RuleTables
         FightBlows? fightBlows = null,
         CharacterTable? characters = null,
         RoadAvoidance? roadAvoidance = null,
-        ObjectCounterTable? objectCounters = null
+        ObjectCounterTable? objectCounters = null,
+        AttackChanceTable? attackChances = null
     )
     {
+        AttackChances = attackChances;
         Characters = characters;
         RoadAvoidance = roadAvoidance;
         ObjectCounters = objectCounters;
@@ -386,6 +388,13 @@ public sealed class RuleTables
     /// is refused then.
     /// </summary>
     public ObjectCounterTable? ObjectCounters { get; }
+
+    /// <summary>
+    /// The chance factor of each military level in the computer opponent's attack task (<c>0x46c240</c>, <c>docs/rules/computer-attack.md</c>): the
+    /// History Edition source reads the original's, and the basic set states its own. Null where a set states none; a game with a computer player
+    /// is refused then.
+    /// </summary>
+    public AttackChanceTable? AttackChances { get; }
 
     /// <summary>The same tables with other start values for the military settings (a test plays the emulator's zeroed player block). Nothing else changes.</summary>
     public RuleTables WithMilitaryDefaults(IReadOnlyDictionary<MilitarySetting, int> defaults)

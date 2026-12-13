@@ -87,15 +87,38 @@ public sealed class GoalLists
         }
     }
 
-    /// <summary>Writes an entry as it is (a test's seed of a list).</summary>
+    /// <summary>
+    /// The entry of a goal's list with the greatest score, the first of those that tie (the scan of <c>0x46c899</c> and <c>0x46c42a</c>), or null
+    /// where every score is 0.
+    /// </summary>
+    public int? Best(int goal)
+    {
+        int? best = null;
+        ushort greatest = 0;
+        for (var entry = 0; entry < Entries; entry++)
+        {
+            if (_scores[Index(goal, entry)] > greatest)
+            {
+                greatest = _scores[Index(goal, entry)];
+                best = entry;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Writes an entry as it stands in the original's list, at its place: a test starts the lists from the bytes of a recording with it.</summary>
     internal void Put(int goal, int entry, ushort score, int x, int y)
     {
         _scores[Index(goal, entry)] = score;
         _nodes[Index(goal, entry)] = ((uint)(ushort)y << 16) | (ushort)x;
     }
 
-    /// <summary>Sets the score of an entry to 0 and keeps its node, as the build task does when it takes the entry as the best site (<c>0x46d985</c>).</summary>
-    internal void ClearScore(int goal, int entry) => _scores[Index(goal, entry)] = 0;
+    /// <summary>
+    /// Takes an entry's score off the list and keeps its node, as the build task does when it takes the entry as the best site (<c>0x46d985</c>)
+    /// and the attack task does for the target it looks at (<c>0x46c8e1</c>).
+    /// </summary>
+    internal void Clear(int goal, int entry) => _scores[Index(goal, entry)] = 0;
 
     static int Index(int goal, int entry)
     {

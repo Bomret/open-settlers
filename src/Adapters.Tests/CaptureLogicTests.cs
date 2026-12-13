@@ -516,7 +516,8 @@ public sealed class CaptureLogicTests
             MadeProgram.MadeStartStock(),
             catalog: TestCatalog.StandIn(TestCatalog.Buildings()),
             characters: MadeProgram.MadeCharacters(),
-            objectCounters: new ObjectCounterTable(new byte[ObjectCounterTable.Count])
+            objectCounters: new ObjectCounterTable(new byte[ObjectCounterTable.Count]),
+            attackChances: MadeProgram.MadeAttackChances()
         );
         var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
         read.Layout.Apply(game).Should().BeNull();

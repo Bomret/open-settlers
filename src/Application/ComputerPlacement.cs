@@ -122,7 +122,7 @@ public sealed class ComputerPlacement(
             }
 
             var (x, y) = (lists[list, pick].X, lists[list, pick].Y);
-            lists.ClearScore(list, pick);
+            lists.Clear(list, pick);
             var site = BuildSite.Evaluate(tables, map, x, y, player, hasCastle(player), buildings, fields);
             if (site.Node < 5 || (mask & (1 << site.Site)) == 0)
             {

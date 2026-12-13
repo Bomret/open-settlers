@@ -64,7 +64,8 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
         BuildingReview? review = null,
         SettingsTask? settings = null,
         FlagRoads? flagRoads = null,
-        ComputerBuildTask? build = null
+        ComputerBuildTask? build = null,
+        AttackTask? attack = null
     )
     {
         var tasks = new Dictionary<string, OpponentTask>
@@ -90,6 +91,11 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
         if (build is not null)
         {
             tasks["task-469a7a"] = new("task-469a7a", build.Run);
+        }
+
+        if (attack is not null)
+        {
+            tasks["task-46c262"] = attack.AsTask();
         }
 
         return new ComputerExecutor(

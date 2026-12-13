@@ -58,6 +58,7 @@ public sealed class ProgramTablesTests
         WriteCharacterTables(exe);
         WriteRoadAvoidance(exe);
         WriteObjectCounters(exe);
+        WriteAttackChances(exe);
         fill(exe);
 
         return exe;
@@ -275,6 +276,56 @@ public sealed class ProgramTablesTests
         {
             exe[FileOffset(ProgramTablesImporter.ObjectCounterAddress) + code] = (byte)(2 * code);
         }
+    }
+
+    // The load of the attack task's table of chances (0x46c2b6) and the table, made up: the word of level l is 100 * l + 7.
+    static void WriteAttackChances(byte[] exe)
+    {
+        byte[] load = [0x8d, 0x35, .. BitConverter.GetBytes(ProgramTablesImporter.AttackChanceAddress)];
+        load.CopyTo(exe, FileOffset(ProgramTablesImporter.AttackChanceLoadAddress));
+        for (var level = 0; level < AttackChanceTable.Count; level++)
+        {
+            BitConverter
+                .GetBytes((ushort)((100 * level) + 7))
+                .CopyTo(exe, FileOffset(ProgramTablesImporter.AttackChanceAddress) + (2 * level));
+        }
+    }
+
+    [TestMethod]
+    public void TheAttackChanceTableIsTheWordsAtItsAddressOneForEachMilitaryLevel()
+    {
+        var table = ProgramTablesImporter.Import(Executable(_ => { })).AttackChances!;
+
+        table.Words.Should().HaveCount(AttackChanceTable.Count);
+        table.Words[0].Should().Be(7);
+        table.Words[16].Should().Be(1607);
+    }
+
+    // attack-chances.txt holds the output of the emulator verb peek: the table at 0x46c240 and the load of its address at 0x46c2b6.
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheAttackChanceTableOfTheInstallIsTheOneTheOriginalsAttackTaskReads()
+    {
+        var table = TestProgram.Tables().AttackChances!;
+        var scenarios = EmulatorFixture.Load("attack-chances.txt");
+
+        Convert
+            .ToHexString([.. table.Words.SelectMany(word => BitConverter.GetBytes(word))])
+            .Should()
+            .Be(scenarios.Single(s => s.Name == "attack-table").Lines[0]["bytes"]);
+        scenarios
+            .Single(s => s.Name == "attack-table-load")
+            .Lines[0]["bytes"]
+            .Should()
+            .Be(Convert.ToHexString([0x8d, 0x35, .. BitConverter.GetBytes(ProgramTablesImporter.AttackChanceAddress)]));
+    }
+
+    [TestMethod]
+    public void ARoutineThatLoadsAnotherAttackChanceTableRefusesTheProgram()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.AttackChanceLoadAddress) + 2] = 0x14);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]

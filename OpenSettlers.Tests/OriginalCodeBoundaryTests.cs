@@ -135,13 +135,34 @@ public sealed class OriginalCodeBoundaryTests
         ),
         new(
             @"^src/Application/ComputerOpponent\.cs$",
-            @"^if \(node\.Owner\.Code < 4 \|\| node\.Object\.Code is < 2 or >= 5\)$",
-            "the survey tests the owner bits and the building object codes 2 to 4 of a node as the original does (0x475015 to 0x47503a); they are no original codes of the catalog"
+            @"^node\.Owner\.Code >= 4$",
+            "the target test of the survey and of the attack task (0x46c94f) reads the owner bits of a node as the original does; they are no original code of the catalog"
         ),
         new(
             @"^src/Application/ComputerOpponent\.cs$",
-            @"^return tables\.Catalog\.EntryOf\(building\.Type\)\?\.OriginalCode is \{ \} code$",
-            "the survey's attack branch asks for a building of the original's types 11, 21, 22, and 24 (0x4750c4 to 0x4750da), which only the original code names (slice 02 of the computer opponent, ADR 0024)"
+            @"^&& node\.Object\.Code is >= 2 and < 5$",
+            "the target test of the survey and of the attack task (0x46c94f) reads the building object codes 2 to 4 of a node as the original does; they are no original codes of the catalog"
+        ),
+        new(
+            @"^src/Application/ComputerOpponent\.cs$",
+            @"^&& tables\.Catalog\.EntryOf\(buildings\[slot\]\.Type\)\?\.OriginalCode is \{ \} code$",
+            "the survey's attack branch and the attack task ask for a building of the original's types 11, 21, 22, and 24 (0x4750c4 to 0x4750da, 0x46ca00 to 0x46ca1f), which only the original code names (slice 02 of the computer opponent, ADR 0024)"
+        ),
+        new(
+            @"^src/Application/AttackTask\.cs$",
+            @"^if \(node\.Owner == own \|\| node\.Owner\.Code < 4 \|\| node\.Object\.Code is < 2 or >= 5\)$",
+            "the attack task's target test (0x46c94f) reads the owner bits and the building object codes 2 to 4 of a node as the original does; they are no original codes of the catalog"
+        ),
+        new(
+            @"^src/Application/AttackTask\.cs$",
+            @"^for \(int left = node\.Object\.Code; left >= 0; left--, cursor\+\+\)$",
+            "the attack task's scan reads as many entries as the node's building object code and one (0x46c899); a map object code is no original code of the catalog"
+        ),
+        new(
+            @"^src/Application/AttackTask\.cs$",
+            @"^(first\s*\.\s*(Object|Upper|Lower)|second\s*\.\s*Owner)\s*\.\s*Code$",
+            "the attack task forms the target words from the first bytes of the map (0x46c8e4 to 0x46c91c): the terrain, object, and owner codes are bytes of a node, no original codes of the catalog",
+            onAccess: true
         ),
         new(
             @"^src/(Domain/(RuleTables|MapObject|Fnv1a)|Application/(HutWork|StonecutterRules|FarmerRules))\.cs$",
