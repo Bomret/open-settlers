@@ -29,7 +29,7 @@ Run every command below from the repository root. `mise tasks` lists the tasks.
 
 ## Without the game: the basic content set
 
-A contributor without a Die Siedler install builds, tests, and runs the engine on the basic content set. The set is the repository's own. `content/basic/` holds crude art, which `tools/basic-art.py` writes. `content/basic/rules/` holds the rules of the game and the walk steps as JSONC files. Every value in those files is a stand-in the project invented ([ADR 0018](docs/adr/0018-a-content-set-carries-its-own-rules-and-one-flag-picks-it.md)). These are not the original's rules. A game on the basic set plays the original's loops with its own numbers and looks. The loops are construction, wood, stone, and food. A fidelity check against the original needs the install.
+A contributor without a Die Siedler install builds, tests, and runs the engine on the basic content set. The set is the repository's own. `content/basic/` holds crude art, which `tools/basic-art.py` writes. `content/basic/rules/` holds the rules of the game and the walk steps as JSONC files. Every value in those files is a stand-in the project invented ([ADR 0018](docs/adr/0018-a-content-set-carries-its-own-rules-and-one-flag-picks-it.md)). These are not the original's rules. A game on the basic set plays the original's loops with its own numbers and looks. The loops are construction, wood, stone, and food. A fidelity check against the original needs the install. The basic set is a content set in the content format, the versioned contract a modder's set meets: [The content format](docs/content-format.md).
 
 With no install, no `SIEDLER_DIR`, and no `mise.local.toml`, run these from the repository root:
 

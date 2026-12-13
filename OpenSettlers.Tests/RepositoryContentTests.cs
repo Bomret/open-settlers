@@ -187,13 +187,14 @@ public sealed class RepositoryContentTests
 
             var checkedIn = Path.Combine(root, "content", "basic");
             var expected = SetFiles(generated);
-            // The rule files and the walk steps file are hand-written, not generated: exactly the files the rule tables port
-            // and the walk steps port name are exempt.
+            // The rule files, the walk steps file, and the content descriptor are hand-written, not generated: exactly the files
+            // the rule tables port, the walk steps port, and the content descriptor name are exempt.
             var actual = SetFiles(checkedIn)
                 .Where(file =>
                     file != ".gdignore"
                     && !OpenSettlersRuleTables.Files.Contains(file)
                     && file != OpenSettlersWalkSteps.WalkStepsFile
+                    && file != ContentDescriptor.File
                 )
                 .ToList();
             var differences = expected
@@ -222,6 +223,19 @@ public sealed class RepositoryContentTests
                 Directory.Delete(generated, true);
             }
         }
+    }
+
+    // The content format's document shows the basic set's descriptor as its example, so the example is the file the set
+    // holds, and the README links the document.
+    [TestMethod]
+    public void TheContentFormatDocumentShowsTheBasicSetsDescriptor()
+    {
+        var root = RepositoryRoot();
+        var document = File.ReadAllText(Path.Combine(root, "docs", "content-format.md"));
+        var descriptor = File.ReadAllText(Path.Combine(root, "content", "basic", ContentDescriptor.File));
+
+        document.Should().Contain($"```json\n{descriptor}```");
+        File.ReadAllText(Path.Combine(root, "README.md")).Should().Contain("(docs/content-format.md)");
     }
 
     // The stages of a stone heap (the object codes 0x48 to 0x4f) shrink as the stonecutter cuts it, so each stage has an image of its
