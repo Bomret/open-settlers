@@ -214,6 +214,8 @@ public sealed class ComputerBuildGameTests
         hut.Occupied.Should().BeTrue("a knight of the castle walks in");
         game.Settlers[hut.Knights[0]].Player.Should().Be(1);
         game.OwnedNodes(1).Should().BeGreaterThan(castleNodes, "the first knight grows the territory");
+        // The weight counter (+0x116): the castle's 20, and the woodcutter's hut (2) and the guard hut (3) the builders finished (0x43f053).
+        game.Players.Weight[1].Should().Be(25u);
     }
 
     [TestMethod]

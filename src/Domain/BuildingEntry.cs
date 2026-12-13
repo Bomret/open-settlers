@@ -90,6 +90,13 @@ public sealed record BuildingEntry
     public int GoldRoom { get; init; }
 
     /// <summary>
+    /// The weight the type adds to its player's weight counter once built and takes off when it is removed (<c>docs/rules/computer-executor.md</c>,
+    /// "The weight counter"); 0 for a type with none. A source of the original's data reads the table from the program; a set of its own states it
+    /// in its data.
+    /// </summary>
+    public int Weight { get; init; }
+
+    /// <summary>
     /// What the type is as the target of an attack (<see cref="AttackRule"/>, <c>docs/rules/military-attack.md</c>); null for a type no
     /// attack aims at. A source of the original's data reads it from the program; a set of its own states it in its data and states none
     /// for a type that is no military building.

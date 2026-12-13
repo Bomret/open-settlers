@@ -171,6 +171,19 @@ public sealed class CaptureLogicTests
             .Be((0, false, true), because: "the building changed hands and stands, and the attacker went in");
     }
 
+    // 0x4305c8 to 0x430658: the captured building's weight (the guard hut's 3) leaves the old owner's weight counter (+0x116) and joins the conqueror's.
+    [TestMethod]
+    public void TheCaptureMovesTheBuildingsWeightFromTheOldOwnersCounterToTheConquerors()
+    {
+        var (game, _, _) = Staged();
+        game.Players.Weight[1] = 10;
+        game.Players.Weight[0] = 4;
+
+        Run(game, 400);
+
+        (game.Players.Weight[1], game.Players.Weight[0]).Should().Be((7u, 7u));
+    }
+
     [TestMethod]
     public void TheCaptureIsAnEventOfTheBuildingNamingTheOldAndTheNewOwner()
     {

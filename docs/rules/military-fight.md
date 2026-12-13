@@ -165,7 +165,7 @@ it steps in (frame `0x28` plus the height difference, state 4, mode `0xff`, the 
    gold](military-gold.md#the-morale-step)), and `Building_Remove` (`0x4617fd`) takes the castle down. The castle burns and the attacker goes
    home (`capture-castle`). Where the owner's byte 5 bit 6 is set `Building_Remove` lowers the owner's `+0x15e` again; the recording had it clear.
 3. **Any other type:** the flag's goods are released (`Flag_ReleaseGoods`, `0x4312ed`); each owner's `+0x116` and `+0x112` move by the
-   building's weight (a table byte, 0 for a hut) and 7, and each owner's count of that type moves by 1 (the old owner's falls to 65535 where it held 0, as
+   building's weight (the table byte at `0x41e615`, `0x4305c8` to `0x430661`, [The weight counter](computer-executor.md#the-weight-counter)) and 7, and each owner's count of that type moves by 1 (the old owner's falls to 65535 where it held 0, as
    the mission's placement does not count its huts); every building on the second ring, 12 nodes, is taken down with `Building_Remove`
    whoever owns it (`0x430719`); the seven nodes of the building (its flag south-east, then south-west, west, the node, east, north-east,
    north-west) take the conqueror's owner bits; the roads and a flag on the five nodes other than the flag and the building are taken
@@ -279,8 +279,8 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
 - **The arrival** of a knight at the flag clears its timer (`0x43858f`), so the attacker acts at its next turn; the first port left the timer of the last
   step (up to a full word).
 - **Not ported:** the messages (`Msg_Post`), the castle's take-down (the engine's castle branch of `Building_Remove` is not ported, so an attacker at
-  any castle goes home, whoever owns it, and the conqueror's adjustment (`+0x15e`) stays 0), the owner's type counts (`+0x116`, `+0x112`
-  weights and the type count word: only the node count is blind), and the first castle's byte 8 value `0xff` in
+  any castle goes home, whoever owns it, and the conqueror's adjustment (`+0x15e`) stays 0), the owner's type count word and the owned nodes' adjustment of 7 (`+0x112`;
+  the engine derives the node count; the weight `+0x116` moves, [The weight counter](computer-executor.md#the-weight-counter)), and the first castle's byte 8 value `0xff` in
   the defender's step back in. The state-2 knight branch is ported in part: the look ends on a knight of another player in a `Walks` activity (slice 06, part B).
 - `Building.Occupied` is a stored flag, set at the first knight's entry (`KnightRules.Start`), at a layout's or a roster's placement of knights
   (`Garrison`, `CastleRoster`), and at a capture, and cleared by the take-down, as the original's bit 4 of byte 5. A defender out in a fight and an

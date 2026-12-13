@@ -493,6 +493,12 @@ static class ProgramTablesImporter
     /// <summary>The address of the builder's steps: two 16-bit words for each building type, one before the progress word reaches <c>0x8000</c> and one after (<c>0x43f0fa</c>).</summary>
     public const int BlowStepAddress = 0x43f0fa;
 
+    /// <summary>
+    /// The address of the weight of each building type, one byte for each code 0 to 24 (<c>0x41e615</c>, <c>docs/rules/computer-executor.md</c>, "The weight
+    /// counter"): the table at the state's word <c>+0xdc</c> that a finished building adds to a player's counter <c>+0x116</c> and a removed one takes off.
+    /// </summary>
+    public const int BuildingWeightAddress = 0x41e615;
+
     /// <summary>The bytes of the routine for one good: the rank of good g is the immediate at <see cref="TransportPriorityAddress"/> + 8 * (g - 1) + 1.</summary>
     public const int TransportPriorityStep = 8;
 
@@ -718,6 +724,7 @@ static class ProgramTablesImporter
         var needs = BuildingNeedsBytes(exe);
         var orders = Words(Slice(exe, MaterialOrderAddress, 2 * BuildingTables.TableTypes));
         var blows = Words(Slice(exe, BlowStepAddress, 4 * BuildingTables.TableTypes));
+        var weights = Slice(exe, BuildingWeightAddress, BuildingTables.TableTypes + 1);
         var workers = WorkerRequestAddresses.ToDictionary(
             request => BuildingTables.CodeOf(request.Type),
             request => WorkerRequest(exe, request.Address)
@@ -805,6 +812,7 @@ static class ProgramTablesImporter
                     IsStorage = BuildingTables.IsStorage(type.Code),
                     KnightRoom = rooms.GetValueOrDefault(type.Code).Room,
                     GoldRoom = rooms.GetValueOrDefault(type.Code).Gold,
+                    Weight = type.Code < weights.Length ? weights[type.Code] : 0,
                     Attack = offers.GetValueOrDefault(type.Code),
                     OccupationRoom = rooms.TryGetValue(type.Code, out var room) ? room.Table : [],
                     Claim = claims.GetValueOrDefault(type.Code),

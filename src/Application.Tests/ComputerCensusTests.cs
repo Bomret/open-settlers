@@ -198,7 +198,7 @@ public sealed class ComputerCensusTests
 
             if (computer)
             {
-                GoalTimers.Decay(fields, elapsed);
+                GoalTimers.Decay(fields, elapsed, (uint)Hex(blocks[player][1]), (uint)Hex(blocks[player][2]));
             }
 
             fields
@@ -207,7 +207,7 @@ public sealed class ComputerCensusTests
                 .Equal(recorded[$"t{player}"].Split(',').Select(Hex), because: $"player {player}'s timers");
             if (recorded.TryGetValue($"b{player}", out var threshold))
             {
-                // The word +0x1b8 falls by the elapsed units to 0 (0x42a7e8); the part that refills it from +0x116 is not ported (the recorded blocks hold 0 there).
+                // The word +0x1b8 falls by the elapsed units to 0 (0x42a7e8) and is refilled from the owned nodes +0x112 and the weight counter +0x116 (0x42a801 to 0x42a860).
                 fields.BuildThreshold.Should().Be((ushort)Hex(threshold), because: $"player {player}'s threshold");
             }
         }
@@ -218,8 +218,8 @@ public sealed class ComputerCensusTests
     {
         var players = ComputerExecutorTests.Blocks([(1, 0)]);
 
-        players.DecayGoalTimers(392);
-        players.DecayGoalTimers(784);
+        players.DecayGoalTimers(392, _ => 0);
+        players.DecayGoalTimers(784, _ => 0);
 
         players.FieldsOf(1)!.GoalTimers[0].Should().Be(98);
         players.FieldsOf(1)!.GoalTimers[10].Should().Be(1568);

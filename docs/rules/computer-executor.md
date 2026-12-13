@@ -91,7 +91,7 @@ The map wraps at its edges. The classes are the object class byte of the rule ta
 
 ## The threshold decay
 
-**Status:** confirmed for the goal timers and for the fall of the word `+0x1b8` (`src/Application.Tests/computer-decay.txt`); the refill of `+0x1b8` from `+0x116` is not ported.
+**Status:** confirmed for the goal timers, the fall of the word `+0x1b8`, and its refill from `+0x112` and `+0x116` (`src/Application.Tests/computer-decay.txt`, `decay-*` and `decay-refill-*`).
 
 At phase 32 while the clock runs, after the settler caps and before the warnings, `0x42a74a` copies the clock units elapsed since its last call
 (`+0x288`, the passes times 8) into `+0x28a`, resets them, and calls `0x42a7ac` for each player block. For a block with bits 7 and 6 of byte 2 set (a
@@ -105,15 +105,45 @@ computer player, INV-0019) the routine raises the 25 words `+0x402` to `+0x432` 
 | 4 to 7 | `c >> 1` |
 | 10, 23 | `c * 2` |
 
-The routine also takes the elapsed units off `+0x1b8` (floor 0) and, where the player's second counter `+0x116` is not 0, raises `+0x1b8` to a
-value built from `+0x112` and `+0x116`. **Departure:** the engine holds `+0x1b8` (`OpponentFields.BuildThreshold`) and takes the elapsed units off it, and
-does not hold `+0x116` (the second counter is not ported), so it leaves out the refill. A game without a computer player changes nothing.
+The routine also takes the elapsed units off `+0x1b8` (floor 0) and refills it from the owned nodes `+0x112` and the weight counter `+0x116`
+(`0x42a801` to `0x42a860`). Where `+0x116` is not 0 it divides the owned nodes times 128 (as 32 bits, the high bits lost) by the low word of
+`+0x116` with a 16-bit division. A quotient below `0x400` lifts `+0x1b8` to the quotient's complement in ten bits (xor `0x3ff`) times 64, where that
+is not lower than the word; a quotient of `0x400` or more changes nothing. So a player that owns few nodes for its weight gets a high threshold.
+The recordings `decay-refill-0` to `decay-refill-3` pin the rule (quotients of 0, `0x1b9`, `0x200`, `0x3ff`, `0x400`, and `0x80`, a threshold above
+and below the refill, a block that is no computer player, and a counter whose low word is the divisor).
+
+**Departure:** the 16-bit division faults in the original where the quotient does not fit 16 bits or the low word of `+0x116` is 0 (a player with
+512 owned nodes for each unit of its weight, or a counter that is a multiple of `0x10000`); the engine skips the refill in those cases
+(`GoalTimers.Decay`). The engine holds `+0x1b8` (`OpponentFields.BuildThreshold`), takes the owned nodes from `Territory`, and holds `+0x116` as
+`PlayerBlocks.Weight`. A game without a computer player changes nothing.
+
+## The weight counter
+
+**Status:** confirmed by reading (the addresses below) and by the emulator for the use in the decay.
+
+The dword `+0x116` of every player block is a counter of the weight of the player's buildings. The player setup `0x42055e` sets it to 0 (the mission
+start `0x41eeeb` sets a second party's to `0x1d`). The table at `0x41e615` holds a weight for each of the 25 building types (the type byte's bits 2 to 6;
+for example a woodcutter's hut 2, a guard hut 3, a toolmaker 9, a large castle 15, a castle 20). The counter moves in these places:
+
+- The castle's placement adds 20 (`0x442704`, the castle's own entry in the table).
+- The end of a construction adds the type's weight (`0x43ef20`, the add at `0x43f059`).
+- A take-down of a finished building takes the type's weight off (`Building_Remove`, `0x4617fd`); a site, which carries the construction mark, takes none off.
+- A capture takes the building's weight off the old owner and adds it to the conqueror (`0x430611`, `0x430658`).
+- `Player_MakeSettlers` (`0x428a75`) sets the counter back to 0, as it does the owned nodes `+0x112` and the strength `+0x11a`, when it has reached
+  `0xffff0000` (a take-down of a building the counter never counted wraps it below 0).
+
+The decay above reads it, and so do the statistics routines `0x425cb9` and `0x42639a`, which sum it over the four players (not ported).
+
+**In the engine:** `PlayerBlocks.Weight` holds it; `BuildingEntry.Weight` holds the table (`ProgramTablesImporter` reads `0x41e615`; the basic set states
+`weight` of each building in `content/basic/rules/buildings.jsonc` as a **stand-in** that follows the table for the same types, and 4 for its charcoal
+burner, which the original lacks). The writers are `PlaceCastleHandler`, `BuilderRules.Finish`, `Removal.TakeBuildingDown`, `FightBehavior.Capture`, and
+`SettlerSupplies.Turn`. A finished building that a layout places (`PlaceFinishedBuilding`) adds none, as the mission start does not count its buildings.
+The wrap of `+0x112` and `+0x11a` is not ported (the engine derives the owned nodes, and the strength never reaches the limit). The digest mixes the
+counter for a computer player. `OpponentFields` and the digest follow ADR 0024.
 
 The word `+0x1b8` is the build task's (`0x469a7a`, slots 2, 6, 10, 11, and 14, [Computer build task](computer-build.md)): that task reads it at `0x469d3f` and
 raises it at `0x46def0` and `0x46df00`; the decay above lowers it and the end of state 1 (`0x474bb8`) resets it to 0
-(`src/Application.Tests/computer-executor.txt`, `executor-threshold-*`). The counter `+0x116` is moved by the placement and fight routines of the player block
-(`docs/rules/construction.md`, `military-buildings.md`, `military-fight.md`) and read only by this routine, in the part the engine leaves out; the slice that ports those counters
-brings it in.
+(`src/Application.Tests/computer-executor.txt`, `executor-threshold-*`). The counter `+0x116` is moved as [The weight counter](#the-weight-counter) states.
 
 ## The command sink
 

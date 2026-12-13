@@ -488,6 +488,8 @@ public sealed partial class OpenSettlersRuleTablesTests
         var catalog = Checked().Catalog;
 
         catalog.Require(BuildingType.GuardHut).GoldRoom.Should().Be(1);
+        catalog.Require(BuildingType.GuardHut).Weight.Should().Be(3);
+        catalog.Require(BuildingType.Castle).Weight.Should().Be(20);
         catalog.Require(BuildingType.Watchtower).GoldRoom.Should().Be(3);
         catalog.Require(BuildingType.LargeCastle).GoldRoom.Should().Be(5);
         catalog.Require(BuildingType.Castle).GoldRoom.Should().Be(0);

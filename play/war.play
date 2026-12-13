@@ -14,6 +14,8 @@
 # capture moves, and the owner of the captured hut is the checked consequence.
 # Run it with the install in SIEDLER_DIR:
 #   sh tools/play-run.sh war --layout layouts/war.jsonc --fps 10
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 wait 0.3
 name own 12 14 guard-hut
 name post 25 14 guard-hut
@@ -67,4 +69,4 @@ expect own.gold = 2
 expect morale = 4096
 wait 0.3
 shot captured 25 14 4 4
-expect digest = 106c4df015e256fd
+expect digest = 85f3f0fdf179e79f

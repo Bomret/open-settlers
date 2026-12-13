@@ -902,6 +902,12 @@ public sealed class Removal(
         // part in it (it has bit 7 and is no military building yet, docs/rules/removal.md), and the high nibble of its byte 9 counts
         // the stones on site.
         var isMilitary = building.Site is null && movement.Tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 };
+        if (building.Site is null && players is not null)
+        {
+            // 0x4617fd: a finished building's weight leaves its player's weight counter (+0x116); a site (bit 7 of its type byte) takes none off.
+            players.Weight[building.Player] -= (uint)(movement.Tables.Catalog.EntryOf(building.Type)?.Weight ?? 0);
+        }
+
         if (isMilitary)
         {
             Map.Resource1Total -= building.FillHigh >> 4;

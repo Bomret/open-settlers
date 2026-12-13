@@ -322,7 +322,8 @@ public static class GameFactory
             supplies,
             players,
             draws,
-            new EmergencyCheck(players, storages, buildings)
+            new EmergencyCheck(players, storages, buildings),
+            territory.OwnedNodes
         )
         {
             EveryPassTurns = everyPassTurns,

@@ -38,6 +38,9 @@ public sealed class PlaceCastleHandler(
 {
     // The planks and stones the placement takes off the start stock (0x442704, StartStock).
     const int CastlePlanks = 7;
+
+    // The weight the placement adds to the player's counter (+0x116): the immediate at 0x442704, the castle's own entry in the table at 0x41e615.
+    const uint CastleWeight = 20;
     const int CastleStones = 2;
 
     /// <inheritdoc/>
@@ -77,6 +80,8 @@ public sealed class PlaceCastleHandler(
         System.Collections.Generic.List<int> castleSettlers = [];
         roster.CreateCastleSettlers(command.Player, x, y, flagSlot, castleSettlers, command.Settlers);
         castle.Anchor(buildingSlot, flagSlot);
+        // The placement adds 20 to the player's weight counter (+0x116, 0x442704).
+        players?.Weight[command.Player] += CastleWeight;
         if (players is not null && players.HasGameBit(command.Player))
         {
             // The placement (0x442704) starts the player's emergency program and sets the planks and stones it took off the start stock aside;

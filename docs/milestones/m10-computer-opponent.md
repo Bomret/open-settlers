@@ -20,7 +20,6 @@ and `src/Launch.Tests/ComputerOpponentLayoutTests.cs` runs both headless and pin
 
 Open work, each stated by its rule note and the [program index](../rules/program-index.md):
 
-- The refill of the threshold word from player `+0x116` is not ported ([Computer executor](../rules/computer-executor.md#the-threshold-decay)); investigation #598.
 - The attack task clears the first goal entry where the jump to a greater mark finds none: the engine clears the node (0,0), a stand-in ([Computer attack](../rules/computer-attack.md)); investigation #600.
 - The free-site road mode of the road search is not ported ([Computer roads](../rules/computer-roads.md#the-commit)).
 - The storehouse's building review is not ported, so the engine places no storehouse ([Computer building review](../rules/computer-building-review.md)).

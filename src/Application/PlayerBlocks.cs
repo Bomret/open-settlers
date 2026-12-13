@@ -137,6 +137,14 @@ public sealed partial class PlayerBlocks
     /// <summary>The state's word <c>+0x5a</c> for one player in the game: <c>0x421cdc</c> multiplies the number of players by it.</summary>
     const int ShareOfOnePlayer = 0x2800;
 
+    /// <summary>
+    /// The player's weight counter (the dword <c>+0x116</c>, 0 at the player setup <c>0x42055e</c>; <c>0x1d</c> for a mission's second party,
+    /// <c>0x41eeeb</c>): the castle's placement adds 20, a finished building adds its type's weight and a removed one takes it off
+    /// (<see cref="BuildingEntry.Weight"/>), and a captured building moves it for both owners. The threshold decay reads it
+    /// (<see cref="GoalTimers.Decay"/>). It wraps as a 32-bit word does.
+    /// </summary>
+    public uint[] Weight { get; } = new uint[Territory.Players];
+
     /// <summary>The player's knight strength (the dword <c>+0x11a</c>): each knight weighs 2 to the power of its level.</summary>
     public int[] Strength { get; } = new int[Territory.Players];
 
@@ -228,10 +236,10 @@ public sealed partial class PlayerBlocks
 
     /// <summary>
     /// The threshold decay (<c>0x42a74a</c>, at phase 32 while the clock runs): each computer player's goal timers rise by their share of the clock units
-    /// elapsed since the last decay. The word <c>+0x1b8</c>, which the same routine counts down and refills from the player's second counter
-    /// (<c>+0x116</c>, not ported), is not held.
+    /// elapsed since the last decay, and the word <c>+0x1b8</c> falls by the same units and is refilled from the player's owned nodes
+    /// (<c>+0x112</c>, <paramref name="owned"/>) and <see cref="Weight"/>.
     /// </summary>
-    internal void DecayGoalTimers(ushort now)
+    internal void DecayGoalTimers(ushort now, Func<int, int> owned)
     {
         var elapsed = (ushort)(now - _decayClock);
         _decayClock = now;
@@ -239,7 +247,7 @@ public sealed partial class PlayerBlocks
         {
             if (_fields[player] is { } fields)
             {
-                GoalTimers.Decay(fields, elapsed);
+                GoalTimers.Decay(fields, elapsed, (uint)owned(player), Weight[player]);
             }
         }
     }
@@ -316,10 +324,11 @@ public sealed partial class PlayerBlocks
     /// <summary>
     /// Gives the player the military settings the mission start writes for a mission's second party (<c>0x41eeeb</c> stores
     /// <c>0x44444444</c> at <c>-4</c> of its block, before its first building): occupation 4 and kept minimum 4 on all four lines, so its
-    /// buildings want their full room whatever the enemy distance. A game with no second party never calls it and keeps its digest.
+    /// buildings want their full room whatever the enemy distance, and the word <c>+0x116</c> to <c>0x1d</c>. A game with no second party never calls it and keeps its digest.
     /// </summary>
     void StartSecondParty(int player)
     {
+        Weight[player] = 0x1d;
         for (var line = 0; line < MilitarySetting.Lines; line++)
         {
             Military[player].TrySet(MilitarySetting.Occupation(line), 4);

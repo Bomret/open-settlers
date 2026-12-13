@@ -76,6 +76,9 @@ sealed record StandInBuilding
     /// <summary>How much gold the building holds, 1 to 15; 0 for a type that is no military building.</summary>
     public int GoldRoom { get; init; }
 
+    /// <summary>The weight the finished building adds to its player's weight counter, 0 to 255.</summary>
+    public int Weight { get; init; }
+
     /// <summary>What the building is as the target of an attack; null for a type that is no military building.</summary>
     public AttackRule? Attack { get; init; }
 
@@ -131,6 +134,9 @@ sealed record StandInRules
 
     /// <summary>The castle's rank that breaks a tie between two building types, 1 to 255.</summary>
     public required int CastleTieRank { get; init; }
+
+    // The castle's weight, the History Edition's (the placement adds 20, 0x442704, and the table at 0x41e615 holds 20 for the type).
+    const int CastleWeight = 20;
 
     /// <summary>What the castle claims of the territory from its placement.</summary>
     public required TerritoryClaim CastleClaim { get; init; }
@@ -195,6 +201,7 @@ sealed record StandInRules
             LateBlowStep = 0,
             SecondFigure = false,
             IsStorage = true,
+            Weight = CastleWeight,
             Claim = CastleClaim,
         };
         var buildings = Buildings
@@ -204,6 +211,7 @@ sealed record StandInRules
                 TieRank = entry.Value.TieRank,
                 KnightRoom = entry.Value.KnightRoom,
                 GoldRoom = entry.Value.GoldRoom,
+                Weight = entry.Value.Weight,
                 Attack = entry.Value.Attack,
                 OccupationRoom = entry.Value.OccupationRoom,
                 Claim = entry.Value.Claim,

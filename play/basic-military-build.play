@@ -13,6 +13,8 @@
 # the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes. It also holds the gold of the military buildings
 # (docs/rules/military-gold.md): a military building asks for gold once its first knight has entered it, so the request words of its flag carry the class of gold.
 # The game holds no gold here, so the request is never served and no other word moved.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 expect seed = 1234567812345634
 expect size = 1
 # The castle wants 3 defenders from the start and posts its three knights as such, and a fresh game has no settler without a job for the
@@ -68,4 +70,4 @@ shot built 25 3 4 2
 list built
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
-expect digest = b4c313fe3968cc5c
+expect digest = 9dcc94b808c9431b

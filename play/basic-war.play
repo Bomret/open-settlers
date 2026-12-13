@@ -16,6 +16,8 @@
 # to tick 3000 for the alignment); this script's click falls at tick 3000 as well. A change to the turns the settlers take can move the draw; the first expect after
 # the fight (post.player = 0, the fight-won and captured events) then names the misalignment, and the tick to click at is changed until it passes again. Run it with:
 #   sh tools/play-run.sh basic-war --layout layouts/war.jsonc --content-set basic --fps 10
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 wait 0.3
 name own 12 14 guard-hut
 name post 25 14 guard-hut
@@ -69,4 +71,4 @@ expect own.gold = 1
 expect morale = 4096
 wait 0.3
 shot captured 25 14 4 4
-expect digest = 0bc571a3301ef967
+expect digest = 494f3c44749ed081

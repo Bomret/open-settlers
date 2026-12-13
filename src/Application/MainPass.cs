@@ -30,7 +30,8 @@ public sealed class MainPass(
     SettlerSupplies? supplies = null,
     PlayerBlocks? players = null,
     IRandomDraws? draws = null,
-    EmergencyCheck? emergency = null
+    EmergencyCheck? emergency = null,
+    Func<int, int>? ownedNodes = null
 )
 {
     // The phases from this one on run no item table.
@@ -107,7 +108,7 @@ public sealed class MainPass(
             // then the players' settler caps, then the castles' goods go out to the requests.
             players?.StepMorale(map.Resource1Total);
             supplies?.UpdateCaps();
-            players?.DecayGoalTimers(clock.Now);
+            players?.DecayGoalTimers(clock.Now, ownedNodes ?? (_ => 0));
             emergency?.Run();
             distribution?.Run();
         }

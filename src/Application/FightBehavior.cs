@@ -146,6 +146,14 @@ public sealed class FightBehavior(JobParts parts)
             settler.Player
         );
         building.Player = settler.Player;
+        // 0x4305c8 to 0x430658: the building's weight leaves the old owner's weight counter (+0x116) and joins the conqueror's.
+        if (parts.Players is { } holders)
+        {
+            var weight = (uint)(Movement.Tables.Catalog.EntryOf(building.Type)?.Weight ?? 0);
+            holders.Weight[old] -= weight;
+            holders.Weight[settler.Player] += weight;
+        }
+
         building.Occupied = true;
         building.KnightsComing = 1;
 

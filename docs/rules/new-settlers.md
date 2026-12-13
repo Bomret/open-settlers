@@ -146,12 +146,11 @@ is a second limit, which `0x41dbea` works out from the memory the program has; t
 checks.
 
 The three dwords `+0x112`, `+0x116`, and `+0x11a` go back to 0 when they reach `0xffff0000` or more, at each turn of
-`Player_MakeSettlers`, before its other checks.
+`Player_MakeSettlers`, before its other checks. The engine resets `+0x116` (the weight counter, [Computer executor](computer-executor.md#the-weight-counter)) only: it derives the owned nodes, and the strength cannot reach the limit.
 
 ## Open leads
 
 - A harness game with several storages, to confirm the pick of the storage, and one that reaches the cap.
-- The second writer of `+0x112` at `0x430661`, which lies outside every function of the dump.
 - The order of the 27 counts of the player's settlers: the castle's first settler, of job 4, counts in the first word.
 - Bit 2 of byte 1 of a storage item, which bars it from new settlers.
 - The label of the free-game bar of action 15 on the screen.

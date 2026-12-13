@@ -11,6 +11,8 @@
 # the generator's words (their turns draw), what follows the generator, and the defenders the digest mixes.
 # Re-pinned for the gold of the military buildings (docs/rules/military-gold.md): a military building asks for gold once its first knight has entered it, so the
 # request words of its flag, which the digest covers, carry the class of gold. The game holds no gold here, so the request is never served and no other word moved.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -60,4 +62,4 @@ shot built 25 3 4 2
 list built
 # Re-pinned for the emergency program, which every game runs (docs/rules/emergency-program.md): the set-aside stones and planks come back and the
 # generator's words and the sites' requests move with them.
-expect digest = c1285b1092c69486
+expect digest = b13048de6a6282fb

@@ -517,7 +517,17 @@ static class StandInRulesReader
             var fields = entries[name]
                 .Fields(
                     ["size", "needs", "door", "materials", "blows", "secondFigure", "tieRank"],
-                    ["worker", "digs", "recipe", "knightRoom", "goldRoom", "occupationRoom", "claim", "attack"]
+                    [
+                        "worker",
+                        "digs",
+                        "recipe",
+                        "knightRoom",
+                        "goldRoom",
+                        "occupationRoom",
+                        "claim",
+                        "attack",
+                        "weight",
+                    ]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
@@ -595,6 +605,7 @@ static class StandInRulesReader
                 TieRank = fields["tieRank"].Int(1, 255),
                 KnightRoom = knightRoom,
                 GoldRoom = goldRoom,
+                Weight = fields.TryGetValue("weight", out var weight) ? weight.Int(0, 255) : 0,
                 Attack = attackNode is null ? null : Attack(attackNode, knightRoom),
                 OccupationRoom = occupationRoom,
                 Claim = fields.TryGetValue("claim", out var claim) ? Claim(claim) : null,

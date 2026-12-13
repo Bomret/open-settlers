@@ -197,7 +197,7 @@ click at pass 1330) the farm's flag holds the harvested grain: the grain goes wh
 **Status:** confirmed, emulated for the forester's site (small) and the sawmill's (large).
 
 A building site is a building with the construction bit, and `Building_Remove` (`0x4617fd`) has no branch of its own for it: the
-take-down above runs unchanged, and the remove click reaches the site as it reaches a hut (the check gives the node class 3).
+take-down above runs unchanged, and the remove click reaches the site as it reaches a hut (the check gives the node class 3). A finished building's weight leaves the player's weight counter `+0x116` ([The weight counter](computer-executor.md#the-weight-counter)); a site has the construction mark and takes none off.
 What the routine does to the parts of a site:
 
 - **The worker at work.** The builder at work (job 3, state 9) and the digger at work (job 2, state 8) hold the status byte's worker bit

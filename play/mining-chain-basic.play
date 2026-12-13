@@ -20,6 +20,8 @@
 # sign. Moved parts, named by a probe in both trees: the applied commands, the carriers' flag cursor, the settlers' bytes and states, the castle's
 # waiting list, the generator's words, the map's object, lake, and resource layers, and the tick, clock, and supply of the digest, whose waits end at
 # other ticks. The stock, the flags, and the defenders stay.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 expect seed = 4455544685788647
 expect size = 1
 # The castle wants 3 defenders from the start and posts its three knights as such (docs/rules/military-settings.md): the script sets the
@@ -218,4 +220,4 @@ list knight-made
 # knights from the spare pairs, so 11 knights stand when the forge starts (one before), the forge's sword and shield make the 12th, and the settlers' bytes, the
 # supply, and the generator's draws move, and with them the nodes the geologists sign (the coal mine's node 0,3 is left unsigned). The pin before this one was
 # already stale on the scope's tip, which the start stock did not cause.
-expect digest = 99366642f8984192
+expect digest = 724a4a0d8d6527d4

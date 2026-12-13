@@ -151,6 +151,7 @@ public sealed class GameDigest : IGameDigest
             }
 
             hash = Mix(hash, game.Players.ExecutorState[player]);
+            hash = Mix(hash, game.Players.Weight[player]);
             var goals = game.Players.GoalsOf(player)!;
             for (var goal = 0; goal < GoalLists.Goals; goal++)
             {

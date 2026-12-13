@@ -47,6 +47,16 @@ public sealed class SettlerSupplies(
     /// <summary>The turn of each supply of a player in the game, in player order, after the objects' turn (<c>Player_MakeSettlers</c>).</summary>
     public void Turn()
     {
+        // 0x428a75 first sends each player's weight counter (+0x116) back to 0 where it has reached 0xffff0000 (a take-down that outweighed what was
+        // counted wraps it), before it tests the in-game bit.
+        for (var player = 0; player < _supplies.Length; player++)
+        {
+            if (players.Weight[player] > 0xfffeffff)
+            {
+                players.Weight[player] = 0;
+            }
+        }
+
         foreach (var player in InGamePlayers)
         {
             _supplies[player].Turn();

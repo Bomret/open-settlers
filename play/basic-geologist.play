@@ -10,6 +10,8 @@
 # reaches his flag, so its eight draws from the shared generator come at an earlier pass, which moves every later draw and the nodes he signs. Moved
 # parts, named by a probe in both trees: the settlers' bytes and states, the castle's waiting list, the generator's words, and the map's object, lake,
 # and resource layers. The tick, the applied commands, the stock, the flags, and the defenders stay.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -49,4 +51,4 @@ dump world
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move, and with them the nodes the geologist signs (the small type 3
 # deposit lay at 26,12 before). With the stock back at 3 the earlier pin and the earlier sign hold.
-expect digest = 10f3a16643c89de9
+expect digest = 98a821228b3925be
