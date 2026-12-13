@@ -43,7 +43,7 @@ public sealed class ArchiveEntryKindTests
     {
         // Entry 12 lies in no range of the discovered kinds.
         using var fake = InstallWith(ArchiveBytes.Build(Rows, new Dictionary<int, byte[]> { [12] = [1] }));
-        var args = LaunchArgs.Parse(["--check", "--game", fake.Root], null);
+        var args = LaunchArgs.Parse(["--check", "--content", fake.Root]);
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "unrecovered"));
 
@@ -57,7 +57,7 @@ public sealed class ArchiveEntryKindTests
     public void TheCheckReportsAFailingArchiveOnceWhateverNumberOfKindsListIt()
     {
         using var fake = new FakeInstall().Put(Files[0], Small()).Put(Files[1], Small()[..20]);
-        var args = LaunchArgs.Parse(["--game", fake.Root], null);
+        var args = LaunchArgs.Parse(["--content", fake.Root]);
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "palette", "unrecovered"));
 
@@ -81,7 +81,7 @@ public sealed class ArchiveEntryKindTests
                 }
             )
         );
-        var args = LaunchArgs.Parse(["--check", "--game", fake.Root], null);
+        var args = LaunchArgs.Parse(["--check", "--content", fake.Root]);
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "palette", "sprite", "rule data", "unrecovered"));
 

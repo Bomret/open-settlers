@@ -2,7 +2,7 @@
 # taken down by the Remove button with the first castle untouched, and a large castle site at 15,10 is built to its end from the castle's
 # 20 planks and 20 stones, so it stands finished too, and so does a watchtower built at 6,10 afterwards. The History Edition's needs are 5 planks and 5 stones for a large castle.
 # Run it with the install (the basic set's counterpart is play/basic-military-layout.play):
-#   sh tools/play-run.sh military-layout --layout layouts/military.jsonc --fps 10
+#   sh tools/play-run.sh military-layout --content "$SIEDLER_DIR"--layout layouts/military.jsonc --fps 10
 # The castle stands at 10,10 with its flag at 11,11; the guard hut stands at 12,14, the watchtower at 10,5, and the large castle at 6,10.
 # The digest covers the knights' request (INV-0007): each finished military building asks the castle for knights, a request that finds none sets the building's status bit 2, and the large castle built here is occupied by a knight; the buildings' and settlers' bytes are part of it.
 # The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it

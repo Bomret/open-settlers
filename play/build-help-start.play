@@ -1,6 +1,6 @@
 # The build-site overlay before the castle stands: every castle site shows the large-building marker. A new
 # seed turns the overlay off.
-# Run it on the game view: sh tools/play-run.sh build-help-start --game-view --fps 10
+# Run it on the game view: sh tools/play-run.sh build-help-start --content "$SIEDLER_DIR"--game-view --fps 10
 button Build help
 wait 0.3
 shot start

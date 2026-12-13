@@ -5,7 +5,7 @@
 # nodes and the ticks below change). The ticks are those of the headless run of src/Launch.Tests/ComputerOpponentLayoutTests.cs: its first finished building
 # 2259, its first occupied military building 2845 (the territory grows from 188 to 286 nodes), its first attack 12390 (on player 0's castle), its second 14166 (on the hut), and the
 # capture of the hut 14809. Run it with the install in SIEDLER_DIR:
-#   sh tools/play-run.sh computer-opponent --layout layouts/computer-opponent.jsonc --fps 10
+#   sh tools/play-run.sh computer-opponent --content "$SIEDLER_DIR"--layout layouts/computer-opponent.jsonc --fps 10
 # The digest was re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md) and a computer player's weight counter
 # (+0x116, docs/rules/computer-executor.md, "The weight counter"), and when the threshold decay began to refill the build threshold from it; every node and tick
 # check of the script held through that change, so only the digest value moved.

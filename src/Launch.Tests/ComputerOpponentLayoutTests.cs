@@ -64,7 +64,7 @@ public sealed class ComputerOpponentLayoutTests
         return game;
     }
 
-    static RuleTables Basic() => new OpenSettlersRuleTables(LaunchInstall.BasicFolder(PythonTool.RepoRoot())).Read();
+    static RuleTables Basic() => new OpenSettlersRuleTables(PythonTool.InRepo("content", "basic")).Read();
 
     static RuleTables HistoryEdition() => new HistoryEditionRuleTables(TestProgram.OpenInstall()).Read();
 

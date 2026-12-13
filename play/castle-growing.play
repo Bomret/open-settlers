@@ -3,7 +3,7 @@
 # is drawn whole. The shots at the ticks 30, 31, and 32 show it grow a little each pass. The castle's click places it at 15,5. The shots crop around the castle's node.
 # Run it on the game view with seed 4455544685788642 and size 1, with the install
 # (play/castle-growing-basic.play runs the same on the basic set):
-#   sh tools/play-run.sh castle-growing --game-view --seed 4455544685788642 --size 1 --fps 10
+#   sh tools/play-run.sh castle-growing --content "$SIEDLER_DIR"--game-view --seed 4455544685788642 --size 1 --fps 10
 expect seed = 4455544685788642
 expect size = 1
 wait 0.3

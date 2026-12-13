@@ -3,7 +3,7 @@
 # emulator's scenarios lack, so the distances 3 and 2 are the engine's for this layout. Each flies the mark of its distance and keeps all 3
 # knights of its full room: the mission start sets the second party's occupation to 4 on every line (0x41eeeb), so the building wants 3 at each distance and sends none out over
 # 20000 ticks. Run it on the History Edition (SIEDLER_DIR set; the basic set's scan is a stand-in and reads other distances):
-#   sh tools/play-run.sh enemy-distances --layout layouts/enemy-distance.jsonc --fps 10
+#   sh tools/play-run.sh enemy-distances --content "$SIEDLER_DIR"--layout layouts/enemy-distance.jsonc --fps 10
 # The digest covers the buildings' status bytes (the enemy distance in the two low bits) and the knights' lists, so a change to the scan, the rescan, or a second party's
 # occupation settings moves it (INV-0007). It is the value of this layout's run at 20000 ticks on the History Edition; re-pin it after a change to those rules.
 # It also mixes in the player of each flag that is not player 0's (GameDigest) and player 0's settler cap, the whole settler table, since player 0 is the only player in the game and a second party shares neither the table nor its land (SettlerSupplies.UpdateCaps, docs/rules/new-settlers.md).

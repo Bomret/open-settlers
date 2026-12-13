@@ -37,29 +37,29 @@ With no install, no `SIEDLER_DIR`, and no `mise.local.toml`, run these from the 
 mise install                                   # the pinned tools
 mise run test                                  # the unit tests, which need neither the install nor Ghidra
 mise run check                                 # format check, the unit tests, and build
-mise run map -- --content-set basic            # the map view; add --seed <seed> --size <1|2|3>
-mise run game -- --content-set basic           # the game view; add --seed <16 digits> --size <1|2|3>
-mise run seed-info -- --content-set basic --seed 1234567812345678
-sh tools/play-run.sh zoom-pan --content-set basic --fps 10   # a play script on the map view
+mise run map -- --content content/basic       # the map view; add --seed <seed> --size <1|2|3>
+mise run game -- --content content/basic      # the game view; add --seed <16 digits> --size <1|2|3>
+mise run seed-info -- --content content/basic --seed 1234567812345678
+sh tools/play-run.sh zoom-pan --content content/basic --fps 10   # a play script on the map view
 ```
 
-`--content-set basic` is on every command that opens a game or a map. On it `--game` and `SIEDLER_DIR` are not read, and `--game` is a bad argument. A launch on the History Edition without an install exits with code 2 and a message that names the basic set as the way to run without one.
+Every command that opens content names its folder with `--content <folder>`: `content/basic` for the basic set, the install's folder for the History Edition. The engine reads no environment variable for it. A relative folder resolves against the working directory, which Godot sets to the `--path` folder. A launch without `--content` exits with code 4, and a folder that is no usable content exits with code 2 and a message that names the folder and the reason.
 
 The play scripts of the basic set prove the game's loops. Each runs to its last step with no install and holds its `expect` lines. "Run a play script" lists the steps. `--repro` checks that two runs give the same files.
 
 ```sh
-sh tools/play-run.sh basic-construction --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
-sh tools/play-run.sh basic-production --game-view --content-set basic --seed 4455544685788642 --size 1 --fps 10
-sh tools/play-run.sh basic-military-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
-sh tools/play-run.sh basic-mining-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
-sh tools/play-run.sh basic-geologist --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
-sh tools/play-run.sh basic-geologist-limits --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
-sh tools/play-run.sh basic-setting-presses --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
-sh tools/play-run.sh basic-military-settings --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
-sh tools/play-run.sh basic-military-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
-sh tools/play-run.sh basic-large-castle-build --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
-sh tools/play-run.sh basic-war --layout layouts/war.jsonc --content-set basic --fps 10
-sh tools/play-run.sh mining-chain-basic --game-view --content-set basic --seed 4455544685788647 --size 1 --fps 10
+sh tools/play-run.sh basic-construction --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-production --game-view --content content/basic --seed 4455544685788642 --size 1 --fps 10
+sh tools/play-run.sh basic-military-sites --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-mining-sites --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-geologist --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-geologist-limits --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-setting-presses --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-military-settings --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-military-build --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-large-castle-build --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+sh tools/play-run.sh basic-war --layout layouts/war.jsonc --content content/basic --fps 10
+sh tools/play-run.sh mining-chain-basic --game-view --content content/basic --seed 4455544685788647 --size 1 --fps 10
 ```
 
 `mining-chain-basic` plays the mining and metal chain from a fresh game. Two geologists sign a mountain. An iron mine and a coal mine are built on the signed ground and fed. An iron smelter smelts the ore. The toolmaker's hammer and pliers let a waiting weaponsmith's forge get its worker. The forge's sword and shield make a new knight.
@@ -71,7 +71,7 @@ The castle's logs become coal that goes back to the castle. `charcoal-burner` pl
 
 `basic-construction` builds a sawmill, a woodcutter's hut, and a stonecutter's hut from a fresh game. The castle's materials build the first two sites. The woodcutter's logs go to the sawmill, and its planks build the third site. The three military scripts place a guard hut, a watchtower, and a large castle, and build a guard hut with a watchtower and then a large castle from the castle's stock. `play/military-sites.play`, `play/military-build.play`, and `play/military-large-castle.play` run the same steps on the History Edition. `basic-military-border` builds a guard hut at the border of the castle's territory, where a knight occupies it, and then places a woodcutter's hut on a node outside the start territory (`play/military-border.play` runs it on the History Edition). `basic-military-removal` then razes the guard hut: its knight walks home, the nodes only the guard hut held lose their owner, the woodcutter's hut on them is taken down, and a woodcutter's hut is refused there again (`play/military-removal.play` runs it on the History Edition). `basic-war` plays the whole war on `layouts/war.jsonc`. The castle sends gold to a guard hut at the border and the strong attackers setting is raised. Knights then attack a second party's guard hut, and the winner captures it (`play/war.play` runs it on the History Edition). `basic-computer-opponent` plays `layouts/computer-opponent.jsonc` on the basic set with no command for player 1: the computer player builds its economy, grows its territory, and attacks the guard hut of player 0, which holds (`play/computer-opponent.play` runs it on the History Edition, where the attack captures the hut). `basic-production` plays bread, meat, and fish, each in a game of its own. Bread comes from the farm's grain through the mill and the baker. Meat comes from the butcher and the pig farm. Fish comes from the fisher. Each chain starts from the start stock of a game of its own. The settler supply adds settlers without a job to the castle as a game runs. The bread chain needs more settlers without a job than the castle's five, and the supply adds them. The other game-view scripts in `play/` run with the install. Their `expect` values are the History Edition's.
 
-These need the install: `mise run assets` and `mise run browser` (the asset check and the asset browser read the install), `mise run test:integration` (the `Install` and `Ghidra` test categories, which also need Ghidra), the commands above without `--content-set basic`, `--game <dir>`, and the rule recovery in `docs/rules/`.
+These need the install: `mise run assets` and `mise run browser` (the asset check and the asset browser read the install), `mise run test:integration` (the `Install` and `Ghidra` test categories, which also need Ghidra), the commands above with `--content "$SIEDLER_DIR"` in place of `--content content/basic`, and the rule recovery in `docs/rules/`.
 
 ## Get the History Edition install
 
@@ -85,7 +85,7 @@ The engine does not support an install of the DOS CD release.
 
 ## Run the asset check, the asset browser, and the map view
 
-The asset check and the asset browser need an install. The map view needs one on the History Edition, which is its default. The tasks take it from `SIEDLER_DIR`. Each task builds the C# project first, because without the build Godot cannot load the C# scripts: the asset check prints `Cannot instantiate C# script` and does not exit, and the browser shows an empty window.
+The asset check and the asset browser read only an install. Their tasks pass `SIEDLER_DIR` as `--content`; an unset `SIEDLER_DIR` gives an empty `--content`, which exits with code 4. The map view, the game view, and seed info take `--content <folder>` after the task's `--`. Each task builds the C# project first, because without the build Godot cannot load the C# scripts: the asset check prints `Cannot instantiate C# script` and does not exit, and the browser shows an empty window.
 
 The asset check runs without a window:
 
@@ -97,9 +97,9 @@ It reads every asset of every kind and prints one line per file with its entry c
 
 - 0: every entry was read.
 - 1: an entry cannot be read (a file that cannot be read or opened, or corrupt data), a listed file is missing, or the check crashed on an error it does not catch (`asset check crashed` goes to stderr).
-- 2: no usable install (no `--game` value or `SIEDLER_DIR`, a missing folder, or a folder without `Siedler1.exe`).
+- 2: no usable content: a missing folder, a file, a folder that holds neither `Siedler1.exe` nor `content.json`, a folder that holds both, or a `content.json` the engine refuses ([The content format](docs/content-format.md)).
 - 3: two asset kinds share a name.
-- 4: a bad argument, in every mode: a flag without its value (`--game` too), an unknown flag after `--`, a bad `--seed` or `--size`, two different mode flags, `--seed-info` without `--seed`, or `--seed` or `--size` with `--check` or the browser. The message names the problem, no window opens, and the install is not opened, so 4 wins over 2.
+- 4: a bad argument, in every mode: no `--content`, a flag without its value (`--content` too), an unknown flag after `--`, a bad `--seed` or `--size`, two different mode flags, `--seed-info` without `--seed`, or `--seed` or `--size` with `--check` or the browser. The message names the problem, no window opens, and no folder is opened, so 4 wins over 2. The asset check and the asset browser also exit with code 4 on a content set in the content format, because they read only an install; the browser opens no window for it.
 
 The asset browser opens a window:
 
@@ -107,17 +107,17 @@ The asset browser opens a window:
 mise run browser
 ```
 
-It lists the asset kinds, the assets of the selected kind, and a preview of the selected asset. Its text and lists scale with the window. It shows a message instead when there is no usable install or two asset kinds share a name. It also shows a message when two preview views draw one preview type, and the message names the type and both views. It shows a notice when the selected kind lists no assets.
+It lists the asset kinds, the assets of the selected kind, and a preview of the selected asset. Its text and lists scale with the window. It shows a message instead when the folder is no usable content or two asset kinds share a name. It also shows a message when two preview views draw one preview type, and the message names the type and both views. It shows a notice when the selected kind lists no assets.
 
 The map view opens a window with a seed field and a size picker above the terrain of the generated map:
 
 ```sh
-mise run map
+mise run map -- --content <folder>
 ```
 
-`--seed <seed>` and `--size <1|2|3>` open the view on that map (`-- --map --seed 1234567812345678 --size 2`): the seed field shows the seed, the size picker selects the size, and the next Apply keeps both. The seed takes the 16-digit form or four groups in one quoted argument (`--seed "1234 5678 1234 5678"`); unquoted groups are a bad seed. Without `--seed` the view opens on its default seed, without `--size` on size 1.
+`--seed <seed>` and `--size <1|2|3>` open the view on that map (`-- --map --content content/basic --seed 1234567812345678 --size 2`): the seed field shows the seed, the size picker selects the size, and the next Apply keeps both. The seed takes the 16-digit form or four groups in one quoted argument (`--seed "1234 5678 1234 5678"`); unquoted groups are a bad seed. Without `--seed` the view opens on its default seed, without `--size` on size 1.
 
-`--content-set <basic|history-edition>` chooses the content set for the map view, the game view, and seed info. It works with `--map`, `--game-view`, `--layout`, or `--seed-info`, including with `--play` (`-- --map --content-set basic`). With the asset browser or `--check` it is a bad argument. `history-edition` is the default and draws the art of the install. `basic` draws from the repository's own content set `content/basic/`. The set is a `manifest.json` that maps draw terms to PNG files and anchors, plus the PNGs, which hold nothing derived from an install (`tools/basic-art.py` writes the set). The launch names its two sets in code, so a folder added under `content/` is not selectable. The set draws these things:
+`--content <folder>` chooses the content set for the map view, the game view, and seed info, including with `--play` (`-- --map --content content/basic`). The folder says what it is: a folder that holds `Siedler1.exe` is an install and draws the install's art, and a folder that holds `content.json` is a content set in the content format ([The content format](docs/content-format.md)). `content/basic/` is the repository's own set of that format. It is a `manifest.json` that maps draw terms to PNG files and anchors, plus the PNGs, which hold nothing derived from an install (`tools/basic-art.py` writes the set). The basic set draws these things:
 
 - Flat terrain, road strips that lean with a height difference of up to 4 either way (a steeper strip draws nothing, as in the original), and crude shapes for the flag.
 - The map objects of the codes 8 to 127. The farmer's fields are among them.
@@ -134,28 +134,28 @@ mise run map
 - The border posts of the territory: a pole on land and a post in water.
 - One figure per job and kind of activity for the settlers, and for a fight three stand-in figures of the knight: the one that began the fight, the other one, and the one that lost.
 
- A settler's heading, step, and frame all draw that one figure, and the player shows as a colored mark on it. It draws nothing for the water ripple and for shadows. The History Edition set's rules come from the install's `Siedler1.exe`. The basic set's rules come from `content/basic/rules/`, so the basic set needs no install ("Without the game"). The two sets play by different rules. One seed, layout, and command list give the same game under both only where the rules agree. A broken content set shows an error in the view that names `manifest.json` and the key, and draws no map. These break a set: a malformed manifest, a term with no image, a missing or undecodable PNG, a missing or non-integer anchor, a duplicate key, an absolute path or one that leaves the set, and missing or malformed flames. A bad `--content-set` is a bad argument. It exits with code 4 and names the known sets, `basic` and `history-edition`. These are bad: an unknown name, a missing value, a value that is another flag, a repeat, and use with the asset browser or `--check` (even with `history-edition`). `--graphics` is a bad argument too. Its message names `--content-set` and the known sets.
+ A settler's heading, step, and frame all draw that one figure, and the player shows as a colored mark on it. It draws nothing for the water ripple and for shadows. The History Edition set's rules come from the install's `Siedler1.exe`. The basic set's rules come from `content/basic/rules/`, so the basic set needs no install ("Without the game"). The two sets play by different rules. One seed, layout, and command list give the same game under both only where the rules agree. A broken content set shows an error in the view that names `manifest.json` and the key, and draws no map. These break a set: a malformed manifest, a term with no image, a missing or undecodable PNG, a missing or non-integer anchor, a duplicate key, an absolute path or one that leaves the set, and missing or malformed flames. A missing `--content`, a missing value, a value that is another flag, an empty value, and a repeat are bad arguments and exit with code 4.
 
 `--stock <0..40>` sets the start stock level of the castle in the game view (`-- --game-view --stock 20`), as the bar of the original's free-game screen does. The level holds for every game the view starts, a game on a new seed or size included. Without it the game takes the level the seed draws. The level picks the goods the castle starts with ([Castle](docs/rules/castle.md#the-start-stock)): at level 0 it holds no planks and no stones. A value that is no integer from 0 to 40, a missing value, a repeat, and use without `--game-view` or with `--layout` are bad arguments and exit with code 4.
 
 `--rate <0..40>` sets the settler rate of the game view (`-- --game-view --rate 40`), as the free-game screen's bar of the original does, under the same rules and refusals as `--stock`. Without it the game takes the rate the seed draws, and a layout's game the rate of the layout's seed. Every game of the game view runs the settler supply: from the castle's placement on, the castle gains a settler without a job every (60 − rate) × 50 clock units, 375 passes at rate 0 and 125 at rate 40, and now and then a knight ([New settlers](docs/rules/new-settlers.md)).
 
-[Controls](docs/controls.md) describes how to use the map view and the game view. On the History Edition, without an install it prints the asset check's message and exits with its code 2. A missing or unreadable terrain graphic shows an error in the view. In the game view, unreadable settler sprites or step offsets (entry 2 of the install's graphics archive) show an error in the view, and no settler is drawn. On the basic set the step offsets come from `content/basic/rules/walk-steps.jsonc`, and a broken file shows an error in the view and draws no map. A broken rule file of the basic set (`world.jsonc`, `goods.jsonc`, `buildings.jsonc`, or `jobs.jsonc` in `content/basic/rules/`) shows an error in the view that ends in `<file>: <key>: <reason>` and draws no map. An unreadable `Siedler1.exe` shows an error in the view and draws no map: the map generation reads which objects are large from it. Give one mode flag only: with both `--check` and `--map`, the launch reports that they are different modes and exits with code 4.
+[Controls](docs/controls.md) describes how to use the map view and the game view. On a folder that is no usable content it prints the asset check's message and exits with its code 2. A missing or unreadable terrain graphic shows an error in the view. In the game view, unreadable settler sprites or step offsets (entry 2 of the install's graphics archive) show an error in the view, and no settler is drawn. On the basic set the step offsets come from `content/basic/rules/walk-steps.jsonc`, and a broken file shows an error in the view and draws no map. A broken rule file of the basic set (`world.jsonc`, `goods.jsonc`, `buildings.jsonc`, or `jobs.jsonc` in `content/basic/rules/`) shows an error in the view that ends in `<file>: <key>: <reason>` and draws no map. An unreadable `Siedler1.exe` shows an error in the view and draws no map: the map generation reads which objects are large from it. Give one mode flag only: with both `--check` and `--map`, the launch reports that they are different modes and exits with code 4.
 
 The game view is the map view with a game on the shown map that starts at the original's normal speed. Its Speed button runs the game 2, 4, or 8 times as fast:
 
 ```sh
-mise run game -- [--seed <seed>] [--size <1|2|3>]
+mise run game -- --content <folder> [--seed <seed>] [--size <1|2|3>]
 ```
 
 The task builds the C# project first, so the game runs the current code.
 
 It takes `--seed` and `--size` as the map view does, and it has the map view's exit codes. `--layout <file>` in place of `--seed` and `--size` starts it on a layout. "Layouts" under "Run a play script" describes layouts.
 
-Seed info prints the digests and counts of the map of one seed and size. It is headless. On the History Edition it needs the install (`--game` or `SIEDLER_DIR`). The map generation reads which objects are large from its `Siedler1.exe`. With `--content-set basic` it needs none.
+Seed info prints the digests and counts of the map of one seed and size. It is headless. On an install the map generation reads which objects are large from its `Siedler1.exe`. On a content set in the content format it reads only the set's rule files.
 
 ```sh
-mise run seed-info -- --seed 1234567812345678 --size 3
+mise run seed-info -- --content <folder> --seed 1234567812345678 --size 3
 ```
 
 `--seed` is required (the same forms as the map view takes); `--size <1|2|3>` defaults to 1. The report is the same bytes on every run, in this order:
@@ -166,7 +166,7 @@ mise run seed-info -- --seed 1234567812345678 --size 3
 - `Objects`: `<code>: <count>` for each object code present, ascending.
 - `Deposits`: `<type>: <n> tiles, amount <total>` for each resource type present, ascending. The type 1 total equals the generator's `Resource1Total`.
 
-Exit codes: 0 on a printed report, 4 for a bad argument or a missing `--seed`, 2 with `ERROR` and the problem on stderr and no map when the install is missing or its `Siedler1.exe` cannot be read, 1 with `ERROR no map for this seed: ...` on stderr when the seed's map cannot be generated (no land mass covers a quarter of the map).
+Exit codes: 0 on a printed report, 4 for a bad argument or a missing `--seed`, 2 with `ERROR` and the problem on stderr and no map when the folder is no usable content or its rules cannot be read, 1 with `ERROR no map for this seed: ...` on stderr when the seed's map cannot be generated (no land mass covers a quarter of the map).
 
 ### Run a play script
 
@@ -174,14 +174,14 @@ A play run opens the map view or the game view, runs the steps of a play script 
 
 ```sh
 rm -rf play-out/zoom-pan && mkdir -p play-out/zoom-pan
-mise exec -- <godot> --path . --write-movie play-out/zoom-pan/frame.png --fixed-fps 30 -- --map [--seed <seed>] [--size <n>] --play play/zoom-pan.play
+mise exec -- <godot> --path . --write-movie play-out/zoom-pan/frame.png --fixed-fps 30 -- --map --content <folder> [--seed <seed>] [--size <n>] --play play/zoom-pan.play
 ```
 
 Give `--game-view` in place of `--map` to run the script on the game view.
 
-`sh tools/play-run.sh <stem> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] [--content-set <set>] --fps <n> [--fresh] [--repro]` (or `mise run play -- <stem> ...`) does the same from `play/<stem>.play` with `SIEDLER_DIR` as `--game`. It runs on the map view, on the game view with `--game-view`, or on a layout with `--layout`. `--layout` implies `--game-view` and takes no `--seed` or `--size`. `--content-set basic|history-edition` passes the content set on. Another value, a missing value, and a repeat exit 2. The wrapper clears `play-out/<stem>/` and builds `OpenSettlers.csproj`, where a failed build exits 3 and runs no Godot. It stores the result under a hash of the run's inputs and reuses it while they are unchanged. The inputs include the content set (`history-edition` without the flag) and the files of `content/`. It logs each call to `play-out/runs.log`. `--repro` checks that a run does not depend on the window. It runs the script twice without the cache, the second time with `--minimized`. It exits 0 when both runs exit alike (0 or 1) and write the same files with the same bytes. It exits 5 when the runs differ and names the first difference. It also exits 5 when the minimized run never hid its window, and then it names no difference. `docs/agents/verification.md` describes it.
+`sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] --fps <n> [--fresh] [--repro]` (or `mise run play -- <stem> ...`) does the same from `play/<stem>.play`. It runs on the map view, on the game view with `--game-view`, or on a layout with `--layout`. `--layout` implies `--game-view` and takes no `--seed` or `--size`. `--content` passes the content folder on, resolved to its physical absolute path; a missing or empty value, a repeat, and a folder that does not exist exit 2. The wrapper clears `play-out/<stem>/` and builds `OpenSettlers.csproj`, where a failed build exits 3 and runs no Godot. It stores the result under a hash of the run's inputs and reuses it while they are unchanged. The inputs include the content folder's path and the files of `content/`; after an edit to a content folder outside the repository's hashed folders, such as the install, pass `--fresh`. It logs each call to `play-out/runs.log`. `--repro` checks that a run does not depend on the window. It runs the script twice without the cache, the second time with `--minimized`. It exits 0 when both runs exit alike (0 or 1) and write the same files with the same bytes. It exits 5 when the runs differ and names the first difference. It also exits 5 when the minimized run never hid its window, and then it names no difference. `docs/agents/verification.md` describes it.
 
-`--play <file>` needs `--map` or `--game-view`, Movie Maker (`--write-movie` with `--fixed-fps`), and a window that starts at 1280 x 720; without them, or without a file, it is a bad argument and exits with code 4. A missing value or an empty path counts as no file. The script path resolves against the project folder. `play-out/<script name>/` holds the frames and every `shot` and `dump` of the run (a result `tools/play-run.sh` reuses holds no frames; `--fresh` runs again and writes them); the script name is the script's file name without its extension. Git ignores `play-out/`. Movie Maker records each frame at the size the project settings give it, not at the window's size; `--resolution` does not change it. This is a platform-layer finding (Godot 4.7.2, macOS, `PlayDriver`). `project.godot` sets `window/size/window_width_override.movie` and `window_height_override.movie` to 1280 x 720. The `movie` feature tag applies them under Movie Maker alone: they start the window and size the frames at 1280 x 720, and every other launch opens at Godot's default window size. A play run whose window starts at another size, such as on a display that clamps or scales the window, is refused with a problem that names the two settings. So frames and shots are 1280 x 720, and the view's fit does not depend on the display. Two runs of the same script, seed, and size on the same commit give equal dumps, shots, and frames. This holds whether the window stays visible or is covered or minimized. A play run draws every frame for that. When the window cannot draw, Godot 4.7.2 skips the frame's draw. Movie Maker still writes a frame from the last drawn image. This is a platform-layer finding. The run forces the draw itself (`PlayDriver`). Only macOS was checked. `play/zoom-pan.play` is an example that zooms and pans.
+`--play <file>` needs `--map` or `--game-view`, Movie Maker (`--write-movie` with `--fixed-fps`), and a window that starts at 1280 x 720; without them, or without a file, it is a bad argument and exits with code 4. A missing value or an empty path counts as no file. The script path resolves against the working directory, which Godot sets to the `--path` folder. `play-out/<script name>/` holds the frames and every `shot` and `dump` of the run (a result `tools/play-run.sh` reuses holds no frames; `--fresh` runs again and writes them); the script name is the script's file name without its extension. Git ignores `play-out/`. Movie Maker records each frame at the size the project settings give it, not at the window's size; `--resolution` does not change it. This is a platform-layer finding (Godot 4.7.2, macOS, `PlayDriver`). `project.godot` sets `window/size/window_width_override.movie` and `window_height_override.movie` to 1280 x 720. The `movie` feature tag applies them under Movie Maker alone: they start the window and size the frames at 1280 x 720, and every other launch opens at Godot's default window size. A play run whose window starts at another size, such as on a display that clamps or scales the window, is refused with a problem that names the two settings. So frames and shots are 1280 x 720, and the view's fit does not depend on the display. Two runs of the same script, seed, and size on the same commit give equal dumps, shots, and frames. This holds whether the window stays visible or is covered or minimized. A play run draws every frame for that. When the window cannot draw, Godot 4.7.2 skips the frame's draw. Movie Maker still writes a frame from the last drawn image. This is a platform-layer finding. The run forces the draw itself (`PlayDriver`). Only macOS was checked. `play/zoom-pan.play` is an example that zooms and pans.
 
 `--minimized` minimizes the window of a play run before its first frame and keeps its content size. It takes no value. Without `--play`, or repeated, it is a bad argument and exits with code 4. A minimized run whose window could draw on every frame prints `WARN play run: the window was never hidden` at its end.
 
@@ -240,7 +240,7 @@ A programming error in the browser does not close it. When the browser fails whi
 
 No mode writes to the install.
 
-To run Godot by hand, use `mise exec -- <godot>`, where `<godot>` is the name in the `GODOT` variable of `mise.toml` for your platform. Give the install with `--game <install>` after the `--` that ends the Godot arguments, or set `SIEDLER_DIR`. `--game` wins when both are present. `mise run editor` opens the project in the Godot editor.
+To run Godot by hand, use `mise exec -- <godot>`, where `<godot>` is the name in the `GODOT` variable of `mise.toml` for your platform. Give the content folder with `--content <folder>` after the `--` that ends the Godot arguments. `mise run editor` opens the project in the Godot editor. The editor's Run button starts the project with no user arguments, so the launch exits with code 4: set the arguments in Project Settings, under Editor > Run > Main Run Args, for example `-- --map --content content/basic`.
 
 ## Layout
 

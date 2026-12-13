@@ -24,7 +24,7 @@ public sealed class InstallTests
         }
 
         var before = Snapshot(fake.Root);
-        var args = LaunchArgs.Parse(["--game", fake.Root], null);
+        var args = LaunchArgs.Parse(["--content", fake.Root]);
         var assets = LaunchInstall.Assets(args);
         AssetCheck.Run(args, assets);
         var state = AssetBrowserState.Open(assets);

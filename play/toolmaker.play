@@ -6,7 +6,7 @@
 # The script fast-forwards to the moment the toolmaker is at work, shows him, and runs on to the sawmiller.
 # Run it on the layout with the install (the weights and the stock are the layout's and the play's own, so the run holds under either content
 # set; play/toolmaker-basic.play runs the basic set):
-#   sh tools/play-run.sh toolmaker --layout layouts/toolmaker.jsonc --fps 10
+#   sh tools/play-run.sh toolmaker --content "$SIEDLER_DIR"--layout layouts/toolmaker.jsonc --fps 10
 
 wait 0.3
 expect stock:saw = 0

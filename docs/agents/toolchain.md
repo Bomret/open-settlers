@@ -12,8 +12,9 @@
   `OpenSettlers.csproj` (`Godot.NET.Sdk/4.7.2`) must match it. The executable name differs per platform;
   the `GODOT` variable in `mise.toml` holds it, and the tasks call `{{ env.GODOT }}`.
 - Game files: a History Edition install the user owns (the folder that holds `Siedler1.exe`), passed as
-  `--game <dir>` or the `SIEDLER_DIR` environment variable. The tasks read `SIEDLER_DIR` from the
-  gitignored `mise.local.toml`. The repository ships no game content.
+  `--content <folder>`; the basic set is `--content content/basic`. The engine reads no environment variable for
+  it. `mise` reads `SIEDLER_DIR` from the gitignored `mise.local.toml`, and the `assets` and `browser` tasks pass it
+  as `--content`. The repository ships no game content.
 - Commands:
   - Tests — see `docs/agents/verification.md`
   - Restore the formatter — `mise run restore` (needs NuGet access the first time)
@@ -24,12 +25,11 @@
   - Focused unit tests — `mise run test:focused -- <path>...` (the unit-test classes the changed paths can affect)
   - Integration tests — `mise run test:integration` (runs only the `Install` and `Ghidra` test categories; needs `SIEDLER_DIR` and Ghidra)
   - Asset check, asset browser, Godot editor — `mise run assets`, `mise run browser`, `mise run editor`
-  - Map view, game view — `mise run map`, `mise run game -- [--seed <seed>] [--size <n>] [--layout <file>]
-    [--content-set <set>]` (need `SIEDLER_DIR` only on the History Edition; `--content-set basic` needs none)
+  - Map view, game view — `mise run map -- --content <folder>`, `mise run game -- --content <folder> [--seed <seed>]
+    [--size <n>] [--layout <file>]`
   - Run the project with program arguments — `mise run godot -- <args>`
-  - Seed digests and counts — `mise run seed-info -- --seed <seed> [--size <n>] [--content-set <set>]`; on the
-    History Edition it needs `SIEDLER_DIR`, because it opens the install and imports the tables of `Siedler1.exe`.
-    `--content-set basic` reads only the rule files and needs no install.
+  - Seed digests and counts — `mise run seed-info -- --content <folder> --seed <seed> [--size <n>]`; on an install it
+    imports the tables of `Siedler1.exe`, and on `content/basic` it reads only the rule files.
   - Play run — `mise run play -- <stem> ...`, the play-run wrapper; see `docs/agents/verification.md`
   - Ghidra dump — the `ghidra:*` tasks run the scripts in `tools/GhidraDump/`, which build a local Ghidra
     project of `Siedler1.exe` and write a searchable dump into `re-local/`. See `tools/GhidraDump/README.md`.

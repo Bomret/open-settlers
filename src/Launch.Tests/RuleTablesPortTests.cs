@@ -8,12 +8,12 @@ namespace OpenSettlers.Tests;
 public sealed class RuleTablesPortTests
 {
     [TestMethod]
-    public void NoInstallGivenFailsTheReadWithTheProblemOfTheLaunch()
+    public void NoContentGivenFailsTheReadWithTheProblemOfTheLaunch()
     {
-        var args = LaunchArgs.Parse([], null);
+        var args = LaunchArgs.Parse(["--map"]);
         LaunchInstall.TryOpen(args, out _, out var problem);
 
-        var port = LaunchInstall.RuleTables(args, "project");
+        var port = LaunchInstall.RuleTables(args);
 
         var failure = FluentActions.Invoking(port.Read).Should().ThrowExactly<IOException>().Which;
         failure.Message.Should().Be(problem);
@@ -30,7 +30,7 @@ public sealed class RuleTablesPortTests
             .ThrowExactly<InvalidDataException>()
             .Which;
 
-        var port = LaunchInstall.RuleTables(LaunchArgs.Parse(["--game", fake.Root], null), "project");
+        var port = LaunchInstall.RuleTables(LaunchArgs.Parse(["--map", "--content", fake.Root]));
 
         var refusal = FluentActions.Invoking(port.Read).Should().ThrowExactly<InvalidDataException>().Which;
         refusal.Message.Should().Be(expected.Message);

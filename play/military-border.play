@@ -3,7 +3,7 @@
 # the castle owns, and a road joins it to the castle's flag at 11,11) is built from the castle's stock, asks the castle for a knight, and a
 # knight walks out and occupies it, which grows the territory; the woodcutter's hut is then placed on the node that was outside it.
 # Run it with the install (the basic set's counterpart is play/basic-military-border.play):
-#   sh tools/play-run.sh military-border --layout layouts/military-border.jsonc --fps 10
+#   sh tools/play-run.sh military-border --content "$SIEDLER_DIR"--layout layouts/military-border.jsonc --fps 10
 # The castle wants 3 defenders from the start and posts its three knights as such, so none would be left for the guard hut
 # (docs/rules/military-settings.md): the script sets the castle's defenders to 1, so one knight stands in the castle, two wait, and the hut
 # takes one. The castle posts its knights in the state 0x4b, so the digest differs from the one pinned before they were ported.

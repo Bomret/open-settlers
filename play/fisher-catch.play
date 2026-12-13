@@ -3,7 +3,7 @@
 # three steps east joins the flags. The shots crop around the node he stands on at each moment.
 # Run it on the game view with seed 4455544685788642 and size 1, with the install; its expect values are the History Edition's
 # (play/basic-production.play runs the food chains on the basic set):
-#   sh tools/play-run.sh fisher-catch --game-view --seed 4455544685788642 --size 1 --fps 10
+#   sh tools/play-run.sh fisher-catch --content "$SIEDLER_DIR"--game-view --seed 4455544685788642 --size 1 --fps 10
 expect seed = 4455544685788642
 expect size = 1
 wait 0.3

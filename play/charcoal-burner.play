@@ -3,7 +3,7 @@
 # and on into the burner, the burner burns each into a coal, and the coal goes back to the castle. The script expects the burner at 13,10 by its
 # stable name, shoots the burner standing and at
 # work, expects the converter worker's event and the castle's first coal, and razes the burner to shoot it burning. Only the basic content set has a charcoal burner:
-#   sh tools/play-run.sh charcoal-burner --layout layouts/charcoal-burner.jsonc --content-set basic --fps 10
+#   sh tools/play-run.sh charcoal-burner --layout layouts/charcoal-burner.jsonc --content content/basic --fps 10
 wait 0.3
 expect stock:coal = 0
 expect-at 13 10 charcoal-burner

@@ -21,8 +21,8 @@ public sealed class AssetBrowserState
     }
 
     /// <summary>
-    /// Set when the assets port has no usable data (the reason it gives; for a launch it names <c>--game</c> and
-    /// <c>SIEDLER_DIR</c>) or when two kinds share a name: the one message the browser shows.
+    /// Set when the assets port has no usable data (the reason it gives; for a launch it names the content folder and
+    /// <c>--content</c>) or when two kinds share a name: the one message the browser shows.
     /// </summary>
     public string? Message { get; }
 
