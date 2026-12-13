@@ -62,7 +62,10 @@ public sealed class OpponentFields
     /// <summary>The 25 need words of the build task (the words <c>+0x3d0</c> on, <c>docs/rules/computer-build.md</c>): the need of the goal <c>k</c> is the word <c>k - 1</c>.</summary>
     public ushort[] Needs { get; } = new ushort[Goals];
 
-    /// <summary>The word <c>+0x3de</c> (the need word of the goal 8), to which each census adds the planks the castle's placement set aside (an oddity, <c>docs/rules/computer-executor.md</c>).</summary>
+    /// <summary>
+    /// The word <c>+0x3de</c> (the need word of the goal 8), to which each census adds the planks the castle's placement set aside
+    /// (an oddity, <c>docs/rules/computer-executor.md</c>).
+    /// </summary>
     public ushort PlankSum
     {
         get => Needs[7];
@@ -76,7 +79,11 @@ public sealed class OpponentFields
         set => Needs[9] = value;
     }
 
-    /// <summary>The word <c>+0x1b8</c>: the threshold the largest need must reach for the build task to place (read <c>0x469d3f</c>, raised by a placement <c>0x46def0</c>, lowered by the decay <c>0x42a7ac</c>, reset to 0 at the end of the executor's state 1 <c>0x474bb8</c>).</summary>
+    /// <summary>
+    /// The word <c>+0x1b8</c>: the threshold the largest need must reach for the build task to place (read <c>0x469d3f</c>, raised by
+    /// a placement <c>0x46def0</c>, lowered by the decay <c>0x42a7ac</c>, reset to 0 at the end of the executor's state 1
+    /// <c>0x474bb8</c>).
+    /// </summary>
     public ushort BuildThreshold { get; set; }
 
     /// <summary>
@@ -86,7 +93,10 @@ public sealed class OpponentFields
     /// </summary>
     public RoadSearchSettings Road { get; } = new() { Refill = 0, Result = 0 };
 
-    /// <summary>The word <c>+0x1aa</c>: the military level the settings task found, 0 to 16, before the character's cap (<c>docs/rules/computer-settings.md</c>); the needs of the build task's goals 21 and 22 read it. Start value 0.</summary>
+    /// <summary>
+    /// The word <c>+0x1aa</c>: the military level the settings task found, 0 to 16, before the character's cap
+    /// (<c>docs/rules/computer-settings.md</c>); the needs of the build task's goals 21 and 22 read it. Start value 0.
+    /// </summary>
     public ushort MilitaryLevel { get; set; }
 
     /// <summary>The word <c>+0x1ac</c>: the knights of every level the settings task counted.</summary>

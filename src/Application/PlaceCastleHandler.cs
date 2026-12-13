@@ -17,7 +17,10 @@ namespace OpenSettlers.Simulation;
 /// <param name="causes">The causes.</param>
 /// <param name="territory">The territory update, which gives the castle its start territory once the castle stands in the building table.</param>
 /// <param name="supplies">The settler supplies: the placing player's counts from the placement; null in a game without them.</param>
-/// <param name="players">The players' blocks: the placing player's emergency program starts where its byte 2 bit 6 is set (<see cref="PlayerBlocks.HasGameBit"/>) and a computer player's executor starts; null in a game without them.</param>
+/// <param name="players">
+/// The players' blocks: the placing player's emergency program starts where its byte 2 bit 6 is set
+/// (<see cref="PlayerBlocks.HasGameBit"/>) and a computer player's executor starts; null in a game without them.
+/// </param>
 public sealed class PlaceCastleHandler(
     RuleTables tables,
     Map map,
