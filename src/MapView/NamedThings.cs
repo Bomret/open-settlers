@@ -123,7 +123,7 @@ public sealed class NamedThings
     {
         var last = state.Game!.History.EventsOf(ParseId(id)).LastOrDefault();
 
-        return last is null ? "gone, it has no event" : $"gone at tick {last.Tick}, cause {last.Cause}";
+        return last is null ? "gone, it has no event" : $"gone at {GameTime.Moment(last.Tick)}, cause {last.Cause}";
     }
 
     /// <summary>Runs a <c>name</c> step: saves the ID of the one thing at the node that matches.</summary>
@@ -319,7 +319,7 @@ public sealed class NamedThings
         var text = new StringBuilder();
         foreach (var e in state.Game!.History.EventsOf(ParseId(_ids[step.Alias])))
         {
-            text.Append($"tick={e.Tick} type={e.Type} cause={e.Cause}");
+            text.Append($"time={GameTime.Of(e.Tick)} tick={e.Tick} type={e.Type} cause={e.Cause}");
             if (e.Other is not null)
             {
                 text.Append($" other={e.Other}");

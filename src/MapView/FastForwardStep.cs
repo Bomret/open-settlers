@@ -45,7 +45,7 @@ public abstract record FastForwardStep : PlayStep
         {
             if (ticks == MaxTicks)
             {
-                return $"{Text}: not reached after {ticks} ticks";
+                return $"{Text}: not reached after {GameTime.Of(ticks)} ({ticks} ticks)";
             }
 
             game.Tick();

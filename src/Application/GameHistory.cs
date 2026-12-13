@@ -93,7 +93,9 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
         var last = Math.Max(_tickCount() - 1, Events.LastTick);
         if (tick > last)
         {
-            return (null, $"tick {tick} has not run: the game ran up to tick {last}");
+            return last < 0
+                ? (null, $"{GameTime.Moment(tick)} has not run: no tick has run")
+                : (null, $"{GameTime.Moment(tick)} has not run: the game ran up to {GameTime.Moment(last)}");
         }
 
         var events = Events.Of(thing);
@@ -104,7 +106,7 @@ public sealed class GameHistory(IThingSnapshots snapshots, Func<long> tickCount)
 
         if (tick < events[0].Tick)
         {
-            return (null, $"{thing} first appears at tick {events[0].Tick}, after tick {tick}");
+            return (null, $"{thing} first appears at {GameTime.Moment(events[0].Tick)}, after {GameTime.Moment(tick)}");
         }
 
         // The events are in time order: scan from the back for the last one at or before the tick.

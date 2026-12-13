@@ -337,8 +337,7 @@ public sealed class PlayNamedThingTests
         var last = game.History.EventsOf(id).Last();
         run.Advance(1.0);
 
-        Problem(run).Should().Contain($"gone at tick {last.Tick}");
-        Problem(run).Should().Contain(last.Cause.ToString());
+        Problem(run).Should().Contain($"gone at {GameTime.Of(last.Tick)} (tick {last.Tick}), cause {last.Cause}");
     }
 
     [TestMethod]
@@ -357,8 +356,7 @@ public sealed class PlayNamedThingTests
         var last = game.History.EventsOf(id).Last();
         run.Advance(1.0);
 
-        Problem(run).Should().Contain($"gone at tick {last.Tick}");
-        Problem(run).Should().Contain(last.Cause.ToString());
+        Problem(run).Should().Contain($"gone at {GameTime.Of(last.Tick)} (tick {last.Tick}), cause {last.Cause}");
     }
 
     [TestMethod]
@@ -650,7 +648,9 @@ public sealed class PlayNamedThingTests
         RunProblem($"name c 15 5 building\nexpect c.x@{last} = 15", game).Should().Be("");
         RunProblem($"name c 15 5 building\nexpect c.x@{last + 1} = 15", game)
             .Should()
-            .Contain($"tick {last + 1} has not run");
+            .Contain(
+                $"{GameTime.Of(last + 1)} (tick {last + 1}) has not run: the game ran up to {GameTime.Of(last)} (tick {last})"
+            );
     }
 
     [TestMethod]
@@ -662,7 +662,9 @@ public sealed class PlayNamedThingTests
         RunProblem($"name f 18 6 flag\nexpect f.x@{first} = 18", game).Should().Be("");
         RunProblem($"name f 18 6 flag\nexpect f.x@{first - 1} = 18", game)
             .Should()
-            .Contain($"first appears at tick {first}, after tick {first - 1}");
+            .Contain(
+                $"first appears at {GameTime.Of(first)} (tick {first}), after {GameTime.Of(first - 1)} (tick {first - 1})"
+            );
     }
 
     [TestMethod]
@@ -777,6 +779,12 @@ public sealed class PlayNamedThingTests
         lines.Should().HaveCount(events.Count);
         for (var i = 0; i < lines.Length; i++)
         {
+            lines[i]
+                .Should()
+                .StartWith(
+                    $"time={GameTime.Of(events[i].Tick)} tick={events[i].Tick} type=",
+                    because: "a line leads with the game time and the tick"
+                );
             if (events[i].Other is { } other)
             {
                 lines[i].Should().Contain($" other={other} ");

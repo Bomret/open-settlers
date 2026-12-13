@@ -389,7 +389,7 @@ public partial class MapViewControl(
             return problem;
         }
 
-        _ticks.Text = $"Tick {_game.TickCount}";
+        _ticks.Text = SeedBarTime.Of(_game.TickCount);
         _logs.Text = CastleBar(_game);
         RefreshSettings();
         Redraw();
@@ -804,7 +804,7 @@ public partial class MapViewControl(
                 _game.Tick();
             }
 
-            _ticks.Text = $"Tick {_game.TickCount}";
+            _ticks.Text = SeedBarTime.Of(_game.TickCount);
             _logs.Text = CastleBar(_game);
             RefreshSettings();
             // Evaluated each frame, so the watch sees every change.
