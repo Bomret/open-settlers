@@ -3,7 +3,7 @@ namespace OpenSettlers.Simulation;
 /// <summary>
 /// The fields of a computer player's block that the goal conditions read
 /// (<c>docs/rules/computer-survey.md</c>, "The goal conditions"). They are the opponent's own state. The original's census and setup write them;
-/// the engine's setup writes the start stock level, and the words the census writes keep their start value, a zeroed block's, until its task is ported.
+/// the engine's setup writes the start stock level, and the census task writes the words the goal conditions read.
 /// </summary>
 public sealed class OpponentFields
 {

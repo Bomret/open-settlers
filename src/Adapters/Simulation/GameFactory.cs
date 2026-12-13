@@ -91,6 +91,14 @@ public static class GameFactory
             );
         }
 
+        if (players.HasComputer && tables.RoadAvoidance is null)
+        {
+            throw new ArgumentException(
+                "The content set states no road avoidance shapes, so no player can be a computer player.",
+                nameof(tables)
+            );
+        }
+
         var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();

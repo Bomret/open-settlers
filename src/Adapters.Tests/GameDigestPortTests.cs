@@ -87,6 +87,31 @@ public sealed class GameDigestPortTests
         b.Digest().Should().NotBe(a.Digest());
     }
 
+    [TestMethod]
+    public void TheDigestOfTheGameFollowsTheStateOfAPlayersEmergencyProgram()
+    {
+        var tables = MadeProgram.Made();
+        Game Make() =>
+            GameFactory.Create(
+                tables,
+                MapGenerator.Generate(
+                    tables,
+                    new MapSeed
+                    {
+                        W0 = 0x6359,
+                        W1 = 0xA0D2,
+                        W2 = 0xB4FA,
+                    },
+                    MapSize.Offered[0]
+                )
+            );
+        var a = Make();
+        var b = Make();
+        b.Players.Emergency(0).Timer = 2;
+
+        b.Digest().Should().NotBe(a.Digest());
+    }
+
     // Two recruit commands of counts the castle's swords and settlers both fall short of make the same knights: only the count differs.
     [TestMethod]
     public void TheDigestOfTheGameFollowsTheCountOfARecruitCommand()

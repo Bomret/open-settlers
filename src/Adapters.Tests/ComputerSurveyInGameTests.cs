@@ -117,6 +117,21 @@ public sealed class ComputerSurveyInGameTests
     }
 
     [TestMethod]
+    public void AGameWithAComputerPlayerAndNoRoadAvoidanceTableIsRefused()
+    {
+        var map = FlatMap();
+
+        var create = () =>
+            GameFactory.Create(
+                MadeProgram.MadeTables(withoutRoadAvoidance: true),
+                map,
+                setup: new GameStart { Players = [new PlayerSetup { Player = 0 }, Computer()] }
+            );
+
+        create.Should().Throw<ArgumentException>().WithMessage("*avoidance*");
+    }
+
+    [TestMethod]
     public void AGameWithNoComputerPlayerNeedsNoAttackChanceTable()
     {
         var map = FlatMap();

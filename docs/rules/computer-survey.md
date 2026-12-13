@@ -170,8 +170,7 @@ the maps of 32 columns, plus 2) in the register's low word (`0x474f17`, `0x4751a
 only the low byte. The engine therefore runs the class the survey names. The emulator confirms it: the scenario `survey-size1-own-char9-r14` starts every
 call with the register at `0xffffffff` and leaves the lists and the draws of the scenario that starts it at 0.
 
-The goal conditions read three fields of the player block: the words at `+0x368` and `+0x3ac` (the flag condition; no engine rule writes them yet, and the
-survey's census task, a later slice, is the lead for their writer) and the start stock level at `+0x162`. They are the opponent's own state
+The goal conditions read three fields of the player block: the words at `+0x368` and `+0x3ac` (the flag condition; the census task `0x474265` writes them) and the start stock level at `+0x162`. They are the opponent's own state
 (`OpponentFields`). The words start at 0. **Confirmed:** the player setup `0x42055e` stores the second byte of the player's start parameters (`+0x1d6 + 4 × player + 1`)
 at `+0x162`, for every player in the game, and nothing else writes it before the castle's placement reads it (`Castle_Place`, `0x442704`; [Castle](castle.md#the-start-stock)).
 The engine takes it from the setup (`PlayerSetup.StockLevel`, 0 to 49) into `OpponentFields.StartStock` of each computer player. **Stand-in:** where the setup names no
@@ -250,4 +249,4 @@ same generator state, with and without player 1's castle (a game whose castle st
 fill), and checks that the setup's start stock level, or the game's where the setup names none, reaches `OpponentFields.StartStock`. A content-set building type the original lacks has no goal (`ComputerOpponent`'s goal set), and the evaluator's
 and the survey's building tests count it as no military building, so no goal list ever holds an entry for it
 (`ABuildingTypeTheOriginalLacksNeverEntersAGoalListThroughTheSurvey`); a stable type whose entry has no original code does
-(`ABuildingTypeOfTheOriginalWithNoOriginalCodeEntersAGoalListThroughTheSurvey`, `ComputerOpponentLayoutTests`). The site-list pruning task (`0x46bab8`) is not ported.
+(`ABuildingTypeOfTheOriginalWithNoOriginalCodeEntersAGoalListThroughTheSurvey`, `ComputerOpponentLayoutTests`). The site-list pruning task (`0x46bab8`) is ported ([Computer executor](computer-executor.md)).

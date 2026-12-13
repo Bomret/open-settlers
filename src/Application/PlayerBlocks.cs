@@ -219,7 +219,7 @@ public sealed partial class PlayerBlocks
 
     /// <summary>
     /// The state of each computer player's executor (the word <c>+0x1b4</c>, the index of the routine the executor's entry <c>0x46986d</c> jumps
-    /// to); 0 at the start, where the executor sites the castle. Only the executor's command path writes it, with its own slice.
+    /// to); 0 at the start, where the executor sites the castle. Only the executor and the castle's placement write it.
     /// </summary>
     public IReadOnlyList<int> ExecutorState => _executorState;
 

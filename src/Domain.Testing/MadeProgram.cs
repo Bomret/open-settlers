@@ -266,7 +266,8 @@ public static class MadeProgram
         byte[]? objectSizes = null,
         bool withoutObjectCounters = false,
         AttackChanceTable? attackChances = null,
-        bool withoutAttackChances = false
+        bool withoutAttackChances = false,
+        bool withoutRoadAvoidance = false
     )
     {
         var classes = new ObjectClass[RuleTables.ClassCount];
@@ -320,7 +321,7 @@ public static class MadeProgram
             distribution: distribution,
             distributionDefaults: distributionDefaults ?? RankDefaults(plankRankBase, millRankBase, 0),
             characters: characters ?? MadeCharacters(),
-            roadAvoidance: roadAvoidance ?? MadeAvoidance(),
+            roadAvoidance: withoutRoadAvoidance ? null : roadAvoidance ?? MadeAvoidance(),
             // A table that counts nothing, unless a test gives one or asks for none (a set that states no table).
             objectCounters: withoutObjectCounters
                 ? null

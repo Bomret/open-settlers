@@ -2,6 +2,8 @@
   <ItemGroup>
     <!-- The tests read the internal members of the game's parts. -->
     <InternalsVisibleTo Include="OpenSettlers.Application.Tests" />
+    <!-- The digest tests set the state of a player's emergency program to see the digest follow it. -->
+    <InternalsVisibleTo Include="OpenSettlers.Adapters.Tests" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="OpenSettlers.Domain" />

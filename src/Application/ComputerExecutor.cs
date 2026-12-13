@@ -53,8 +53,8 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
     ];
 
     /// <summary>
-    /// The executor of a game: the rotation's slots call the census, the pruning, and the build task, and the original's other tasks do nothing yet
-    /// (<see cref="OpponentTask.Unported"/>); a slice that ports a task adds it to the dictionary here under the entry's name.
+    /// The executor of a game: the rotation's slots call the census, the pruning, and the build task, and so do the tasks the caller hands in; a slot whose
+    /// task is not handed in does nothing (<see cref="OpponentTask.Unported"/>).
     /// </summary>
     public static ComputerExecutor Of(
         PlayerBlocks players,

@@ -15,7 +15,8 @@ namespace OpenSettlers.Tests;
 // other). The expected lines live in golden.txt: the event counts of the original lines were taken once from the engine as it
 // stood before the onion refactor of the simulation (the two site-with-handout lines were taken in the M4 sweep), the event-log hashes were regenerated for the castle settler's renamed event
 // (castle-settler-builds), the every-pass lines for the castle settler's turn every pass, the digests were regenerated for the
-// flags' request words, and the two carrier-layout lines were regenerated when the made-up tables got a catalog (every catalog rank
+// flags' request words and again for each player's emergency program, which the digest now mixes (the event counts and event-log hashes
+// stayed), and the two carrier-layout lines were regenerated when the made-up tables got a catalog (every catalog rank
 // is at least 1, where the tables without one read rank 0, so the exchange re-picks the waiting log), on made-up tables
 // (MadeProgram.MadeTables; ConstructionTables.Tables() for site-with-handout), so it needs no install: paths that depend on the
 // real program tables' step times or building classes are not pinned (INV-0001: digests, not dumps). A change to any rule outcome, the order of two settlers in a pass, or

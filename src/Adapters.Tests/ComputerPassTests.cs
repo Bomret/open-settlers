@@ -62,6 +62,35 @@ public sealed class ComputerPassTests
             },
         };
 
+    public TestContext? TestContext { get; set; }
+
+    // The timing row of the opponent's cost: a game with three computer players over one cycle of 49 passes against the same game with none.
+    // It is a guard rail and no benchmark: the bound is wide, so a slow machine passes, and a pass that costs a hundred times the game's own
+    // fails. Both times go to the test output.
+    [TestMethod]
+    public void ACycleOfPassesOfAGameWithThreeComputerPlayersCostsWithinAWideBoundOfOneWithNone()
+    {
+        const int Cycle = 49;
+        var computers = new[] { Computer(1, 20), Computer(2, 20), Computer(3, 20) };
+        var none = GameOf();
+        var three = GameOf(computers);
+        // The first cycle of each game is a warm-up: the second is the one timed.
+        PhasesOver(none, Cycle);
+        PhasesOver(three, Cycle);
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        PhasesOver(none, Cycle);
+        var baseline = watch.Elapsed;
+        watch.Restart();
+        PhasesOver(three, Cycle);
+        var withComputers = watch.Elapsed;
+
+        TestContext?.WriteLine(
+            $"49 passes: no computer player {baseline.TotalMilliseconds} ms, three {withComputers.TotalMilliseconds} ms"
+        );
+        withComputers.Should().BeLessThan(baseline * 100 + System.TimeSpan.FromSeconds(2));
+    }
+
     [TestMethod]
     public void TheDigestOfAGameWithAComputerPlayerFollowsItsCharacterAndItsIntelligence()
     {

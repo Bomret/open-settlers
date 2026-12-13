@@ -50,8 +50,8 @@ public sealed class MainPass(
 
     /// <summary>
     /// The executor's entry (<c>0x46986d</c>), called with the computer player whose draw in phases 33 to 48 was below its threshold. The
-    /// original's entry returns at once while the clock step is 0, a pause the engine skips (ADR 0012); the executor itself comes with its own
-    /// slice, and nothing is set yet.
+    /// original's entry returns at once while the clock step is 0, a pause the engine skips (ADR 0012); the game's factory sets it to the
+    /// executor's <c>Turn</c>; the default does nothing.
     /// </summary>
     public Action<int> Executor { get; init; } = _ => { };
 

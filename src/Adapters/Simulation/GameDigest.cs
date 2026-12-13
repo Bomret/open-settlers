@@ -6,8 +6,8 @@ namespace OpenSettlers.Simulation;
 /// <summary>
 /// The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it): the
 /// tick, the commands applied, the castle and its stock, the flags, the total of resource 1, the buildings and settlers as
-/// the original's items hold them, the goods, the random generator, every map layer (the owners with them), the owned-node counts where they differ from the map, the distribution settings that differ from the defaults, and the settler supply where the game runs
-/// it. A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
+/// the original's items hold them, the goods, the random generator, every map layer (the owners with them), the owned-node counts where they differ from the map, the distribution settings that differ from the defaults, the settler supply where the game runs
+/// it, and the state of each player's emergency program where it differs from the setup's. A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
 /// original's encoding (ADR 0013), so the digest does not change with the typed representation.
 /// </summary>
 public sealed class GameDigest : IGameDigest
@@ -90,9 +90,44 @@ public sealed class GameDigest : IGameDigest
         }
 
         MixOtherPlayers(game, ref hash);
+        MixEmergency(game, ref hash);
         MixComputerPlayers(game, ref hash);
 
         return hash;
+    }
+
+    // Each player's emergency program (docs/rules/emergency-program.md): the seven flags of the byte +0x163, the timer, the two owed amounts, and
+    // the three first sites. A player whose program stands as the player setup left it (over, nothing noted) mixes nothing.
+    static void MixEmergency(Game game, ref ulong hash)
+    {
+        for (var player = 0; player < Territory.Players; player++)
+        {
+            var state = game.Players.Emergency(player);
+            var flags =
+                (state.Over ? 1 : 0)
+                | (state.PlankShortage ? 2 : 0)
+                | (state.StoneShortage ? 4 : 0)
+                | (state.WoodcutterReady ? 8 : 0)
+                | (state.SawmillReady ? 16 : 0)
+                | (state.StonecutterReady ? 32 : 0)
+                | (state.Restricted ? 64 : 0);
+            if (
+                flags == 1
+                && state.Timer == 0
+                && state.OwedPlanks == 0
+                && state.OwedStones == 0
+                && state.FirstWoodcutter == 0
+                && state.FirstSawmill == 0
+                && state.FirstStonecutter == 0
+            )
+            {
+                continue;
+            }
+
+            hash = Mix(Mix(Mix(hash, (long)Fnv1a.Of("emergency")), player), flags);
+            hash = Mix(Mix(Mix(hash, state.Timer), state.OwedPlanks), state.OwedStones);
+            hash = Mix(Mix(Mix(hash, state.FirstWoodcutter), state.FirstSawmill), state.FirstStonecutter);
+        }
     }
 
     // The computer opponent's state (ADR 0024): each computer player's number, character, intelligence, the six words of its character, and its

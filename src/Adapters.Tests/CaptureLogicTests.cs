@@ -516,6 +516,7 @@ public sealed class CaptureLogicTests
             MadeProgram.MadeStartStock(),
             catalog: TestCatalog.StandIn(TestCatalog.Buildings()),
             characters: MadeProgram.MadeCharacters(),
+            roadAvoidance: MadeProgram.MadeAvoidance(),
             objectCounters: new ObjectCounterTable(new byte[ObjectCounterTable.Count]),
             attackChances: MadeProgram.MadeAttackChances()
         );
