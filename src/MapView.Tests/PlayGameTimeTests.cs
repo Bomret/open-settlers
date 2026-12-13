@@ -108,12 +108,21 @@ public sealed class PlayGameTimeTests
     [DataRow("-1:00")]
     [DataRow("25620477880152:09:18.01")]
     [DataRow("945228797002606842953818353977134:00:00")]
-    [DataRow("1152921504606846976")]
     public void AMalformedOrTooLateAtTargetIsRefusedNamingIt(string target)
     {
         var script = Parse($"name f 18 6 flag\nexpect f.x@{target} = 18");
 
         string.Join("\n", script.Problems).Should().StartWith($"play/t.play line 2: '{target}' is no game time");
+    }
+
+    [TestMethod]
+    public void ATickAtTargetPastTheLastTickIsRefusedNamingItAndTheLastTick()
+    {
+        var script = Parse("name f 18 6 flag\nexpect f.x@1152921504606846976 = 18");
+
+        string.Join("\n", script.Problems)
+            .Should()
+            .Be("play/t.play line 2: '1152921504606846976' is past the last tick a game counts, 1152921504606846975");
     }
 
     // The castle at 15,5 and a flag at 18,6, placed at tick 1.

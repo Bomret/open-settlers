@@ -1114,7 +1114,7 @@ public sealed class PlayScript
             {
                 if (parsed > GameTime.MaxTicks)
                 {
-                    return (null, GameTimeProblem(target, out _));
+                    return (null, $"'{target}' is past the last tick a game counts, {GameTime.MaxTicks}");
                 }
 
                 tick = parsed;
