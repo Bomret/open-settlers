@@ -345,7 +345,7 @@ fast it passes in real time and never the game time of a moment.
 _Avoid_: real time, wall-clock time, timestamp
 
 **Game clock**
-The original's 16-bit count of clock units, 8 for each tick, that the rules' timers and stamps count in; it wraps
+The original's 16-bit count of clock units, 8 for each tick. The rules' timers and stamps count in it. It wraps
 every 8,192 ticks, about 10 minutes 55 seconds of game time (`docs/rules/timing.md`, ADR 0005).
 _Avoid_: game time, timer
 

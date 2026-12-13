@@ -104,9 +104,9 @@ and a test builds a `RuleTables` or a flag table by hand instead of importing th
 ## Game clock
 
 The game clock is a 16-bit count of clock units that wraps every 8,192 ticks (`CONTEXT.md`, **Game clock**). Only
-`ClockUnits.Since(now, stamp)` in the domain subtracts two game-clock values: a rule, a figure, a test, and a test helper
-take the time since a stamp through it and never write `(ushort)(clock - stamp)`. It returns the unsigned 16-bit
-difference, which callers compare with a `ushort` countdown, subtract in `int`, or shift. The stamp fields stay raw
+`ClockUnits.Since(now, stamp)` in the domain subtracts two game-clock values. A rule, a figure, a test, and a test
+helper take the time since a stamp through it. None writes `(ushort)(clock - stamp)`. It returns the unsigned 16-bit
+difference. A caller compares it with a `ushort` countdown, subtracts it in `int`, or shifts it. The stamp fields stay raw
 `ushort`. A countdown beside the clock (`Timer - delta`, `Countdown = left - elapsed`) keeps its own arithmetic.
 
 ## Godot boundary
