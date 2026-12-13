@@ -62,16 +62,17 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
 
     /// <summary>
     /// The handler of the toolmaker's type (<c>0x42e522</c>) after its request for a worker, in the turn of each building that is no site: with
-    /// the worker inside (a request that found no worker keeps no rank, unlike the mill's), the rank of the flag's request for planks is the
+    /// the worker inside or the request just made found no worker (<see cref="FoodHutRequest.KeepsRank"/>, as the mill's), the rank of the flag's request for planks is the
     /// player's start rank (<see cref="DistributionSetting.ToolmakerPlanks"/>) shifted right by the planks the building holds, on site and on the
     /// way, and the rank of the request for iron is that of <see cref="DistributionSetting.ToolmakerIron"/> shifted right by its irons; each is 0
     /// where the building holds eight or more. A building of another type is left alone.
     /// </summary>
     public override void Turn(Building toolmaker)
     {
-        // 0x42e588: the test of bit 6 reads the status copy the request routine's job number overwrote where the request was made, so a
-        // request that found no worker keeps no rank (toolmaker-asks-fails in emergency-program.txt), unlike the mill's.
-        if (toolmaker.Type != BuildingType.Toolmaker || toolmaker.Constructing || !toolmaker.WorkerInside)
+        // 0x42e588: a request that found no worker leaves the generation word 0xffff (0x42c720, 0x42c75d), so the bit-6 test holds and the
+        // ranks stay, as the mill's (toolmaker-asks-fails in emergency-program.txt). Not ported: the limit exit 0x42c71e and the bit-6 read after a
+        // successful request, which the shared KeepsRank approximates.
+        if (toolmaker.Type != BuildingType.Toolmaker || !FoodHutRequest.KeepsRank(toolmaker))
         {
             return;
         }

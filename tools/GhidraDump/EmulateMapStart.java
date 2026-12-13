@@ -2819,7 +2819,8 @@ public class EmulateMapStart extends GhidraScript {
     /**
      * toolmaker:BLOCKS:BUILDING:FLAG[:fail] (hexadecimal) runs the toolmaker's handler 0x42e522 for the building in slot 1 (the item BUILDING, 36
      * digits, its bytes at +0xe to +0x11 replaced by the pointer to the flag item) with the flag's bytes +0x42 to +0x45 FLAG (8 digits). The worker
-     * request 0x42be63 is recorded and skipped. It prints the flag's four bytes and the request as JOB/TOOL/TOOL.
+     * request 0x42be63 is recorded and skipped; with fail it leaves the sign flag set and the word at its first stack slot 0xffff, as the
+     * request does where its flag search runs out. It prints the flag's four bytes and the request as JOB/TOOL/TOOL.
      */
     private void toolmaker(String rest) throws Exception {
         String[] f = rest.split(":");
@@ -2839,6 +2840,10 @@ public class EmulateMapStart extends GhidraScript {
                 calls.add("req=" + Integer.toHexString((int) getInt(REGISTERS)) + "/" + Integer.toHexString((int) getInt(REGISTERS + 0x18)) + "/"
                         + Integer.toHexString((int) getInt(REGISTERS + 0x1c)));
                 emu.writeRegister("SF", fail ? 1 : 0);
+                if (fail) {
+                    // The exhausted search leaves the generation counter at 0xffff (0x42c720, 0x42c75d), which the handler reads as bit 6.
+                    putWord(REGISTERS, 0xffff);
+                }
             } catch (Exception e) {
                 throw new IllegalStateException(e);
             }

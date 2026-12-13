@@ -125,6 +125,19 @@ public sealed class PlayerRankReaderTests
         Rank(rig, Good.Iron).Should().Be(RankOf(1));
     }
 
+    // A failed worker request leaves the generation counter at 0xffff (0x42c720, 0x42c75d), so bit 6 holds and the handler keeps both ranks.
+    [TestMethod]
+    public void AToolmakerWhoseRequestForAWorkerFailedKeepsBothRanks()
+    {
+        var rig = Build(BuildingType.Toolmaker, 1);
+        rig.Building.WorkerInside = false;
+        rig.Building.RequestFailed = true;
+
+        Rules<ToolmakerRules>(rig).Turn(rig.Building);
+
+        (Rank(rig, Good.Plank), Rank(rig, Good.Iron)).Should().Be((RankOf(1), RankOf(1)));
+    }
+
     public static IEnumerable<object[]> RecordedToolmakers =>
         EmulatorFixture
             .Load("emergency-program.txt")
@@ -135,7 +148,7 @@ public sealed class PlayerRankReaderTests
 
     // The scenarios of the emulator verb toolmaker (0x42e522; emergency-program.txt): the handler's turn of a toolmaker of a person (player 0) with the
     // player's flags and words, which leaves the flag's two ranks as the recording does. A plank emergency (0x42e59d) sets the plank rank to 0 and
-    // leaves the iron rank; a toolmaker whose request for a worker failed keeps no rank, unlike a mill's.
+    // leaves the iron rank; a toolmaker whose request for a worker failed keeps its ranks, as a mill's does.
     [TestMethod]
     [DynamicData(nameof(RecordedToolmakers))]
     public void AToolmakersTurnLeavesTheRanksOfItsFlagAsTheOriginalDoes(string name)

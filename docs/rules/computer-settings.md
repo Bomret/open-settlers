@@ -51,7 +51,7 @@ knights (`-0x10`, `-0xe`, and `+0x11a`) change with it. It stops where the count
 whether or not it names the settler (recordings `recruit-two-storages` and `recruit-mixed-0`, where the head of the second storage names no settler of
 it). It stays where no knight is made (`recruit-no-shield`). The engine's command is `Recruit` (`CommandKind.Recruit`), which applies for players 0 to 3
 by this rule and refuses a count outside 1 to 65535 and a call that makes none. `PlayerEconomyTests` replays the one-storage `recruit:` recordings.
-the recordings with two storages are not representable (the engine has one storage per player). The map view and the game view offer no control that
+The recordings with two storages are not representable (the engine has one storage per player). The map view and the game view offer no control that
 sends `Recruit`. Only the settings task sends it.
 
 ## The distribution half

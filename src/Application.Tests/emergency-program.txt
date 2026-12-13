@@ -171,11 +171,11 @@ flag=00FF0000 calls=-
 # toolmaker-asks-while-no-worker toolmaker:40/2/0/0,0,0/0/0/0,0,ff00:0c0200004c00000000000000000000000000:00000000
 flag=00000000 calls=req=12/22/2c
 # toolmaker-asks-fails toolmaker:40/0/0/0,0,0/0/0/0,0,ff00:0c0200004c00000000000000000000000000:00000000:fail
-flag=00000000 calls=req=12/22/2c
+flag=00FF0000 calls=req=12/22/2c
 # toolmaker-asks-fails-both-ranks toolmaker:40/0/0/0,0,0/0/0/0,0,ff00,ff00:0c0200004c00000000000000000000000000:00000000:fail
-flag=00000000 calls=req=12/22/2c
+flag=00FF00FF calls=req=12/22/2c
 # toolmaker-asks-fails-plank-emergency toolmaker:40/2/0/0,0,0/0/0/0,0,ff00,ff00:0c0200004c00000000000000000000000000:00000000:fail
-flag=00000000 calls=req=12/22/2c
+flag=000000FF calls=req=12/22/2c
 # granite-start-type-5 granite:40:5:0
 blocks=40/20/00,00/0,0,0/0/0,0//0,0,0;00/00/00,00/0,0,0/0/0,0//0,0,0;00/00/00,00/0,0,0/0/0,0//0,0,0;00/00/00,00/0,0,0/0/0,0//0,0,0
 # granite-start-type-6 granite:40:6:0
