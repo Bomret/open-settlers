@@ -29,6 +29,11 @@
       Link="map-digests.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
+    <None
+      Include="../Application.Tests/computer-placement.txt"
+      Link="computer-placement.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
     <None Include="build-sites.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="castle-placements.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="territory-updates.txt" CopyToOutputDirectory="PreserveNewest" />

@@ -245,6 +245,18 @@ public static class GameFactory
                 () => new ComputerRoads(tables, map, buildings, network, flags),
                 () => game!.Sink,
                 computer => opponent.Survey(computer)
+            ),
+            build: BuildTask(
+                players,
+                map,
+                buildings,
+                tables,
+                storages,
+                territory,
+                flags,
+                network,
+                (command, cause) => game!.Sink.Send(command, cause),
+                computer => opponent.Survey(computer)
             )
         );
         var pass = new MainPass(
@@ -372,5 +384,120 @@ public static class GameFactory
         );
 
         return game;
+    }
+
+    /// <summary>
+    /// Sends the road the computer player's search chose, from the flag at (x, y): the flag where the road ends at a new one, then the road. A flag the
+    /// road leaves behind because the game refused the road is taken down again, as the original's search takes down the flag of a road it could not
+    /// build (<c>docs/rules/computer-roads.md</c>). Returns whether the road stands.
+    /// </summary>
+    internal static bool BuildRoad(
+        RoadNetwork network,
+        Func<Command, string, bool> send,
+        int player,
+        int x,
+        int y,
+        RoadPlan plan
+    )
+    {
+        const string Cause = "build task";
+        if (
+            plan.EndsAtNewFlag
+            && !send(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.PlaceFlag,
+                    X = plan.EndX,
+                    Y = plan.EndY,
+                },
+                Cause
+            )
+        )
+        {
+            return false;
+        }
+
+        // A flag on a road splits it, so the count is taken after the flag.
+        var count = network.Roads.Count;
+        send(
+            new Command
+            {
+                Tick = 0,
+                Player = player,
+                Kind = CommandKind.BuildRoad,
+                X = x,
+                Y = y,
+                Directions = [.. plan.Directions],
+            },
+            Cause
+        );
+        if (network.Roads.Count > count)
+        {
+            return true;
+        }
+
+        if (plan.EndsAtNewFlag)
+        {
+            send(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.RemoveFlag,
+                    X = plan.EndX,
+                    Y = plan.EndY,
+                },
+                Cause
+            );
+        }
+
+        return false;
+    }
+
+    // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once the game does, and its road search
+    // sends a flag where the road ends at a new one, then the road.
+    static ComputerBuildTask BuildTask(
+        PlayerBlocks players,
+        Map map,
+        BuildingTable buildings,
+        RuleTables tables,
+        StorageTable storages,
+        Territory territory,
+        FlagTable flags,
+        RoadNetwork network,
+        Func<Command, string, bool> send,
+        Action<int> survey
+    )
+    {
+        // The road search is built at its first placement, as the roads-and-flags task builds its own: the rule tables of a game whose computer
+        // player never places may hold no avoidance shapes.
+        var roads = new Lazy<ComputerRoads>(() => new ComputerRoads(tables, map, buildings, network, flags));
+        var placement = new ComputerPlacement(
+            players,
+            map,
+            buildings,
+            tables,
+            player => storages.Of(player).Castle is not null,
+            territory.OwnedNodes,
+            send,
+            (player, x, y, settings) =>
+                roads.Value.Run(player, x, y, settings, plan => BuildRoad(network, send, player, x, y, plan))
+        )
+        {
+            // ComputerRoads refuses the free-site mode (docs/rules/computer-build.md, "Stand-ins and departures").
+            FreeSiteRoads = false,
+        };
+
+        return new ComputerBuildTask(
+            players,
+            buildings,
+            tables.Catalog,
+            territory.OwnedNodes,
+            placement.Place,
+            survey,
+            send
+        );
     }
 }

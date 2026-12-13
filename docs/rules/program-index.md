@@ -545,12 +545,14 @@ entries per phase (see "Item tables").
 | `0x447770` | — | Makes up to a count of knights of level 0 from the player's waiting jobless settlers, one sword and one shield each; the panel's buttons for 1, 5, 20, and 100 knights (`0x4476ff` to `0x447722`) and `0x46cf43` call it. | confirmed | game | [Computer settings](computer-settings.md#the-recruiting-routine). |
 | `0x46d5ff` | — | Data: 17 rows of four occupations by military level, from the front line back. | confirmed | game | [Computer settings](computer-settings.md#the-military-half). |
 | `0x46d643` | — | Data: the knights of a guard hut, a watchtower, and a large castle at occupation 0 to 4. | confirmed | game | [Computer settings](computer-settings.md#the-military-half). |
-| `0x469a7a` | — | Slots 2, 6, 10, 11, and 14 of the rotation, the build task: reads `+0x1b8` (`0x469d3f`) and writes it (`0x46def0`, `0x46df00`). Role from those words and the plan of the opponent's tasks. | inferred | game | Slots of `0x46997a`. [Computer executor](computer-executor.md#the-threshold-decay). |
 | `0x46aaca` | — | The building review, slot 3 of the rotation: walks the computer player's finished buildings from the cursor `+0x19a` with a budget of 500 and calls the handler of each type through the table at `0x46ac33`. Ported (`BuildingReview`; [Computer building review](computer-building-review.md)). | confirmed | game | Slot 3 of `0x46997a`. |
 | `0x46ac33` | — | Data: the review's jump table, one 8-byte `JMP` for each building type 0 to 24 (the handlers `0x46ad7c` fisher, `0x46ae21` woodcutter, `0x46aeb9` stonecutter, `0x46af50` to `0x46b0f7` the four mines, `0x46b184` forester, `0x46b231` storehouse, `0x46b910` farm; the other types go to a `RET`). | confirmed | game | Read by `0x46aaca`. |
 | `0x46ba4b` | — | The review's take-down: turns the building's node offset into the column and the row and calls `Building_Remove` (`0x4617fd`). | confirmed | game | Called by the handlers of `0x46aaca`. |
 | `0x469db4` | `Ai_RoadsAndFlagsTask` | Slots 7 and 15 of the rotation, the roads-and-flags task: takes up to eight entries of the captured list at `+0x1bc`, finds the nearest own flag within 16 rings of each, runs the road search from the entry (`0x46e00b`) or first puts a flag near the middle to a far one (`Flag_Place`, `0x4422c5`) and connects it (`0x46a599`); where no entry got that far it sweeps the map from `+0x1a0` for own flags and gives each to `0x46a599`, or runs the survey (`0x474da3`) where too few settlers wait ([Computer flag roads](computer-flag-roads.md)). | confirmed | game | Slots 7 and 15 of `0x46997a`; calls `0x44b6e6`, `0x4422c5`, `0x46e00b`, `0x46a599`. Emulator verb `roadtask`. |
 | `0x430b9b` | — | A tail of the capture (`Knight_CaptureBuilding`) of a building of another player: where byte 2 bit 7 of the conqueror's block is set (a computer player) it takes the flag's position into the first free entry of the list at `+0x1bc` (a full list drops it) ([Computer flag roads](computer-flag-roads.md#the-captured-list)). | confirmed | game | Reached by the capture after `Territory_Update`. |
+| `0x469a7a` | — | Slots 2, 6, 10, 11, and 14 of the rotation, the build task: reads `+0x1b8` (`0x469d3f`) and writes it (`0x46def0`, `0x46df00`). Runs the 25 need routines (`0x470b74` to `0x473504`, confirmed against emulator recordings), picks the largest need, and places its goal through `0x46d832` where the can-build check `0x46d652` allows it. The entry, the can-build check, and the placement are confirmed against emulator recordings. | confirmed | game | Slots of `0x46997a`. [Computer build task](computer-build.md). [Computer executor](computer-executor.md#the-threshold-decay). |
+| `0x46d652` | `Ai_CanBuild` | The can-build check of the build task: the waiting settlers, the stock words, and the number of sites against a limit built from `+0x16`, `+0x3aa`, and `+0x3ae`; result 0 where a build is possible and -1 otherwise. Confirmed against `computer-canbuild.txt` (100 vectors). | confirmed | game | [Computer build task](computer-build.md). |
+| `0x46d832` | `Ai_PlaceGoal` | The build task's placement: takes the best site of the goal's list that suits, runs the ring searches and the rescore `0x4709c6` (jump table `0x4709e4`), places the building (`0x449a63`), flag (`0x4422c5`), or geologist (`0x42bdab`), raises `+0x1b8` after a building, runs the road search `0x46e00b`, and takes the building or flag down where it builds no road. Confirmed against `computer-placement.txt` (112 runs); the follow-up `0x4655d4` and the free-site road mode are stand-ins (the engine places no flag that would take the free-site mode, and skips the follow-up and the road search where the command sink refuses a building or a flag, which the original does not: its caller tests no result of the calls at `0x46df0a` and `0x46db15`. Both keep the `+0x1b8` raise made at `0x46def0` before the building call over a failed call, which `Building_Place` makes at `0x449a9d` when `Table18_Allocate` (`0x45da8f`) refuses). | confirmed | game | [Computer build task](computer-build.md). |
 | `0x46c262` | — | Slots 4 and 12 of the rotation, the attack task: reads the strength word `+0x186` and its limits first; it ends at its `RET` at `0x46cf30` and holds no write of the countdowns. Role from the word it reads and the plan of the opponent's tasks. | inferred | game | Slots 4 and 12 of `0x46997a`. [Computer executor](computer-executor.md#the-rotation). |
 | `0x46e00b` | `Ai_SearchRoad` | The computer player's road search from the node in the player's words `+0xfc` and `+0xfe`: fills a grid of 19 by 19 cells ring by ring through `Ai_JudgeNode`, finds the cheapest paths in up to 21 layers, lists the flags and sites it reached, and calls `Ai_CommitRoad` for the cheapest target under the threshold and the limit until none is left ([Computer roads](computer-roads.md)). | confirmed | game | Called by `Ai_SearchFlagRoad`; calls `Ai_JudgeNode` and `Ai_CommitRoad`. |
 | `0x470032` | `Ai_JudgeNode` | Judges one grid cell of the road search for the player: a node of another player is left out; a flag becomes a target by the flag mode `+0x1a4`; other nodes get a cost or become a site target by bit 4 of player byte 3 and the evaluator ([Computer roads](computer-roads.md#the-judgment-of-a-node)). | confirmed | game | Called by `Ai_SearchRoad`; calls `BuildSite_Evaluate`. |
@@ -1802,7 +1804,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x4694f8` | — | inferred | Program start and game flow |
 | `0x46986d` | `Ai_ExecutorEntry` | confirmed | Simulation |
 | `0x46997a` | `Ai_TaskRotation` | confirmed | Simulation |
-| `0x469a7a` | — | inferred | Simulation |
+| `0x469a7a` | — | confirmed | Simulation |
 | `0x469db4` | `Ai_RoadsAndFlagsTask` | confirmed | Simulation |
 | `0x46a599` | `Ai_SearchFlagRoad` | confirmed | Simulation |
 | `0x46aaca` | — | confirmed | Simulation |
@@ -1816,6 +1818,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46cf43` | — | confirmed | Simulation |
 | `0x46d5ff` | — | confirmed | Simulation |
 | `0x46d643` | — | confirmed | Simulation |
+| `0x46d652` | `Ai_CanBuild` | confirmed | Simulation |
+| `0x46d832` | `Ai_PlaceGoal` | confirmed | Simulation |
 | `0x46e00b` | `Ai_SearchRoad` | confirmed | Simulation |
 | `0x46f6f1` | `Ai_AvoidanceShapes` | confirmed | Simulation |
 | `0x46f722` | `Ai_AvoidanceShapes` | confirmed | Simulation |
@@ -1911,7 +1915,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 583 routines of the 513 functions in the dump's game code band and lists 56 more without a name: 550 confirmed, 76 inferred, 13 unknown.
+Coverage: the index names 585 routines of the 513 functions in the dump's game code band and lists 56 more without a name: 553 confirmed, 75 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:

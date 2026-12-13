@@ -484,3 +484,13 @@ pass=147 phase=7 rng=F75D,ED23,DA8F p1=1/14 p2=2/1
 pass=148 phase=8 rng=F75D,ED23,DA8F p1=1/14 p2=2/1
 pass=149 phase=9 rng=CB29,9EBD,431C p1=1/14 p2=2/1
 pass=150 phase=10 rng=9895,C085,E040 p1=1/14 p2=2/1
+# executor-threshold-reset executor:1:3:4:1234
+turn=1 state=1 count=2 ran=survey thr=1234
+turn=2 state=1 count=1 ran=survey thr=1234
+turn=3 state=2 count=ffff ran=survey thr=0
+turn=4 state=2 count=0 ran=47378a thr=0
+# executor-threshold-kept executor:2:ffff:4:1234
+turn=1 state=2 count=0 ran=47378a thr=1234
+turn=2 state=2 count=1 ran=survey thr=1234
+turn=3 state=2 count=2 ran=survey thr=1234
+turn=4 state=2 count=3 ran=survey thr=1234

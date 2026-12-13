@@ -87,6 +87,16 @@ public sealed class GoalLists
         }
     }
 
+    /// <summary>Writes an entry as it is (a test's seed of a list).</summary>
+    internal void Put(int goal, int entry, ushort score, int x, int y)
+    {
+        _scores[Index(goal, entry)] = score;
+        _nodes[Index(goal, entry)] = ((uint)(ushort)y << 16) | (ushort)x;
+    }
+
+    /// <summary>Sets the score of an entry to 0 and keeps its node, as the build task does when it takes the entry as the best site (<c>0x46d985</c>).</summary>
+    internal void ClearScore(int goal, int entry) => _scores[Index(goal, entry)] = 0;
+
     static int Index(int goal, int entry)
     {
         if (goal is < 0 or >= Goals)

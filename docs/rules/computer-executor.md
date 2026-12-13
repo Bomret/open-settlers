@@ -34,7 +34,7 @@ The table at `0x46997a` holds 16 slots of 8 bytes. A slot names the entry the tu
 | 1, 5, 9, 13 | `0x474265` | the census, below |
 | 8 | `0x46bab8` | the site-list pruning, below |
 | 0 | `0x47378a` | the settings task, which calls `0x46cf43` and then `0x473795` ([Computer settings](computer-settings.md)) |
-| 2, 6, 10, 11, 14 | `0x469a7a` | not ported: the build task |
+| 2, 6, 10, 11, 14 | `0x469a7a` | the build task, [Computer build task](computer-build.md) |
 | 3 | `0x46aaca` | the building review, ported ([Computer building review](computer-building-review.md)) |
 | 4, 12 | `0x46c262` | not ported: the attack task |
 | 7, 15 | `0x469db4` | the roads-and-flags task ([Computer flag roads](computer-flag-roads.md)) |
@@ -89,7 +89,7 @@ The map wraps at its edges. The classes are the object class byte of the rule ta
 
 ## The threshold decay
 
-**Status:** confirmed for the goal timers; the word `+0x1b8` is not ported.
+**Status:** confirmed for the goal timers and for the fall of the word `+0x1b8` (`src/Application.Tests/computer-decay.txt`); the refill of `+0x1b8` from `+0x116` is not ported.
 
 At phase 32 while the clock runs, after the settler caps and before the warnings, `0x42a74a` copies the clock units elapsed since its last call
 (`+0x288`, the passes times 8) into `+0x28a`, resets them, and calls `0x42a7ac` for each player block. For a block with bits 7 and 6 of byte 2 set (a
@@ -104,12 +104,12 @@ computer player, INV-0019) the routine raises the 25 words `+0x402` to `+0x432` 
 | 10, 23 | `c * 2` |
 
 The routine also takes the elapsed units off `+0x1b8` (floor 0) and, where the player's second counter `+0x116` is not 0, raises `+0x1b8` to a
-value built from `+0x112` and `+0x116`. **Departure:** the engine does not hold `+0x1b8` or `+0x116` (the second counter is not ported), so it keeps
-no word the survey reads from them. A game without a computer player changes nothing, so its digest is unchanged.
+value built from `+0x112` and `+0x116`. **Departure:** the engine holds `+0x1b8` (`OpponentFields.BuildThreshold`) and takes the elapsed units off it, and
+does not hold `+0x116` (the second counter is not ported), so it leaves out the refill. A game without a computer player changes nothing.
 
-The word `+0x1b8` is the build task's (`0x469a7a`, slots 2, 6, 10, 11, and 14): that task reads it at `0x469d3f` and writes it at `0x46def0` and
-`0x46df00`. The slice that ports the build task holds `+0x1b8` and brings in the two other places that write it, the decay above and the reset to 0 at the end
-of state 1 (`0x474bb8`), which the executor does not do yet. The counter `+0x116` is moved by the placement and fight routines of the player block
+The word `+0x1b8` is the build task's (`0x469a7a`, slots 2, 6, 10, 11, and 14, [Computer build task](computer-build.md)): that task reads it at `0x469d3f` and
+raises it at `0x46def0` and `0x46df00`; the decay above lowers it and the end of state 1 (`0x474bb8`) resets it to 0
+(`src/Application.Tests/computer-executor.txt`, `executor-threshold-*`). The counter `+0x116` is moved by the placement and fight routines of the player block
 (`docs/rules/construction.md`, `military-buildings.md`, `military-fight.md`) and read only by this routine, in the part the engine leaves out; the slice that ports those counters
 brings it in.
 

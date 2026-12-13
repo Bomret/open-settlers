@@ -53,7 +53,7 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
     ];
 
     /// <summary>
-    /// The executor of a game: the rotation's slots call the census and the pruning, and the original's other tasks do nothing yet
+    /// The executor of a game: the rotation's slots call the census, the pruning, and the build task, and the original's other tasks do nothing yet
     /// (<see cref="OpponentTask.Unported"/>); a slice that ports a task adds it to the dictionary here under the entry's name.
     /// </summary>
     public static ComputerExecutor Of(
@@ -63,7 +63,8 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
         SitePruning pruning,
         BuildingReview? review = null,
         SettingsTask? settings = null,
-        FlagRoads? flagRoads = null
+        FlagRoads? flagRoads = null,
+        ComputerBuildTask? build = null
     )
     {
         var tasks = new Dictionary<string, OpponentTask>
@@ -86,6 +87,11 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
             tasks["task-469db4"] = flagRoads.Task;
         }
 
+        if (build is not null)
+        {
+            tasks["task-469a7a"] = new("task-469a7a", build.Run);
+        }
+
         return new ComputerExecutor(
             players,
             survey,
@@ -106,6 +112,8 @@ public sealed class ComputerExecutor(PlayerBlocks players, Action<int> survey, I
                 {
                     players.SetExecutorState(player, Rotating);
                     fields.ExecutorCount = ushort.MaxValue;
+                    // 0x474bb8: the build task's threshold starts from 0 when the rotation begins.
+                    fields.BuildThreshold = 0;
                 }
 
                 break;

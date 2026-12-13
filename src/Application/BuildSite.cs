@@ -413,4 +413,7 @@ public static class SiteBits
 
     /// <summary>Bit 1: a flag stands on a node of the first ring, or the judgment ended before it looked.</summary>
     public const int Flag = 2;
+
+    /// <summary>Bit 4: the road search takes free nodes as sites for a flag (the free-site mode, <c>docs/rules/computer-roads.md</c>); the build task sets and clears it.</summary>
+    public const int FreeSites = 0x10;
 }
