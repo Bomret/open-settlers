@@ -1,7 +1,7 @@
 # Milestone roadmap
 
 This roadmap orders the work of Open Settlers toward the [free-play release](../CONTEXT.md#roadmap). The
-milestones M0 to M11 lead to that release. Missions (M12), music (M13), and the extensions follow it.
+milestones M0 to M13 lead to that release. Missions (M14), music (M15), and the extensions follow it.
 
 ## How the roadmap works
 
@@ -24,17 +24,17 @@ The roadmap rests on these recorded decisions, invariants, and glossary terms:
 - Glossary terms: [Rule, Simulation, and Tick](../CONTEXT.md#game-rules), and
   [Free-play release](../CONTEXT.md#roadmap).
 
-Each of M0 to M11 states its goal and these parts:
+Each of M0 to M13 states its goal and these parts:
 
 - **Runnable mode:** what a person can run at the end of the milestone.
 - **Done when:** the observable outcome that ends the milestone, and whether checking it needs an install.
 - **Depends on:** the earlier milestones it builds on.
 - **Investigate:** the parts of the original program that the milestone recovers rules from.
 
-M3 to M11 link their **Investigate** part to a [scope file](milestones/AGENTS.md) that lists the leads in
+M3 to M13 link their **Investigate** part to a [scope file](milestones/AGENTS.md) that lists the leads in
 `Siedler1.exe` where the investigation starts.
 
-M12, M13, and the extensions state only their goal and what they depend on.
+M14, M15, and the extensions state only their goal and what they depend on.
 
 ## Working names and M0 findings
 
@@ -196,25 +196,56 @@ M10 adds a computer opponent that builds and fights.
 - **Investigate:** the routines that decide what the computer opponent builds and attacks. Scope: [M10 scope](milestones/m10-computer-opponent.md).
 - **Open decision:** how much of the original opponent's logic the engine recovers.
 
-### M11 Free-play release
+### M11 Storehouse
 
-M11 completes the [free-play release](../CONTEXT.md#roadmap).
+M11 adds the storehouse, a storage beside the castle.
+
+- **Runnable mode:** a game where a person builds storehouses, and goods and settlers spread over the
+  castle and the storehouses.
+- **Done when:** a person places a storehouse and it is built. Surplus goods go to the nearest storage, a
+  building site orders from the nearest storage that holds the goods, a worker whose work ends walks to the
+  nearest storage, and a new worker comes from the nearest one. New settlers spread over the castle and
+  the storehouses. A storehouse that burns or is captured loses its stock. Checking the game needs an
+  install.
+- **Depends on:** M10.
+- **Investigate:** the storehouse's building type, the storage branches that only the castle takes today,
+  the choice of a storage for goods and settlers, the split of new settlers, the storehouse's switches for
+  goods and settlers, and whether the computer opponent builds storehouses. Scope:
+  [M11 scope](milestones/m11-storehouse.md).
+
+### M12 Waterways
+
+M12 adds the boat chain: the boat builder makes boats from planks, and boatmen carry goods over water
+roads.
+
+- **Runnable mode:** a game where a person builds a boat builder and a water road between two flags on the
+  shore.
+- **Done when:** the boat builder makes boats from planks, a boat takes a boatman to a water road, and the
+  boatman carries goods over it. The distribution setting of planks to the boat builder weighs in. Checking
+  the game needs an install.
+- **Depends on:** M11.
+- **Investigate:** the boat builder and its job, the boat as a good, water roads and how they are built,
+  and the boatman's request and walk. Scope: [M12 scope](milestones/m12-waterways.md).
+
+### M13 Free-play release
+
+M13 completes the [free-play release](../CONTEXT.md#roadmap).
 
 - **Runnable mode:** the engine with its free-game start menu.
 - **Done when:** a person starts a free game from the start menu and plays it to a win or a loss. The
   person saves the game and loads it again in the engine's own save format. The game plays its sound
   effects and shows the remaining original panels. Checking the game needs an install.
-- **Depends on:** M10.
+- **Depends on:** M12.
 - **Investigate:** the free-game start menu, the win and loss conditions, the triggers of the sound
-  effects, and the remaining panels. Scope: [M11 scope](milestones/m11-free-play-release.md).
+  effects, and the remaining panels. Scope: [M13 scope](milestones/m13-free-play-release.md).
 
 ## After the release
 
 The roadmap plans this work after the free-play release:
 
-- **M12 Missions:** the original missions. Depends on M11.
-- **M13 Music:** the original music. Depends on M11.
-- **Extensions:** features and rule changes that the original lacks. Depends on M12 and M13. Two parts are
+- **M14 Missions:** the original missions. Depends on M13.
+- **M15 Music:** the original music. Depends on M13.
+- **Extensions:** features and rule changes that the original lacks. Depends on M14 and M15. Two parts are
   recorded as later work: the end-state mod sketch
   ([intent #366](https://github.com/Bomret/open-settlers/issues/366)) and the decision on a generic converter
   rule ([intent #367](https://github.com/Bomret/open-settlers/issues/367)).
@@ -229,6 +260,6 @@ The roadmap excludes these goals:
 - Loading save games of either release of the original game
   ([ADR 0003](adr/0003-rule-fidelity-not-state-identity.md), [ADR 0004](adr/0004-history-edition-is-the-reference-install.md))
 - Reading a DOS CD install ([ADR 0006](adr/0006-the-engine-reads-what-siedler1-reads.md))
-- Any rule change before M12 completes the missions
+- Any rule change before M14 completes the missions
 - Game data or transcribed program content in the repository ([INV-0001](invariants.md#inv-0001))
 - Dates.
