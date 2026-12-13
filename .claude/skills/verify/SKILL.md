@@ -15,10 +15,12 @@ holds the full contract of the play-run wrapper. This file is the short path thr
 From the repository root, run the play-run wrapper in the background:
 
 ```sh
-mise run play -- <stem> [--layout layouts/<file>.jsonc | --game-view --seed <seed> --size <n>] [--content-set basic] --fps 10 --fresh
+mise run play -- <stem> --content <folder> [--layout layouts/<file>.jsonc | --game-view --seed <seed> --size <n>] --fps 10 --fresh
 ```
 
-`<stem>` names the play script `play/<stem>.play` (see `## Drive`). `--fresh` skips the result cache in
+`<stem>` names the play script `play/<stem>.play` (see `## Drive`). `--content` names the content folder:
+`content/basic` for the basic set, `"$SIEDLER_DIR"` for the install; the run line in the script's header names it.
+`--fresh` skips the result cache in
 `play-out/.cache/`, so the run builds and runs the change under test. The wrapper builds `OpenSettlers.csproj`, then
 runs Godot once.
 
@@ -72,8 +74,8 @@ other stems run in parallel. A play run opens no port and shares no data store.
 ## Untracked inputs
 
 - `SIEDLER_DIR`: the path of a History Edition install, which `mise` reads from the gitignored `mise.local.toml`.
-  A run with `--content-set basic` needs none. A checkout without the file runs only the basic set, or copies the
-  file from the main checkout.
+  A run on the install passes it as `--content "$SIEDLER_DIR"`; a run with `--content content/basic` needs none. A
+  checkout without the file runs only the basic set, or copies the file from the main checkout.
 - The tools `mise install` provides: the .NET SDKs and Godot 4.7.2 .NET.
 
 ## May touch

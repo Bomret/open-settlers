@@ -3,7 +3,7 @@
 # "-" and a "+" button; `set-setting` sends the command from the script, and `press-setting` presses a row's own button by the setting's name.
 # `expect setting:<name>` reads the word, and `expect flag-rank:<column>,<row>` the rank of the first request word of the flag at a node.
 # Run it on the basic content set with seed 1234567812345634 and size 1 (the castle stands at 24,3, its flag at 25,4):
-#   sh tools/play-run.sh distribution-settings --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
+#   sh tools/play-run.sh distribution-settings --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
 # The basic set's plank setting is the word 61440 (rank 240); step 25 is the word 32750 (rank 127), and step 10 the word 13100 (rank 51). The
 # site has no builder inside, so its request's rank is the base shifted right by 2 with bit 0 cleared (docs/rules/construction-materials.md):
 # 240 gives 60, 127 gives 30, and 51 gives 12.

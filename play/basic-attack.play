@@ -8,7 +8,7 @@
 # settlers take before the fight (which activities take the view pass's extra turn) can move it, then the tick to start at changes. A run where the
 # attacker loses fails at the first expect after the fight (post.player = 0 and the captured event name the misalignment): change the tick to start at
 # until it passes again. Run it on the basic content set, with no install and no SIEDLER_DIR:
-#   sh tools/play-run.sh basic-attack --layout layouts/second-party-weak.jsonc --content-set basic --fps 10
+#   sh tools/play-run.sh basic-attack --layout layouts/second-party-weak.jsonc --content content/basic --fps 10
 wait 0.3
 name own 12 14 guard-hut
 name post 25 14 guard-hut

@@ -1,6 +1,6 @@
 # A woodcutter's hut whose flag lands on a road stands, and its flag splits the road into two roads that meet at it; a carrier
 # works each half and the woodcutter walks out to his trees.
-# Run it on the layout: sh tools/play-run.sh hut-on-road --layout layouts/hut-on-road.jsonc --fps 10
+# Run it on the layout: sh tools/play-run.sh hut-on-road --content "$SIEDLER_DIR" --layout layouts/hut-on-road.jsonc --fps 10
 # The castle stands at 10,10, so its flag is at 11,11. A road of seven steps joins it to a flag at 18,11. The woodcutter's hut
 # at 13,10 has its flag on the road node 14,11.
 wait 0.3

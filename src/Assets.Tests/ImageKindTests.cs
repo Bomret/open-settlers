@@ -42,7 +42,7 @@ public sealed class ImageKindTests
         using var fake = InstallWith(
             ArchiveBytes.Build(8, new Dictionary<int, byte[]> { [1] = Image(2, 2, 1), [3] = Palette() })
         );
-        var args = LaunchArgs.Parse(["--check", "--game", fake.Root], null);
+        var args = LaunchArgs.Parse(["--check", "--content", fake.Root]);
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "palette", "raw image"));
 

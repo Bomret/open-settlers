@@ -229,17 +229,19 @@ packages itself.
 Verify a Definition-of-Done line about what a player sees in the map view with a play run, and judge
 the result yourself. Do not ask the operator to play. Write a play script in `play/` that sets up the
 situation and takes named screenshots and dumps, then run it under Movie Maker through the play-run
-wrapper, from the repository root, with `SIEDLER_DIR` set:
+wrapper, from the repository root:
 
 ```sh
-sh tools/play-run.sh <stem> [--game-view] [--layout <file>] [--seed <seed>] [--size <n>] [--content-set <set>] --fps <fps> [--fresh] [--repro]
+sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <seed>] [--size <n>] --fps <fps> [--fresh] [--repro]
 ```
 
 Without `--game-view` the wrapper runs the map view. `--game-view` runs the game view on `--seed` and `--size`.
 `--layout <file>` runs the game view on a layout and implies `--game-view`. A layout holds its own seed and size.
 The wrapper exits 2 on `--layout` with `--seed` or `--size`, on an empty value, and on a missing file.
-`--content-set basic|history-edition` picks the content set of the run (the History Edition without the flag).
-Another value, a missing value, and a repeat exit 2.
+`--content <folder>` names the content folder of the run: `content/basic` for the basic set, `"$SIEDLER_DIR"` for the
+install. The wrapper reads no `SIEDLER_DIR` itself. It resolves the folder to its physical absolute path and passes that
+path to Godot, so `content/basic`, `./content/basic`, `content/basic/`, the absolute path, and a symlink to the folder
+share one result. A missing or empty `--content`, a repeat, and a folder that does not exist exit 2.
 `mise run play -- <stem> ...` runs the same wrapper. The wrapper clears `play-out/<stem>/`, builds
 `OpenSettlers.csproj`, and runs the Godot command `README.md`'s "Run a play script" gives, through
 `mise exec`. Read the dumps and open the screenshots in `play-out/<stem>/`. Exit 0 is a finished run, 1 a
@@ -256,14 +258,15 @@ size, such as on a display that clamps or scales the window, exits 4 and stores 
   stored result.
 - The hash covers every tracked or untracked, not ignored file under `src/`, `scenes/`, and `content/` (content and
   path). It also covers `project.godot`, `OpenSettlers.csproj`, `global.json`, `Directory.Build.props`, the play script, the mode, the
-  layout's path and content, the seed, the size, the content set, the frame rate, the Godot version, and the
-  `SIEDLER_DIR` path.
-  It leaves out the install's content and `.godot/`. After a change to the install, run with `--fresh`.
+  layout's path and content, the seed, the size, the content folder's resolved path, the frame rate, and the Godot
+  version.
+  It leaves out `.godot/` and the files of a content folder outside `src/`, `scenes/`, and `content/`, such as the
+  install. After a change to such a folder, run with `--fresh`.
 - A failed build prints the build output, starts no Godot, stores nothing, and exits 3. Bad arguments
   exit 2 with a message and run, store, and log nothing.
 - Each call appends one tab-separated line of 13 fields to `play-out/runs.log`. The fields are the UTC time, the
   input hash, `HEAD`, `clean` or `dirty` (an untracked file counts), the stem, `mode=<map|game-view>`,
-  `layout=<file>` (empty without a layout), `seed=<s>`, `size=<n>`, `fps=<n>`, `content-set=<set>` (`history-edition` without the flag), `exit=<status>`, and `run`,
+  `layout=<file>` (empty without a layout), `seed=<s>`, `size=<n>`, `fps=<n>`, `content=<path>` (the content folder's resolved path), `exit=<status>`, and `run`,
   `reused`, `build` (a failed build), or a `repro-` outcome (Repro mode below). A line proves a run at a tip when its `HEAD` equals the tip and it reads
   `clean`.
 - Calls for one stem run one at a time. A second call waits on the lock directory `play-out/.lock-<stem>`, says so
@@ -334,8 +337,8 @@ Find the scripts by the content set that the run line in their header names. The
 the basic set, and the second line lists the rest:
 
 ```sh
-grep -l -- '--content-set basic' play/*.play | xargs grep -l 'expect digest'
-grep -L -- '--content-set basic' play/*.play | xargs grep -l 'expect digest'
+grep -l -- '--content content/basic' play/*.play | xargs grep -l 'expect digest'
+grep -L -- '--content content/basic' play/*.play | xargs grep -l 'expect digest'
 ```
 
 Before you re-pin a digest, run the script fresh before the change and after it, with the same arguments. Compare the
@@ -363,7 +366,7 @@ frame's draw (`main/main.cpp:5081`). Movie Maker still writes a frame from the l
 `--repro` checks the rule on a script:
 
 ```sh
-sh tools/play-run.sh head-on-pass --layout layouts/head-on-pass.jsonc --fps 10 --repro
+sh tools/play-run.sh head-on-pass --content "$SIEDLER_DIR" --layout layouts/head-on-pass.jsonc --fps 10 --repro
 ```
 
 - It holds the stem's lock across both runs and builds once. It runs Godot twice with the same arguments. The second
@@ -404,7 +407,7 @@ script alone. Add a layout only where none of them holds the situation.
   catch (he carries the fish), and to the fish on his flag, with a shot of each and one of him on the way back.
 - `play/border-posts.play` on the game view with seed `4455544685788642` and size 1: the castle's click places it at 15,5, and the
   shots show its border posts, poles on land and posts in the lake to the east. It runs with the install and with
-  `--content-set basic`; the script's header holds both run lines.
+  `--content content/basic`; the script's header holds both run lines.
 - `play/build-help.play` on the same layout checks the build markers of the castle's territory, on and off. It checks their
   change after a flag is placed.
 - `play/build-help-start.play` runs on the game view of the default seed. It checks the castle sites before the castle stands.
@@ -413,7 +416,7 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/woodcutter-log.play` on the same layout: crops of the woodcutter cutting, the woodcutter walking back with his log, and the road's carrier carrying that log toward the castle.
 - `layouts/busy-road.jsonc` and `play/busy-road.play`: a carrier on a road of six steps from the castle's flag, and five logs on the
   far flag. Three or more goods for one road make the road busy, so the castle sends a second carrier. The script fast-forwards to
-  the second carrier (`count carrier = 2`) and shoots it on its way. It runs with the install and with `--content-set basic`.
+  the second carrier (`count carrier = 2`) and shoots it on its way. It runs with the install and with `--content content/basic`.
 - `layouts/butcher.jsonc` and `play/butcher.play`: a finished butcher's shop with its butcher inside, a road to the castle, and two pigs on the castle's flag,
   fast-forwarded to the castle's second meat beyond its start stock (`meat >= 27` from a start of 25).
 - `layouts/mill.jsonc` and `play/mill.play`: a finished mill with its miller inside, a road to the castle, and two grains on the castle's flag,
@@ -427,28 +430,28 @@ script alone. Add a layout only where none of them holds the situation.
   `1234567812345678`, the builds seed `1234567812345634`. The run line is in each script's header.
 - `play/geologist.play` on the game view with the install, seed `1234567812345634`, with a pinned digest. It builds a road to a flag on the mountain,
   presses the Geologist button, and shows the signs of type 1 that the geologist puts around the flag.
-  `play/basic-geologist.play` does the same on `--content-set basic` with no install.
-- `play/geologist-limits.play` with the install and `play/basic-geologist-limits.play` with `--content-set basic` show the limits of the geologist's work.
+  `play/basic-geologist.play` does the same on `--content content/basic` with no install.
+- `play/geologist-limits.play` with the install and `play/basic-geologist-limits.play` with `--content content/basic` show the limits of the geologist's work.
   A click on a road node sends nobody, and a flag takes the node over a sign.
   `play/basic-geologist-limits.play` also places a mine site whose door flag stands on a former sign node.
   The run line is in each script's header.
 - `play/military-settings.play` on the game view with the install (seed `1234567812345634`, size 1): the military settings of the Settings list, pressed and set, and the castle's defenders and the hinterland occupation changed. The basic set's counterpart is `play/basic-military-settings.play`, listed below.
-- `layouts/war.jsonc` with `play/war.play` (the install) and `play/basic-war.play` (`--content-set basic`, no install): the whole war. The castle sends gold to a border guard hut, the attackers setting is raised, knights attack a second party's guard hut, the fight is won, and the hut is captured, each script ending on a pinned digest. The territory is no play field; the captured hut's owner is the check. The run line is in each script's header.
-- `layouts/two-players.jsonc` with `play/two-players.play` (the install) and `play/basic-two-players.play` (`--content-set basic`, no install):
+- `layouts/war.jsonc` with `play/war.play` (the install) and `play/basic-war.play` (`--content content/basic`, no install): the whole war. The castle sends gold to a border guard hut, the attackers setting is raised, knights attack a second party's guard hut, the fight is won, and the hut is captured, each script ending on a pinned digest. The territory is no play field; the captured hut's owner is the check. The run line is in each script's header.
+- `layouts/two-players.jsonc` with `play/two-players.play` (the install) and `play/basic-two-players.play` (`--content content/basic`, no install):
   two players with the same economy on mirrored ground, player 1's castle 16 rows south of player 0's. Both castles draw, each
   woodcutter and sawmill has its worker, and each sawmill saws logs of its own woodcutter into planks for its own castle. The run line is in each
   script's header.
 - `layouts/military.jsonc` with `play/military-layout.play` (the install) and `play/basic-military-layout.play`
-  (`--content-set basic`, no install): the three military types standing finished from a layout, a finished large castle
+  (`--content content/basic`, no install): the three military types standing finished from a layout, a finished large castle
   taken down with the Remove button, and a large castle site and a watchtower site built to their ends from a castle stock of 20 planks and 20 stones.
-- `play/basic-construction.play`, `play/basic-production.play`, `play/basic-military-sites.play`, `play/basic-mining-sites.play`, `play/basic-geologist.play`, `play/basic-geologist-limits.play`, `play/basic-setting-presses.play`, `play/basic-military-settings.play`, `play/basic-military-build.play`, and `play/basic-large-castle-build.play` on the game view with `--content-set basic` and no install.
+- `play/basic-construction.play`, `play/basic-production.play`, `play/basic-military-sites.play`, `play/basic-mining-sites.play`, `play/basic-geologist.play`, `play/basic-geologist-limits.play`, `play/basic-setting-presses.play`, `play/basic-military-settings.play`, `play/basic-military-build.play`, and `play/basic-large-castle-build.play` on the game view with `--content content/basic` and no install.
   The construction loop uses seed `1234567812345634`. The castle's materials build the sawmill and the woodcutter's hut. The woodcutter's logs reach
   the sawmill, and its planks build a stonecutter's hut. The production chains use seed `4455544685788642` and one game each for bread, meat, and fish. In the bread game, farm, mill, and baker give
   bread from the farm's grain. The chain needs more settlers without a job than the castle's five. The settler supply adds them. Butcher and pig
   farm give meat, and a fisher gives fish, each in a fresh game started by `seed`. The run lines are in each script's header. The other
   game-view scripts run with the install: their `expect` values are the History Edition's.
 - `layouts/charcoal-burner.jsonc` with `play/charcoal-burner.play`, and `play/basic-charcoal-burner.play` on the game view (seed `1234567812345634`,
-  size 1), both with `--content-set basic` and no install. They play the basic set's charcoal burner, the building type only that set
+  size 1), both with `--content content/basic` and no install. They play the basic set's charcoal burner, the building type only that set
   adds. The layout stands these things:
   - a finished burner;
   - a settler without a job of the castle's, who takes the converter worker's job;
@@ -461,7 +464,7 @@ script alone. Add a layout only where none of them holds the situation.
   `expect-at <x> <y> charcoal-burner`. The game view checks that name against the content set's catalog when the step runs.
   `CheckedInLayoutsTests` loads this layout under the basic set only.
 - `play/mining-site-history.play` on the game view with the install, seed `4455544685788642`: a coal mine site on the mountain, drawn with the original's scaffold object 185.
-- `play/mining-chain-basic.play` on the game view with `--content-set basic`, seed `4455544685788647`, size 1, and no install.
+- `play/mining-chain-basic.play` on the game view with `--content content/basic`, seed `4455544685788647`, size 1, and no install.
   `play/mining-chain.play` runs the same seed with the install. Both play the milestone's chain from a fresh game.
   - Geologists sign the mountain north of the castle.
   - An iron mine is built on the signed ground and fed. The basic script also builds a coal mine, whose territory two guard huts widen.
@@ -471,7 +474,7 @@ script alone. Add a layout only where none of them holds the situation.
     These are the ore, the pliers, and the sword on their buildings' flags, and castle iron above what the 30 ores make.
     It also asserts one more sword than shields in the castle once the forge's sword arrives, before the knight rule takes one of each.
   - Each script pins its digest. The run line is in each script's header. Run each twice with `--fresh` to see the digest hold.
-- `play/burning.play` on `layouts/woodcutter.jsonc` and `play/basic-burning.play` on the same layout with `--content-set basic`: the
+- `play/burning.play` on `layouts/woodcutter.jsonc` and `play/basic-burning.play` on the same layout with `--content content/basic`: the
   woodcutter's hut is razed with the Remove button, shots show it with its flames twice, then nothing once the burn frees its node.
   The first shows the original's flames, the second the basic set's.
 - `play/food-chain.play` on the game view with seed `4455544685788642` and size 1: the fisher, the butcher, and the baker are built one after
@@ -496,7 +499,7 @@ script alone. Add a layout only where none of them holds the situation.
   woodcutter walking out is pinned by the golden scenario `head-on-pass-layout` (it puts a finished hut down at tick 401)
   and by `HeadOnPassTests`: a hut a layout stands has its worker inside from tick 0.
 - `layouts/castle-contents.jsonc` and `play/castle-contents.play`: a castle that names its settlers and goods, two carriers and
-  one settler without a job, and two sawmills. The first sawmill takes the settler without a job, and the second finds no settler. It runs on the install and with `--content-set basic`.
+  one settler without a job, and two sawmills. The first sawmill takes the settler without a job, and the second finds no settler. It runs on the install and with `--content content/basic`.
 - `layouts/hut-flag.jsonc`, `layouts/hut-on-road.jsonc`, and `layouts/two-logs.jsonc` with `play/hut-flag.play`,
   `play/hut-on-road.play`, and `play/two-logs.play`: a finished hut whose flag the entry puts down, a hut whose flag splits a
   road, and a woodcutter's flag whose road no carrier works until the castle's settler supply makes a settler: the play run
@@ -504,8 +507,8 @@ script alone. Add a layout only where none of them holds the situation.
   `play/settler-bodies.play` run on `layouts/woodcutter.jsonc`.
 
 ```sh
-sh tools/play-run.sh woodcutter-cut --layout layouts/woodcutter.jsonc --fps 10
-sh tools/play-run.sh carrier-log --layout layouts/carrier.jsonc --fps 10
+sh tools/play-run.sh woodcutter-cut --content "$SIEDLER_DIR" --layout layouts/woodcutter.jsonc --fps 10
+sh tools/play-run.sh carrier-log --content "$SIEDLER_DIR" --layout layouts/carrier.jsonc --fps 10
 ```
 
 Each run takes a few seconds once the build is warm. `CheckedInLayoutsTests` reads every `layouts/*.jsonc` and

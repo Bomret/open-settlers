@@ -5,7 +5,7 @@
 # the nodes and the ticks below change). The guard huts at 21,7 and 24,21 stand finished with a knight by tick 3000, a second guard hut at 29,14 and a third at
 # 29,18 by tick 13000, and the territory then reaches row 3, where a fourth guard hut is placed at 22,3. The first attack on player 0's guard hut is launched at tick 11206 and a
 # second at 17718: the hut holds one knight and stays in player 0's hand through the run, so the script checks that the attack was launched and no capture. Run it with no install:
-#   sh tools/play-run.sh basic-computer-opponent --layout layouts/computer-opponent.jsonc --content-set basic --fps 10
+#   sh tools/play-run.sh basic-computer-opponent --layout layouts/computer-opponent.jsonc --content content/basic --fps 10
 # The digest was re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md) and a computer player's weight counter
 # (+0x116, docs/rules/computer-executor.md, "The weight counter"), and when the threshold decay began to refill the build threshold from it; every node and tick
 # check of the script held through that change, so only the digest value moved. It was re-pinned again when the basic set's building weights and its castle's

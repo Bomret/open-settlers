@@ -2,8 +2,8 @@
 # a sawmiller as the game runs; the castle holds none, so the first request makes the settler without a job the sawmiller with a
 # saw from the castle's stock, and the second finds no settler.
 # Run it on the layout with the install and with the basic content set:
-#   sh tools/play-run.sh castle-contents --layout layouts/castle-contents.jsonc --fps 10
-#   sh tools/play-run.sh castle-contents --layout layouts/castle-contents.jsonc --content-set basic --fps 10
+#   sh tools/play-run.sh castle-contents --content "$SIEDLER_DIR" --layout layouts/castle-contents.jsonc --fps 10
+#   sh tools/play-run.sh castle-contents --layout layouts/castle-contents.jsonc --content content/basic --fps 10
 # The layout's seed gives the settler rate 16, so the castle's settler supply makes its first settler without a job at tick 275
 # (docs/rules/new-settlers.md); the script checks the two requests before then.
 # The castle stands at 10,10 with its flag at 11,11; the sawmills stand at 15,10 and 6,10.

@@ -9,7 +9,7 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class HistoryEditionAssetsTests
 {
-    static LaunchArgs Check(FakeInstall fake) => LaunchArgs.Parse(["--check", "--game", fake.Root], null);
+    static LaunchArgs Check(FakeInstall fake) => LaunchArgs.Parse(["--check", "--content", fake.Root]);
 
     static CheckReport Run(FakeInstall fake)
     {
@@ -127,14 +127,14 @@ public sealed class HistoryEditionAssetsTests
     }
 
     [TestMethod]
-    public void WithoutAnInstallTheExitCodeIsTwoAndTheReportNamesBothWaysToGiveOne()
+    public void WithoutAContentFolderTheExitCodeIsFourAndTheReportNamesTheContentFlag()
     {
-        var args = LaunchArgs.Parse(["--check"], null);
+        var args = LaunchArgs.Parse(["--check"]);
 
         var report = AssetCheck.Run(args, LaunchInstall.Assets(args));
 
-        report.ExitCode.Should().Be(2);
-        report.Lines.Any(l => l.Contains("--game") && l.Contains("SIEDLER_DIR")).Should().BeTrue();
+        report.ExitCode.Should().Be(4);
+        report.Lines.Single().Should().Contain("--content <folder> is missing");
     }
 
     [TestMethod]
@@ -148,28 +148,29 @@ public sealed class HistoryEditionAssetsTests
         report.ExitCode.Should().Be(2);
         report.Lines.Any(l => l.StartsWith("FAIL")).Should().BeFalse();
         $"ERROR {state.Message}".Should().Be(report.Lines.Single());
-        state.Message.Should().Contain("Siedler1.exe");
+        state.Message.Should().Contain("holds neither Siedler1.exe nor content.json");
     }
 
     [TestMethod]
     public void AMissingFolderExitsTwoEvenWhenAnEntryWouldFail()
     {
-        var args = LaunchArgs.Parse(["--check", "--game", "/no/such/folder"], null);
+        var args = LaunchArgs.Parse(["--check", "--content", "/no/such/folder"]);
 
         var report = AssetCheck.Run(args, LaunchInstall.Assets(args));
 
         report.ExitCode.Should().Be(2);
+        report.Lines.Single().Should().Contain("content folder not found");
     }
 
     [TestMethod]
     public void ABadLaunchArgumentExitsFourBeforeTheInstallIsOpened()
     {
-        var args = LaunchArgs.Parse(["--check", "--game"], "/no/such/folder");
+        var args = LaunchArgs.Parse(["--check", "--content"]);
 
         var report = AssetCheck.Run(args, LaunchInstall.Assets(args));
 
         report.ExitCode.Should().Be(4);
-        report.Lines.Any(l => l.Contains("--game needs a value")).Should().BeTrue();
+        report.Lines.Any(l => l.Contains("--content needs a value")).Should().BeTrue();
     }
 
     [TestMethod]

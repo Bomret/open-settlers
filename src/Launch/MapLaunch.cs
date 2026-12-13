@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using OpenSettlers.Import.HistoryEdition;
 using OpenSettlers.MapView;
 using OpenSettlers.Simulation;
 
@@ -36,17 +35,16 @@ public abstract record MapLaunch
     }
 
     /// <summary>
-    /// Every check passed: open the view on <see cref="Install"/> (none on the basic set) and <see cref="Layout"/> (null
-    /// without <c>--layout</c>). A play script comes with the folder its shots go to, <c>play-out/&lt;stem&gt;</c> under the
-    /// project folder.
+    /// Every check passed: open the view on <see cref="Content"/> and <see cref="Layout"/> (null without <c>--layout</c>). A
+    /// play script comes with the folder its shots go to, <c>play-out/&lt;stem&gt;</c> under the project folder.
     /// </summary>
     public sealed record Open : MapLaunch
     {
         /// <summary>The layout to open the view on; null without <c>--layout</c>.</summary>
         public required Layout? Layout { get; init; }
 
-        /// <summary>The install to open the view on; null on the basic set, which reads none.</summary>
-        public required Install? Install { get; init; }
+        /// <summary>The content set to open the view on; its kind picks the source the view reads.</summary>
+        public required ContentSet Content { get; init; }
 
         /// <summary>The play script to run; null without one.</summary>
         public required PlayScript? Script { get; init; }
@@ -73,18 +71,19 @@ public abstract record MapLaunch
     /// <summary>
     /// Decides a map launch, checking in this order, the first failure winning: a bad argument exits
     /// <see cref="LaunchArgs.BadArgumentExitCode"/> (stderr); a layout file that fails to load exits with its own code
-    /// and message (stdout); a missing install exits 2 (stdout, <c>ERROR problem</c>), a step the basic set skips; an
-    /// unreadable or bad play script exits <see cref="PlayRun.FailedExitCode"/> (stderr). A layout entry the game refuses after the view opens
-    /// (<see cref="LayoutLoad"/>) is outside this decision. The engine services come in as delegates:
-    /// <paramref name="loadLayout"/> (<see cref="LayoutLoad.Run"/>), <paramref name="openInstall"/>
-    /// (<see cref="Install.TryOpen"/>), <paramref name="readScript"/> (<see cref="PlayScript.Read"/>), and
-    /// <paramref name="projectFolder"/> (the folder of the project, which a relative play script path and
-    /// <c>play-out</c> sit under).
+    /// and message (stdout); unusable content exits 2 (stdout, <c>ERROR problem</c>); an unreadable or bad play script exits
+    /// <see cref="PlayRun.FailedExitCode"/> (stderr). The map view and the game view read either kind of content set, so no
+    /// kind is refused here. A layout entry the game refuses after the view opens (<see cref="LayoutLoad"/>) is outside this
+    /// decision. A relative play script path resolves against the working directory. The engine services come in as
+    /// delegates: <paramref name="loadLayout"/> (<see cref="LayoutLoad.Run"/>), <paramref name="openContent"/>
+    /// (<see cref="LaunchInstall.TryOpen(LaunchArgs, out ContentSet, out string)"/>), <paramref name="readScript"/>
+    /// (<see cref="PlayScript.Read"/>), and <paramref name="projectFolder"/> (the folder of the project, which
+    /// <c>play-out</c> sits under).
     /// </summary>
     public static MapLaunch Decide(
         LaunchArgs args,
         Func<string, (int Code, Layout? Layout, string? Message)> loadLayout,
-        Func<LaunchArgs, (Install? Install, string? Problem)> openInstall,
+        Func<LaunchArgs, (ContentSet? Content, string? Problem)> openContent,
         Func<string, PlayScript> readScript,
         Func<string> projectFolder
     )
@@ -111,29 +110,22 @@ public abstract record MapLaunch
             layout = load.Layout;
         }
 
-        // The basic set reads no install, so the step is skipped and the view opens with none.
-        Install? install = null;
-        if (args.ContentSet != ContentSetName.Basic)
+        var (content, problem) = openContent(args);
+        if (content is null)
         {
-            var (opened, problem) = openInstall(args);
-            if (opened is null)
+            return new Exit
             {
-                return new Exit
-                {
-                    Code = 2,
-                    Message = $"ERROR {problem}",
-                    Stream = LaunchStream.Stdout,
-                };
-            }
-
-            install = opened;
+                Code = 2,
+                Message = $"ERROR {problem}",
+                Stream = LaunchStream.Stdout,
+            };
         }
 
         PlayScript? script = null;
         string? folder = null;
         if (args.Play is not null)
         {
-            script = readScript(Path.Combine(projectFolder(), args.Play));
+            script = readScript(Path.GetFullPath(args.Play));
             if (script.Problems.Count > 0)
             {
                 return new Exit
@@ -150,7 +142,7 @@ public abstract record MapLaunch
         return new Open
         {
             Layout = layout,
-            Install = install,
+            Content = content,
             Script = script,
             PlayOutFolder = folder,
         };

@@ -51,7 +51,7 @@ public sealed class SpriteKindTests
                 }
             )
         );
-        var args = LaunchArgs.Parse(["--check", "--game", fake.Root], null);
+        var args = LaunchArgs.Parse(["--check", "--content", fake.Root]);
 
         var report = AssetCheck.Run(args, NamedKinds.Over(args, "palette", "sprite"));
 

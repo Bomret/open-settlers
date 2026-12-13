@@ -1,6 +1,6 @@
 # A woodcutter's hut that stands with no flag puts its flag down on the node south-east of it; a road from the castle's flag
 # to that flag then brings the woodcutter's log home.
-# Run it on the layout: sh tools/play-run.sh hut-flag --layout layouts/hut-flag.jsonc --fps 10
+# Run it on the layout: sh tools/play-run.sh hut-flag --content "$SIEDLER_DIR" --layout layouts/hut-flag.jsonc --fps 10
 # The castle stands at 10,10, so its flag is at 11,11. The woodcutter's hut at 13,10 puts its flag at 14,11.
 wait 0.3
 expect-at 13 10 building

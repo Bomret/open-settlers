@@ -13,7 +13,11 @@ public sealed class MapLaunchTests
 {
     const string Project = "project";
 
-    static LaunchArgs Args(params string[] args) => LaunchArgs.Parse(args, null, movieMaker: true, (1280, 720));
+    static LaunchArgs Args(params string[] args) => LaunchArgs.Parse(args, movieMaker: true, (1280, 720));
+
+    static string BasicFolder() => PythonTool.InRepo("content", "basic");
+
+    static string MissingFolder() => Path.Combine(Path.GetTempPath(), "open-settlers-tests-missing-folder");
 
     static (int Code, Layout? Layout, string? Message) LoadsFine(string path) =>
         LayoutLoad.Run(path, out var layout, out var message) is var code && code == 0
@@ -24,8 +28,8 @@ public sealed class MapLaunchTests
 
     static (int Code, Layout? Layout, string? Message) Fails(string path) => (4, null, "ERROR bad layout");
 
-    static (Install? Install, string? Problem) Opens(LaunchArgs args) =>
-        LaunchInstall.TryOpen(args, out var install, out var problem) ? (install, null) : (null, problem);
+    static (ContentSet? Content, string? Problem) Opens(LaunchArgs args) =>
+        LaunchInstall.TryOpen(args, out var content, out var problem) ? (content, null) : (null, problem);
 
     static PlayScript Script(string path) => PlayScript.Parse("wait 1", path);
 
@@ -34,13 +38,14 @@ public sealed class MapLaunchTests
     static MapLaunch Decide(
         LaunchArgs args,
         Func<string, (int Code, Layout? Layout, string? Message)>? layout = null,
-        Func<string, PlayScript>? script = null
-    ) => MapLaunch.Decide(args, layout ?? LoadsNothing, Opens, script ?? Script, () => Project);
+        Func<string, PlayScript>? script = null,
+        Func<LaunchArgs, (ContentSet? Content, string? Problem)>? open = null
+    ) => MapLaunch.Decide(args, layout ?? LoadsNothing, open ?? Opens, script ?? Script, () => Project);
 
     [TestMethod]
     public void ABadArgumentExitsFourOnStderr()
     {
-        var outcome = Decide(Args("--map", "--bogus"));
+        var outcome = Decide(Args("--map", "--bogus", "--content", BasicFolder()));
 
         outcome
             .Should()
@@ -54,14 +59,14 @@ public sealed class MapLaunchTests
             );
     }
 
-    // Sweep #244 (#264): an empty --play or --layout value is no value, as an empty --game is; the launch exits with the
-    // bad-argument status and one problem before it opens an install or reads the project folder.
+    // Sweep #244 (#264): an empty --play or --layout value is no value, as an empty --content is; the launch exits with the
+    // bad-argument status and one problem before it opens a folder or reads the project folder.
     [TestMethod]
     [DataRow("--map", "--play")]
     [DataRow("--game-view", "--layout")]
     public void AnEmptyPlayOrLayoutPathExitsFourOnStderrWithOneProblem(string mode, string flag)
     {
-        var outcome = Decide(Args(mode, flag, ""));
+        var outcome = Decide(Args(mode, flag, "", "--content", BasicFolder()));
 
         outcome
             .Should()
@@ -75,12 +80,33 @@ public sealed class MapLaunchTests
             );
     }
 
+    // An argument error exits before any folder is opened: a folder with no marker never reaches the opening.
+    [TestMethod]
+    public void ABadArgumentWithAFolderOfNoMarkerExitsFourAndOpensNoFolder()
+    {
+        using var empty = new FakeInstall(withProgram: false);
+        var asked = false;
+
+        var outcome = Decide(
+            Args("--map", "--bogus", "--content", empty.Root),
+            open: args =>
+            {
+                asked = true;
+
+                return Opens(args);
+            }
+        );
+
+        ((MapLaunch.Exit)outcome).Code.Should().Be(4);
+        asked.Should().BeFalse();
+    }
+
     [TestMethod]
     public void ALayoutFileThatFailsToLoadExitsFourOnStdoutWithItsOwnMessage()
     {
         using var fake = new FakeInstall();
 
-        var outcome = Decide(Args("--layout", "l.jsonc", "--game", fake.Root), layout: Fails);
+        var outcome = Decide(Args("--layout", "l.jsonc", "--content", fake.Root), layout: Fails);
 
         outcome
             .Should()
@@ -95,31 +121,24 @@ public sealed class MapLaunchTests
     }
 
     [TestMethod]
-    public void AMissingInstallExitsTwoOnStdout()
+    public void AMissingFolderExitsTwoOnStdoutNamingTheFolderAndTheContentFlag()
     {
-        var outcome = Decide(Args("--map"));
+        var outcome = Decide(Args("--map", "--content", MissingFolder()));
 
         var exit = (MapLaunch.Exit)outcome;
         exit.Code.Should().Be(2);
         exit.Stream.Should().Be(LaunchStream.Stdout);
-        exit.Message.Should().StartWith("ERROR no install given: ");
-    }
-
-    [TestMethod]
-    public void TheMissingInstallMessageNamesTheBasicSetAsTheWayToRunWithoutOne()
-    {
-        var outcome = Decide(Args("--map"));
-
-        ((MapLaunch.Exit)outcome).Message.Should().Contain("--content-set basic");
+        exit.Message.Should().StartWith($"ERROR content folder not found: {MissingFolder()}");
+        exit.Message.Should().Contain("--content <folder>");
     }
 
     [TestMethod]
     public void ABadPlayScriptExitsOneOnStderrWithItsProblemsJoined()
     {
         using var fake = new FakeInstall();
-        var problems = BadScript(Path.Combine(Project, "x.play")).Problems;
+        var problems = BadScript(Path.GetFullPath("x.play")).Problems;
 
-        var outcome = Decide(Args("--map", "--play", "x.play", "--game", fake.Root), script: BadScript);
+        var outcome = Decide(Args("--map", "--play", "x.play", "--content", fake.Root), script: BadScript);
 
         problems.Should().HaveCount(2);
         outcome
@@ -134,18 +153,22 @@ public sealed class MapLaunchTests
             );
     }
 
+    // The layout load stays before the content step, so a bad layout keeps its own exit over unusable content.
     [TestMethod]
-    public void ABadLayoutWithAMissingInstallExitsFour()
+    public void ABadLayoutWithAMissingFolderExitsWithTheLayoutsCode()
     {
-        var outcome = Decide(Args("--layout", "l.jsonc"), layout: Fails);
+        var outcome = Decide(
+            Args("--layout", "l.jsonc", "--content", MissingFolder()),
+            layout: _ => (3, null, "ERROR bad layout")
+        );
 
-        ((MapLaunch.Exit)outcome).Code.Should().Be(4);
+        ((MapLaunch.Exit)outcome).Code.Should().Be(3);
     }
 
     [TestMethod]
-    public void AMissingInstallWithABadScriptExitsTwo()
+    public void AMissingFolderWithABadScriptExitsTwo()
     {
-        var outcome = Decide(Args("--map", "--play", "x.play"), script: BadScript);
+        var outcome = Decide(Args("--map", "--play", "x.play", "--content", MissingFolder()), script: BadScript);
 
         ((MapLaunch.Exit)outcome).Code.Should().Be(2);
     }
@@ -153,23 +176,36 @@ public sealed class MapLaunchTests
     [TestMethod]
     public void ABadArgumentWithABadLayoutExitsFour()
     {
-        var outcome = Decide(Args("--layout", "l.jsonc", "--bogus"), layout: Fails);
+        var outcome = Decide(Args("--layout", "l.jsonc", "--bogus", "--content", BasicFolder()), layout: Fails);
 
         ((MapLaunch.Exit)outcome).Code.Should().Be(4);
         ((MapLaunch.Exit)outcome).Message.Should().Be("ERROR unknown flag --bogus");
     }
 
+    // ADR 0025: a relative play script path resolves against the working directory, as every path a user types does; the
+    // shots still go to play-out under the project folder.
     [TestMethod]
-    public void EveryCheckPassingOpensTheViewWithPlayOutAndTheStem()
+    public void EveryCheckPassingOpensTheViewWithTheScriptFromTheWorkingDirectoryAndPlayOutInTheProject()
     {
         using var fake = new FakeInstall();
 
-        var outcome = Decide(Args("--map", "--play", "play/walk.play", "--game", fake.Root));
+        var outcome = Decide(Args("--map", "--play", "play/walk.play", "--content", fake.Root));
 
         var open = (MapLaunch.Open)outcome;
         open.PlayOutFolder.Should().Be(Path.Combine(Project, "play-out", "walk"));
-        open.Script!.Path.Should().Be(Path.Combine(Project, "play/walk.play"));
+        open.Script!.Path.Should().Be(Path.GetFullPath("play/walk.play"));
         open.Layout.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void AnAbsolutePlayScriptPathStaysAsGiven()
+    {
+        using var fake = new FakeInstall();
+        var script = Path.Combine(fake.Root, "walk.play");
+
+        var open = (MapLaunch.Open)Decide(Args("--map", "--play", script, "--content", fake.Root));
+
+        open.Script!.Path.Should().Be(script);
     }
 
     [TestMethod]
@@ -177,10 +213,11 @@ public sealed class MapLaunchTests
     {
         using var fake = new FakeInstall();
 
-        var open = (MapLaunch.Open)Decide(Args("--game-view", "--game", fake.Root));
+        var open = (MapLaunch.Open)Decide(Args("--game-view", "--content", fake.Root));
 
         open.Script.Should().BeNull();
         open.PlayOutFolder.Should().BeNull();
+        open.Content.Should().BeOfType<ContentSet.HistoryEdition>();
     }
 
     [TestMethod]
@@ -191,7 +228,7 @@ public sealed class MapLaunchTests
         File.WriteAllText(path, LayoutText.Text());
         try
         {
-            var open = (MapLaunch.Open)Decide(Args("--layout", path, "--game", fake.Root), layout: LoadsFine);
+            var open = (MapLaunch.Open)Decide(Args("--layout", path, "--content", fake.Root), layout: LoadsFine);
 
             open.Layout.Should().NotBeNull();
         }
@@ -201,77 +238,30 @@ public sealed class MapLaunchTests
         }
     }
 
-    // The basic set reads no install (ADR 0018): the launch never asks for one, so no folder and no SIEDLER_DIR matter.
-    static MapLaunch DecideOnTheBasicSet(
-        string[] args,
-        Func<string, (int Code, Layout? Layout, string? Message)>? layout = null,
-        Func<string, PlayScript>? script = null,
-        string? siedlerDir = null
-    )
-    {
-        var asked = false;
-        var outcome = MapLaunch.Decide(
-            LaunchArgs.Parse([.. args, "--content-set", "basic"], siedlerDir, movieMaker: true, (1280, 720)),
-            layout ?? LoadsNothing,
-            _ =>
-            {
-                asked = true;
-
-                return (null, "an install was asked for");
-            },
-            script ?? Script,
-            () => Project
-        );
-        if (outcome is MapLaunch.Open)
-        {
-            asked.Should().BeFalse(because: "the basic set asked for an install");
-        }
-
-        return outcome;
-    }
-
     [TestMethod]
     [DataRow("--map")]
     [DataRow("--game-view")]
-    public void TheBasicSetOpensTheViewWithNoInstall(string mode)
+    public void TheBasicSetOpensTheViewInTheContentFormat(string mode)
     {
-        var open = (MapLaunch.Open)DecideOnTheBasicSet([mode]);
+        var open = (MapLaunch.Open)Decide(Args(mode, "--content", BasicFolder()));
 
-        open.Install.Should().BeNull();
-    }
-
-    [TestMethod]
-    public void TheBasicSetIgnoresSiedlerDirInTheEnvironment()
-    {
-        var open = (MapLaunch.Open)DecideOnTheBasicSet(["--map"], siedlerDir: "/no/such/folder");
-
-        open.Install.Should().BeNull();
+        open.Content.Should().BeOfType<ContentSet.ContentFormat>();
+        open.Content.Folder.Should().Be(Path.GetFullPath(BasicFolder()));
     }
 
     [TestMethod]
     public void TheBasicSetOpensAPlayRunWithItsScriptAndFolder()
     {
-        var open = (MapLaunch.Open)DecideOnTheBasicSet(["--map", "--play", "play/walk.play"]);
+        var open = (MapLaunch.Open)Decide(Args("--map", "--play", "play/walk.play", "--content", BasicFolder()));
 
         open.PlayOutFolder.Should().Be(Path.Combine(Project, "play-out", "walk"));
-        open.Install.Should().BeNull();
-    }
-
-    [TestMethod]
-    public void AGameFlagOnTheBasicSetExitsFourBeforeAnythingElse()
-    {
-        var outcome = DecideOnTheBasicSet(["--map", "--game", "/siedler"], layout: Fails);
-
-        var exit = (MapLaunch.Exit)outcome;
-        exit.Code.Should().Be(4);
-        exit.Stream.Should().Be(LaunchStream.Stderr);
-        exit.Message.Should().Contain("--game does not apply to --content-set basic");
+        open.Content.Should().BeOfType<ContentSet.ContentFormat>();
     }
 
     [TestMethod]
     public void ALayoutThatFailsToLoadOnTheBasicSetExitsFourWithItsOwnMessage()
     {
-        var outcome = DecideOnTheBasicSet(["--layout", "l.jsonc"], layout: Fails);
+        var outcome = Decide(Args("--layout", "l.jsonc", "--content", BasicFolder()), layout: Fails);
 
         outcome
             .Should()
@@ -286,15 +276,18 @@ public sealed class MapLaunchTests
     }
 
     [TestMethod]
-    public void AValidLayoutOnTheBasicSetOpensWithNoInstall()
+    public void AValidLayoutOnTheBasicSetOpensInTheContentFormat()
     {
         var read = Layout.Read(LayoutText.Text(), "l.jsonc");
         read.Layout.Should().NotBeNull(because: string.Join("; ", read.Problems));
 
-        var open = (MapLaunch.Open)DecideOnTheBasicSet(["--layout", "l.jsonc"], layout: _ => (0, read.Layout, null));
+        var open = (MapLaunch.Open)Decide(
+            Args("--layout", "l.jsonc", "--content", BasicFolder()),
+            layout: _ => (0, read.Layout, null)
+        );
 
         open.Layout.Should().BeSameAs(read.Layout);
-        open.Install.Should().BeNull();
+        open.Content.Should().BeOfType<ContentSet.ContentFormat>();
     }
 
     // A layout entry the game refuses under the basic rules exits with the layout's problem, as under the History Edition: the
@@ -307,8 +300,7 @@ public sealed class MapLaunchTests
         );
         var read = Layout.Read(text, "refused.jsonc");
         read.Layout.Should().NotBeNull(because: string.Join("; ", read.Problems));
-        var basicFolder = LaunchInstall.BasicFolder(PythonTool.RepoRoot());
-        var game = GameFactory.Create(new OpenSettlersRuleTables(basicFolder).Read(), read.Layout.BuildMap(), 0);
+        var game = GameFactory.Create(new OpenSettlersRuleTables(BasicFolder()).Read(), read.Layout.BuildMap(), 0);
 
         var code = LayoutLoad.Start(read.Layout, game, out var started, out var message);
 
@@ -320,7 +312,7 @@ public sealed class MapLaunchTests
     [TestMethod]
     public void ABadPlayScriptOnTheBasicSetExitsOneOnStderr()
     {
-        var outcome = DecideOnTheBasicSet(["--map", "--play", "x.play"], script: BadScript);
+        var outcome = Decide(Args("--map", "--play", "x.play", "--content", BasicFolder()), script: BadScript);
 
         var exit = (MapLaunch.Exit)outcome;
         exit.Code.Should().Be(1);
