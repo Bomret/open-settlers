@@ -135,8 +135,9 @@ for example a woodcutter's hut 2, a guard hut 3, a toolmaker 9, a large castle 1
 The decay above reads it, and so do the statistics routines `0x425cb9` and `0x42639a`, which sum it over the four players (not ported).
 
 **In the engine:** `PlayerBlocks.Weight` holds it; `BuildingEntry.Weight` holds the table (`ProgramTablesImporter` reads `0x41e615`; the basic set states
-`weight` of each building in `content/basic/rules/buildings.jsonc` as a **stand-in** that follows the table for the same types, and 4 for its charcoal
-burner, which the original lacks). The writers are `PlaceCastleHandler`, `BuilderRules.Finish`, `Removal.TakeBuildingDown`, `FightBehavior.Capture`, and
+`weight` of each building in `content/basic/rules/buildings.jsonc` as a **stand-in** of its own making, never read from the table: 1 for a small
+building, 2 for a large one, 3 for a mine, the knights held for a military building, and 12 for its castle, which `StandInRules` states; the castle's
+placement adds the weight of its catalog entry, 20 in the original). The writers are `PlaceCastleHandler`, `BuilderRules.Finish`, `Removal.TakeBuildingDown`, `FightBehavior.Capture`, and
 `SettlerSupplies.Turn`. A finished building that a layout places (`PlaceFinishedBuilding`) adds none, as the mission start does not count its buildings.
 The wrap of `+0x112` and `+0x11a` is not ported (the engine derives the owned nodes, and the strength never reaches the limit). The digest mixes the
 counter for a computer player. `OpponentFields` and the digest follow ADR 0024.

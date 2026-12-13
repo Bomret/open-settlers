@@ -8,7 +8,9 @@
 #   sh tools/play-run.sh basic-computer-opponent --layout layouts/computer-opponent.jsonc --content-set basic --fps 10
 # The digest was re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md) and a computer player's weight counter
 # (+0x116, docs/rules/computer-executor.md, "The weight counter"), and when the threshold decay began to refill the build threshold from it; every node and tick
-# check of the script held through that change, so only the digest value moved.
+# check of the script held through that change, so only the digest value moved. It was re-pinned again when the basic set's building weights and its castle's
+# became the project's own invented values (content/basic/rules/buildings.jsonc, StandInRules) instead of the History Edition's table: the weight counter the digest
+# mixes and the threshold decay it feeds changed, and every node and tick check of the script still held.
 wait 0.3
 name home 22 14 castle
 name enemy 10 10 castle
@@ -59,4 +61,4 @@ expect target.player = 0
 shot late 22 8 8
 list late
 dump late
-expect digest = 89d73bbbdebde451
+expect digest = c9895ad80d815c8b

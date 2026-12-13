@@ -25,8 +25,9 @@ public sealed class ComputerOpponentLayoutTests
     // hut are launched at 11206 and 17718. The hut holds one knight and stays player 0's.
     const int BasicBound = 19000;
 
-    // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it.
-    const ulong BasicDigest = 0x89d73bbbdebde451UL;
+    // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it. Re-pinned when the basic set's building and castle
+    // weights became the project's own invented values: the weight counter the digest mixes and the threshold decay it feeds changed.
+    const ulong BasicDigest = 0xc9895ad80d815c8bUL;
 
     // The nodes player 0's castle and guard hut stand on, which the computer player attacks.
     const int HutX = 12;

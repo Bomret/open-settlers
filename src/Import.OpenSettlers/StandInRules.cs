@@ -135,8 +135,9 @@ sealed record StandInRules
     /// <summary>The castle's rank that breaks a tie between two building types, 1 to 255.</summary>
     public required int CastleTieRank { get; init; }
 
-    // The castle's weight, the History Edition's (the placement adds 20, 0x442704, and the table at 0x41e615 holds 20 for the type).
-    const int CastleWeight = 20;
+    // The castle's weight (a stand-in, the project's own): a military building weighs the knights it holds, and the castle holds more than the
+    // large castle's ten.
+    const int CastleWeight = 12;
 
     /// <summary>What the castle claims of the territory from its placement.</summary>
     public required TerritoryClaim CastleClaim { get; init; }

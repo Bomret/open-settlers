@@ -30,8 +30,7 @@ public enum SiteListRule
 
 /// <summary>
 /// A computer player's list of nodes the executor works through (a block of six-byte entries in the player block). The opponent's tasks fill a list
-/// and the pruning task removes the entries whose node no longer suits. The lists are named by their offset in the block until
-/// the slice that fills one names it.
+/// and the pruning task removes the entries whose node no longer suits. A list is named by its offset in the block.
 /// </summary>
 /// <param name="offset">The list's offset in the player block.</param>
 /// <param name="capacity">The number of entries.</param>

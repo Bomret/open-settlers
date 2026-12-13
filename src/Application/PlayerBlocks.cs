@@ -139,7 +139,7 @@ public sealed partial class PlayerBlocks
 
     /// <summary>
     /// The player's weight counter (the dword <c>+0x116</c>, 0 at the player setup <c>0x42055e</c>; <c>0x1d</c> for a mission's second party,
-    /// <c>0x41eeeb</c>): the castle's placement adds 20, a finished building adds its type's weight and a removed one takes it off
+    /// <c>0x41eeeb</c>): the castle's placement adds the weight of its catalog entry (20 in the original), a finished building adds its type's weight and a removed one takes it off
     /// (<see cref="BuildingEntry.Weight"/>), and a captured building moves it for both owners. The threshold decay reads it
     /// (<see cref="GoalTimers.Decay"/>). It wraps as a 32-bit word does.
     /// </summary>

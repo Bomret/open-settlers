@@ -40,8 +40,9 @@
 //                 "weights" (1 to 127) for each step after them, out to 8 steps. The castle claims from its placement; every
 //                 other building claims while knights occupy it, so it holds a claim where it holds a knightRoom and only there.
 //   weight        the weight a finished building adds to its player's weight counter and a removed one takes off, 0 to 255, default 0: the
-//                 computer opponent's threshold decay reads the counter. The castle's is the History Edition's 20 and is no key. A
-//                 stand-in: the values follow the History Edition's table for the same types.
+//                 computer opponent's threshold decay reads the counter. The castle's is no key: the code states it (StandInRules,
+//                 12). A stand-in, the project's own numbers: a small building weighs 1, a large one 2, a mine 3, and a military
+//                 building the knights it holds (the castle holds more than the large castle).
 //   tieRank       the rank that breaks a tie between two building types, the lower first, 1 to 255, one each: two commands of
 //                 one tick that differ only in the type they place come in its order. A stand-in: the ranks follow the order
 //                 the History Edition gives the same types, so that both sets break the tie alike.
@@ -62,7 +63,7 @@
       "secondFigure": "one-figure", // A small hut is built by one builder's figure.
       "worker": { "job": "woodcutter", "tool": "hatchet" }, // A woodcutter fells with a hatchet.
       "tieRank": 2, // After the fisher's hut, as in the History Edition's order.
-      "weight": 2, // The History Edition's weight for the same type.
+      "weight": 1, // A stand-in: a small building weighs 1.
     },
     "stonecutter-hut": {
       "size": "small", // A hut beside the stones.
@@ -73,7 +74,7 @@
       "secondFigure": "one-figure", // A small hut is built by one builder's figure.
       "worker": { "job": "stonecutter", "tool": "pickaxe" }, // A stonecutter cuts with a pickaxe.
       "tieRank": 3, // After the woodcutter's hut, as in the History Edition's order.
-      "weight": 2, // The History Edition's weight for the same type.
+      "weight": 1, // A stand-in: a small building weighs 1.
     },
     "forester-hut": {
       "size": "small", // A hut beside the meadows.
@@ -84,7 +85,7 @@
       "secondFigure": "one-figure", // A small hut is built by one builder's figure.
       "worker": { "job": "forester", "tool": "none" }, // A forester plants with his hands: no tool.
       "tieRank": 8, // After the gold mine, as in the History Edition's order.
-      "weight": 2, // The History Edition's weight for the same type.
+      "weight": 1, // A stand-in: a small building weighs 1.
     },
     "fisher-hut": {
       "size": "small", // A hut on the shore.
@@ -95,7 +96,7 @@
       "secondFigure": "one-figure", // A small hut is built by one builder's figure.
       "worker": { "job": "fisher", "tool": "fishing-rod" }, // A fisher casts with a rod.
       "tieRank": 1, // First, as in the History Edition's order.
-      "weight": 2, // The History Edition's weight for the same type.
+      "weight": 1, // A stand-in: a small building weighs 1.
     },
     "mill": {
       "size": "small", // The windmill stands on a small plot.
@@ -106,7 +107,7 @@
       "secondFigure": "one-figure", // A small building is built by one builder's figure.
       "worker": { "job": "miller", "tool": "none" }, // A miller grinds without a tool.
       "tieRank": 13, // After the pig farm, as in the History Edition's order.
-      "weight": 5, // The History Edition's weight for the same type.
+      "weight": 1, // A stand-in: a small building weighs 1.
     },
     "sawmill": {
       "size": "large", // The saw frame needs a large plot.
@@ -117,7 +118,7 @@
       "secondFigure": "second-figure", // The saw frame is big enough for a second builder's figure.
       "worker": { "job": "sawmiller", "tool": "saw" }, // A sawmiller saws with a saw.
       "tieRank": 15, // After the baker, as in the History Edition's order.
-      "weight": 7, // The History Edition's weight for the same type.
+      "weight": 2, // A stand-in: a large building weighs 2.
     },
     "farm": {
       "size": "large", // The fields need a large plot.
@@ -128,7 +129,7 @@
       "secondFigure": "one-figure", // The farm is built by one builder's figure.
       "worker": { "job": "farmer", "tool": "scythe" }, // A farmer harvests with a scythe.
       "tieRank": 10, // After the guard hut, as in the History Edition's order.
-      "weight": 6, // The History Edition's weight for the same type.
+      "weight": 2, // A stand-in: a large building weighs 2.
     },
     "pig-farm": {
       "size": "large", // The pens need a large plot.
@@ -139,7 +140,7 @@
       "secondFigure": "one-figure", // The farm's twin is built by one builder's figure.
       "worker": { "job": "pig-farmer", "tool": "none" }, // A pig farmer feeds the pigs by hand.
       "tieRank": 12, // After the butcher, as in the History Edition's order.
-      "weight": 6, // The History Edition's weight for the same type.
+      "weight": 2, // A stand-in: a large building weighs 2.
     },
     "butcher": {
       "size": "large", // The slaughter house needs a large plot.
@@ -150,7 +151,7 @@
       "secondFigure": "one-figure", // The slaughter house is built by one builder's figure.
       "worker": { "job": "butcher", "tool": "butcher-knife" }, // A butcher cuts with his knife.
       "tieRank": 11, // After the farm, as in the History Edition's order.
-      "weight": 4, // The History Edition's weight for the same type.
+      "weight": 2, // A stand-in: a large building weighs 2.
     },
     "baker": {
       "size": "large", // The oven needs a large plot.
@@ -161,7 +162,7 @@
       "secondFigure": "one-figure", // The oven is built by one builder's figure.
       "worker": { "job": "baker", "tool": "none" }, // A baker bakes without a tool.
       "tieRank": 14, // After the mill, as in the History Edition's order.
-      "weight": 4, // The History Edition's weight for the same type.
+      "weight": 2, // A stand-in: a large building weighs 2.
     },
     "guard-hut": {
       "size": "small", // A small post for a few knights.
@@ -176,7 +177,7 @@
       "occupationRoom": [1, 1, 1, 2, 2], // One knight until an enemy is near, then both.
       "claim": { "fullUpTo": 1, "weights": [20, 12, 6, 3, 1] }, // A small post: it reaches six steps.
       "tieRank": 9, // After the forester's hut, as in the History Edition's order.
-      "weight": 3, // The History Edition's weight for the same type.
+      "weight": 2, // A stand-in: a military building weighs the knights it holds, here two.
     },
     "watchtower": {
       "size": "large", // The tower needs a large plot.
@@ -191,7 +192,7 @@
       "occupationRoom": [1, 1, 2, 3, 5], // Grows by a knight a step, full at the top.
       "claim": { "fullUpTo": 1, "weights": [24, 16, 10, 6, 3, 1] }, // A tower reaches seven steps.
       "tieRank": 19, // After the weaponsmith, as in the History Edition's order.
-      "weight": 8, // The History Edition's weight for the same type.
+      "weight": 5, // A stand-in: a military building weighs the knights it holds, here five.
     },
     "large-castle": {
       "size": "large", // The castle needs a large plot.
@@ -206,7 +207,7 @@
       "occupationRoom": [1, 1, 3, 6, 10], // The most knights of any building, so the widest table.
       "claim": { "fullUpTo": 1, "weights": [31, 27, 23, 19, 14, 10, 6] }, // As the first castle's: eight steps.
       "tieRank": 20, // After the watchtower, as in the History Edition's order.
-      "weight": 15, // The History Edition's weight for the same type.
+      "weight": 10, // A stand-in: a military building weighs the knights it holds, here ten.
     },
     "granite-mine": {
       "size": "mine", // A pit head in the mountain: it needs the mountain site, and no digger levels it.
@@ -218,7 +219,7 @@
       "worker": { "job": "miner", "tool": "pickaxe" }, // A miner digs with a pickaxe.
       "digs": { "deposit": "stone", "yields": "stone" }, // The miner takes stone out of the mountain.
       "tieRank": 4, // After the stonecutter's hut, as in the History Edition's order.
-      "weight": 5, // The History Edition's weight for the same type.
+      "weight": 3, // A stand-in: a mine weighs 3.
     },
     "coal-mine": {
       "size": "mine", // A pit head in the mountain.
@@ -230,7 +231,7 @@
       "worker": { "job": "miner", "tool": "pickaxe" }, // A miner digs with a pickaxe.
       "digs": { "deposit": "coal", "yields": "coal" }, // The miner takes coal out of the mountain.
       "tieRank": 5, // After the granite mine, as in the History Edition's order.
-      "weight": 5, // The History Edition's weight for the same type.
+      "weight": 3, // A stand-in: a mine weighs 3.
     },
     "iron-mine": {
       "size": "mine", // A pit head in the mountain.
@@ -242,7 +243,7 @@
       "worker": { "job": "miner", "tool": "pickaxe" }, // A miner digs with a pickaxe.
       "digs": { "deposit": "iron-ore", "yields": "iron-ore" }, // The miner takes iron ore out of the mountain.
       "tieRank": 6, // After the coal mine, as in the History Edition's order.
-      "weight": 5, // The History Edition's weight for the same type.
+      "weight": 3, // A stand-in: a mine weighs 3.
     },
     "gold-mine": {
       "size": "mine", // A pit head in the mountain.
@@ -254,7 +255,7 @@
       "worker": { "job": "miner", "tool": "pickaxe" }, // A miner digs with a pickaxe.
       "digs": { "deposit": "gold", "yields": "gold-ore" }, // The miner takes gold ore out of the mountain.
       "tieRank": 7, // After the iron mine, as in the History Edition's order.
-      "weight": 5, // The History Edition's weight for the same type.
+      "weight": 3, // A stand-in: a mine weighs 3.
     },
     "iron-smelter": {
       "size": "large", // The furnace needs a large plot.
@@ -265,7 +266,7 @@
       "secondFigure": "one-figure", // The furnace is built by one builder's figure.
       "worker": { "job": "smelter-worker", "tool": "none" }, // A smelter worker tends the fire with his hands: no tool.
       "tieRank": 16, // After the sawmill, as in the History Edition's order.
-      "weight": 7, // The History Edition's weight for the same type.
+      "weight": 2, // A stand-in: a large building weighs 2.
     },
     "gold-smelter": {
       "size": "large", // The furnace needs a large plot.
@@ -276,7 +277,7 @@
       "secondFigure": "one-figure", // The furnace is built by one builder's figure.
       "worker": { "job": "smelter-worker", "tool": "none" }, // The same worker as the iron smelter's.
       "tieRank": 21, // After the large castle, as in the History Edition's order.
-      "weight": 6, // The History Edition's weight for the same type.
+      "weight": 2, // A stand-in: a large building weighs 2.
     },
     "toolmaker": {
       "size": "large", // The workshop needs a large plot.
@@ -287,7 +288,7 @@
       "secondFigure": "one-figure", // The workshop is built by one builder's figure.
       "worker": { "job": "toolmaker", "tool": "hammer", "secondTool": "saw" }, // A toolmaker works with a hammer and a saw.
       "tieRank": 17, // After the iron smelter, as in the History Edition's order.
-      "weight": 9, // The History Edition's weight for the same type.
+      "weight": 2, // A stand-in: a large building weighs 2.
     },
     "weaponsmith": {
       "size": "large", // The forge needs a large plot.
@@ -298,7 +299,7 @@
       "secondFigure": "one-figure", // The forge is built by one builder's figure.
       "worker": { "job": "weaponsmith", "tool": "hammer", "secondTool": "pliers" }, // A weaponsmith works with a hammer and pliers.
       "tieRank": 18, // After the toolmaker, as in the History Edition's order.
-      "weight": 4, // The History Edition's weight for the same type.
+      "weight": 2, // A stand-in: a large building weighs 2.
     },
     "charcoal-burner": {
       "size": "small", // A kiln fits a small plot.
@@ -315,7 +316,7 @@
         "workFrame": 144, // A work figure of the set's own.
       },
       "tieRank": 23, // Last, after the castle: the one type this set adds.
-      "weight": 4, // A stand-in: the type the original lacks takes the weight of its smallest converter.
+      "weight": 1, // A stand-in: a small building weighs 1.
     },
   },
 
