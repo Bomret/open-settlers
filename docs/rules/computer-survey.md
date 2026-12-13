@@ -250,4 +250,4 @@ same generator state, with and without player 1's castle (a game whose castle st
 fill), and checks that the setup's start stock level, or the game's where the setup names none, reaches `OpponentFields.StartStock`. A content-set building type the original lacks has no goal (`ComputerOpponent`'s goal set), and the evaluator's
 and the survey's building tests count it as no military building, so no goal list ever holds an entry for it
 (`ABuildingTypeTheOriginalLacksNeverEntersAGoalListThroughTheSurvey`); a stable type whose entry has no original code does
-(`ABuildingTypeOfTheOriginalWithNoOriginalCodeEntersAGoalListThroughTheSurvey`, `ComputerOpponentBasicSetTests`). The site-list pruning task (`0x46bab8`) is not ported.
+(`ABuildingTypeOfTheOriginalWithNoOriginalCodeEntersAGoalListThroughTheSurvey`, `ComputerOpponentLayoutTests`). The site-list pruning task (`0x46bab8`) is not ported.

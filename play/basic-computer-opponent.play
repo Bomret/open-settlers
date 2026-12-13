@@ -1,0 +1,57 @@
+# The computer opponent (docs/rules/computer-player.md) on layouts/computer-opponent.jsonc with the basic content set's art and rules: player 1 is a computer
+# player of the character 3 with the intelligence 40, its castle at 22,14, and player 0's guard hut at 12,14 holds one knight. Nobody gives a command for player 1:
+# the script only lets the game run and checks, by node and player, what the computer player did. The nodes are those the opponent's decisions reach from the seed,
+# the layout and the basic set's rules (the game's draws are deterministic, so a change to the opponent's rules or to the order of the game's draws can move them, and then
+# the nodes and the ticks below change). The guard huts at 21,7 and 24,21 stand finished with a knight by tick 3000, a second guard hut at 29,14 and a third at
+# 29,18 by tick 13000, and the territory then reaches row 3, where a fourth guard hut is placed at 22,3. The first attack on player 0's guard hut is launched at tick 11206 and a
+# second at 17718: the hut holds one knight and stays in player 0's hand through the run, so the script checks that the attack was launched and no capture. Run it with no install:
+#   sh tools/play-run.sh basic-computer-opponent --layout layouts/computer-opponent.jsonc --content-set basic --fps 10
+wait 0.3
+name home 22 14 castle
+name enemy 10 10 castle
+name target 12 14 guard-hut
+expect home.player = 1
+expect enemy.player = 0
+expect target.player = 0
+expect-count building = 3
+expect-count road = 0
+fast-forward until ticks >= 3000 max 4000
+wait 0.3
+shot economy 24 18 8
+list economy
+name cutter 26 14 woodcutter-hut
+name guard 24 21 guard-hut
+name north 21 7 guard-hut
+expect cutter.player = 1
+expect cutter.constructing = false
+expect-at 27 15 road
+expect-at 23 15 road
+expect-at 24 14 road
+expect-at 25 14 road
+expect-at 26 15 road
+expect guard.player = 1
+expect guard.constructing = false
+expect guard.knights >= 1
+expect north.player = 1
+expect north.knights >= 1
+fast-forward until ticks >= 13000 max 14000
+wait 0.3
+name east 29 14 guard-hut
+name southeast 29 18 guard-hut
+expect east.player = 1
+expect east.knights >= 1
+expect southeast.player = 1
+expect southeast.knights >= 1
+expect-event target attack-launched cause placed
+expect target.player = 0
+shot attack 12 14 6
+list attack
+fast-forward until ticks >= 19000 max 20000
+wait 0.3
+name farnorth 22 3 guard-hut
+expect farnorth.player = 1
+expect target.player = 0
+shot late 22 8 8
+list late
+dump late
+expect digest = aad72ff0242e3eb1

@@ -218,6 +218,10 @@ castle, whether the castle is a single object or a list entry (player 0 is playe
 buildings) takes no `computer` key, so the key is an unknown key there. A computer player and a second party may share a game. A layout
 with no `computer` key loads and plays as before. The key is a stand-in of the engine's own form; the original takes both from the free game's settings.
 `layouts/two-players.jsonc` gives two players the same woodcutter, sawmill, and roads on mirrored ground, 16 rows apart.
+`layouts/computer-opponent.jsonc` makes player 1 a computer player of the character 3 and the intelligence 40, 10 columns from a guard hut of player 0.
+`play/computer-opponent.play` checks, in the game view with the History Edition's art and rules, that it builds, grows its territory, and attacks player 0, and
+`play/basic-computer-opponent.play` checks the same on the basic content set (the attack is launched at the guard hut, which holds).
+`src/Launch.Tests/ComputerOpponentLayoutTests.cs` runs both headless to the tick bound each script ends at and pins the digest of each set.
 
 ## A second party's buildings
 
