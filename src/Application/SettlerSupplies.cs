@@ -40,12 +40,23 @@ public sealed class SettlerSupplies(
     /// <summary>The supply of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>
     public SettlerSupply Of(int player) => _supplies[Territory.CheckPlayer(player)];
 
-    // The players in the game, in player order: the only ones that take part in a step.
-    IEnumerable<int> InGamePlayers => Enumerable.Range(0, _supplies.Length).Where(players.IsInGame);
+    // The players whose byte 2 bit 6 is set, in player order: the only ones Player_MakeSettlers (0x428a75) acts on. A player out of the game
+    // (PlayerSetup.OutOfGame) gives commands but takes no part.
+    IEnumerable<int> InGamePlayers => Enumerable.Range(0, _supplies.Length).Where(players.HasGameBit);
 
     /// <summary>The turn of each supply of a player in the game, in player order, after the objects' turn (<c>Player_MakeSettlers</c>).</summary>
     public void Turn()
     {
+        // 0x428a75 first sends each player's weight counter (+0x116) back to 0 where it has reached 0xffff0000 (a take-down that outweighed what was
+        // counted wraps it), before it tests the in-game bit.
+        for (var player = 0; player < _supplies.Length; player++)
+        {
+            if (players.Weight[player] > 0xfffeffff)
+            {
+                players.Weight[player] = 0;
+            }
+        }
+
         foreach (var player in InGamePlayers)
         {
             _supplies[player].Turn();
@@ -59,7 +70,7 @@ public sealed class SettlerSupplies(
     /// </summary>
     public void UpdateCaps()
     {
-        var inGame = players.InGame;
+        var inGame = InGamePlayers.Count();
         if (settlers.Room < inGame)
         {
             return;

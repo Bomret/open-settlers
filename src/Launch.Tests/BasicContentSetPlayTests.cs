@@ -116,18 +116,21 @@ public sealed class BasicContentSetPlayTests
             return "the castle's planks never left it for the sites";
         }
 
-        // A third site only the sawmill's planks can pay for, a stonecutter's at 23,4 with its flag at 24,5.
+        // A third site, a stonecutter's at 23,4 with its flag at 24,5. The castle holds no plank, so the player's plank emergency starts at
+        // the next check (docs/rules/emergency-program.md) and two checks later pays the 7 planks the castle's placement set aside back, as the
+        // original does (the emulator's warn-timer-ends-planks-paid): the castle's returned planks pay the site, the first stonecutter's, which
+        // the emergency lets ask for planks, as well as the sawmill's.
         Do(game, CommandKind.PlaceBuilding, 23, 4, building: BuildingType.Stonecutter);
         Do(game, CommandKind.BuildRoad, 25, 4, [2, 3]);
         var stonecutter = game.Buildings[3];
-        var planksFromCastle = false;
+        var planksPaidBack = false;
         if (
             !Until(
                 game,
                 LoopCap,
                 () =>
                 {
-                    planksFromCastle |= game.CastleStock.Planks > 0;
+                    planksPaidBack |= game.CastleStock.Planks > 0;
 
                     return !game.Buildings.Any(building => building.Constructing);
                 }
@@ -138,9 +141,9 @@ public sealed class BasicContentSetPlayTests
                 + string.Join(", ", game.Buildings.Where(b => b.Constructing).Select(b => b.Type.ToString()));
         }
 
-        if (planksFromCastle || stonecutter.Constructing)
+        if (!planksPaidBack || stonecutter.Constructing)
         {
-            return "the stonecutter's planks did not come from the sawmill";
+            return "the castle did not pay its set-aside planks back, or the stonecutter's site stands unfinished";
         }
 
         if (game.Map.At(25, 1).Height != level)
@@ -401,7 +404,7 @@ public sealed class BasicContentSetPlayTests
     }
 
     [TestMethod]
-    public void TheConstructionLoopPlaysOnTheCheckedInFilesUntilASiteIsPaidWithTheSawmillsPlanks()
+    public void TheConstructionLoopPlaysOnTheCheckedInFilesUntilTheThirdSiteIsBuiltFromThePlanksTheCastlePaidBack()
     {
         ConstructionLoop(CheckedIn(), out _).Should().BeNull();
     }
@@ -475,8 +478,14 @@ public sealed class BasicContentSetPlayTests
 
         game.CastleStock.Planks.Should()
             .Be(planks - tables.NeedsOf(building).Planks, because: "the castle paid the planks");
+        // A building that takes the castle's last stone starts the player's stone emergency, which pays the 2 stones the castle's placement
+        // set aside back (docs/rules/emergency-program.md).
+        var left = stones - tables.NeedsOf(building).Stones;
         game.CastleStock.Stones.Should()
-            .Be(stones - tables.NeedsOf(building).Stones, because: "the castle paid the stones");
+            .Be(
+                left == 0 ? 2 : left,
+                because: "the castle paid the stones, and got its set-aside 2 back where it ran out"
+            );
         if (large)
         {
             game.Map.At(x, y).Height.Should().Be(target, because: "the digger levelled the ground");
@@ -489,10 +498,10 @@ public sealed class BasicContentSetPlayTests
         game.Flags[site.Flag].Y.Should().Be(flagY);
     }
 
-    // The settler supply at rate 40, a period of 125 passes, on the loop's map: the castle's first settlers take every sword and
-    // shield of the start stock, so the knight the second try owes is not made and stays owed, and both new settlers are without a job.
+    // The settler supply at rate 40, a period of 125 passes, on the loop's map: the castle's start stock holds swords and shields beyond
+    // those of the first settlers, so the knight the second try owes is made from one of each, and the first new settler is without a job.
     [TestMethod]
-    public void TheSettlerSupplyMakesSettlersWithoutAJobAndNoKnightOnTheBasicSet()
+    public void TheSettlerSupplyMakesASettlerWithoutAJobAndTheKnightItOwesOnTheBasicSet()
     {
         var tables = new OpenSettlersRuleTables(CheckedIn()).Read();
         Seed.TryParse(LoopSeed, out var seed, out var problem).Should().BeTrue(because: problem);
@@ -504,6 +513,9 @@ public sealed class BasicContentSetPlayTests
         );
         Do(game, CommandKind.PlaceCastle, 24, 3);
         var count = game.Settlers.Count;
+        var swords = game.CastleStock.Count(Good.Sword);
+        var shields = game.CastleStock.Count(Good.Shield);
+        swords.Should().BePositive(because: "the start stock holds swords beyond the first settlers'");
 
         for (var pass = 0; pass < 2 * 125 + 1; pass++)
         {
@@ -514,10 +526,10 @@ public sealed class BasicContentSetPlayTests
             .Select(settler => settler.Job)
             .ToArray()
             .Should()
-            .Equal([new Jobless(), new Jobless()]);
-        game.SupplyState!.KnightsOwed.Should().Be(1, because: "the knight the second try owes stays owed");
-        game.CastleStock.Count(Good.Sword).Should().Be(0, because: "the castle stock holds no sword");
-        game.CastleStock.Count(Good.Shield).Should().Be(0, because: "the castle stock holds no shield");
+            .Equal([new Jobless(), new Knight(0)]);
+        game.SupplyState!.KnightsOwed.Should().Be(0, because: "the knight the second try owes is made");
+        game.CastleStock.Count(Good.Sword).Should().Be(swords - 1, because: "the knight takes a sword");
+        game.CastleStock.Count(Good.Shield).Should().Be(shields - 1, because: "the knight takes a shield");
     }
 
     [TestMethod]

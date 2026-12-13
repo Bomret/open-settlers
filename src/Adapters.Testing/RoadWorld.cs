@@ -30,7 +30,7 @@ public static class RoadWorld
             },
             MapSize.Offered[0]
         );
-        var game = GameFactory.Create(MadeProgram.FlagClassTables(), map);
+        var game = GameFactory.Create(MadeProgram.FlagClassTables(), map, setup: GameStart.Replay);
         game.Enqueue(
             new Command
             {

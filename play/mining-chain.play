@@ -30,6 +30,8 @@
 # more before the forge's sword arrives, and the forge's shield arrives before the next knight. Moved parts, named by a probe in both trees: the applied
 # commands, the castle's stock, the settlers' bytes and states, the castle's waiting list, the generator's words, the map's lake and resource layers,
 # and the tick, clock, and supply of the digest, whose waits end at other ticks. The signs and the defenders stay.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 expect seed = 4455544685788647
 expect size = 1
 wait 0.3
@@ -216,4 +218,4 @@ expect knights = 71
 expect swords = 126
 expect shields = 126
 dump chain-done
-expect digest = eb2c674ac0864b14
+expect digest = 3700bad2d0d19683

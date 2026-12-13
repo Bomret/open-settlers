@@ -140,7 +140,19 @@ static class StandInRulesReader
     public static StandInRules Read(string folder)
     {
         var world = Open(folder, OpenSettlersRuleTables.WorldFile)
-            .Fields(["objectClasses", "stepTimes", "scanWindows", "frameRows", "roadCapacities", "walkRows"]);
+            .Fields([
+                "objectClasses",
+                "stepTimes",
+                "scanWindows",
+                "frameRows",
+                "roadCapacities",
+                "walkRows",
+                "characters",
+                "avoidance",
+                "objectCounters",
+                "attackChances",
+            ]);
+        var avoidance = world["avoidance"].Fields(["farm", "forester"]);
         var goods = Open(folder, OpenSettlersRuleTables.GoodsFile)
             .Fields(["goods", "distribution", "startStock", "settings"]);
         var buildings = Open(folder, OpenSettlersRuleTables.BuildingsFile).Fields(["buildings", "military"]);
@@ -165,6 +177,28 @@ static class StandInRulesReader
                         row.Items(6).Select(item => item.Term(DirectionTerms, "direction")).ToImmutableArray()
                     ),
             ],
+            Characters =
+            [
+                .. world["characters"]
+                    .Items(Character.Last)
+                    .Select(row =>
+                        row.Items(CharacterTable.Words).Select(item => (ushort)item.Int(0, ushort.MaxValue)).ToArray()
+                    ),
+            ],
+            AvoidFarm = Square(avoidance["farm"], RoadAvoidance.FarmSide),
+            AvoidForester = Square(avoidance["forester"], RoadAvoidance.ForesterSide),
+            ObjectCounters =
+            [
+                .. world["objectCounters"]
+                    .Items(ObjectCounterTable.Count / 16)
+                    .SelectMany(row => row.Items(16).Select(item => (byte)item.Int(0, 255))),
+            ],
+            AttackChances =
+            [
+                .. world["attackChances"]
+                    .Items(AttackChanceTable.Count)
+                    .Select(item => (ushort)item.Int(0, ushort.MaxValue)),
+            ],
             Goods = Goods(goods["goods"], goods["startStock"]),
             Distribution =
             [
@@ -186,6 +220,10 @@ static class StandInRulesReader
             PigGrowthPercent = [.. pig["growth"].Items(8).Select(item => item.Int(0, 100))],
         };
     }
+
+    // A square of costs, 0 to 63, as rows of equal length, read row by row.
+    static byte[] Square(RuleNode node, int side) =>
+        [.. node.Items(side).SelectMany(row => row.Items(side).Select(item => (byte)item.Int(0, 63)))];
 
     static readonly IReadOnlyDictionary<string, int> AttackerTerms = new Dictionary<string, int>
     {
@@ -479,7 +517,17 @@ static class StandInRulesReader
             var fields = entries[name]
                 .Fields(
                     ["size", "needs", "door", "materials", "blows", "secondFigure", "tieRank"],
-                    ["worker", "digs", "recipe", "knightRoom", "goldRoom", "occupationRoom", "claim", "attack"]
+                    [
+                        "worker",
+                        "digs",
+                        "recipe",
+                        "knightRoom",
+                        "goldRoom",
+                        "occupationRoom",
+                        "claim",
+                        "attack",
+                        "weight",
+                    ]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
             var blows = fields["blows"].Fields(["firstHalf", "secondHalf"]);
@@ -557,6 +605,7 @@ static class StandInRulesReader
                 TieRank = fields["tieRank"].Int(1, 255),
                 KnightRoom = knightRoom,
                 GoldRoom = goldRoom,
+                Weight = fields.TryGetValue("weight", out var weight) ? weight.Int(0, 255) : 0,
                 Attack = attackNode is null ? null : Attack(attackNode, knightRoom),
                 OccupationRoom = occupationRoom,
                 Claim = fields.TryGetValue("claim", out var claim) ? Claim(claim) : null,

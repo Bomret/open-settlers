@@ -7,6 +7,8 @@
 # routine writes where the game holds no gold (docs/rules/military-gold.md, "The morale step"); the gold total is the castle's 3 pieces and the hut's 1.
 # The digest covers the buildings' bytes (the gold of the hut is in the fill byte), the castle's stock, the flags' request words, and the game's total of
 # resource 1. It mixes no morale, gold total, or strength of player 0. Re-pin it after a change to the gold request.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 wait 0.3
 name hut 12 14 guard-hut
 name tower 10 5 watchtower
@@ -28,4 +30,4 @@ expect strength >= 10
 expect morale = 4096
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
-expect digest = bc8e70e0befbe14e
+expect digest = 30822e7c3a8bc490

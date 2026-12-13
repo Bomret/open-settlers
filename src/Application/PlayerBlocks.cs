@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using OpenSettlers.Domain;
 
@@ -12,24 +13,42 @@ namespace OpenSettlers.Simulation;
 /// and the morale they set (<see cref="Morale"/>, <c>docs/rules/military-gold.md</c>), its military settings (<see cref="Military"/>),
 /// and its count of knights defending the castle.
 /// </summary>
-public sealed class PlayerBlocks
+public sealed partial class PlayerBlocks
 {
     // The player of the person who plays: a mission's second party is a computer player, never this one (the mission start, 0x41eeeb).
     const int HumanPlayer = 0;
 
     readonly bool[] _inGame = new bool[Territory.Players];
     readonly bool[] _secondParty = new bool[Territory.Players];
+    readonly bool[] _outOfGame = new bool[Territory.Players];
+    readonly ComputerPlayer?[] _computer = new ComputerPlayer?[Territory.Players];
+    readonly int[] _executorState = new int[Territory.Players];
+    readonly GoalLists?[] _goals = new GoalLists?[Territory.Players];
+    readonly OpponentFields?[] _fields = new OpponentFields?[Territory.Players];
+    readonly CharacterTable? _characters;
+
+    // The phases of a cycle: 33 where no player is a computer player, and 49 where one is (the player setup, 0x42055e).
+    internal const int PhasesOfAGame = 33;
+    const int PhasesWithAComputerPlayer = 49;
 
     /// <summary>Blocks whose military settings start from <paramref name="militaryDefaults"/> and whose players are the setup's.</summary>
     /// <param name="militaryDefaults">The start values of the military settings (<see cref="RuleTables.MilitaryDefaults"/>).</param>
     /// <param name="setup">The game's setup (<see cref="GameStart.Default"/>: player 0 alone).</param>
     /// <param name="distributionDefaults">The start words of the distribution settings (<see cref="RuleTables.DistributionDefaults"/>); none where the game has no rule tables.</param>
+    /// <param name="characters">The six words of each character (<see cref="RuleTables.Characters"/>); null where the set states none, which refuses a setup with a computer player.</param>
+    /// <param name="stockLevel">
+    /// The start stock level of a computer player whose setup names none: the level the game hands its castles (<c>0x42055e</c> stores
+    /// one byte at <c>+0x162</c> that the castle's placement and the castle goal condition both read).
+    /// </param>
     public PlayerBlocks(
         IReadOnlyDictionary<MilitarySetting, int> militaryDefaults,
         GameStart? setup = null,
-        IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null
+        IReadOnlyDictionary<DistributionSetting, ushort>? distributionDefaults = null,
+        CharacterTable? characters = null,
+        byte stockLevel = 0
     )
     {
+        _characters = characters;
         Military = [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
         var distribution = distributionDefaults ?? new Dictionary<DistributionSetting, ushort>();
         Distribution = [.. Enumerable.Range(0, Territory.Players).Select(_ => new DistributionSettings(distribution))];
@@ -48,12 +67,52 @@ public sealed class PlayerBlocks
                 throw new ArgumentException($"Player {entry.Player} is in the setup twice.", nameof(setup));
             }
 
+            if (entry.SecondParty && entry.OutOfGame)
+            {
+                throw new ArgumentException(
+                    $"Player {entry.Player} is a second party, which is already outside the game: OutOfGame names a player of the game.",
+                    nameof(setup)
+                );
+            }
+
             if (entry.SecondParty && entry.Player == HumanPlayer)
             {
                 throw new ArgumentException(
                     "Player 0 is the economy player and cannot be a second party.",
                     nameof(setup)
                 );
+            }
+
+            if (entry.Computer is { } computer)
+            {
+                if (entry.Player == HumanPlayer || entry.SecondParty)
+                {
+                    throw new ArgumentException(
+                        $"Player {entry.Player} is no computer player: player 0 and a second party are not.",
+                        nameof(setup)
+                    );
+                }
+
+                if (characters is null)
+                {
+                    throw new ArgumentException(
+                        "The content set states no character tables, so no player can be a computer player.",
+                        nameof(characters)
+                    );
+                }
+
+                if (entry.OutOfGame)
+                {
+                    throw new ArgumentException(
+                        $"Player {entry.Player} is a computer player, whose bit 7 comes with bit 6: it cannot be out of the game.",
+                        nameof(setup)
+                    );
+                }
+
+                _computer[entry.Player] = computer;
+                _goals[entry.Player] = new GoalLists();
+                // 0x42055e stores the second start parameter byte at +0x162 for every player in the game.
+                _fields[entry.Player] = new OpponentFields { StartStock = entry.StockLevel ?? stockLevel };
             }
 
             // A second party is not in the game (0x42055e, 0x41eeeb): see IsSecondParty.
@@ -65,6 +124,7 @@ public sealed class PlayerBlocks
             else
             {
                 _inGame[entry.Player] = true;
+                _outOfGame[entry.Player] = entry.OutOfGame;
             }
         }
 
@@ -76,6 +136,14 @@ public sealed class PlayerBlocks
 
     /// <summary>The state's word <c>+0x5a</c> for one player in the game: <c>0x421cdc</c> multiplies the number of players by it.</summary>
     const int ShareOfOnePlayer = 0x2800;
+
+    /// <summary>
+    /// The player's weight counter (the dword <c>+0x116</c>, 0 at the player setup <c>0x42055e</c>; <c>0x1d</c> for a mission's second party,
+    /// <c>0x41eeeb</c>): the castle's placement adds the weight of its catalog entry (20 in the original), a finished building adds its type's weight and a removed one takes it off
+    /// (<see cref="BuildingEntry.Weight"/>), and a captured building moves it for both owners. The threshold decay reads it
+    /// (<see cref="GoalTimers.Decay"/>). It wraps as a 32-bit word does.
+    /// </summary>
+    public uint[] Weight { get; } = new uint[Territory.Players];
 
     /// <summary>The player's knight strength (the dword <c>+0x11a</c>): each knight weighs 2 to the power of its level.</summary>
     public int[] Strength { get; } = new int[Territory.Players];
@@ -114,12 +182,94 @@ public sealed class PlayerBlocks
     /// <summary>The number of players in the game: the economy players the setup names, without a second party.</summary>
     public int InGame { get; }
 
+    /// <summary>Whether any player in the game is a computer player.</summary>
+    public bool HasComputer => _computer.Any(computer => computer is not null);
+
     /// <summary>
-    /// Whether the player is in the game (byte 2 bit 6 of its block): the setup names it as an economy player. The player setup
-    /// <c>0x42055e</c> sets the bit only for a player whose start parameters give it a non-zero start byte, so a player outside 0 to
-    /// <see cref="Territory.Players"/> - 1 and a second party are in none.
+    /// The phases of a pass cycle (the state's word <c>+0x286</c>): 49 where a computer player is in the game, as the player setup
+    /// <c>0x42055e</c> sets it, and 33 in every other game, a second party's included (<c>docs/rules/timing.md</c>).
+    /// </summary>
+    public int PhaseCount => HasComputer ? PhasesWithAComputerPlayer : PhasesOfAGame;
+
+    /// <summary>
+    /// Whether the player is a computer player: its block's byte 2 holds both bit 7 and bit 6, as the player setup <c>0x42055e</c> sets
+    /// them for a player in the game whose character is from 1 to 11. The phases 33 to 48 draw for such a player, and the survey runs for it
+    /// (<c>0x4293f6</c>, <c>0x429580</c>).
+    /// </summary>
+    public bool IsComputer(int player) => Valid(player) && _computer[player] is not null;
+
+    /// <summary>The character and intelligence of a computer player; null for a player that is none.</summary>
+    public ComputerPlayer? ComputerOf(int player) => Valid(player) ? _computer[player] : null;
+
+    /// <summary>The goal lists of a computer player (<c>+0x434</c>, empty at the start); null for a player that is none.</summary>
+    public GoalLists? GoalsOf(int player) => Valid(player) ? _goals[player] : null;
+
+    /// <summary>The fields of a computer player's block that the goal conditions read (<see cref="OpponentFields"/>); null for a player that is none.</summary>
+    public OpponentFields? FieldsOf(int player) => Valid(player) ? _fields[player] : null;
+
+    /// <summary>
+    /// The threshold a draw of phases 33 to 48 must stay below to give the executor its turn (the word <c>+0x1ae</c>): 13535 plus 1300 for each step
+    /// of the player's intelligence. The setup stores it for every player in the game; the engine holds it for a computer player.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Where the player is no computer player.</exception>
+    public int Threshold(int player) =>
+        ComputerOf(player)?.Intelligence.Threshold
+        ?? throw new InvalidOperationException($"Player {player} is no computer player.");
+
+    /// <summary>
+    /// The six words a computer player's character gave it (<c>0x420ba0</c>, the words <c>+0x18e</c> to <c>+0x198</c>).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Where the player is no computer player.</exception>
+    public ImmutableArray<ushort> WordsOf(int player) =>
+        ComputerOf(player) is { } computer
+            ? _characters!.Of(computer.Character)
+            : throw new InvalidOperationException($"Player {player} is no computer player.");
+
+    /// <summary>
+    /// The state of each computer player's executor (the word <c>+0x1b4</c>, the index of the routine the executor's entry <c>0x46986d</c> jumps
+    /// to); 0 at the start, where the executor sites the castle. Only the executor and the castle's placement write it.
+    /// </summary>
+    public IReadOnlyList<int> ExecutorState => _executorState;
+
+    // The clock at the last decay of the goal timers (0x42a74a copies the units elapsed since and resets them).
+    ushort _decayClock;
+
+    /// <summary>
+    /// The threshold decay (<c>0x42a74a</c>, at phase 32 while the clock runs): each computer player's goal timers rise by their share of the clock units
+    /// elapsed since the last decay, and the word <c>+0x1b8</c> falls by the same units and is refilled from the player's owned nodes
+    /// (<c>+0x112</c>, <paramref name="owned"/>) and <see cref="Weight"/>.
+    /// </summary>
+    internal void DecayGoalTimers(ushort now, Func<int, int> owned)
+    {
+        var elapsed = (ushort)(now - _decayClock);
+        _decayClock = now;
+        for (var player = 0; player < Territory.Players; player++)
+        {
+            if (_fields[player] is { } fields)
+            {
+                GoalTimers.Decay(fields, elapsed, (uint)owned(player), Weight[player]);
+            }
+        }
+    }
+
+    /// <summary>Sets the executor state of a computer player (the executor's own writes and the castle's placement, <c>0x474d7e</c>).</summary>
+    internal void SetExecutorState(int player, int state) => _executorState[player] = state;
+
+    /// <summary>
+    /// Whether the player is in the game, the engine's command gate (the mission start <c>0x41eeeb</c> and the player setup <c>0x42055e</c>): the
+    /// setup names it as an economy player. The player setup sets byte 2 bit 6 only for a player whose start parameters give it a non-zero start
+    /// byte, so a player outside 0 to <see cref="Territory.Players"/> - 1 and a second party are in none. A player of a replay world gives its
+    /// commands but may lack the bit (<see cref="HasGameBit"/>).
     /// </summary>
     public bool IsInGame(int player) => Valid(player) && _inGame[player];
+
+    /// <summary>
+    /// Whether byte 2 bit 6 of the player's block is set: the player is in the game and its setup does not leave the bit clear
+    /// (<see cref="PlayerSetup.OutOfGame"/>). The player check <c>0x42abed</c> returns at once without it, so the castle's placement starts
+    /// no emergency program for such a player (<c>docs/rules/emergency-program.md</c>), and <c>Player_MakeSettlers</c> (<c>0x428a75</c>) and
+    /// the settler caps (<c>0x42a3f1</c>) pass it by.
+    /// </summary>
+    public bool HasGameBit(int player) => IsInGame(player) && !_outOfGame[player];
 
     /// <summary>
     /// Whether the setup marks the player as a second party: a player with buildings and no castle that is not in the game. Its
@@ -174,10 +324,11 @@ public sealed class PlayerBlocks
     /// <summary>
     /// Gives the player the military settings the mission start writes for a mission's second party (<c>0x41eeeb</c> stores
     /// <c>0x44444444</c> at <c>-4</c> of its block, before its first building): occupation 4 and kept minimum 4 on all four lines, so its
-    /// buildings want their full room whatever the enemy distance. A game with no second party never calls it and keeps its digest.
+    /// buildings want their full room whatever the enemy distance, and the word <c>+0x116</c> to <c>0x1d</c>. A game with no second party never calls it and keeps its digest.
     /// </summary>
     void StartSecondParty(int player)
     {
+        Weight[player] = 0x1d;
         for (var line = 0; line < MilitarySetting.Lines; line++)
         {
             Military[player].TrySet(MilitarySetting.Occupation(line), 4);

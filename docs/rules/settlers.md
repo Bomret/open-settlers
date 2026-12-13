@@ -117,7 +117,7 @@ whose first flag came first in the order of the directions. The search ends when
 the queue is empty (no route). The engine's `RoadNetwork.Route(flagCount, from, to)` (`Game.Network`) returns the first direction, or -1.
 
 The marks of a generation are 16-bit words in the flag items; when the generation counter wraps, the program clears
-all marks (`0x42ca7a`). The queue holds 994 flags a level; the engine's search has no limit.
+all marks (`0x42ca7a`). The queue holds 994 flags a level; the computer player's flag search stops a layer at 994 ([Computer roads](computer-roads.md#the-flag-search)), and the person's `RoadNetwork.Route` has no limit.
 
 ## The walk
 

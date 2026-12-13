@@ -117,6 +117,33 @@ public sealed class RemovalLogicTests
         return digest != game.Digest();
     }
 
+    // The weight counter +0x116 (docs/rules/computer-executor.md, "The weight counter"): the castle's placement adds 20 (0x442704) and the
+    // take-down of a finished building takes the weight of its type off (0x4617fd; the woodcutter's hut weighs 2).
+    [TestMethod]
+    public void TheCastlesPlacementAdds20ToTheWeightCounterAndAFinishedBuildingsTakeDownTakesItsWeightOff()
+    {
+        var game = World();
+        game.Players.Weight[0].Should().Be(20u);
+
+        Applied(game, CommandKind.RemoveBuilding, 16, 2).Should().BeTrue();
+
+        game.Players.Weight[0].Should().Be(18u);
+    }
+
+    [TestMethod]
+    public void AWeightCounterThatHasReachedFFFF0000IsSentBackToZeroByTheSettlerSupply()
+    {
+        var map = new Map(MapSize.Offered[0]);
+        var game = GameFactory.Create(MadeProgram.MadeTables(), map, settlerSupply: true);
+        game.Players.Weight[2] = 0xfffeffff;
+        game.Players.Weight[3] = 0xffff0000;
+
+        Run(game, 1);
+
+        game.Players.Weight[2].Should().Be(0xfffeffffu, because: "below the limit");
+        game.Players.Weight[3].Should().Be(0u);
+    }
+
     [TestMethod]
     public void AFlagTakenDownLeavesItsSlotToTheNextFlagPlaced()
     {

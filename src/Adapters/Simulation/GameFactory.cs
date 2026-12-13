@@ -13,7 +13,8 @@ public static class GameFactory
     /// <summary>
     /// A game on <paramref name="map"/> with the rule tables of <paramref name="tables"/> (read from the install's program), at
     /// tick 0 with no command queued and no castle. The castle will hold the stock of <paramref name="stockLevel"/>
-    /// (<see cref="StartStock.At"/>). The game changes the map it is given: placing the castle writes the castle, its flag,
+    /// (<see cref="StartStock.At"/>), and a computer player whose setup names no level takes the same level
+    /// (<see cref="OpponentFields.StartStock"/>). The game changes the map it is given: placing the castle writes the castle, its flag,
     /// the heights, and the territory into the map. With <paramref name="everyPassTurns"/> each pass gives the settlers in
     /// motion one more turn (<see cref="MainPass.EveryPassTurns"/>). <paramref name="digest"/> is the game's digest port,
     /// <see cref="GameDigest"/> by default. With <paramref name="handsOutGoods"/> the pass of the last phase of each cycle runs the
@@ -26,7 +27,11 @@ public static class GameFactory
     /// game leaves out, which the tests of the converter worker use to play an original converter without its own module (ADR 0022); a
     /// game of play never gives it. The <paramref name="setup"/> names the players in the game and any second party, which is
     /// not in the game, as the original's player setup (<c>0x42055e</c>) fixes them at the start; without it the game has player 0 alone
-    /// (<see cref="GameStart.Default"/>).
+    /// (<see cref="GameStart.Default"/>). Every game runs the player's emergency program (<see cref="EmergencyState"/>), which the castle's
+    /// placement starts, as the original runs it for a player in the game (byte 2 bit 6). A setup that marks a player
+    /// <see cref="PlayerSetup.OutOfGame"/> (<see cref="GameStart.Replay"/>) leaves the bit clear, as the emulator verbs that run without the
+    /// settler supply do: that player still gives commands, but its placement starts no program and the player check
+    /// <c>0x42abed</c> skips it. The worlds that replay such a recording say so; a game of play never does.
     /// </summary>
     public static Game Create(
         RuleTables tables,
@@ -41,6 +46,8 @@ public static class GameFactory
         GameStart? setup = null
     )
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(stockLevel);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(stockLevel, byte.MaxValue);
         // Two code-less entries of one kind with one word: the flag word, the carrier's mode, the building table's item, a settler's
         // item, the snapshot, and the digest could not tell them apart.
         var catalog = tables.Catalog;
@@ -61,7 +68,37 @@ public static class GameFactory
         );
         var clock = new GameClock();
         var storages = new StorageTable(tables.Catalog);
-        var players = new PlayerBlocks(tables.MilitaryDefaults, setup, tables.DistributionDefaults);
+        var players = new PlayerBlocks(
+            tables.MilitaryDefaults,
+            setup,
+            tables.DistributionDefaults,
+            tables.Characters,
+            (byte)stockLevel
+        );
+        if (players.HasComputer && tables.ObjectCounters is null)
+        {
+            throw new ArgumentException(
+                "The content set states no object counter table, so no player can be a computer player.",
+                nameof(tables)
+            );
+        }
+
+        if (players.HasComputer && tables.AttackChances is null)
+        {
+            throw new ArgumentException(
+                "The content set states no attack chance table, so no player can be a computer player.",
+                nameof(tables)
+            );
+        }
+
+        if (players.HasComputer && tables.RoadAvoidance is null)
+        {
+            throw new ArgumentException(
+                "The content set states no road avoidance shapes, so no player can be a computer player.",
+                nameof(tables)
+            );
+        }
+
         var settings = players.Distribution;
         var flags = new FlagTable();
         var network = new RoadNetwork();
@@ -142,7 +179,9 @@ public static class GameFactory
             walkHome.Begin,
             player => storages.Of(player).Castle is not null,
             id => causes.ForgetPlacement(id),
-            territory
+            territory,
+            players,
+            () => causes.Sender
         );
         territory.TakeDownLost = removal.TakeDownLostNode;
         // The job rules modules (ADR 0016): the generated registry builds each from the shared parts.
@@ -192,6 +231,65 @@ public static class GameFactory
         carriers.Register(behaviours);
         hut.Register(behaviours);
         walkHome.Register(behaviours);
+        var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
+        var opponent = new ComputerOpponent(
+            players,
+            map,
+            buildings,
+            flags,
+            tables,
+            draws,
+            player => storages.Of(player).Castle is not null
+        );
+        var executor = ComputerExecutor.Of(
+            players,
+            computer => opponent.Survey(computer),
+            new Census(players, buildings, settlers, storages, tables.Catalog),
+            new SitePruning(map, tables, players),
+            review: new BuildingReview(players, buildings, map, () => game!.Sink),
+            settings: new SettingsTask(
+                players,
+                buildings,
+                settlers,
+                storages.Of,
+                territory.OwnedNodes,
+                draws,
+                () => game!.Sink
+            ),
+            flagRoads: new FlagRoads(
+                players,
+                map,
+                player => storages.Of(player).FlagSlot,
+                tables,
+                () => new ComputerRoads(tables, map, buildings, network, flags),
+                () => game!.Sink,
+                computer => opponent.Survey(computer)
+            ),
+            build: BuildTask(
+                players,
+                map,
+                buildings,
+                tables,
+                storages,
+                territory,
+                flags,
+                network,
+                (command, cause) => game!.Sink.Send(command, cause),
+                computer => opponent.Survey(computer)
+            ),
+            attack: new AttackTask(
+                players,
+                map,
+                buildings,
+                settlers,
+                opponent,
+                tables.AttackChances?.Words ?? [],
+                (player, x, y) => attacks.OfferAt(player, x, y)?.Total ?? 0,
+                draws,
+                computer => opponent.Survey(computer),
+                () => game!.Sink
+            )
+        );
         var pass = new MainPass(
             clock,
             tables,
@@ -205,16 +303,33 @@ public static class GameFactory
             hut,
             removal,
             roster,
-            new SitePass(map, flags, tables, settings, modules, roster.AskForWorker),
+            new SitePass(
+                map,
+                flags,
+                tables,
+                settings,
+                modules,
+                roster.AskForWorker,
+                players,
+                buildings,
+                draws,
+                removal
+            ),
             modules,
             handsOutGoods
                 ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
                 : null,
             supplies,
-            players
+            players,
+            draws,
+            new EmergencyCheck(players, storages, buildings),
+            territory.OwnedNodes
         )
         {
             EveryPassTurns = everyPassTurns,
+            // The survey of a computer player (phases 0 to 31): its castle bit is set once the player has its castle.
+            Survey = computer => opponent.Survey(computer),
+            Executor = executor.Turn,
         };
         var garrison = new Garrison(movement, settlers, buildings, roster, territory, history, tables.Catalog, players);
         var placement = new BuildingPlacement(
@@ -229,7 +344,6 @@ public static class GameFactory
             territory,
             players
         );
-        var attacks = new AttackLaunch(movement, settlers, buildings, flags, tables.Catalog, players, history, causes);
         RoadPlanner[] planners =
         [
             .. Enumerable
@@ -281,7 +395,8 @@ public static class GameFactory
                         history,
                         causes,
                         territory,
-                        supplies
+                        supplies,
+                        players
                     ),
                     new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),
@@ -292,6 +407,7 @@ public static class GameFactory
                     new SetSettingHandler(players, storages, history, causes),
                     new SendGeologistHandler(tables, map, storages, roster, history, causes),
                     new AttackHandler(attacks),
+                    new RecruitHandler(settlers, storages, players, history, causes),
                 ],
                 Supplies = supplies,
                 Digest = digest ?? new GameDigest(),
@@ -299,5 +415,120 @@ public static class GameFactory
         );
 
         return game;
+    }
+
+    /// <summary>
+    /// Sends the road the computer player's search chose, from the flag at (x, y): the flag where the road ends at a new one, then the road. A flag the
+    /// road leaves behind because the game refused the road is taken down again, as the original's search takes down the flag of a road it could not
+    /// build (<c>docs/rules/computer-roads.md</c>). Returns whether the road stands.
+    /// </summary>
+    internal static bool BuildRoad(
+        RoadNetwork network,
+        Func<Command, string, bool> send,
+        int player,
+        int x,
+        int y,
+        RoadPlan plan
+    )
+    {
+        const string Cause = "build task";
+        if (
+            plan.EndsAtNewFlag
+            && !send(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.PlaceFlag,
+                    X = plan.EndX,
+                    Y = plan.EndY,
+                },
+                Cause
+            )
+        )
+        {
+            return false;
+        }
+
+        // A flag on a road splits it, so the count is taken after the flag.
+        var count = network.Roads.Count;
+        send(
+            new Command
+            {
+                Tick = 0,
+                Player = player,
+                Kind = CommandKind.BuildRoad,
+                X = x,
+                Y = y,
+                Directions = [.. plan.Directions],
+            },
+            Cause
+        );
+        if (network.Roads.Count > count)
+        {
+            return true;
+        }
+
+        if (plan.EndsAtNewFlag)
+        {
+            send(
+                new Command
+                {
+                    Tick = 0,
+                    Player = player,
+                    Kind = CommandKind.RemoveFlag,
+                    X = plan.EndX,
+                    Y = plan.EndY,
+                },
+                Cause
+            );
+        }
+
+        return false;
+    }
+
+    // The build task (0x469a7a): its placement sends the player's commands through the game's sink, which exists once the game does, and its road search
+    // sends a flag where the road ends at a new one, then the road.
+    static ComputerBuildTask BuildTask(
+        PlayerBlocks players,
+        Map map,
+        BuildingTable buildings,
+        RuleTables tables,
+        StorageTable storages,
+        Territory territory,
+        FlagTable flags,
+        RoadNetwork network,
+        Func<Command, string, bool> send,
+        Action<int> survey
+    )
+    {
+        // The road search is built at its first placement, as the roads-and-flags task builds its own: the rule tables of a game whose computer
+        // player never places may hold no avoidance shapes.
+        var roads = new Lazy<ComputerRoads>(() => new ComputerRoads(tables, map, buildings, network, flags));
+        var placement = new ComputerPlacement(
+            players,
+            map,
+            buildings,
+            tables,
+            player => storages.Of(player).Castle is not null,
+            territory.OwnedNodes,
+            send,
+            (player, x, y, settings) =>
+                roads.Value.Run(player, x, y, settings, plan => BuildRoad(network, send, player, x, y, plan))
+        )
+        {
+            // ComputerRoads refuses the free-site mode (docs/rules/computer-build.md, "Stand-ins and departures").
+            FreeSiteRoads = false,
+        };
+
+        return new ComputerBuildTask(
+            players,
+            buildings,
+            tables.Catalog,
+            territory.OwnedNodes,
+            placement.Place,
+            survey,
+            send
+        );
     }
 }

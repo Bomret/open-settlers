@@ -488,6 +488,14 @@ public sealed partial class OpenSettlersRuleTablesTests
         var catalog = Checked().Catalog;
 
         catalog.Require(BuildingType.GuardHut).GoldRoom.Should().Be(1);
+        catalog
+            .Require(BuildingType.GuardHut)
+            .Weight.Should()
+            .Be(2, because: "a military building weighs the knights it holds");
+        catalog
+            .Require(BuildingType.Castle)
+            .Weight.Should()
+            .Be(12, because: "the castle's stand-in weight lies in StandInRules");
         catalog.Require(BuildingType.Watchtower).GoldRoom.Should().Be(3);
         catalog.Require(BuildingType.LargeCastle).GoldRoom.Should().Be(5);
         catalog.Require(BuildingType.Castle).GoldRoom.Should().Be(0);
@@ -815,6 +823,156 @@ public sealed partial class OpenSettlersRuleTablesTests
     public void AFrameKeyThatIsNotInCanonicalSpellingIsRefused()
     {
         Refuses(World, "\"81\": -1,", "\"081\": -1,", "frameRows.frames.081", "not a frame number");
+    }
+
+    [TestMethod]
+    public void TheBasicSetStatesItsOwnSixCharacterWordsForEachOfTheElevenCharacters()
+    {
+        var characters = Checked().Characters!;
+
+        characters.Of(new Character { Value = 1 }).Should().Equal(5, 9000, 14000, 2, 3000, 60300);
+        characters.Of(new Character { Value = 11 }).Should().Equal(15, 19000, 34000, 22, 33000, 63300);
+        Enumerable
+            .Range(Character.First, Character.Last)
+            .Select(value => string.Join(',', characters.Of(new Character { Value = value })))
+            .Distinct()
+            .Count()
+            .Should()
+            .Be(Character.Last, because: "no two characters share a row");
+    }
+
+    [TestMethod]
+    public void ASetThatLeavesOutTheCharactersIsRefusedAtLoad()
+    {
+        Refuses(World, "\"characters\": [", "\"charactersTypo\": [", "characters", "missing");
+    }
+
+    [TestMethod]
+    public void ACharacterRowOfAnotherLengthOrAWordOutOfARangeIsRefused()
+    {
+        Refuses(World, "[5, 9000, 14000, 2, 3000, 60300],", "[5, 9000, 14000, 2, 3000],", "characters[0]", "holds 5");
+        Refuses(
+            World,
+            "[5, 9000, 14000, 2, 3000, 60300],",
+            "[5, 9000, 14000, 2, 3000, 70000],",
+            "characters[0][5]",
+            "70000"
+        );
+    }
+
+    [TestMethod]
+    public void TheBasicSetStatesItsOwnAvoidanceShapesForTheRoadSearch()
+    {
+        var shapes = Checked().RoadAvoidance!;
+
+        shapes.Farm.Should().HaveCount(RoadAvoidance.FarmSide * RoadAvoidance.FarmSide);
+        shapes.Forester.Should().HaveCount(RoadAvoidance.ForesterSide * RoadAvoidance.ForesterSide);
+        shapes
+            .Farm[3 * RoadAvoidance.FarmSide + 3]
+            .Should()
+            .Be(3, because: "the costs rise to 3 at the farm's own node");
+        shapes.Forester[6 * RoadAvoidance.ForesterSide + 6].Should().Be(4);
+    }
+
+    [TestMethod]
+    public void ASetThatLeavesOutTheAvoidanceShapesIsRefusedAtLoad()
+    {
+        Refuses(World, "\"avoidance\": {", "\"avoidanceTypo\": {", "avoidance", "missing");
+    }
+
+    [TestMethod]
+    public void AnAvoidanceShapeOfAnotherSizeOrACostOutOfRangeIsRefused()
+    {
+        Refuses(World, "[1, 1, 1, 1, 1, 1, 1],", "[1, 1, 1, 1, 1, 1],", "avoidance.farm[0]", "holds 6");
+        Refuses(World, "[1, 2, 3, 3, 3, 2, 1],", "[1, 2, 64, 3, 3, 2, 1],", "avoidance.farm[2][2]", "64");
+    }
+
+    [TestMethod]
+    public void TheBasicSetStatesItsOwnAttackChanceTable()
+    {
+        var table = Checked().AttackChances!;
+
+        table.Words.Should().HaveCount(AttackChanceTable.Count);
+        table.Words[0].Should().Be(450);
+        table.Words[16].Should().Be(13250);
+        table.Words.Should().BeInAscendingOrder(because: "the chance grows with the level");
+        table
+            .Words.Intersect(MadeProgram.MadeAttackChances().Words)
+            .Should()
+            .BeEmpty(because: "no word is the original's");
+    }
+
+    [TestMethod]
+    public void ASetThatLeavesOutTheAttackChancesIsRefusedAtLoad()
+    {
+        Refuses(World, "\"attackChances\": [", "\"attackChancesTypo\": [", "attackChances", "missing");
+    }
+
+    [TestMethod]
+    public void AnAttackChanceTableOfAnotherLengthIsRefused()
+    {
+        Refuses(World, "[450, 1250, 2050, ", "[450, ", "attackChances", "holds");
+    }
+
+    [TestMethod]
+    public void TheBasicSetStatesItsOwnObjectCounterTable()
+    {
+        var table = Checked().ObjectCounters!;
+
+        table[1].Should().Be(0x54, because: "the flag, at the offset the opponent reads for flags");
+        table[3].Should().Be(ObjectCounterTable.Building, because: "a large building");
+        table[127].Should().Be(0);
+    }
+
+    // The opponent's goals read the offset 0xa + 2 * n as the counter of building type n (1 to 24), so no object counts there.
+    [TestMethod]
+    public void TheBasicSetCountsNoObjectOnTheCounterOfABuildingType()
+    {
+        var table = Checked().ObjectCounters!;
+        var buildingOffsets = Enumerable.Range(1, 24).Select(type => 0xa + (2 * type)).ToHashSet();
+
+        Enumerable
+            .Range(0, 128)
+            .Where(code => buildingOffsets.Contains(table[code]))
+            .Should()
+            .BeEmpty(because: "a counter slot of a building type holds only buildings");
+    }
+
+    // The scorers of the computer opponent's goals 2 and 4 read the trees at the offset 0x3c and the stone heaps at 0x40
+    // (docs/rules/computer-survey.md, "The counters"); the offsets 0x30 and 0x34 are the counters of building types.
+    [TestMethod]
+    public void TheBasicSetCountsEveryTreeAtTheOffsetTheTreeGoalReadsAndEveryStoneHeapAtTheStoneGoalsOffset()
+    {
+        var table = Checked().ObjectCounters!;
+
+        Enumerable
+            .Range(MapObject.FirstTreeCode, MapObject.EndTreeCode - MapObject.FirstTreeCode)
+            .Select(code => (int)table[code])
+            .Should()
+            .AllBeEquivalentTo(0x3c, because: "the trees");
+        Enumerable
+            .Range(MapObject.FirstHeapCode, MapObject.LastHeapCode - MapObject.FirstHeapCode + 1)
+            .Select(code => (int)table[code])
+            .Should()
+            .AllBeEquivalentTo(0x40, because: "the stone heaps");
+    }
+
+    [TestMethod]
+    public void ASetThatLeavesOutTheObjectCountersIsRefusedAtLoad()
+    {
+        Refuses(World, "\"objectCounters\": [", "\"objectCountersTypo\": [", "objectCounters", "missing");
+    }
+
+    [TestMethod]
+    public void AnObjectCounterRowOfAnotherLengthIsRefused()
+    {
+        Refuses(
+            World,
+            "[0, 84, 128, 128, 128, 0, 0, 0, 60, 60, 60, 60, 60, 60, 60, 60],",
+            "[0, 84, 128],",
+            "objectCounters[0]",
+            "holds 3"
+        );
     }
 
     [TestMethod]

@@ -12,7 +12,8 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed partial class EmulatorRecordingHeaderTests
 {
-    // The recordings that tests read through EmulatorFixture.Load. morale-formula.txt is read by Domain.Tests; this project links it in.
+    // The recordings that tests read through EmulatorFixture.Load. morale-formula.txt is read by Domain.Tests, computer-phases.txt by
+    // Application.Tests, and computer-characters.txt by Import.HistoryEdition.Tests; this project links them in.
     static readonly string[] Recordings =
     [
         "attack-launches.txt",
@@ -21,6 +22,12 @@ public sealed partial class EmulatorRecordingHeaderTests
         "building-sites.txt",
         "butcher-materials.txt",
         "butcher-removals.txt",
+        "computer-capture-list.txt",
+        "computer-characters.txt",
+        "computer-flag-roads.txt",
+        "computer-phases.txt",
+        "computer-roads.txt",
+        "emergency-program.txt",
         "construction-builder.txt",
         "construction-digger.txt",
         "construction-materials.txt",
@@ -30,6 +37,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "flag-goods.txt",
         "food-sites.txt",
         "geologist-walks.txt",
+        "goal-choice.txt",
         "grain-split-farm.txt",
         "grain-split-settings.txt",
         "grain-split.txt",
@@ -46,6 +54,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "pig-materials.txt",
         "pig-removals.txt",
         "removals.txt",
+        "ring-searches.txt",
         "road-splits.txt",
         "saw-removals.txt",
         "smelter-removals.txt",

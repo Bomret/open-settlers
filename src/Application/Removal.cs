@@ -33,6 +33,8 @@ namespace OpenSettlers.Simulation;
 /// <param name="hasCastle">Whether the player's castle is placed: the player's click on a node is refused before.</param>
 /// <param name="forgetPlacement">The building's thing no longer carries the cause of the command that placed it.</param>
 /// <param name="territory">The territory a military building taken down gives up (null where the game keeps none).</param>
+/// <param name="players">The players' blocks: a building taken down is forgotten as its player's first site (null where the game keeps none).</param>
+/// <param name="sender">The goal or task of the computer opponent whose command is applied now (<see cref="Causes.Sender"/>), recorded in the raze causes; null where the game has none.</param>
 public sealed class Removal(
     SettlerMovement movement,
     SettlerTable settlers,
@@ -45,7 +47,9 @@ public sealed class Removal(
     Action<int> beginWalkHome,
     Func<int, bool> hasCastle,
     Action<ThingId> forgetPlacement,
-    Territory? territory = null
+    Territory? territory = null,
+    PlayerBlocks? players = null,
+    Func<string?>? sender = null
 )
 {
     // The command being applied that takes things down, joins roads, or splits one, for the cause of the events its changes record
@@ -210,7 +214,7 @@ public sealed class Removal(
             return false;
         }
 
-        _raze = Cause.Razed(history.FlagId(Map.At(index).LinkedSlot));
+        _raze = Cause.Razed(history.FlagId(Map.At(index).LinkedSlot)) with { Sender = sender?.Invoke() };
         TakeFlagDown(index);
         _raze = null;
 
@@ -226,7 +230,7 @@ public sealed class Removal(
             return false;
         }
 
-        _raze = Cause.Razed(history.BuildingId(buildings.SlotOf(building)));
+        _raze = Cause.Razed(history.BuildingId(buildings.SlotOf(building))) with { Sender = sender?.Invoke() };
         TakeBuildingDown(building);
         _raze = null;
 
@@ -264,7 +268,7 @@ public sealed class Removal(
 
         // A road has no ID: its cause names the flag it leaves from.
         var outer = _raze;
-        _raze ??= Cause.Razed(history.FlagId(road.FromSlot));
+        _raze ??= Cause.Razed(history.FlagId(road.FromSlot)) with { Sender = sender?.Invoke() };
         TakeRoadDown(index, first);
         TakeRoadDown(index, second);
         roads.Remove(road);
@@ -856,6 +860,12 @@ public sealed class Removal(
         }
     }
 
+    /// <summary>
+    /// Takes the building down as the game's own pass does (a computer player's take-down of a site or of an empty mine), with no click: the
+    /// effects of the click's take-down without its checks.
+    /// </summary>
+    public void TakeDown(Building building) => TakeBuildingDown(building);
+
     // 0x4617fd for a building that is not the castle: the building is marked taken down (it burns for 0x7ff clock units, Burn), its
     // node and its flag lose the marks of the building, its worker walks home, the goods that wait for it lose their destination
     // (ReleaseGoodsFor), and its flag goes where no road leaves it. A military building first gives its territory up where a knight
@@ -870,6 +880,9 @@ public sealed class Removal(
             return;
         }
 
+        // 0x462ad5: the player's first sites that name the building's slot are forgotten (the original does it before its mark test, which
+        // changes nothing: a marked building was forgotten when it was marked).
+        players?.Emergency(building.Player).Forget(buildings.SlotOf(building));
         var flag = flags[building.Flag];
         var flagNode = Map.Index(flag.X, flag.Y);
         building.IsDemolishing = true;
@@ -889,6 +902,12 @@ public sealed class Removal(
         // part in it (it has bit 7 and is no military building yet, docs/rules/removal.md), and the high nibble of its byte 9 counts
         // the stones on site.
         var isMilitary = building.Site is null && movement.Tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 };
+        if (building.Site is null && players is not null)
+        {
+            // 0x4617fd: a finished building's weight leaves its player's weight counter (+0x116); a site (bit 7 of its type byte) takes none off.
+            players.Weight[building.Player] -= (uint)(movement.Tables.Catalog.EntryOf(building.Type)?.Weight ?? 0);
+        }
+
         if (isMilitary)
         {
             Map.Resource1Total -= building.FillHigh >> 4;

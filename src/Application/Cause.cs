@@ -17,6 +17,9 @@ public sealed record Cause
     /// <summary>The thing the command was given for; null for a rule area and for a layout.</summary>
     public ThingId? Thing { get; init; } = null;
 
+    /// <summary>The goal or task of the computer opponent that sent the command (<see cref="CommandSink"/>); null for a person's command and for every other cause. History only.</summary>
+    public string? Sender { get; init; }
+
     /// <summary>The kind of a place command.</summary>
     public const string PlacedKind = "placed";
 
@@ -91,5 +94,6 @@ public sealed record Cause
     public bool IsCommand => Kind is PlacedKind or RazedKind;
 
     /// <summary>The kind, then the thing commanded where there is one: <c>placed building#1.1</c>.</summary>
-    public override string ToString() => Thing is { } thing ? $"{Kind} {thing}" : Kind;
+    public override string ToString() =>
+        (Thing is { } thing ? $"{Kind} {thing}" : Kind) + (Sender is { } sender ? $" by {sender}" : "");
 }

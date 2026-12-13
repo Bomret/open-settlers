@@ -27,5 +27,12 @@
     <None Include="fight-draws.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="road-strips.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="enemy-scan-offsets.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-characters.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="attack-chances.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="..\Application.Tests\ring-searches.txt"
+      Link="ring-searches.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
   </ItemGroup>
 </Project>

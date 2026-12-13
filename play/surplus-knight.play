@@ -6,6 +6,8 @@
 # of this layout's run at 4000 ticks on the History Edition; re-pin it after a change to that rule.
 # The shots hut-before/hut-after and tower-before/tower-after (radius 2, scale 8) show the occupation height of the flag mark (docs/rules/military-buildings.md, "The flag's mark"): it rises
 # 2 pixels for each knight inside a guard hut and 1 for each in a watchtower, so the hut's mark (2 knights, then 1) stands 2 pixels, and the tower's (3 knights, then 2) 1 pixel, lower in the -after shot.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 wait 0.3
 name hut 12 14 guard-hut
 expect hut.distance = 0
@@ -40,4 +42,4 @@ shot hut-after 12 14 2 8
 shot tower-after 10 5 2 8
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
-expect digest = 526435d0d0181576
+expect digest = b34561ba0bdda3c8

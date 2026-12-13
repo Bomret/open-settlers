@@ -7,7 +7,7 @@ namespace OpenSettlers.Simulation;
 /// One pass of the original's main loop for the item tables (ADR 0005): the clock step, the scan that clears the retry bits
 /// (<c>0x428728</c>), the objects' turn, the phase step (<c>0x4291c2</c>), then the slices of the flag table (<c>0x46414d</c>,
 /// the carriers' requests only), the building table (<c>0x42cb2d</c>), and the settler table (<c>0x42f3d9</c>); at the last phase of the
-/// cycle, where one is given, the castle's hand-out of goods (<c>0x42965c</c>). Where the game runs it, the settler supply turns after
+/// cycle, where one is given, the player check (<c>0x42abac</c>, the emergency program) and the castle's hand-out of goods (<c>0x42965c</c>). Where the game runs it, the settler supply turns after
 /// the objects' turn, as the end of <c>0x4286d8</c> runs <c>Player_MakeSettlers</c>. The original's other passes (the players' other
 /// timers, the sound) are not ported.
 /// </summary>
@@ -28,18 +28,33 @@ public sealed class MainPass(
     IReadOnlyList<JobRules> modules,
     StorageDistribution? distribution = null,
     SettlerSupplies? supplies = null,
-    PlayerBlocks? players = null
+    PlayerBlocks? players = null,
+    IRandomDraws? draws = null,
+    EmergencyCheck? emergency = null,
+    Func<int, int>? ownedNodes = null
 )
 {
-    // The phases of a pass cycle (docs/rules/timing.md). **Inferred** for a game with no computer opponent: the
-    // original sets 33 where no player's start parameter at +0x1d6 is from 1 to 11 (0x42055e).
-    const int PhaseCount = 33;
-
     // The phases from this one on run no item table.
     const int TablePhases = 32;
 
-    /// <summary>The phase the last pass ran, 0 to 32.</summary>
+    // Made at the first pass that reaches phase 33, so the executor's entry is the one the game set.
+    ComputerPhases? _computerPhases;
+
+    /// <summary>The phase the last pass ran, 0 to 32, or 0 to 48 in a game with a computer player.</summary>
     public int Phase { get; private set; }
+
+    /// <summary>
+    /// The survey's entry (<c>Ai_PhaseUpdate</c>, <c>0x429580</c>), called with a computer player in the per-player update of phases 0 to 31
+    /// (the player <c>phase &amp; 3</c>). The game's factory sets it to <see cref="ComputerOpponent.Survey"/>; the default does nothing and draws nothing.
+    /// </summary>
+    public Action<int> Survey { get; init; } = _ => { };
+
+    /// <summary>
+    /// The executor's entry (<c>0x46986d</c>), called with the computer player whose draw in phases 33 to 48 was below its threshold. The
+    /// original's entry returns at once while the clock step is 0, a pause the engine skips (ADR 0012); the game's factory sets it to the
+    /// executor's <c>Turn</c>; the default does nothing.
+    /// </summary>
+    public Action<int> Executor { get; init; } = _ => { };
 
     /// <summary>
     /// The building the next scan of the retry bits starts at: the scan runs over a window of buildings from a cursor that
@@ -68,13 +83,33 @@ public sealed class MainPass(
         }
 
         supplies?.Turn();
-        Phase = (Phase + 1) % PhaseCount;
+        players?.StepCountdowns();
+        Phase = (Phase + 1) % (players?.PhaseCount ?? PlayerBlocks.PhasesOfAGame);
+        if (Phase < TablePhases && players is { } computers && computers.IsComputer(Phase & 3))
+        {
+            // The per-player update of phases 0 to 31 (Sim_StepPhase, 0x4291c2): the survey runs for the computer player of the phase.
+            Survey(Phase & 3);
+        }
+
+        if (Phase > TablePhases)
+        {
+            // The routines of phases 33 to 48: the pass may end in a different phase, 0 where the cycle wrapped.
+            _computerPhases ??= new ComputerPhases(
+                players!,
+                draws ?? throw new InvalidOperationException("A game with a computer player draws."),
+                Executor
+            );
+            Phase = _computerPhases.Run(Phase);
+        }
+
         if (Phase == TablePhases)
         {
             // The phase routine (0x42965c) at the last phase of the cycle: the players' morale (0x42b18d), the player's settler cap,
             // then the players' settler caps, then the castles' goods go out to the requests.
             players?.StepMorale(map.Resource1Total);
             supplies?.UpdateCaps();
+            players?.DecayGoalTimers(clock.Now, ownedNodes ?? (_ => 0));
+            emergency?.Run();
             distribution?.Run();
         }
 

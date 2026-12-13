@@ -37,7 +37,8 @@ public sealed class CastlePlacementTests
         var game = GameFactory.Create(
             TestProgram.Tables(),
             map,
-            int.Parse(fields["level"], CultureInfo.InvariantCulture)
+            int.Parse(fields["level"], CultureInfo.InvariantCulture),
+            setup: GameStart.Replay
         );
 
         game.Enqueue(

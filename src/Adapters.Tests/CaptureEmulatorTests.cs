@@ -212,7 +212,7 @@ public sealed class CaptureEmulatorTests
             tables,
             map,
             int.Parse(command[4], CultureInfo.InvariantCulture),
-            setup: Setups.WithSecondParty()
+            setup: Setups.ReplayWithSecondParty()
         );
         var options = command.ElementAtOrDefault(9)?.Split(',') ?? [];
         var own = options.Contains("own");

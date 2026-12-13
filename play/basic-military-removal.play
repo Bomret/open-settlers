@@ -12,6 +12,8 @@
 # draw, among them the knight that keeps the castle), what follows the generator, and the defenders the digest mixes. It also holds the gold of the
 # military buildings (docs/rules/military-gold.md): a military building asks for gold once its first knight has entered it, so the request words of its
 # flag carry the class of gold. The game holds no gold here, so the request is never served and no other word moved.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 wait 0.3
 expect knights = 3
 set-setting castle-defenders 1
@@ -53,4 +55,4 @@ shot shrunk 14 10 12 2
 list shrunk
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
-expect digest = 155b6f9aa6f17abb
+expect digest = 57ef0ccb30439115

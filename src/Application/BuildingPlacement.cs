@@ -218,6 +218,9 @@ public sealed class BuildingPlacement(
             }
         );
 
+        // The player's emergency program notes the first woodcutter, sawmill, and stonecutter it places (0x449ad1 to 0x449b54).
+        players.Emergency(player).NotePlaced(type, slot);
+
         // A finished military building learns how near another party's land is as soon as it stands (0x45f402): the mission start's placement
         // ends in the territory update, whose rescan does it; a building no knight occupies yet scans on its own.
         if (finished && tables.Catalog.EntryOf(type) is { KnightRoom: > 0 })

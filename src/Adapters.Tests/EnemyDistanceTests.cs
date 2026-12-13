@@ -99,7 +99,7 @@ public sealed class EnemyDistanceTests
             tables,
             map,
             int.Parse(command[3], CultureInfo.InvariantCulture),
-            setup: Setups.WithSecondParty()
+            setup: Setups.ReplayWithSecondParty()
         );
         var castle = command[4].Split(',').Select(int.Parse).ToArray();
         game.Enqueue(
@@ -164,7 +164,7 @@ public sealed class EnemyDistanceTests
             tables,
             map,
             int.Parse(command[3], CultureInfo.InvariantCulture),
-            setup: Setups.WithSecondParty()
+            setup: Setups.ReplayWithSecondParty()
         );
         foreach (var at in command[5].Split(';').Select(text => text.Split(',').Select(int.Parse).ToArray()))
         {

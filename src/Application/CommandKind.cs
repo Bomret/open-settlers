@@ -64,7 +64,8 @@ public static class CommandKind
     /// <summary>
     /// Set the distribution setting <see cref="Command.Setting"/> names to the slider step <see cref="Command.Value"/>
     /// (<c>docs/rules/distribution.md</c>), or the military setting <see cref="Command.Military"/> names to the value
-    /// (<c>docs/rules/military-settings.md</c>), as a click on the original's panels does. It aims at no node: its
+    /// (<c>docs/rules/military-settings.md</c>), as a click on the original's panels does; <see cref="Command.Word"/> in place of the value sets
+    /// a distribution setting's word exactly, as the computer player's settings task does (<c>docs/rules/computer-settings.md</c>). It aims at no node: its
     /// <see cref="Command.X"/> and <see cref="Command.Y"/> are 0 and the map's size does not bound them. Refused, with no change, where
     /// no setting or both kinds are named, the name is no setting's, the value is missing, or the value is outside the setting's range
     /// (a distribution step of 0 to <see cref="DistributionSetting.MaxStep"/>; a military setting's own range, an occupation never below
@@ -89,8 +90,17 @@ public static class CommandKind
     /// </summary>
     public const int Attack = 10;
 
+    /// <summary>
+    /// Make knights of the player's waiting jobless settlers, as the panel's buttons of 1, 5, 20, and 100 knights do (<c>0x4476ff</c> to
+    /// <c>0x447722</c> into the routine <c>0x447770</c>, <c>docs/rules/computer-settings.md</c>); <see cref="Command.Value"/> is the count,
+    /// 1 to 65535. Each knight takes a sword and a shield from the player's castle; the count stops where a settler, a sword, or a shield
+    /// runs out. It aims at no node: <see cref="Command.X"/> and <see cref="Command.Y"/> are 0. Refused, with no change, for a count outside
+    /// 1 to 65535 or no count, and where no knight can be made.
+    /// </summary>
+    public const int Recruit = 11;
+
     /// <summary>Whether the command of this kind aims at a node of the map (<see cref="Command.X"/>, <see cref="Command.Y"/>).</summary>
-    public static bool TargetsNode(int kind) => kind != SetSetting;
+    public static bool TargetsNode(int kind) => kind is not (SetSetting or Recruit);
 
     /// <summary>Every kind of command, in the order of their codes: each has a handler of its own (<see cref="ICommandHandler"/>).</summary>
     public static IReadOnlyList<int> All { get; } =
@@ -105,5 +115,6 @@ public static class CommandKind
         SetSetting,
         SendGeologist,
         Attack,
+        Recruit,
     ];
 }

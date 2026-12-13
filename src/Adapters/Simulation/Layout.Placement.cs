@@ -22,6 +22,9 @@ public sealed partial class Layout
         public Func<Game, string?>? Place { get; init; } = null;
 
         public Func<Game, string?>? Check { get; init; } = null;
+
+        // A castle entry's computer key: the player's character and intelligence, or null for a player a person plays.
+        public ComputerPlayer? Computer { get; init; } = null;
     }
 
     /// <summary>
@@ -50,6 +53,11 @@ public sealed partial class Layout
                             && !_steps.Any(step =>
                                 step.Command.Kind == CommandKind.PlaceCastle && step.Command.Player == player
                             ),
+                        Computer = _steps
+                            .FirstOrDefault(step =>
+                                step.Command.Kind == CommandKind.PlaceCastle && step.Command.Player == player
+                            )
+                            ?.Computer,
                     }),
             ],
         };
@@ -530,7 +538,7 @@ public sealed partial class Layout
                 .FirstOrDefault(n =>
                     n is not ("x" or "y" or "player")
                     && !(road && n == "directions")
-                    && !(castle && n is "stock" or "settlers")
+                    && !(castle && n is "stock" or "settlers" or "computer")
                 );
             if (unknown is not null)
             {
@@ -574,6 +582,16 @@ public sealed partial class Layout
                 return false;
             }
 
+            ComputerPlayer? computer = null;
+            if (
+                castle
+                && entry.TryGetProperty("computer", out var computerEntry)
+                && !ReadComputer(name, computerEntry, player, out computer)
+            )
+            {
+                return false;
+            }
+
             Job[]? settlers = null;
             if (
                 castle
@@ -609,8 +627,63 @@ public sealed partial class Layout
                     Name = name,
                     Command = command,
                     Check = stock is null ? null : game => StockRefusal(game, stock),
+                    Computer = computer,
                 }
             );
+
+            return true;
+        }
+
+        // The castle's computer key (docs/rules/layouts.md, "Players"): {"character": 1 to 11, "intelligence": 0 to 40}. The player is a computer
+        // player, as the original's player setup (0x42055e) marks a player by a character from 1 to 11. Only the players 1 to 3 can be one: player 0
+        // is played by a person. An engine stand-in: the original takes both from the free game's player settings.
+        bool ReadComputer(string name, JsonElement entry, int player, out ComputerPlayer? computer)
+        {
+            computer = null;
+            if (entry.ValueKind != JsonValueKind.Object)
+            {
+                Fail(name, "computer must be {\"character\", \"intelligence\"}");
+
+                return false;
+            }
+
+            var unknown = entry
+                .EnumerateObject()
+                .Select(p => p.Name)
+                .FirstOrDefault(n => n is not ("character" or "intelligence"));
+            if (unknown is not null)
+            {
+                Fail(name, $"computer: unknown key {unknown}, a computer is {{\"character\", \"intelligence\"}}");
+
+                return false;
+            }
+
+            if (!Whole(entry, "character", out var character) || character is < Character.First or > Character.Last)
+            {
+                Fail(name, $"computer: character must be a whole number from {Character.First} to {Character.Last}");
+
+                return false;
+            }
+
+            if (!Whole(entry, "intelligence", out var intelligence) || intelligence is < 0 or > Intelligence.Highest)
+            {
+                Fail(name, $"computer: intelligence must be a whole number from 0 to {Intelligence.Highest}");
+
+                return false;
+            }
+
+            if (player == 0)
+            {
+                Fail(name, "computer: player 0 is played by a person, only the players 1 to 3 are computer players");
+
+                return false;
+            }
+
+            computer = new ComputerPlayer
+            {
+                Character = new Character { Value = character },
+                Intelligence = new Intelligence { Value = intelligence },
+            };
 
             return true;
         }

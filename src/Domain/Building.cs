@@ -97,7 +97,8 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
 
     /// <summary>
     /// Whether an attack has sent knights to the building: the launch sets bit 0 of the building's flag word (byte 12, <c>0x44ad82</c>,
-    /// <c>docs/rules/military-attack.md</c>). The building's own handler reads it: that is not ported, and the exporters do not write it.
+    /// <c>docs/rules/military-attack.md</c>). An attacker at the building's flag that calls a defender out clears it (state <c>0x2c</c>,
+    /// <c>0x431ac3</c>, <c>docs/rules/military-fight.md</c>, "How a defender comes out"); a capture leaves it as it stands. The exporters do not write it.
     /// </summary>
     public bool UnderAttack { get; set; }
 

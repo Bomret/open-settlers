@@ -89,6 +89,52 @@ public sealed class OriginalCodeBoundaryTests
             "a terrain code is no original code of the catalog"
         ),
         new(
+            @"^src/Application/RingSearches\.cs$",
+            @"^static int (OwnerBits|TerrainByte|ObjectByte)\(in Node node\) => .*$",
+            "the ring searches test the owner, terrain, and object bytes of a node by bit, as the original's counters do; they are no original codes of the catalog"
+        ),
+        new(
+            @"^src/Application/BuildSite\.cs$",
+            @"^military = nodes\[i\]\.Object\.Code is >= 2 and < 5 && IsMilitary\(buildings, nodes\[i\]\.LinkedSlot\);$",
+            "the evaluator's scan of the second ring (0x44bf01) takes the object codes 2 to 4 for a building, as the original's does; the codes are the map's, no original code of the catalog (slice 02 of the computer opponent)"
+        ),
+        new(
+            @"^src/Application/Census\.cs$",
+            @"^&& settler\.Job\.OriginalCode is \{ \} code$",
+            "the census counts the waiting settlers by the original's job number, the index of its statistics array (0x474979, slice 03 of the computer opponent, ADR 0024)"
+        ),
+        new(
+            @"^src/Application/SitePruning\.cs$",
+            @"^return node\.Owner\.Code >= 4 && node\.Owner != own && tables\.ClassOf\(node\.Object\)\.Value >= EnemyClass;$",
+            "the enemy site list keeps a node whose owner bits mark another player's land (0x46c19c); that is the owner byte of the node, no original code of the catalog (slice 03 of the computer opponent, ADR 0024)"
+        ),
+        new(
+            @"^src/Application/ComputerOpponent\.cs$",
+            @"^node\.Owner\.Code >= 4$",
+            "the target test of the survey and of the attack task (0x46c94f) reads the owner bits of a node as the original does; they are no original code of the catalog"
+        ),
+        new(
+            @"^src/Application/ComputerOpponent\.cs$",
+            @"^&& node\.Object\.Code is >= 2 and < 5$",
+            "the target test of the survey and of the attack task (0x46c94f) reads the building object codes 2 to 4 of a node as the original does; they are no original codes of the catalog"
+        ),
+        new(
+            @"^src/Application/AttackTask\.cs$",
+            @"^if \(node\.Owner == own \|\| node\.Owner\.Code < 4 \|\| node\.Object\.Code is < 2 or >= 5\)$",
+            "the attack task's target test (0x46c94f) reads the owner bits and the building object codes 2 to 4 of a node as the original does; they are no original codes of the catalog"
+        ),
+        new(
+            @"^src/Application/AttackTask\.cs$",
+            @"^for \(int left = node\.Object\.Code; left >= 0; left--, cursor\+\+\)$",
+            "the attack task's scan reads as many entries as the node's building object code and one (0x46c899); a map object code is no original code of the catalog"
+        ),
+        new(
+            @"^src/Application/AttackTask\.cs$",
+            @"^(first\s*\.\s*(Object|Upper|Lower)|second\s*\.\s*Owner)\s*\.\s*Code$",
+            "the attack task forms the target words from the first bytes of the map (0x46c8e4 to 0x46c91c): the terrain, object, and owner codes are bytes of a node, no original codes of the catalog",
+            onAccess: true
+        ),
+        new(
             @"^src/(Domain/(RuleTables|MapObject|Fnv1a)|Application/(HutWork|StonecutterRules|FarmerRules))\.cs$",
             @"(^|\W)(mapObject|sapling|Object)\s*\.\s*Code$",
             "a map object code is no original code of the catalog",

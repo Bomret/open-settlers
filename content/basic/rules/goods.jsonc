@@ -119,8 +119,8 @@
     "saw": [2, 3, 3, 4, 4], // At least 2 for the first settlers; sawmillers take the rest.
     "pickaxe": [3, 3, 4, 4, 5], // At least 3 for the first settlers; stonecutters take the rest.
     "pliers": [0, 0, 0, 0, 0], // The weaponsmith's worker takes pliers.
-    "sword": [3, 3, 3, 4, 4], // At least 3 for the first settlers.
-    "shield": [3, 3, 3, 4, 4], // At least 3 for the first settlers.
+    "sword": [12, 12, 12, 14, 14], // 3 for the first settlers; the rest become the knights that the castle's defenders and the first military buildings need, so a computer player has knights to spare.
+    "shield": [12, 12, 12, 14, 14], // As many as swords.
   },
 
   // The distribution settings each player starts with, one word each, 0 to 65535 (stand-ins, the project's own values). The

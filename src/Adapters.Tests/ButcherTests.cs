@@ -120,7 +120,8 @@ public sealed class ButcherTests
             converter?.Tables(TestProgram.Tables()) ?? TestProgram.Tables(),
             map,
             int.Parse(parts[3], CultureInfo.InvariantCulture),
-            withoutModulesOf: converter?.WithoutModules
+            withoutModulesOf: converter?.WithoutModules,
+            setup: GameStart.Replay
         );
         var castle = Points(parts[4]).Single();
         var flags = Points(parts[5]);

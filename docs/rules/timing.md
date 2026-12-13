@@ -100,8 +100,8 @@ The phase selects the work of a pass:
 - Phase 32: the routine `0x42965c`. It calls `0x42b18d` first. While the clock runs, it then calls
   `0x42a74a`, which copies the running total of the elapsed units and resets it, and further routines.
 - Phases 33 to 48: the routines at `0x4293f6`, `0x42944d`, `0x4294a4`, and `0x4294fb`, one per player
-  block in turn. Each tests bits 7 and 6 of byte 2 of its player block. **Inferred:** the block marks an
-  active computer player. When both bits are set, the routine draws from the random generator through
+  block in turn. Each tests bits 7 and 6 of byte 2 of its player block, the marks of a computer player
+  ([Computer player](computer-player.md#the-player-setup)). When both bits are set, the routine draws from the random generator through
   `Rng_Step` at `0x466ade`. When the draw is below the player block's `+0x1ae`, it calls `0x46986d` and
   returns. The pass then runs no further phase, and the item-table routines of the pass still run.
   Otherwise the routine adds 1 to `Sim_Phase` itself and goes on to the next player's routine in the

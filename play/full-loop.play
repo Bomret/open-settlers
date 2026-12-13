@@ -51,7 +51,9 @@ list sites
 fast-forward until planks = 0 max 20000
 wait 0.3
 expect planks = 0
-expect stones = 0
+# The castle ran out of stones before it ran out of planks, so the emergency program (docs/rules/emergency-program.md) has paid its 2 set-aside
+# stones back by now; the 7 set-aside planks follow later.
+expect stones = 2
 dump handed-out
 shot handed-out 25 3 4 2
 
