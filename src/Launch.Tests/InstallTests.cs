@@ -47,8 +47,8 @@ public sealed class InstallTests
         var opened = LaunchInstall.TryOpen(BasicFolder(), out var content, out var problem);
 
         opened.Should().BeTrue(because: problem);
-        ((ContentSet.ContentFormat)content!).Descriptor.Name.Should().Be("basic");
-        content.Folder.Should().Be(Path.GetFullPath(BasicFolder()));
+        content.Should().BeOfType<ContentSet.ContentFormat>();
+        content!.Folder.Should().Be(Path.GetFullPath(BasicFolder()));
     }
 
     [TestMethod]
@@ -66,6 +66,37 @@ public sealed class InstallTests
         var missing = Path.Combine(Path.GetTempPath(), "open-settlers-tests-missing-folder");
 
         Refusal(missing).Should().StartWith($"content folder not found: {missing}");
+    }
+
+    // Needs a folder the user cannot list: reports inconclusive on Windows, and where the process can list it anyway (root).
+    [TestMethod]
+    public void AFolderThatCannotBeListedIsNoUsableContentNamingTheReason()
+    {
+        if (System.OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("a folder cannot be made unreadable through its file mode on Windows");
+
+            return;
+        }
+
+        var folder = Directory.CreateTempSubdirectory("open-settlers-tests-unreadable-").FullName;
+        try
+        {
+            File.SetUnixFileMode(folder, UnixFileMode.None);
+            try
+            {
+                Directory.GetFiles(folder);
+                Assert.Inconclusive("the process can list a folder with no permissions (running as root)");
+            }
+            catch (System.UnauthorizedAccessException) { }
+
+            Refusal(folder).Should().StartWith($"cannot read the content folder {folder}: ");
+        }
+        finally
+        {
+            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            Directory.Delete(folder);
+        }
     }
 
     [TestMethod]

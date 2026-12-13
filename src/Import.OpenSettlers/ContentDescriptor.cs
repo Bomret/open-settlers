@@ -29,8 +29,9 @@ public sealed record ContentDescriptor
     public required int Version { get; init; }
 
     /// <summary>
-    /// Opens the descriptor of the content set in <paramref name="folder"/>. Returns false with a <c>problem</c> that names
-    /// the folder or the file and the fault.
+    /// Opens the descriptor of the content set in <paramref name="folder"/>, a folder that exists. Returns false with a
+    /// <c>problem</c> that names the folder or the file and the fault. Throws <see cref="IOException"/> or
+    /// <see cref="UnauthorizedAccessException"/> where the folder cannot be listed.
     /// </summary>
     public static bool TryOpen(
         string folder,
@@ -39,20 +40,6 @@ public sealed record ContentDescriptor
     )
     {
         descriptor = null;
-        if (System.IO.File.Exists(folder))
-        {
-            problem = $"not a folder: {folder}";
-
-            return false;
-        }
-
-        if (!Directory.Exists(folder))
-        {
-            problem = $"content folder not found: {folder}";
-
-            return false;
-        }
-
         var file = Find(folder);
         if (file == null)
         {
@@ -69,26 +56,23 @@ public sealed record ContentDescriptor
 
     /// <summary>
     /// Whether <paramref name="folder"/> holds a descriptor file in any letter case, whether or not it parses. False for a
-    /// missing folder and for a path that names a file.
+    /// missing folder and for a path that names a file. Throws <see cref="IOException"/> or
+    /// <see cref="UnauthorizedAccessException"/> where the folder cannot be listed.
     /// </summary>
     public static bool IsPresent(string folder) => Find(folder) != null;
 
     // The descriptor file in the folder, its name matched without regard to letter case: where names differ only in case,
-    // the exact spelling wins, otherwise the first in ordinal order. Null when no spelling exists or the folder cannot be
-    // listed. The rule is the one by which an install finds its program.
+    // the exact spelling wins, otherwise the first in ordinal order. Null when no spelling exists. The rule is the one by
+    // which an install finds its program. A folder that cannot be listed throws, so the caller can name the reason.
     static string? Find(string folder)
     {
-        string[] names;
-        try
-        {
-            names = Directory.GetFiles(folder);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        if (!Directory.Exists(folder))
         {
             return null;
         }
 
-        var matches = names
+        var matches = Directory
+            .GetFiles(folder)
             .Where(candidate => string.Equals(Path.GetFileName(candidate), File, StringComparison.OrdinalIgnoreCase))
             .ToList();
 

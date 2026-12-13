@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using OpenSettlers.Import.ContentSet;
@@ -19,8 +20,8 @@ public static class LaunchInstall
     /// Opens the content folder <paramref name="folder"/>, a relative path resolved against the working directory. The
     /// History Edition source opens a folder that holds <see cref="Install.Program"/> in any letter case, the Open Settlers
     /// source one that holds a <see cref="ContentDescriptor"/>. Returns false with a <c>problem</c> that names the folder,
-    /// the reason, and <see cref="HowToGive"/> when the folder is missing, is a file, holds neither marker, holds both
-    /// (whether or not the descriptor parses), or holds a descriptor the Open Settlers source refuses. Nothing falls back
+    /// the reason, and <see cref="HowToGive"/> when the folder is missing, is a file, cannot be read, holds neither marker,
+    /// holds both (whether or not the descriptor parses), or holds a descriptor the Open Settlers source refuses. Nothing falls back
     /// to another set.
     /// </summary>
     public static bool TryOpen(
@@ -48,14 +49,15 @@ public static class LaunchInstall
     )
     {
         content = null;
-        if (args.Problems.Count > 0 || args.Content is null)
+        if (args.Problems.Count > 0)
         {
             problem = $"{string.Join("; ", args.Problems)}: {HowToGive}";
 
             return false;
         }
 
-        return TryOpen(args.Content, out content, out problem);
+        // LaunchArgs.Parse records a problem for a missing or empty --content, so Content is set here.
+        return TryOpen(args.Content!, out content, out problem);
     }
 
     /// <summary>
@@ -107,7 +109,16 @@ public static class LaunchInstall
             return $"content folder not found: {folder}";
         }
 
-        var described = ContentDescriptor.IsPresent(folder);
+        bool described;
+        try
+        {
+            described = ContentDescriptor.IsPresent(folder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return $"cannot read the content folder {folder}: {e.Message}";
+        }
+
         if (Install.TryOpen(folder, out var install, out _))
         {
             if (described)
@@ -125,12 +136,12 @@ public static class LaunchInstall
             return $"{folder} holds neither {Install.Program} nor {ContentDescriptor.File}, so it is no content set";
         }
 
-        if (!ContentDescriptor.TryOpen(folder, out var descriptor, out var refusal))
+        if (!ContentDescriptor.TryOpen(folder, out _, out var refusal))
         {
             return refusal;
         }
 
-        content = new ContentSet.ContentFormat { Folder = folder, Descriptor = descriptor };
+        content = new ContentSet.ContentFormat { Folder = folder };
 
         return null;
     }

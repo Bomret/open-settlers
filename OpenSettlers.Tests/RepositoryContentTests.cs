@@ -451,7 +451,11 @@ public sealed class RepositoryContentTests
             }
         }
 
-        offences.Should().BeEmpty(because: $"play scripts whose run line lacks a well-formed --content: {string.Join(", ", offences)}");
+        offences
+            .Should()
+            .BeEmpty(
+                because: $"play scripts whose run line lacks a well-formed --content: {string.Join(", ", offences)}"
+            );
     }
 
     [TestMethod]

@@ -1,44 +1,10 @@
 #!/bin/sh
 # Runs a play script under Movie Maker, from the repository root, and reuses the stored result when its inputs
-# are unchanged:
+# are unchanged (docs/agents/verification.md states the rest):
 #   sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] --fps <n> [--fresh] [--repro]
-# The script is play/<stem>.play. --content names the content folder, once: an install or a content set in the content
-# format, such as content/basic. The wrapper resolves it to its physical absolute path (`cd <folder> && pwd -P`: symlinks
-# resolved, no trailing separator, no ./) and passes that path to Godot, so every spelling of one folder gives one result
-# key; a missing or empty --content and a folder that does not exist exit 2. The wrapper reads no SIEDLER_DIR: pass
-# --content "$SIEDLER_DIR" for the install. Without --game-view the map view runs;
-# --game-view runs the game view with --seed and --size; --layout runs the game view on the layout file and
-# implies --game-view (a layout holds its own seed and size, so --layout with --seed or --size exits 2, and so
-# does a missing layout file or an empty layout value). The input hash covers the mode, the layout's path and
-# content, the content and path of every tracked or untracked, not ignored file under src/, scenes/ and content/ except
-# those of test projects (*.Tests), helper projects (*.Testing), and src/Testing/ (a change to a test or a test
-# helper alone keeps a stored run valid), the project files (project.godot, OpenSettlers.csproj, global.json, Directory.Build.props), the play script, the seed, the size, the content
-# folder's resolved path, the fps, and the Godot version. The files of a content folder outside src/, scenes/ and content/,
-# such as an install, are not hashed: after an edit to one, pass --fresh. A result is stored in
-# play-out/.cache/<hash>/ only for exit status 0 or 1. Each call past the argument checks appends one line to
-# play-out/runs.log; the line names the mode (map or game-view), the layout, and the content folder. Bad arguments exit 2 and leave no trace.
-# Calls for one stem run one at a time through the lock play-out/.lock-<stem>, which holds the owner's pid: a
-# call waits on a live owner (a process of another user counts as live), says so once on stderr, and takes over
-# the lock of a dead one, or of one with no pid older than 5 seconds, under the takeover mutex
-# play-out/.lock-<stem>.takeover. The comments beside the lock code state the protocol: the liveness check, the
-# mutex, and its reapers. Two gaps are left, and each needs a call that stalls or is killed. A holder that stalls
-# more than 5 seconds between creating the mutex and writing its pid reads as holding none, so a reaper can remove
-# it and a third call can take the path: two holders, and one can remove a lock another took. A reaper killed
-# inside its step leaves its reap directory, and two calls that both judge it stale can remove it one after the
-# other's new reaper has made it: two reapers of one holder, and the one that finishes second can remove a mutex a
-# live holder took. An empty --size or --seed exits 2. An unwritable play-out/ exits 2. A run builds OpenSettlers.csproj first; a
-# failed build starts no Godot, stores nothing, and exits 3. Build and Godot run through `mise exec`, which
-# supplies the pinned tools and $GODOT. PLAY_RUN_MISE replaces the mise binary (default mise), PLAY_RUN_GODOT
-# the Godot binary (default $GODOT from mise.toml), PLAY_RUN_DOTNET the dotnet binary (default dotnet).
-# --repro (once; --fresh beside it changes nothing) neither reads nor writes the cache: under the one lock it builds once,
-# runs Godot twice with the same arguments, the second time with the launch flag --minimized, and compares the runs.
-# play-out/<stem>/ keeps the visible run's output and play-out/.repro/<stem>/hidden/ the hidden run's, a path no stem
-# can name (a stem starts with no dot). Exit 0 is a match: both runs exit alike and write the same files with the
-# same bytes. Exit 5 is no match: the exit statuses differ, the hidden run printed that its window was never hidden,
-# or a file differs; the line names the first file in byte order of its name and whether a run lacks it or the
-# bytes differ. A failed build exits 3 and runs nothing; a run that exits neither 0 nor 1 ends repro mode with its
-# status and no comparison. A signal during the hidden run puts the visible run's output back in play-out/<stem>/
-# and exits 130. The log line's last field is repro-<outcome>: match, differ, never-hidden, build, or run.
+# The input hash does not cover the files of a content folder outside src/, scenes/ and content/, such as an install:
+# after an edit to one, pass --fresh. PLAY_RUN_MISE, PLAY_RUN_GODOT, and PLAY_RUN_DOTNET replace the mise, Godot, and
+# dotnet binaries.
 set -u
 
 usage() {

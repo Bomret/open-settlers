@@ -20,9 +20,5 @@ public abstract record ContentSet
     }
 
     /// <summary>A content set in the content format, marked by its content descriptor <see cref="ContentDescriptor.File"/>.</summary>
-    public sealed record ContentFormat : ContentSet
-    {
-        /// <summary>The set's content descriptor.</summary>
-        public required ContentDescriptor Descriptor { get; init; }
-    }
+    public sealed record ContentFormat : ContentSet;
 }

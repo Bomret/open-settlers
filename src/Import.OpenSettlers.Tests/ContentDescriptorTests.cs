@@ -23,24 +23,6 @@ public sealed class ContentDescriptorTests
     }
 
     [TestMethod]
-    public void AMissingFolderIsRefusedNamingTheFolder()
-    {
-        using var folder = new TempFolder();
-        var missing = Path.Combine(folder.Root, "gone");
-
-        Refusal(missing).Should().Be($"content folder not found: {missing}");
-    }
-
-    [TestMethod]
-    public void APathThatNamesAFileIsRefusedNamingThePath()
-    {
-        using var folder = new TempFolder();
-        var file = folder.Put("plain.txt", "x");
-
-        Refusal(file).Should().Be($"not a folder: {file}");
-    }
-
-    [TestMethod]
     public void AFolderWithNoDescriptorIsRefusedNamingTheFolder()
     {
         using var folder = new TempFolder();
