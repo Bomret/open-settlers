@@ -40,10 +40,17 @@ public static class AssetCheck
     /// (two kinds of one name) stops the check before it reads. A kind or an asset that throws <c>IOException</c>,
     /// <c>InvalidDataException</c> or <c>UnauthorizedAccessException</c> fails only itself; the check goes on with the
     /// rest. Any other exception propagates to the caller. A file that fails as a whole is reported once, however many
-    /// kinds list it. A launch that opened its content already passes it as <c>opened</c>, which spares the check a second
-    /// open of the folder for the content-format refusal; without it the check opens the folder named by <c>args</c>.
+    /// kinds list it. This overload opens the folder <c>args</c> names to decide the content-format refusal.
     /// </summary>
-    public static CheckReport Run(LaunchArgs args, IAssetsSource assets, ContentSet? opened = null)
+    public static CheckReport Run(LaunchArgs args, IAssetsSource assets) =>
+        Run(args, assets, args.Problems.Count > 0 ? null : LaunchInstall.KindRefusal(args));
+
+    /// <summary>
+    /// As <see cref="Run(LaunchArgs, IAssetsSource)"/>, with the content-format refusal decided by the caller, which opened
+    /// the folder already (<see cref="LaunchInstall.KindRefusal(LaunchArgs, ContentSet)"/>): <c>kindRefusal</c> is its text, or
+    /// null where there is none. This overload opens nothing.
+    /// </summary>
+    public static CheckReport Run(LaunchArgs args, IAssetsSource assets, string? kindRefusal)
     {
         if (args.Problems.Count > 0)
         {
@@ -54,9 +61,9 @@ public static class AssetCheck
             };
         }
 
-        if ((opened is null ? LaunchInstall.KindRefusal(args) : LaunchInstall.KindRefusal(args, opened)) is { } refusal)
+        if (kindRefusal is not null)
         {
-            return new CheckReport { ExitCode = LaunchArgs.BadArgumentExitCode, Lines = [$"ERROR {refusal}"] };
+            return new CheckReport { ExitCode = LaunchArgs.BadArgumentExitCode, Lines = [$"ERROR {kindRefusal}"] };
         }
 
         IReadOnlyList<IAssetKind> kinds;

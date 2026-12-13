@@ -62,7 +62,7 @@ public sealed class LaunchInstallTests
         var args = LaunchArgs.Parse(["--check", "--content", basic]);
 
         var assets = LaunchInstall.Assets(args, out var opened);
-        var report = AssetCheck.Run(args, assets, opened);
+        var report = AssetCheck.Run(args, assets, LaunchInstall.KindRefusal(args, opened));
 
         opened.Should().BeOfType<ContentSet.ContentFormat>();
         LaunchInstall.KindRefusal(args, opened).Should().Be(LaunchInstall.KindRefusal(args)).And.NotBeNull();

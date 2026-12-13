@@ -232,7 +232,7 @@ public partial class AssetBrowserView : Control
         int code;
         try
         {
-            var report = AssetCheck.Run(args, assets, opened);
+            var report = AssetCheck.Run(args, assets, LaunchInstall.KindRefusal(args, opened));
             foreach (var line in report.Lines)
             {
                 GD.Print(line);

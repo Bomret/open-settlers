@@ -79,7 +79,7 @@ public static class LaunchInstall
 
     /// <summary>
     /// As <see cref="Assets(LaunchArgs)"/>, and hands over the content set the one open produced (null where the launch names
-    /// no usable content), for <see cref="KindRefusal(LaunchArgs, ContentSet)"/> and the asset check to read without opening again.
+    /// no usable content), for <see cref="KindRefusal(LaunchArgs, ContentSet)"/>, whose text the asset check takes from the caller without opening again.
     /// </summary>
     public static IAssetsSource Assets(LaunchArgs args, out ContentSet? content) =>
         !TryOpen(args, out content, out var problem) ? new UnusableContent(problem)
