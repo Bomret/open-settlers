@@ -56,6 +56,21 @@ public sealed class LaunchInstallTests
     }
 
     [TestMethod]
+    public void OneOpenGivesThePortTheKindRefusalAndTheCheckItsRefusal()
+    {
+        var basic = PythonTool.InRepo("content", "basic");
+        var args = LaunchArgs.Parse(["--check", "--content", basic]);
+
+        var assets = LaunchInstall.Assets(args, out var opened);
+        var report = AssetCheck.Run(args, assets, opened);
+
+        opened.Should().BeOfType<ContentSet.ContentFormat>();
+        LaunchInstall.KindRefusal(args, opened).Should().Be(LaunchInstall.KindRefusal(args)).And.NotBeNull();
+        report.ExitCode.Should().Be(LaunchArgs.BadArgumentExitCode);
+        report.Lines.Should().Equal([$"ERROR {LaunchInstall.KindRefusal(args)}"]);
+    }
+
+    [TestMethod]
     public void TheAssetCheckAndTheBrowserAcceptAnInstall()
     {
         using var fake = new FakeInstall();

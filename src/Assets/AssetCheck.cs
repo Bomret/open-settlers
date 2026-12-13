@@ -35,14 +35,15 @@ public static class AssetCheck
 
     /// <summary>
     /// Runs the check over the kinds of the assets port <c>assets</c>. Exit code 4 (a bad launch argument, or a content set
-    /// in the content format, <see cref="LaunchInstall.KindRefusal"/>) wins over all;
+    /// in the content format, <see cref="LaunchInstall.KindRefusal(LaunchArgs)"/>) wins over all;
     /// exit code 2 (the port has no usable data, with the reason its <c>IOException</c> gives) wins over 1; exit code 3
     /// (two kinds of one name) stops the check before it reads. A kind or an asset that throws <c>IOException</c>,
     /// <c>InvalidDataException</c> or <c>UnauthorizedAccessException</c> fails only itself; the check goes on with the
     /// rest. Any other exception propagates to the caller. A file that fails as a whole is reported once, however many
-    /// kinds list it.
+    /// kinds list it. A launch that opened its content already passes it as <c>opened</c>, which spares the check a second
+    /// open of the folder for the content-format refusal; without it the check opens the folder named by <c>args</c>.
     /// </summary>
-    public static CheckReport Run(LaunchArgs args, IAssetsSource assets)
+    public static CheckReport Run(LaunchArgs args, IAssetsSource assets, ContentSet? opened = null)
     {
         if (args.Problems.Count > 0)
         {
@@ -53,7 +54,7 @@ public static class AssetCheck
             };
         }
 
-        if (LaunchInstall.KindRefusal(args) is { } refusal)
+        if ((opened is null ? LaunchInstall.KindRefusal(args) : LaunchInstall.KindRefusal(args, opened)) is { } refusal)
         {
             return new CheckReport { ExitCode = LaunchArgs.BadArgumentExitCode, Lines = [$"ERROR {refusal}"] };
         }

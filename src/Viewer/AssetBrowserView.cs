@@ -54,14 +54,21 @@ public partial class AssetBrowserView : Control
             return;
         }
 
-        if (LaunchInstall.KindRefusal(args) is { } refusal)
+        // The asset check and the asset browser open the folder once, here, and read the refusal and the port from that open.
+        IAssetsSource? assets = null;
+        ContentSet? opened = null;
+        if (args.Mode is LaunchMode.Check or LaunchMode.Browser)
         {
-            // The asset check and the asset browser read only an install; no window opens for a content set in the
-            // content format.
-            GD.PrintErr($"ERROR {refusal}");
-            GetTree().Quit(LaunchArgs.BadArgumentExitCode);
+            assets = LaunchInstall.Assets(args, out opened);
+            if (LaunchInstall.KindRefusal(args, opened) is { } refusal)
+            {
+                // The asset check and the asset browser read only an install; no window opens for a content set in the
+                // content format.
+                GD.PrintErr($"ERROR {refusal}");
+                GetTree().Quit(LaunchArgs.BadArgumentExitCode);
 
-            return;
+                return;
+            }
         }
 
         if (args.Mode == LaunchMode.SeedInfo)
@@ -91,7 +98,7 @@ public partial class AssetBrowserView : Control
 
         if (args.Mode == LaunchMode.Check)
         {
-            RunCheck(args, LaunchInstall.Assets(args));
+            RunCheck(args, assets!, opened);
 
             return;
         }
@@ -105,7 +112,7 @@ public partial class AssetBrowserView : Control
 
         var views = PreviewView.Discover();
         _state = AssetBrowserState.Open(
-            LaunchInstall.Assets(args),
+            assets!,
             selectFirst: false,
             previewClash: PreviewClash.Of(views.Select(v => (v.GetType().Name, v.PreviewType)))
         );
@@ -220,12 +227,12 @@ public partial class AssetBrowserView : Control
     }
 
     // A Godot callback exception does not set the exit code, so the check owns it.
-    void RunCheck(LaunchArgs args, IAssetsSource assets)
+    void RunCheck(LaunchArgs args, IAssetsSource assets, ContentSet? opened)
     {
         int code;
         try
         {
-            var report = AssetCheck.Run(args, assets);
+            var report = AssetCheck.Run(args, assets, opened);
             foreach (var line in report.Lines)
             {
                 GD.Print(line);

@@ -73,10 +73,16 @@ public static class LaunchInstall
     /// <summary>
     /// The assets port of the install the launch arguments name. Listing its kinds fails with the problem
     /// <see cref="TryOpen(LaunchArgs, out ContentSet, out string)"/> returns where the launch names no usable content, and
-    /// with <see cref="KindRefusal"/>'s text on a content set in the content format, which a caller refuses first.
+    /// with <see cref="KindRefusal(LaunchArgs)"/>'s text on a content set in the content format, which a caller refuses first.
     /// </summary>
-    public static IAssetsSource Assets(LaunchArgs args) =>
-        !TryOpen(args, out var content, out var problem) ? new UnusableContent(problem)
+    public static IAssetsSource Assets(LaunchArgs args) => Assets(args, out _);
+
+    /// <summary>
+    /// As <see cref="Assets(LaunchArgs)"/>, and hands over the content set the one open produced (null where the launch names
+    /// no usable content), for <see cref="KindRefusal(LaunchArgs, ContentSet)"/> and the asset check to read without opening again.
+    /// </summary>
+    public static IAssetsSource Assets(LaunchArgs args, out ContentSet? content) =>
+        !TryOpen(args, out content, out var problem) ? new UnusableContent(problem)
         : content is ContentSet.HistoryEdition edition ? new HistoryEditionAssets(edition.Install)
         : new UnusableContent(ReadsOnlyAnInstall(args.Mode, content.Folder));
 
@@ -87,10 +93,16 @@ public static class LaunchInstall
     /// install, and for a folder that is no usable content, whose own exit comes first.
     /// </summary>
     public static string? KindRefusal(LaunchArgs args) =>
-        args.Mode is LaunchMode.Check or LaunchMode.Browser
-        && TryOpen(args, out var content, out _)
-        && content is ContentSet.ContentFormat
-            ? ReadsOnlyAnInstall(args.Mode, content.Folder)
+        args.Mode is LaunchMode.Check or LaunchMode.Browser && TryOpen(args, out var content, out _)
+            ? KindRefusal(args, content)
+            : null;
+
+    /// <summary>
+    /// <see cref="KindRefusal(LaunchArgs)"/> over a content set already opened (null where it did not open), with no open of its own.
+    /// </summary>
+    public static string? KindRefusal(LaunchArgs args, ContentSet? opened) =>
+        args.Mode is LaunchMode.Check or LaunchMode.Browser && opened is ContentSet.ContentFormat
+            ? ReadsOnlyAnInstall(args.Mode, opened.Folder)
             : null;
 
     static string ReadsOnlyAnInstall(LaunchMode mode, string folder) =>
