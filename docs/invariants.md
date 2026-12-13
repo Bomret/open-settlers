@@ -208,7 +208,7 @@ Paths: src/Domain/Activity.cs, src/Domain/Settler.cs, src/Application/MainPass.c
 
 Class: architecture
 Concepts: Content set, Content descriptor, Content format
-Statement: A run opens exactly the content set its `--content` folder marks. The History Edition source opens a folder only on `Siedler1.exe`, and the Open Settlers source only on a content descriptor whose content format and format version it reads. A folder with no marker, with both markers, or with a format version the engine does not read opens no set, and the launch never falls back to another set or to an install named elsewhere (ADR 0025).
+Statement: A run opens exactly the content set its `--content` folder marks. The History Edition source opens a folder only on `Siedler1.exe`. The Open Settlers source opens a folder only on a content descriptor whose content format and format version it reads. A folder with no marker, with both markers, or with a format version the engine does not read opens no set. The launch never falls back to another set or to an install named elsewhere (ADR 0025).
 Breaks: silently
-Check: the launch tests open a folder of each kind and refuse a folder with no marker, with both, and with an unknown format version, each with exit 2. Reviewers check that the launch reads no environment variable for content and that no source opens a folder through another source's marker.
+Check: the launch tests open a folder of each kind. They refuse a folder with no marker, with both, and with an unknown format version, each with exit 2. Reviewers check that the launch reads no environment variable for content and that no source opens a folder through another source's marker.
 Paths: src/Launch/LaunchArgs.cs, src/Launch/LaunchInstall.cs, src/Import.HistoryEdition/Install.cs, src/Import.OpenSettlers/

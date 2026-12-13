@@ -43,7 +43,7 @@ mise run seed-info -- --content content/basic --seed 1234567812345678
 sh tools/play-run.sh zoom-pan --content content/basic --fps 10   # a play script on the map view
 ```
 
-Every command that opens content names its folder with `--content <folder>`: `content/basic` for the basic set, the install's folder for the History Edition. The engine reads no environment variable for it. A relative folder resolves against the working directory, which Godot sets to the `--path` folder. A launch without `--content` exits with code 4, and a folder that is no usable content exits with code 2 and a message that names the folder and the reason.
+Every command that opens content names its folder with `--content <folder>`: `content/basic` for the basic set, the install's folder for the History Edition. The engine reads no environment variable for it. A relative folder resolves against the working directory, which Godot sets to the `--path` folder. A launch without `--content` exits with code 4. A folder that is no usable content exits with code 2 and a message that names the folder and the reason.
 
 The play scripts of the basic set prove the game's loops. Each runs to its last step with no install and holds its `expect` lines. "Run a play script" lists the steps. `--repro` checks that two runs give the same files.
 
@@ -97,7 +97,7 @@ It reads every asset of every kind and prints one line per file with its entry c
 
 - 0: every entry was read.
 - 1: an entry cannot be read (a file that cannot be read or opened, or corrupt data), a listed file is missing, or the check crashed on an error it does not catch (`asset check crashed` goes to stderr).
-- 2: no usable content: a missing folder, a file, a folder that cannot be read, a folder that holds neither `Siedler1.exe` nor `content.json`, a folder that holds both, or a `content.json` the engine refuses ([The content format](docs/content-format.md)).
+- 2: no usable content ([The content format](docs/content-format.md)). The cases are a missing folder, a file, a folder that cannot be read, a folder that holds neither `Siedler1.exe` nor `content.json`, a folder that holds both, and a `content.json` the engine refuses.
 - 3: two asset kinds share a name.
 - 4: a bad argument, in every mode: no `--content`, a flag without its value (`--content` too), an unknown flag after `--`, a bad `--seed` or `--size`, two different mode flags, `--seed-info` without `--seed`, or `--seed` or `--size` with `--check` or the browser. The message names the problem, no window opens, and no folder is opened, so 4 wins over 2. The asset check and the asset browser also exit with code 4 on a content set in the content format, because they read only an install; the browser opens no window for it.
 

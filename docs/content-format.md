@@ -82,7 +82,7 @@ comment beside it.
   the request ranks.
 - `rules/buildings.jsonc`: each building type's size, needs, door speeds, the builder's materials and blows, and the
   workers.
-- `rules/jobs.jsonc`: the data of the builder, the digger, and the pig farmer.
+- `rules/jobs.jsonc`: the data of the builder, the digger, the geologist, and the pig farmer.
 - `rules/walk-steps.jsonc`: the dx and dy of each step of each frame of a walking settler, as named sequences of 16
   offsets, and the frames that each sequence serves.
 
