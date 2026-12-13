@@ -113,4 +113,6 @@ wait 0.3
 expect-count sign-type-3-small = 0
 list faded
 dump faded
-expect digest = 9824ec55702a8879
+# Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
+# knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
+expect digest = ab51bba0c1533508

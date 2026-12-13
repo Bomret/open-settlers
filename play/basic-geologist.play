@@ -41,9 +41,12 @@ wait 0.3
 shot first-test 25 9 3 3
 fast-forward until ticks >= 3200 max 20000
 wait 0.3
-# On that map he finds a small deposit of the type 3 at 26,12 (the sign 0x75), and walks home to wait in the castle.
-expect-at 26 12 sign-type-3-small
+# On that map he finds a small deposit of the type 3 at 28,13 (the sign 0x75), and walks home to wait in the castle.
+expect-at 28 13 sign-type-3-small
 shot signs 27 11 4 3
 list world
 dump world
-expect digest = 10ca8562eed2e626
+# Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
+# knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move, and with them the nodes the geologist signs (the small type 3
+# deposit lay at 26,12 before). With the stock back at 3 the earlier pin and the earlier sign hold.
+expect digest = 10f3a16643c89de9

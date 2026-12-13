@@ -39,4 +39,6 @@ click-tile 25 4
 button Guard hut
 wait 0.3
 expect-count building = 4
-expect digest = 38318f4855917cb1
+# Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
+# knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
+expect digest = 2856c422d5b9687c

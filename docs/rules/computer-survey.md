@@ -29,8 +29,10 @@ the searches name (byte offsets in the array):
 the object adds to; 0 counts nothing for the object; a byte with bit 7 set sends the search to the type of the building the node links to. The
 History Edition source reads the table from the program, the basic set states its own invented values (**stand-in**), and a set that states none is
 refused at load (`RuleTables.ObjectCounters`). A game on tables with none is refused when a computer player is set up. The basic set's values are **stand-in**, but
-the goals read fixed offsets, so it counts the trees at `0x3c` and the stone heaps at `0x40`, where the goals 2 and 4 and the goals that keep clear of trees read
-them (`0x30` and `0x34` are the counters of building types); `TheBasicSetCountsEveryTreeAtTheOffsetTheTreeGoalReadsAndEveryStoneHeapAtTheStoneGoalsOffset` pins them.
+the goals read fixed offsets, so it counts the flag at `0x54` (the original's table holds 84 for the flag code, read at `0x479213`), the trees at `0x3c`, and the stone heaps at `0x40`,
+where the goals 2 and 4 and the goals that keep clear of trees read them. The offset `0xa + 2 × n` is the counter of the building type n (1 to 24), so the basic set counts no object there
+(`0x30` and `0x34` are the toolmaker's and the watchtower's, and `0x38` is the gold smelter's); `TheBasicSetCountsEveryTreeAtTheOffsetTheTreeGoalReadsAndEveryStoneHeapAtTheStoneGoalsOffset` and
+`TheBasicSetCountsNoObjectOnTheCounterOfABuildingType` pin them.
 The goal 11's need counts the knights waiting in the castle and the pairs of sword and shield left in its stock, so the basic set's start stock holds swords and
 shields beyond the first settlers' and the castle's defenders (`content/basic/rules/goods.jsonc`, **stand-in**).
 
