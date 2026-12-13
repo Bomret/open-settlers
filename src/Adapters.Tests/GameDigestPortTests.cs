@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Simulation;
@@ -87,12 +88,16 @@ public sealed class GameDigestPortTests
         b.Digest().Should().NotBe(a.Digest());
     }
 
+    // The castle's placement sets 7 planks and 2 stones aside for the player's emergency program (0x442704, docs/rules/emergency-program.md) when
+    // the command names no stock of its own. A game that places the castle with an empty stock named and a game whose castle stock is emptied by
+    // hand hold the same stock and the same everything else, and differ only in the program's owed amounts.
     [TestMethod]
     public void TheDigestOfTheGameFollowsTheStateOfAPlayersEmergencyProgram()
     {
         var tables = MadeProgram.Made();
-        Game Make() =>
-            GameFactory.Create(
+        Game Make(IReadOnlyDictionary<Good, int>? stock)
+        {
+            var game = GameFactory.Create(
                 tables,
                 MapGenerator.Generate(
                     tables,
@@ -105,11 +110,31 @@ public sealed class GameDigestPortTests
                     MapSize.Offered[0]
                 )
             );
-        var a = Make();
-        var b = Make();
-        b.Players.Emergency(0).Timer = 2;
+            game.Enqueue(
+                new Command
+                {
+                    Tick = 0,
+                    Player = 0,
+                    Kind = CommandKind.PlaceCastle,
+                    X = 17,
+                    Y = 0,
+                    Stock = stock,
+                }
+            );
+            game.Tick();
+            foreach (var entry in tables.Catalog.Goods)
+            {
+                var good = new Good { Name = entry.Name };
+                while (game.CastleStock.Take(good)) { }
+            }
 
-        b.Digest().Should().NotBe(a.Digest());
+            return game;
+        }
+
+        var setAside = Make(null);
+        var named = Make(new Dictionary<Good, int>());
+
+        named.Digest().Should().NotBe(setAside.Digest());
     }
 
     // Two recruit commands of counts the castle's swords and settlers both fall short of make the same knights: only the count differs.
