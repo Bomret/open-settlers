@@ -1,7 +1,7 @@
 # The work-area overlay: Work areas tints every node a gatherer's worker searches. A stonecutter's site stands near the stone
 # heaps at 26,17 and 24,15. The digest stays the same with the overlay on and off, and a new seed turns it off.
 # Run it on the game view with seed 1234567812345678 and size 1:
-#   sh tools/play-run.sh work-areas --content "$SIEDLER_DIR"--game-view --seed 1234567812345678 --size 1 --fps 10
+#   sh tools/play-run.sh work-areas --content "$SIEDLER_DIR" --game-view --seed 1234567812345678 --size 1 --fps 10
 # The castle's click places it at 24,19. The stonecutter's site goes to 28,18.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.

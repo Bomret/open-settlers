@@ -2,7 +2,7 @@
 # the plank setting is 0xffdc = 65500 (the high byte 0xff is the rank), and a woodcutter's site, with no builder inside, asks for planks at
 # 0xff >> 2 with bit 0 cleared = 62. The lowered steps give the ranks of distribution-settings.play (30 and 12).
 # Run it with seed 1234567812345634 and size 1:
-#   sh tools/play-run.sh distribution-settings-history --content "$SIEDLER_DIR"--game-view --seed 1234567812345634 --size 1 --fps 10
+#   sh tools/play-run.sh distribution-settings-history --content "$SIEDLER_DIR" --game-view --seed 1234567812345634 --size 1 --fps 10
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3

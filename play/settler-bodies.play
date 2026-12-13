@@ -1,6 +1,6 @@
 # The carrier and the woodcutter walk as whole figures: the first loop of play/first-loop.play, then shots while they
 # walk, zoomed in and out, and with the view panned once around the map so the settlers show on its wrapped copy.
-# Run it on the layout: sh tools/play-run.sh settler-bodies --content "$SIEDLER_DIR"--layout layouts/woodcutter.jsonc --fps 10
+# Run it on the layout: sh tools/play-run.sh settler-bodies --content "$SIEDLER_DIR" --layout layouts/woodcutter.jsonc --fps 10
 wait 0.3
 
 # The carrier walks to its road and the woodcutter out to a tree.

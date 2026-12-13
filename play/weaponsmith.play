@@ -3,7 +3,7 @@
 # settlers; the guard hut asks for a knight and waits, since no knight and no weapons are in the castle. The script fast-forwards to the moment the
 # weaponsmith works, lists the things and takes a shot then, and runs on to the sword and the shield in the castle and the knight in the guard hut.
 # Run it on the layout with the install (play/weaponsmith-basic.play runs the basic set):
-#   sh tools/play-run.sh weaponsmith --content "$SIEDLER_DIR"--layout layouts/weaponsmith.jsonc --fps 10
+#   sh tools/play-run.sh weaponsmith --content "$SIEDLER_DIR" --layout layouts/weaponsmith.jsonc --fps 10
 
 wait 0.3
 name hut 13 14 guard-hut

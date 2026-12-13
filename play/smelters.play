@@ -4,7 +4,7 @@
 # is at work, lists the things and takes a shot of each smelter then, and runs on to the castle's new iron and first gold.
 # Run it on the layout with the install; the castle's start stock there holds 1 iron, 0 gold, 2 coal, 1 iron ore, and 0 gold ore
 # (play/smelters-basic.play runs the basic set, whose stock holds none of them):
-#   sh tools/play-run.sh smelters --content "$SIEDLER_DIR"--layout layouts/smelters.jsonc --fps 10
+#   sh tools/play-run.sh smelters --content "$SIEDLER_DIR" --layout layouts/smelters.jsonc --fps 10
 
 wait 0.3
 expect stock:iron = 1

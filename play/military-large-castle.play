@@ -2,7 +2,7 @@
 # first (a large site). The large castle needs 5 planks and 5 stones and the castle holds 5 planks and 2 stones, so the site is never finished:
 # the castle gives all it holds and the site waits for three more stones. Its expect values are the History Edition's
 # (play/basic-large-castle-build.play builds one from the basic stock). Run it on the game view with seed 1234567812345634 and size 1:
-#   sh tools/play-run.sh military-large-castle --content "$SIEDLER_DIR"--game-view --seed 1234567812345634 --size 1 --fps 10
+#   sh tools/play-run.sh military-large-castle --content "$SIEDLER_DIR" --game-view --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4. The large castle at 25,1 has its flag at 26,2.
 # The digest holds the castle's defenders (docs/rules/military-settings.md): the castle wants 3 defenders from the start and posts its knights in the state 0x4b, so it
 # differs from the one pinned before they were ported. Moved parts, named by a probe in both trees: the settlers' bytes and states (the knights that keep the castle),

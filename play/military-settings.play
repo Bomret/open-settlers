@@ -6,7 +6,7 @@
 # program: 1 knight at the occupation 1, 2 at the occupation 2), which leaves the castle (the knights that wait fall by 1). The Settings list, scrolled to its
 # end, shows each value and the castle's "standing" count. The basic set's counterpart is play/basic-military-settings.play.
 # Run it with the install, with seed 1234567812345634 and size 1:
-#   sh tools/play-run.sh military-settings --content "$SIEDLER_DIR"--game-view --seed 1234567812345634 --size 1 --fps 10
+#   sh tools/play-run.sh military-settings --content "$SIEDLER_DIR" --game-view --seed 1234567812345634 --size 1 --fps 10
 # The program's start values are the hinterland occupation 1 (kept 0), the third line 2 (1), the second line 3 (2), the front line 4 (3), weak
 # attackers, and 3 castle defenders. The play pins no digest.
 expect seed = 1234567812345634

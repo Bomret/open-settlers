@@ -1,5 +1,5 @@
 # A farmer sows a free meadow node near his farm and harvests the ripe fields, on layouts/farm.jsonc.
-# Run it on the layout: sh tools/play-run.sh farm --content "$SIEDLER_DIR"--layout layouts/farm.jsonc --fps 10
+# Run it on the layout: sh tools/play-run.sh farm --content "$SIEDLER_DIR" --layout layouts/farm.jsonc --fps 10
 # The castle stands at 10,10, so its flag is at 11,11. The farm at 13,10 has its flag at 14,11, a road of three steps leads west to the
 # castle's flag, and the farmer stands inside. Seven fields of the stages 0x69 to 0x7e stand on row 22. He searches the nodes around the
 # farm, walks to a free one, waits, and sows it, and then the fields grow.

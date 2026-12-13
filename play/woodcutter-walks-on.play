@@ -1,6 +1,6 @@
 # The woodcutter walks on screen between two shots: after the first shot the game ticks frame by frame, and each frame
 # that ticks draws him at his new place, painted between the objects in row order.
-# Run it on the layout: sh tools/play-run.sh woodcutter-walks-on --content "$SIEDLER_DIR"--layout layouts/woodcutter.jsonc --fps 10
+# Run it on the layout: sh tools/play-run.sh woodcutter-walks-on --content "$SIEDLER_DIR" --layout layouts/woodcutter.jsonc --fps 10
 wait 0.3
 fast-forward woodcutter state 0x10 max 20000
 scroll up 6 1056 520

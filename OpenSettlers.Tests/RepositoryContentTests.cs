@@ -430,6 +430,30 @@ public sealed class RepositoryContentTests
         offences.Should().BeEmpty(because: $"unpaired Godot .uid files: {string.Join(", ", offences)}");
     }
 
+    // Every play script's header names its run with --content and a folder that the shell splits into its own word, so a
+    // copied line runs, and the verification guide's search for the basic-set scripts finds exactly those on content/basic.
+    [TestMethod]
+    public void EachPlayScriptsRunLineNamesItsContentFolder()
+    {
+        var content = new System.Text.RegularExpressions.Regex(
+            """--content (content/basic|"\$SIEDLER_DIR"|<install>)( |$)"""
+        );
+        var offences = new List<string>();
+        foreach (var script in Directory.GetFiles(Path.Combine(RepositoryRoot(), "play"), "*.play").Order())
+        {
+            var runLines = File.ReadLines(script)
+                .TakeWhile(line => line.StartsWith('#'))
+                .Where(line => line.Contains("play-run.sh") || line.Contains("--play"))
+                .ToList();
+            if (runLines.Count == 0 || runLines.Any(line => !content.IsMatch(line)))
+            {
+                offences.Add(Path.GetFileName(script));
+            }
+        }
+
+        offences.Should().BeEmpty(because: $"play scripts whose run line lacks a well-formed --content: {string.Join(", ", offences)}");
+    }
+
     [TestMethod]
     public void TheUidCheckReportsInconclusiveWithoutGit()
     {

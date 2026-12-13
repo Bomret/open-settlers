@@ -1,6 +1,6 @@
 # A woodcutter's flag whose road waits for a carrier until the castle's settler supply makes one; its logs then go to the
 # castle one after the other.
-# Run it on the layout: sh tools/play-run.sh two-logs --content "$SIEDLER_DIR"--layout layouts/two-logs.jsonc --fps 10
+# Run it on the layout: sh tools/play-run.sh two-logs --content "$SIEDLER_DIR" --layout layouts/two-logs.jsonc --fps 10
 # The castle starts with 5 settlers that can carry (2 carriers and 3 of job 21). Five short roads from the castle's flag
 # take them all, so the road from the woodcutter's flag to the castle gets no carrier and the logs wait on that flag.
 # The layout's seed gives the settler rate 16, so the castle gains a settler without a job every 275 ticks

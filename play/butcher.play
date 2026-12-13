@@ -3,7 +3,7 @@
 # meat goes back to the castle. The castle starts with 25 meat. The script fast-forwards to its second meat beyond that and takes a shot of the
 # shop and its road. Run it on the layout with the install; its expect values are the History Edition's (play/basic-production.play runs
 # the food chains on the basic set):
-#   sh tools/play-run.sh butcher --content "$SIEDLER_DIR"--layout layouts/butcher.jsonc --fps 10
+#   sh tools/play-run.sh butcher --content "$SIEDLER_DIR" --layout layouts/butcher.jsonc --fps 10
 wait 0.3
 expect-at 13 10 building
 expect meat = 25

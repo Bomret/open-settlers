@@ -4,7 +4,7 @@
 # east along the road at that moment, and a hut put down in the run is a building site with no worker. The pass with a
 # woodcutter is pinned by the golden scenario head-on-pass-layout (GoldenTests, which puts the finished hut down at tick
 # 401) and by HeadOnPassTests. This script keeps the carrier's walk home.
-# Run it on the layout: sh tools/play-run.sh head-on-pass --content "$SIEDLER_DIR"--layout layouts/head-on-pass.jsonc --fps 10
+# Run it on the layout: sh tools/play-run.sh head-on-pass --content "$SIEDLER_DIR" --layout layouts/head-on-pass.jsonc --fps 10
 wait 32
 name cr 16 11 carrier
 button Remove
