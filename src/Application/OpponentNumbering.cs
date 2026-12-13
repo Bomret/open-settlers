@@ -63,9 +63,6 @@ public sealed class OpponentNumbering(Func<BuildingType, int?> building, Func<st
     /// <summary>The number the original gives the building type, 1 to 24, or null for a type the original lacks (a set's own type).</summary>
     public int? OfBuilding(BuildingType type) => building(type);
 
-    /// <summary>The number the original gives the building type named <paramref name="name"/>, or null where it has none.</summary>
-    public int? OfBuilding(string name) => building(new BuildingType { Name = name });
-
     /// <summary>The number the original gives the good named <paramref name="name"/>, 1 to 26, or null for a good the original lacks.</summary>
     public int? OfGood(string name) => good(name);
 

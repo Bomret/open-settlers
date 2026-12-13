@@ -24,12 +24,15 @@ public sealed class OpponentNumberingTests
     {
         foreach (var type in TestCatalog.Of().Buildings)
         {
-            OpponentNumbering.Original.OfBuilding(type.Name).Should().Be(type.OriginalCode, because: type.Name);
+            OpponentNumbering
+                .Original.OfBuilding(new BuildingType { Name = type.Name })
+                .Should()
+                .Be(type.OriginalCode, because: type.Name);
         }
     }
 
     [TestMethod]
-    public void EveryGoalOfTheOriginalHasTheNumberTheOriginalGivesIt()
+    public void EveryGoodOfTheOriginalHasTheNumberTheOriginalGivesIt()
     {
         foreach (var good in TestCatalog.Of().Goods)
         {
@@ -40,7 +43,7 @@ public sealed class OpponentNumberingTests
     [TestMethod]
     public void ATypeAndAGoodTheOriginalLacksHaveNoNumber()
     {
-        OpponentNumbering.Original.OfBuilding("charcoal-burner").Should().BeNull();
+        OpponentNumbering.Original.OfBuilding(new BuildingType { Name = "charcoal-burner" }).Should().BeNull();
         OpponentNumbering.Original.OfBuilding(BuildingType.None).Should().BeNull();
         OpponentNumbering.Original.OfGood("ai-token").Should().BeNull();
     }

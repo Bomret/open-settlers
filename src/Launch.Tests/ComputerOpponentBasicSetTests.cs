@@ -9,9 +9,9 @@ using OpenSettlers.Simulation;
 namespace OpenSettlers.Tests;
 
 // The computer opponent on the repository's basic content set (ADR 0024, INV-0014): the opponent selects the building types and goods it counts by
-// their stable names, so it plays on a catalog that states no original code. The world is the one of layouts/computer-opponent.jsonc, written out
-// here (flat grass, trees and stone heaps round player 1's castle, player 0's castle and guard hut as the targets), and nobody gives player 1 a
-// command. The run's bound is the one of that layout's run on the History Edition.
+// their stable names, so it plays on a catalog that states no original code. The world is slice 11's layout, written inline (flat grass, trees
+// and stone heaps round player 1's castle, player 0's castle and guard hut as the targets), and nobody gives player 1 a command. The run's
+// bound is the one that layout's run on the History Edition takes.
 [TestClass]
 public sealed class ComputerOpponentBasicSetTests
 {

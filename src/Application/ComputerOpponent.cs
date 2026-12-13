@@ -57,7 +57,9 @@ public sealed class ComputerOpponent(
     readonly uint _goals = tables.Catalog.Buildings.Aggregate(
         0x1u | (1u << 25),
         (set, entry) =>
-            (numbering ?? OpponentNumbering.Original).OfBuilding(entry.Name) is { } number ? set | (1u << number) : set
+            (numbering ?? OpponentNumbering.Original).OfBuilding(new BuildingType { Name = entry.Name }) is { } number
+                ? set | (1u << number)
+                : set
     );
 
     /// <summary>

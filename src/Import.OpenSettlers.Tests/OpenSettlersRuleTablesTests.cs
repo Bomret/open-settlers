@@ -911,9 +911,23 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         var table = Checked().ObjectCounters!;
 
-        table[1].Should().Be(56, because: "the flag");
+        table[1].Should().Be(0x54, because: "the flag, at the offset the opponent reads for flags");
         table[3].Should().Be(ObjectCounterTable.Building, because: "a large building");
         table[127].Should().Be(0);
+    }
+
+    // The opponent's goals read the offset 0xa + 2 * n as the counter of building type n (1 to 24), so no object counts there.
+    [TestMethod]
+    public void TheBasicSetCountsNoObjectOnTheCounterOfABuildingType()
+    {
+        var table = Checked().ObjectCounters!;
+        var buildingOffsets = Enumerable.Range(1, 24).Select(type => 0xa + (2 * type)).ToHashSet();
+
+        Enumerable
+            .Range(0, 128)
+            .Where(code => buildingOffsets.Contains(table[code]))
+            .Should()
+            .BeEmpty(because: "a counter slot of a building type holds only buildings");
     }
 
     // The scorers of the computer opponent's goals 2 and 4 read the trees at the offset 0x3c and the stone heaps at 0x40
@@ -946,8 +960,8 @@ public sealed partial class OpenSettlersRuleTablesTests
     {
         Refuses(
             World,
-            "[0, 56, 128, 128, 128, 0, 0, 0, 60, 60, 60, 60, 60, 60, 60, 60],",
-            "[0, 56, 128],",
+            "[0, 84, 128, 128, 128, 0, 0, 0, 60, 60, 60, 60, 60, 60, 60, 60],",
+            "[0, 84, 128],",
             "objectCounters[0]",
             "holds 3"
         );
