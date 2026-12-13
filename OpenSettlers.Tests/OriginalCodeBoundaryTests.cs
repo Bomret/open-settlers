@@ -95,7 +95,7 @@ public sealed class OriginalCodeBoundaryTests
         ),
         new(
             @"^src/Application/BuildSite\.cs$",
-            @"^military = nodes\[i\]\.Object\.Code is >= 2 and < 5 && IsMilitary\(tables, buildings, nodes\[i\]\.LinkedSlot\);$",
+            @"^military = nodes\[i\]\.Object\.Code is >= 2 and < 5 && IsMilitary\(buildings, nodes\[i\]\.LinkedSlot\);$",
             "the evaluator's scan of the second ring (0x44bf01) takes the object codes 2 to 4 for a building, as the original's does; the codes are the map's, no original code of the catalog (slice 02 of the computer opponent)"
         ),
         new(
