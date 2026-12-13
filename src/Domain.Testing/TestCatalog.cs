@@ -224,7 +224,7 @@ public static class TestCatalog
 
     // The weight of each building type, the table at 0x41e615 (docs/rules/computer-executor.md, "The weight counter"), by original code.
     static int WeightOf(int code) =>
-        code < 25 ? new[] { 0, 2, 2, 2, 2, 5, 5, 5, 5, 2, 10, 3, 6, 4, 6, 5, 4, 7, 7, 9, 4, 8, 15, 6, 20 }[code] : 0;
+        code < HistoryEditionBuildingWeights.ByCode.Length ? HistoryEditionBuildingWeights.ByCode[code] : 0;
 
     // The gold the military types hold, the values of the original's handlers (docs/rules/military-gold.md).
     static int GoldRoomOf(BuildingType type) =>

@@ -1613,15 +1613,17 @@ public sealed class ProgramTablesTests
     [TestMethod]
     public void EachTypeTakesItsWeightFromTheTableAt0x41e615()
     {
-        byte[] weights = [0, 2, 2, 2, 2, 5, 5, 5, 5, 2, 10, 3, 6, 4, 6, 5, 4, 7, 7, 9, 4, 8, 15, 6, 20];
+        var weights = HistoryEditionBuildingWeights.ByCode.ToArray();
         var tables = ProgramTablesImporter.Import(
             Executable(exe => weights.CopyTo(exe, FileOffset(ProgramTablesImporter.BuildingWeightAddress)))
         );
 
+        foreach (var entry in tables.Catalog.Buildings.Where(entry => entry.OriginalCode is not null))
+        {
+            entry.Weight.Should().Be(weights[entry.OriginalCode!.Value], because: entry.Name);
+        }
+
         tables.Catalog.Require(BuildingType.Castle).Weight.Should().Be(20);
-        tables.Catalog.Require(BuildingType.LargeCastle).Weight.Should().Be(15);
-        tables.Catalog.Require(BuildingType.GuardHut).Weight.Should().Be(3);
-        tables.Catalog.Require(BuildingType.Toolmaker).Weight.Should().Be(9);
     }
 
     [TestMethod]
