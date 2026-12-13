@@ -72,7 +72,12 @@ public sealed class ComputerOpponentBasicSetTests
         building.Type.Name is "guard-hut" or "watchtower" or "large-castle" && !building.Constructing;
 
     // The play of one run: the castle's territory, then what the player built, occupied, and attacked by the bound.
-    sealed record Played(Game Game, int CastleOnly);
+    sealed record Played
+    {
+        public required Game Game { get; init; }
+
+        public required int CastleOnly { get; init; }
+    }
 
     static Played Run()
     {
@@ -83,7 +88,7 @@ public sealed class ComputerOpponentBasicSetTests
             game.Tick();
         }
 
-        return new Played(game, castleOnly);
+        return new Played { Game = game, CastleOnly = castleOnly };
     }
 
     static string Describe(Game game) =>
