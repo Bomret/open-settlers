@@ -159,6 +159,12 @@ public sealed class OriginalCodeBoundaryTests
             "the attack task's scan reads as many entries as the node's building object code and one (0x46c899); a map object code is no original code of the catalog"
         ),
         new(
+            @"^src/Application/AttackTask\.cs$",
+            @"^(first\s*\.\s*(Object|Upper|Lower)|second\s*\.\s*Owner)\s*\.\s*Code$",
+            "the attack task forms the target words from the first bytes of the map (0x46c8e4 to 0x46c91c): the terrain, object, and owner codes are bytes of a node, no original codes of the catalog",
+            onAccess: true
+        ),
+        new(
             @"^src/(Domain/(RuleTables|MapObject|Fnv1a)|Application/(HutWork|StonecutterRules|FarmerRules))\.cs$",
             @"(^|\W)(mapObject|sapling|Object)\s*\.\s*Code$",
             "a map object code is no original code of the catalog",

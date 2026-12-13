@@ -2997,7 +2997,10 @@ public class EmulateMapStart extends GhidraScript {
      * COUNTED are LISTED,TOTAL, the words +0x128 and +0x132 that the count of knights 0x444780 leaves (the routine is recorded and skipped, as
      * are the ring searches 0x478f2b, the scorer dispatch 0x4709c6, and the launch 0x44ad82). It prints the calls in order (ev=: S the survey
      * 0x474da3, R(x,y) the searches, C(x,y) the count, A(n) the launch with the count the task stored at +0x136), the generator's words (g=),
-     * the goal's lists after the run (l=, GOAL:X,Y,MARK for each entry with a mark), and the target words (+0xfc, +0xfe, +0x134).
+     * the goal's lists after the run (l=, GOAL:X,Y,MARK for each entry with a mark), the target words (+0xfc, +0xfe, +0x134), the first 8 bytes
+     * of the map after the run (m=: record A of the nodes (0,0) and (1,0)), and the map's row shift (s=, the word +0x30). Each time the task forms
+     * the address of a node from the target words (0x46c949) the calls hold NX,Y=OFFSET:BYTES, the byte offset from the map's start and the six bytes
+     * there (? where the emulator cannot read them).
      */
     private void aiattack(String rest) throws Exception {
         String[] f = rest.split(":", -1);
@@ -3077,15 +3080,35 @@ public class EmulateMapStart extends GhidraScript {
         emu.writeRegister("ESP", esp);
         putInt(esp, RETURN);
         long[] hooks = {0x474da3, 0x478f2b, 0x4709c6, 0x444780, 0x44ad82};
-        long[] stops = new long[hooks.length + 2];
+        long[] stops = new long[hooks.length + 3];
         stops[0] = RETURN;
         stops[1] = 0x46c3f5L;
-        System.arraycopy(hooks, 0, stops, 2, hooks.length);
+        // 0x46c949: the node address the target words give is formed (the frame's dword +0x1c, in bytes from the map's start).
+        stops[2] = 0x46c949L;
+        System.arraycopy(hooks, 0, stops, 3, hooks.length);
         long at0 = 0x46c262L;
         while (true) {
             long pc = runTo(at0, stops);
             if (pc == RETURN) {
                 break;
+            }
+            if (pc == 0x46c949L) {
+                long offset = getInt(REGISTERS + 0x1c);
+                String bytes;
+                try {
+                    bytes = hex(MINI_MAP + offset, 6);
+                } catch (Exception e) {
+                    bytes = "?";
+                }
+                events.add("N" + Integer.toHexString(getWord(block + 0xfc)) + "," + Integer.toHexString(getWord(block + 0xfe)) + "="
+                        + Long.toHexString(offset) + ":" + bytes);
+                emu.clearBreakpoint(toAddr(pc));
+                emu.step(monitor);
+                at0 = emu.readRegister(emu.getPCRegister()).longValue();
+                if (emu.getLastError() != null) {
+                    throw new IllegalStateException("emulation failed: " + emu.getLastError());
+                }
+                continue;
             }
             if (pc == 0x46c3f5L) {
                 events.add("P" + Integer.toHexString(getWord(REGISTERS)) + "/" + Integer.toHexString(getWord(REGISTERS + 0x1c)));
@@ -3129,7 +3152,8 @@ public class EmulateMapStart extends GhidraScript {
         }
         println("EMU aiattack in=" + rest.toUpperCase() + " ev=" + (events.isEmpty() ? "-" : String.join(" ", events)) + " g="
                 + wordsAt(STATE + RNG_0, 3) + " l=" + (lists.length() == 0 ? "-" : lists) + " t=" + Integer.toHexString(getWord(block + 0xfc))
-                + "," + Integer.toHexString(getWord(block + 0xfe)) + "," + Integer.toHexString(getWord(block + 0x134)));
+                + "," + Integer.toHexString(getWord(block + 0xfe)) + "," + Integer.toHexString(getWord(block + 0x134)) + " m="
+                + hex(MINI_MAP, 8) + " s=" + Integer.toHexString(getWord(STATE + 0x30)));
     }
 
     private String wordsAt(long at, int count) throws Exception {

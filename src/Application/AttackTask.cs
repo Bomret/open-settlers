@@ -107,19 +107,41 @@ public sealed class AttackTask(
         var cursor = (list + 1) * GoalLists.Entries;
         (int List, int Entry)? taken = (list, first);
         var mark = goals[list, first].Score;
+        var stray = false;
         while (true)
         {
-            // simplicity: where no entry of the next lists is better, the original takes the first words of the map as the entry, reads a node from
-            // them, and clears a map word. The engine takes it as a node that fails and clears no word; the original's words past the
-            // last list are read as no entry (docs/rules/computer-attack.md, "The target").
-            if (taken is not { } at)
+            int x;
+            int y;
+            int index;
+            if (taken is { } at)
             {
-                return false;
+                var target = goals[at.List, at.Entry];
+                goals.Clear(at.List, at.Entry);
+                (x, y, index, stray) = (target.X, target.Y, map.Index(target.X, target.Y), false);
+            }
+            else
+            {
+                // Where no entry the scan read is better, the original takes the first words of the map as its entry (the pointer of the
+                // entry is the map's start): the target words come from them, and the node is read from them as flat memory. It also clears the
+                // first word of the map (node (0,0)'s flag byte and height byte), which no command of a person does; the engine writes none
+                // (docs/rules/computer-attack.md, "The target"). simplicity: the original goes on through the memory past the last list when
+                // the node it forms is a building again and nothing is better; the engine ends the pass at the second such node past the lists.
+                if (stray && cursor >= GoalLists.Goals * GoalLists.Entries)
+                {
+                    return false;
+                }
+
+                stray = true;
+                (x, y) = FirstWords();
+                if (FlatNode(x, y) is not { } found)
+                {
+                    return false;
+                }
+
+                index = found;
             }
 
-            var target = goals[at.List, at.Entry];
-            goals.Clear(at.List, at.Entry);
-            ref var node = ref map.At(target.X, target.Y);
+            ref var node = ref map.At(index);
             if (node.Owner == own || node.Owner.Code < 4 || node.Object.Code is < 2 or >= 5)
             {
                 return false;
@@ -147,11 +169,39 @@ public sealed class AttackTask(
                 return false;
             }
 
-            opponent.SearchTarget(player, target.X, target.Y);
-            Attack(player, target.X, target.Y, buildings[node.LinkedSlot]);
+            opponent.SearchTarget(player, x, y);
+            Attack(player, x, y, buildings[node.LinkedSlot]);
 
             return true;
         }
+    }
+
+    // The target words the original forms from the first words of the map: the x word is bytes 2 and 3 of node (0,0)'s record A (the terrain byte,
+    // then the object byte), the y word is bytes 0 and 1 of node (1,0)'s record A (the flag byte, then the height byte with the owner bits).
+    (int X, int Y) FirstWords()
+    {
+        ref var first = ref map.At(0, 0);
+        ref var second = ref map.At(1, 0);
+
+        return (
+            (first.Object.Code | (first.WaterTriangle ? 0x80 : 0)) << 8 | (first.Upper.Code << 4 | first.Lower.Code),
+            (second.Height | second.Owner.Code << 5) << 8
+                | (second.Roads.Bits | (second.LakeMark ? 0x40 : 0) | (second.FlagMark ? 0x80 : 0))
+        );
+    }
+
+    // The node at the flat position of the original's address (0x46c91c to 0x46c949): the row word shifted left by the row's bit count and the
+    // column word added to its low word, in records of 4 bytes. A row holds the records A of its columns, then the records B (docs/rules/map-form.md),
+    // so the position is a node of record A only where it lies in the first half of a row of the map; null where it lies in the half of the
+    // records B (the original reads byte 3 of such a record, which no rule writes: 0, no object) or past the map (memory the engine has no word of).
+    int? FlatNode(int x, int y)
+    {
+        var shift = System.Numerics.BitOperations.Log2((uint)map.Size.Width) + 1;
+        var row = y << shift;
+        var position = (row & ~0xffff) | ((row + x) & 0xffff);
+        var (line, column) = (position >> shift, position & ((1 << shift) - 1));
+
+        return line < map.Size.Height && column < map.Size.Width ? map.Index(column, line) : null;
     }
 
     void Attack(int player, int x, int y, Building enemy)

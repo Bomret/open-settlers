@@ -219,8 +219,16 @@ public sealed class ComputerAttackTests
         {
             var p = item.Split(',').Select(Hex).ToArray();
             ref var node = ref map.At(p[0], p[1]);
+            // The four bytes of record A as the map form holds them (docs/rules/map-form.md): the flags, the height with the owner bits, the terrain, and the object.
+            node.Roads = new RoadSet { Bits = (byte)(p[2] & 0x3f) };
+            node.LakeMark = (p[2] & 0x40) != 0;
+            node.FlagMark = (p[2] & 0x80) != 0;
+            node.Height = p[3] & 0x1f;
             node.Owner = new Owner { Code = p[3] >> 5 };
+            node.Upper = new Terrain { Code = p[4] >> 4 };
+            node.Lower = new Terrain { Code = p[4] & 0xf };
             node.Object = new MapObject { Code = (byte)(p[5] & 0x7f) };
+            node.WaterTriangle = (p[5] & 0x80) != 0;
             if (p[6] != 0)
             {
                 node.LinkTo(p[6]);
