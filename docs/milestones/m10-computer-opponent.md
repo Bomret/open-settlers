@@ -17,9 +17,10 @@ and `src/Launch.Tests/ComputerOpponentLayoutTests.cs` runs both headless and pin
 
 ## Open
 
-- **likely:** the word at player `+0x116` has no task that owns it: the placement and the fight move it, and only `0x42a7ac` reads it, so the engine does
-  not decay it ([Computer executor](../rules/computer-executor.md)).
-- **likely:** the attack task clears the first goal entry where the jump to a greater mark finds none (the node (0,0) in the engine, a stand-in); investigation #600.
-- **likely:** the free-site road mode of the road search (`0x46f7cb`'s skip of 4 and `0x4655d4`) and the flag layer cap of 994 are not ported
-  ([Computer roads](../rules/computer-roads.md)).
-- **likely:** the storehouse's building review (the storage item's bits, the flag request bits, and `+0x1b2`) is not ported: the engine places no storehouse.
+Open work, each stated by its rule note and the [program index](../rules/program-index.md):
+
+- The refill of the threshold word from player `+0x116` is not ported ([Computer executor](../rules/computer-executor.md#the-threshold-decay)); investigation #598.
+- The attack task clears the first goal entry where the jump to a greater mark finds none: the engine clears the node (0,0), a stand-in ([Computer attack](../rules/computer-attack.md)); investigation #600.
+- The under-attack flag is open; investigation #602.
+- The free-site road mode of the road search and the flag layer cap of 994 are not ported ([Computer roads](../rules/computer-roads.md#the-commit)).
+- The storehouse's building review is not ported, so the engine places no storehouse ([Computer building review](../rules/computer-building-review.md)).

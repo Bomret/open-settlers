@@ -15,7 +15,7 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class ComputerOpponentLayoutTests
 {
-    // The ticks of the run: the capture of player 0's hut at 14809 is the last thing the play script waits for, and the bound leaves 1100 ticks beyond it.
+    // The ticks of the run: the capture of player 0's hut at 14809 is the last thing the play script waits for, and the bound leaves 1191 ticks beyond it.
     const int Bound = 16000;
 
     // The game view's digest at the tick Bound, as play/computer-opponent.play dumps it.
@@ -81,14 +81,9 @@ public sealed class ComputerOpponentLayoutTests
     }
 
     [TestMethod]
-    public void TwoRunsOnTheBasicSetGiveOneDigest()
+    public void TwoRunsOnTheBasicSetGiveTheDigestPinnedAtTheBound()
     {
-        Played(Basic()).Digest().Should().Be(Played(Basic()).Digest());
-    }
-
-    [TestMethod]
-    public void TheDigestAtTheBoundOnTheBasicSetIsPinned()
-    {
+        Played(Basic(), BasicBound).Digest().Should().Be(BasicDigest);
         Played(Basic(), BasicBound).Digest().Should().Be(BasicDigest);
     }
 
@@ -126,15 +121,6 @@ public sealed class ComputerOpponentLayoutTests
 
     [TestMethod]
     [TestCategory(Needs.Install)]
-    public void TwoRunsOnTheHistoryEditionSetGiveOneDigest()
-    {
-        var tables = HistoryEdition();
-
-        Played(tables).Digest().Should().Be(Played(tables).Digest());
-    }
-
-    [TestMethod]
-    [TestCategory(Needs.Install)]
     public void ThePlayerBuildsGrowsItsTerritoryAndAttacksPlayer0WithinTheBound()
     {
         var tables = HistoryEdition();
@@ -162,8 +148,11 @@ public sealed class ComputerOpponentLayoutTests
 
     [TestMethod]
     [TestCategory(Needs.Install)]
-    public void TheDigestAtTheBoundOnTheHistoryEditionSetIsPinned()
+    public void TwoRunsOnTheHistoryEditionSetGiveTheDigestPinnedAtTheBound()
     {
-        Played(HistoryEdition()).Digest().Should().Be(HistoryEditionDigest);
+        var tables = HistoryEdition();
+
+        Played(tables).Digest().Should().Be(HistoryEditionDigest);
+        Played(tables).Digest().Should().Be(HistoryEditionDigest);
     }
 }

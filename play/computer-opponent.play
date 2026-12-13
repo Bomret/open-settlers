@@ -25,6 +25,9 @@ expect cutter.player = 1
 expect cutter.constructing = false
 expect-at 27 15 road
 expect-at 23 15 road
+expect-at 24 14 road
+expect-at 25 14 road
+expect-at 26 15 road
 expect guard.player = 1
 expect guard.constructing = false
 expect guard.knights >= 1
@@ -44,3 +47,4 @@ expect-event target captured
 shot captured 12 14 6
 list captured
 dump captured
+expect digest = 4b5ec0c2ec7b3e0a
