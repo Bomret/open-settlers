@@ -58,7 +58,8 @@ _Avoid_: default, placeholder
 
 **Seed info**
 The engine's headless mode that generates the map of one seed and size and prints its layer digests and
-its counts of terrain, objects, and deposits. It needs the install, whose program tables say which objects are large.
+its counts of terrain, objects, and deposits. It reads which objects are large from the rule data of the content set
+that `--content` names: the install's program tables, or the rule files of a set in the content format.
 _Avoid_: map summary, map dump
 
 **Play script**
@@ -86,7 +87,7 @@ _Avoid_: castle inventory, start roster
 
 **Graphics source**
 Where the map view gets the image for each draw term: the History Edition source, which reads the install's
-archives, or the images of a content set the repository ships. The content set a run uses brings its graphics
+archives, or the images of a content set in the content format. The content set a run uses brings its graphics
 source. A source answers a term with an RGBA image and its anchor point, or with nothing for an effect it does
 not draw (ADR 0014).
 _Avoid_: skin, theme, renderer, asset pack

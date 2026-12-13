@@ -366,7 +366,7 @@ frame's draw (`main/main.cpp:5081`). Movie Maker still writes a frame from the l
 `--repro` checks the rule on a script:
 
 ```sh
-sh tools/play-run.sh head-on-pass --layout layouts/head-on-pass.jsonc --fps 10 --repro
+sh tools/play-run.sh head-on-pass --content "$SIEDLER_DIR" --layout layouts/head-on-pass.jsonc --fps 10 --repro
 ```
 
 - It holds the stem's lock across both runs and builds once. It runs Godot twice with the same arguments. The second
@@ -507,8 +507,8 @@ script alone. Add a layout only where none of them holds the situation.
   `play/settler-bodies.play` run on `layouts/woodcutter.jsonc`.
 
 ```sh
-sh tools/play-run.sh woodcutter-cut --layout layouts/woodcutter.jsonc --fps 10
-sh tools/play-run.sh carrier-log --layout layouts/carrier.jsonc --fps 10
+sh tools/play-run.sh woodcutter-cut --content "$SIEDLER_DIR" --layout layouts/woodcutter.jsonc --fps 10
+sh tools/play-run.sh carrier-log --content "$SIEDLER_DIR" --layout layouts/carrier.jsonc --fps 10
 ```
 
 Each run takes a few seconds once the build is warm. `CheckedInLayoutsTests` reads every `layouts/*.jsonc` and
