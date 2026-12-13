@@ -30,6 +30,6 @@ On the basic set it attacks the guard hut twice and the hut holds (`play/basic-c
 
 Open work, each stated by its rule note and the [program index](../rules/program-index.md):
 
-- The attack task clears the first goal entry where the jump to a greater mark finds none. The engine clears the node (0,0), a stand-in ([Computer attack](../rules/computer-attack.md)). Investigation #600 follows it.
+- The attack task clears the first goal entry where the jump to a greater mark finds none. The engine does not clear it, a stand-in: node (0,0) keeps its roads, flag mark, height, and owner ([Computer attack](../rules/computer-attack.md)). Investigation #600 follows it.
 - The free-site road mode of the road search is not ported ([Computer roads](../rules/computer-roads.md#the-commit)).
 - The storehouse's building review is not ported, so the engine places no storehouse ([Computer building review](../rules/computer-building-review.md)).
