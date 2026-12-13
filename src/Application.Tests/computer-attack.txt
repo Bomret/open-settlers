@@ -3,6 +3,9 @@
 # EmulateMapStart.java and the method aiattack give the encodings). The player is player 1. A line holds ev= (the calls in order: P chance/draw after the first
 # draw, S the survey, R the ring searches, C the count of knights, A the launch with its count), g= (the generator after the run), l= (the entries
 # with a mark left, GOAL:X,Y,MARK), and t= (the target words +0xfc, +0xfe, and +0x134).
+# The scenarios jump-*, window-two-greater-*, and stray-* record the original's defect at 0x46ca00 (docs/rules/computer-attack.md, "The target")
+# where the target holds no finished military building, the scan reads on into the next goal's list or the map's first words. The engine does not
+# copy the defect (ADR 0026), so ComputerAttackTests does not replay these scenarios; they stay here as records of the original.
 # ratio-high aiattack:1234,5678,9abc:9000,4,0,0,0,2,3,67a7,100,1ff,100,400,40:100,100,100,100:0=a,a,64:1=280a00002c13000000000100000000000000:a,a,0,80,0,2,1,0;8,a,0,a0,0,0,0,0:1=5c000000000000000000000000000000:1,20
 ev=R(10,10)+C(10,10)+A(1) g=f210,53a6,789a l=- t=a,a,1
 # chance-0 aiattack:1234,5678,9abc:7000,c,0,0,0,2,3,67a7,ffff,1ff,100,400,40:100,100,100,100:0=a,a,64:1=280a00002c13000000000100000000000000:a,a,0,80,0,2,1,0;8,a,0,a0,0,0,0,0:1=5c000000000000000000000000000000:1,20

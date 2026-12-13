@@ -166,7 +166,8 @@ public sealed class ComputerOpponent(
 
     /// <summary>
     /// Whether the building on a node is a finished building of type 11, 21, 22, or 24 (<c>0x46ca00</c> to <c>0x46ca1f</c>): the check that, where it fails,
-    /// sends the attack task's scan on into the next goal's list (<c>docs/rules/computer-attack.md</c>, "The target").
+    /// clears the attack task's entry and starts its scan again from the goal's list, a stand-in for the original's jump into the next goal's list
+    /// (ADR 0026, <c>docs/rules/computer-attack.md</c>, "The target").
     /// </summary>
     internal bool HoldsMilitaryBuilding(in Node node) => MilitaryBuilding(node.LinkedSlot);
 
