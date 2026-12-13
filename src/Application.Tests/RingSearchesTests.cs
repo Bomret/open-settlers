@@ -74,7 +74,20 @@ public sealed class RingSearchesTests
     static List<EmulatorFixture.Scenario> Load() => EmulatorFixture.Load(Recording);
 
     // The type of an original code: the stable name of the type the build task's goal of that code builds (INV-0014), else a made-up name.
-    internal static BuildingType TypeOf(int code) => BuildGoals.TypeOf(code) ?? new() { Name = $"type-{code}" };
+    internal static BuildingType TypeOf(int code) =>
+        code == 24 ? BuildingType.Castle : BuildGoals.TypeOf(code) ?? new() { Name = $"type-{code}" };
+
+    // The numbering of a recording: the game's numbers for the engine's types and goods, and the number a made-up name carries (type-N,
+    // good-N) for the types and goods the recorded maps hold beyond them (the original's numbers 3 and 25 to 31 have no engine type).
+    internal static readonly OpponentNumbering Fixture = new(
+        type => Suffix(type.Name, "type-") ?? OpponentNumbering.Original.OfBuilding(type),
+        name => Suffix(name, "good-") ?? OpponentNumbering.Original.OfGood(name)
+    );
+
+    static int? Suffix(string name, string prefix) =>
+        name.StartsWith(prefix, StringComparison.Ordinal)
+            ? int.Parse(name[prefix.Length..], CultureInfo.InvariantCulture)
+            : null;
 
     internal static ContentCatalog Catalog() =>
         new(
@@ -84,7 +97,6 @@ public sealed class RingSearchesTests
                 .Select(code => new BuildingEntry
                 {
                     Name = TypeOf(code).Name,
-                    OriginalCode = code,
                     TieRank = code + 1,
                     Size = BuildingSize.None,
                     Needs = new BuildingNeeds { Planks = 0, Stones = 0 },
@@ -236,7 +248,7 @@ public sealed class RingSearchesTests
             }
         }
 
-        new RingSearches(map, buildings, tables).Run(
+        new RingSearches(map, buildings, tables, Fixture).Run(
             counters,
             int.Parse(arguments[5], CultureInfo.InvariantCulture),
             at[0],

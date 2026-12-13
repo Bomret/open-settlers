@@ -44,7 +44,7 @@ public sealed class AttackScorersTests
         var tables = MadeProgram
             .MadeTables(objectCounters: new ObjectCounterTable(Convert.FromHexString(scenario.Lines[0]["table"])))
             .WithCatalog(RingSearchesTests.Catalog());
-        var searches = new RingSearches(map, buildings, tables);
+        var searches = new RingSearches(map, buildings, tables, RingSearchesTests.Fixture);
         var counters = new OpponentCounters();
         var goals = new GoalLists();
 

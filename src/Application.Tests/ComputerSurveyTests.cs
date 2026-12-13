@@ -136,7 +136,16 @@ public sealed class ComputerSurveyTests
             Player = player,
             State = state,
             Draws = draws,
-            Survey = new ComputerOpponent(players, map, buildings, flags, tables, draws, _ => castle),
+            Survey = new ComputerOpponent(
+                players,
+                map,
+                buildings,
+                flags,
+                tables,
+                draws,
+                _ => castle,
+                RingSearchesTests.Fixture
+            ),
             Final = final,
             Map = map,
             Buildings = buildings,
@@ -227,15 +236,15 @@ public sealed class ComputerSurveyTests
         draws.Generator.Should().Be(before, because: "50 flags skip the survey before its first draw");
     }
 
-    // The same survey on a catalog whose building types carry no original code: the building tests of the evaluator, the ring searches, and the
+    // The same survey on a catalog whose building types are no types of the original (a set's own, with no number): the building tests of the evaluator, the ring searches, and the
     // attack branch count none of them, so only the goals the flag, the geologist, and no building type name can hold an entry.
     [TestMethod]
-    public void ABuildingTypeWithNoOriginalCodeNeverEntersAGoalListThroughTheSurvey()
+    public void ABuildingTypeTheOriginalLacksNeverEntersAGoalListThroughTheSurvey()
     {
         var scenario = Load().Single(candidate => candidate.Name == "survey-size1-own-char3");
         var codeless = new ContentCatalog(
             [],
-            [.. Enumerable.Range(0, 32).Select(code => Entry($"type-{code}", code + 1))],
+            [.. Enumerable.Range(0, 32).Select(code => Entry($"own-type-{code}", code + 1))],
             []
         );
         var setup = Build(scenario, codeless);
@@ -254,7 +263,33 @@ public sealed class ComputerSurveyTests
         withEntries.Should().NotBeEmpty();
         withEntries
             .Should()
-            .OnlyContain(goal => goal == 0 || goal == 25, because: "no goal 1 to 24 names a type without a code");
+            .OnlyContain(goal => goal == 0 || goal == 25, because: "no goal 1 to 24 names a type the original lacks");
+    }
+
+    // The same survey on a catalog of the stable types with no original code, as the basic set's: a goal 1 to 24 names the type of its number.
+    [TestMethod]
+    public void ABuildingTypeOfTheOriginalWithNoOriginalCodeEntersAGoalListThroughTheSurvey()
+    {
+        var scenario = Load().Single(candidate => candidate.Name == "survey-size1-own-char3");
+        var codeless = new ContentCatalog(
+            [],
+            [.. Enumerable.Range(0, 32).Select(code => Entry(RingSearchesTests.TypeOf(code).Name, code + 1))],
+            []
+        );
+        var setup = Build(scenario, codeless);
+        var (players, player, survey) = (setup.Players, setup.Player, setup.Survey);
+
+        for (var call = 0; call < 20; call++)
+        {
+            survey.Survey(player);
+        }
+
+        var goals = players.GoalsOf(player)!;
+        Enumerable
+            .Range(1, 24)
+            .Where(goal => Enumerable.Range(0, GoalLists.Entries).Any(entry => goals[goal, entry].Score != 0))
+            .Should()
+            .NotBeEmpty(because: "a stable type names its goal whatever its entry's code");
     }
 
     static BuildingEntry Entry(string name, int rank) =>

@@ -167,14 +167,17 @@
 
   // The counter each object code adds to in the computer opponent's ring searches, 128 entries for the codes 0 to 127 in rows of 16: a
   // value from 1 to 127 is the byte offset of the counter in the search's array of 44 words, 0 counts nothing, and 128 sends the search to the
-  // type of the building on the node. Every value is the project's own invention: the flag counts at 56, the trees (8 to 23) at 48, the
-  // stone heaps (72 to 79) at 52, and the three building codes (2 to 4) by their type.
+  // type of the building on the node. Every value is the project's own invention (a stand-in), placed where the goals read their counters: the
+  // flag counts at 84 (0x54, the offset the goals read for flags), the trees (8 to 23) at 60 (0x3c, the offset the woodcutter's goal and the
+  // goals that keep clear of trees read), the stone heaps (72 to 79) at 64 (0x40, the stonecutter's goal), and the three building codes (2 to
+  // 4) by their type. The offsets 0xa + 2 * n for the building types n = 1 to 24 (12 to 58) are those types' counters, so no object counts
+  // there: 48 and 52, for one, are the counters of the toolmaker and the watchtower, and 56 is the gold smelter's.
   "objectCounters": [
-    [0, 56, 128, 128, 128, 0, 0, 0, 48, 48, 48, 48, 48, 48, 48, 48], // Codes 0 to 15.
-    [48, 48, 48, 48, 48, 48, 48, 48, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 16 to 31.
+    [0, 84, 128, 128, 128, 0, 0, 0, 60, 60, 60, 60, 60, 60, 60, 60], // Codes 0 to 15.
+    [60, 60, 60, 60, 60, 60, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 16 to 31.
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 32 to 47.
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 48 to 63.
-    [0, 0, 0, 0, 0, 0, 0, 0, 52, 52, 52, 52, 52, 52, 52, 52], // Codes 64 to 79.
+    [0, 0, 0, 0, 0, 0, 0, 0, 64, 64, 64, 64, 64, 64, 64, 64], // Codes 64 to 79.
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 80 to 95.
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 96 to 111.
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 112 to 127.

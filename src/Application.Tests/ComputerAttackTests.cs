@@ -52,7 +52,8 @@ public sealed class ComputerAttackTests
 
     static int Hex(string word) => int.Parse(word, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
-    // The building types of the original's numbers the recordings write (the stable types, whose catalog entries carry the number).
+    // The building types of the original's numbers the recordings write (the stable types). The catalog entries carry no original code, as the
+    // basic set's have none: the opponent knows the types by their stable names (INV-0014).
     static readonly (int Code, BuildingType Type)[] Types =
     [
         (10, new BuildingType { Name = "storehouse" }),
@@ -68,7 +69,6 @@ public sealed class ComputerAttackTests
             Types.Select(type => new BuildingEntry
             {
                 Name = type.Type.Name,
-                OriginalCode = type.Code,
                 TieRank = type.Code + 1,
                 Size = BuildingSize.None,
                 Needs = new BuildingNeeds { Planks = 0, Stones = 0 },

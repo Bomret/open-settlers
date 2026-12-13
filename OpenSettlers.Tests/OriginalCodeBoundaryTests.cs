@@ -94,39 +94,14 @@ public sealed class OriginalCodeBoundaryTests
             "the ring searches test the owner, terrain, and object bytes of a node by bit, as the original's counters do; they are no original codes of the catalog"
         ),
         new(
-            @"^src/Application/RingSearches\.cs$",
-            @"^return tables\.Catalog\.EntryOf\(buildings\[slot\]\.Type\)\?\.OriginalCode is \{ \} code \? code & 0x1f : null;$",
-            "the survey's counters are the original's arrays indexed by building type, so a counter's place is the low five bits of the type's original code (slice 02 of the computer opponent, ADR 0024); the type has no other route to its counter"
-        ),
-        new(
             @"^src/Application/BuildSite\.cs$",
-            @"^military = nodes\[i\]\.Object\.Code is >= 2 and < 5 && IsMilitary\(tables, buildings, nodes\[i\]\.LinkedSlot\);$",
+            @"^military = nodes\[i\]\.Object\.Code is >= 2 and < 5 && IsMilitary\(buildings, nodes\[i\]\.LinkedSlot\);$",
             "the evaluator's scan of the second ring (0x44bf01) takes the object codes 2 to 4 for a building, as the original's does; the codes are the map's, no original code of the catalog (slice 02 of the computer opponent)"
-        ),
-        new(
-            @"^src/Application/BuildSite\.cs$",
-            @"^&& tables\.Catalog\.EntryOf\(buildings\[slot\]\.Type\)\?\.OriginalCode is \{ \} code$",
-            "the evaluator sets its bit 0 for a building of the original's types 11, 21, 22, and 24 (0x44bf85 to 0x44bf9f), which only the original code names (slice 02 of the computer opponent, ADR 0024)"
-        ),
-        new(
-            @"^src/Application/ComputerOpponent\.cs$",
-            @"^\(set, entry\) => entry\.OriginalCode is >= 1 and <= 24 and var code \? set \| \(1u << code\) : set$",
-            "the survey scores the goal of each building code 1 to 24 that the content set has a type for; a type with no code is no goal (slice 02 of the computer opponent, ADR 0024)"
-        ),
-        new(
-            @"^src/Application/Census\.cs$",
-            @"^\|\| catalog\.EntryOf\(building\.Type\)\?\.OriginalCode is not \{ \} code$",
-            "the census counts the buildings by the original's type code (0x474265, the jump table at 0x47434a), which only the original code names (slice 03 of the computer opponent, ADR 0024)"
         ),
         new(
             @"^src/Application/Census\.cs$",
             @"^&& settler\.Job\.OriginalCode is \{ \} code$",
             "the census counts the waiting settlers by the original's job number, the index of its statistics array (0x474979, slice 03 of the computer opponent, ADR 0024)"
-        ),
-        new(
-            @"^src/Application/Census\.cs$",
-            @"^if \(entry\.OriginalCode is >= 1 and var code && code <= fields\.Stock\.Length\)$",
-            "the census sums the stock by the original's good code, the index of its statistics array (0x474a71, slice 03 of the computer opponent, ADR 0024)"
         ),
         new(
             @"^src/Application/SitePruning\.cs$",
@@ -142,11 +117,6 @@ public sealed class OriginalCodeBoundaryTests
             @"^src/Application/ComputerOpponent\.cs$",
             @"^&& node\.Object\.Code is >= 2 and < 5$",
             "the target test of the survey and of the attack task (0x46c94f) reads the building object codes 2 to 4 of a node as the original does; they are no original codes of the catalog"
-        ),
-        new(
-            @"^src/Application/ComputerOpponent\.cs$",
-            @"^&& tables\.Catalog\.EntryOf\(buildings\[slot\]\.Type\)\?\.OriginalCode is \{ \} code$",
-            "the survey's attack branch and the attack task ask for a building of the original's types 11, 21, 22, and 24 (0x4750c4 to 0x4750da, 0x46ca00 to 0x46ca1f), which only the original code names (slice 02 of the computer opponent, ADR 0024)"
         ),
         new(
             @"^src/Application/AttackTask\.cs$",
