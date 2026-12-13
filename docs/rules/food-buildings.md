@@ -130,7 +130,7 @@ goods 1 to 26 are the 26 steps of `Player_SetTransportPriorities` (`0x445570`).
 | 6 | bread | 0, first | put by job 16 (`0x43384f`); drawn as loaves (entry 326) |
 | 7 | log | 5, second (`0x44`) | the woodcutter's put (`0x438013`); asked by the sawmiller's start ([Sawmilling](sawmilling.md)) |
 | 8 | plank | 1, first | the sawmiller's put (`0x43c6aa`); a site's first request ([Materials](construction-materials.md)) |
-| 9 | boat | none (storage) | `0x464117`, row 9; no routine read puts or asks it; drawn as a boat hull (entry 329); the manual's boat builder makes boats of planks, and a boat leaves the castle for a waterway. **Inferred** |
+| 9 | boat | none (storage) | `0x464117`, row 9; no routine read puts it; `Road_RequestBoatman` (`0x42b4bc`) takes one from a storage's count of it, entry 8 at `+0x16`; drawn as a boat hull (entry 329); the manual's boat builder makes boats of planks, and a boat leaves the castle for a waterway. **Inferred** |
 | 10 | stone | 4, second | the stonecutter's put (`0x438182`); a site's second request |
 | 11 | iron ore | 1, second | asked by the start of job 10 in the type 0x12, the foundry; `0x464117`, row 11. **Inferred** from the manual's foundry chain |
 | 12 | iron | 2, second | put by the work of job 10 (`0x4342df`); asked by the types 0x13 and 0x14, the two smiths; `0x464117`, row 12. **Inferred** |

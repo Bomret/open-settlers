@@ -205,8 +205,8 @@ M11 adds the storehouse, a storage beside the castle.
 - **Done when:** a person places a storehouse and it is built. Surplus goods go to the nearest storage, a
   building site orders from the nearest storage that holds the goods, a worker whose work ends walks to the
   nearest storage, and a new worker comes from the nearest one. New settlers spread over the castle and
-  the storehouses. A storehouse that burns or is captured loses its stock. Checking the game needs an
-  install.
+  the storehouses. A storehouse's switches for goods and for settlers accept, refuse, or empty it out. A
+  storehouse that burns or is captured loses its stock. Checking the game needs an install.
 - **Depends on:** M10.
 - **Investigate:** the storehouse's building type, the storage branches that only the castle takes today,
   the choice of a storage for goods and settlers, the split of new settlers, the storehouse's switches for
