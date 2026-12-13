@@ -37,7 +37,8 @@ public sealed class RoadBuildingTests
         var game = GameFactory.Create(
             TestProgram.Tables(),
             map,
-            int.Parse(header["level"], CultureInfo.InvariantCulture)
+            int.Parse(header["level"], CultureInfo.InvariantCulture),
+            setup: GameStart.Replay
         );
         game.Enqueue(
             new Command
@@ -190,7 +191,9 @@ public sealed class RoadBuildingTests
     // The flag table's items the road changed: the bit of each end's direction in the item's road bits (+3), the same
     // bit in +4 for a land road (a water road leaves it clear), and in the byte of the end's direction (+0x3c +
     // direction) the direction of the other end in bits 3 to 5.
-    static void AssertItems(string label, Road road, string outcome)
+    // A flag the outcome also placed (newSlot, for a road that ends at a flag the computer player's commit put on a site) starts with its
+    // bits clear and holds the roads the flag placement split besides the new road, so its bytes at +3 and +4 hold the end's bit and more.
+    internal static void AssertItems(string label, Road road, string outcome, int newSlot = -1)
     {
         var items = outcome[(outcome.IndexOf(" items=", StringComparison.Ordinal) + " items=".Length)..]
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -214,14 +217,15 @@ public sealed class RoadBuildingTests
         {
             // A road from a flag back to itself sets two bits of one item.
             var bits = ends.Where(end => end.Slot == slot).Sum(end => 1 << end.Direction);
-            items
-                .Any(i => i.Item == slot && i.Offset == 3 && (i.Old ^ i.New) == bits)
-                .Should()
-                .BeTrue(because: $"{label}: road bits of item {slot}");
-            items
-                .Any(i => i.Item == slot && i.Offset == 4 && (i.Old ^ i.New) == bits)
-                .Should()
-                .Be(!road.Water, because: $"{label}: land bits of item {slot}");
+            bool Sets(int offset) =>
+                items.Any(i =>
+                    i.Item == slot
+                    && i.Offset == offset
+                    && (slot == newSlot ? (i.Old & bits) == 0 && (i.New & bits) == bits : (i.Old ^ i.New) == bits)
+                );
+
+            Sets(3).Should().BeTrue(because: $"{label}: road bits of item {slot}");
+            Sets(4).Should().Be(!road.Water, because: $"{label}: land bits of item {slot}");
             // The byte stays 0 where the other end's direction is 0, so the harness lists no change for it.
             items
                 .Where(i => i.Item == slot && i.Offset == 0x3c + direction)
@@ -269,7 +273,7 @@ public sealed class RoadBuildingTests
             .Where(pair => pair.Length == 2)
             .ToDictionary(pair => pair[0], pair => pair[1]);
 
-    static byte[][] Snapshot(Map map) =>
+    internal static byte[][] Snapshot(Map map) =>
         [
             .. new[] { MapLayer.Flags, MapLayer.Height, MapLayer.Terrain, MapLayer.Object, MapLayer.Resource }.Select(
                 layer => Layers.Of(map, layer)
@@ -277,7 +281,7 @@ public sealed class RoadBuildingTests
         ];
 
     // The changed bytes as the harness lists them: each changed tile in row-major order with "position=old>new".
-    static string Changes(byte[][] before, byte[][] after, int width) =>
+    internal static string Changes(byte[][] before, byte[][] after, int width) =>
         string.Join(
             ' ',
             Enumerable
@@ -391,7 +395,7 @@ public sealed class RoadBuildingTests
         return map;
     }
 
-    static MapSeed ParseSeed(string text)
+    internal static MapSeed ParseSeed(string text)
     {
         var words = text.Split(',').Select(word => ushort.Parse(word, NumberStyles.HexNumber)).ToArray();
 

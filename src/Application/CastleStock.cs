@@ -92,6 +92,9 @@ public sealed class CastleStock(ContentCatalog catalog, int player = 0)
     /// <summary>The castle takes one good in, up to the 50000 its count holds.</summary>
     public void Add(Good good) => Change(good, 1);
 
+    /// <summary>The castle takes <paramref name="count"/> goods of a kind in, up to the 50000 its count holds.</summary>
+    public void Add(Good good, int count) => Change(good, count);
+
     /// <summary>The castle gives one good out of its stock; it tells whether the count held one.</summary>
     public bool Take(Good good)
     {

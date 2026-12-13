@@ -12,6 +12,8 @@
 # both trees: the applied commands (the clicks after the wait for his first test come at other ticks), the settlers' bytes and states, the castle's
 # waiting list, the generator's words, the map's object, lake, and resource layers, and the tick, clock, and supply of the digest, whose wait for the
 # faded signs ends at another tick. The stock, the flags, the roads, and the defenders stay.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -112,4 +114,4 @@ wait 0.3
 expect-count sign-type-3-small = 0
 list faded
 dump faded
-expect digest = 567ffaf09709be15
+expect digest = 4a2a978f3dedabe2

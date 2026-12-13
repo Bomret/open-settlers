@@ -146,12 +146,11 @@ is a second limit, which `0x41dbea` works out from the memory the program has; t
 checks.
 
 The three dwords `+0x112`, `+0x116`, and `+0x11a` go back to 0 when they reach `0xffff0000` or more, at each turn of
-`Player_MakeSettlers`, before its other checks.
+`Player_MakeSettlers`, before its other checks. The engine resets `+0x116` (the weight counter, [Computer executor](computer-executor.md#the-weight-counter)) only: it derives the owned nodes, and the strength cannot reach the limit.
 
 ## Open leads
 
 - A harness game with several storages, to confirm the pick of the storage, and one that reaches the cap.
-- The second writer of `+0x112` at `0x430661`, which lies outside every function of the dump.
 - The order of the 27 counts of the player's settlers: the castle's first settler, of job 4, counts in the first word.
 - Bit 2 of byte 1 of a storage item, which bars it from new settlers.
 - The label of the free-game bar of action 15 on the screen.
@@ -167,7 +166,9 @@ reads no rate, makes no new settler and digests as before.
 - `PlaceCastleHandler` starts the placing player's supply at the castle's placement, with the clock of the placement. Before
   the placement the supply does not turn.
 - `MainPass.Run` turns the supply of each player in the game, in player order, after the objects' turn and before the phase
-  step, as `0x4286d8` runs `Player_MakeSettlers`. The
+  step, as `0x4286d8` runs `Player_MakeSettlers`. A player is "in the game" here by byte 2 bit 6 (`PlayerBlocks.HasGameBit`), not by
+  the command gate (`PlayerBlocks.IsInGame`): a replay world's player that gives commands with the bit clear is passed by, and
+  counts in neither p nor n. The
   turn follows [The settler timer](#the-settler-timer) in 16-bit arithmetic, so the period holds across the clock's wrap.
 - Each try feeds the knight accumulator, and makes a settler without a job in the next slot of `Game.Settlers`: on the
   castle's node, waiting in the castle (`WaitsInCastle`), stamped with the clock, with the history fill and a `settler-made`

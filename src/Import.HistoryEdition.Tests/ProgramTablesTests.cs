@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -54,6 +55,10 @@ public sealed class ProgramTablesTests
         WriteClaimTables(exe);
         WriteEnemyScan(exe);
         WriteFightBlows(exe);
+        WriteCharacterTables(exe);
+        WriteRoadAvoidance(exe);
+        WriteObjectCounters(exe);
+        WriteAttackChances(exe);
         fill(exe);
 
         return exe;
@@ -227,6 +232,21 @@ public sealed class ProgramTablesTests
         }
     }
 
+    // The avoidance shapes of the road search, made up: the cost of the farm's shape at index i is i % 64 and the forester's is (i + 1) % 64,
+    // so a read from the wrong address or a swap of the two shows.
+    static void WriteRoadAvoidance(byte[] exe)
+    {
+        for (var i = 0; i < RoadAvoidance.FarmSide * RoadAvoidance.FarmSide; i++)
+        {
+            exe[FileOffset(ProgramTablesImporter.FarmAvoidanceAddress) + i] = (byte)(i % 64);
+        }
+
+        for (var i = 0; i < RoadAvoidance.ForesterSide * RoadAvoidance.ForesterSide; i++)
+        {
+            exe[FileOffset(ProgramTablesImporter.ForesterAvoidanceAddress) + i] = (byte)((i + 1) % 64);
+        }
+    }
+
     // The tables of the blows of a fight, made up: eight sequences that start with their own number and end with 0xff after it, the
     // numbers of poses 1 to 5, and in each row of poses the first pose the value itself in both nibbles.
     static void WriteFightBlows(byte[] exe)
@@ -245,6 +265,177 @@ public sealed class ProgramTablesTests
                 (value << 4) | value
             );
         }
+    }
+
+    // The load of the object counter table in the ring searches (0x479053) and the table, made up: the entry of code c is 2 * c.
+    static void WriteObjectCounters(byte[] exe)
+    {
+        byte[] load = [0x8d, 0x35, .. BitConverter.GetBytes(ProgramTablesImporter.ObjectCounterAddress)];
+        load.CopyTo(exe, FileOffset(ProgramTablesImporter.ObjectCounterLoadAddress));
+        for (var code = 0; code < ObjectCounterTable.Count; code++)
+        {
+            exe[FileOffset(ProgramTablesImporter.ObjectCounterAddress) + code] = (byte)(2 * code);
+        }
+    }
+
+    // The load of the attack task's table of chances (0x46c2b6) and the table, made up: the word of level l is 100 * l + 7.
+    static void WriteAttackChances(byte[] exe)
+    {
+        byte[] load = [0x8d, 0x35, .. BitConverter.GetBytes(ProgramTablesImporter.AttackChanceAddress)];
+        load.CopyTo(exe, FileOffset(ProgramTablesImporter.AttackChanceLoadAddress));
+        for (var level = 0; level < AttackChanceTable.Count; level++)
+        {
+            BitConverter
+                .GetBytes((ushort)((100 * level) + 7))
+                .CopyTo(exe, FileOffset(ProgramTablesImporter.AttackChanceAddress) + (2 * level));
+        }
+    }
+
+    [TestMethod]
+    public void TheAttackChanceTableIsTheWordsAtItsAddressOneForEachMilitaryLevel()
+    {
+        var table = ProgramTablesImporter.Import(Executable(_ => { })).AttackChances!;
+
+        table.Words.Should().HaveCount(AttackChanceTable.Count);
+        table.Words[0].Should().Be(7);
+        table.Words[16].Should().Be(1607);
+    }
+
+    // attack-chances.txt holds the output of the emulator verb peek: the table at 0x46c240 and the load of its address at 0x46c2b6.
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheAttackChanceTableOfTheInstallIsTheOneTheOriginalsAttackTaskReads()
+    {
+        var table = TestProgram.Tables().AttackChances!;
+        var scenarios = EmulatorFixture.Load("attack-chances.txt");
+
+        Convert
+            .ToHexString([.. table.Words.SelectMany(word => BitConverter.GetBytes(word))])
+            .Should()
+            .Be(scenarios.Single(s => s.Name == "attack-table").Lines[0]["bytes"]);
+        scenarios
+            .Single(s => s.Name == "attack-table-load")
+            .Lines[0]["bytes"]
+            .Should()
+            .Be(Convert.ToHexString([0x8d, 0x35, .. BitConverter.GetBytes(ProgramTablesImporter.AttackChanceAddress)]));
+    }
+
+    [TestMethod]
+    public void ARoutineThatLoadsAnotherAttackChanceTableRefusesTheProgram()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.AttackChanceLoadAddress) + 2] = 0x14);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    public void TheObjectCounterTableIsTheBytesAtItsAddressOneForEachObjectCode()
+    {
+        var table = ProgramTablesImporter.Import(Executable(_ => { })).ObjectCounters!;
+
+        table[0].Should().Be(0);
+        table[5].Should().Be(10);
+        table[127].Should().Be(254);
+    }
+
+    // ring-searches.txt holds the output of the emulator verb search; each line prints the table at 0x479213 as the original holds it.
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheObjectCounterTableOfTheInstallIsTheOneTheOriginalsSearchesRead()
+    {
+        var table = TestProgram.Tables().ObjectCounters!;
+
+        foreach (var scenario in EmulatorFixture.Load("ring-searches.txt"))
+        {
+            Convert.ToHexString([.. table.Entries]).Should().Be(scenario.Lines[0]["table"], because: scenario.Name);
+        }
+    }
+
+    [TestMethod]
+    public void ARoutineThatLoadsAnotherTableRefusesTheProgram()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.ObjectCounterLoadAddress) + 2] = 0x14);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    // The routine that copies a character's six words (0x420ba0) and its six tables of eleven words, made up: the word of character c in
+    // table t is 1000 * c + t. The routine's six blocks each load a table's address and store at the next of the offsets +0x18e to +0x198.
+    static void WriteCharacterTables(byte[] exe)
+    {
+        var routine = new List<byte> { 0x66, 0x83, 0x6f, 0x08, 0x01, 0x66, 0x8b, 0x47, 0x08, 0x66, 0x01, 0x47, 0x08 };
+        for (var table = 0; table < CharacterTable.Words; table++)
+        {
+            routine.AddRange([0x8d, 0x35]);
+            routine.AddRange(BitConverter.GetBytes(ProgramTablesImporter.CharacterTablesAddress + (22 * table)));
+            routine.AddRange([0x0f, 0xbf, 0x5f, 0x08, 0x66, 0x8b, 0x04, 0x33, 0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83]);
+            routine.AddRange(BitConverter.GetBytes(0x18e + (2 * table)));
+        }
+
+        routine.AddRange([0x66, 0x0b, 0xc0, 0xc3]);
+        routine.ToArray().CopyTo(exe, FileOffset(ProgramTablesImporter.CharacterRoutineAddress));
+        for (var table = 0; table < CharacterTable.Words; table++)
+        {
+            for (var character = 1; character <= Character.Last; character++)
+            {
+                BitConverter
+                    .GetBytes((ushort)((1000 * character) + table))
+                    .CopyTo(
+                        exe,
+                        FileOffset(ProgramTablesImporter.CharacterTablesAddress + (22 * table) + (2 * (character - 1)))
+                    );
+            }
+        }
+    }
+
+    [TestMethod]
+    public void TheCharacterTablesAreTheSixTablesOfElevenWordsTheRoutineCopiesFromByTheCharacter()
+    {
+        var characters = ProgramTablesImporter.Import(Executable(_ => { })).Characters!;
+
+        characters.Of(new Character { Value = 1 }).Should().Equal(1000, 1001, 1002, 1003, 1004, 1005);
+        characters.Of(new Character { Value = 7 }).Should().Equal(7000, 7001, 7002, 7003, 7004, 7005);
+        characters.Of(new Character { Value = 11 }).Should().Equal(11000, 11001, 11002, 11003, 11004, 11005);
+    }
+
+    // computer-characters.txt holds the output of the emulator verb character: the original's routine 0x420ba0 for each character 1 to 11.
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheSixWordsOfEachCharacterOfTheInstallAreTheOnesTheOriginalsRoutineStores()
+    {
+        var characters = TestProgram.Tables().Characters!;
+
+        foreach (var scenario in EmulatorFixture.Load("computer-characters.txt"))
+        {
+            var character = new Character
+            {
+                Value = int.Parse(scenario.Command.Split(':')[1], CultureInfo.InvariantCulture),
+            };
+
+            characters
+                .Of(character)
+                .Should()
+                .Equal(
+                    [
+                        .. scenario
+                            .Lines[0]["words"]
+                            .Split(',')
+                            .Select(word => ushort.Parse(word, NumberStyles.HexNumber, CultureInfo.InvariantCulture)),
+                    ],
+                    because: scenario.Name
+                );
+        }
+    }
+
+    [TestMethod]
+    public void AnotherStoreOffsetInTheCharacterRoutineRefusesTheProgram()
+    {
+        // The fourth block stores at +0x194; the byte of its displacement becomes +0x19a.
+        var exe = Executable(bytes =>
+            bytes[FileOffset(ProgramTablesImporter.CharacterRoutineAddress) + 13 + (24 * 3) + 20] = 0x9a
+        );
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
     }
 
     static void WriteWorkerTables(byte[] exe)
@@ -1280,6 +1471,39 @@ public sealed class ProgramTablesTests
     }
 
     [TestMethod]
+    public void TheAvoidanceShapesOfTheRoadSearchAreTheTablesOfTheProgram()
+    {
+        var shapes = ProgramTablesImporter.Import(Executable(_ => { })).RoadAvoidance!;
+
+        shapes.Farm.Should().HaveCount(49);
+        shapes.Farm[10].Should().Be(10, because: "the made-up farm shape holds the index modulo 64");
+        shapes.Forester.Should().HaveCount(169);
+        shapes.Forester[10].Should().Be(11, because: "and the forester's holds the index plus one");
+    }
+
+    [TestMethod]
+    public void AnAvoidanceShapeWithACostAboveTheGridCapIsRefused()
+    {
+        var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.ForesterAvoidanceAddress) + 5] = 64);
+
+        FluentActions.Invoking(() => ProgramTablesImporter.Import(exe)).Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    [TestCategory(Needs.Install)]
+    public void TheAvoidanceShapesOfTheInstallAreHexagonsOfCostsThatRiseToNineAtTheirCenters()
+    {
+        // The shapes of 0x46f6f1 and 0x46f722 read from Siedler1.exe (docs/rules/computer-roads.md, "Costs and layers"): each is a hexagon
+        // of costs that rise toward the center node, 9 there, and the outermost nodes of the hexagon hold 7 (farm) and 4 (forester).
+        var shapes = ProgramTablesImporter.RoadAvoidanceShapes(TestProgram.OpenInstall().ReadAll(Install.Program));
+
+        shapes.Farm[3 * RoadAvoidance.FarmSide + 3].Should().Be(9);
+        shapes.Farm[0].Should().Be(7);
+        shapes.Forester[6 * RoadAvoidance.ForesterSide + 6].Should().Be(9);
+        shapes.Forester[0].Should().Be(4);
+    }
+
+    [TestMethod]
     public void ABlowSequenceWithNoEndIsRefused()
     {
         var exe = Executable(bytes => bytes[FileOffset(ProgramTablesImporter.FightSequenceAddress) + 1] = 0x01);
@@ -1384,6 +1608,22 @@ public sealed class ProgramTablesTests
             .Which;
 
         refusal.Message.Should().Contain("radius mask");
+    }
+
+    [TestMethod]
+    public void EachTypeTakesItsWeightFromTheTableAt0x41e615()
+    {
+        var weights = HistoryEditionBuildingWeights.ByCode.ToArray();
+        var tables = ProgramTablesImporter.Import(
+            Executable(exe => weights.CopyTo(exe, FileOffset(ProgramTablesImporter.BuildingWeightAddress)))
+        );
+
+        foreach (var entry in tables.Catalog.Buildings.Where(entry => entry.OriginalCode is not null))
+        {
+            entry.Weight.Should().Be(weights[entry.OriginalCode!.Value], because: entry.Name);
+        }
+
+        tables.Catalog.Require(BuildingType.Castle).Weight.Should().Be(20);
     }
 
     [TestMethod]

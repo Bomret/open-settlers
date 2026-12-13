@@ -27,7 +27,9 @@ public static class BuilderWorld
         var game = ConstructionWorld.Create(
             ConstructionTables.Tables(stepTime: 300),
             everyPassTurns: everyPassTurns,
-            castleSettlers: castleSettlers
+            castleSettlers: castleSettlers,
+            // A castle with no plank is in the emergency program's plank emergency at its first check, which these tests of the builder leave out.
+            planks: 1
         );
         ConstructionWorld.Site(game, BuildingType.Forester, SiteX, SiteY);
         var site = game.Buildings[1];

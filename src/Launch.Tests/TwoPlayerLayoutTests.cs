@@ -85,6 +85,7 @@ public sealed class TwoPlayerLayoutTests
             game.StorageOf(player).Planks.Should().BePositive(because: $"player {player}'s sawmill sawed its logs");
         }
 
-        game.Digest().Should().Be(9738744399156498212UL, because: "the layout and the basic set give one game");
+        // Re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); the checks above held unchanged.
+        game.Digest().Should().Be(1686138814188145237UL, because: "the layout and the basic set give one game");
     }
 }

@@ -28,14 +28,18 @@ A toolmaker's flag asks for two goods at once, one in each of its two request wo
 - The building counts the planks it holds in its fill byte 8 and the iron in its fill byte 9. In each byte the high nibble counts the goods on
   site and the low nibble those on their way, and the two counts are kept apart.
 - The handler (`Building_HandleToolmaker`, `0x42e522`) asks for the worker with the hammer and the saw while bits 2, 6, and 7 of the status are
-  clear ([Mining buildings](mining-buildings.md#the-workers-and-their-tools)). With the worker inside, or after a request that found none, it keeps
-  the two ranks through the flag pointer at `+0xe` of the building. For each good the rank is the high byte of the player word shifted right by
+  clear ([Mining buildings](mining-buildings.md#the-workers-and-their-tools)). With the worker inside it keeps
+  the two ranks through the flag pointer at `+0xe` of the building (`0x42e588`). A turn whose request found no worker keeps both ranks as well: the
+  request's search for a flag counts the generation word at `[edi]` down (`0x42c01d`, `sub word [edi],1` at `0x42c720`), the exhausted search
+  wraps it from 0 to `0xffff` and fails through `0x42c75d`, and nothing after writes it, so the bit-6 test at `0x42e588` reads a set bit
+  (emulated: `toolmaker-asks-fails*` in `src/Application.Tests/emergency-program.txt`). **Not ported:** the exit of the per-generation limit
+  (`0x42c71e`), which leaves the remaining count in `[edi]`, and the read of bit 6 after a successful request. The engine keeps the ranks on
+  the turns the mill's rule does (`FoodHutRequest.KeepsRank`). For each good the rank is the high byte of the player word shifted right by
   the goods held in that good's fill byte (both nibbles), and 0 at 8 or more. The planks read the word at `+0x14c` (`0x42e5ec`) and the iron the
   word at `+0x14e` (`0x42e65d`).
 - The handler has a branch for a player whose block byte `+0x163` has bit 1 set: the plank rank is 0 there. The bit belongs to every player's
-  emergency program, which `Player_CheckWarnings` (`0x42abed`) runs (as in
-  [Construction materials](construction-materials.md#the-building-passs-turn-of-a-site)). **Not ported:** the emergency program; the engine takes
-  the branch of the clear bit.
+  emergency program, which `Player_CheckWarnings` (`0x42abed`) runs ([The emergency program](emergency-program.md)). The engine takes the branch (the bit test at `0x42e59d`).
+  The boat builder's handler (`0x42e4a4`) has the same branch for its word at `+0x14a`. The engine has no boat builder.
 
 ## The worker's start
 
@@ -86,6 +90,6 @@ One draw of the game's settler generator (`Rng_StepSettler`, `0x44257a`) picks t
   iron in the one its entry names, each from its own base rank (`DistributionSetting.ToolmakerPlanks` and `ToolmakerIron`).
 - A tool made goes to the castle as any good that asks for no building does (class "storage"), and a building that waits for a worker whose tool
   the stock lacks asks again and gets him ([Construction](construction.md)).
-- **Not ported:** the branch for byte `+0x163` (the emergency program) and the player's count of goods made.
+- **Not ported:** the player's count of goods made.
 - The basic set asks planks in class 2 of the first word and iron in class 2 of the second word (**stand-ins**, `content/basic/rules/goods.jsonc`),
   with a step for each in the three distribution orders, and draws the working toolmaker as it draws the other workers at work.

@@ -48,6 +48,22 @@ public sealed class DistributionSettings
         return true;
     }
 
+    /// <summary>
+    /// Sets the setting to the exact <paramref name="word"/>, as the computer opponent's settings task writes it (<c>0x473795</c>). Refuses,
+    /// changing nothing, a setting that is none of the settings and a word outside 0 to 65535.
+    /// </summary>
+    public bool TrySetWord(DistributionSetting setting, int word)
+    {
+        if (!_words.ContainsKey(setting) || word < 0 || word > ushort.MaxValue)
+        {
+            return false;
+        }
+
+        _words[setting] = (ushort)word;
+
+        return true;
+    }
+
     /// <summary>The settings whose word differs from the default, in the order of <see cref="DistributionSetting.All"/>.</summary>
     public IEnumerable<(DistributionSetting Setting, ushort Word)> Changed()
     {

@@ -337,6 +337,37 @@ public sealed class AttackCommandTests
         ArrivesAs(new Attacks()).Should().BeOfType<AtEnemyFlag>().Which.Code.Should().Be(0x34);
     }
 
+    // State 0x2c (0x43196a): the attacker at the flag of a building that still holds a knight clears the building's under-attack flag (bit 0 of
+    // byte 12, 0x431ac3 to 0x431ad0) and calls the defender out.
+    [TestMethod]
+    public void TheAttackersArrivalAtAFlagOfABuildingWithKnightsClearsItsUnderAttackFlag()
+    {
+        var game = World();
+        var hut = game.Buildings.Single(b => b.Player == 1);
+        Send(game, 1).Should().BeTrue();
+        hut.UnderAttack.Should().BeTrue(because: "the launch sets it");
+        var flag = game.Flags[hut.Flag];
+        var attacker = game.StandKnight(flag.X, flag.Y, 0);
+        game.Settlers[attacker].Activity = new AtEnemyFlag
+        {
+            Trip = new Trip
+            {
+                Remaining = new Vector(0, 0),
+                Purpose = new Attacks(),
+                Memory = 0x34,
+            },
+        };
+        game.Settlers[attacker].Timer = 0;
+
+        for (var tick = 0; tick < 200 && game.Settlers[attacker].Activity is not AttackerAwaits; tick++)
+        {
+            game.Tick();
+        }
+
+        game.Settlers[attacker].Activity.Should().BeOfType<AttackerAwaits>();
+        hut.UnderAttack.Should().BeFalse();
+    }
+
     [TestMethod]
     public void AKnightWalkingHomeIsNeverRoutedAsAnAttacker()
     {

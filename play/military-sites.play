@@ -5,6 +5,8 @@
 # (play/basic-military-sites.play runs the same steps on the basic set):
 #   sh tools/play-run.sh military-sites --game-view --seed 1234567812345678 --size 1 --fps 10
 # On that map the castle stands at 21,4, so its flag is at 22,5. Each building brings its flag south-east of it.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 expect seed = 1234567812345678
 expect size = 1
 wait 0.3
@@ -38,4 +40,4 @@ click-tile 22 5
 button Guard hut
 wait 0.3
 expect-count building = 4
-expect digest = 6660fb5e29aa4367
+expect digest = 04b17f8c6931dea4

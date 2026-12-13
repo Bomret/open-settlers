@@ -493,6 +493,12 @@ static class ProgramTablesImporter
     /// <summary>The address of the builder's steps: two 16-bit words for each building type, one before the progress word reaches <c>0x8000</c> and one after (<c>0x43f0fa</c>).</summary>
     public const int BlowStepAddress = 0x43f0fa;
 
+    /// <summary>
+    /// The address of the weight of each building type, one byte for each code 0 to 24 (<c>0x41e615</c>, <c>docs/rules/computer-executor.md</c>, "The weight
+    /// counter"): the table at the state's word <c>+0xdc</c> that a finished building adds to a player's counter <c>+0x116</c> and a removed one takes off.
+    /// </summary>
+    public const int BuildingWeightAddress = 0x41e615;
+
     /// <summary>The bytes of the routine for one good: the rank of good g is the immediate at <see cref="TransportPriorityAddress"/> + 8 * (g - 1) + 1.</summary>
     public const int TransportPriorityStep = 8;
 
@@ -548,8 +554,57 @@ static class ProgramTablesImporter
             // The door of a place with no building is the first byte of the door table, which no type's entry holds.
             DoorSpeedBytes(exe)[0],
             EnemyScanTable(exe),
-            FightBlowsTable(exe)
+            FightBlowsTable(exe),
+            CharacterWords(exe),
+            RoadAvoidanceShapes(exe),
+            ObjectCounters(exe),
+            AttackChances(exe)
         );
+    }
+
+    /// <summary>The place where the attack task loads the address of its table of chances (<c>0x46c2b6</c>, <c>lea esi, [0x46c240]</c>).</summary>
+    internal const int AttackChanceLoadAddress = 0x46c2b6;
+
+    /// <summary>The attack task's table of chance factors, one word for each military level (<c>0x46c240</c>, <c>docs/rules/computer-attack.md</c>).</summary>
+    internal const int AttackChanceAddress = 0x46c240;
+
+    // The task loads the table's address (0x46c2b6) and the table holds one word for each of the 17 military levels. A routine that loads
+    // another address refuses the program.
+    internal static AttackChanceTable AttackChances(byte[] exe)
+    {
+        Expect(
+            exe,
+            AttackChanceLoadAddress,
+            [0x8d, 0x35, .. BitConverter.GetBytes(AttackChanceAddress)],
+            "loads the attack task's table of chances"
+        );
+
+        return new AttackChanceTable([
+            .. Words(Slice(exe, AttackChanceAddress, 2 * AttackChanceTable.Count))
+                .Select(word => unchecked((ushort)word)),
+        ]);
+    }
+
+    /// <summary>The farm's avoidance shape of the computer player's road search: 7 rows of 7 costs (<c>0x46f6f1</c>, <c>docs/rules/computer-roads.md</c>).</summary>
+    internal const int FarmAvoidanceAddress = 0x46f6f1;
+
+    /// <summary>The forester's avoidance shape: 13 rows of 13 costs, which follow the farm's shape directly (<c>0x46f722</c>).</summary>
+    internal const int ForesterAvoidanceAddress = 0x46f722;
+
+    // The search (0x46e00b) points at the two shapes as data between the routines of the computer player's roads. A shape that holds a cost
+    // above 63 (the cap of a grid cell) refuses the program.
+    internal static RoadAvoidance RoadAvoidanceShapes(byte[] exe)
+    {
+        var farm = Slice(exe, FarmAvoidanceAddress, RoadAvoidance.FarmSide * RoadAvoidance.FarmSide);
+        var forester = Slice(exe, ForesterAvoidanceAddress, RoadAvoidance.ForesterSide * RoadAvoidance.ForesterSide);
+        if (farm.Concat(forester).Any(cost => cost > 0x3f))
+        {
+            throw new InvalidDataException(
+                $"Siedler1.exe holds no road search as expected: the avoidance shapes at 0x{FarmAvoidanceAddress:x} hold a cost above 63."
+            );
+        }
+
+        return new RoadAvoidance(farm, forester);
     }
 
     /// <summary>The blow sequences of a fight: eight rows of 16 bytes, an entry with the top bit set ends a row (<c>0x4321ff</c> reads them, <c>docs/rules/military-fight.md</c>).</summary>
@@ -669,6 +724,7 @@ static class ProgramTablesImporter
         var needs = BuildingNeedsBytes(exe);
         var orders = Words(Slice(exe, MaterialOrderAddress, 2 * BuildingTables.TableTypes));
         var blows = Words(Slice(exe, BlowStepAddress, 4 * BuildingTables.TableTypes));
+        var weights = Slice(exe, BuildingWeightAddress, BuildingTables.TableTypes + 1);
         var workers = WorkerRequestAddresses.ToDictionary(
             request => BuildingTables.CodeOf(request.Type),
             request => WorkerRequest(exe, request.Address)
@@ -756,6 +812,7 @@ static class ProgramTablesImporter
                     IsStorage = BuildingTables.IsStorage(type.Code),
                     KnightRoom = rooms.GetValueOrDefault(type.Code).Room,
                     GoldRoom = rooms.GetValueOrDefault(type.Code).Gold,
+                    Weight = type.Code < weights.Length ? weights[type.Code] : 0,
                     Attack = offers.GetValueOrDefault(type.Code),
                     OccupationRoom = rooms.TryGetValue(type.Code, out var room) ? room.Table : [],
                     Claim = claims.GetValueOrDefault(type.Code),
@@ -953,6 +1010,73 @@ static class ProgramTablesImporter
         }
 
         return defaults;
+    }
+
+    /// <summary>The routine the player setup calls for a character from 1 to 11 (<c>0x420ba0</c>, <c>docs/rules/computer-player.md</c>).</summary>
+    internal const int CharacterRoutineAddress = 0x420ba0;
+
+    /// <summary>The first of the six tables of eleven words the character routine reads, one word for each character (<c>0x420c41</c>); the next table follows after 22 bytes.</summary>
+    internal const int CharacterTablesAddress = 0x420c41;
+
+    // The routine (0x420ba0) turns the character into the byte index of its word, 2 * (character - 1), and then six times loads a table's
+    // address, reads the word at that index, and stores it at +0x18e, +0x190, +0x192, +0x194, +0x196, and +0x198 of the player block. A routine of
+    // another shape, or a table the six stores do not name in order, refuses the program.
+    internal static CharacterTable CharacterWords(byte[] exe)
+    {
+        Expect(
+            exe,
+            CharacterRoutineAddress,
+            [0x66, 0x83, 0x6f, 0x08, 0x01, 0x66, 0x8b, 0x47, 0x08, 0x66, 0x01, 0x47, 0x08],
+            "turns the character into the index of its word"
+        );
+        var rows = Enumerable.Range(0, Character.Last).Select(_ => new ushort[CharacterTable.Words]).ToArray();
+        for (var table = 0; table < CharacterTable.Words; table++)
+        {
+            var at = CharacterRoutineAddress + 13 + (24 * table);
+            Expect(exe, at, [0x8d, 0x35], "loads the address of a character table");
+            Expect(
+                exe,
+                at + 6,
+                [0x0f, 0xbf, 0x5f, 0x08, 0x66, 0x8b, 0x04, 0x33, 0x8b, 0x5f, 0x30, 0x66, 0x89, 0x83],
+                "copies the character's word into the player block"
+            );
+            var source = BitConverter.ToInt32(Slice(exe, at + 2, 4));
+            var store = BitConverter.ToInt32(Slice(exe, at + 20, 4));
+            if (source != CharacterTablesAddress + (22 * table) || store != 0x18e + (2 * table))
+            {
+                throw new InvalidDataException(
+                    $"Siedler1.exe holds no figure routine as expected: the character routine at 0x{at:x} copies from 0x{source:x} to +0x{store:x}."
+                );
+            }
+
+            var words = Words(Slice(exe, source, 2 * Character.Last));
+            for (var character = 0; character < Character.Last; character++)
+            {
+                rows[character][table] = (ushort)words[character];
+            }
+        }
+
+        return new CharacterTable(rows);
+    }
+
+    /// <summary>The place where <c>Ai_RunSearches</c> loads the address of its object counter table (<c>0x479053</c>, <c>lea esi, [0x479213]</c>).</summary>
+    internal const int ObjectCounterLoadAddress = 0x479053;
+
+    /// <summary>The object counter table of the computer opponent's ring searches (<c>0x479213</c>, <c>docs/rules/computer-survey.md</c>).</summary>
+    internal const int ObjectCounterAddress = 0x479213;
+
+    // The search routine loads the table's address (0x479053) and the table holds one byte for each of the 128 object codes. A routine that
+    // loads another address refuses the program.
+    internal static ObjectCounterTable ObjectCounters(byte[] exe)
+    {
+        Expect(
+            exe,
+            ObjectCounterLoadAddress,
+            [0x8d, 0x35, .. BitConverter.GetBytes(ObjectCounterAddress)],
+            "loads the object counter table of the ring searches"
+        );
+
+        return new ObjectCounterTable(Slice(exe, ObjectCounterAddress, ObjectCounterTable.Count));
     }
 
     /// <summary>The first of the four byte stores of the occupation settings in the player setup (<c>0x42055e</c>): <c>mov al, imm8; mov ebx, [edi+0x30]; mov [ebx-4+line], al</c>, 8 bytes each.</summary>

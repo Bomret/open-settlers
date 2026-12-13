@@ -40,7 +40,11 @@ public static class ConstructionWorld
     public static IReadOnlyList<Job> CastleJobsWithout(params Job[] jobs) =>
         [.. CastleJobs.Where(job => !jobs.Contains(job))];
 
-    // With castleSettlers the castle holds those settlers after its first in place of its 20 first settlers (CastleJobsWithout).
+    // With castleSettlers the castle holds those settlers after its first in place of its 20 first settlers (CastleJobsWithout). With
+    // planks the castle holds that many planks beside the made-up start stock, which holds none: a castle with no plank starts the player's
+    // plank emergency at its first check (docs/rules/emergency-program.md), which gives the sites of the other types and the toolmaker no
+    // plank rank, so a test of a rule that is not the emergency's holds planks in the castle. A world with planks names its stock, and a named
+    // stock sets nothing aside (docs/rules/emergency-program.md): such a world owes no 7 planks and 2 stones and gets no payback.
     public static Game Create(
         RuleTables? tables = null,
         bool handsOutGoods = false,
@@ -48,7 +52,8 @@ public static class ConstructionWorld
         bool settlerSupply = false,
         int settlerRate = 0,
         IReadOnlyList<Job>? castleSettlers = null,
-        IReadOnlyCollection<System.Type>? withoutModulesOf = null
+        IReadOnlyCollection<System.Type>? withoutModulesOf = null,
+        int planks = 0
     )
     {
         var map = MapGenerator.Generate(
@@ -69,14 +74,17 @@ public static class ConstructionWorld
             }
         }
 
+        tables ??= ConstructionTables.Tables();
         var game = GameFactory.Create(
-            tables ?? ConstructionTables.Tables(),
+            tables,
             map,
             handsOutGoods: handsOutGoods,
             everyPassTurns: everyPassTurns,
             settlerSupply: settlerSupply,
             settlerRate: settlerRate,
-            withoutModulesOf: withoutModulesOf
+            withoutModulesOf: withoutModulesOf,
+            // The emulator verbs run without the settler supply leave the player out of the game.
+            setup: settlerSupply ? null : GameStart.Replay
         );
         game.Enqueue(
             new Command
@@ -87,6 +95,12 @@ public static class ConstructionWorld
                 X = 15,
                 Y = 5,
                 Settlers = castleSettlers,
+                Stock =
+                    planks == 0
+                        ? null
+                        : StartStock
+                            .At(tables, 0)
+                            .ToDictionary(e => e.Key, e => e.Value + (e.Key == Good.Plank ? planks : 0)),
             }
         );
         game.Tick();

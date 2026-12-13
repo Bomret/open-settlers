@@ -5,6 +5,8 @@
 #   sh tools/play-run.sh basic-mining-sites --game-view --content-set basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and the mountain lies to the south: the nodes 25,8 and 28,9 are mine
 # sites, whose flags stand at 26,9 and 29,10. The rules are the basic set's stand-ins (ADR 0018).
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -61,4 +63,6 @@ expect-count building = 5
 shot sites 25 6 8 2
 list sites
 dump sites
-expect digest = 69ed35a9f867b1e7
+# Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
+# knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
+expect digest = dc07f3e022b3dc6d

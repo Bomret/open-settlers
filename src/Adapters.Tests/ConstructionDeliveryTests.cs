@@ -19,14 +19,18 @@ public sealed class ConstructionDeliveryTests
 
     const string Carrier = """{"job": "carrier", "state": "waiting-on-road", "x": 11, "y": 11, "direction": 0}""";
 
-    static Game Started(bool carrier = true)
+    static Game Started(bool carrier = true, byte[]? needs = null)
     {
         var read = OpenSettlers.Simulation.Layout.Read(
             LayoutText.Text(extra: "\n" + Layout + (carrier ? $"\"settlers\": [{Carrier}]," : "")),
             "test.jsonc"
         );
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
-        var game = GameFactory.Create(ConstructionTables.Tables(), read.Layout!.BuildMap(), handsOutGoods: true);
+        var game = GameFactory.Create(
+            ConstructionTables.Tables(needs: needs),
+            read.Layout!.BuildMap(),
+            handsOutGoods: true
+        );
         read.Layout.Apply(game).Should().BeNull();
 
         return game;
@@ -97,10 +101,15 @@ public sealed class ConstructionDeliveryTests
     [TestMethod]
     public void ASiteTakenDownBeforeItIsServedGetsNoGoodAndTheStockStays()
     {
-        var game = Started();
+        // The made-up woodcutter needs two planks, as the made-up forester does.
+        var needs = ConstructionTables.Needs();
+        needs[2 * TestCatalog.CodeOf(BuildingType.Woodcutter)] = ConstructionTables.ForesterPlanks;
+        var game = Started(needs: needs);
         Drain(game, Good.Plank);
-        Place(game, BuildingType.Forester);
+        Place(game, BuildingType.Woodcutter);
         Run(game, 80);
+        // The player's first woodcutter keeps its plank rank in the plank emergency (0x42d66d, docs/rules/emergency-program.md), so the
+        // site asks at a rank the hand-out serves.
         (game.Flags[1].RequestOf(RequestWord.First).Rank > 0xf)
             .Should()
             .BeTrue(because: "the site asks for planks at a rank the hand-out serves");
@@ -120,7 +129,11 @@ public sealed class ConstructionDeliveryTests
         Run(game, 400);
 
         game.CastleStock.Planks.Should()
-            .Be(1, because: "the plank that entered the stock is not handed to a flag with no building");
+            .Be(
+                1 + 7,
+                because: "the plank that entered the stock and the 7 the castle's placement set aside, which the player check paid back in the "
+                    + "plank emergency (docs/rules/emergency-program.md), stay: none is handed to a flag with no building"
+            );
         GoodsOnFlags(game).Should().Be(0);
     }
 

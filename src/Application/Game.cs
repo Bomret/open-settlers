@@ -73,6 +73,11 @@ public sealed class Game(GameParts parts)
     /// <summary>The values of the players' blocks the rules read: the counts of knights a second party's building made.</summary>
     public PlayerBlocks Players => _parts.Players;
 
+    /// <summary>The sink through which the computer opponent's tasks send their commands: applied at once, never queued.</summary>
+    public CommandSink Sink => _sink ??= new CommandSink(Players, () => TickCount, Send);
+
+    CommandSink? _sink;
+
     /// <summary>The number of nodes the player (0 to 3) owns, as the territory update counted them (each node's owner is in <see cref="Map"/>).</summary>
     public int OwnedNodes(int player) => _parts.Territory.OwnedNodes(player);
 
@@ -324,6 +329,31 @@ public sealed class Game(GameParts parts)
             {
                 _applied.Add(command);
             }
+        }
+    }
+
+    /// <summary>
+    /// Applies the command of a computer player at once, in the tick being run (<see cref="CommandSink"/>), and tells whether the rules applied
+    /// it. An applied command enters <see cref="AppliedCommands"/> as a person's does; <paramref name="cause"/> names the goal or task that sent
+    /// it, which the history records.
+    /// </summary>
+    internal bool Send(Command command, string cause)
+    {
+        _parts.Causes.Sender = cause;
+        try
+        {
+            if (!Apply(command))
+            {
+                return false;
+            }
+
+            _applied.Add(command);
+
+            return true;
+        }
+        finally
+        {
+            _parts.Causes.Sender = null;
         }
     }
 

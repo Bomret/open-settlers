@@ -9,6 +9,8 @@
 # reaches his flag, so its eight draws from the shared generator come at an earlier pass, which moves every later draw and the nodes he signs. Moved
 # parts, named by a probe in both trees: the settlers' bytes and states, the generator's words, and the map's object, lake, and resource layers. The
 # tick, the applied commands, the castle's waiting list, the stock, the flags, and the defenders stay.
+# The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
+# of the script held through that change.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -48,4 +50,4 @@ expect-at 26 11 sign-type-1-small
 shot signs 27 11 4 3
 list world
 dump world
-expect digest = 6f0057ae88c0d8b1
+expect digest = dc4f87611350f856

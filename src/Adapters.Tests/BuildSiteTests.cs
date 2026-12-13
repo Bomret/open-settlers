@@ -54,7 +54,7 @@ public sealed class BuildSiteTests
         MapSize.TryFromValue(int.Parse(fields["size"], CultureInfo.InvariantCulture), out var size, out _);
         var map = MapGenerator.Generate(TestProgram.Tables(), ParseSeed(fields["seed"]), size!);
         var tile = fields["tile"].Split(',').Select(int.Parse).ToArray();
-        var game = GameFactory.Create(TestProgram.Tables(), map);
+        var game = GameFactory.Create(TestProgram.Tables(), map, setup: GameStart.Replay);
         game.Enqueue(
             new Command
             {
@@ -78,7 +78,7 @@ public sealed class BuildSiteTests
         var map = MapGenerator.Generate(MadeProgram.Made(), ParseSeed("1234,5678,9ABC"), MapSize.Offered[0]);
         var site = BuildSite.Evaluate(MadeProgram.Made(), map, 15, 5, 0, hasCastle: false);
 
-        var game = GameFactory.Create(MadeProgram.Made(), map);
+        var game = GameFactory.Create(MadeProgram.Made(), map, setup: GameStart.Replay);
         game.Enqueue(
             new Command
             {

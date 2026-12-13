@@ -762,4 +762,161 @@ public sealed class PlayerEconomyTests
             player => Cmd(game, player, CommandKind.Attack, q.HutX((player + 1) % Players), q.CastleY[0], value: 1)
         );
     }
+
+    // Adds the goods and the jobless settlers to the player's castle, sends the recruit command, and tells the knights made
+    // (-1 where the command was refused).
+    static int Recruited(Game game, int player, int count, int swords, int shields, int jobless)
+    {
+        var stock = game.StorageOf(player);
+        stock.Add(Good.Sword, swords);
+        stock.Add(Good.Shield, shields);
+        for (var i = 0; i < jobless; i++)
+        {
+            ((SettlerTable)game.Settlers).Add(new Settler(new Jobless(), player, 0, 0, 0, new WaitsInCastle()));
+        }
+
+        var knights = game.Settlers.Count(s => s.Player == player && s.Job is Knight { Level: 0 });
+        var made = game.Players.KnightsAt[player][0];
+        var applied = Apply(game, player, CommandKind.Recruit, 0, 0, value: count);
+        var result = game.Settlers.Count(s => s.Player == player && s.Job is Knight { Level: 0 }) - knights;
+        game.Players.KnightsAt[player][0]
+            .Should()
+            .Be(made + result, because: "each knight made counts in the player's block");
+
+        return applied ? result : -1;
+    }
+
+    // The one-storage scenarios of the recruit verb (computer-settings.txt, the routine 0x447770 run in the emulator): settlers of 16 bytes (the
+    // byte 0 holds the owner in its top two bits and the job in the low six, 0x15 jobless and 0x19 knight; the byte 10 is 1 for a settler that
+    // waits; the byte 14 is its storage) and one storage written OWNER-SWORDS,SHIELDS,JOBLESS,HEAD.
+    public static IEnumerable<object[]> RecruitCases =>
+        EmulatorFixture
+            .Load("computer-settings.txt")
+            .Where(scenario =>
+                scenario.Command.StartsWith("recruit:")
+                && scenario.Command.Split(':')[3].Split(';').Length == 1
+                && scenario
+                    .Command.Split(':')[2]
+                    .Split(';')
+                    .All(item => Convert.FromHexString(item.Split('=')[1])[14] == 0)
+            )
+            .Select(scenario => new object[] { scenario.Name });
+
+    // Player 1's castle with no sword, no shield, and none of its first settlers waiting, so a test writes the state it recruits from.
+    static (Game Game, CastleStock Storage) EmptiedCastleOfPlayer1()
+    {
+        var game = NewGame(2);
+        Castle(game, 1, 0);
+        var storage = game.StorageOf(1);
+        while (storage.Take(Good.Sword) || storage.Take(Good.Shield)) { }
+
+        foreach (var settler in game.Settlers.Where(s => s.Player == 1))
+        {
+            settler.Activity = new Door { TimeLeft = 1 };
+        }
+
+        return (game, storage);
+    }
+
+    static int HexWord(string word) => Convert.ToInt32(word, 16);
+
+    // The recruit routine makes knights of the waiting jobless settlers in table order while a sword and a shield remain, up to the count, takes
+    // one of each from the storage, and clears the storage's list head of the jobless where it made a knight.
+    [TestMethod]
+    [DynamicData(nameof(RecruitCases))]
+    public void ARecruitCommandMakesTheKnightsTheRecordedRoutineMakes(string name)
+    {
+        var scenario = EmulatorFixture.Load("computer-settings.txt").Single(candidate => candidate.Name == name);
+        var arguments = scenario.Command.Split(':');
+        var (game, storage) = EmptiedCastleOfPlayer1();
+        var table = (SettlerTable)game.Settlers;
+        var slots = new List<(int Slot, byte First)>();
+        foreach (var item in arguments[2].Split(';'))
+        {
+            var bytes = Convert.FromHexString(item.Split('=')[1]);
+            Job job = (bytes[0] & 0x3f) switch
+            {
+                0x15 => new Jobless(),
+                0x19 => new Knight(0),
+                _ => new Carrier(),
+            };
+            Activity activity = bytes[10] == 1 ? new WaitsInCastle { Storage = bytes[14] } : new Door { TimeLeft = 1 };
+            slots.Add((table.Add(new Settler(job, bytes[0] >> 6, 0, 0, 0, activity)), bytes[0]));
+        }
+
+        var parts = arguments[3].Split('=')[1].Split('-');
+        var words = parts[1].Split(',').Select(HexWord).ToArray();
+        storage.Add(Good.Sword, words[0]);
+        storage.Add(Good.Shield, words[1]);
+        storage.Entry(new Jobless()) = (ushort)words[3];
+
+        var knights = game.Players.KnightsAt[1][0];
+        Apply(game, 1, CommandKind.Recruit, 0, 0, value: HexWord(arguments[1]));
+
+        var after = scenario.Lines[0]["m"].Split(':')[1].Split('/').Select(HexWord).ToArray();
+        game.Players.KnightsAt[1][0].Should().Be(knights + HexWord(scenario.Lines[0]["n"]));
+        slots
+            .Select(s => game.Settlers[s.Slot].Job is Knight)
+            .Should()
+            .Equal(scenario.Lines[0]["s"].Split(',').Select(entry => (HexWord(entry.Split(':')[1]) & 0x3f) == 0x19));
+        storage.Count(Good.Sword).Should().Be(after[0]);
+        storage.Count(Good.Shield).Should().Be(after[1]);
+        storage.Entry(new Jobless()).Should().Be((ushort)after[3]);
+    }
+
+    [TestMethod]
+    public void ARecruitCommandClearsTheListHeadOfTheJoblessWhicheverSettlerItNames()
+    {
+        var (game, storage) = EmptiedCastleOfPlayer1();
+        var slot = ((SettlerTable)game.Settlers).Add(new Settler(new Jobless(), 1, 0, 0, 0, new WaitsInCastle()));
+        storage.Add(Good.Sword, 1);
+        storage.Add(Good.Shield, 1);
+        storage.Entry(new Jobless()) = (ushort)(slot + 40);
+
+        Apply(game, 1, CommandKind.Recruit, 0, 0, value: 1).Should().BeTrue();
+
+        storage.Entry(new Jobless()).Should().Be(0, because: "0x447770 clears the head wherever it makes a knight");
+    }
+
+    [TestMethod]
+    public void ARecruitCommandWithNoShieldMakesNoKnightAndLeavesTheListHead()
+    {
+        var (game, storage) = EmptiedCastleOfPlayer1();
+        ((SettlerTable)game.Settlers).Add(new Settler(new Jobless(), 1, 0, 0, 0, new WaitsInCastle()));
+        storage.Add(Good.Sword, 5);
+        storage.Entry(new Jobless()) = 1;
+
+        Apply(game, 1, CommandKind.Recruit, 0, 0, value: 3).Should().BeFalse();
+
+        storage.Entry(new Jobless()).Should().Be(1);
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(-1)]
+    [DataRow(65536)]
+    public void ARecruitCommandOfACountOutsideOneToSixtyFiveThousandRefusesAndChangesNothing(int count)
+    {
+        var game = NewGame(1);
+        Castle(game, 0, 0);
+
+        var swords = game.StorageOf(0).Count(Good.Sword);
+        var knights = game.Players.KnightsAt[0][0];
+
+        Recruited(game, 0, count, 5, 5, 5).Should().Be(-1);
+
+        game.StorageOf(0).Count(Good.Sword).Should().Be(swords + 5);
+        game.Players.KnightsAt[0][0].Should().Be(knights);
+    }
+
+    [TestMethod]
+    public void TheRecruitCommandsOfFourPlayersMakeTheSameKnightsEach()
+    {
+        var q = Quarters.Row;
+        var game = FourPlayers(q, castles: true);
+
+        var made = Enumerable.Range(0, Players).Select(player => Recruited(game, player, 2, 3, 3, 3)).ToList();
+
+        made.Should().Equal(2, 2, 2, 2);
+    }
 }

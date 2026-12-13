@@ -26,7 +26,14 @@ public sealed class Causes(GameHistory history, BuildingTable buildings, WalkHom
     public Cause Rule => InLayout ? Cause.Layout : Cause.Settlers;
 
     /// <summary>The cause of a change a player's command makes: the command, or the layout while a layout builds its entries.</summary>
-    public Cause Command(ThingId commanded) => InLayout ? Cause.Layout : Cause.Placed(commanded);
+    public Cause Command(ThingId commanded) =>
+        InLayout ? Cause.Layout : Cause.Placed(commanded) with { Sender = Sender };
+
+    /// <summary>
+    /// The goal or task of the computer opponent whose command the game applies now (<see cref="CommandSink"/>); null for a person's command. The
+    /// commands' causes record it, in the history only.
+    /// </summary>
+    public string? Sender { get; set; }
 
     /// <summary>The cause of a change to the building in the slot: the command that placed it while its worker is on the way, else the rule area.</summary>
     public Cause OfBuilding(int slot) =>

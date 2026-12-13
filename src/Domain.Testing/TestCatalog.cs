@@ -205,6 +205,7 @@ public static class TestCatalog
                 IsStorage = entry.Type == BuildingType.Castle || entry.Type == BuildingType.Storehouse,
                 KnightRoom = RoomOf(entry.Type),
                 GoldRoom = GoldRoomOf(entry.Type),
+                Weight = WeightOf(entry.Code),
                 Attack = RoomOf(entry.Type) is var room and > 0 ? new AttackRule { Reach = 32, Offer = room } : null,
                 OccupationRoom = RoomTableOf(entry.Type),
                 Claim = ClaimOf(entry.Type),
@@ -220,6 +221,10 @@ public static class TestCatalog
         : type == BuildingType.Watchtower ? [1, 2, 3, 4, 6]
         : type == BuildingType.LargeCastle ? [1, 3, 6, 9, 12]
         : [];
+
+    // The weight of each building type, the table at 0x41e615 (docs/rules/computer-executor.md, "The weight counter"), by original code.
+    static int WeightOf(int code) =>
+        code < HistoryEditionBuildingWeights.ByCode.Length ? HistoryEditionBuildingWeights.ByCode[code] : 0;
 
     // The gold the military types hold, the values of the original's handlers (docs/rules/military-gold.md).
     static int GoldRoomOf(BuildingType type) =>

@@ -95,7 +95,7 @@ A large building site can wait for its digger. It has the map object code 3, it 
 sets bit 1 of the player block's byte `+3` when it starts, and on some of its paths clears bit 1 or sets or clears bit 0; the bits change no
 result. No drawing routine reads them. Bit 1 is read by `View_HandleClick` (`0x440c24`), `Road_ClickStep` (`0x443f62`), and
 the computer player (`Ai_UpdatePlayer`, `0x474da3`). Bit 0, which marks a building of type 11, 21, 22, or 24 nearby, is read
-by `Building_Free` (`0x42cf9d`) and the computer player. The build-site overlay (below) keeps byte `+3` as it found it.
+by `Building_Free` (`0x42cf9d`) and the computer player. The build-site overlay (below) keeps byte `+3` as it found it. The engine keeps both bits for a computer player: `BuildSite.Evaluate`, handed the player's `OpponentFields` (`opponent`), writes them into `OpponentFields.SiteBits`, and the survey reads them ([Computer survey](computer-survey.md#the-survey)). A call that hands none, such as a person's placement or the overlay, writes no byte.
 
 ## The build-site overlay
 
@@ -206,7 +206,7 @@ On the map, the routine does these steps in order:
 2. It writes the object code, 2 or 3, the flag byte bits `0x42`, and the building's slot as the node's link.
 3. The flag's node takes the flag, or the road split, as above. Its flag byte takes the building's mark `0x10`.
 
-The routine also notes the slot of the first woodcutter, sawmill, and stonecutter of a player in the player block, at `+0x166`, `+0x168`, and `+0x16a`. It does so where the player block's byte at `+0x163` has bit 0 clear. That byte holds the flags of the emergency program, which `Player_CheckWarnings` (`0x42abed`) runs for every player, and the slots are **inferred** to be its bookkeeping. The emergency program is **not ported**.
+The routine also notes the slot of the first woodcutter, sawmill, and stonecutter of a player in the player block, at `+0x166`, `+0x168`, and `+0x16a`. It does so where the player block's byte at `+0x163` has bit 0 clear. That byte holds the flags of the emergency program, which `Player_CheckWarnings` (`0x42abed`) runs for every player, and the slots are its bookkeeping of the first three sites ([The emergency program](emergency-program.md)). The engine notes them for a player whose program is on, and the take-down of a building clears the slot that names it (`0x462ad5`).
 
 **Confirmed, emulated:** the harness placed a sawmill, a woodcutter, a stonecutter, and a forester on four nodes of one game. It used `b@x,y,T` of the verb `remove` and `building-sites.txt`. The map bytes, the flag items, and the building items match the engine's (`BuildingSitePlacementTests`).
 

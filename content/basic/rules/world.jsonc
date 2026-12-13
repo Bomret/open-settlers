@@ -115,4 +115,76 @@
     ["east", "north", "south-east", "north-west", "south", "west"], // The target lies east, a little north.
     ["north", "east", "north-west", "south-east", "west", "south"], // The target lies north, a little east.
   ],
+
+  // The six words a computer player takes from its character, 1 to 11, one row for each character in that order. The words stand in the
+  // order the computer opponent's rules read them: they cap its military level, weigh its attacks, mask the attack targets it may
+  // choose, and cap its drive to expand. Every value is the project's own invention: a row grows by a fixed step from the one before, so
+  // no two characters share a row, and every word is 0 to 65535.
+  "characters": [
+    [5, 9000, 14000, 2, 3000, 60300], // Character 1.
+    [6, 10000, 16000, 4, 6000, 60600], // Character 2.
+    [7, 11000, 18000, 6, 9000, 60900], // Character 3.
+    [8, 12000, 20000, 8, 12000, 61200], // Character 4.
+    [9, 13000, 22000, 10, 15000, 61500], // Character 5.
+    [10, 14000, 24000, 12, 18000, 61800], // Character 6.
+    [11, 15000, 26000, 14, 21000, 62100], // Character 7.
+    [12, 16000, 28000, 16, 24000, 62400], // Character 8.
+    [13, 17000, 30000, 18, 27000, 62700], // Character 9.
+    [14, 18000, 32000, 20, 30000, 63000], // Character 10.
+    [15, 19000, 34000, 22, 33000, 63300], // Character 11.
+  ],
+
+  // The costs the computer opponent's road search adds around its farms and around its foresters' huts, so that its roads keep off the
+  // fields and the woods: a square of costs for each, row by row, centered on the building's node (7 by 7 and 13 by 13). Every value is the
+  // project's own invention (the costs rise by one for each ring toward the center, up to 3 around a farm and 4 around a forester's
+  // hut) and 0 to 63, the cap of a cost.
+  "avoidance": {
+    "farm": [
+      [1, 1, 1, 1, 1, 1, 1], // Farm row 1.
+      [1, 2, 2, 2, 2, 2, 1], // Farm row 2.
+      [1, 2, 3, 3, 3, 2, 1], // Farm row 3.
+      [1, 2, 3, 3, 3, 2, 1], // Farm row 4, the center row.
+      [1, 2, 3, 3, 3, 2, 1], // Farm row 5.
+      [1, 2, 2, 2, 2, 2, 1], // Farm row 6.
+      [1, 1, 1, 1, 1, 1, 1], // Farm row 7.
+    ],
+    "forester": [
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // Forester row 1.
+      [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1], // Forester row 2.
+      [1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1], // Forester row 3.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 4.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 5.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 6.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 7, the center row.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 8.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 9.
+      [1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1], // Forester row 10.
+      [1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1], // Forester row 11.
+      [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1], // Forester row 12.
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // Forester row 13.
+    ],
+  },
+
+  // The counter each object code adds to in the computer opponent's ring searches, 128 entries for the codes 0 to 127 in rows of 16: a
+  // value from 1 to 127 is the byte offset of the counter in the search's array of 44 words, 0 counts nothing, and 128 sends the search to the
+  // type of the building on the node. Every value is the project's own invention (a stand-in), placed where the goals read their counters: the
+  // flag counts at 84 (0x54, the offset the goals read for flags), the trees (8 to 23) at 60 (0x3c, the offset the woodcutter's goal and the
+  // goals that keep clear of trees read), the stone heaps (72 to 79) at 64 (0x40, the stonecutter's goal), and the three building codes (2 to
+  // 4) by their type. The offsets 0xa + 2 * n for the building types n = 1 to 24 (12 to 58) are those types' counters, so no object counts
+  // there: 48 and 52, for one, are the counters of the toolmaker and the watchtower, and 56 is the gold smelter's.
+  "objectCounters": [
+    [0, 84, 128, 128, 128, 0, 0, 0, 60, 60, 60, 60, 60, 60, 60, 60], // Codes 0 to 15.
+    [60, 60, 60, 60, 60, 60, 60, 60, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 16 to 31.
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 32 to 47.
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 48 to 63.
+    [0, 0, 0, 0, 0, 0, 0, 0, 64, 64, 64, 64, 64, 64, 64, 64], // Codes 64 to 79.
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 80 to 95.
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 96 to 111.
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Codes 112 to 127.
+  ],
+
+  // The chance factor of each military level 0 to 16 in the computer opponent's attack task: 17 words that grow with the level, so a
+  // computer player with more of the knights its character allows attacks more readily. A plain ramp, 450 plus 800 for each level: every value is
+  // the project's own invention (a stand-in), and none is a word of the original's table.
+  "attackChances": [450, 1250, 2050, 2850, 3650, 4450, 5250, 6050, 6850, 7650, 8450, 9250, 10050, 10850, 11650, 12450, 13250],
 }

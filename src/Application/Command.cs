@@ -71,6 +71,13 @@ public readonly record struct Command : IEquatable<Command>
     /// </summary>
     public int? Value { get; init; }
 
+    /// <summary>
+    /// The exact word a <see cref="CommandKind.SetSetting"/> gives a distribution setting, 0 to 65535, instead of a slider step (<see cref="Value"/>): the
+    /// computer opponent's settings task writes words that no step of the bar makes (<c>docs/rules/computer-settings.md</c>). A command that holds both
+    /// a step and a word, a word with a military setting, or a word outside the range changes nothing. Null for every other action.
+    /// </summary>
+    public int? Word { get; init; }
+
     /// <inheritdoc/>
     public bool Equals(Command other) =>
         Tick == other.Tick
@@ -82,6 +89,7 @@ public readonly record struct Command : IEquatable<Command>
         && Setting == other.Setting
         && Military == other.Military
         && Value == other.Value
+        && Word == other.Word
         && (Directions ?? []).SequenceEqual(other.Directions ?? [])
         && (Stock is null) == (other.Stock is null)
         && Holds(Stock ?? Empty, other.Stock ?? Empty)
@@ -98,7 +106,15 @@ public readonly record struct Command : IEquatable<Command>
     /// <inheritdoc/>
     public override int GetHashCode()
     {
-        var hash = HashCode.Combine(Tick, Player, Kind, X, Y, Building, HashCode.Combine(Setting, Military, Value));
+        var hash = HashCode.Combine(
+            Tick,
+            Player,
+            Kind,
+            X,
+            Y,
+            Building,
+            HashCode.Combine(Setting, Military, Value, Word)
+        );
         foreach (var direction in Directions ?? [])
         {
             hash = HashCode.Combine(hash, direction);
