@@ -118,7 +118,7 @@ public sealed class SettlerSupply
             return;
         }
 
-        var elapsed = (ushort)(_clock.Now - LastClock);
+        var elapsed = ClockUnits.Since(_clock.Now, LastClock);
         LastClock = _clock.Now;
         var left = Countdown;
         Countdown = (ushort)(left - elapsed);

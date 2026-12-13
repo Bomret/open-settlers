@@ -95,7 +95,7 @@ static class DrawReplay
             var before = new SortedDictionary<int, byte[]>(known);
             foreach (var (slot, (timer, stamp)) in pass.Held)
             {
-                var ranDown = (ushort)(timer - (ushort)(pass.Clock - stamp));
+                var ranDown = (ushort)(timer - ClockUnits.Since(pass.Clock, stamp));
                 if (
                     BitConverter.ToUInt16(known[slot], 2) == ranDown
                     && BitConverter.ToUInt16(known[slot], 8) == pass.Clock

@@ -108,7 +108,7 @@ public sealed class SettlerMovement(
     /// </summary>
     public bool TimerRan(Settler settler)
     {
-        var delta = (ushort)(Clock - settler.Stamp);
+        var delta = ClockUnits.Since(Clock, settler.Stamp);
         settler.Stamp = Clock;
         var old = settler.Timer;
         settler.Timer = (ushort)(old - delta);

@@ -177,7 +177,7 @@ public sealed class HutWork(
     void PassDoor(int slot, Settler settler)
     {
         var door = (Door)settler.Activity;
-        var delta = (ushort)(movement.Clock - settler.Stamp);
+        var delta = ClockUnits.Since(movement.Clock, settler.Stamp);
         settler.Stamp = movement.Clock;
         var old = settler.Timer;
         settler.Timer = (ushort)(old - delta);
@@ -575,7 +575,7 @@ public sealed class HutWork(
     /// </summary>
     public void ObjectPass()
     {
-        var delta = (ushort)(movement.Clock - _objectStamp);
+        var delta = ClockUnits.Since(movement.Clock, _objectStamp);
         _objectStamp = movement.Clock;
         var timer = _objectTimer;
         _objectTimer = (ushort)(timer - delta);

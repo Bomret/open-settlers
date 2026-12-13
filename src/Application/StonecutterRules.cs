@@ -250,7 +250,7 @@ public sealed class StonecutterRules(JobParts parts) : JobRules<Stonecutter>(par
     void CutStoneTurn(int slot, Settler settler)
     {
         var cut = (CutsStone)settler.Activity;
-        var delta = (ushort)(_movement.Clock - settler.Stamp);
+        var delta = ClockUnits.Since(_movement.Clock, settler.Stamp);
         settler.Stamp = _movement.Clock;
         if (cut.Phase == 0)
         {

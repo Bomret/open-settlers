@@ -682,7 +682,7 @@ public sealed class CastleRoster(
         var level = knight.Level;
         if (knight.CanBePromoted)
         {
-            var delta = (ushort)(clock.Now - settler.Stamp);
+            var delta = ClockUnits.Since(clock.Now, settler.Stamp);
             settler.Stamp = clock.Now;
             var old = settler.Timer;
             settler.Timer = (ushort)(old - delta);
@@ -719,7 +719,7 @@ public sealed class CastleRoster(
     // takes state 12, which is not ported.
     void StandByCastle(int slot, Settler settler)
     {
-        var delta = (ushort)(clock.Now - settler.Stamp);
+        var delta = ClockUnits.Since(clock.Now, settler.Stamp);
         settler.Stamp = clock.Now;
         var castleSlot = storages.Of(settler.Player).BuildingSlot;
         var castle = buildings[castleSlot];

@@ -1207,7 +1207,7 @@ public sealed class Removal(
     /// </summary>
     public void Burn(int slot, Building building)
     {
-        var elapsed = (ushort)(movement.Clock - building.Stamp);
+        var elapsed = ClockUnits.Since(movement.Clock, building.Stamp);
         building.Stamp = movement.Clock;
         var left = building.BurnLeft;
         building.BurnLeft = (ushort)(left - elapsed);
