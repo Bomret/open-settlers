@@ -172,7 +172,7 @@ public sealed class HutTests
         refused.Digest().Should().Be(control.Digest(), because: "a refused placement changes no state");
     }
 
-    // A node of the castle's land with a site for a building and nothing on or around its south-east node (node state 7).
+    // A node of the castle's land with a site for a building and nothing on or around its south-east node (free standing).
     static (int X, int Y) FreeSite(Game game)
     {
         var tables = Made();
@@ -181,7 +181,7 @@ public sealed class HutTests
             for (var x = 0; x < game.Map.Size.Width - 1; x++)
             {
                 var site = BuildSite.Evaluate(tables, game.Map, x, y, 0, hasCastle: true);
-                if (site is { Node: 7, Site: >= 3 })
+                if (site.Node == NodeStanding.Free && site.Site.FitsSmall())
                 {
                     return (x, y);
                 }

@@ -89,7 +89,7 @@ public sealed class BuildingSitePlacementTests
             {
                 var judged = BuildSite.Evaluate(game.Tables, game.Map, node.At[0], node.At[1], 0, hasCastle: true);
                 var where = $"{type.Name} on {node.At[0]},{node.At[1]}";
-                (((int, int))((judged.Node, judged.Site)))
+                (BuildSiteEncoder.Node(judged.Node), BuildSiteEncoder.Site(judged.Site))
                     .Should()
                     .Be((node.Judged[0], node.Judged[1]), because: $"{where}: the evaluator's judgment");
                 var digest = game.Digest();

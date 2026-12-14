@@ -63,7 +63,7 @@ public sealed class CastlePlacementTests
         );
         var actual =
             $"seed={fields["seed"]} size={fields["size"]} tile={fields["tile"]} level={fields["level"]} "
-            + $"evaluator={site.Node}.{site.Site}.{site.Height} stock={string.Join(',', StockInCodeOrder(game))} "
+            + $"evaluator={BuildSiteEncoder.Node(site.Node)}.{BuildSiteEncoder.Site(site.Site)}.{site.Height} stock={string.Join(',', StockInCodeOrder(game))} "
             + $"layers={Digests(map)} changes={Changes(before, Snapshot(map))}";
 
         actual.Should().Be(expected);

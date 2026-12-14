@@ -4,33 +4,77 @@ using System.Collections.Generic;
 namespace OpenSettlers.Simulation;
 
 /// <summary>
+/// How a node itself stands for the build-site evaluator, the byte it writes at <c>+0x100</c> of the player block
+/// (<c>docs/rules/build-sites.md</c>, "The node state"; evaluator <c>0x44b6e6</c>, flag rule <c>0x442244</c>). **Inferred:** every name here; the
+/// program confirms the values 0, 4, 5, 6, and 7 and what the evaluator tests to write each, not what they are for.
+/// </summary>
+public enum NodeStanding
+{
+    /// <summary>0: nothing was judged, because the node belongs to another owner or holds an object. **Inferred** name.</summary>
+    NotJudged = 0,
+
+    /// <summary>4: the node has road or flag bits of its own. **Inferred** name.</summary>
+    OnRoad = 4,
+
+    /// <summary>5: a flag already stands south-east of the node. **Inferred** name.</summary>
+    FlagSouthEast = 5,
+
+    /// <summary>6: the south-east node has road or flag bits and no flag. **Inferred** name.</summary>
+    RoadSouthEast = 6,
+
+    /// <summary>7: the node and the node south-east of it are free. **Inferred** name.</summary>
+    Free = 7,
+}
+
+/// <summary>The named tests over <see cref="NodeStanding"/> and <see cref="SiteClass"/> that the rule code reads instead of the original's numbers.</summary>
+public static class BuildSiteKinds
+{
+    /// <summary>True where the node has no road or flag bits of its own (the original's node state 5 or more).</summary>
+    public static bool IsOffRoad(this NodeStanding node) =>
+        node is NodeStanding.FlagSouthEast or NodeStanding.RoadSouthEast or NodeStanding.Free;
+
+    /// <summary>True where no flag stands south-east of the node yet and the building's flag is still to put there (state 6 or 7).</summary>
+    public static bool NeedsFlagSouthEast(this NodeStanding node) =>
+        node is NodeStanding.RoadSouthEast or NodeStanding.Free;
+
+    /// <summary>True for a site that takes any building: a mine, a small, a large one, or the castle (site 2 or more).</summary>
+    public static bool FitsBuilding(this SiteClass site) =>
+        site is SiteClass.Mine or SiteClass.Small or SiteClass.Large or SiteClass.Castle;
+
+    /// <summary>True for a site that takes a small building: a small site, a large one, or the castle (site 3 or more).</summary>
+    public static bool FitsSmall(this SiteClass site) => site is SiteClass.Small or SiteClass.Large or SiteClass.Castle;
+
+    /// <summary>The bit a goal mask holds for the site class: bit 1 for a flag up to bit 5 for the castle.</summary>
+    public static int MaskBit(this SiteClass site) => 1 << (int)site;
+}
+
+/// <summary>
 /// What the build-site evaluator leaves for a node (<c>docs/rules/build-sites.md</c>): the three values the
 /// original writes into the player block at <c>+0x100</c>, <c>+0x101</c>, and <c>+0x102</c>.
 /// </summary>
 public readonly record struct BuildSiteResult
 {
-    /// <summary>
-    /// How the node itself stands. 0: nothing was judged, because the node belongs to another owner or holds an
-    /// object. 4: the node has coast or other flag bits. 5: a flag already stands south-east of it. 6: the
-    /// south-east node has flag bits. 7: the node and the node south-east of it are free.
-    /// </summary>
-    public required int Node { get; init; }
+    /// <summary>How the node itself stands. <see cref="NodeStanding.NotJudged"/> is the evaluator's default result.</summary>
+    public required NodeStanding Node { get; init; }
 
     /// <summary>
-    /// What a building may be. 0: none. 1: a flag only. 2: a mountain site (no building of the plain; inferred: a
-    /// mine). 3: a small building. 4: a large building. 5: the site of the first castle, which is judged like a large
-    /// building (the player owns nothing yet).
+    /// What a building may be. <see cref="SiteClass.None"/> is no site. Only the mine is confirmed (<c>0x42d207</c>); the
+    /// other names are **inferred**.
     /// </summary>
-    public required int Site { get; init; }
+    public required SiteClass Site { get; init; }
 
-    /// <summary>The height the building site is levelled to; set with <see cref="Site"/> 4 or 5, else 0.</summary>
+    /// <summary>The height the building site is levelled to; set with a large site or the castle site, else 0.</summary>
     public required int Height { get; init; }
 
-    /// <summary>True when the first castle may stand on the node: node state 7 and site 5.</summary>
-    public bool IsCastleSite => Node == 7 && Site == 5;
+    /// <summary>True when the first castle may stand on the node: a free node and the castle site.</summary>
+    public bool IsCastleSite => Node == NodeStanding.Free && Site == SiteClass.Castle;
 
-    /// <summary>True when a flag may be put on the node: a site that is not 0 and node state 4, 6, or 7 (<c>0x442244</c>).</summary>
-    public bool AllowsFlag => Site != 0 && Node is 4 or 6 or 7;
+    /// <summary>True when the evaluator judged the node and it is a site of some class (the original draws a marker only then).</summary>
+    public bool IsSite => Node != NodeStanding.NotJudged && Site != SiteClass.None;
+
+    /// <summary>True when a flag may be put on the node: a site that is not none and a node that is on a road, beside one, or free (<c>0x442244</c>).</summary>
+    public bool AllowsFlag =>
+        Site != SiteClass.None && Node is NodeStanding.OnRoad or NodeStanding.RoadSouthEast or NodeStanding.Free;
 }
 
 /// <summary>
@@ -47,13 +91,47 @@ public static class BuildSite
 
     /// <summary>
     /// Judges a node for a player. <paramref name="hasCastle"/> tells whether the player's castle stands; the
-    /// original then compares owners with the player's own and ends in site 4 where it ends in site 5 without one.
+    /// original then compares owners with the player's own and ends in a large site (4) where it ends in a castle site (5) without one.
     /// A node whose object is a flag or a building gives the result 0, 0, 0: the original judges those from its
     /// flag and building tables, which this port does not hold yet. <paramref name="buildings"/> is the building table, which a
     /// large site that waits for its digger within the third ring of the node is read from (<c>docs/rules/digging.md</c>); none
     /// reads no such site.
     /// </summary>
     public static BuildSiteResult Evaluate(
+        RuleTables tables,
+        Map map,
+        int x,
+        int y,
+        int player,
+        bool hasCastle,
+        IReadOnlyList<Building>? buildings = null,
+        OpponentFields? opponent = null
+    )
+    {
+        // The evaluator works in the original's numbers and converts once here.
+        var raw = Judge(tables, map, x, y, player, hasCastle, buildings, opponent);
+        return new()
+        {
+            Node = (NodeStanding)raw.Node,
+            Site = (SiteClass)raw.Site,
+            Height = raw.Height,
+        };
+    }
+
+    // The verdict in the original's numbers: the bytes at +0x100 and +0x101 and the height.
+    readonly record struct Bytes
+    {
+        /// <summary>The node state, the byte at +0x100.</summary>
+        public required int Node { get; init; }
+
+        /// <summary>The site, the byte at +0x101.</summary>
+        public required int Site { get; init; }
+
+        /// <summary>The height at +0x102.</summary>
+        public required int Height { get; init; }
+    }
+
+    static Bytes Judge(
         RuleTables tables,
         Map map,
         int x,

@@ -77,7 +77,7 @@ public sealed class FieldBlockingTests
 
         var site = BuildSite.Evaluate(TestProgram.Tables(), map, 20, 20, 0, hasCastle: true);
 
-        site.Site.Should().Be(0);
+        site.Site.Should().Be(SiteClass.None);
         site.AllowsFlag.Should().BeFalse();
     }
 
@@ -89,7 +89,7 @@ public sealed class FieldBlockingTests
 
         var site = BuildSite.Evaluate(TestProgram.Tables(), map, 20, 20, 0, hasCastle: true);
 
-        site.Site.Should().NotBe(0);
+        site.Site.Should().NotBe(SiteClass.None);
         site.AllowsFlag.Should().BeTrue();
     }
 

@@ -83,14 +83,14 @@ public sealed class MilitaryBuildingSiteTests
     }
 
     // The first free node of the castle's land that the evaluator gives the site value and the node state 7.
-    static (int X, int Y) Find(Game game, int site)
+    static (int X, int Y) Find(Game game, SiteClass site)
     {
         for (var y = 0; y < game.Map.Size.Height - 1; y++)
         {
             for (var x = 0; x < game.Map.Size.Width - 1; x++)
             {
                 var result = BuildSite.Evaluate(game.Tables, game.Map, x, y, 0, hasCastle: true);
-                if (result.Node == 7 && result.Site == site)
+                if (result.Node == NodeStanding.Free && result.Site == site)
                 {
                     return (x, y);
                 }
@@ -115,7 +115,7 @@ public sealed class MilitaryBuildingSiteTests
         foreach (var (type, planks, stones, large) in Military)
         {
             var game = World();
-            var (x, y) = Find(game, 4);
+            var (x, y) = Find(game, SiteClass.Large);
 
             Apply(game, CommandKind.PlaceBuilding, x, y, type).Should().BeTrue(because: type.Name);
 
@@ -137,9 +137,9 @@ public sealed class MilitaryBuildingSiteTests
     public void AGuardHutIsRefusedWhereOnlyAMineFitsAndAWatchtowerWhereOnlyASmallBuildingFits()
     {
         var mountain = World();
-        var (mx, my) = Find(mountain, 2);
+        var (mx, my) = Find(mountain, SiteClass.Mine);
         var small = World();
-        var (sx, sy) = Find(small, 3);
+        var (sx, sy) = Find(small, SiteClass.Small);
 
         Apply(mountain, CommandKind.PlaceBuilding, mx, my, BuildingType.GuardHut)
             .Should()
@@ -155,7 +155,7 @@ public sealed class MilitaryBuildingSiteTests
     public void TheLargeCastleIsNoStorageAndIsTakenDownLikeAnyBuilding()
     {
         var game = World();
-        var (x, y) = Find(game, 4);
+        var (x, y) = Find(game, SiteClass.Large);
         Apply(game, CommandKind.PlaceBuilding, x, y, BuildingType.LargeCastle).Should().BeTrue();
 
         game.Tables.IsStorage(BuildingType.LargeCastle).Should().BeFalse();

@@ -111,7 +111,7 @@ public sealed class Garrison(
                 new KnightInside
                 {
                     // The mission start picks the knight's state by the type as the entry at the door does (0x41f2d2).
-                    StateCode = KnightRules.StateOf(building.Type),
+                    Post = KnightRules.StateOf(building.Type),
                     Previous = building.Knights.Count > 0 ? building.Knights[^1] : 0,
                 }
             );
@@ -167,7 +167,7 @@ public sealed class Garrison(
                 0,
                 new KnightInside
                 {
-                    StateCode = KnightRules.StateOf(building.Type),
+                    Post = KnightRules.StateOf(building.Type),
                     Previous = building.Knights.Count > 0 ? building.Knights[^1] : 0,
                 }
             )

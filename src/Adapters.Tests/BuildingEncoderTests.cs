@@ -55,16 +55,62 @@ public sealed class BuildingEncoderTests
     }
 
     [TestMethod]
-    public void TheFourBitsAndTheOtherStatusBitsAddUpInOneByte()
+    public void AtWorkIsBit4()
+    {
+        var hut = Hut();
+        hut.AtWork = true;
+
+        BuildingEncoder.Status(hut).Should().Be(0x10);
+    }
+
+    [TestMethod]
+    public void SecondOfAPairIsBit3()
+    {
+        var hut = Hut();
+        hut.SecondOfPair = true;
+
+        BuildingEncoder.Status(hut).Should().Be(0x08);
+    }
+
+    [TestMethod]
+    public void AMinerOutOfThePitHeadIsBit3()
+    {
+        var mine = Hut();
+        mine.MinerOut = true;
+
+        BuildingEncoder.Status(mine).Should().Be(0x08);
+    }
+
+    [TestMethod]
+    public void OccupiedIsBit4()
+    {
+        var hut = Hut();
+        hut.Occupied = true;
+
+        BuildingEncoder.Status(hut).Should().Be(0x10);
+    }
+
+    [TestMethod]
+    public void TheCastleReadsBit4AndTheWorkerInside()
+    {
+        var castle = new Building(BuildingType.Castle, 3, 4, 1) { WorkerInside = true, AtWork = true };
+
+        BuildingEncoder.Status(castle).Should().Be(0x50);
+    }
+
+    [TestMethod]
+    public void TheNamedFactsAndTheEnemyDistanceAddUpInOneByte()
     {
         var hut = Hut();
         hut.RequestFailed = true;
         hut.IsDemolishing = true;
         hut.WorkerInside = true;
         hut.WorkerOnTheWay = true;
-        hut.OtherStatus = 0x13;
+        hut.AtWork = true;
+        hut.SecondOfPair = true;
+        hut.EnemyDistance = 3;
 
-        BuildingEncoder.Status(hut).Should().Be(0xF7);
+        BuildingEncoder.Status(hut).Should().Be(0xFF);
     }
 
     [TestMethod]
@@ -93,5 +139,40 @@ public sealed class BuildingEncoderTests
 
         state.Get("planks").Should().BeNull();
         state.Get("height").Should().BeNull();
+    }
+
+    [TestMethod]
+    public void TheProgressWordOfAMineIsItsHistoryAndOfEveryOtherBuildingItsProgress()
+    {
+        var mine = new Building(BuildingType.CoalMine, 1, 1, 0) { Progress = 1 };
+        mine.MineHistory = MineHistory.FromWord(1);
+        mine.MineHistory.Record(dug: true);
+        var castle = new Building(BuildingType.Castle, 2, 2, 0) { Progress = 0x1234 };
+        var unrecorded = new Building(BuildingType.CoalMine, 3, 3, 0) { Progress = 0x0102 };
+        var site = new Building(BuildingType.CoalMine, 4, 4, 0, constructing: true)
+        {
+            Progress = 0x0abc,
+            MineHistory = MineHistory.FromWord(0x0777),
+        };
+
+        (
+            BuildingEncoder.ProgressWord(mine),
+            BuildingEncoder.ProgressWord(castle),
+            BuildingEncoder.ProgressWord(unrecorded),
+            BuildingEncoder.ProgressWord(site)
+        )
+            .Should()
+            .Be(((ushort)3, (ushort)0x1234, (ushort)0x0102, (ushort)0x0abc));
+    }
+
+    [TestMethod]
+    public void AReadOfTheHistoryOfAFinishedCastleFreezesNoProgressWord()
+    {
+        var castle = new Building(BuildingType.Castle, 2, 2, 0) { Progress = 0x1234 };
+
+        _ = castle.MineHistory;
+        castle.Progress = 0x1300;
+
+        BuildingEncoder.ProgressWord(castle).Should().Be((ushort)0x1300);
     }
 }

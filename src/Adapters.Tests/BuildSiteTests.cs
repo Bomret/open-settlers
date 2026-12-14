@@ -117,8 +117,8 @@ public sealed class BuildSiteTests
             (flagged == 0 || flagged == judged).Should().BeTrue(because: $"the emulator splits the pair {pair}");
             var result = new BuildSiteResult
             {
-                Node = int.Parse(kind[0], CultureInfo.InvariantCulture),
-                Site = int.Parse(kind[1], CultureInfo.InvariantCulture),
+                Node = BuildSiteEncoder.Node(int.Parse(kind[0], CultureInfo.InvariantCulture)),
+                Site = BuildSiteEncoder.Site(int.Parse(kind[1], CultureInfo.InvariantCulture)),
                 Height = 0,
             };
 
@@ -179,15 +179,23 @@ public sealed class BuildSiteTests
                 }
 
                 var result = BuildSite.Evaluate(TestProgram.Tables(), map, x, y, 0, hasCastle);
-                foreach (var value in new[] { result.Node, result.Site, result.Height & 0xff, result.Height >> 8 })
+                foreach (
+                    var value in new[]
+                    {
+                        BuildSiteEncoder.Node(result.Node),
+                        BuildSiteEncoder.Site(result.Site),
+                        result.Height & 0xff,
+                        result.Height >> 8,
+                    }
+                )
                 {
                     hash = (hash ^ (byte)value) * FnvPrime;
                 }
 
                 evaluated++;
-                var key = $"{result.Node}.{result.Site}";
+                var key = $"{BuildSiteEncoder.Node(result.Node)}.{BuildSiteEncoder.Site(result.Site)}";
                 kinds[key] = kinds.GetValueOrDefault(key) + 1;
-                if (hasCastle ? result.Site == 4 : result.IsCastleSite)
+                if (hasCastle ? result.Site == SiteClass.Large : result.IsCastleSite)
                 {
                     if (valid < 16)
                     {

@@ -330,8 +330,8 @@ public sealed class ComputerRoads(
     /// <summary>
     /// The checks of the original's commit (<c>0x46f7cb</c>): no node of the path but the last has a road, and a site end is
     /// judged for a flag. Returns the road to send, or null where the commit refuses it. With bit 4 of player byte 3 set, the
-    /// original's commit leaves the road's <c>+4</c> bits unwritten and calls <c>0x4655d4</c> after the flag of a site in node
-    /// state 7; the road command does neither, so the commit refuses every road in that mode.
+    /// original's commit leaves the road's <c>+4</c> bits unwritten and calls <c>0x4655d4</c> after the flag of a site on a free
+    /// node (the original's node state 7); the road command does neither, so the commit refuses every road in that mode.
     /// </summary>
     RoadPlan? Commit(int player, int x, int y, Candidate chosen, RoadSearchSettings settings)
     {
@@ -354,7 +354,7 @@ public sealed class ComputerRoads(
         if (chosen.IsSite)
         {
             var (state, site, bit1) = Judge(player, cx, cy);
-            if (state != 4 || site == 0 || bit1)
+            if (state != NodeStanding.OnRoad || site == SiteClass.None || bit1)
             {
                 return null;
             }
@@ -375,7 +375,7 @@ public sealed class ComputerRoads(
     /// (<c>docs/rules/computer-roads.md</c>): the evaluator sets it and clears it only where the node passes its first checks
     /// and none of the six nodes around holds a flag.
     /// </summary>
-    internal (int State, int Site, bool Bit1) Judge(int player, int x, int y)
+    internal (NodeStanding State, SiteClass Site, bool Bit1) Judge(int player, int x, int y)
     {
         var result = BuildSite.Evaluate(tables, map, x, y, player, true, buildings);
         var node = map.At(x, y);
@@ -492,7 +492,7 @@ public sealed class ComputerRoads(
             if (settings.Mode >= 0)
             {
                 var (state, site, bit1) = Judge(player, x, y);
-                if (state == 4 && site == 1 && !bit1 && siteTargets != 0x7f)
+                if (state == NodeStanding.OnRoad && site == SiteClass.Flag && !bit1 && siteTargets != 0x7f)
                 {
                     grid[cell] = (byte)siteTargets++;
                 }
@@ -502,9 +502,9 @@ public sealed class ComputerRoads(
         }
 
         var (nodeState, nodeSite, _) = Judge(player, x, y);
-        if (nodeState >= 5 && nodeSite >= 2)
+        if (nodeState.IsOffRoad() && nodeSite.FitsBuilding())
         {
-            grid[cell] = (byte)(nodeSite == 3 ? 3 : 0x14);
+            grid[cell] = (byte)(nodeSite == SiteClass.Small ? 3 : 0x14);
             return true;
         }
 
@@ -554,7 +554,12 @@ public sealed class ComputerRoads(
         if (ring >= 3)
         {
             var (state, site, bit1) = Judge(player, x, y);
-            if (state is 7 or 4 && site == 1 && !bit1 && siteTargets != 0x7f)
+            if (
+                state is NodeStanding.Free or NodeStanding.OnRoad
+                && site == SiteClass.Flag
+                && !bit1
+                && siteTargets != 0x7f
+            )
             {
                 grid[cell] = (byte)siteTargets++;
             }

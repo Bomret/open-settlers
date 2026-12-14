@@ -56,7 +56,7 @@ public sealed class LayoutKnightsTests
 
         var inside = game.Buildings[1].Knights.Select(slot => game.Settlers[slot].Activity).ToList();
 
-        inside.All(activity => activity is KnightInside { StateCode: 0x46 }).Should().BeTrue();
+        inside.All(activity => activity is KnightInside { Post: KnightPost.GuardHut }).Should().BeTrue();
     }
 
     [TestMethod]
@@ -147,8 +147,8 @@ public sealed class LayoutKnightsTests
         BuildSite
             .Evaluate(unoccupied.Tables, unoccupied.Map, 21, 10, 0, true, unoccupied.Buildings)
             .Site.Should()
-            .Be(0);
-        (BuildSite.Evaluate(game.Tables, game.Map, 21, 10, 0, true, game.Buildings).Site >= 3).Should().BeTrue();
+            .Be(SiteClass.None);
+        (BuildSite.Evaluate(game.Tables, game.Map, 21, 10, 0, true, game.Buildings).Site.FitsSmall()).Should().BeTrue();
 
         var buildings = game.Buildings.Count;
         game.Enqueue(

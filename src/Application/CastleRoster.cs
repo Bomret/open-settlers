@@ -50,10 +50,6 @@ public sealed class CastleRoster(
         new Miner(),
     ];
 
-    // The castle's status bit 4, the only status bit it has besides the bit of its worker inside, with no recovered meaning in the
-    // castle. It is the bit Building.AtWork names, so the castle reads at work from its placement.
-    const int CastleOtherStatus = 0x10;
-
     // A fill counter that has overflowed: both fill bytes of the castle read full, as a delivery that carries out of the
     // counter leaves them (docs/rules/goods.md).
     const int FullFill = 0xff;
@@ -153,13 +149,13 @@ public sealed class CastleRoster(
         IReadOnlyList<Job>? named = null
     )
     {
-        // The castle's status 0x50: the worker is inside, and the bit 4 has no recovered meaning.
+        // The castle's status 0x50: the worker is inside, and bit 4 (at work) has no recovered meaning on a castle.
         var castle = buildings.Add(
             new Building(BuildingType.Castle, x, y, flag, constructing: true)
             {
                 Player = player,
                 WorkerInside = true,
-                OtherStatus = CastleOtherStatus,
+                AtWork = true,
                 FillLow = FullFill,
                 FillHigh = FullFill,
             }
@@ -361,10 +357,7 @@ public sealed class CastleRoster(
         var previous = building.Knights.Count > 0 ? building.Knights[^1] : 0;
         building.Knights.Add(slot);
         building.Occupied = true;
-        movement.Become(
-            settlers[slot],
-            new KnightInside { StateCode = KnightRules.DefenderState, Previous = previous }
-        );
+        movement.Become(settlers[slot], new KnightInside { Post = KnightPost.CastleDefender, Previous = previous });
         players.Defenders[player]++;
         var buildingSlot = buildings.SlotOf(building);
         history.RecordSettler(slot, EventType.DefenderPosted, causes.Rule, history.BuildingId(buildingSlot).ToString());

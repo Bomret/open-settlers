@@ -73,7 +73,7 @@ public static class WorkerBytes
         bytes.AddRange(BitConverter.GetBytes((ushort)b.Flag));
         bytes.AddRange([0, 0]);
         bytes.AddRange(BitConverter.GetBytes((ushort)BuildingEncoder.Worker(b)));
-        bytes.AddRange(BitConverter.GetBytes(b.Progress));
+        bytes.AddRange(BitConverter.GetBytes(BuildingEncoder.ProgressWord(b)));
         bytes.AddRange([0, 0, 0, 0]);
 
         return Convert.ToHexString([.. bytes]);

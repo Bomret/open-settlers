@@ -54,31 +54,26 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     public bool IsDemolishing { get; set; }
 
     /// <summary>
-    /// The status bit that marks the building's worker at work (bit 4 of byte 5). The miller's state routine <c>0x43386b</c> sets it where he
+    /// Whether the building's worker is at work (bit 4 of byte 5). The miller's state routine <c>0x43386b</c> sets it where he
     /// starts a grain (<c>0x4338d0</c>) and clears it with the flour (<c>0x433a0d</c>); the baker's, <c>0x433694</c>, sets it in the pause after
     /// the baking (<c>0x4337d1</c>) and clears it with the bread (<c>0x43383e</c>). The pig farmer's and the butcher's set no status bit.
-    /// The castle carries the bit from its placement, where it has no recovered meaning, so the castle reads at work.
+    /// The castle has the bit from its placement, where the program sets it and its meaning is not recovered, so the castle reads at work.
+    /// Taking the building down clears it.
     /// </summary>
-    public bool AtWork
-    {
-        get => (OtherStatus & AtWorkBit) != 0;
-        set => OtherStatus = value ? OtherStatus | AtWorkBit : OtherStatus & ~AtWorkBit;
-    }
-
-    const int AtWorkBit = 0x10;
+    public bool AtWork { get; set; }
 
     /// <summary>
     /// The weaponsmith's alternation (bit 3 of byte 5, <c>0x4330be</c>, <c>docs/rules/weaponsmithing.md</c>): false while the next weapon is the
     /// first of a pair (the sword: he takes a coal and an iron), true while it is the second (the shield: he takes nothing). Each weapon made
     /// flips it. Removing the building clears it.
     /// </summary>
-    public bool SecondOfPair
-    {
-        get => (OtherStatus & SecondOfPairBit) != 0;
-        set => OtherStatus = value ? OtherStatus | SecondOfPairBit : OtherStatus & ~SecondOfPairBit;
-    }
+    public bool SecondOfPair { get; set; }
 
-    const int SecondOfPairBit = 0x8;
+    /// <summary>
+    /// Whether the miner is out of the pit head of a mine (bit 3 of byte 5, <c>0x434878</c> sets it, <c>0x434621</c> clears it,
+    /// <c>docs/rules/mining.md</c>). Removing the building clears it.
+    /// </summary>
+    public bool MinerOut { get; set; }
 
     /// <summary>
     /// How near another player's land is, 0 to 3 (CONTEXT.md, "Enemy distance"): the two low bits of byte 5 of a castle or a military
@@ -88,12 +83,6 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// of settings. Every other building holds 0.
     /// </summary>
     public int EnemyDistance { get; set; }
-
-    /// <summary>
-    /// The status bits of byte 5 that no property names (bits 0 and 1 are <see cref="EnemyDistance"/>; bit 3 is <see cref="SecondOfPair"/> and bit 4 is <see cref="AtWork"/>), kept so
-    /// the exporters stay lossless.
-    /// </summary>
-    public int OtherStatus { get; set; }
 
     /// <summary>
     /// Whether an attack has sent knights to the building: the launch sets bit 0 of the building's flag word (byte 12, <c>0x44ad82</c>,
@@ -141,8 +130,34 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// <summary>The fill counter of the goods the building's high byte holds (byte 9).</summary>
     public int FillHigh { get; set; }
 
-    /// <summary>The castle's build progress (word at 12): the builder's turns add to it until it wraps.</summary>
+    /// <summary>
+    /// The build progress (word at 12): the builder's turns add to it, and the castle's turns add to it until it wraps. A finished mine's cycles
+    /// use the word too, as <see cref="MineHistory"/>.
+    /// </summary>
     public ushort Progress { get; set; }
+
+    MineHistory? _mineHistory;
+
+    /// <summary>
+    /// The history of the cycles of a finished mine. A building with no history set returns a copy of the <see cref="Progress"/> word
+    /// and keeps nothing, so a read freezes no word and a write into the copy is lost: record a cycle through
+    /// <see cref="RecordMineCycle"/>. The history starts at the mine's first recorded cycle, from the word at 12 then, and from then on
+    /// the word at 12 of the mine is its <see cref="Domain.MineHistory.Word"/>.
+    /// </summary>
+    public MineHistory MineHistory
+    {
+        get => _mineHistory ?? MineHistory.FromWord(Progress);
+        set => _mineHistory = value;
+    }
+
+    /// <summary>
+    /// Records a cycle of the mine's work. The first one starts the history from the <see cref="Progress"/> word the building holds
+    /// (0 after a build, 1 for a second party's finished building), whatever the building's kind or content-format entry.
+    /// </summary>
+    public void RecordMineCycle(bool dug) => (_mineHistory ??= MineHistory.FromWord(Progress)).Record(dug);
+
+    /// <summary>Whether the building holds a mine history: the word at 12 is the history's and not <see cref="Progress"/>.</summary>
+    public bool HasMineHistory => _mineHistory is not null;
 
     /// <summary>Whether the slot holds no building: a building that burned down left it.</summary>
     public bool IsFree => Type == BuildingType.None;

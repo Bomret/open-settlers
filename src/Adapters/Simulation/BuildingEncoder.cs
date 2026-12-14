@@ -11,16 +11,17 @@ public static class BuildingEncoder
     const int WorkerInsideBit = 0x40;
     const int WorkerOnTheWayBit = 0x80;
     const int ConstructingBit = 0x20;
-    const int OccupiedBit = 0x10;
+    const int AtWorkBit = 0x10;
+    const int SecondOfPairBit = 0x8;
     const int KnightCountShift = 4;
 
-    /// <summary>The status byte (byte 5): the building's flags and the bits with no recovered meaning.</summary>
+    /// <summary>The status byte (byte 5): the building's flags. Bit 4 is at work or occupied, bit 3 the weaponsmith's second of a pair or a miner out of the pit head.</summary>
     public static int Status(Building building) =>
-        building.OtherStatus
-        | building.EnemyDistance
+        building.EnemyDistance
         | (building.RequestFailed ? RequestFailedBit : 0)
         | (building.IsDemolishing ? DemolishingBit : 0)
-        | (building.Occupied ? OccupiedBit : 0)
+        | (building.AtWork || building.Occupied ? AtWorkBit : 0)
+        | (building.SecondOfPair || building.MinerOut ? SecondOfPairBit : 0)
         | (building.WorkerInside ? WorkerInsideBit : 0)
         | (building.WorkerOnTheWay ? WorkerOnTheWayBit : 0);
 
@@ -32,6 +33,12 @@ public static class BuildingEncoder
         building.IsDemolishing ? building.BurnLeft
         : building.Knights.Count > 0 ? building.Knights[^1]
         : building.Worker;
+
+    /// <summary>
+    /// The word at 12: the cycle history of a finished mine, and the build progress of every other building, the castle included.
+    /// </summary>
+    public static ushort ProgressWord(Building building) =>
+        !building.Constructing && building.HasMineHistory ? building.MineHistory.Word : building.Progress;
 
     /// <summary>
     /// The fill word (bytes 8 and 9): the counters of the goods the building takes in, and in the high nibble of byte 8 the count of the

@@ -80,12 +80,6 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     const int OnSite = 0xf0;
     const int OneOnSite = 0x10;
 
-    // The history word's bit that says the mine has gone 15 cycles without a good (0x434699).
-    const ushort EmptyWord = 0x8000;
-
-    // The status bit 3 of the mine, set while the miner is out of the pit head (0x434878) and cleared as he comes up (0x434621).
-    const int DiggingStatus = 8;
-
     /// <summary>
     /// The miner's search (INV-0017): the first 32 entries of the spiral around the mine, a draw's bits 2 to 6 (0x4348a3, 0x434895), the
     /// entry 0 the mine's own node, which the object test never lets through. A node is one the miner may dig where a unit of a deposit lies on
@@ -154,7 +148,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
         if (residue.Mode != 0)
         {
             mine.AtWork = true;
-            mine.OtherStatus &= ~DiggingStatus;
+            mine.MinerOut = false;
             FoodHutRequest.Ask(_flags, mine, FoodClass);
         }
 
@@ -230,7 +224,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
                 _movement.Release(node);
                 if (mine is not null)
                 {
-                    mine.OtherStatus |= DiggingStatus;
+                    mine.MinerOut = true;
                 }
 
                 return Try(settler, mines with { Phase = FirstTry, Held = false }, mine);
@@ -241,7 +235,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
             case ComingUp:
                 if (mine is not null)
                 {
-                    mine.OtherStatus &= ~DiggingStatus;
+                    mine.MinerOut = false;
                 }
 
                 Hold(slot, settler, node, mines with { Phase = Loading, Held = true }, ComingUpFrame);
@@ -315,7 +309,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
         if (mine is not null)
         {
             mine.AtWork = true;
-            if (mine.Progress == EmptyWord)
+            if (mine.MineHistory.RanDry)
             {
                 // 0x4346ef: a computer player's empty mine is taken down before the message goes out (the computer player's test is bit 7 of
                 // the player's byte 2, INV-0019). The miner is sent home by the take-down and finishes the stretch's other writes.
@@ -328,7 +322,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
                 _history.RecordBuilding(_buildings.SlotOf(mine), EventType.MineEmpty, Cause.Settlers);
             }
 
-            mine.Progress = (ushort)((mine.Progress << 1) + (mines.Dug.IsNone ? 0 : 1));
+            mine.RecordMineCycle(!mines.Dug.IsNone);
         }
 
         settler.Frame = LoadingFrame;

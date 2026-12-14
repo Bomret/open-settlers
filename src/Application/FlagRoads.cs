@@ -108,7 +108,7 @@ public sealed class FlagRoads(
             var (dx, dy) = Spiral.Offsets[i];
             var (cx, cy) = ((middleX + dx) & (width - 1), (middleY + dy) & (height - 1));
             var (state, site, bit1) = roadsAt.Judge(player, cx, cy);
-            if (state < 4 || site < 1 || bit1)
+            if (state == NodeStanding.NotJudged || site == SiteClass.None || bit1)
             {
                 continue;
             }
