@@ -101,6 +101,44 @@ public sealed class PythonToolTests
         PythonTool.Run(_folder, [script], siedlerDir: "given").Stdout.Trim().Should().Be("given");
     }
 
+    // A tool's non-ASCII output reads back unchanged on every host. -I ignores PYTHONUTF8 and PYTHONIOENCODING, so the helper
+    // turns UTF-8 Mode on with -X utf8 and reads both pipes as UTF-8. Without it, Windows writes the pipes in the locale's code
+    // page and .NET decodes them with the console's. The case runs the child under the Latin-1 locale where the host has one
+    // (macOS names it en_US.ISO8859-1), which fails the same way; a host without that locale falls back to the C locale, where
+    // Python turns UTF-8 Mode on by itself, and only the Windows CI runner shows the defect. The python source is ASCII with
+    // escapes, so the script file's encoding plays no part.
+    [TestMethod]
+    public void ANonAsciiLineReadsBackUnchangedFromStdoutAndStderrThroughRunAndRunOnPath()
+    {
+        const string Line = "ßé東";
+        var script = Path.Combine(_folder, "non-ascii.py");
+        File.WriteAllText(
+            script,
+            "import sys\nprint('\\u00df\\u00e9\\u6771')\nprint('\\u00df\\u00e9\\u6771', file=sys.stderr)\n"
+        );
+        var before = Environment.GetEnvironmentVariable("LC_ALL");
+        Environment.SetEnvironmentVariable("LC_ALL", "en_US.ISO8859-1");
+        try
+        {
+            foreach (
+                var run in new[]
+                {
+                    PythonTool.Run(_folder, [script]),
+                    PythonTool.RunOnPath(_folder, [script], [], null),
+                }
+            )
+            {
+                run.Exit.Should().Be(0, because: run.Stderr);
+                run.Stdout.Should().Be(Line + "\n");
+                run.Stderr.Should().Be(Line + "\n");
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("LC_ALL", before);
+        }
+    }
+
     // A git hook runs the suite with GIT_DIR set; the tool's git must not resolve that repository. The case sets GIT_DIR on
     // the test process for the run and restores it.
     [TestMethod]

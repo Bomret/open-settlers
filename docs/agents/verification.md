@@ -39,6 +39,7 @@ build their fixtures in code and pass with `SIEDLER_DIR` unset and no Ghidra on 
 `mise install` provides. Where it is missing, they fail with that hint, except `HeadlessEntryTests`, which reports
 inconclusive. Each spawns
 its tool through `PythonTool`. `PythonTool` removes `SIEDLER_DIR`, every `GIT_*` variable, and any host `analyzeHeadless` from the child's environment.
+It starts python3 with `-X utf8` and reads the child's output as UTF-8, so a non-ASCII line reads back unchanged on every host.
 `RepositoryContentTests` runs `tools/basic-art.py` into a temporary folder and fails where
 `content/basic/` holds a file the generator does not write the same. Its test `EachScriptAndShaderGodotScansKeepsItsUid` lists the tracked files with git and reports inconclusive without git or outside a git work tree. The unit run also needs `git`: its test `TheRepositoryHoldsNoFileOfAnInstallsFileTypes` judges the files git would commit, the tracked files and the untracked files no ignore rule covers, and fails where git is missing, the repository is no git checkout, or git exits non-zero. `HeadlessEntryTests` runs
 `tools/GhidraDump/headless.py` in a temporary folder on a path that holds only stand-in `analyzeHeadless` and `gradle`
