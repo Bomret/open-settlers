@@ -125,9 +125,9 @@ public static class BuildSite
     }
 
     // The verdict in the original's numbers: the bytes at +0x100 and +0x101 and the height.
-    readonly record struct Raw(int Node, int Site, int Height);
+    readonly record struct Bytes(int Node, int Site, int Height);
 
-    static Raw Judge(
+    static Bytes Judge(
         RuleTables tables,
         Map map,
         int x,
