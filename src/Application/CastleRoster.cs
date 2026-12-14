@@ -357,10 +357,7 @@ public sealed class CastleRoster(
         var previous = building.Knights.Count > 0 ? building.Knights[^1] : 0;
         building.Knights.Add(slot);
         building.Occupied = true;
-        movement.Become(
-            settlers[slot],
-            new KnightInside { StateCode = KnightRules.DefenderState, Previous = previous }
-        );
+        movement.Become(settlers[slot], new KnightInside { Post = KnightPost.CastleDefender, Previous = previous });
         players.Defenders[player]++;
         var buildingSlot = buildings.SlotOf(building);
         history.RecordSettler(slot, EventType.DefenderPosted, causes.Rule, history.BuildingId(buildingSlot).ToString());

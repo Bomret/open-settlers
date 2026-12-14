@@ -21,7 +21,7 @@ namespace OpenSettlers.Import.HistoryEdition;
 [StateName(
     0x48,
     "knight-in-large-castle",
-    "0x43d6e9 sets it when a knight enters a large castle (any other military type), 0x439500 draws for its promotion; inferred name, docs/rules/military-buildings.md"
+    "0x43d6e9 sets it when a knight enters any other military type than the guard hut and the watchtower, the large castle among them (the compare chain at 0x43d7e8), 0x439500 draws for its promotion; inferred name, docs/rules/military-buildings.md"
 )]
 sealed class KnightTables : JobTables<Knight>
 {

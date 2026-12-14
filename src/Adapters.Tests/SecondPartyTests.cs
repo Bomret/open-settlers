@@ -47,17 +47,17 @@ public sealed class SecondPartyTests
         hut.Knights.Count.Should().Be(3);
         hut.Knights.All(slot =>
                 game.Settlers[slot] is { Job: Knight { Level: 0 }, Player: 1, Timer: 6000 } settler
-                && settler.Activity is KnightInside { StateCode: 0x46 }
+                && settler.Activity is KnightInside { Post: KnightPost.GuardHut }
             )
             .Should()
             .BeTrue();
     }
 
     [TestMethod]
-    [DataRow("guard-hut", 3, 0x46)]
-    [DataRow("watchtower", 6, 0x47)]
-    [DataRow("large-castle", 12, 0x48)]
-    public void EachTypeFillsItsRoomInItsState(string type, int room, int state)
+    [DataRow("guard-hut", 3, KnightPost.GuardHut)]
+    [DataRow("watchtower", 6, KnightPost.Watchtower)]
+    [DataRow("large-castle", 12, KnightPost.LargeCastle)]
+    public void EachTypeFillsItsRoomInItsState(string type, int room, KnightPost post)
     {
         var game = Apply(Castle, Enemy(type), out var problem);
 
@@ -65,7 +65,7 @@ public sealed class SecondPartyTests
         game.Buildings[1]
             .Knights.Select(slot => game.Settlers[slot].Activity)
             .Should()
-            .AllSatisfy(activity => activity.Should().BeOfType<KnightInside>().Which.StateCode.Should().Be(state))
+            .AllSatisfy(activity => activity.Should().BeOfType<KnightInside>().Which.Post.Should().Be(post))
             .And.HaveCount(room);
     }
 

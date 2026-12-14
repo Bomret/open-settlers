@@ -396,6 +396,16 @@ public sealed class SettlerEncoderTests
     }
 
     [TestMethod]
+    [DataRow(KnightPost.GuardHut, 0x46)]
+    [DataRow(KnightPost.Watchtower, 0x47)]
+    [DataRow(KnightPost.LargeCastle, 0x48)]
+    [DataRow(KnightPost.CastleDefender, 0x4b)]
+    public void AKnightInsideHoldsTheStateOfItsPost(KnightPost post, int state)
+    {
+        Fields(new KnightInside { Post = post, Previous = 0x0102 }).Should().Be((state, 0, 0, 2, 1));
+    }
+
+    [TestMethod]
     public void AStateTheEngineHasNoNameForIsKeptAsItsCode()
     {
         Fields(new RawState { StateCode = 0x4a }).Should().Be((0x4a, 0, 0, 0, 0));

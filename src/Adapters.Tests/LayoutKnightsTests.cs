@@ -56,7 +56,7 @@ public sealed class LayoutKnightsTests
 
         var inside = game.Buildings[1].Knights.Select(slot => game.Settlers[slot].Activity).ToList();
 
-        inside.All(activity => activity is KnightInside { StateCode: 0x46 }).Should().BeTrue();
+        inside.All(activity => activity is KnightInside { Post: KnightPost.GuardHut }).Should().BeTrue();
     }
 
     [TestMethod]
