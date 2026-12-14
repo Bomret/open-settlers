@@ -119,7 +119,17 @@ public static class BuildSite
     }
 
     // The verdict in the original's numbers: the bytes at +0x100 and +0x101 and the height.
-    readonly record struct Bytes(int Node, int Site, int Height);
+    readonly record struct Bytes
+    {
+        /// <summary>The node state, the byte at +0x100.</summary>
+        public required int Node { get; init; }
+
+        /// <summary>The site, the byte at +0x101.</summary>
+        public required int Site { get; init; }
+
+        /// <summary>The height at +0x102.</summary>
+        public required int Height { get; init; }
+    }
 
     static Bytes Judge(
         RuleTables tables,
