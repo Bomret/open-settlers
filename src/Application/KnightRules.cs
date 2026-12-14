@@ -6,7 +6,7 @@ namespace OpenSettlers.Simulation;
 /// The knights' start routine at the door of a military building (<c>0x43d6e9</c>, entries 22 to 26 of the table at <c>0x43ca54</c>,
 /// <c>docs/rules/military-buildings.md</c>). A knight that a building asked for has walked to its flag and stepped through its door
 /// (<see cref="WalkBehavior.Enter"/>, <see cref="HutWork"/>): it clears its node, goes into the building's list of knights, takes
-/// the state of the building's type (<see cref="KnightInside"/>) with the timer 6000, and the building counts it inside instead of
+/// the post of the building's type (<see cref="KnightInside"/>) with the timer 6000, and the building counts it inside instead of
 /// on the way. The first knight sets the building occupied, writes the request words of its flag (<see cref="AskForGold"/>), and runs the
 /// territory update for it. **Not ported:** the message the original posts to the player, the player statistics the entry copies and
 /// compares (<c>0x43dc87</c>), and the knight entering the first castle (state <c>0x4b</c>).
@@ -18,31 +18,29 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
     const ushort InsideTimer = 6000;
 
     /// <summary>
-    /// The state of a knight inside a building of the type: 0x47 for the watchtower, 0x48 for the large castle, and 0x46 for every
-    /// other type, the guard hut included. It branches on the stable names of the two types (INV-0014), as <c>0x43d6e9</c> branches on
-    /// the type byte, and reads no catalog fact: a military type the catalog adds takes 0x46 until it is named here.
+    /// The post of a knight inside a building of the type: the watchtower's and the large castle's own, and the guard hut's for every
+    /// other type. It branches on the stable names of the two types (INV-0014), as <c>0x43d6e9</c> branches on the type byte, and reads no
+    /// catalog fact. **Stand-in:** the program gives the large castle's state 0x48 to every type but the guard hut (0x2c) and the
+    /// watchtower (0x54); the engine gives every such type the guard hut's post, and a military type the catalog adds keeps it until it is named here.
     /// </summary>
-    internal static int StateOf(BuildingType type) =>
+    internal static KnightPost StateOf(BuildingType type) =>
         type switch
         {
-            _ when type == BuildingType.Watchtower => 0x47,
-            _ when type == BuildingType.LargeCastle => 0x48,
-            _ => 0x46,
+            _ when type == BuildingType.Watchtower => KnightPost.Watchtower,
+            _ when type == BuildingType.LargeCastle => KnightPost.LargeCastle,
+            _ => KnightPost.GuardHut,
         };
 
-    /// <summary>The state of a knight that defends the first castle (<c>0x4b</c>, entered by <c>0x42e7e0</c> and <c>0x43d6e9</c>).</summary>
-    internal const int DefenderState = 0x4b;
-
-    // The limits of the draws, the dwords at 0x439569: a knight of the level L inside a building of the state S draws against the entry
-    // LimitStart(S) + L (the stubs of 0x43949a, 0x4394cd, and 0x439500 start at the fifth, third, and second dword).
+    // The limits of the draws, the dwords at 0x439569: a knight of the level L at a post draws against the entry
+    // LimitStart(post) + L (the stubs of 0x43949a, 0x4394cd, and 0x439500 start at the fifth, third, and second dword).
     static readonly int[] Limits = [4000, 2000, 1000, 500, 250, 125, 62, 31, 0];
 
-    // The first dword of the limits of each state: 0x46 the fifth, 0x47 the third, 0x48 the second.
-    static int LimitStart(int state) =>
-        state switch
+    // The first dword of the limits of each post: the guard hut the fifth, the watchtower the third, the large castle the second.
+    static int LimitStart(KnightPost post) =>
+        post switch
         {
-            0x46 => 4,
-            0x47 => 2,
+            KnightPost.GuardHut => 4,
+            KnightPost.Watchtower => 2,
             _ => 1,
         };
 
@@ -77,7 +75,7 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         {
             // The stub of a knight inside the first castle (0x439533) doubles the level's offset: it takes every second dword.
             var limit = Limits[
-                inside.StateCode == DefenderState ? 2 * knight.Level : LimitStart(inside.StateCode) + knight.Level
+                inside.Post == KnightPost.CastleDefender ? 2 * knight.Level : LimitStart(inside.Post) + knight.Level
             ];
             while (true)
             {
@@ -137,7 +135,7 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         var previous = building.Knights.Count > 0 ? building.Knights[^1] : 0;
         building.Knights.Add(slot);
         building.KnightsComing = System.Math.Max(0, building.KnightsComing - 1);
-        movement.Become(settler, new KnightInside { StateCode = StateOf(building.Type), Previous = previous });
+        movement.Become(settler, new KnightInside { Post = StateOf(building.Type), Previous = previous });
         settler.Timer = InsideTimer;
         var history = Parts.History;
         var buildingSlot = Parts.Buildings.SlotOf(building);

@@ -794,19 +794,47 @@ public sealed record AtEnemyFlag : Activity
 }
 
 /// <summary>
-/// States 0x46 to 0x48: a knight stands inside a guard hut, a watchtower, or a large castle in the state the mission start writes for
-/// the settlers of an occupied building (<c>0x41f2d2</c>, <c>docs/rules/territory.md</c>). Its turn is the promotion draw of the knight inside (<c>0x439635</c>, <c>docs/rules/military-buildings.md</c>).
+/// The post of a knight inside a building: the state the original gives it by the building it entered (<c>0x43d6e9</c>,
+/// <c>docs/rules/military-buildings.md</c>), which fixes the limits of its promotion draws (<c>0x439569</c>).
+/// </summary>
+public enum KnightPost
+{
+    /// <summary>A guard hut (state 0x46).</summary>
+    GuardHut,
+
+    /// <summary>A watchtower (state 0x47).</summary>
+    Watchtower,
+
+    /// <summary>A large castle (state 0x48).</summary>
+    LargeCastle,
+
+    /// <summary>The first castle's defender (state 0x4b, entered by <c>0x42e7e0</c> and <c>0x43d6e9</c>).</summary>
+    CastleDefender,
+}
+
+/// <summary>
+/// States 0x46 to 0x48 and 0x4b: a knight stands inside a guard hut, a watchtower, a large castle, or the first castle in the state the
+/// mission start writes for the settlers of an occupied building (<c>0x41f2d2</c>, <c>docs/rules/territory.md</c>). Its turn is the
+/// promotion draw of the knight inside (<c>0x439635</c>, <c>docs/rules/military-buildings.md</c>).
 /// </summary>
 public sealed record KnightInside : Activity
 {
-    /// <summary>The state code: 0x46 for the guard hut, 0x47 for the watchtower, 0x48 for the large castle.</summary>
-    public required int StateCode { get; init; }
+    /// <summary>The post the knight holds.</summary>
+    public required KnightPost Post { get; init; }
 
     /// <summary>The slot of the knight that went in before this one (the head of the building's list at the time), 0 for the first.</summary>
     public int Previous { get; init; }
 
-    /// <inheritdoc />
-    public override int Code => StateCode;
+    /// <summary>The original's state of the post: 0x46, 0x47, 0x48, or 0x4b. The one place the codes live.</summary>
+    public override int Code =>
+        Post switch
+        {
+            KnightPost.GuardHut => 0x46,
+            KnightPost.Watchtower => 0x47,
+            KnightPost.LargeCastle => 0x48,
+            KnightPost.CastleDefender => 0x4b,
+            _ => throw new System.ArgumentOutOfRangeException(nameof(Post), Post, "no such post"),
+        };
 }
 
 /// <summary>
