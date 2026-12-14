@@ -115,6 +115,11 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
             players.Defenders[building.Player]++;
         }
 
+        RecordEntered(slot, building);
+    }
+
+    void RecordEntered(int slot, Building building)
+    {
         var history = Parts.History;
         var buildingSlot = Parts.Buildings.SlotOf(building);
         Parts.Hut.RecordWork(slot, EventType.KnightEntered, history.BuildingId(buildingSlot).ToString());
@@ -166,10 +171,9 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         building.KnightsComing = System.Math.Max(0, building.KnightsComing - 1);
         movement.Become(settler, new KnightInside { Post = StateOf(building.Type), Previous = previous });
         settler.Timer = InsideTimer;
+        RecordEntered(slot, building);
         var history = Parts.History;
         var buildingSlot = Parts.Buildings.SlotOf(building);
-        Parts.Hut.RecordWork(slot, EventType.KnightEntered, history.BuildingId(buildingSlot).ToString());
-        history.RecordBuilding(buildingSlot, EventType.KnightEntered, Cause, history.SettlerId(slot).ToString());
         if (first)
         {
             AskForGold(building);

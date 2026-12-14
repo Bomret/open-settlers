@@ -92,7 +92,13 @@ public sealed class FightBehavior(JobParts parts)
         var (_, _, node) = Movement.Neighbour(settler, 4);
         var building = Movement.BuildingAt(node);
         var room = building is null ? 0 : Movement.Tables.Catalog.EntryOf(building.Type)?.KnightRoom ?? 0;
-        if (building is null || building.IsDemolishing || building.Constructing || !IsMilitary(building))
+        if (
+            building is null
+            || building.IsDemolishing
+            || building.Constructing
+            || !IsMilitary(building)
+            || (building.Type == BuildingType.Castle && building.Knights.Count == 0)
+        )
         {
             GoHome(settler);
         }
@@ -114,10 +120,6 @@ public sealed class FightBehavior(JobParts parts)
             settler.Timer = 0xbf;
             Movement.Become(settler, new AttackerCalls());
             settler.Stamp = Movement.Clock;
-        }
-        else if (building.Type == BuildingType.Castle)
-        {
-            GoHome(settler);
         }
         else
         {
@@ -255,6 +257,7 @@ public sealed class FightBehavior(JobParts parts)
         {
             building.KnightsComing++;
         }
+
         if (building.Knights.Count > 0 && Settlers[building.Knights[0]].Activity is KnightInside next)
         {
             Settlers[building.Knights[0]].Activity = next with { Previous = 0 };

@@ -568,7 +568,7 @@ public sealed class CaptureLogicTests
             .Should()
             .Be(
                 (true, true, true, true),
-                because: "the defender of the highest level beats the attacker of the lowest and stands in the castle as a defender again"
+                because: "Resolve draws the winner by weighted chance, and with this seed the defender of the highest level wins the draw and stands in the castle as a defender again"
             );
     }
 
