@@ -83,9 +83,6 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     // The history word's bit that says the mine has gone 15 cycles without a good (0x434699).
     const ushort EmptyWord = 0x8000;
 
-    // The status bit 3 of the mine, set while the miner is out of the pit head (0x434878) and cleared as he comes up (0x434621).
-    const int DiggingStatus = 8;
-
     /// <summary>
     /// The miner's search (INV-0017): the first 32 entries of the spiral around the mine, a draw's bits 2 to 6 (0x4348a3, 0x434895), the
     /// entry 0 the mine's own node, which the object test never lets through. A node is one the miner may dig where a unit of a deposit lies on
@@ -154,7 +151,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
         if (residue.Mode != 0)
         {
             mine.AtWork = true;
-            mine.OtherStatus &= ~DiggingStatus;
+            mine.MinerOut = false;
             FoodHutRequest.Ask(_flags, mine, FoodClass);
         }
 
@@ -230,7 +227,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
                 _movement.Release(node);
                 if (mine is not null)
                 {
-                    mine.OtherStatus |= DiggingStatus;
+                    mine.MinerOut = true;
                 }
 
                 return Try(settler, mines with { Phase = FirstTry, Held = false }, mine);
@@ -241,7 +238,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
             case ComingUp:
                 if (mine is not null)
                 {
-                    mine.OtherStatus &= ~DiggingStatus;
+                    mine.MinerOut = false;
                 }
 
                 Hold(slot, settler, node, mines with { Phase = Loading, Held = true }, ComingUpFrame);

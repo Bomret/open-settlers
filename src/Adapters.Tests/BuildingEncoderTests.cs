@@ -55,16 +55,62 @@ public sealed class BuildingEncoderTests
     }
 
     [TestMethod]
-    public void TheFourBitsAndTheOtherStatusBitsAddUpInOneByte()
+    public void AtWorkIsBit4()
+    {
+        var hut = Hut();
+        hut.AtWork = true;
+
+        BuildingEncoder.Status(hut).Should().Be(0x10);
+    }
+
+    [TestMethod]
+    public void SecondOfAPairIsBit3()
+    {
+        var hut = Hut();
+        hut.SecondOfPair = true;
+
+        BuildingEncoder.Status(hut).Should().Be(0x08);
+    }
+
+    [TestMethod]
+    public void AMinerOutOfThePitHeadIsBit3()
+    {
+        var mine = Hut();
+        mine.MinerOut = true;
+
+        BuildingEncoder.Status(mine).Should().Be(0x08);
+    }
+
+    [TestMethod]
+    public void OccupiedIsBit4()
+    {
+        var hut = Hut();
+        hut.Occupied = true;
+
+        BuildingEncoder.Status(hut).Should().Be(0x10);
+    }
+
+    [TestMethod]
+    public void TheCastleReadsBit4AndTheWorkerInside()
+    {
+        var castle = new Building(BuildingType.Castle, 3, 4, 1) { WorkerInside = true, AtWork = true };
+
+        BuildingEncoder.Status(castle).Should().Be(0x50);
+    }
+
+    [TestMethod]
+    public void TheNamedFactsAndTheEnemyDistanceAddUpInOneByte()
     {
         var hut = Hut();
         hut.RequestFailed = true;
         hut.IsDemolishing = true;
         hut.WorkerInside = true;
         hut.WorkerOnTheWay = true;
-        hut.OtherStatus = 0x13;
+        hut.AtWork = true;
+        hut.SecondOfPair = true;
+        hut.EnemyDistance = 3;
 
-        BuildingEncoder.Status(hut).Should().Be(0xF7);
+        BuildingEncoder.Status(hut).Should().Be(0xFF);
     }
 
     [TestMethod]

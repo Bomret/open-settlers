@@ -54,31 +54,26 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     public bool IsDemolishing { get; set; }
 
     /// <summary>
-    /// The status bit that marks the building's worker at work (bit 4 of byte 5). The miller's state routine <c>0x43386b</c> sets it where he
+    /// Whether the building's worker is at work (bit 4 of byte 5). The miller's state routine <c>0x43386b</c> sets it where he
     /// starts a grain (<c>0x4338d0</c>) and clears it with the flour (<c>0x433a0d</c>); the baker's, <c>0x433694</c>, sets it in the pause after
     /// the baking (<c>0x4337d1</c>) and clears it with the bread (<c>0x43383e</c>). The pig farmer's and the butcher's set no status bit.
-    /// The castle carries the bit from its placement, where it has no recovered meaning, so the castle reads at work.
+    /// The castle has the bit from its placement, where the program sets it and its meaning is not recovered, so the castle reads at work.
+    /// Taking the building down clears it.
     /// </summary>
-    public bool AtWork
-    {
-        get => (OtherStatus & AtWorkBit) != 0;
-        set => OtherStatus = value ? OtherStatus | AtWorkBit : OtherStatus & ~AtWorkBit;
-    }
-
-    const int AtWorkBit = 0x10;
+    public bool AtWork { get; set; }
 
     /// <summary>
     /// The weaponsmith's alternation (bit 3 of byte 5, <c>0x4330be</c>, <c>docs/rules/weaponsmithing.md</c>): false while the next weapon is the
     /// first of a pair (the sword: he takes a coal and an iron), true while it is the second (the shield: he takes nothing). Each weapon made
     /// flips it. Removing the building clears it.
     /// </summary>
-    public bool SecondOfPair
-    {
-        get => (OtherStatus & SecondOfPairBit) != 0;
-        set => OtherStatus = value ? OtherStatus | SecondOfPairBit : OtherStatus & ~SecondOfPairBit;
-    }
+    public bool SecondOfPair { get; set; }
 
-    const int SecondOfPairBit = 0x8;
+    /// <summary>
+    /// Whether the miner is out of the pit head of a mine (bit 3 of byte 5, <c>0x434878</c> sets it, <c>0x434621</c> clears it,
+    /// <c>docs/rules/mining.md</c>). Removing the building clears it.
+    /// </summary>
+    public bool MinerOut { get; set; }
 
     /// <summary>
     /// How near another player's land is, 0 to 3 (CONTEXT.md, "Enemy distance"): the two low bits of byte 5 of a castle or a military
@@ -88,12 +83,6 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// of settings. Every other building holds 0.
     /// </summary>
     public int EnemyDistance { get; set; }
-
-    /// <summary>
-    /// The status bits of byte 5 that no property names (bits 0 and 1 are <see cref="EnemyDistance"/>; bit 3 is <see cref="SecondOfPair"/> and bit 4 is <see cref="AtWork"/>), kept so
-    /// the exporters stay lossless.
-    /// </summary>
-    public int OtherStatus { get; set; }
 
     /// <summary>
     /// Whether an attack has sent knights to the building: the launch sets bit 0 of the building's flag word (byte 12, <c>0x44ad82</c>,

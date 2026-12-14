@@ -160,7 +160,7 @@ public sealed class AttackEmulatorTests
     }
 
     // A SET of the verb (see its header): p0b@-1,V the occupation and kept bytes of the front line, p0o@2,2 the strong attackers, p0w@394,N the
-    // castle's defenders, bo@I,5,32 the no-source bit of own building I, foe@I a knight of player 1 on the flag of own building I.
+    // castle's defenders, bo@I,5,32 the mark of a building taken down (bit 5) on own building I, foe@I a knight of player 1 on the flag of own building I.
     static void Apply(Game game, List<Own> own, string set)
     {
         var settings = game.Players.Military[0];
@@ -181,7 +181,8 @@ public sealed class AttackEmulatorTests
         }
         else if (set.StartsWith("bo@", StringComparison.Ordinal))
         {
-            own[values[0]].Building.OtherStatus |= values[2];
+            values[2].Should().Be(32, "the verb sets bit 5, the mark of a building taken down");
+            own[values[0]].Building.IsDemolishing = true;
         }
         else if (set.StartsWith("foe@", StringComparison.Ordinal))
         {

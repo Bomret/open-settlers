@@ -3,8 +3,9 @@
 # second party's building (x,y,type) as the target, and places player 0's own military buildings (x,y,type[,levels]) by the placement of the
 # mission start. The levels are written into the job bytes of each building's knights from the head of its list. SETS change the player's
 # block before the click. p0o@2,2 sets the strong attackers, p0b@-1,V the front line's occupation and kept minimum (the high and the low nibble of
-# V; a block the verb makes holds 0 there), p0w@394,N the castle's defenders, bo@I,5,32 the bit that makes own building I no source of
-# knights, and foe@I puts a settler of player 1 on the flag of own building I. The click on the target opens the attack window, COUNT changes the
+# V; a block the verb makes holds 0 there), p0w@394,N the castle's defenders, bo@I,5,32 the mark of a building taken down (bit 5, the only
+# value the verb takes: the test sets IsDemolishing) on own building I, which makes it no source of knights, and foe@I puts a settler of
+# player 1 on the flag of own building I. The click on the target opens the attack window, COUNT changes the
 # count it opens with (offer leaves it, a number presses the arrows, all presses the quick button of all knights found), and the Attack
 # button launches. Not production code, no routine of the program is transcribed here, only values the program produced.
 # The lines are reduced to these. The prefix that every line of a scenario shares and the lines of the start, the target's placement and the

@@ -46,9 +46,6 @@ public sealed class AttackLaunch(
     // The enemy distance a target must have: another player's land is in the first group around it (<c>0x443cf0</c>).
     const int TargetDistance = 3;
 
-    // Bit 5 of a building's status byte: the building is no source of knights (<c>0x444954</c>, <c>0x44ad82</c>).
-    const int NoSourceBit = 0x20;
-
     // The sides of a ring in the order the count walks them (0x444780), by the repository's direction numbers: 2 south, 3 west,
     // 4 north-west, 5 north, 0 east, 1 south-east.
     static readonly int[] SideDirections = [2, 3, 4, 5, 0, 1];
@@ -206,7 +203,6 @@ public sealed class AttackLaunch(
             || building.Player != player
             || building.Site is not null
             || building.IsDemolishing
-            || (building.OtherStatus & NoSourceBit) != 0
             || catalog.EntryOf(building.Type) is not { OccupationRoom.IsDefaultOrEmpty: false }
             || found.Contains(building)
         )

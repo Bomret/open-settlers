@@ -305,7 +305,8 @@ public sealed class CaptureEmulatorTests
         {
             buildings[0].IsDemolishing = true;
             buildings[0].BurnLeft = 0x7ff;
-            buildings[0].OtherStatus &= ~0x18;
+            buildings[0].AtWork = false;
+            buildings[0].SecondOfPair = false;
         }
 
         // The gold a building holds is the high nibble of byte 9; the worker option sets bit 6 of byte 5 on the target.
