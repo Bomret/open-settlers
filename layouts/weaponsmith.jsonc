@@ -1,8 +1,10 @@
 // A finished weaponsmith at 13,10 and a finished guard hut at 13,14, each with its flag (14,11 and 14,15) joined by a road with its carrier to the
-// castle's flag at 11,11, and on the castle's flag a coal and an iron. The castle holds two settlers without a job, a hammer, and pliers, and no
-// weapon: the weaponsmith's worker is one of the settlers with the two tools, and the guard hut, which no knight occupies, asks for a knight. The
-// weaponsmith takes the coal and the iron, makes a sword and then a shield, both go to the castle, and the other settler without a job becomes the
-// guard hut's knight. Play it with play/weaponsmith.play, or with play/weaponsmith-basic.play on the basic content set.
+// castle's flag at 11,11, and on the castle's flag two coals and two irons. The castle holds three settlers without a job, a hammer, and pliers,
+// and no knight and no weapon: the weaponsmith's worker is one of the settlers with the two tools, and the guard hut, which no knight occupies,
+// asks for a knight. The weaponsmith makes a sword and then a shield of each coal and iron, and each pair goes to the castle. A castle that wants
+// more defenders than stand posts each new knight as a defender before a building's request finds him (docs/rules/military-settings.md), so
+// the scripts set the castle's defenders to 1: the first pair's knight keeps the castle, and the second pair's knight is the guard hut's. Play it
+// with play/weaponsmith.play, or with play/weaponsmith-basic.play on the basic content set.
 {
   "size": 1,
   "seed": "1234567812345678",
@@ -75,7 +77,7 @@
     "gggggggggggggggggggggggggggggggg"
   ],
   "objects": [],
-  "castle": {"x": 10, "y": 10, "settlers": {"carrier": 2, "jobless": 2}, "stock": {"hammer": 1, "pliers": 1}},
+  "castle": {"x": 10, "y": 10, "settlers": {"carrier": 2, "jobless": 3}, "stock": {"hammer": 1, "pliers": 1}},
   "flags": [{"x": 14, "y": 11}, {"x": 14, "y": 15}],
   "roads": [
     {"x": 11, "y": 11, "directions": [0, 0, 0]},
@@ -91,6 +93,8 @@
   ],
   "goods": [
     {"x": 11, "y": 11, "place": 0, "good": "coal"},
-    {"x": 11, "y": 11, "place": 1, "good": "iron"}
+    {"x": 11, "y": 11, "place": 1, "good": "iron"},
+    {"x": 11, "y": 11, "place": 2, "good": "coal"},
+    {"x": 11, "y": 11, "place": 3, "good": "iron"}
   ]
 }

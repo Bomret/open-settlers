@@ -193,7 +193,9 @@ public static class PythonTool
         || File.Exists(Path.Combine(dir, "analyzeHeadless.cmd"));
 
     /// <summary>
-    /// Runs <c>python3 -I -B</c> with the arguments in <paramref name="workingDirectory"/>. The child's path is
+    /// Runs <c>python3 -X utf8 -I -B</c> with the arguments in <paramref name="workingDirectory"/> and reads its output as UTF-8. The tool runs in
+    /// UTF-8 Mode as a whole: <c>open()</c> and text-mode subprocess pipes default to UTF-8 under test, which a shell run on a non-UTF-8 locale does
+    /// not, so the suite does not observe a tool's locale-dependent decoding. The child's path is
     /// <paramref name="prependPath"/> before the host's path without the folders that hold <c>analyzeHeadless</c>, unless
     /// <paramref name="realHeadless"/> keeps them. With a <paramref name="limit"/>, a tool still running after it is killed
     /// with its process tree and the test fails.
@@ -261,8 +263,10 @@ public static class PythonTool
     }
 
     /// <summary>
-    /// Runs <c>python3 -I -B</c> with the arguments in <paramref name="workingDirectory"/>, the child's path replaced by
+    /// Runs <c>python3 -X utf8 -I -B</c> with the arguments in <paramref name="workingDirectory"/> and reads its output as UTF-8, the child's path replaced by
     /// <paramref name="path"/> alone, so no tool of the host's path reaches the child. python3 runs by its absolute path.
+    /// The tool runs in UTF-8 Mode as a whole: <c>open()</c> and text-mode subprocess pipes default to UTF-8 under test, which a shell run on a
+    /// non-UTF-8 locale does not, so the suite does not observe a tool's locale-dependent decoding.
     /// Reports inconclusive where the host has no python3. With a <paramref name="limit"/>, a tool still running after it
     /// is killed with its process tree and the test fails.
     /// </summary>
@@ -275,8 +279,8 @@ public static class PythonTool
     ) => Finish(StartOnPath(workingDirectory, arguments, path, siedlerDir), limit);
 
     /// <summary>
-    /// Starts <c>python3 -I -B</c> as <see cref="RunOnPath"/> runs it and returns the running process, its output
-    /// redirected. <see cref="Finish"/> waits for it.
+    /// Starts <c>python3 -X utf8 -I -B</c> as <see cref="RunOnPath"/> runs it and returns the running process, its output
+    /// redirected. <see cref="Finish"/> waits for it. The tool runs in UTF-8 Mode as a whole, as <see cref="RunOnPath"/> states.
     /// </summary>
     public static Process StartOnPath(string workingDirectory, string[] arguments, string[] path, string? siedlerDir)
     {
@@ -297,10 +301,18 @@ public static class PythonTool
         return Begin(info, siedlerDir);
     }
 
+    // Both python3 starts pass here. -I ignores PYTHONUTF8 and PYTHONIOENCODING, so -X utf8 turns UTF-8 Mode on: the child writes
+    // its pipes in UTF-8 whatever the host's locale, and the pipes are read as UTF-8, not in the console's code page of Windows.
+    // UTF-8 Mode covers the whole child, not only its stdio: open() and text-mode subprocess pipes inside the tools default to UTF-8
+    // under test as well, which a shell run on a non-UTF-8 locale does not. The suite does not observe a tool's locale-dependent decoding.
     static Process Begin(ProcessStartInfo info, string? siedlerDir)
     {
+        info.ArgumentList.Insert(0, "utf8");
+        info.ArgumentList.Insert(0, "-X");
         info.RedirectStandardOutput = true;
         info.RedirectStandardError = true;
+        info.StandardOutputEncoding = Encoding.UTF8;
+        info.StandardErrorEncoding = Encoding.UTF8;
         info.Environment.Remove("SIEDLER_DIR");
         RemoveGitVariables(info);
         if (siedlerDir is not null)

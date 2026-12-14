@@ -6,7 +6,11 @@
 # The script fast-forwards to the moment the toolmaker is at work, shows him, and runs on to the sawmiller.
 # Run it on the layout with the basic content set, with no install:
 #   sh tools/play-run.sh toolmaker-basic --layout layouts/toolmaker.jsonc --content content/basic --fps 10
+# The castle wants 3 defenders from the start; holding fewer knights than that and no weapons, it clears its waiting settler without a job at
+# each pass, so the sawmill's request finds none (docs/rules/military-settings.md). The script sets the castle's defenders to 1, which the
+# layout's knight keeps.
 
+set-setting castle-defenders 1
 wait 0.3
 expect stock:saw = 0
 expect stock:plank = 1

@@ -39,6 +39,8 @@ build their fixtures in code and pass with `SIEDLER_DIR` unset and no Ghidra on 
 `mise install` provides. Where it is missing, they fail with that hint, except `HeadlessEntryTests`, which reports
 inconclusive. Each spawns
 its tool through `PythonTool`. `PythonTool` removes `SIEDLER_DIR`, every `GIT_*` variable, and any host `analyzeHeadless` from the child's environment.
+It starts python3 with `-X utf8` and reads the child's output as UTF-8, so a non-ASCII line reads back unchanged on every host.
+`-X utf8` turns UTF-8 Mode on for the whole tool: `open()` and text-mode subprocess pipes default to UTF-8 under test as well, which a shell run on a non-UTF-8 locale does not, so the suite does not observe a tool's locale-dependent decoding.
 `RepositoryContentTests` runs `tools/basic-art.py` into a temporary folder and fails where
 `content/basic/` holds a file the generator does not write the same. Its test `EachScriptAndShaderGodotScansKeepsItsUid` lists the tracked files with git and reports inconclusive without git or outside a git work tree. The unit run also needs `git`: its test `TheRepositoryHoldsNoFileOfAnInstallsFileTypes` judges the files git would commit, the tracked files and the untracked files no ignore rule covers, and fails where git is missing, the repository is no git checkout, or git exits non-zero. `HeadlessEntryTests` runs
 `tools/GhidraDump/headless.py` in a temporary folder on a path that holds only stand-in `analyzeHeadless` and `gradle`
@@ -467,7 +469,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/mining-chain-basic.play` on the game view with `--content content/basic`, seed `4455544685788647`, size 1, and no install.
   `play/mining-chain.play` runs the same seed with the install. Both play the milestone's chain from a fresh game.
   - Geologists sign the mountain north of the castle.
-  - An iron mine is built on the signed ground and fed. The basic script also builds a coal mine, whose territory two guard huts widen.
+  - An iron mine is built within reach of the iron signs, the first 32 entries of the spiral around it, and fed. Each script checks an iron sign
+    in that reach. The basic script also builds a coal mine, whose territory two guard huts widen.
   - An iron smelter smelts, and the toolmaker makes the tools that the player's weights choose.
   - A weaponsmith's forge gets its worker. On the basic set, whose start stock holds 12 swords and 12 shields, the castle first makes 11 knights of the stock, and the forge's sword and shield make the 12th.
   - The History Edition's start stock holds 30 iron ore and 197 swords and shields. Its script asserts only what that stock cannot give.
