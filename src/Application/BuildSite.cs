@@ -14,19 +14,19 @@ public enum NodeStanding
     NotJudged = 0,
 
     /// <summary>4: the node has road or flag bits of its own. **Inferred** name.</summary>
-    OnRoad,
+    OnRoad = 4,
 
     /// <summary>5: a flag already stands south-east of the node. **Inferred** name.</summary>
-    FlagSouthEast,
+    FlagSouthEast = 5,
 
     /// <summary>6: the south-east node has road or flag bits and no flag. **Inferred** name.</summary>
-    RoadSouthEast,
+    RoadSouthEast = 6,
 
     /// <summary>7: the node and the node south-east of it are free. **Inferred** name.</summary>
-    Free,
+    Free = 7,
 }
 
-/// <summary>The named tests over <see cref="NodeStanding"/> and <see cref="SiteClass"/> that the engine used to state as number comparisons.</summary>
+/// <summary>The named tests over <see cref="NodeStanding"/> and <see cref="SiteClass"/> that the rule code reads instead of the original's numbers.</summary>
 public static class BuildSiteKinds
 {
     /// <summary>True where the node has no road or flag bits of its own (the original's node state 5 or more).</summary>
@@ -38,10 +38,11 @@ public static class BuildSiteKinds
         node is NodeStanding.RoadSouthEast or NodeStanding.Free;
 
     /// <summary>True for a site that takes any building: a mine, a small, a large one, or the castle (site 2 or more).</summary>
-    public static bool FitsBuilding(this SiteClass site) => site >= SiteClass.Mine;
+    public static bool FitsBuilding(this SiteClass site) =>
+        site is SiteClass.Mine or SiteClass.Small or SiteClass.Large or SiteClass.Castle;
 
     /// <summary>True for a site that takes a small building: a small site, a large one, or the castle (site 3 or more).</summary>
-    public static bool FitsSmall(this SiteClass site) => site >= SiteClass.Small;
+    public static bool FitsSmall(this SiteClass site) => site is SiteClass.Small or SiteClass.Large or SiteClass.Castle;
 
     /// <summary>The bit a goal mask holds for the site class: bit 1 for a flag up to bit 5 for the castle.</summary>
     public static int MaskBit(this SiteClass site) => 1 << (int)site;
@@ -90,7 +91,7 @@ public static class BuildSite
 
     /// <summary>
     /// Judges a node for a player. <paramref name="hasCastle"/> tells whether the player's castle stands; the
-    /// original then compares owners with the player's own and ends in site 4 where it ends in site 5 without one.
+    /// original then compares owners with the player's own and ends in a large site (4) where it ends in a castle site (5) without one.
     /// A node whose object is a flag or a building gives the result 0, 0, 0: the original judges those from its
     /// flag and building tables, which this port does not hold yet. <paramref name="buildings"/> is the building table, which a
     /// large site that waits for its digger within the third ring of the node is read from (<c>docs/rules/digging.md</c>); none
@@ -111,14 +112,7 @@ public static class BuildSite
         var raw = Judge(tables, map, x, y, player, hasCastle, buildings, opponent);
         return new()
         {
-            Node = raw.Node switch
-            {
-                4 => NodeStanding.OnRoad,
-                5 => NodeStanding.FlagSouthEast,
-                6 => NodeStanding.RoadSouthEast,
-                7 => NodeStanding.Free,
-                _ => NodeStanding.NotJudged,
-            },
+            Node = (NodeStanding)raw.Node,
             Site = (SiteClass)raw.Site,
             Height = raw.Height,
         };

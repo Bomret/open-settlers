@@ -34,8 +34,7 @@ public sealed class ComputerOpponent(
     // The per-player update is skipped while the flag table's count is this or more (0x42920e to 0x429221).
     const int FlagLimit = 50;
 
-    // The goal masks of the site classes 1 to 5 (the table at 0x475230).
-    // The goals a site class takes: a flag, a mine, a small building, a large building, and the castle.
+    // The goals a site class takes (the table at 0x475230).
     static uint MaskOf(SiteClass site) =>
         site switch
         {
@@ -43,7 +42,8 @@ public sealed class ComputerOpponent(
             SiteClass.Mine => 0x020001e0,
             SiteClass.Small => 0x8a1e,
             SiteClass.Large => 0x00fffe1e,
-            _ => 0x01000000,
+            SiteClass.Castle => 0x01000000,
+            _ => throw new ArgumentOutOfRangeException(nameof(site), site, "The site class takes no goals."),
         };
 
     // Where the evaluator's bit 0 is set the goals 11, 21, and 22 are out (0x474fa9), where its bit 1 is set the goal 0 (0x474fc4).

@@ -5,26 +5,26 @@ namespace OpenSettlers.Simulation;
 
 /// <summary>
 /// The class of the node a computer player's survey looks at, as the build-site evaluator leaves it at <c>+0x101</c> of the player block
-/// (<c>docs/rules/computer-survey.md</c>). Any value other than 1 to 5 runs the searches of <see cref="None"/>.
+/// (<c>docs/rules/computer-survey.md</c>); the build-site verdict's rule doc is <c>docs/rules/build-sites.md</c>. Every name but <see cref="Mine"/> is **inferred**. Any value other than 1 to 5 runs the searches of <see cref="None"/>.
 /// </summary>
 public enum SiteClass
 {
-    /// <summary>0: no site; the survey looks at an enemy military building's node.</summary>
+    /// <summary>0: no site; the survey looks at an enemy military building's node. **Inferred** name.</summary>
     None = 0,
 
-    /// <summary>1: a flag fits.</summary>
+    /// <summary>1: a flag fits. **Inferred** name.</summary>
     Flag = 1,
 
-    /// <summary>2: a mine fits.</summary>
+    /// <summary>2: a mine fits. Confirmed name (<c>0x42d207</c>).</summary>
     Mine = 2,
 
-    /// <summary>3: a small building fits.</summary>
+    /// <summary>3: a small building fits. **Inferred** name.</summary>
     Small = 3,
 
-    /// <summary>4: a large building fits.</summary>
+    /// <summary>4: a large building fits. **Inferred** name.</summary>
     Large = 4,
 
-    /// <summary>5: a castle fits.</summary>
+    /// <summary>5: a castle fits. **Inferred** name.</summary>
     Castle = 5,
 }
 

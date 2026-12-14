@@ -330,8 +330,8 @@ public sealed class ComputerRoads(
     /// <summary>
     /// The checks of the original's commit (<c>0x46f7cb</c>): no node of the path but the last has a road, and a site end is
     /// judged for a flag. Returns the road to send, or null where the commit refuses it. With bit 4 of player byte 3 set, the
-    /// original's commit leaves the road's <c>+4</c> bits unwritten and calls <c>0x4655d4</c> after the flag of a site in node
-    /// state 7; the road command does neither, so the commit refuses every road in that mode.
+    /// original's commit leaves the road's <c>+4</c> bits unwritten and calls <c>0x4655d4</c> after the flag of a site on a free
+    /// node (the original's node state 7); the road command does neither, so the commit refuses every road in that mode.
     /// </summary>
     RoadPlan? Commit(int player, int x, int y, Candidate chosen, RoadSearchSettings settings)
     {

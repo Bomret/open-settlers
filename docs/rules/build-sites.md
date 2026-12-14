@@ -14,8 +14,7 @@ clears the two result bytes at `+0x100` and `+0x101`, and leaves its judgment th
 The engine calls the three values the node state, the site, and the height (`BuildSiteResult`). The node state is a
 `NodeStanding` (0 not judged, 4 on a road, 5 flag south-east, 6 road south-east, 7 free) and the site a `SiteClass`
 (0 none, 1 flag, 2 mine, 3 small, 4 large, 5 castle). **Inferred:** every `NodeStanding` name and every `SiteClass` name
-but the mine; the program confirms the values and the tests that write them. The tests that the engine once stated as
-number comparisons are named predicates (`BuildSiteKinds`, `BuildSiteResult.IsSite`, `AllowsFlag`). The original's numbers appear only
+but the mine; the program confirms the values and the tests that write them. The ordinal tests over the verdict are named predicates (`BuildSiteKinds`, `BuildSiteResult.IsSite`, `AllowsFlag`). The original's numbers appear only
 at the edge, in `BuildSiteEncoder`, for the emulator captures. Two helpers hold
 copies of the middle of the routine (`0x44ba52`, `0x44bd72`); they give the same results, entered from other
 callers, and the engine ports the one routine.
@@ -219,7 +218,7 @@ The routine also notes the slot of the first woodcutter, sawmill, and stonecutte
 
 **Status:** confirmed for the table values and the handlers' jobs. The names are **inferred** (INV-0006).
 
-The size table (`0x42d307`) holds one byte for each type 0 to 0x17. The byte says what a type needs of the site: 0 is a mine (site 2), 1 is a small building (site 3 or 4), and 2 is a large building (site 4). `Building_Free` (`0x42cf9d`) reads it to judge a node again. The needs table (`0x449f18`) gives the planks and the stones.
+The size table (`0x42d307`) holds one byte for each type 0 to 0x17. The byte says what a type needs of the site: 0 is a mine (site 2), 1 is a small building (a small, large, or castle site, 3 to 5), and 2 is a large building (a large or castle site, 4 or 5). `Building_Free` (`0x42cf9d`) reads it to judge a node again. The needs table (`0x449f18`) gives the planks and the stones.
 
 The jump table of the type handlers is at `0x42cd1d`. It holds 8 bytes for each type. The bit `0x20` is set while the building is under construction. It sends the building to `0x42d55f` instead of the type's handler. The table names the work of each type. The handler asks for a settler of a job (`0x42be63`) with the tool of a good.
 
@@ -268,9 +267,9 @@ is slot 3.
 
 `OpenSettlers.Simulation.BuildSite.Evaluate` (`src/Application/BuildSite.cs`) is the evaluator. The engine departs from the program in one place. A node with a flag or a building object gives 0, 0, 0 (above). The code 3 height term reads the building table. The flag button and the building placement hand that table to `BuildSite.Evaluate`. `BuildSiteResult.AllowsFlag` is the flag button's rule. The flag placement is in [Flags](flags.md).
 
-`BuildingPlacement` (`src/Application/BuildingPlacement.cs`) is `Building_Place`. The command `PlaceBuilding` carries a `BuildingType` and places a building site (`BuildingPlacement.PlaceSite`). No command places a finished building. A small type is placed on a site of 3 or 4. A large type is placed on a site of 4. The node state is 5 (a flag with no building), 6, or 7. `BuildingPlacement.Types` lists the original's types it places. `BuildingPlacement.PlaceableOf` returns the types it places for a catalog. These are the original's types, then every other building type of the catalog but the castle and the storehouse, sorted by stable name. A command that names another type, or none, is refused. The size and the needs come from `RuleTables.SizeOf` and `RuleTables.NeedsOf`. `ProgramTablesImporter` reads `0x42d307` and `0x449f18`.
+`BuildingPlacement` (`src/Application/BuildingPlacement.cs`) is `Building_Place`. The command `PlaceBuilding` carries a `BuildingType` and places a building site (`BuildingPlacement.PlaceSite`). No command places a finished building. A small type is placed on a small, large, or castle site (3 to 5). A large type is placed on a large or castle site (4 or 5). The node stands with a flag south-east and no building (5), with a road south-east (6), or free (7). `BuildingPlacement.Types` lists the original's types it places. `BuildingPlacement.PlaceableOf` returns the types it places for a catalog. These are the original's types, then every other building type of the catalog but the castle and the storehouse, sorted by stable name. A command that names another type, or none, is refused. The size and the needs come from `RuleTables.SizeOf` and `RuleTables.NeedsOf`. `ProgramTablesImporter` reads `0x42d307` and `0x449f18`.
 
-The engine puts the flag down for the node states 6 and 7. For state 6 it splits the road under the flag (`Removal.SplitRoad`) before it sets the building's mark (bit `0x10`) at the flag. So the mark is never read as a road bit.
+The engine puts the flag down where the node stands with a road south-east or free (6 and 7). For a road south-east it splits the road under the flag (`Removal.SplitRoad`) before it sets the building's mark (bit `0x10`) at the flag. So the mark is never read as a road bit.
 
 A building site is a `Building` whose `Site` is set and whose `Constructing` is true. `BuildingSite` holds the planks, the stones, and the target height. The progress word is 1 or 0. A finished building has no `Site`. The click's map bytes and the items are those of `building-state6` (`RoadSplitTests`) and `building-sites.txt` (`BuildingSitePlacementTests`).
 
