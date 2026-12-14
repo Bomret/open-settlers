@@ -80,9 +80,6 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
     const int OnSite = 0xf0;
     const int OneOnSite = 0x10;
 
-    // The history word's bit that says the mine has gone 15 cycles without a good (0x434699).
-    const ushort EmptyWord = 0x8000;
-
     /// <summary>
     /// The miner's search (INV-0017): the first 32 entries of the spiral around the mine, a draw's bits 2 to 6 (0x4348a3, 0x434895), the
     /// entry 0 the mine's own node, which the object test never lets through. A node is one the miner may dig where a unit of a deposit lies on
@@ -312,7 +309,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
         if (mine is not null)
         {
             mine.AtWork = true;
-            if (mine.Progress == EmptyWord)
+            if (mine.MineHistory.RanDry)
             {
                 // 0x4346ef: a computer player's empty mine is taken down before the message goes out (the computer player's test is bit 7 of
                 // the player's byte 2, INV-0019). The miner is sent home by the take-down and finishes the stretch's other writes.
@@ -325,7 +322,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
                 _history.RecordBuilding(_buildings.SlotOf(mine), EventType.MineEmpty, Cause.Settlers);
             }
 
-            mine.Progress = (ushort)((mine.Progress << 1) + (mines.Dug.IsNone ? 0 : 1));
+            mine.MineHistory.Record(!mines.Dug.IsNone);
         }
 
         settler.Frame = LoadingFrame;

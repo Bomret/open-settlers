@@ -130,8 +130,26 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// <summary>The fill counter of the goods the building's high byte holds (byte 9).</summary>
     public int FillHigh { get; set; }
 
-    /// <summary>The castle's build progress (word at 12): the builder's turns add to it until it wraps.</summary>
+    /// <summary>
+    /// The build progress (word at 12): the builder's turns add to it, and the castle's turns add to it until it wraps. A finished mine's cycles
+    /// use the word too, as <see cref="MineHistory"/>.
+    /// </summary>
     public ushort Progress { get; set; }
+
+    MineHistory? _mineHistory;
+
+    /// <summary>
+    /// The history of the cycles of a finished mine. It starts from the <see cref="Progress"/> word the building was left with when it is first
+    /// asked for, and from then on the word at 12 of the mine is its <see cref="Domain.MineHistory.Word"/>.
+    /// </summary>
+    public MineHistory MineHistory
+    {
+        get => _mineHistory ??= MineHistory.FromWord(Progress);
+        set => _mineHistory = value;
+    }
+
+    /// <summary>Whether the building holds a mine history: the word at 12 is the history's and not <see cref="Progress"/>.</summary>
+    public bool HasMineHistory => _mineHistory is not null;
 
     /// <summary>Whether the slot holds no building: a building that burned down left it.</summary>
     public bool IsFree => Type == BuildingType.None;

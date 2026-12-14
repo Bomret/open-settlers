@@ -185,7 +185,8 @@ public sealed class MinerTests
         var step = (WaitsOutStep)rig.Miner.Activity;
         ((PutsDownGood)step.Then).Good.Should().Be(CoalGood(rig), because: "he steps out with the good");
         (((int, int))((rig.Miner.X, rig.Miner.Y))).Should().Be((HutX + 1, HutY + 1), because: "onto the mine's flag");
-        rig.Mine.Progress.Should().Be((ushort)1, because: "the cycle that brought a good puts a 1 in the history word");
+        rig.Mine.MineHistory.Word.Should()
+            .Be((ushort)1, because: "the cycle that brought a good puts a 1 in the history word");
     }
 
     [TestMethod]
@@ -237,7 +238,7 @@ public sealed class MinerTests
         (((int, bool))((Work(rig).Phase, Work(rig).Held)))
             .Should()
             .Be((0, false), because: "he waits again at once, with nothing to carry");
-        rig.Mine.Progress.Should().Be((ushort)0, because: "the history word takes a 0");
+        rig.Mine.MineHistory.Word.Should().Be((ushort)0, because: "the history word takes a 0");
     }
 
     [TestMethod]
@@ -283,11 +284,11 @@ public sealed class MinerTests
             FirstEntry,
             FirstEntry
         );
-        rig.Mine.Progress = 0x8000;
+        rig.Mine.MineHistory = MineHistory.FromWord(0x8000);
 
         Run(rig, 3);
 
-        (((int, ushort))((Reports(rig), rig.Mine.Progress)))
+        (((int, ushort))((Reports(rig), rig.Mine.MineHistory.Word)))
             .Should()
             .Be((1, (ushort)0), because: "the word held only the bit 15 cycles back");
 
@@ -319,7 +320,7 @@ public sealed class MinerTests
             NoFoodCheck,
             NoFoodCheck
         );
-        rig.Mine.Progress = (ushort)Hex(parts[4]);
+        rig.Mine.MineHistory = MineHistory.FromWord((ushort)Hex(parts[4]));
         // The timer the stretch starts from after the turn's time check: one that carries on the addition of 0x180, or one that does not.
         var timer = parts.Length > 5 ? Hex(parts[5]) : 0;
         var carries = timer + 0x180 > 0xffff;
@@ -334,7 +335,7 @@ public sealed class MinerTests
 
         var recorded = scenario.Lines.Single();
         var calls = recorded["calls"] == "-" ? [] : recorded["calls"].Split(',');
-        ((int)rig.Mine.Progress).Should().Be(Hex(recorded["word"]), because: "the mine's word");
+        ((int)rig.Mine.MineHistory.Word).Should().Be(Hex(recorded["word"]), because: "the mine's word");
         rig.Mine.IsDemolishing.Should().Be(calls.Any(call => call.StartsWith("rm=")), because: "the take-down");
         Reports(rig)
             .Should()

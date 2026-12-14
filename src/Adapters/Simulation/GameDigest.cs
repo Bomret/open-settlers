@@ -405,7 +405,7 @@ public sealed class GameDigest : IGameDigest
                     building.Flag,
                     BuildingEncoder.Status(building),
                     BuildingEncoder.Worker(building),
-                    building.Progress,
+                    BuildingEncoder.ProgressWord(building),
                     BuildingEncoder.Fill(building),
                     building.Stamp,
                 }

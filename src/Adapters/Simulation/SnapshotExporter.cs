@@ -39,7 +39,7 @@ public sealed class SnapshotExporter(
             ("worker", BuildingEncoder.Worker(b)),
             ("stamp", b.Stamp),
             ("fill", BuildingEncoder.Fill(b)),
-            ("progress", b.Progress),
+            ("progress", BuildingEncoder.ProgressWord(b)),
         ];
         if (players?.IsSecondParty(b.Player) == true)
         {

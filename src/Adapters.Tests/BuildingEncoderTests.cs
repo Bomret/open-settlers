@@ -140,4 +140,16 @@ public sealed class BuildingEncoderTests
         state.Get("planks").Should().BeNull();
         state.Get("height").Should().BeNull();
     }
+
+    [TestMethod]
+    public void TheProgressWordOfAMineIsItsHistoryAndOfEveryOtherBuildingItsProgress()
+    {
+        var mine = new Building(BuildingType.CoalMine, 1, 1, 0) { Progress = 1 };
+        mine.MineHistory.Record(dug: true);
+        var castle = new Building(BuildingType.Castle, 2, 2, 0) { Progress = 0x1234 };
+
+        (BuildingEncoder.ProgressWord(mine), BuildingEncoder.ProgressWord(castle))
+            .Should()
+            .Be(((ushort)3, (ushort)0x1234));
+    }
 }

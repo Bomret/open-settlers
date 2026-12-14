@@ -35,6 +35,12 @@ public static class BuildingEncoder
         : building.Worker;
 
     /// <summary>
+    /// The word at 12: the cycle history of a finished mine, and the build progress of every other building, the castle included.
+    /// </summary>
+    public static ushort ProgressWord(Building building) =>
+        !building.Constructing && building.HasMineHistory ? building.MineHistory.Word : building.Progress;
+
+    /// <summary>
     /// The fill word (bytes 8 and 9): the counters of the goods the building takes in, and in the high nibble of byte 8 the count of the
     /// knights inside a military building (<c>0x41f2d2</c> adds 0x10 for each).
     /// </summary>
