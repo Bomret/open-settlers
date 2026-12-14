@@ -98,7 +98,7 @@ public readonly record struct GameTime
     static bool IsDigits(string part) => part.Length > 0 && !part.AsSpan().ContainsAnyExceptInRange('0', '9');
 
     /// <summary>A moment as a person reads it: its game time, then its tick, as <c>1:20.00 (tick 1000)</c>.</summary>
-    public static string Moment(long tick) => $"{Of(tick)} (tick {tick})";
+    public static string Moment(long tick) => $"{GameTime.Of(tick)} (tick {tick})";
 
     /// <summary>The game time as text: <c>m:ss.ss</c> below one hour, <c>h:mm:ss.ss</c> from one hour.</summary>
     public override string ToString()
