@@ -100,8 +100,9 @@ recovery rule made concrete for GitHub.
   *Claim* **Resolve the operator** returns.
 - **`"assignee": "none"`** → omit `assignees` entirely. No warning, no error.
 - **A token without push access silently drops the assignment** — and `labels` and `milestone` with it.
-  The create **succeeds**, returns `201`, and the returned `assignees` is empty. Nothing is retried or
-  rolled back.
+  The create **succeeds**, returns `201`, and the returned `assignees` is empty. Read the response's
+  `assignees`: when it is empty while an assignee was configured, report it once per run. Nothing is retried
+  or rolled back.
 - **A login GitHub cannot assign rejects the whole create**: a token with push access gets `422` with an
   `errors` entry naming `field: assignees`, `code: invalid`, and no issue exists. Retry that one create with
   `assignees` omitted, per the retry-once-without-the-assignee path in `plan-contract.md`, and report it
