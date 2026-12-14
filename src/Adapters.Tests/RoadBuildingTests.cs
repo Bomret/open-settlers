@@ -356,7 +356,7 @@ public sealed class RoadBuildingTests
         var map = OwnedLandWithFlags();
         map.At(11, 12).Object = new MapObject { Code = TreeCode };
 
-        BuildSite.Evaluate(TestProgram.Tables(), map, 11, 12, 0, hasCastle: true).Site.Should().Be(0);
+        BuildSite.Evaluate(TestProgram.Tables(), map, 11, 12, 0, hasCastle: true).Site.Should().Be(SiteClass.None);
     }
 
     // The click's judgment of the road drawn from the flag at 10,10 two steps east, through the road planner: it judges a road

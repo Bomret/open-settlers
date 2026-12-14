@@ -266,7 +266,7 @@ public static class RoadBuilding
                     player,
                     hasCastle: true
                 )
-                .Site != 0;
+                .Site != SiteClass.None;
     }
 
     // The commit at a flag (0x444e68): walks the drawn road from the flag it ends at back to the one it started at.

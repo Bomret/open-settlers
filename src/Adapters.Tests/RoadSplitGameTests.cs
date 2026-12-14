@@ -378,9 +378,12 @@ public sealed class RoadSplitGameTests
         game.Map.At(17, 5).Upper = new Terrain { Code = 0 };
         game.Map.At(17, 5).Lower = new Terrain { Code = 0 };
         var site = BuildSite.Evaluate(MadeProgram.Made(), game.Map, 17, 5, 0, hasCastle: true);
-        (((int, int))((site.Node, site.Site)))
+        (site.Node, site.Site)
             .Should()
-            .Be((6, 1), because: "a road on the flag node, a site for a flag only");
+            .Be(
+                (NodeStanding.RoadSouthEast, SiteClass.Flag),
+                because: "a road on the flag node, a site for a flag only"
+            );
         var digest = game.Digest();
 
         Huts.Place(game, 17, 5).Should().BeFalse();

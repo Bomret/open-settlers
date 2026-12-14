@@ -1,3 +1,4 @@
+using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.MapView;
 using OpenSettlers.Simulation;
@@ -9,7 +10,7 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class BuildMarkersTests
 {
-    static BuildMarker? Of(int node, int site) =>
+    static BuildMarker? Of(NodeStanding node, SiteClass site) =>
         BuildMarkers.Of(
             new BuildSiteResult
             {
@@ -31,14 +32,14 @@ public sealed class BuildMarkersTests
             BuildMarker.Large,
             BuildMarker.Large,
         ];
-        for (var node = 0; node <= 7; node++)
+        foreach (var node in Enum.GetValues<NodeStanding>())
         {
-            for (var site = 0; site <= 5; site++)
+            foreach (var site in Enum.GetValues<SiteClass>())
             {
                 var expected =
-                    node <= 3 ? null
-                    : node == 4 ? (site == 0 ? null : BuildMarker.Flag)
-                    : bySite[site];
+                    node == NodeStanding.NotJudged ? null
+                    : node == NodeStanding.OnRoad ? (site == SiteClass.None ? null : BuildMarker.Flag)
+                    : bySite[(int)site];
 
                 Of(node, site).Should().Be(expected, because: $"node state {node}, site {site}");
             }
@@ -55,8 +56,8 @@ public sealed class BuildMarkersTests
         // original's marker for site 1 there is a flag.
         var result = new BuildSiteResult
         {
-            Node = 5,
-            Site = 1,
+            Node = NodeStanding.FlagSouthEast,
+            Site = SiteClass.Flag,
             Height = 0,
         };
 
@@ -65,5 +66,6 @@ public sealed class BuildMarkersTests
     }
 
     [TestMethod]
-    public void TheCastleSiteShowsTheLargeBuildingMarker() => Of(7, 5).Should().Be(BuildMarker.Large);
+    public void TheCastleSiteShowsTheLargeBuildingMarker() =>
+        Of(NodeStanding.Free, SiteClass.Castle).Should().Be(BuildMarker.Large);
 }

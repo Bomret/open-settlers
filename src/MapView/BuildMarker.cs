@@ -10,20 +10,20 @@ namespace OpenSettlers.MapView;
 public static class BuildMarkers
 {
     /// <summary>
-    /// The marker for <paramref name="result"/>, or null where the original draws none: a node state of 3 or lower, a
-    /// site of 0, and the evaluator's default result. A node state of 4 with any other site shows a flag. A node state of 5
-    /// or more shows the marker of its site: a flag for 1, a mine for 2, a small building for 3, and a large building for 4
-    /// and for the castle site 5. A node state of 5 with site 1 shows a flag although the flag click refuses that node
+    /// The marker for <paramref name="result"/>, or null where the original draws none: a node that was not judged, a
+    /// site of none, and the evaluator's default result. A node on a road with any other site shows a flag. Any other
+    /// node shows the marker of its site: a flag, a mine, a small building, and a large building for the large site and
+    /// for the castle site. A node with a flag south-east and the flag site shows a flag although the flag click refuses that node
     /// (<see cref="BuildSiteResult.AllowsFlag"/>).
     /// </summary>
     public static BuildMarker? Of(BuildSiteResult result) =>
-        result.Node <= 3 || result.Site == 0 ? null
-        : result.Node == 4 ? BuildMarker.Flag
+        !result.IsSite ? null
+        : result.Node == NodeStanding.OnRoad ? BuildMarker.Flag
         : result.Site switch
         {
-            1 => BuildMarker.Flag,
-            2 => BuildMarker.Mine,
-            3 => BuildMarker.Small,
+            SiteClass.Flag => BuildMarker.Flag,
+            SiteClass.Mine => BuildMarker.Mine,
+            SiteClass.Small => BuildMarker.Small,
             _ => BuildMarker.Large,
         };
 }

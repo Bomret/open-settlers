@@ -35,7 +35,16 @@ public sealed class ComputerOpponent(
     const int FlagLimit = 50;
 
     // The goal masks of the site classes 1 to 5 (the table at 0x475230).
-    static readonly uint[] Masks = [0x1, 0x020001e0, 0x8a1e, 0x00fffe1e, 0x01000000];
+    // The goals a site class takes: a flag, a mine, a small building, a large building, and the castle.
+    static uint MaskOf(SiteClass site) =>
+        site switch
+        {
+            SiteClass.Flag => 0x1,
+            SiteClass.Mine => 0x020001e0,
+            SiteClass.Small => 0x8a1e,
+            SiteClass.Large => 0x00fffe1e,
+            _ => 0x01000000,
+        };
 
     // Where the evaluator's bit 0 is set the goals 11, 21, and 22 are out (0x474fa9), where its bit 1 is set the goal 0 (0x474fc4).
     const uint WithoutMilitaryGoals = 0xff9ff7ff;
@@ -142,12 +151,12 @@ public sealed class ComputerOpponent(
         }
 
         var site = BuildSite.Evaluate(tables, map, x, y, player, expected != Owner.Nobody, buildings, fields);
-        if (site.Node < 5 || site.Site == 0)
+        if (!site.Node.IsOffRoad() || site.Site == SiteClass.None)
         {
             return false;
         }
 
-        var mask = Masks[site.Site - 1] & _goals;
+        var mask = MaskOf(site.Site) & _goals;
         if ((fields.SiteBits & SiteBits.Military) != 0)
         {
             mask &= WithoutMilitaryGoals;
@@ -158,7 +167,7 @@ public sealed class ComputerOpponent(
             mask &= WithoutFlagGoal;
         }
 
-        _searches.Run(fields.Counters, player, x, y, (SiteClass)site.Site);
+        _searches.Run(fields.Counters, player, x, y, site.Site);
         GoalChoice.Run(fields.Counters, fields, goals, mask, x, y);
 
         return true;

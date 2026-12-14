@@ -11,7 +11,12 @@ computer players all ask the same routine. Addresses and routine names are in th
 
 `BuildSite_Evaluate` at `0x44b6e6` takes the node in the player block (column at `+0xfc`, row at `+0xfe`),
 clears the two result bytes at `+0x100` and `+0x101`, and leaves its judgment there, with a height at `+0x102`.
-The engine calls the three values the node state, the site, and the height (`BuildSiteResult`). Two helpers hold
+The engine calls the three values the node state, the site, and the height (`BuildSiteResult`). The node state is a
+`NodeStanding` (0 not judged, 4 on a road, 5 flag south-east, 6 road south-east, 7 free) and the site a `SiteClass`
+(0 none, 1 flag, 2 mine, 3 small, 4 large, 5 castle). **Inferred:** every `NodeStanding` name and every `SiteClass` name
+but the mine; the program confirms the values and the tests that write them. The tests that the engine once stated as
+number comparisons are named predicates (`BuildSiteKinds`, `BuildSiteResult.IsSite`, `AllowsFlag`). The original's numbers appear only
+at the edge, in `BuildSiteEncoder`, for the emulator captures. Two helpers hold
 copies of the middle of the routine (`0x44ba52`, `0x44bd72`); they give the same results, entered from other
 callers, and the engine ports the one routine.
 

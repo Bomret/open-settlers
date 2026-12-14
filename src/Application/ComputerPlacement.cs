@@ -126,7 +126,7 @@ public sealed class ComputerPlacement(
             var (x, y) = (lists[list, pick].X, lists[list, pick].Y);
             lists.Clear(list, pick);
             var site = BuildSite.Evaluate(tables, map, x, y, player, hasCastle(player), buildings, fields);
-            if (site.Node < 5 || (mask & (1 << site.Site)) == 0)
+            if (!site.Node.IsOffRoad() || (mask & site.Site.MaskBit()) == 0)
             {
                 continue;
             }
@@ -137,7 +137,7 @@ public sealed class ComputerPlacement(
                 continue;
             }
 
-            _searches.Run(fields.Counters, player, x, y, (SiteClass)site.Site);
+            _searches.Run(fields.Counters, player, x, y, site.Site);
             // The rescore reads the condition of the list's goal; a condition that records nothing leaves the score 0. The original compares it with the
             // entry's score, which was cleared above, so the comparison never turns the site down (0x46da86).
             var rescore = new GoalConditions(fields.Counters, fields).Evaluate(list) ?? 0;
@@ -198,20 +198,23 @@ public sealed class ComputerPlacement(
     }
 
     // 0x46dbf8 to 0x46dced: the words of the road search a building or a geologist's flag starts from, by the node state the evaluator gave.
-    void StartRoadWords(OpponentFields fields, int x, int y, int state)
+    void StartRoadWords(OpponentFields fields, int x, int y, NodeStanding state)
     {
         var road = fields.Road;
         road.Threshold = 0;
         road.Limit = 0;
         road.Result = 0xffff;
         road.Refill = 12;
-        if (state == 7)
+        if (state == NodeStanding.Free)
         {
             return;
         }
 
         // 0x46dc3e: state 5 (a flag stands south-east) takes the next words only where that flag's node holds a road.
-        if (state == 5 && map.At(Wrap(x + 1, map.Size.Width), Wrap(y + 1, map.Size.Height)).Roads.IsEmpty)
+        if (
+            state == NodeStanding.FlagSouthEast
+            && map.At(Wrap(x + 1, map.Size.Width), Wrap(y + 1, map.Size.Height)).Roads.IsEmpty
+        )
         {
             return;
         }
@@ -222,7 +225,7 @@ public sealed class ComputerPlacement(
     }
 
     // 0x46debc to 0x46dff8: the building; its flag stands south-east of it.
-    void PlaceBuilding(int player, OpponentFields fields, int goal, int x, int y, int state)
+    void PlaceBuilding(int player, OpponentFields fields, int goal, int x, int y, NodeStanding state)
     {
         if (BuildingTypeOf(goal) is not { } type)
         {
@@ -280,11 +283,11 @@ public sealed class ComputerPlacement(
     }
 
     // 0x46dd04 to 0x46de28: the geologist is sent to the flag south-east of the site; a flag that is not there yet is placed and joined first.
-    void SendGeologist(int player, OpponentFields fields, int x, int y, int state)
+    void SendGeologist(int player, OpponentFields fields, int x, int y, NodeStanding state)
     {
         var (flagX, flagY) = (Wrap(x + 1, map.Size.Width), Wrap(y + 1, map.Size.Height));
         StartRoadWords(fields, x, y, state);
-        if (state >= 6)
+        if (state.NeedsFlagSouthEast())
         {
             if (!send(Flag(player, flagX, flagY), Cause))
             {

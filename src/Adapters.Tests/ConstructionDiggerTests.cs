@@ -168,7 +168,10 @@ public sealed class ConstructionDiggerTests
             for (var x = 0; x < game.Map.Size.Width; x++)
             {
                 var result = BuildSite.Evaluate(game.Tables, game.Map, x, y, 0, hasCastle: true, game.Buildings);
-                var judged = result.Node == 0 ? null : $"{result.Node}/{result.Site}/{result.Height}";
+                var judged =
+                    result.Node == NodeStanding.NotJudged
+                        ? null
+                        : $"{BuildSiteEncoder.Node(result.Node)}/{BuildSiteEncoder.Site(result.Site)}/{result.Height}";
                 if (judged != expected.GetValueOrDefault($"{x},{y}"))
                 {
                     differences.Add(
