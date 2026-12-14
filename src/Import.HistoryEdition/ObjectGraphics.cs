@@ -79,7 +79,7 @@ sealed class ObjectGraphics
         AddSprites(ObjectSprites.BuildingEntries, "the building's sprite");
         AddSprites(Enumerable.Range(ObjectSprites.GoodsFirstEntry, ObjectSprites.GoodsCount), "the good's sprite");
         AddSprites(Enumerable.Range(ObjectSprites.WaterFirstEntry, ObjectSprites.WaterCount), "the water sprite");
-        AddSprites(Enumerable.Range(ObjectSprites.FlagEntry + 1, ObjectSprites.FlagFrames - 1), "the flag sprite");
+        AddSprites(Enumerable.Range(ObjectSprites.FlagEntry + 1, ObjectSprites.FlagEntryCount - 1), "the flag sprite");
         AddSprites(Enum.GetValues<BuildMarker>().Select(ObjectSprites.MarkerEntry), "the build marker sprite");
         AddSprites(Enumerable.Range(FlameLists.FirstEntry, 16), "the flame sprite");
         AddSprites(Enumerable.Range(ObjectSprites.DistanceMarkFirstEntry, 16), "the distance mark sprite");
@@ -101,7 +101,7 @@ sealed class ObjectGraphics
             .Append(ObjectSprites.FlagEntry)
             .Append(ObjectSprites.WoodcutterEntry)
             .Concat(ObjectSprites.BuildingEntries)
-            .Concat(Enumerable.Range(ObjectSprites.FlagEntry + 1, ObjectSprites.FlagFrames - 1));
+            .Concat(Enumerable.Range(ObjectSprites.FlagEntry + 1, ObjectSprites.FlagEntryCount - 1));
         foreach (var entry in shadowed.Where(entry => Holds(entry + ShadowOffset)))
         {
             shadows[entry] = TerrainGraphics.Entry(

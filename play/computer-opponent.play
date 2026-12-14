@@ -8,7 +8,8 @@
 #   sh tools/play-run.sh computer-opponent --content "$SIEDLER_DIR" --layout layouts/computer-opponent.jsonc --fps 10
 # The digest was re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md) and a computer player's weight counter
 # (+0x116, docs/rules/computer-executor.md, "The weight counter"), and when the threshold decay began to refill the build threshold from it; every node and tick
-# check of the script held through that change, so only the digest value moved.
+# check of the script held through that change, so only the digest value moved. It moved again when the attack on player 0's castle at 12390
+# began to call out the castle's defenders (docs/rules/military-fight.md, "How a defender comes out"); every other check held.
 wait 0.3
 name home 22 14 castle
 name enemy 10 10 castle
@@ -52,4 +53,4 @@ expect-event target captured
 shot captured 12 14 6
 list captured
 dump captured
-expect digest = be65f6e3d4669000
+expect digest = 1db27b478531477e

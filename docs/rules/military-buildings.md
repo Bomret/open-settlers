@@ -240,7 +240,9 @@ State 4 at the door runs the job's start routine. For the jobs 22 to 26 it is `0
 the storage as every job does. A building that burns sends it home (state 0x19). Otherwise it clears its node's settler word and pushes itself on the building's
 list. The word 10 of the building takes its slot, and its own word 14 takes the old head.
 
-Where byte 8 of the building is `0xff` (the first castle), the knight takes state `0x4b`. A military building adds `0x0f` to byte 8, so one knight fewer is on the way and one more is inside.
+Where byte 8 of the building is `0xff` (the first castle), the knight takes state `0x4b` with the timer 6000, the player's count of
+standing defenders (`+0x18c`) rises by 1, and the routine ends (`0x43d788` to `0x43d7c9`): the castle is no first entry. A defender that won
+at the castle's flag comes back this way ([The fight](military-fight.md#at-the-end-at-a-flag)). A military building adds `0x0f` to byte 8, so one knight fewer is on the way and one more is inside.
 The type byte picks the state through a compare chain at `0x43d7e8` ([program index](program-index.md), `Knight_Start`). A guard hut (type byte `0x2c`) gives state `0x46`. A watchtower (type byte `0x54`) gives state `0x47`. Every other military type gives state `0x48`. The knight's timer is 6000.
 The engine calls the state of a knight inside its post (`KnightPost`). The posts are the guard hut, the watchtower, the large castle, and the castle defender (`0x4b`). **Stand-in:** the engine gives a military type other than the guard hut, the watchtower, and the large castle the guard hut's post (`0x46`). The program gives such a type state `0x48`.
 

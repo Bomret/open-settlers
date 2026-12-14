@@ -8,8 +8,9 @@ namespace OpenSettlers.Simulation;
 /// (<see cref="WalkBehavior.Enter"/>, <see cref="HutWork"/>): it clears its node, goes into the building's list of knights, takes
 /// the post of the building's type (<see cref="KnightInside"/>) with the timer 6000, and the building counts it inside instead of
 /// on the way. The first knight sets the building occupied, writes the request words of its flag (<see cref="AskForGold"/>), and runs the
-/// territory update for it. **Not ported:** the message the original posts to the player, the player statistics the entry copies and
-/// compares (<c>0x43dc87</c>), and the knight entering the first castle (state <c>0x4b</c>).
+/// territory update for it. A knight that steps into the first castle (a defender that won at its flag) becomes a defender again
+/// (<see cref="EnterCastle"/>). **Not ported:** the message the original posts to the player and the player statistics the entry copies and
+/// compares (<c>0x43dc87</c>).
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
@@ -99,6 +100,32 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         Parts.History.RecordSettler(slot, EventType.KnightIdled, Cause);
     }
 
+    // The first castle (byte 8 0xff, 0x43d788 to 0x43d7c9): the knight clears its node, goes to the head of the castle's list, takes the
+    // defender's state 0x4b with the timer 6000, and the player's count of defenders rises by one. The castle is no first entry.
+    void EnterCastle(int slot, Settler settler, Building building)
+    {
+        var movement = Parts.Movement;
+        movement.Release(movement.Map.Index(building.X, building.Y));
+        var previous = building.Knights.Count > 0 ? building.Knights[^1] : 0;
+        building.Knights.Add(slot);
+        movement.Become(settler, new KnightInside { Post = KnightPost.CastleDefender, Previous = previous });
+        settler.Timer = InsideTimer;
+        if (Parts.Players is { } players)
+        {
+            players.Defenders[building.Player]++;
+        }
+
+        RecordEntered(slot, building);
+    }
+
+    void RecordEntered(int slot, Building building)
+    {
+        var history = Parts.History;
+        var buildingSlot = Parts.Buildings.SlotOf(building);
+        Parts.Hut.RecordWork(slot, EventType.KnightEntered, history.BuildingId(buildingSlot).ToString());
+        history.RecordBuilding(buildingSlot, EventType.KnightEntered, Cause, history.SettlerId(slot).ToString());
+    }
+
     // The first entry writes the request words of the building's flag (0x43d916 to 0x43d926): the first asks for no class, the second for
     // the class of gold, both with rank 0, which the building's handler raises as it holds less than its room (docs/rules/military-gold.md).
     // A set whose catalog gives gold no request class asks for none.
@@ -119,6 +146,13 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
     public override void Start(int slot, Settler settler, Building building)
     {
         var movement = Parts.Movement;
+        if (building.Type == BuildingType.Castle)
+        {
+            EnterCastle(slot, settler, building);
+
+            return;
+        }
+
         if ((movement.Tables.Catalog.EntryOf(building.Type)?.KnightRoom ?? 0) == 0)
         {
             movement.Become(settler, new SearchesHome());
@@ -137,10 +171,9 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         building.KnightsComing = System.Math.Max(0, building.KnightsComing - 1);
         movement.Become(settler, new KnightInside { Post = StateOf(building.Type), Previous = previous });
         settler.Timer = InsideTimer;
+        RecordEntered(slot, building);
         var history = Parts.History;
         var buildingSlot = Parts.Buildings.SlotOf(building);
-        Parts.Hut.RecordWork(slot, EventType.KnightEntered, history.BuildingId(buildingSlot).ToString());
-        history.RecordBuilding(buildingSlot, EventType.KnightEntered, Cause, history.SettlerId(slot).ToString());
         if (first)
         {
             AskForGold(building);
