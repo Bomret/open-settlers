@@ -12,9 +12,9 @@ computer players all ask the same routine. Addresses and routine names are in th
 `BuildSite_Evaluate` at `0x44b6e6` takes the node in the player block (column at `+0xfc`, row at `+0xfe`),
 clears the two result bytes at `+0x100` and `+0x101`, and leaves its judgment there, with a height at `+0x102`.
 The engine calls the three values the node state, the site, and the height (`BuildSiteResult`). The node state is a
-`NodeStanding` (0 not judged, 4 on a road, 5 flag south-east, 6 road south-east, 7 free) and the site a `SiteClass`
-(0 none, 1 flag, 2 mine, 3 small, 4 large, 5 castle). **Inferred:** every `NodeStanding` name and every `SiteClass` name
-but the mine; the program confirms the values and the tests that write them. The ordinal tests over the verdict are named predicates (`BuildSiteKinds`, `BuildSiteResult.IsSite`, `AllowsFlag`). The original's numbers appear only
+`NodeStanding`. Its values are 0 not judged, 4 on a road, 5 flag south-east, 6 road south-east, and 7 free. The site is a `SiteClass`.
+Its values are 0 none, 1 flag, 2 mine, 3 small, 4 large, and 5 castle. **Inferred:** every `NodeStanding` name and every `SiteClass` name
+but the mine. The program confirms the values and the tests that write them. The comparisons of the verdict's numbers are named predicates: `BuildSiteKinds`, `BuildSiteResult.IsSite`, and `AllowsFlag`. The original's numbers appear only
 at the edge, in `BuildSiteEncoder`, for the emulator captures. Two helpers hold
 copies of the middle of the routine (`0x44ba52`, `0x44bd72`); they give the same results, entered from other
 callers, and the engine ports the one routine.
@@ -267,7 +267,7 @@ is slot 3.
 
 `OpenSettlers.Simulation.BuildSite.Evaluate` (`src/Application/BuildSite.cs`) is the evaluator. The engine departs from the program in one place. A node with a flag or a building object gives 0, 0, 0 (above). The code 3 height term reads the building table. The flag button and the building placement hand that table to `BuildSite.Evaluate`. `BuildSiteResult.AllowsFlag` is the flag button's rule. The flag placement is in [Flags](flags.md).
 
-`BuildingPlacement` (`src/Application/BuildingPlacement.cs`) is `Building_Place`. The command `PlaceBuilding` carries a `BuildingType` and places a building site (`BuildingPlacement.PlaceSite`). No command places a finished building. A small type is placed on a small, large, or castle site (3 to 5). A large type is placed on a large site (4). The node stands with a flag south-east and no building (5), with a road south-east (6), or free (7). `BuildingPlacement.Types` lists the original's types it places. `BuildingPlacement.PlaceableOf` returns the types it places for a catalog. These are the original's types, then every other building type of the catalog but the castle and the storehouse, sorted by stable name. A command that names another type, or none, is refused. The size and the needs come from `RuleTables.SizeOf` and `RuleTables.NeedsOf`. `ProgramTablesImporter` reads `0x42d307` and `0x449f18`.
+`BuildingPlacement` (`src/Application/BuildingPlacement.cs`) is `Building_Place`. The command `PlaceBuilding` carries a `BuildingType` and places a building site (`BuildingPlacement.PlaceSite`). No command places a finished building. A small type is placed on a small, large, or castle site, which are the sites 3 to 5. A large type is placed on a large site, which is the site 4. The node state must be one of three. State 5 is a flag south-east with no building. State 6 is a road south-east. State 7 is a free node. `BuildingPlacement.Types` lists the original's types it places. `BuildingPlacement.PlaceableOf` returns the types it places for a catalog. These are the original's types, then every other building type of the catalog but the castle and the storehouse, sorted by stable name. A command that names another type, or none, is refused. The size and the needs come from `RuleTables.SizeOf` and `RuleTables.NeedsOf`. `ProgramTablesImporter` reads `0x42d307` and `0x449f18`.
 
 The engine puts the flag down where the node stands with a road south-east or free (6 and 7). For a road south-east it splits the road under the flag (`Removal.SplitRoad`) before it sets the building's mark (bit `0x10`) at the flag. So the mark is never read as a road bit.
 

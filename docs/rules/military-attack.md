@@ -50,7 +50,7 @@ repository's direction names, [Roads](roads.md)). A node is looked at before the
 - The node must belong to the player and hold a building object. A building already listed is skipped, by its index (the list holds 64).
 - The building type gives the base of its row in the kept table: guard hut 0, watchtower 5, large castle 10. The castle is no source and is not
   listed.
-- A building whose status bit 5 is set, the mark of a building that is taken down (`removal.md`), is skipped (the test at `0x444954`, in the dump).
+- A building whose status bit 5 is set is skipped. The test is at `0x444954`, in the dump. The bit is the mark of a building that is taken down ([Removal](removal.md)).
 - The building is listed. Its kept minimum is the table's entry at the base plus the kept step of the player's line for the building's enemy
   distance (the kept setting, [Military settings](military-settings.md)). The table is the one each type's room table holds
   (`BuildingEntry.OccupationRoom`), so the engine reads the minimum from the catalog. The knights inside above the minimum are added to the
@@ -82,7 +82,7 @@ The launch (`0x44ad82`) first checks that the target is still a military buildin
 buildings in the order of the list and, for each, takes knights while the building has more inside than its kept minimum and the count is above
 0:
 
-- A building is skipped where it is being taken down (its status bit 5, the same mark, is set), where its node no longer belongs to the player, and where a settler of another player
+- A building is skipped where its status bit 5 is set, where its node no longer belongs to the player, and where a settler of another player
   stands on its flag (south-east of it). A settler of the player's own on the flag does not stop it (**not emulated**: the recordings hold none;
 the engine's `AttackCommandTests` pin the case).
 - The pick runs over the building's list of knights from its head, the newest. The weak attackers (the attackers setting 0) take the knight of

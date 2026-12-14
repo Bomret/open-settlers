@@ -241,8 +241,8 @@ the storage as every job does. A building that burns sends it home (state 0x19).
 list. The word 10 of the building takes its slot, and its own word 14 takes the old head.
 
 Where byte 8 of the building is `0xff` (the first castle), the knight takes state `0x4b`. A military building adds `0x0f` to byte 8, so one knight fewer is on the way and one more is inside.
-The knight takes state `0x46` for a guard hut (type byte `0x2c`), `0x47` for a watchtower (`0x54`), and `0x48` for every other military type (the compare chain at `0x43d7e8`), with the timer 6000.
-The engine names the state a knight's post (`KnightPost`: guard hut, watchtower, large castle, castle defender for `0x4b`). **Stand-in:** it gives a military type other than the guard hut, the watchtower, and the large castle the guard hut's post (`0x46`), where the program gives it `0x48`.
+The type byte picks the state through a compare chain at `0x43d7e8` ([program index](program-index.md), `Knight_Start`). A guard hut (type byte `0x2c`) gives state `0x46`. A watchtower (type byte `0x54`) gives state `0x47`. Every other military type gives state `0x48`. The knight's timer is 6000.
+The engine names the state of a knight inside its post, as `KnightPost`. The posts are the guard hut, the watchtower, the large castle, and the castle defender (`0x4b`). **Stand-in:** the engine gives a military type other than the guard hut, the watchtower, and the large castle the guard hut's post (`0x46`). The program gives such a type state `0x48`.
 
 Where bit 4 of the status byte (**Occupied**) was clear, the routine sets it and posts a message to the player. It writes the
 flag's request bytes (`0x42` 0, `0x44` 8, `0x45` 0) and copies the settler counts of the four players. It calls `Territory_Update` for the building's node
