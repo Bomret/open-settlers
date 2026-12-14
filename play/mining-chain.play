@@ -1,5 +1,5 @@
 # The whole mining and metal chain on the History Edition content set (needs the install, SIEDLER_DIR), from a fresh game: the Geologist button sends a
-# geologist to the mountain north of the castle, who signs iron; an iron mine stands at 8,3 on the signed ground, is fed from the castle's food, and
+# geologist to the mountain north of the castle, who signs iron; an iron mine stands at 8,3 within reach of the iron signs, is fed from the castle's food, and
 # lays its iron ore on its flag; an iron smelter smelts more ore than the castle started with; the toolmaker lays pliers on its flag; the weaponsmith's
 # forge gets its worker and lays a sword on its flag; that sword reaches the castle, and the castle makes a knight
 # (play/mining-chain-basic.play runs the chain on the basic set, where the castle starts with no coal, no pliers, and no weapons). Run it with seed
@@ -77,9 +77,13 @@ wait 0.3
 list signs
 shot signs 5 2 6 2
 expect-at 11 2 sign-type-2-small
+# The iron mine at 8,3 digs from the first 32 entries of the spiral around it (docs/rules/mining.md); its own node, entry 0, never yields ore.
+# The iron sign at 7,1 (offset -1,-2, entry 11) lies within that reach; 8,3 itself shows that the geologist found nothing there.
+expect-at 7 1 sign-type-2-small
+expect-at 8 3 sign-nothing-found
 dump signs
 
-# The mines stand on the signed ground, the smelter, the toolmaker, and the weaponsmith on large sites near the castle.
+# The iron mine stands within reach of the iron signs, the smelter, the toolmaker, and the weaponsmith on large sites near the castle.
 button Iron mine
 click-tile 8 3
 button Iron mine
