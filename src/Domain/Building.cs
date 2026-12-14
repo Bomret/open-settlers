@@ -140,11 +140,15 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
 
     /// <summary>
     /// The history of the cycles of a finished mine. It starts from the <see cref="Progress"/> word the building was left with when it is first
-    /// asked for, and from then on the word at 12 of the mine is its <see cref="Domain.MineHistory.Word"/>.
+    /// asked for, and from then on the word at 12 of the mine is its <see cref="Domain.MineHistory.Word"/>. A building still
+    /// <see cref="Constructing"/> holds no history: a read returns a copy of the build progress and keeps nothing, so a read mid-build freezes
+    /// no word.
     /// </summary>
     public MineHistory MineHistory
     {
-        get => _mineHistory ??= MineHistory.FromWord(Progress);
+        get =>
+            _mineHistory
+            ?? (Constructing ? MineHistory.FromWord(Progress) : _mineHistory = MineHistory.FromWord(Progress));
         set => _mineHistory = value;
     }
 

@@ -60,4 +60,18 @@ public sealed class MineHistoryTests
             .Should()
             .Be((false, (ushort)1), because: "a second party's mine starts from the leftover word");
     }
+
+    [TestMethod]
+    public void AReadOnASiteFreezesNoHistory()
+    {
+        var site = new Building(BuildingType.CoalMine, 1, 1, 0, constructing: true) { Progress = 5 };
+
+        _ = site.MineHistory;
+        site.Progress = 9;
+        site.Constructing = false;
+
+        (site.HasMineHistory, site.MineHistory.Word)
+            .Should()
+            .Be((false, (ushort)9), because: "the history starts where the mine starts working, from the word then");
+    }
 }
