@@ -9,8 +9,9 @@ namespace OpenSettlers.Simulation;
 /// meet in the free walk (state 0x35 to 0x40). The knight that runs the resolution draws the winner from the game's generator
 /// (<see cref="IRandomDraws"/>) and the sequence of blows; each blow draws twice more, in the original's order (INV-0002). The loser's weight and
 /// count leave the loser's player at the resolution (<see cref="PlayerBlocks"/>), the loser becomes a dying figure, and the winner goes on.
-/// A building whose list is empty when the attacker stands on its flag is captured (<see cref="Capture"/>). **Not ported:** the first castle's
-/// defenders (byte 8 0xff), the capture of a castle, and the messages the original posts.
+/// A building whose list is empty when the attacker stands on its flag is captured (<see cref="Capture"/>). The castle's defenders come out as a
+/// building's knights do, and the player's count of defenders stands in for the castle's byte 8 (0xff). **Not ported:** the capture of a castle
+/// with no defender, and the messages the original posts.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class FightBehavior(JobParts parts)
@@ -60,27 +61,27 @@ public sealed class FightBehavior(JobParts parts)
 
     // ---- At a building's flag ----
 
-    // The building north-west of the flag the knight stands on, where it is a military building of another player that no one takes down.
+    // The building north-west of the flag the knight stands on, where it is a military building (or the castle) of another player.
     Building? HostileBuilding(Settler knight)
     {
         var (_, _, node) = Movement.Neighbour(knight, 4);
         var building = Movement.BuildingAt(node);
 
-        return
-            building is not null
-            && (Movement.Tables.Catalog.EntryOf(building.Type)?.KnightRoom ?? 0) > 0
-            && building.Player != knight.Player
-            ? building
-            : null;
+        return building is not null && IsMilitary(building) && building.Player != knight.Player ? building : null;
     }
+
+    // The four types the states 0x34 and 0x2c test (0x431a24 to 0x431a3a): the military buildings, which have room for knights, and the castle.
+    bool IsMilitary(Building building) =>
+        building.Type == BuildingType.Castle || (Movement.Tables.Catalog.EntryOf(building.Type)?.KnightRoom ?? 0) > 0;
 
     // State 0x34 (0x43013b): at the end of its timer the attacker tests the building north-west of the flag (a building that is not marked
     // for take-down and is a military type or the castle). Any other node sends it home (state 0x19, mode 0, timer 0, 0x43044e). A building of
     // its own player takes it in as a reinforcement where the building has room (0x43028d), else it goes home. Another player's building with
     // knights in its list makes it take state 0x2c, frame 0xa7, timer 0xbf, and call one out; with an empty list it is captured (0x430469).
-    // A castle sends the attacker home. **Not ported:** the capture of a castle (the engine's second party has no castle: the raise of the
-    // conqueror's morale adjustment at +0x15e and the castle's take-down), the messages the capture posts to both players, and the entry for a
-    // computer player's list at +0x1bc.
+    // A castle of its own player has no room, so it sends the attacker home; another player's castle with defenders in its list calls one out.
+    // **Not ported:** the capture of a castle with no defender (the raise of the conqueror's morale adjustment at +0x15e and the castle's
+    // take-down, the castle branch of Building_Remove, 0x4617fd): the attacker goes home there. Nor are the messages the capture posts to both
+    // players and the entry for a computer player's list at +0x1bc.
     void AtFlag(int slot, Settler settler, AtEnemyFlag at)
     {
         if (!Movement.TimerRan(settler))
@@ -91,13 +92,7 @@ public sealed class FightBehavior(JobParts parts)
         var (_, _, node) = Movement.Neighbour(settler, 4);
         var building = Movement.BuildingAt(node);
         var room = building is null ? 0 : Movement.Tables.Catalog.EntryOf(building.Type)?.KnightRoom ?? 0;
-        if (
-            building is null
-            || building.IsDemolishing
-            || building.Constructing
-            || building.Type == BuildingType.Castle
-            || room == 0
-        )
+        if (building is null || building.IsDemolishing || building.Constructing || !IsMilitary(building))
         {
             GoHome(settler);
         }
@@ -119,6 +114,10 @@ public sealed class FightBehavior(JobParts parts)
             settler.Timer = 0xbf;
             Movement.Become(settler, new AttackerCalls());
             settler.Stamp = Movement.Clock;
+        }
+        else if (building.Type == BuildingType.Castle)
+        {
+            GoHome(settler);
         }
         else
         {
@@ -210,7 +209,8 @@ public sealed class FightBehavior(JobParts parts)
 
     // State 0x2c (0x43196a): the building is tested again; with an empty list the attacker goes back to state 0x34 (frame 0xb3, timer 0x7f),
     // else the knight that joined first comes out: it leaves the list (the next one's link is cleared), the building counts one knight outside
-    // instead of inside, and the attacker takes state 0x2d with the defender's slot while the defender takes state 0x2e.
+    // instead of inside, and the attacker takes state 0x2d with the defender's slot while the defender takes state 0x2e. The castle's byte 8
+    // reads 0xff, so its player's count of defenders falls by one instead (0x431b2f to 0x431b81).
     void Calls(int slot, Settler settler, AttackerCalls calls)
     {
         if (!Movement.TimerRan(settler))
@@ -244,7 +244,17 @@ public sealed class FightBehavior(JobParts parts)
         building.UnderAttack = false;
         var defenderSlot = building.Knights[0];
         building.Knights.RemoveAt(0);
-        building.KnightsComing++;
+        if (building.Type == BuildingType.Castle)
+        {
+            if (parts.Players is { } players)
+            {
+                players.Defenders[building.Player]--;
+            }
+        }
+        else
+        {
+            building.KnightsComing++;
+        }
         if (building.Knights.Count > 0 && Settlers[building.Knights[0]].Activity is KnightInside next)
         {
             Settlers[building.Knights[0]].Activity = next with { Previous = 0 };
@@ -484,7 +494,12 @@ public sealed class FightBehavior(JobParts parts)
             else
             {
                 Movement.Become(knight, new AttackerWon { Defender = opponentSlot });
-                if (HostileBuilding(knight) is { } building && building.KnightsComing > 0)
+                // 0x432388: the castle's byte 8 (0xff) stays; the count of its defenders fell when the defender came out.
+                if (
+                    HostileBuilding(knight) is { } building
+                    && building.Type != BuildingType.Castle
+                    && building.KnightsComing > 0
+                )
                 {
                     building.KnightsComing--;
                 }

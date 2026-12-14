@@ -156,6 +156,25 @@ public sealed class ObjectGraphicsTests
         graphics.Sprites[ObjectSprites.WaterFirstEntry].OffsetX.Should().Be(4);
     }
 
+    // Each player's flag waves through its own four frames after player 0's (docs/rules/flags.md), so the frames of players 1 to 3 are read
+    // with their shadows.
+    [TestMethod]
+    public void TheFlagFramesOfEveryPlayerAreReadWithTheirShadows()
+    {
+        var payloads = Payloads();
+        var last = ObjectSprites.FlagEntry + 4 * 3 + 3;
+        payloads[ObjectSprites.FlagEntry + 4] = Square(5, 2);
+        payloads[last] = Square(6, 2);
+        payloads[last + ObjectGraphics.ShadowOffset] = ShadowMask();
+        using var fake = Install(payloads, rows: 1700);
+
+        var graphics = ObjectGraphics.Load(Open(fake));
+
+        graphics.Sprites[ObjectSprites.FlagEntry + 4].OffsetX.Should().Be(5);
+        graphics.Sprites[last].OffsetX.Should().Be(6);
+        graphics.Shadows.ContainsKey(last).Should().BeTrue();
+    }
+
     [TestMethod]
     public void TheHutSpriteIsRead()
     {

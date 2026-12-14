@@ -105,8 +105,10 @@ the view.
   (job `0x1b`, frame `0x93` plus its level, timer `0xff`). State `0x32` frees the defender's slot, clears the link, and returns the attacker to
   state `0x2c` for the next defender. The engine frees the slot only while it still holds the dying figure and leaves a settler that took
   the slot alone (**inferred**: no address checks it and no recording reaches the case). The building's byte 8 goes down by 1 (the sortie's knight is gone).
+  The first castle's byte 8 (`0xff`) stays (`0x432388`): its player's `+0x18c` fell when the defender came out.
 - **The defender wins:** it steps back into the building through state 4 with mode `0xff`, which enters through `Knight_Start` (`0x43d6e9`)
-  and raises the byte 8 by `0xf` again. The attacker is the dying figure (job `0x1b`, frame `0x98` plus its level) in state `0x33`
+  and raises the byte 8 by `0xf` again. A defender of the first castle goes back to the head of the castle's list in state `0x4b`, and its
+  player's `+0x18c` rises by 1 ([Military buildings](military-buildings.md#the-knights-arrival)); **confirmed** by reading, not emulated. The attacker is the dying figure (job `0x1b`, frame `0x98` plus its level) in state `0x33`
   (`0x432857`), which clears its node word and frees the slot.
 - With defenders left the next one comes out when the attacker is back in `0x2c` (above). With none left the attacker's state `0x34` captures.
 
@@ -204,7 +206,7 @@ occupied or not, is burn-marked and its owner's count of the type falls by 1 mor
 | Every knight counted once | A fight lowers strength and counts at the resolution (above); the capture lowers none; the attacker that enters is the same knight and is not counted again. A castle's take-down loop lowers strength for knights of the castle only | emulated (counts in every recording) |
 
 **Cases that cannot run alone:** the first castle's byte 8 value `0xff` and a capture of a castle by an attacker that arrives while the castle's
-defenders (state `0x4b`) stand inside are not reachable by the verb; the engine has no castle of a second party. The capture's effect on the
+defenders (state `0x4b`) stand inside are not reachable by the verb. The capture's effect on the
 building's request for knights, and the messages' effect on the game view, are **not emulated**.
 
 ## Drawing the fight
@@ -271,17 +273,20 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
   places the home building of player 0 once the castle stands. `CaptureLogicTests.cs` holds the ring of two, the event, the counts, the new owner's
   request for knights, and the first entry of a reinforcement in made-up worlds, and in a world of two parties the capture by player 1 of
   player 0's hut (the building, its flag, and its land read player 1; the geologist test
-  `AGeologistPlayer1SendsToTheCapturedHutsFlagLeavesPlayer1sCastle` fails with the flag left at player 0) and the attacker of player 1 that
-  goes home at player 0's castle. Not replayed: the castle (`capture-castle`), which the engine's second
-  party has none of.
+  `AGeologistPlayer1SendsToTheCapturedHutsFlagLeavesPlayer1sCastle` fails with the flag left at player 0), the attacker of player 1 that
+  goes home at player 0's castle with no defender, the attacker that calls out the castle's first defender, and the defender that wins and
+  stands in the castle again. Not replayed: the castle (`capture-castle`) and the castle's defence, which no recording reaches.
 - **Events and readouts:** `Captured` is recorded on the building after the hand-over, naming the old and the new owner; the building's readout
   names `player` live, and the digest mixes the owner, the occupied bit, and byte 8.
 - **The arrival** of a knight at the flag clears its timer (`0x43858f`), so the attacker acts at its next turn; the first port left the timer of the last
   step (up to a full word).
+- **The castle's defence:** `FightBehavior.AtFlag` and `FightBehavior.Calls` take the castle as one of the four types. Where the building is the
+  castle, `Calls` lowers `PlayerBlocks.Defenders` in place of the building's count of knights on the way, `FightBehavior.Finish` leaves the
+  castle's counts alone when the attacker wins, and `KnightRules.EnterCastle` takes a defender that won back as a castle defender and raises
+  `PlayerBlocks.Defenders`.
 - **Not ported:** the messages (`Msg_Post`), the castle's take-down (the engine's castle branch of `Building_Remove` is not ported, so an attacker at
-  any castle goes home, whoever owns it, and the conqueror's adjustment (`+0x15e`) stays 0), the owner's type count word and the owned nodes' adjustment of 7 (`+0x112`;
-  the engine derives the node count; the weight `+0x116` moves, [The weight counter](computer-executor.md#the-weight-counter)), and the first castle's byte 8 value `0xff` in
-  the defender's step back in. The state-2 knight branch is ported in part: the look ends on a knight of another player in a `Walks` activity (slice 06, part B).
+  a castle with no defender goes home, and the conqueror's adjustment (`+0x15e`) stays 0), the owner's type count word and the owned nodes' adjustment of 7 (`+0x112`;
+  the engine derives the node count; the weight `+0x116` moves, [The weight counter](computer-executor.md#the-weight-counter)). The state-2 knight branch is ported in part: the look ends on a knight of another player in a `Walks` activity (slice 06, part B).
 - `Building.Occupied` is a stored flag, set at the first knight's entry (`KnightRules.Start`), at a layout's or a roster's placement of knights
   (`Garrison`, `CastleRoster`), and at a capture, and cleared by the take-down, as the original's bit 4 of byte 5. A defender out in a fight and an
   attacker on its way in leave it set, so the building keeps its claim and a defender that won is no first entry. `FightEmulatorTests` compares the

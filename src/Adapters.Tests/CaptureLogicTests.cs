@@ -493,6 +493,85 @@ public sealed class CaptureLogicTests
             .Be((0, 0, false), because: "the castle stays player 0's and the attacker leaves the flag");
     }
 
+    // Player 0's castle once its handler has posted defenders (CastleRoster.HandleCastle), and an attacker of player 1 on its flag.
+    static (Game Game, Building Castle, int Attacker) AtDefendedCastle()
+    {
+        var (game, _, _) = TwoPartyWorld();
+        var castle = game.Buildings.Single(b => b.Type == BuildingType.Castle && b.Player == 0);
+        game.Players.Military[0].TrySet(MilitarySetting.CastleDefenders, 2).Should().BeTrue();
+        for (var tick = 0; tick < 2000 && castle.Knights.Count == 0; tick++)
+        {
+            game.Tick();
+        }
+
+        castle.Knights.Should().NotBeEmpty(because: "the castle's handler posts the wanted defenders");
+        var flag = game.Flags[castle.Flag];
+        var attacker = game.StandKnight(flag.X, flag.Y, 1);
+        game.Settlers[attacker].Activity = new AtEnemyFlag
+        {
+            Trip = new Trip
+            {
+                Remaining = new Vector(0, 0),
+                Purpose = new Attacks(),
+                Memory = 0x34,
+            },
+        };
+
+        return (game, castle, attacker);
+    }
+
+    // State 0x2c (0x43196a) takes the castle as a military type: the knight that joined the castle's list first comes out, and the player's count
+    // of defenders falls in place of the building's byte 8 (0x431b2f).
+    [TestMethod]
+    public void AnAttackerAtTheFlagOfADefendedCastleCallsOutItsFirstDefender()
+    {
+        var (game, castle, attacker) = AtDefendedCastle();
+        var first = castle.Knights[0];
+        for (var tick = 0; tick < 300 && game.Settlers[attacker].Activity is not AttackerAwaits; tick++)
+        {
+            game.Tick();
+        }
+
+        (
+            game.Settlers[attacker].Activity is AttackerAwaits { Defender: var called } && called == first,
+            castle.Knights.Contains(first),
+            game.Players.Defenders[0] == castle.Knights.Count
+        )
+            .Should()
+            .Be(
+                (true, false, true),
+                because: "the castle's first defender leaves its list to fight, and the count of defenders follows the list"
+            );
+    }
+
+    // A defender that wins steps back through the door, and Knight_Start (0x43d6e9) puts it at the head of the castle's list as a defender
+    // (state 0x4b) and raises the player's count of defenders again (0x43d788 to 0x43d7c9).
+    [TestMethod]
+    public void ADefenderThatWinsAtTheCastleFlagStandsInTheCastleAgain()
+    {
+        var (game, castle, attacker) = AtDefendedCastle();
+        var first = castle.Knights[0];
+        game.Settlers[first].TakeUp(new Knight(Knight.LastLevel));
+        var wentOut = false;
+        for (var tick = 0; tick < 1500 && !(wentOut && castle.Knights.Contains(first)); tick++)
+        {
+            game.Tick();
+            wentOut |= !castle.Knights.Contains(first);
+        }
+
+        (
+            game.Settlers[first].Activity is KnightInside { Post: KnightPost.CastleDefender },
+            castle.Knights.Contains(first),
+            game.Players.Defenders[0] == castle.Knights.Count,
+            game.Settlers[attacker].Activity is Dying or Freed
+        )
+            .Should()
+            .Be(
+                (true, true, true, true),
+                because: "the defender of the highest level beats the attacker of the lowest and stands in the castle as a defender again"
+            );
+    }
+
     [TestMethod]
     public void AnAttackerFindingAFullBuildingOfItsOwnPlayerGoesHome()
     {

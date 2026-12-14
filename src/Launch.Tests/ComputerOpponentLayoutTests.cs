@@ -18,8 +18,8 @@ public sealed class ComputerOpponentLayoutTests
     // The ticks of the run: the capture of player 0's hut at 14809 is the last thing the play script waits for, and the bound leaves 1191 ticks beyond it.
     const int Bound = 16000;
 
-    // The game view's digest at the tick Bound, as play/computer-opponent.play dumps it. Re-pinned when the digest began to mix each player's emergency program and a computer player's weight counter, and the threshold decay began to refill the build threshold.
-    const ulong HistoryEditionDigest = 0xbe65f6e3d4669000UL;
+    // The game view's digest at the tick Bound, as play/computer-opponent.play dumps it. Re-pinned when the digest began to mix each player's emergency program and a computer player's weight counter, and the threshold decay began to refill the build threshold, and when the attack on player 0's castle at 12390 began to call out its defenders.
+    const ulong HistoryEditionDigest = 0x1db27b478531477eUL;
 
     // The basic set's run ends at the tick play/basic-computer-opponent.play ends at: the fourth guard hut is placed at 22,3 by then, and the attacks on the
     // hut are launched at 11206 and 17718. The hut holds one knight and stays player 0's.

@@ -43,6 +43,12 @@ static class ObjectSprites
     public const int FlagFrames = 4;
 
     /// <summary>
+    /// The number of flag entries of all four players: each player's <see cref="FlagFrames"/> frames follow those of the player before it
+    /// (<c>docs/rules/flags.md</c>).
+    /// </summary>
+    public const int FlagEntryCount = 4 * FlagFrames;
+
+    /// <summary>
     /// The sprite entry of the finished building of type 2, the woodcutter's hut (<c>docs/rules/woodcutting.md</c>): the
     /// draw routine of the type (<c>0x44e329</c>, the jump table at <c>0x44e3aa</c>, the stub at <c>0x44e63b</c>)
     /// stores the object number 168, plus the 1250. The type 1 reaches the stub at <c>0x44e62b</c> with 167.
