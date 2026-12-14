@@ -322,7 +322,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
                 _history.RecordBuilding(_buildings.SlotOf(mine), EventType.MineEmpty, Cause.Settlers);
             }
 
-            mine.MineHistory.Record(!mines.Dug.IsNone);
+            mine.RecordMineCycle(!mines.Dug.IsNone);
         }
 
         settler.Frame = LoadingFrame;

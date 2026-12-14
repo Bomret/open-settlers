@@ -62,6 +62,18 @@ public sealed class MineHistoryTests
     }
 
     [TestMethod]
+    public void ARecordedCycleOnABuildingWithNoHistoryStartsItFromTheWord()
+    {
+        var mine = new Building(BuildingType.CoalMine, 1, 1, 0) { Progress = 1 };
+
+        mine.RecordMineCycle(dug: false);
+
+        (mine.HasMineHistory, mine.MineHistory.Word)
+            .Should()
+            .Be((true, (ushort)2), because: "the cycle shifts the leftover word and the history is kept");
+    }
+
+    [TestMethod]
     public void AReadOnASiteFreezesNoHistory()
     {
         var site = new Building(BuildingType.CoalMine, 1, 1, 0, constructing: true) { Progress = 5 };

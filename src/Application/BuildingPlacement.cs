@@ -218,12 +218,6 @@ public sealed class BuildingPlacement(
             }
         );
 
-        if (finished && tables.DiggingOf(type) is not null)
-        {
-            // A finished mine's cycles start the history from the word the placement left.
-            buildings[slot].MineHistory = MineHistory.FromWord(buildings[slot].Progress);
-        }
-
         // The player's emergency program notes the first woodcutter, sawmill, and stonecutter it places (0x449ad1 to 0x449b54).
         players.Emergency(player).NotePlaced(type, slot);
 

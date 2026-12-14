@@ -210,12 +210,6 @@ public sealed class BuilderRules(JobParts parts) : JobRules<Builder>(parts)
         site.Worker = 0;
         site.Constructing = false;
         site.Site = null;
-        if (_movement.Tables.DiggingOf(site.Type) is not null)
-        {
-            // The finished mine's cycles start the history from the word the build left (0).
-            site.MineHistory = MineHistory.FromWord(site.Progress);
-        }
-
         // 0x43f053: the finished building adds its type's weight to its player's weight counter (+0x116).
         if (_players is not null)
         {

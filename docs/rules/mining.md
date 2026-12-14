@@ -74,7 +74,7 @@ same stretch 8 follows the third try where none hit, with byte 13 still 0.
 
 **Status:** confirmed; **emulated**.
 
-The mine's word at 12 is a history of its cycles, held as the building's `MineHistory` (`src/Domain/MineHistory.cs`). A mine left with a word at 12 by its build (a second party's finished building starts from 1) starts its history from that word at its first read once finished. The stretch 9 reads it before it shifts it: where it is exactly `0x8000`, the mine has made
+The mine's word at 12 is a history of its cycles, held as the building's `MineHistory` (`src/Domain/MineHistory.cs`). A mine left with a word at 12 by its build (a second party's finished building starts from 1) starts its history from that word at its first recorded cycle once finished, whether or not its content entry names a digging rule. The stretch 9 reads it before it shifts it: where it is exactly `0x8000`, the mine has made
 15 cycles with no good since the cycle that last brought one, and the original calls `Msg_Post` (`0x431c31`) with the message `4` for the
 granite mine (the type less 5, times 32, plus 4), the node of the mine, and the player. `Msg_Post` writes it into the first free of the
 player's 64 message slots and sets bit 3 of the player's byte 2. In the same case, for a player with bit 7 of byte 2 set (the test is of that bit alone, `0x4346ef`, so a computer player), the original also

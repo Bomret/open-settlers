@@ -139,15 +139,22 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     MineHistory? _mineHistory;
 
     /// <summary>
-    /// The history of the cycles of a finished mine. Where a mine finishes, or is placed finished, the history is set from the
-    /// <see cref="Progress"/> word it holds, and from then on the word at 12 of the mine is its <see cref="Domain.MineHistory.Word"/>.
-    /// A building with no history set returns a copy of the build progress and keeps nothing, so a read freezes no word.
+    /// The history of the cycles of a finished mine. A building with no history set returns a copy of the <see cref="Progress"/> word
+    /// and keeps nothing, so a read freezes no word and a write into the copy is lost: record a cycle through
+    /// <see cref="RecordMineCycle"/>. The history starts at the mine's first recorded cycle, from the word at 12 then, and from then on
+    /// the word at 12 of the mine is its <see cref="Domain.MineHistory.Word"/>.
     /// </summary>
     public MineHistory MineHistory
     {
         get => _mineHistory ?? MineHistory.FromWord(Progress);
         set => _mineHistory = value;
     }
+
+    /// <summary>
+    /// Records a cycle of the mine's work. The first one starts the history from the <see cref="Progress"/> word the building holds
+    /// (0 after a build, 1 for a second party's finished building), whatever the building's kind or content-format entry.
+    /// </summary>
+    public void RecordMineCycle(bool dug) => (_mineHistory ??= MineHistory.FromWord(Progress)).Record(dug);
 
     /// <summary>Whether the building holds a mine history: the word at 12 is the history's and not <see cref="Progress"/>.</summary>
     public bool HasMineHistory => _mineHistory is not null;
