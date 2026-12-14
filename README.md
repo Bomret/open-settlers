@@ -62,7 +62,7 @@ sh tools/play-run.sh basic-war --layout layouts/war.jsonc --content content/basi
 sh tools/play-run.sh mining-chain-basic --game-view --content content/basic --seed 4455544685788647 --size 1 --fps 10
 ```
 
-`mining-chain-basic` plays the mining and metal chain from a fresh game. Two geologists sign a mountain. An iron mine and a coal mine are built on the signed ground and fed. An iron smelter smelts the ore. The toolmaker's hammer and pliers let a waiting weaponsmith's forge get its worker. The forge's sword and shield make a new knight.
+`mining-chain-basic` plays the mining and metal chain from a fresh game. Two geologists sign a mountain. An iron mine and a coal mine are built within reach of their signs and fed. An iron smelter smelts the ore. The toolmaker's hammer and pliers let a waiting weaponsmith's forge get its worker. The forge's sword and shield make a new knight.
 
 `basic-charcoal-burner` builds the basic set's charcoal burner from its Charcoal burner button in a fresh game, with no install. A settler without a job takes up the converter worker's job there.
 The castle's logs become coal that goes back to the castle. `charcoal-burner` plays the same work on `layouts/charcoal-burner.jsonc` and razes the burner to show it burning.

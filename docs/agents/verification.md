@@ -468,7 +468,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/mining-chain-basic.play` on the game view with `--content content/basic`, seed `4455544685788647`, size 1, and no install.
   `play/mining-chain.play` runs the same seed with the install. Both play the milestone's chain from a fresh game.
   - Geologists sign the mountain north of the castle.
-  - An iron mine is built on the signed ground and fed. The basic script also builds a coal mine, whose territory two guard huts widen.
+  - An iron mine is built within reach of the iron signs, the first 32 entries of the spiral around it, and fed. Each script checks an iron sign
+    in that reach. The basic script also builds a coal mine, whose territory two guard huts widen.
   - An iron smelter smelts, and the toolmaker makes the tools that the player's weights choose.
   - A weaponsmith's forge gets its worker. On the basic set, whose start stock holds 12 swords and 12 shields, the castle first makes 11 knights of the stock, and the forge's sword and shield make the 12th.
   - The History Edition's start stock holds 30 iron ore and 197 swords and shields. Its script asserts only what that stock cannot give.
