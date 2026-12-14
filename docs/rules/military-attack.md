@@ -39,7 +39,7 @@ own reach and offer for each type with a `knightRoom`, both **stand-ins**, and r
 ## The count of knights
 
 **Status:** confirmed. **Emulated:** the window's words (the offer, the buildings listed, the four group sums, and the total) for guard huts
-as sources, a watchtower and a large castle as the source, the kept steps 0, 2, and 4 of the front line, the bit that makes a building no source,
+as sources, a watchtower and a large castle as the source, the kept steps 0, 2, and 4 of the front line, the mark of a building taken down (status bit 5),
 a target beyond the near group, and the castle with and without defenders (no source in both). **Not emulated:** the kept steps 1 and 3 and
 the kept steps of the lines other than the one next to the target.
 
