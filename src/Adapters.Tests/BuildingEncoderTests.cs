@@ -148,7 +148,11 @@ public sealed class BuildingEncoderTests
         mine.MineHistory.Record(dug: true);
         var castle = new Building(BuildingType.Castle, 2, 2, 0) { Progress = 0x1234 };
         var unrecorded = new Building(BuildingType.CoalMine, 3, 3, 0) { Progress = 0x0102 };
-        var site = new Building(BuildingType.CoalMine, 4, 4, 0, constructing: true) { Progress = 0x0abc };
+        var site = new Building(BuildingType.CoalMine, 4, 4, 0, constructing: true)
+        {
+            Progress = 0x0abc,
+            MineHistory = MineHistory.FromWord(0x0777),
+        };
 
         (
             BuildingEncoder.ProgressWord(mine),
