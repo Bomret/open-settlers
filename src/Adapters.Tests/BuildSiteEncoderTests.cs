@@ -43,4 +43,16 @@ public sealed class BuildSiteEncoderTests
         sites.Select(BuildSiteEncoder.Site).Should().Equal(bytes);
         bytes.Select(BuildSiteEncoder.Site).Should().Equal(sites);
     }
+
+    [TestMethod]
+    public void ANodeByteNoStandingHasDecodesAsNotJudged()
+    {
+        new[] { 1, 2, 3, 8 }.Select(BuildSiteEncoder.Node).Should().AllBeEquivalentTo(NodeStanding.NotJudged);
+    }
+
+    [TestMethod]
+    public void ASiteByteNoClassHasDecodesAsNone()
+    {
+        new[] { 6, -1 }.Select(BuildSiteEncoder.Site).Should().AllBeEquivalentTo(SiteClass.None);
+    }
 }

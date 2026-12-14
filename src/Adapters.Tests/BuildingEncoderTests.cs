@@ -145,6 +145,7 @@ public sealed class BuildingEncoderTests
     public void TheProgressWordOfAMineIsItsHistoryAndOfEveryOtherBuildingItsProgress()
     {
         var mine = new Building(BuildingType.CoalMine, 1, 1, 0) { Progress = 1 };
+        mine.MineHistory = MineHistory.FromWord(1);
         mine.MineHistory.Record(dug: true);
         var castle = new Building(BuildingType.Castle, 2, 2, 0) { Progress = 0x1234 };
         var unrecorded = new Building(BuildingType.CoalMine, 3, 3, 0) { Progress = 0x0102 };
@@ -162,5 +163,16 @@ public sealed class BuildingEncoderTests
         )
             .Should()
             .Be(((ushort)3, (ushort)0x1234, (ushort)0x0102, (ushort)0x0abc));
+    }
+
+    [TestMethod]
+    public void AReadOfTheHistoryOfAFinishedCastleFreezesNoProgressWord()
+    {
+        var castle = new Building(BuildingType.Castle, 2, 2, 0) { Progress = 0x1234 };
+
+        _ = castle.MineHistory;
+        castle.Progress = 0x1300;
+
+        BuildingEncoder.ProgressWord(castle).Should().Be((ushort)0x1300);
     }
 }

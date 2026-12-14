@@ -66,6 +66,7 @@ public sealed class MinerTests
 
         var flag = bench.Flags.Add(HutX + 1, HutY + 1);
         var mine = new Building(type, HutX, HutY, flag) { WorkerInside = true, Player = players is null ? 0 : player };
+        mine.MineHistory = MineHistory.FromWord(mine.Progress);
         var slot = bench.Buildings.Add(mine);
         bench.Map.At(HutX, HutY).LinkTo(slot);
         bench.Map.At(HutX, HutY).Object = MapObject.Hut;
