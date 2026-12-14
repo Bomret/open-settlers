@@ -889,7 +889,9 @@ public sealed class Removal(
         ref var hutNode = ref Map.At(building.X, building.Y);
         hutNode.Roads = hutNode.Roads.Without(1);
         Map.At(flagNode).Roads = Map.At(flagNode).Roads.Without(4);
-        building.OtherStatus &= ~0x18;
+        building.AtWork = false;
+        building.SecondOfPair = false;
+        building.MinerOut = false;
         building.Occupied = false;
         var knights = building.Knights.ToList();
         if (knights.Count > 0)

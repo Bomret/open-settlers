@@ -73,7 +73,7 @@ a pair. Good 26 is the shield by elimination, the other weapon of the manual's w
 
 - `WeaponsmithRules` is the rules module of the weaponsmith: `Turn` keeps the two ranks, `Start` is the start routine, and the activity
   `MakesWeapons` is state `0x27` (`Stroke` is byte 11: 0 waits, 1 to 6 work with the node held). `EventType.MakesWeapons` is its event.
-- `Building.SecondOfPair` is the alternation, bit 3 of the status byte (`OtherStatus`), so it is part of the game state: the digest and the
+- `Building.SecondOfPair` is the alternation, bit 3 of the status byte, so it is part of the game state: the digest and the
   exporters carry it, and a removal clears it (`0x4617fd` clears bits 3 and 4).
 - `TwoInputRequest` is the request of the two inputs ([Smelting](smelting.md#in-the-engine)): coal in the first word from `DistributionSetting.WeaponsmithCoal`,
   iron in the second from `DistributionSetting.WeaponsmithIron`.

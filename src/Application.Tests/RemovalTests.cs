@@ -34,6 +34,26 @@ public sealed class RemovalTests
         game.Removal.ClickClass(18, 6).Should().Be(4, because: "a node of the road");
     }
 
+    [TestMethod]
+    public void TakingABuildingDownClearsAtWorkSecondOfPairAndTheMinerFlag()
+    {
+        var game = GameBench.Create(
+            ConstructionTables.Tables(largeBuildingClass: 4),
+            GameBench.Flat(),
+            setup: Setups.WithSecondParty()
+        );
+        GameBench.Apply(game, CommandKind.PlaceCastle, 18, 20).Should().BeTrue();
+        game.PlaceFinishedBuilding(BuildingType.GuardHut, 4, 4, player: 1).Should().BeTrue();
+        var hut = game.Buildings.Last();
+        hut.AtWork = true;
+        hut.SecondOfPair = true;
+        hut.MinerOut = true;
+
+        game.Removal.TakeDownLostNode(4, 4);
+
+        (hut.AtWork || hut.SecondOfPair || hut.MinerOut).Should().BeFalse();
+    }
+
     // A second party has no castle, so no storage: the walk home of its knights finds no storage flag (WalkHomeBehavior.StorageFlag is -1)
     // and they keep searching. A second party has no click of the remove tool (no castle), so its building falls with its land
     // (Removal.TakeDownLostNode). What the original's search at 0x45d09b does for a player with no storage is not recovered, so this is a

@@ -109,7 +109,7 @@ byte's low nibble, the mark `0xff`); `RemovalLogicTests` holds a test of the eng
 
 **Status:** confirmed for the woodcutter's hut (the type 2), emulated.
 
-`Building_Remove` marks the building (bit 5 of its status byte, the mark of a building that is taken down; the castle's node's class 0
+`Building_Remove` marks the building (bit 5 of its status byte, the mark of a building that is taken down, which the attack count `0x444954` and the launch `0x44ad82` skip ([the attack](military-attack.md)); the castle's node's class 0
 and the other types' branches are not reached by the click) and clears the bit `0x02` of the node's flag byte and the bit `0x10` of the
 flag's. It clears the building's fill bytes, clears the class bytes at `0x42` and `0x44` of its flag (a building site's requests, whose ranks stay,
 [Materials for a building site](construction-materials.md#the-request-words)), takes the status bits 3 and 4 off, puts `0x7ff` in the word that held the worker's slot
