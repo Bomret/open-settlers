@@ -94,7 +94,7 @@ public sealed class AddedBuildingPlacementTests
             for (var x = 0; x < game.Map.Size.Width - 1; x++)
             {
                 var result = BuildSite.Evaluate(game.Tables, game.Map, x, y, 0, hasCastle: true);
-                if (result.Node == 7 && result.Site == 3)
+                if (result.Node == NodeStanding.Free && result.Site == SiteClass.Small)
                 {
                     return (x, y);
                 }

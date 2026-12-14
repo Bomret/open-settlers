@@ -87,14 +87,14 @@ public sealed class BuildingSiteTests
 
     // A node of the castle's land that the evaluator gives the site value and the node state 7 (nothing on or around its
     // south-east node), the first in row-major order.
-    static (int X, int Y) Find(Game game, int site)
+    static (int X, int Y) Find(Game game, SiteClass site)
     {
         for (var y = 0; y < game.Map.Size.Height - 1; y++)
         {
             for (var x = 0; x < game.Map.Size.Width - 1; x++)
             {
                 var result = BuildSite.Evaluate(game.Tables, game.Map, x, y, 0, hasCastle: true);
-                if (result.Node == 7 && result.Site == site)
+                if (result.Node == NodeStanding.Free && result.Site == site)
                 {
                     return (x, y);
                 }
@@ -114,7 +114,7 @@ public sealed class BuildingSiteTests
     public void TheThingReadoutOfASiteNamesItsTypeAndShowsItsNeeds(int code, string name, string needs)
     {
         var game = World();
-        var (x, y) = Find(game, 4);
+        var (x, y) = Find(game, SiteClass.Large);
         Place(game, TestCatalog.BuildingOf(code), x, y);
 
         var line = OpenSettlers.MapView.Thing.Of(game.Buildings[1], game.Tables.Catalog).Line();

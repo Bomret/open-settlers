@@ -130,19 +130,19 @@ public sealed class BuildingPlacement(
             storages.Of(player).Castle is null && !players.IsSecondParty(player)
                 ? default
                 : BuildSite.Evaluate(tables, map, x, y, player, hasCastle: true, buildings);
-        // A mine needs the mountain site (2), a small type the site of a small or a large building (3 or 4), a large type the site of a
-        // large one (4) (the size table 0x42d307, as 0x42cf9d reads it at 0x42d207 to 0x42d24d). **Inferred:** the building takes either the flag standing south-east of
-        // it (node state 5), a road's bits on that node (6), or nothing on or around it (7); the flag button takes the same
-        // states for its flag (4, 6, 7 of the flag's own node).
+        // A mine needs the mine site, a small type the site of a small or a large building or the castle, a large type the site of a
+        // large one (the size table 0x42d307, as 0x42cf9d reads it at 0x42d207 to 0x42d24d). **Inferred:** the building takes either the flag standing south-east of
+        // it (flag south-east), a road's bits on that node (road south-east), or nothing on or around it (free); the flag button takes the same
+        // standings for its flag (on a road, road south-east, free of the flag's own node). The names of the standings and of every site class but the mine are inferred.
         var fits = size switch
         {
-            BuildingSize.Mine => site.Site == 2,
-            BuildingSize.Small => site.Site >= 3,
-            BuildingSize.Large => site.Site == 4,
+            BuildingSize.Mine => site.Site == SiteClass.Mine,
+            BuildingSize.Small => site.Site.FitsSmall(),
+            BuildingSize.Large => site.Site == SiteClass.Large,
             _ => false,
         };
-        var withFlag = site.Node == 5 && flag >= 0 && buildings.OfFlag(flag) is null;
-        if (!fits || !(withFlag || site.Node is 6 or 7 && !flags.IsFull))
+        var withFlag = site.Node == NodeStanding.FlagSouthEast && flag >= 0 && buildings.OfFlag(flag) is null;
+        if (!fits || !(withFlag || site.Node is NodeStanding.RoadSouthEast or NodeStanding.Free && !flags.IsFull))
         {
             return false;
         }
@@ -151,7 +151,7 @@ public sealed class BuildingPlacement(
         // node (0x449f58), before it writes the building's object and link, then puts the building's flag down on the south-east
         // node where none stands there, as the flag placement does (0x4422c5): the flag object and bit, the deposit moved, the
         // link to the new slot. A flag node of a road whose bits hold no two road directions fails before anything changes.
-        if (!withFlag && site.Node == 6)
+        if (!withFlag && site.Node == NodeStanding.RoadSouthEast)
         {
             removal.CheckSplit(map.Index(flagX, flagY));
         }
@@ -165,7 +165,7 @@ public sealed class BuildingPlacement(
 
             // A flag on a road's node splits the road (0x4662e2), before the building's mark at the flag is set below: the
             // mark (bit 4 of the flag's direction byte) is no road bit.
-            if (site.Node == 6)
+            if (site.Node == NodeStanding.RoadSouthEast)
             {
                 removal.SplitRoad(map.Index(flagX, flagY), flag, causes.Command(history.FlagId(flag)));
             }

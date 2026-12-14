@@ -34,7 +34,7 @@ public sealed class PlaceFlagHandler(
         }
 
         // A road node whose bits hold no two road directions fails before the flag is put down.
-        if (site.Node == 4)
+        if (site.Node == NodeStanding.OnRoad)
         {
             removal.CheckSplit(map.Index(x, y));
         }
@@ -44,8 +44,8 @@ public sealed class PlaceFlagHandler(
         var cause = causes.Command(history.FlagId(slot));
         history.RecordFlag(slot, EventType.PlaceFlag, cause);
 
-        // A flag on a node that holds a road splits the road (node state 4, docs/rules/roads.md#a-flag-on-a-road).
-        if (site.Node == 4)
+        // A flag on a node that holds a road splits the road (node standing on a road, docs/rules/roads.md#a-flag-on-a-road).
+        if (site.Node == NodeStanding.OnRoad)
         {
             removal.SplitRoad(map.Index(x, y), slot, cause);
         }

@@ -111,14 +111,14 @@ public sealed class BuildingSiteTests
 
     // A node of the castle's land that the evaluator gives the site value and the node state 7 (nothing on or around its
     // south-east node), the first in row-major order.
-    static (int X, int Y, BuildSiteResult Site) Find(Game game, int site)
+    static (int X, int Y, BuildSiteResult Site) Find(Game game, SiteClass site)
     {
         for (var y = 0; y < game.Map.Size.Height - 1; y++)
         {
             for (var x = 0; x < game.Map.Size.Width - 1; x++)
             {
                 var result = BuildSite.Evaluate(game.Tables, game.Map, x, y, 0, hasCastle: true);
-                if (result.Node == 7 && result.Site == site)
+                if (result.Node == NodeStanding.Free && result.Site == site)
                 {
                     return (x, y, result);
                 }
@@ -137,7 +137,7 @@ public sealed class BuildingSiteTests
     {
         var type = TestCatalog.BuildingOf(code);
         var game = World();
-        var (x, y, site) = Find(game, 4);
+        var (x, y, site) = Find(game, SiteClass.Large);
 
         Place(game, type, x, y).Should().BeTrue();
 
@@ -156,7 +156,7 @@ public sealed class BuildingSiteTests
         foreach (var (code, large) in Food)
         {
             var game = World();
-            var (x, y, site) = Find(game, 4);
+            var (x, y, site) = Find(game, SiteClass.Large);
 
             Place(game, TestCatalog.BuildingOf(code), x, y).Should().BeTrue(because: $"type {code:x}");
 
@@ -181,7 +181,7 @@ public sealed class BuildingSiteTests
         foreach (var (code, large) in Food)
         {
             var game = World();
-            var (x, y, _) = Find(game, 3);
+            var (x, y, _) = Find(game, SiteClass.Small);
 
             Place(game, TestCatalog.BuildingOf(code), x, y)
                 .Should()
@@ -196,9 +196,9 @@ public sealed class BuildingSiteTests
     public void AWoodcutterSiteAsksForItsBuilderAsAFinishedHutAsksForItsWorker()
     {
         var game = World();
-        var (x, y, _) = Find(game, 4);
+        var (x, y, _) = Find(game, SiteClass.Large);
         Place(game, BuildingType.Woodcutter, x, y);
-        var (hutX, hutY, _) = Find(game, 4);
+        var (hutX, hutY, _) = Find(game, SiteClass.Large);
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, hutX, hutY).Should().BeTrue();
 
         for (var tick = 0; tick < 300; tick++)
@@ -219,9 +219,9 @@ public sealed class BuildingSiteTests
     public void ASmallSiteStartsWithProgress1AndALargeOneWith0()
     {
         var game = World();
-        var (x, y, _) = Find(game, 4);
+        var (x, y, _) = Find(game, SiteClass.Large);
         Place(game, BuildingType.Sawmill, x, y);
-        var (smallX, smallY, _) = Find(game, 4);
+        var (smallX, smallY, _) = Find(game, SiteClass.Large);
 
         Place(game, BuildingType.Woodcutter, smallX, smallY);
 
@@ -233,9 +233,9 @@ public sealed class BuildingSiteTests
     public void ASmallSiteTakesTheObjectCode2AndALargeSiteTheObjectCode3()
     {
         var game = World();
-        var (x, y, _) = Find(game, 4);
+        var (x, y, _) = Find(game, SiteClass.Large);
         Place(game, BuildingType.Sawmill, x, y);
-        var (smallX, smallY, _) = Find(game, 4);
+        var (smallX, smallY, _) = Find(game, SiteClass.Large);
 
         Place(game, BuildingType.Forester, smallX, smallY);
 
@@ -247,7 +247,7 @@ public sealed class BuildingSiteTests
     public void TheSiteBringsItsFlagSouthEastOfIt()
     {
         var game = World();
-        var (x, y, _) = Find(game, 4);
+        var (x, y, _) = Find(game, SiteClass.Large);
 
         Place(game, BuildingType.Stonecutter, x, y);
 
@@ -261,7 +261,7 @@ public sealed class BuildingSiteTests
     public void ALargeSiteOnANodeWhoseSouthEastNodeHoldsAFlagTakesThatFlag()
     {
         var game = World();
-        var (x, y, _) = Find(game, 4);
+        var (x, y, _) = Find(game, SiteClass.Large);
         game.Enqueue(
             new Command
             {
@@ -274,7 +274,10 @@ public sealed class BuildingSiteTests
         );
         game.Tick();
         var flags = game.Flags.Count;
-        BuildSite.Evaluate(game.Tables, game.Map, x, y, 0, hasCastle: true).Node.Should().Be(5);
+        BuildSite
+            .Evaluate(game.Tables, game.Map, x, y, 0, hasCastle: true)
+            .Node.Should()
+            .Be(NodeStanding.FlagSouthEast);
 
         Place(game, BuildingType.Sawmill, x, y).Should().BeTrue();
 
@@ -287,7 +290,7 @@ public sealed class BuildingSiteTests
     public void ASmallBuildingTakesASiteOf3()
     {
         var game = World();
-        var (x, y, _) = Find(game, 3);
+        var (x, y, _) = Find(game, SiteClass.Small);
 
         Place(game, BuildingType.Woodcutter, x, y).Should().BeTrue();
         (game.Buildings[1].Site?.TargetHeight)
@@ -300,7 +303,7 @@ public sealed class BuildingSiteTests
     {
         var refused = World();
         var control = World();
-        var (x, y, _) = Find(refused, 3);
+        var (x, y, _) = Find(refused, SiteClass.Small);
 
         var placed = Place(refused, BuildingType.Sawmill, x, y);
         control.Tick();
@@ -316,7 +319,7 @@ public sealed class BuildingSiteTests
     {
         var game = World();
         var control = World();
-        var (x, y, _) = Find(game, 4);
+        var (x, y, _) = Find(game, SiteClass.Large);
         Place(game, BuildingType.Woodcutter, x, y);
         Place(control, BuildingType.Woodcutter, x, y);
 
@@ -361,7 +364,7 @@ public sealed class BuildingSiteTests
     {
         var game = World();
         var control = World();
-        var (x, y, _) = Find(game, 4);
+        var (x, y, _) = Find(game, SiteClass.Large);
 
         Place(game, null, x, y).Should().BeFalse();
         Place(game, BuildingType.Storehouse, x, y).Should().BeFalse();
@@ -398,7 +401,7 @@ public sealed class BuildingSiteTests
     {
         var wood = World();
         var stone = World();
-        var (x, y, _) = Find(wood, 4);
+        var (x, y, _) = Find(wood, SiteClass.Large);
 
         Place(wood, BuildingType.Woodcutter, x, y);
         Place(stone, BuildingType.Sawmill, x, y);
@@ -411,7 +414,7 @@ public sealed class BuildingSiteTests
     {
         var forward = World();
         var backward = World();
-        var (x, y, _) = Find(forward, 4);
+        var (x, y, _) = Find(forward, SiteClass.Large);
         var woodcutter = new Command
         {
             Tick = forward.TickCount,
