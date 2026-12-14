@@ -101,6 +101,14 @@ field, so the exporters lose nothing. A test of a rule asserts typed state. Only
 asserts bytes. A rule reads what it needs through a typed accessor or a port (`IThingSnapshots`, `IRandomDraws`),
 and a test builds a `RuleTables` or a flag table by hand instead of importing the install's.
 
+## Game clock
+
+The game clock is a 16-bit count of clock units that wraps every 8,192 ticks (`CONTEXT.md`, **Game clock**). Only
+`ClockUnits.Since(now, stamp)` in the domain subtracts two game-clock values. A rule, a figure, a test, and a test
+helper take the time since a stamp through it. None writes `(ushort)(clock - stamp)`. `Since` returns the unsigned 16-bit
+difference. A caller compares it with a `ushort` countdown, subtracts it in `int`, or shifts it. The stamp fields stay raw
+`ushort`. A countdown beside the clock (`Timer - delta`, `Countdown = left - elapsed`) keeps its own arithmetic.
+
 ## Godot boundary
 
 Keep logic that needs no engine in Godot-free folders of `src/`. Each such folder is a library with its own project and

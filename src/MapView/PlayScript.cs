@@ -226,6 +226,9 @@ public sealed record ExpectStep : PlayStep, IPlayCondition
     /// <summary>The value as written: a number, the seed's words joined by single spaces, or the digest's hex digits.</summary>
     public required string Value { get; init; }
 
+    /// <summary>For the time field, <see cref="Value"/> as whole centiseconds; 0 for every other field.</summary>
+    public long TimeCentiseconds { get; init; }
+
     /// <inheritdoc/>
     public string? Check(PlayState state) => state.Check(this);
 }
@@ -302,8 +305,11 @@ public sealed record ExpectThingStep : PlayStep
     /// <summary>The mark label after <c>@</c>; null for none.</summary>
     public string? Mark { get; init; }
 
-    /// <summary>The tick after <c>@</c>; null for none.</summary>
+    /// <summary>The tick after <c>@</c>, written as a tick or as a game time that falls on it; null for none.</summary>
     public long? Tick { get; init; }
+
+    /// <summary>The tick or game time after <c>@</c> as written, which a failing step quotes; null for a mark or none.</summary>
+    public string? At { get; init; }
 
     /// <summary>One of <c>&lt;</c>, <c>&lt;=</c>, <c>=</c>, <c>&gt;=</c>, <c>&gt;</c>; a link field takes only <c>=</c>.</summary>
     public required string Op { get; init; }
@@ -653,6 +659,12 @@ public sealed class PlayScript
                     return (null, $"'{args[0]}' is a number, a mark's label is not");
                 }
 
+                // A ':' makes an '@' target a game time, so a label never holds one.
+                if (args[0].Contains(':', StringComparison.Ordinal))
+                {
+                    return (null, $"'{args[0]}' holds ':', a mark's label does not");
+                }
+
                 if (!declared.Marks.Add(args[0]))
                 {
                     return (null, $"mark '{args[0]}' is given twice");
@@ -807,9 +819,9 @@ public sealed class PlayScript
             return (null, $"'{args[2]}' is not a whole number of zero or more");
         }
 
-        if (!Whole(args[^1], out var max))
+        if (Bound(args[^1], out var max) is { } badMax)
         {
-            return (null, $"'{args[^1]}' is not a whole number of zero or more");
+            return (null, badMax);
         }
 
         return (
@@ -833,9 +845,9 @@ public sealed class PlayScript
             return (null, usage);
         }
 
-        if (!Whole(args[^1], out var max))
+        if (Bound(args[^1], out var max) is { } badMax)
         {
-            return (null, $"'{args[^1]}' is not a whole number of zero or more");
+            return (null, badMax);
         }
 
         var condition = args[1..^2];
@@ -871,6 +883,87 @@ public sealed class PlayScript
         );
     }
 
+    // A fast-forward's bound: whole ticks, or a span of game time (it holds ':') rounded up to the next whole tick. Null when it
+    // reads, else the problem naming the text.
+    static string? Bound(string text, out int ticks)
+    {
+        if (!text.Contains(':', StringComparison.Ordinal))
+        {
+            return Whole(text, out ticks) ? null : $"'{text}' is not a whole number of zero or more";
+        }
+
+        ticks = 0;
+        if (GameTimeProblem(text, out var centiseconds) is { } problem)
+        {
+            return problem;
+        }
+
+        var whole = (centiseconds + GameTime.CentisecondsPerTick - 1) / GameTime.CentisecondsPerTick;
+        if (whole > int.MaxValue)
+        {
+            return $"'{text}' is more than the {int.MaxValue} ticks a fast-forward runs";
+        }
+
+        ticks = (int)whole;
+
+        return null;
+    }
+
+    // The value of a time check in centiseconds: a game time (it holds ':') or digits alone, which name a tick. With '=' it
+    // names a moment, which must fall on a tick; a bound of the other operators compares as written. Null when it reads,
+    // else the problem naming the value.
+    static string? TimeValue(string text, string op, out long centiseconds)
+    {
+        centiseconds = 0;
+        if (!text.Contains(':', StringComparison.Ordinal))
+        {
+            if (
+                !long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var tick)
+                || tick > GameTime.MaxTicks
+            )
+            {
+                return GameTimeProblem(text, out _);
+            }
+
+            centiseconds = tick * GameTime.CentisecondsPerTick;
+
+            return null;
+        }
+
+        if (op != "=")
+        {
+            return GameTimeProblem(text, out centiseconds);
+        }
+
+        var problem = MomentProblem(text, out var onTick);
+        centiseconds = onTick * GameTime.CentisecondsPerTick;
+
+        return problem;
+    }
+
+    // A game time that names a moment, which must fall on a tick; null when it does, else the problem naming the text and,
+    // for a moment between two ticks, the game times of both.
+    static string? MomentProblem(string text, out long tick)
+    {
+        tick = 0;
+        if (GameTimeProblem(text, out var centiseconds) is { } problem)
+        {
+            return problem;
+        }
+
+        tick = centiseconds / GameTime.CentisecondsPerTick;
+
+        return centiseconds % GameTime.CentisecondsPerTick == 0
+            ? null
+            : $"'{text}' falls between two ticks: {GameTime.Moment(tick)} and {GameTime.Moment(tick + 1)}";
+    }
+
+    // A game time as GameTime.TryParse reads it, in centiseconds; null when it reads, else the problem naming the text.
+    static string? GameTimeProblem(string text, out long centiseconds) =>
+        GameTime.TryParse(text, out centiseconds)
+            ? null
+            : $"'{text}' is no game time: write [h:]m:ss[.ff], minutes and seconds below 60, up to {GameTime.Of(GameTime.MaxTicks)}";
+
     // A whole number of zero or more, decimal or 0x hex.
     internal static bool Whole(string text, out int value) =>
         text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
@@ -902,7 +995,15 @@ public sealed class PlayScript
         }
 
         var value = string.Join(' ', args[2..]);
-        if (!PlayFields.IsNumeric(args[0]))
+        var wantedCentiseconds = 0L;
+        if (args[0] == PlayFields.Time)
+        {
+            if (TimeValue(value, args[1], out wantedCentiseconds) is { } badTime)
+            {
+                return (null, badTime);
+            }
+        }
+        else if (!PlayFields.IsNumeric(args[0]))
         {
             if (args[1] != "=")
             {
@@ -921,6 +1022,7 @@ public sealed class PlayScript
                 Field = args[0],
                 Op = args[1],
                 Value = value,
+                TimeCentiseconds = wantedCentiseconds,
             },
             null
         );
@@ -1010,7 +1112,21 @@ public sealed class PlayScript
             var target = rest[(at + 1)..];
             if (long.TryParse(target, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
             {
+                if (parsed > GameTime.MaxTicks)
+                {
+                    return (null, $"'{target}' is past the last tick a game counts, {GameTime.MaxTicks}");
+                }
+
                 tick = parsed;
+            }
+            else if (target.Contains(':', StringComparison.Ordinal))
+            {
+                if (MomentProblem(target, out var onTick) is { } badMoment)
+                {
+                    return (null, badMoment);
+                }
+
+                tick = onTick;
             }
             else if (declared.Marks.Contains(target))
             {
@@ -1064,6 +1180,7 @@ public sealed class PlayScript
                 Field = field,
                 Mark = mark,
                 Tick = tick,
+                At = tick is null ? null : rest[(at + 1)..],
                 Op = args[1],
                 Value = args[2],
                 Number = wanted,

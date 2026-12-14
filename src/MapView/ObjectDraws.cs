@@ -148,7 +148,7 @@ public static class ObjectDraws
             // A building that was taken down burns (docs/rules/removal.md). Its countdown runs down with the clock between
             // its turns, so the view derives it anew for each frame and writes no game state (INV-0016). Once the countdown
             // has run out, neither the building nor its flames are drawn.
-            var countdown = hut.IsDemolishing ? hut.BurnLeft - (ushort)(clock - hut.Stamp) : 0;
+            var countdown = hut.IsDemolishing ? hut.BurnLeft - ClockUnits.Since(clock, hut.Stamp) : 0;
             if (countdown < 0)
             {
                 continue;

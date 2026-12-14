@@ -161,7 +161,7 @@ public static class ConstructionWorld
             {
                 var settler = game.Settlers[slot];
                 var drawn = settler.Activity.IsDrawn;
-                var ended = (ushort)(game.Clock.Now - settler.Stamp) >= settler.Timer;
+                var ended = ClockUnits.Since(game.Clock.Now, settler.Stamp) >= settler.Timer;
                 stalls[slot] = drawn && ended ? stalls.GetValueOrDefault(slot) + 1 : 0;
                 longest = System.Math.Max(longest, stalls[slot]);
                 if (drawn)

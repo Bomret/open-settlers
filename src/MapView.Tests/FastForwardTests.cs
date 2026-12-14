@@ -265,7 +265,7 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward woodcutter state 17 max 0").Run(game, Unread);
 
-        problem.Should().Be("fast-forward woodcutter state 17 max 0: not reached after 0 ticks");
+        problem.Should().Be("fast-forward woodcutter state 17 max 0: not reached after 0:00.00 (0 ticks)");
     }
 
     [TestMethod]
@@ -367,7 +367,7 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward woodcutter state 0x11 max 3").Run(game, Unread);
 
-        problem.Should().Be("fast-forward woodcutter state 0x11 max 3: not reached after 3 ticks");
+        problem.Should().Be("fast-forward woodcutter state 0x11 max 3: not reached after 0:00.24 (3 ticks)");
         game.TickCount.Should().Be(start + 3);
     }
 
@@ -447,7 +447,7 @@ public sealed class FastForwardTests
         Problem("fast-forward until nosuch >= 1 max 5")
             .Should()
             .Be(
-                "play/t.play line 1: unknown field 'nosuch', use ticks, logs, planks, stones, fish, pigs, meat, grain, flour, bread, knights, swords, shields, flag-goods:<column>,<row>"
+                "play/t.play line 1: unknown field 'nosuch', use ticks, time, logs, planks, stones, fish, pigs, meat, grain, flour, bread, knights, swords, shields, flag-goods:<column>,<row>"
             );
     }
 
@@ -589,7 +589,7 @@ public sealed class FastForwardTests
 
         var problem = Step("fast-forward until logs >= 99 max 3").Run(game, _ => Observed(game));
 
-        problem.Should().Be("fast-forward until logs >= 99 max 3: not reached after 3 ticks");
+        problem.Should().Be("fast-forward until logs >= 99 max 3: not reached after 0:00.24 (3 ticks)");
     }
 
     [TestMethod]

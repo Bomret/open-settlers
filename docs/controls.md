@@ -33,7 +33,7 @@ has the focus.
 
 ## Game view
 
-The seed bar shows the tick count and the castle's log, plank, stone, and food counts, then each good that the content set's start stock does not list and the castle holds, by its stable name. A second line shows the knights that wait in the castle, then the swords and the shields in its stock. A new seed or size starts a new game on the new map.
+The seed bar shows the game time and the tick count, as `Time 1:20.00 (tick 1000)`. It then shows the castle's log, plank, stone, and food counts. Each good that the content set's start stock does not list and the castle holds follows, by its stable name. A second line shows the knights that wait in the castle, then the swords and the shields in its stock. A new seed or size starts a new game on the new map.
 
 A click is a press and release of the left mouse button, or a tap on a touchpad, that does not move the view. A
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose

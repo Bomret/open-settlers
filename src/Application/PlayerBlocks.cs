@@ -241,7 +241,7 @@ public sealed partial class PlayerBlocks
     /// </summary>
     internal void DecayGoalTimers(ushort now, Func<int, int> owned)
     {
-        var elapsed = (ushort)(now - _decayClock);
+        var elapsed = ClockUnits.Since(now, _decayClock);
         _decayClock = now;
         for (var player = 0; player < Territory.Players; player++)
         {

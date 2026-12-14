@@ -69,7 +69,7 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
         }
 
         var clock = Parts.Movement.Clock;
-        var delta = (ushort)(clock - settler.Stamp);
+        var delta = ClockUnits.Since(clock, settler.Stamp);
         settler.Stamp = (ushort)clock;
         var old = settler.Timer;
         settler.Timer = (ushort)(old - delta);

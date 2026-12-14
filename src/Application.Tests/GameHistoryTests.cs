@@ -50,7 +50,30 @@ public sealed class GameHistoryTests
         var (state, refusal) = history.StateAt(history.BuildingId(0), 1);
 
         state.Should().BeNull();
-        refusal.Should().Be("building#0.0 first appears at tick 3, after tick 1");
+        refusal.Should().Be("building#0.0 first appears at 0:00.24 (tick 3), after 0:00.08 (tick 1)");
+    }
+
+    [TestMethod]
+    public void AStatePastTheLastTickRunIsRefusedWithTheGameTimesOfBoth()
+    {
+        var history = new GameHistory(new SlotSnapshots(), () => 5);
+        history.RecordBuilding(0, EventType.PlaceCastle, Cause.Settlers);
+
+        var (state, refusal) = history.StateAt(history.BuildingId(0), 1000);
+
+        state.Should().BeNull();
+        refusal.Should().Be("1:20.00 (tick 1000) has not run: the game ran up to 0:00.40 (tick 5)");
+    }
+
+    [TestMethod]
+    public void AStateBeforeAnyTickRanIsRefusedAsNotRun()
+    {
+        var history = new GameHistory(new SlotSnapshots(), () => 0);
+
+        var (state, refusal) = history.StateAt(history.BuildingId(0), 0);
+
+        state.Should().BeNull();
+        refusal.Should().Be("0:00.00 (tick 0) has not run: no tick has run");
     }
 
     [TestMethod]

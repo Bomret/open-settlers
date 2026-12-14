@@ -338,6 +338,17 @@ One fixed step of the simulation: one pass of the original's main loop at its sh
 ADR 0005).
 _Avoid_: frame, update, turn
 
+**Game time**
+A moment or span on the simulation's own timeline, counted in ticks of 80 milliseconds from the start of the game
+and written `m:ss.ss`, or `h:mm:ss.ss` from one hour. It advances only with the ticks, so speed and pause change how
+fast it passes in real time and never the game time of a moment.
+_Avoid_: real time, wall-clock time, timestamp
+
+**Game clock**
+The original's 16-bit count of clock units, 8 for each tick. The rules' timers and stamps count in it. It wraps
+every 8,192 ticks, about 10 minutes 55 seconds of game time (`docs/rules/timing.md`, ADR 0005).
+_Avoid_: game time, timer
+
 **Command**
 A player's action that the simulation takes at a given tick, such as placing a flag or building a road.
 The same seed and the same commands at the same ticks give the same game (INV-0002).

@@ -537,7 +537,9 @@ A refused or repeated entry fails the load with `<file>: <entry>: <reason>`. [Th
 holds the grid letters. [The layout rules](../rules/layouts.md) hold the entry states.
 
 **The step.** `fast-forward <job> state <n> max <ticks>`, `fast-forward <job> carrying max <ticks>`, and
-`fast-forward until <condition> max <ticks>` tick the game without drawing until the condition holds. An `until`
-condition is an `expect` on a game field, or `count` followed by the arguments of `expect-count`. Every `wait` draws every
+`fast-forward until <condition> max <ticks>` tick the game without drawing until the condition holds. The bound is whole
+ticks, or a span of game time that rounds up to the next whole tick (`max 0:30` is 375 ticks). An `until`
+condition is an `expect` on a game field, `time` included (`fast-forward until time >= 1:20.00 max 1:30`), or `count`
+followed by the arguments of `expect-count`. Every `wait` draws every
 frame, so wait for a state many ticks away with `fast-forward until`. The game then holds its ticks until the next `shot` (`README.md`'s "Run a play script").
 Zoom in with `scroll` before the shot where the figures are small.
