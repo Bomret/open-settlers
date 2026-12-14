@@ -1,11 +1,15 @@
-# A weaponsmith makes a sword and a shield from the coal and the iron the castle sends him, and the castle makes a guard hut's knight of them
-# (layouts/weaponsmith.jsonc): the castle holds two settlers without a job, a hammer, pliers, and no weapon; the weaponsmith's worker is one of the
-# settlers; the guard hut asks for a knight and waits, since no knight and no weapons are in the castle. The script fast-forwards to the moment the
-# weaponsmith works, lists the things and takes a shot then, and runs on to the sword and the shield in the castle and the knight in the guard hut.
+# A weaponsmith makes a sword and a shield of each coal and iron the castle sends him, and the castle makes knights of them
+# (layouts/weaponsmith.jsonc): the castle holds three settlers without a job, a hammer, pliers, and no knight and no weapon; the weaponsmith's worker
+# is one of the settlers; the guard hut asks for a knight and waits, since no knight and no weapons are in the castle. The script fast-forwards to
+# the moment the weaponsmith works, lists the things and takes a shot then, and runs on to the first sword in the castle and the knight in the guard hut.
 # Run it on the layout with the basic content set, with no install:
 #   sh tools/play-run.sh weaponsmith-basic --layout layouts/weaponsmith.jsonc --content content/basic --fps 10
 # play/weaponsmith.play runs the History Edition.
+# The castle wants 3 defenders from the start and posts each new knight as one before the guard hut's request finds him
+# (docs/rules/military-settings.md): the script sets the castle's defenders to 1, so the knight of the first sword and shield keeps the castle and
+# the knight of the second pair goes to the guard hut.
 
+set-setting castle-defenders 1
 wait 0.3
 name hut 13 14 guard-hut
 expect stock:coal = 0
@@ -26,7 +30,8 @@ dump sword-made
 expect stock:sword = 1
 expect stock:shield = 0
 expect hut.knights = 0
-fast-forward until ticks >= 3000 max 60000
+# The first pair's knight keeps the castle; the script waits for the second pair's knight in the guard hut, not for a fixed tick.
+fast-forward until count knight-in-guard-hut = 1 max 60000
 wait 0.3
 dump knight-made
 expect hut.knights = 1

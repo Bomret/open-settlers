@@ -1,8 +1,10 @@
 // A finished toolmaker at 15,10 and a finished sawmill at 6,10, each on a road from the castle's flag at 11,11 to its own flag (16,11 and
 // 7,11), and each road's carrier one of the castle's two. The castle holds a toolmaker, a settler without a job, one plank, and one iron,
 // and no tool. The toolmaker's building asks for the castle's toolmaker, and the sawmill's for a sawmiller: the castle has none and no
-// saw to make the settler without a job one, so the sawmill waits until the toolmaker has made a saw. Play it with
-// play/toolmaker.play or play/toolmaker-basic.play.
+// saw to make the settler without a job one, so the sawmill waits until the toolmaker has made a saw. The castle also holds a knight of the
+// first level, who keeps the castle as its one defender: a castle that wants more defenders than stand and holds no knight and no weapons
+// clears its waiting settler without a job at each pass, so no request finds him (docs/rules/military-settings.md), and the scripts set the
+// castle's defenders to 1. Play it with play/toolmaker.play or play/toolmaker-basic.play.
 {
   "size": 1,
   "seed": "1234567812345678",
@@ -74,7 +76,7 @@
     "gggggggggggggggggggggggggggggggg",
     "gggggggggggggggggggggggggggggggg"
   ],
-  "castle": {"x": 10, "y": 10, "settlers": {"carrier": 2, "toolmaker": 1, "jobless": 1}, "stock": {"plank": 1, "iron": 1}},
+  "castle": {"x": 10, "y": 10, "settlers": {"carrier": 2, "toolmaker": 1, "jobless": 1, "knight-level-0": 1}, "stock": {"plank": 1, "iron": 1}},
   "flags": [{"x": 16, "y": 11}, {"x": 7, "y": 11}],
   "roads": [
     {"x": 11, "y": 11, "directions": [0, 0, 0, 0, 0]},

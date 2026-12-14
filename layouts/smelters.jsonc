@@ -1,7 +1,11 @@
 // A finished iron smelter at 13,10 and a finished gold smelter at 13,14, each with its flag (14,11 and 14,15) joined by a road with its carrier
 // to the castle's flag at 11,11, and on the castle's flag two coals, an iron ore, and a gold ore. The smelter workers are settlers
 // without a job that the castle makes the workers. Each smelter takes the coal and the ore it asks for, smelts them, and the iron and the
-// gold go back to the castle. Play it with play/smelters.play, under either content set.
+// gold go back to the castle. The castle holds 1 iron, 2 coals, and 1 iron ore, the counts of these goods in the History Edition's start
+// stock, under either content set. The goods on the flag leave on the east road before either smelter asks, since a good with a class that
+// finds no request and no storage takes a road at once (docs/rules/goods.md), and from the iron smelter's flag the request search, which
+// skips the flag it starts at, sends both coals to the gold smelter. The castle's coals are the iron smelter's. Play it with
+// play/smelters.play on the install and play/smelters-basic.play on the basic content set.
 {
   "size": 1,
   "seed": "1234567812345678",
@@ -74,7 +78,7 @@
     "gggggggggggggggggggggggggggggggg"
   ],
   "objects": [],
-  "castle": {"x": 10, "y": 10},
+  "castle": {"x": 10, "y": 10, "stock": {"iron": 1, "coal": 2, "iron-ore": 1}},
   "flags": [{"x": 14, "y": 11}, {"x": 14, "y": 15}],
   "roads": [
     {"x": 11, "y": 11, "directions": [0, 0, 0]},
