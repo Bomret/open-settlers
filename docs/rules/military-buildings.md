@@ -172,7 +172,7 @@ of their entries (INV-0014). `BuildingEntry.IsStorage` is true for the first cas
 - `BuildingEntry.OccupationRoom` is the room table of a type, the five values the occupation indexes, and `KnightsWantedAt` reads one. A finished building
   asks for the value at the occupation of the line of its enemy distance ([Military settings](military-settings.md)), 1, 2, or 3 at the start for the three types
   of the program's tables. The basic set's `occupationRoom` states the table and is refused on a building without `knightRoom`.
-- `Building.KnightsComing` is the low nibble of byte 8. `KnightInside` is the state of a knight inside.
+- `Building.KnightsComing` is the low nibble of byte 8. `KnightInside` is the state of a knight inside, named by its `KnightPost`.
 
 ## The request for a knight
 
