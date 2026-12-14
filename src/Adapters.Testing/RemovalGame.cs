@@ -154,7 +154,7 @@ public static class RemovalGame
         bytes.AddRange(BitConverter.GetBytes((ushort)(building.Flag + 1)));
         bytes.AddRange(BitConverter.GetBytes((ushort)BuildingEncoder.Fill(building)));
         bytes.AddRange(BitConverter.GetBytes((ushort)BuildingEncoder.Worker(building)));
-        bytes.AddRange(BitConverter.GetBytes(building.Progress));
+        bytes.AddRange(BitConverter.GetBytes(BuildingEncoder.ProgressWord(building)));
         if (building.Site is { } site)
         {
             // A building site holds its target height at 14 and the planks and stones it needs at 16 and 17 (0x449a63); taken down it
