@@ -25,6 +25,16 @@ public sealed class KnightOccupationTests
         return game;
     }
 
+    // A military type a content set adds: the guard hut's facts under a name of its own, with no original code.
+    static readonly BuildingType Fort = new() { Name = "fort" };
+
+    static RuleTables WithFort()
+    {
+        var tables = ConstructionTables.Tables();
+
+        return tables.WithCatalog(TestCatalog.WithAdded(tables.Catalog, BuildingType.GuardHut, Fort.Name));
+    }
+
     static void Until(Game game, System.Func<bool> done, int ticks = 3000)
     {
         for (var tick = 0; tick < ticks && !done(); tick++)
@@ -43,6 +53,20 @@ public sealed class KnightOccupationTests
 
         hut.Knights.Count.Should().Be(1);
         game.Settlers[hut.Knights[0]].Job.Should().BeAssignableTo<Knight>();
+    }
+
+    // 0x43d6e9 compares the type byte with the guard hut's and the watchtower's and gives every other military type state 0x48.
+    [TestMethod]
+    public void AKnightThatEntersAnAddedMilitaryTypeTakesTheLargeCastlesPost()
+    {
+        var game = ConstructionWorld.Create(WithFort(), handsOutGoods: true);
+        game.PlaceFinishedBuilding(Fort, HutX, HutY).Should().BeTrue(because: "the fort stands");
+        var fort = game.Buildings[1];
+
+        Until(game, () => fort.Occupied);
+
+        var inside = game.Settlers[fort.Knights[0]].Activity.Should().BeOfType<KnightInside>().Subject;
+        (inside.Post, inside.Code).Should().Be((KnightPost.LargeCastle, 0x48));
     }
 
     [TestMethod]

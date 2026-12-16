@@ -133,6 +133,25 @@ public static class TestCatalog
         );
 
     /// <summary>
+    /// The catalog with one building type more, as a content set adds one: the facts of <paramref name="like"/> under the name
+    /// <paramref name="name"/>, with no original code and the tie rank after every other type's.
+    /// </summary>
+    public static ContentCatalog WithAdded(ContentCatalog catalog, BuildingType like, string name) =>
+        new(
+            catalog.Goods,
+            [
+                .. catalog.Buildings,
+                catalog.EntryOf(like)! with
+                {
+                    Name = name,
+                    OriginalCode = null,
+                    TieRank = catalog.Buildings.Max(entry => entry.TieRank) + 1,
+                },
+            ],
+            catalog.Jobs
+        );
+
+    /// <summary>
     /// The stand-in catalog of the tests that walk through doors: every door speeds 8, standing and constructing, as the made-up door
     /// tables did. The tables give <c>noBuildingDoor: 8</c> beside it, for the door of a place with no building.
     /// </summary>

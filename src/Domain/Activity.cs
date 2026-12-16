@@ -805,7 +805,7 @@ public enum KnightPost
     /// <summary>A watchtower (state 0x47).</summary>
     Watchtower,
 
-    /// <summary>A large castle (state 0x48).</summary>
+    /// <summary>A large castle or any other military type but the guard hut and the watchtower, a type the catalog adds included (state 0x48).</summary>
     LargeCastle,
 
     /// <summary>The first castle's defender (state 0x4b, entered by <c>0x42e7e0</c> and <c>0x43d6e9</c>).</summary>
@@ -813,7 +813,7 @@ public enum KnightPost
 }
 
 /// <summary>
-/// States 0x46 to 0x48 and 0x4b: a knight stands inside a guard hut, a watchtower, a large castle, or the first castle in the state the
+/// States 0x46 to 0x48 and 0x4b: a knight stands inside a guard hut, a watchtower, another military building, or the first castle in the state the
 /// mission start writes for the settlers of an occupied building (<c>0x41f2d2</c>, <c>docs/rules/territory.md</c>). Its turn is the
 /// promotion draw of the knight inside (<c>0x439635</c>, <c>docs/rules/military-buildings.md</c>).
 /// </summary>
