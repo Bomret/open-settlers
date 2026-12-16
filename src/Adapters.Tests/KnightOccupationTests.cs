@@ -26,13 +26,13 @@ public sealed class KnightOccupationTests
     }
 
     // A military type a content set adds: the guard hut's facts under a name of its own, with no original code.
-    static readonly BuildingType Fort = new() { Name = "fort" };
+    static readonly BuildingType Outpost = new() { Name = "outpost" };
 
-    static RuleTables WithFort()
+    static RuleTables WithOutpost()
     {
         var tables = ConstructionTables.Tables();
 
-        return tables.WithCatalog(TestCatalog.WithAdded(tables.Catalog, BuildingType.GuardHut, Fort.Name));
+        return tables.WithCatalog(TestCatalog.WithAdded(tables.Catalog, BuildingType.GuardHut, Outpost.Name));
     }
 
     static void Until(Game game, System.Func<bool> done, int ticks = 3000)
@@ -59,13 +59,13 @@ public sealed class KnightOccupationTests
     [TestMethod]
     public void AKnightThatEntersAnAddedMilitaryTypeTakesTheLargeCastlesPost()
     {
-        var game = ConstructionWorld.Create(WithFort(), handsOutGoods: true);
-        game.PlaceFinishedBuilding(Fort, HutX, HutY).Should().BeTrue(because: "the fort stands");
-        var fort = game.Buildings[1];
+        var game = ConstructionWorld.Create(WithOutpost(), handsOutGoods: true);
+        game.PlaceFinishedBuilding(Outpost, HutX, HutY).Should().BeTrue(because: "the outpost stands");
+        var outpost = game.Buildings[1];
 
-        Until(game, () => fort.Occupied);
+        Until(game, () => outpost.Occupied);
 
-        var inside = game.Settlers[fort.Knights[0]].Activity.Should().BeOfType<KnightInside>().Subject;
+        var inside = game.Settlers[outpost.Knights[0]].Activity.Should().BeOfType<KnightInside>().Subject;
         (inside.Post, inside.Code).Should().Be((KnightPost.LargeCastle, 0x48));
     }
 
