@@ -26,9 +26,18 @@ public static class HutBench
         List<(int Flag, int Place, int Good)> Laid,
         Causes Causes,
         JobParts Parts
-    ) Hut(params ushort[] draws)
+    ) Hut(params ushort[] draws) => Hut(MadeProgram.MadeTables(), draws);
+
+    /// <summary>The hut of <see cref="Hut(ushort[])"/> on a bench with the given rule tables.</summary>
+    public static (
+        BehaviourBench Bench,
+        HutWork Behaviour,
+        List<(int Flag, int Place, int Good)> Laid,
+        Causes Causes,
+        JobParts Parts
+    ) Hut(RuleTables tables, params ushort[] draws)
     {
-        var bench = new BehaviourBench(draws);
+        var bench = new BehaviourBench(tables, draws);
         var flag = bench.Flags.Add(HutX + 1, HutY + 1);
         bench.Buildings.Add(new Building(BuildingType.Woodcutter, HutX, HutY, flag));
         bench.Map.At(HutX, HutY).LinkTo(0);

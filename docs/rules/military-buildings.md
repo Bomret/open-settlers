@@ -244,7 +244,7 @@ Where byte 8 of the building is `0xff` (the first castle), the knight takes stat
 standing defenders (`+0x18c`) rises by 1, and the routine ends (`0x43d788` to `0x43d7c9`): the castle is no first entry. A defender that won
 at the castle's flag comes back this way ([The fight](military-fight.md#at-the-end-at-a-flag)). A military building adds `0x0f` to byte 8, so one knight fewer is on the way and one more is inside.
 The type byte picks the state through a compare chain at `0x43d7e8` ([program index](program-index.md), `Knight_Start`). A guard hut (type byte `0x2c`) gives state `0x46`. A watchtower (type byte `0x54`) gives state `0x47`. Every other military type gives state `0x48`. The knight's timer is 6000.
-The engine calls the state of a knight inside its post (`KnightPost`). The posts are the guard hut, the watchtower, the large castle, and the castle defender (`0x4b`). **Stand-in:** the engine gives a military type other than the guard hut, the watchtower, and the large castle the guard hut's post (`0x46`). The program gives such a type state `0x48`.
+The engine calls the state of a knight inside its post (`KnightPost`). The posts are the guard hut, the watchtower, the large castle, and the castle defender (`0x4b`). The engine follows the program's chain (`KnightRules.StateOf`): the guard hut gives its own post, the watchtower its own, and every other military type, a type a content set adds included, the large castle's post (`0x48`).
 
 Where bit 4 of the status byte (**Occupied**) was clear, the routine sets it and posts a message to the player. It writes the
 flag's request bytes (`0x42` 0, `0x44` 8, `0x45` 0) and copies the settler counts of the four players. It calls `Territory_Update` for the building's node

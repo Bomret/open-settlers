@@ -25,6 +25,8 @@ public sealed class KnightOccupationTests
         return game;
     }
 
+    static readonly BuildingType Outpost = ConstructionTables.Outpost;
+
     static void Until(Game game, System.Func<bool> done, int ticks = 3000)
     {
         for (var tick = 0; tick < ticks && !done(); tick++)
@@ -43,6 +45,23 @@ public sealed class KnightOccupationTests
 
         hut.Knights.Count.Should().Be(1);
         game.Settlers[hut.Knights[0]].Job.Should().BeAssignableTo<Knight>();
+    }
+
+    // 0x43d6e9 compares the type byte with the guard hut's and the watchtower's and gives every other military type state 0x48.
+    [TestMethod]
+    public void AKnightThatEntersAnAddedMilitaryTypeTakesTheLargeCastlesPost()
+    {
+        var game = ConstructionWorld.Create(
+            ConstructionTables.WithOutpost(ConstructionTables.Tables()),
+            handsOutGoods: true
+        );
+        game.PlaceFinishedBuilding(Outpost, HutX, HutY).Should().BeTrue(because: "the outpost stands");
+        var outpost = game.Buildings[1];
+
+        Until(game, () => outpost.Occupied);
+
+        var inside = game.Settlers[outpost.Knights[0]].Activity.Should().BeOfType<KnightInside>().Subject;
+        (inside.Post, inside.Code).Should().Be((KnightPost.LargeCastle, 0x48));
     }
 
     [TestMethod]

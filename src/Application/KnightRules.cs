@@ -19,17 +19,17 @@ public sealed class KnightRules(JobParts parts) : JobRules<Knight>(parts)
     const ushort InsideTimer = 6000;
 
     /// <summary>
-    /// The post of a knight inside a building of the type: the watchtower's and the large castle's own, and the guard hut's for every
-    /// other type. It branches on the stable names of the two types (INV-0014), as <c>0x43d6e9</c> branches on the type byte, and reads no
-    /// catalog fact. **Stand-in:** the program gives the large castle's state 0x48 to every type but the guard hut (0x2c) and the
-    /// watchtower (0x54); the engine gives every such type the guard hut's post, and a military type the catalog adds keeps it until it is named here.
+    /// The post of a knight inside a building of the type: the guard hut's and the watchtower's own, and the large castle's for every
+    /// other type, a military type the catalog adds included. It branches on the stable names of the two types (INV-0014), as the compare
+    /// chain of <c>0x43d6e9</c> branches on the type byte (the guard hut 0x2c gives state 0x46, the watchtower 0x54 state 0x47, every other
+    /// type state 0x48), and reads no catalog fact.
     /// </summary>
     internal static KnightPost StateOf(BuildingType type) =>
         type switch
         {
+            _ when type == BuildingType.GuardHut => KnightPost.GuardHut,
             _ when type == BuildingType.Watchtower => KnightPost.Watchtower,
-            _ when type == BuildingType.LargeCastle => KnightPost.LargeCastle,
-            _ => KnightPost.GuardHut,
+            _ => KnightPost.LargeCastle,
         };
 
     // The limits of the draws, the dwords at 0x439569: a knight of the level L at a post draws against the entry

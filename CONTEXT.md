@@ -410,8 +410,9 @@ only on its own territory, and the castle and the occupied military buildings de
 _Avoid_: land, realm, area, property
 
 **Military building**
-A building that claims territory for its player once a knight occupies it: the guard hut, the watchtower, and the large
-castle, each with room for its own number of knights. The castle claims territory in the same way.
+A building type with room for knights that claims territory for its player once a knight occupies it. The History
+Edition's are the guard hut, the watchtower, and the large castle, and a content set may add one. Each has its own number of
+knights. The castle claims territory in the same way.
 _Avoid_: barracks, fort, garrison building, soldier building
 
 **Occupied**
