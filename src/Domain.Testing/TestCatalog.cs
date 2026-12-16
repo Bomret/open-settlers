@@ -141,9 +141,10 @@ public static class TestCatalog
             catalog.Goods,
             [
                 .. catalog.Buildings,
-                catalog.EntryOf(like)! with
+                catalog.Require(like) with
                 {
                     Name = name,
+                    NameEvidence = null,
                     OriginalCode = null,
                     TieRank = catalog.Buildings.Max(entry => entry.TieRank) + 1,
                 },

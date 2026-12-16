@@ -13,14 +13,11 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class KnightPostTests
 {
-    static readonly BuildingType Outpost = new() { Name = "outpost" };
+    static readonly BuildingType Outpost = ConstructionTables.Outpost;
     static readonly MapSize Size = MapSize.Offered[2];
     const int South = 32;
 
-    static RuleTables Tables(RuleTables tables) =>
-        tables.WithCatalog(TestCatalog.WithAdded(tables.Catalog, BuildingType.GuardHut, Outpost.Name));
-
-    // A layout's knights come out of player 0's castle into a outpost on its land; a second party's are made inside its outpost, as the mission
+    // A layout's knights come out of player 0's castle into an outpost on its land; a second party's are made inside its outpost, as the mission
     // start makes them (0x41f2d2).
     [TestMethod]
     [DataRow(false)]
@@ -28,7 +25,7 @@ public sealed class KnightPostTests
     public void AKnightALayoutStandsInAnAddedMilitaryTypeTakesTheLargeCastlesPost(bool secondParty)
     {
         var game = GameBench.Create(
-            Tables(ConstructionTables.Tables()),
+            ConstructionTables.WithOutpost(ConstructionTables.Tables()),
             GameBench.Flat(Size),
             setup: secondParty ? Setups.WithSecondParty() : null
         );

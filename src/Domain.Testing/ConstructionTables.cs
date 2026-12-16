@@ -307,4 +307,11 @@ public static class ConstructionTables
             // Made-up carriers a road holds by length class: with none, a busy road would ask for carriers while the castle has any.
             roadCapacities: [1, 2, 2, 3, 3, 4, 4, 4]
         );
+
+    /// <summary>A military building type a content set adds: the guard hut's facts under the name "outpost", with no original code.</summary>
+    public static readonly BuildingType Outpost = new() { Name = "outpost" };
+
+    /// <summary><paramref name="tables"/> with <see cref="Outpost"/> added to the catalog.</summary>
+    public static RuleTables WithOutpost(RuleTables tables) =>
+        tables.WithCatalog(TestCatalog.WithAdded(tables.Catalog, BuildingType.GuardHut, Outpost.Name));
 }

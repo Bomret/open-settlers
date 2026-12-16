@@ -25,15 +25,7 @@ public sealed class KnightOccupationTests
         return game;
     }
 
-    // A military type a content set adds: the guard hut's facts under a name of its own, with no original code.
-    static readonly BuildingType Outpost = new() { Name = "outpost" };
-
-    static RuleTables WithOutpost()
-    {
-        var tables = ConstructionTables.Tables();
-
-        return tables.WithCatalog(TestCatalog.WithAdded(tables.Catalog, BuildingType.GuardHut, Outpost.Name));
-    }
+    static readonly BuildingType Outpost = ConstructionTables.Outpost;
 
     static void Until(Game game, System.Func<bool> done, int ticks = 3000)
     {
@@ -59,7 +51,10 @@ public sealed class KnightOccupationTests
     [TestMethod]
     public void AKnightThatEntersAnAddedMilitaryTypeTakesTheLargeCastlesPost()
     {
-        var game = ConstructionWorld.Create(WithOutpost(), handsOutGoods: true);
+        var game = ConstructionWorld.Create(
+            ConstructionTables.WithOutpost(ConstructionTables.Tables()),
+            handsOutGoods: true
+        );
         game.PlaceFinishedBuilding(Outpost, HutX, HutY).Should().BeTrue(because: "the outpost stands");
         var outpost = game.Buildings[1];
 

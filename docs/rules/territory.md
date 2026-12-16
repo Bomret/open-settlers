@@ -104,8 +104,8 @@ The nodes round the first building of the mission are given to the party before 
 - `Building.Knights` and `Building.Occupied` hold the knights inside. `BuildingEncoder` writes bit 4 of byte 5, the high nibble of byte 8, and the
   word at 10. `KnightInside` is the knight's activity (states `0x46` to `0x48` and `0x4b`, named by its `KnightPost`). Its turn is the promotion draw ([Military buildings](military-buildings.md#the-knights-inside)).
 - A layout's building entry takes `knights`. `Garrison` moves that many of the castle's waiting knights inside, from the castle's own settlers,
-  which keep their slots. Each knight takes the post the entry at the door gives (`KnightRules.StateOf`): a military type other than the
-  guard hut and the watchtower, a type a content set adds included, gives state `0x48`. It refuses more than the building's room or than the castle holds, and it runs the update. The castle's placement runs it too.
+  which keep their slots. Each knight takes the post the entry at the door gives (`KnightRules.StateOf`), for a type a content set adds too
+  ([Military buildings](military-buildings.md#the-knights-arrival)). It refuses more than the building's room or than the castle holds, and it runs the update. The castle's placement runs it too.
 - `Territory.TakeDownLost` is called for each node that loses its owner, after the node holds none and the old owner's count has fallen
   (`0x45ed5f`). `Removal.TakeDownLostNode` is the take-down ([Removal](removal.md#the-take-down-of-a-lost-node)). A game of one player loses a node
   only through the removal of an occupied military building ([Removal](removal.md#taking-a-military-building-down)).
