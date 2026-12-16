@@ -45,7 +45,7 @@ public sealed class KnightPostTests
     [TestMethod]
     public void AKnightInsideAnAddedMilitaryTypeDrawsAgainstTheLargeCastlesLimits()
     {
-        var (bench, _, _, _, parts) = HutBench.Hut(Tables(MadeProgram.MadeTables()), 1500);
+        var (bench, _, _, _, parts) = HutBench.Hut(ConstructionTables.WithOutpost(MadeProgram.MadeTables()), 1500);
         var registry = new ActivityRegistry();
         new KnightRules(parts).Register(registry);
         var knight = new Settler(
