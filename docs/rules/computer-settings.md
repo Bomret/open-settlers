@@ -45,13 +45,13 @@ Steps, in order. Word arithmetic is 16-bit.
 **Status:** confirmed. The four buttons of the person's panel call it with 1, 5, 20, and 100 (`0x4476ff` to `0x447722`). The sound is 2 where any knight was
 made and 4 where none.
 
-For each settler in table order that waits in a storage of the player (state 1), has no job, and whose storage holds a sword and a shield, the routine
-takes one of each, clears the storage's list head of the jobless, and gives the settler the job of a knight of level 0. The player's counts of
+For each settler in table order that waits in a storage of the player (state 1), has no job, and whose own storage (the byte 14 of the settler) holds a sword and a shield, the routine
+takes one of each from that storage, takes 1 from its word `+0x40` (a 16-bit word: 0 wraps to `0xffff`, recording `recruit-mixed-0`), clears the storage's list head of the jobless, and gives the settler the job of a knight of level 0. The player's counts of
 knights (`-0x10`, `-0xe`, and `+0x11a`) change with it. It stops where the count is made. The list head is cleared whenever a knight is made,
 whether or not it names the settler (recordings `recruit-two-storages` and `recruit-mixed-0`, where the head of the second storage names no settler of
 it). It stays where no knight is made (`recruit-no-shield`). The engine's command is `Recruit` (`CommandKind.Recruit`), which applies for players 0 to 3
 by this rule and refuses a count outside 1 to 65535 and a call that makes none. `PlayerEconomyTests` replays the one-storage `recruit:` recordings.
-The recordings with two storages are not representable (the engine has one storage per player). The map view and the game view offer no control that
+`PlayerEconomyTests` replays every `recruit:` recording, the two-storage ones included, with one item of the table for each recorded storage. The map view and the game view offer no control that
 sends `Recruit`. Only the settings task sends it.
 
 ## The distribution half
@@ -66,8 +66,8 @@ the engine sends each as an exact word (`Command.Word` of `SetSetting`). The rul
 
 - The words `+0x16`, `+0x18`, `+0x2c`, and `+0x2e` of the player block have no writer in the program that was found. The engine holds them 0.
   **Inferred.**
-- The jobless word `+0x40` of a storage is the count of the player's jobless settlers that wait in the castle. The engine has one storage per player.
-  **Inferred.**
+- The jobless word `+0x40` of a storage is the count of the player's settlers without a job that wait in it. **Inferred.** The engine's task counts the
+  settlers that wait in each storage of the player (`SettingsTask`), since the word is kept only where settlers are created.
 
 ## Engine rule
 

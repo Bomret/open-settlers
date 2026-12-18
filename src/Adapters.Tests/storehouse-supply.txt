@@ -1,0 +1,47 @@
+# Expected values for the split of new settlers over the storages (docs/rules/new-settlers.md, "The pick of the storage"), captured from the original
+# program in the emulator (ADR 0008) by tools/GhidraDump/emulate.py with the verb supply and the scenario setting stores (the header of EmulateMapStart.java):
+# a castle game at rate 40 with the castle at 18,20 (its item holds 5 settlers without a job and no sword or shield) and two finished storehouses, A with its
+# flag at 24,24 (item slot 1) and B with its flag at 15,20 (item slot 2). A block is the lines of the command on its "# NAME COMMAND" line, each output line
+# reduced to what follows the label. A pass line lists the settler made (s<slot>=, its 16 bytes: byte 14 is the item's slot, the node words are its building's),
+# the timer, the castle's swords and shields (goods=), and st= (SLOT:SWORDS,SHIELDS,JOBLESS of each item: the words +0x36, +0x38, +0x40). A WAITING entry
+# 21=N gives the item N settlers without a job; the switch byte C0.80.4 sets bit 2 of byte 1 of the item (the bar on new settlers). A good entry is the
+# good's number less 1: 24=N and 25=N are the sword and the shield.
+# split-empty-first: the item with no settler without a job is the first pick; split-fewest: else the one with the fewest, the first of equals;
+# split-barred: the barred item gets none; split-knights: a knight is made only where an item holds a sword and a shield, whatever the others hold,
+# and with none that holds both the settler is made without a job (the owed knight waits).
+# split-empty-first supply:1:1234,5678,9ABC:0:18,20:40:1000:25,0;26,0#stores=24,24///;15,20/24=0/21=1/
+pass=start period=03E8 timer=03E8,8000,0000 goods=0,0 st=0:0,0,5/1:0,0,0/2:0,0,1 free=01DD cap=01B6,003E rng=DDEC,FD2A,75D1
+pass=125 phase=27 clock=1008 s23=540000005C170000F003010000000100 timer=03E0,CE20,0000 goods=0,0 st=0:0,0,5/1:0,0,1/2:0,0,1 rng=B270,ACC3,0498
+pass=250 phase=20 clock=2008 s24=540000005C170000D807010000000100 timer=03E0,1C40,0001 goods=0,0 st=0:0,0,5/1:0,0,2/2:0,0,1 rng=1665,C62B,C138
+pass=375 phase=13 clock=3008 s25=5400000038130000C00B010000000200 timer=03E0,6A60,0001 goods=0,0 st=0:0,0,5/1:0,0,2/2:0,0,2 rng=55D9,EE90,0924
+pass=500 phase=6 clock=4008 s26=540000005C170000A80F010000000100 timer=03E0,B880,0001 goods=0,0 st=0:0,0,5/1:0,0,3/2:0,0,2 rng=2205,427F,4436
+pass=625 phase=32 clock=5008 s27=54000000381300009013010000000200 timer=03E0,06A0,0002 goods=0,0 st=0:0,0,5/1:0,0,3/2:0,0,3 rng=F6E5,CA90,5B66
+pass=750 phase=25 clock=6008 s28=540000005C1700007817010000000100 timer=03E0,54C0,0002 goods=0,0 st=0:0,0,5/1:0,0,4/2:0,0,3 rng=82A3,2F09,C053
+pass=875 phase=18 clock=7008 s29=5400000038130000601B010000000200 timer=03E0,A2E0,0002 goods=0,0 st=0:0,0,5/1:0,0,4/2:0,0,4 rng=30CC,8A01,7121
+# split-fewest supply:1:1234,5678,9ABC:0:18,20:40:1000:25,0;26,0#stores=24,24//21=3/;15,20//21=1/
+pass=start period=03E8 timer=03E8,8000,0000 goods=0,0 st=0:0,0,5/1:0,0,3/2:0,0,1 free=01DA cap=01B6,003E rng=DDEC,FD2A,75D1
+pass=125 phase=27 clock=1008 s26=5400000038130000F003010000000200 timer=03E0,CE20,0000 goods=0,0 st=0:0,0,5/1:0,0,3/2:0,0,2 rng=B270,ACC3,0498
+pass=250 phase=20 clock=2008 s27=5400000038130000D807010000000200 timer=03E0,1C40,0001 goods=0,0 st=0:0,0,5/1:0,0,3/2:0,0,3 rng=1665,C62B,C138
+pass=375 phase=13 clock=3008 s28=540000005C170000C00B010000000100 timer=03E0,6A60,0001 goods=0,0 st=0:0,0,5/1:0,0,4/2:0,0,3 rng=55D9,EE90,0924
+pass=500 phase=6 clock=4008 s29=5400000038130000A80F010000000200 timer=03E0,B880,0001 goods=0,0 st=0:0,0,5/1:0,0,4/2:0,0,4 rng=2205,427F,4436
+pass=625 phase=32 clock=5008 s30=540000005C1700009013010000000100 timer=03E0,06A0,0002 goods=0,0 st=0:0,0,5/1:0,0,5/2:0,0,4 rng=F6E5,CA90,5B66
+pass=750 phase=25 clock=6008 s31=54000000381300007817010000000200 timer=03E0,54C0,0002 goods=0,0 st=0:0,0,5/1:0,0,5/2:0,0,5 rng=82A3,2F09,C053
+pass=875 phase=18 clock=7008 s32=5400000048140000601B010000000000 timer=03E0,A2E0,0002 goods=0,0 st=0:0,0,6/1:0,0,5/2:0,0,5 rng=30CC,8A01,7121
+# split-barred supply:1:1234,5678,9ABC:0:18,20:40:1000:25,0;26,0#stores=24,24//21=1/C0.80.4;15,20//21=3/
+pass=start period=03E8 timer=03E8,8000,0000 goods=0,0 st=0:0,0,5/1:0,0,1/2:0,0,3 free=01DA cap=01B6,003E rng=DDEC,FD2A,75D1
+pass=125 phase=27 clock=1008 s26=5400000038130000F003010000000200 timer=03E0,CE20,0000 goods=0,0 st=0:0,0,5/1:0,0,1/2:0,0,4 rng=B270,ACC3,0498
+pass=250 phase=20 clock=2008 s27=5400000038130000D807010000000200 timer=03E0,1C40,0001 goods=0,0 st=0:0,0,5/1:0,0,1/2:0,0,5 rng=1665,C62B,C138
+pass=375 phase=13 clock=3008 s28=5400000048140000C00B010000000000 timer=03E0,6A60,0001 goods=0,0 st=0:0,0,6/1:0,0,1/2:0,0,5 rng=55D9,EE90,0924
+pass=500 phase=6 clock=4008 s29=5400000038130000A80F010000000200 timer=03E0,B880,0001 goods=0,0 st=0:0,0,6/1:0,0,1/2:0,0,6 rng=2205,427F,4436
+pass=625 phase=32 clock=5008 s30=54000000481400009013010000000000 timer=03E0,06A0,0002 goods=0,0 st=0:0,0,7/1:0,0,1/2:0,0,6 rng=F6E5,CA90,5B66
+pass=750 phase=25 clock=6008 s31=54000000381300007817010000000200 timer=03E0,54C0,0002 goods=0,0 st=0:0,0,7/1:0,0,1/2:0,0,7 rng=82A3,2F09,C053
+pass=875 phase=18 clock=7008 s32=5400000048140000601B010000000000 timer=03E0,A2E0,0002 goods=0,0 st=0:0,0,8/1:0,0,1/2:0,0,7 rng=30CC,8A01,7121
+# split-knights supply:1:1234,5678,9ABC:0:18,20:40:1000:25,0;26,0#stores=24,24/24=2+25=2/21=3/;15,20///
+pass=start period=03E8 timer=03E8,8000,0000 goods=0,0 st=0:0,0,5/1:2,2,3/2:0,0,0 free=01DB cap=01B6,003E rng=DDEC,FD2A,75D1
+pass=125 phase=27 clock=1008 s25=5400000038130000F003010000000200 timer=03E0,CE20,0000 goods=0,0 st=0:0,0,5/1:2,2,3/2:0,0,1 rng=B270,ACC3,0498
+pass=250 phase=20 clock=2008 s26=580000005C170000D807010000000100 timer=03E0,1C40,0000 goods=0,0 st=0:0,0,5/1:1,1,3/2:0,0,1 rng=1665,C62B,C138
+pass=375 phase=13 clock=3008 s27=5400000038130000C00B010000000200 timer=03E0,6A60,0000 goods=0,0 st=0:0,0,5/1:1,1,3/2:0,0,2 rng=4D4D,0C92,7BDA
+pass=500 phase=6 clock=4008 s28=5400000038130000A80F010000000200 timer=03E0,B880,0000 goods=0,0 st=0:0,0,5/1:1,1,3/2:0,0,3 rng=20B2,6265,C35A
+pass=625 phase=32 clock=5008 s29=580000005C1700009013010000000100 timer=03E0,06A0,0000 goods=0,0 st=0:0,0,5/1:0,0,3/2:0,0,3 rng=9A13,77B3,12FB
+pass=750 phase=25 clock=6008 s30=540000005C1700007817010000000100 timer=03E0,54C0,0000 goods=0,0 st=0:0,0,5/1:0,0,4/2:0,0,3 rng=2587,5BF9,2BEC
+pass=875 phase=18 clock=7008 s31=5400000038130000601B010000000200 timer=03E0,A2E0,0000 goods=0,0 st=0:0,0,5/1:0,0,4/2:0,0,4 rng=F9EC,C759,1B11

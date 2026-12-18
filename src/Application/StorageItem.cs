@@ -31,8 +31,18 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     /// <summary>The slot of the storage's flag in the flag table, or -1 before it is placed.</summary>
     public int FlagSlot { get; private set; } = -1;
 
-    /// <summary>The settlers of the storage without a job (word at 0x40 of the storage item).</summary>
-    public int JoblessCount { get; internal set; }
+    /// <summary>
+    /// The settlers of the storage without a job (word at 0x40 of the storage item), a 16-bit word that wraps as the original's does. The setter is public
+    /// because the tests of other projects and the request side set the word from outside the Application assembly, and INV-0012 lets no other test
+    /// project see its internals.
+    /// </summary>
+    public ushort JoblessCount { get; set; }
+
+    /// <summary>
+    /// The storage takes no new settlers (bit 2 of byte 1 of the storage item): the pick that splits new settlers over the storages passes it by
+    /// (<c>Settler_CreateInStorage</c>, <c>0x44333d</c>, <c>docs/rules/new-settlers.md</c>). The settlers a storage already holds stay.
+    /// </summary>
+    public bool BarsNewSettlers { get; set; }
 
     /// <summary>The settlers a request has sent out of the storage that have not left it yet (word at 0x4a of the storage item).</summary>
     public int LeavingCount { get; internal set; }

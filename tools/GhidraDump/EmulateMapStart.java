@@ -404,7 +404,7 @@
 //                            state of each settler of the node) follow. The building reported is the one the first down@ names, else the target.
 //
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). Every verb that builds a game
-// takes them (the mini-world verbs census, settings, recruit, review, needs, and distribute too, as noted).
+// takes them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn too, as noted; supply lists the words of every item as st= under stores).
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
 //   #stores=ENTRY;ENTRY...   storages. ENTRY is HEAD/STOCK/WAITING/SWITCHES: HEAD X,Y[,PLAYER] a new finished storehouse with its flag at X,Y (the
 //                            flag button of player 0 puts it where none stands), whose handler's first turn (0x42ecc7) and keeper's start (0x43cbac)
@@ -2883,6 +2883,7 @@ public class EmulateMapStart extends GhidraScript {
         String[] f = rest.split(":");
         miniWorld(f[0]);
         miniBuildings(f.length > 1 ? f[1] : "-");
+        standMiniStores();
         java.util.List<String> posted = new java.util.ArrayList<>();
         runHooked(0x42abac, pc -> {
             try {
@@ -5000,7 +5001,31 @@ public class EmulateMapStart extends GhidraScript {
     private String supplyState(long player) throws Exception {
         return "timer=" + hex4(getWord(player + 0x120)) + "," + hex4(getWord(player + 0x126)) + ","
                 + hex4(getWord(player + 0x10c)) + " goods=" + getWord(TABLES + 0x60000 + 0x36) + ","
-                + getWord(TABLES + 0x60000 + 0x38);
+                + getWord(TABLES + 0x60000 + 0x38) + storesState();
+    }
+
+    /**
+     * With the scenario setting stores, the words of each item of the storage table: " st=SLOT:SWORDS,SHIELDS,JOBLESS/..." (the words +0x36, +0x38,
+     * and +0x40 of each item in use below the table's count +0x266). Nothing without the setting, so the lines of a game with the castle alone stay.
+     */
+    private String storesState() throws Exception {
+        if (storesSetting.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder(" st=");
+        long bitmap = getInt(STATE + 0xf4);
+        int count = getWord(STATE + 0x266);
+        boolean first = true;
+        for (int slot = 0; slot < count; slot++) {
+            if ((emu.readMemory(toAddr(bitmap + slot / 8), 1)[0] >> (7 - slot % 8) & 1) == 0) {
+                continue;
+            }
+            long item = TABLES + 0x60000 + 0x78L * slot;
+            out.append(first ? "" : "/").append(slot).append(":").append(getWord(item + 0x36)).append(",")
+                    .append(getWord(item + 0x38)).append(",").append(getWord(item + 0x40));
+            first = false;
+        }
+        return out.toString();
     }
 
     /**

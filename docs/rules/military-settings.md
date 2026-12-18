@@ -59,7 +59,8 @@ the wanted count (`+0x18a`) with the count standing (`+0x18c`) and takes one cas
   standing count falls by 1.
 - **More wanted than standing:** it posts the waiting knight of the highest level as a defender. Where none waits, it makes a waiting
   jobless settler a knight of the first level where the stock holds a sword and a shield, as the knights' request does
-  ([Military buildings](military-buildings.md#the-request-for-a-knight)). The new defender enters the state `0x4b` with a timer of 6000.
+  ([Military buildings](military-buildings.md#the-request-for-a-knight)), and takes 1 off the item's word `+0x40` (the settlers without a job) with the sword
+  and the shield. The new defender enters the state `0x4b` with a timer of 6000.
 
 A defender in the state `0x4b` keeps the castle: its timer wraps draw from the generator like the knights inside a building, with the limit table
 read at twice the knight's level.

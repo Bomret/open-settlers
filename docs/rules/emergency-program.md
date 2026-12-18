@@ -49,6 +49,12 @@ names the removed building's slot. The slot 0 is the castle's.
 morale and the settler caps and before the castle's hand-out of goods. It returns for a player not in the game and
 where bit 0 is set. Otherwise, in order:
 
+The castle is the item whose slot the player block's word `+0x108` holds (the mini world of the harness writes the player's number there; `Castle_Place` writes
+the castle's slot). The check reads that item alone, so the planks and stones of a storehouse count for nothing, and the owed goods go back to the castle's item
+(**emulated**: `warn-storehouse-planks-not-counted` and `warn-storehouse-pay-back-to-castle` in `src/Application.Tests/emergency-program.txt`). The engine reads the player's
+first item, the castle's while the castle stands. **Departure:** once the castle's item is freed and a storehouse remains, the first item is the
+storehouse's, where the original still reads the item the word `+0x108` names (the freed castle is the slice of the castle's fall).
+
 1. Where bit 1 is clear and the castle's planks are 0: set bit 1. Where bit 2 is clear set bit 6 (and post message
    10). The timer becomes 2.
 2. The same for stones with bit 2 and the other bit (message 10, timer 2).

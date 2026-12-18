@@ -165,7 +165,7 @@ public static class GameFactory
         );
         var territory = new Territory(map, buildings, tables);
         var supplies = settlerSupply
-            ? new SettlerSupplies(settlerRate, clock, storages, settlers, history, players, territory)
+            ? new SettlerSupplies(settlerRate, clock, storages, buildings, settlers, history, players, territory)
             : null;
         var removal = new Removal(
             movement,
@@ -243,7 +243,7 @@ public static class GameFactory
                 players,
                 buildings,
                 settlers,
-                storages.Of,
+                storages.OfPlayer,
                 territory.OwnedNodes,
                 draws,
                 () => game!.Sink
