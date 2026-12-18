@@ -142,7 +142,8 @@
 //                            the flag fx,fy, with the marks the castle leaves as wood does). The passes of wood run; before the
 //                            pass AT (a click written N=click, as 600=f@17,5, runs before the pass N instead) the CLICKS run in order,
 //                            each the click handler's routine on a node: f:x,y the remove click
-//                            0x4615cf (a flag by 0x462153, a building by 0x4617fd, anything else refused), r:x,y the road click
+//                            0x4615cf (a flag by 0x462153, a building by 0x4617fd, anything else refused), x:x,y[,1] the take-down of the building on the
+//                            node by 0x4617fd (with 1, bit 6 of byte 5 set first; the word +0x16e of the verb's castle stays 0, which names no settler) with no click handler (the castle's, as the capture of a castle runs it), r:x,y the road click
 //                            0x462d88 (road take-down 0x462e1d), p:x,y the flag button 0x442244 (a flag put on a node of a road splits the road: docs/rules/roads.md), b:x,y[,T] the building placement 0x449a63 (object code 2, or the object code of the type T by the size table 0x42d307) after the check, c:x,y only the classification 0x44b6e6 (the class at +0x100 and
 //                            +0x101 of the player), s:0,0 the classification of every tile of the territory, v:0,0 the same with the height the
 //                            evaluator leaves (the word at +0x102), and l:x,y,H the heights of
@@ -407,7 +408,7 @@
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). Every verb that builds a game
 // takes them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn too, as noted; supply lists the words of every item as st= under stores).
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
-//   #down=PASS@X,Y;...       (the verb home only) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
+//   #down=PASS@X,Y;...       (the verbs home and supply) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
 //                            settler of the verb was sent home at its pass AT where PASS is AT
 //   #stores=ENTRY;ENTRY...   storages. ENTRY is HEAD/STOCK/WAITING/SWITCHES: HEAD X,Y[,PLAYER] a new finished storehouse with its flag at X,Y (the
 //                            flag button of player 0 puts it where none stands), whose handler's first turn (0x42ecc7) and keeper's start (0x43cbac)
@@ -4783,6 +4784,25 @@ public class EmulateMapStart extends GhidraScript {
                         seen = now;
                         continue;
                     }
+                    if (kind.equals("x")) {
+                        // x@x,y takes the building on the node x,y down with Building_Remove (0x4617fd) as the capture of a castle does, with no
+                        // click handler: the handler refuses the castle. The castle's land, goods, and settlers follow as the take-down leaves them.
+                        if (xy.length > 2) {
+                            // x@x,y,1 sets bit 6 of byte 5 first (the worker inside, which the first settler's entry sets in a game that plays), so the
+                            // castle-only steps of the take-down run; without it the bit stays clear, as the placement of this verb leaves it.
+                            long mapBase = getInt(STATE + MAP_BUFFER);
+                            long hutItem = TABLES + 0x20000 + 0x12L * getWord(mapBase + getWord(STATE + 0x36)
+                                    + ((((long) y) << getWord(STATE + 0x30)) + x) * 4);
+                            emu.writeMemory(toAddr(hutItem + 5), new byte[] {(byte) (emu.readMemory(toAddr(hutItem + 5), 1)[0] | 0x40)});
+                        }
+                        putInt(REGISTERS, x);
+                        putInt(REGISTERS + 4, y);
+                        call(0x4617fd);
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=-1" + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
                     putWord(player + 0xfc, x);
                     putWord(player + 0xfe, y);
                     emu.writeMemory(toAddr(player + 0x100), new byte[4]);
@@ -4992,6 +5012,7 @@ public class EmulateMapStart extends GhidraScript {
                 + hex4(getWord(STATE + RNG_2)));
         int clock = 0;
         for (int pass = 0; pass < passes; pass++) {
+            takeDownSetting(pass);
             clock += 8;
             int phase = simulationPass(clock);
             afterPass(pass, clock);
@@ -5011,6 +5032,19 @@ public class EmulateMapStart extends GhidraScript {
                 println("EMU " + label + " pass=" + pass + " phase=" + phase + " clock=" + clock + line + " " + stateNow
                         + " rng=" + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + ","
                         + hex4(getWord(STATE + RNG_2)));
+            }
+        }
+    }
+
+    /** The setting down (PASS@X,Y;...): takes the building at the node down with Building_Remove (0x4617fd) before the pass PASS. */
+    private void takeDownSetting(int pass) throws Exception {
+        for (String takeDown : downSetting.isEmpty() ? new String[0] : downSetting.split(";")) {
+            String[] when = takeDown.split("@");
+            if (pass == Integer.parseInt(when[0])) {
+                String[] node = when[1].split(",");
+                putInt(REGISTERS, Integer.parseInt(node[0]));
+                putInt(REGISTERS + 4, Integer.parseInt(node[1]));
+                call(0x4617fd);
             }
         }
     }

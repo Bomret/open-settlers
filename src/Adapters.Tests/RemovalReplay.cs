@@ -438,7 +438,15 @@ static class RemovalReplay
                             .BeTrue(because: $"{name}: the hut at the flag {node[0]},{node[1]} has its site");
                     }
 
-                    if (click.Kind is not ('d' or 'h' or 'g'))
+                    if (click.Kind == 'x')
+                    {
+                        // x@x,y: the take-down of the castle by the capture's routine (0x4617fd), which no command gives.
+                        // The verb's settler table holds no dummy, so the castle's first settler is slot 0 there, which the word +0x16e (0) names as nobody.
+                        game.Players.CastleSettler[0] = -1;
+                        game.TakeCastleDown(0).Should().BeTrue(because: $"{name}: the castle stands");
+                    }
+
+                    if (click.Kind is not ('d' or 'h' or 'g' or 'x'))
                     {
                         game.RemovalCommandAt(node[0], node[1])
                             .Should()
@@ -479,7 +487,7 @@ static class RemovalReplay
                     {
                         game.Digest().Should().Be(digest, because: $"{name}: a refused click changes nothing");
                     }
-                    else if (click.Kind != 'h')
+                    else if (click.Kind is not ('h' or 'x'))
                     {
                         game.Digest()
                             .Should()

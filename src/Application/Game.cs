@@ -210,6 +210,28 @@ public sealed class Game(GameParts parts)
     }
 
     /// <summary>
+    /// Takes the player's castle down as the capture of a castle does (<see cref="Removal.TakeCastleDown"/>, <c>0x4617fd</c>), with no attacker: the seam
+    /// of a scenario that starts after a castle fell. Tells whether the player had a castle standing.
+    /// </summary>
+    public bool TakeCastleDown(int player)
+    {
+        var castle = _parts.Buildings.FirstOrDefault(building =>
+            building.Type == BuildingType.Castle
+            && building.Player == player
+            && !building.IsDemolishing
+            && !building.IsFree
+        );
+        if (castle is null)
+        {
+            return false;
+        }
+
+        _parts.Removal.TakeCastleDown(castle);
+
+        return true;
+    }
+
+    /// <summary>
     /// What the attack window offers the player against the building on the node (<see cref="AttackLaunch.OfferAt"/>), or null where the
     /// node is no target. It reads the game and changes nothing.
     /// </summary>

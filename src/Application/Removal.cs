@@ -971,6 +971,8 @@ public sealed class Removal(
             }
             else if (isCastle)
             {
+                // The worker branch's own countdown (0x461e51): the burn of a castle with its worker inside runs from 0x1fff.
+                building.BurnLeft = 0x1fff;
                 SendCastleSettlerHome(building.Player);
             }
             else
