@@ -38,8 +38,9 @@ The turns after the first (bit 4 set) ask for settlers:
   (`0x42be63`) for a settler of job 0, the carrier. The settler that arrives becomes the storehouse's keeper.
 - With bit 6 set, byte 1 of the item with bits 1 and 3 clear, and the item's word at `+0x40` (the settlers without a job it
   holds) 0, the handler counts down the owner's word `+0x160`, which starts at 5, and asks for a settler of job 21 each time it
-  runs out and starts again at 5. **Inferred:** bits 1 and 3 of byte 1 are the switches "empty out goods" and "empty out
-  settlers", and a storehouse that empties out asks for no settler. Bit 2 of that byte bars the storage from new settlers ([New settlers](new-settlers.md#making-one-settler)). **Unknown:** bit 0 of that byte.
+  runs out and starts again at 5. Bits 1 and 3 of byte 1 are the switches "empty out goods" and "empty out
+  settlers", and a storehouse that empties out asks for no settler (the mask `0x0a` at `0x42ede2`, [The switches](#the-switches)). Bit 2 of that byte bars the storage from new
+  settlers ([New settlers](new-settlers.md#making-one-settler)), as the settlers switch's refuse.
 - Its tail (`0x42edb9`, run by every turn that has bit 4 set) adds the item's word at `+0x22` to the owner's word `+0x180`, and clears the link of the building's node where it names a settler
   that stands elsewhere. **Inferred.**
 
@@ -57,8 +58,9 @@ The start routine of job 0 (entry 0 of `Settler_JobStartTable`, `0x43ca54`) is `
 The keeper keeps his count with the carriers: the player's word for job 0 still counts him. The building takes bit 6 of byte 5 and
 the keeper's slot in its word at 10 when a settler enters (the entering code `0x4398ea`, [Settlers](settlers.md#the-walk)); `Settler_PassDoor`
 (`0x43c96b`) sets no bit of the building and runs the job's start routine.
-The flag's `+0x44` bit 7 is the mark the search for a storage reads ([The searches](#the-searches)). **Inferred:** it is also the switch "accept goods", and
-`+0x42` bit 7 the switch "accept settlers"; the slices that port the switches decide the bits.
+The flag's `+0x44` bit 7 is the mark the search for a storage reads ([The searches](#the-searches)); it is the switch "accept goods", and
+`+0x42` bit 7 is the switch "accept settlers" ([The switches](#the-switches)). A keeper that arrives after a switch change writes both marks as accept again, and the
+item's bits stay.
 
 ## A settler waiting in the storehouse
 
@@ -129,7 +131,66 @@ yet has an unmarked flag, so no search reaches it.
   flag is one flag from each: the earlier listed, the castle, serves it) and `site-storehouse` (the castle's planks taken to 0: the storehouse serves
   the plank steps and its stock falls), and `sites-both` (two sites, the castle serving the one at the flag it labels first and the storehouse the one beyond its flag, in each
   cycle: each storage's best rank, the label of the first search to reach a flag, and the last listed storage's hand-out first).
-- **The empty-out branch** of the routine (bit 1 of the item's byte 1) is not ported (a later slice of the scope).
+- **The empty-out branch** of the routine (bit 1 of the item's byte 1) is in [The switches](#the-switches).
+
+## The switches
+
+**Status:** confirmed (`0x447956` to `0x447ba6`, `0x429784`, `0x438eeb`, `0x42ede2`), **emulated** (`src/Adapters.Tests/storage-switches.txt`) for the six handlers.
+
+A storage has two switches, one for goods and one for settlers, each set to accept, refuse, or empty out. The panel of a castle and of a storehouse (screen `0x26`)
+has six buttons, the panel actions 195 to 200 of the table at `0x44668c`, whose handlers lie in the cluster `0x447956` to `0x447c37`. Each resolves the player's
+selected node to the building there, its item, and the item's flag (`0x447c38`), and sets the panel redraw word to `0x2c`. They act on any building's item, so the castle has the
+switches too. A refuse or an empty-out button acts only while the view's second pointer button is held (bit 3 of the view's byte 1); the two accept buttons do not test it.
+
+| Action | Handler | Item byte 1 | Flag byte | Release |
+|---|---|---|---|---|
+| 195 accept goods | `0x447956` | bits 0 and 1 clear | `+0x44` bit 7 set | none |
+| 196 refuse goods | `0x4479a3` | bit 0 set, bit 1 clear | `+0x44` bit 7 clear | `0x4311e6` |
+| 197 empty goods out | `0x447a35` | bits 0 and 1 set | `+0x44` bit 7 clear | `0x4311e6` |
+| 198 accept settlers | `0x447ac7` | bits 2 and 3 clear | `+0x42` bit 7 set | none |
+| 199 refuse settlers | `0x447b14` | bit 2 set, bit 3 clear | `+0x42` bit 7 clear | `0x4310bd` |
+| 200 empty settlers out | `0x447ba6` | bits 2 and 3 set | `+0x42` bit 7 clear | `0x4310bd` |
+
+The bit 2 that bars a storage from new settlers ([New settlers](new-settlers.md#making-one-settler)) is part of the settlers switch, so a refusing and an emptying
+settlers switch both bar it. `0x4310bd` is the settlers part of `Flag_ReleaseGoods` (`0x4312ed`): a settler whose target is the flag and whose mode is below 0, on its way in
+state 2, 1, or `0xf` (or 5 or 7 with next state 2), takes mode `0xfe` and target 0 and picks a storage again. `0x4311e6` is the carriers' goods part: goods that
+have the flag as their destination lose it. **Stand-in:** the engine ports the settlers part only; no good has a storage's flag as its destination there.
+
+What the switches change:
+
+- **The searches.** A flag with bit 7 of `+0x44` clear is no storage to the search for a good with no request (`Flag_StorageSearch`, `0x45d3ea`), and a flag with bit 7
+  of `+0x42` clear is none to the settlers' searches (`0x42b678`, `0x42c041`, and the pick `Storage_Pick`, `0x45d09b`). **Emulated** through the flag bytes of the recording.
+- **Emptying goods.** The hand-out routine (`0x42965c`) lists a storage for the race only with byte 1 bit 1 clear. For an item with the bit set (`0x429784`), the branch to
+  `0x429901` goes through the good numbers 25 down to 0 and takes the good whose stock word is not 0 and whose byte of the player's evacuation order (the player block's bytes
+  from `+0x60`, written by `Player_SetGoodsOrder`, `0x445643`, which the panel's reset button `0x447e1c` calls) is the greatest, above 0 and above every earlier one. With none it
+  does nothing. Otherwise the stock falls by one and the good number plus 1 goes into the item's first free outstanding slot (`+0x3a`, else `+0x3b`) with destination 0; the
+  goods settler carries it to the flag later. The order's bytes by good code 1 to 26 are 5, 3, 6, 1, 2, 4, 7, 8, 9, 10, 12, 13, 11, 25, 26, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 23.
+- **Emptying settlers.** A settler in state 1 (`Settler_WaitInStorage`, `0x438eeb`, `0x438f2d` to `0x438f78`) leaves the list instead of entering it where bit 3 is set and the item's
+  count of leaving settlers (`+0x4a`) is below 3: the list head goes where it names him, the mode becomes `0xfd`, the count rises, and the state becomes 15 (`0x43dd4a`), which steps
+  out through the door and lowers the count again. The next state after state 15 is `0x49` for mode `0xfd` (`0x43de51`). State `0x49` (`0x43584a`) draws the generator for two
+  bytes, each masked with 15, and a value below 8 becomes the value less 15, so each offset is 8 to 15 nodes away to either side. It redraws until the node has no object and a height
+  other than 0, takes the offsets as its walk (mode and word `+0xc`), and sets the walk's state, `0x10` for most jobs and `0x35` for the knights (jobs 22 to 26). There is no test of the owner. After
+  the walk the settler goes home as any settler does, and a refusing storage's flag is no pick.
+- **The tail.** The countdown request for a settler of job 21 runs only where the item's byte 1 and `0x0a` is 0 (`0x42ede2`).
+
+### The switches in the engine
+
+`StorageItem` holds `GoodsSwitch` and `SettlersSwitch`, each a `SwitchMode` (accept, refuse, empty out), and `BarsNewSettlers` reads true for a settlers switch
+that is not accept. `Flag.AcceptsGoods` and `Flag.AcceptsSettlers` are the two bit-7 marks the searches read; `Flag.IsStorage` also sets both to accept, as the keeper's start does.
+`CommandKind.SetSwitch` (`SetSwitchHandler`) names the storage by its building's node and sets the item and the flag mark together. It refuses with no change a node with no building,
+a building of another player, a building with no storage item (a site, a building that is no storage), and a command with no switch or no setting. It applies one rule to every player
+(INV-0020). The history records `switch-set` on the building. The digest mixes the command's switch and setting, and the two switches of each storage that is not accepting
+in both, so a game with every storage accepting digests as before. The play-script verb is `set-switch <x> <y> goods|settlers accept|refuse|empty-out` (`README.md`). The engine departs in
+these places:
+
+- **Stand-in:** the goods an emptying storage hands out lie on the storage's own flag at once, with no destination, as the hand-out's stand-in does (below). The original's outstanding
+  slots and its goods settler's carry-out are not ported, so an emptying storage hands out one good per step and cycle until its stock is gone, and a recording of the goods is
+  compared only up to the first lay.
+- **Stand-in:** the evacuation order is a rule table value of each good (`GoodEntry.EvacuationRank`), the same for every player. The History Edition source reads it from `0x445643`;
+  the basic set's rank is the good's transport priority. The original keeps the order in the player block, where a panel changes it; the engine has no such panel.
+- The goods part of the release (`0x4311e6`) is not ported.
+- A settler on its way to a storage whose settlers switch changes is sent to pick again at once (`SetSwitchHandler`), a `ToStorage` with no target, as the settlers part of the release does.
+- `CastleRoster.Idle` sends the waiting settler out (`Leaving` with `ToWander`, and `Wanders`, state `0x49`, in `WalkHomeBehavior.Wander`), and `Tail` tests both emptying switches.
 
 ## In the engine
 
@@ -144,8 +205,8 @@ large building's is.
   (`StorageTable.Allocate`), so that each good handed in is counted in it. The first turn ends before the tail (`0x42ed8d`), as the program does.
 - **The tail** (`0x42edb9`) is `CastleRoster.Tail`, which the castle's handler ends in too. The countdowns are two: the castle's own `+0x174` (the repeated request
   for a knight, before the tail, not ported) and the tail's `+0x160` (`PlayerBlocks.JoblessCountdown`), which is 0 at a game's start (the emulator's `cd=` field), falls where a worker is inside and the item holds no
-  settler without a job, and where it was 0 starts again at 5 and asks for a settler of job 21 (`CastleRoster.RequestJobless`, see **The searches**). The switches'
-  mask is not ported. The item's gold goes into the player's sum of castle gold (`PlayerBlocks.CastleGold`), so the gold behind the morale counts every storage of the player,
+  settler without a job, and where it was 0 starts again at 5 and asks for a settler of job 21 (`CastleRoster.RequestJobless`, see **The searches**). The mask of the two
+  emptying switches is [ported](#the-switches). The item's gold goes into the player's sum of castle gold (`PlayerBlocks.CastleGold`), so the gold behind the morale counts every storage of the player,
   and the node's settler link is cleared where it names a settler that stands elsewhere. **Emulated:** `gold-storehouse` in `src/Adapters.Tests/military-gold.txt`
   (a castle with 3 gold and a storehouse with 7: the gold total and the morale rise with the 10). The emulator stands the storehouse's first turn at the stand, so its tail
   runs one building turn earlier than the engine's; `MilitaryGoldTests` compares the lines from the pass 97 on.
@@ -195,4 +256,4 @@ large building's is.
   (a take-down, a burn, or a capture of its building: `ReleaseGoodsFor`, `0x4312ed`) a settler whose target is its flag is sent home again (mode below 0), searches for a flag, and picks again, as a settler
   on its way to a building that is taken down does. A settler sent to another storage by the move of settlers without a job (`RequestJobless`, mode `0xfe`, job 21) is covered by the same release. The settler enters the item of
   the storage at the flag it reaches and waits in that item's list; a settler without a job is counted in its `+0x40` (`0x43cc5f`). The entry of job 4 (`0x43ceea`) is not ported.
-- **The take-down**, the switches, and the capture are not ported: the slices of the storehouse scope port them.
+- **The take-down** and the capture are not ported: the slices of the storehouse scope port them.

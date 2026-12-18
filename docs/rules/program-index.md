@@ -80,7 +80,7 @@ the quit request returns.
 | `0x41ea82` | `StartScreen_LogoStep1` | Draws entry 40 through `0x41ea59`, then entry 41 at 144,56. | confirmed | game | First step of `StartScreen_PlayLogo`. |
 | `0x41edea` | `StartScreen_LogoStepLast` | Redraws entry 40 alone by a call of `0x41ea59`. | confirmed | game | Last step of `StartScreen_PlayLogo`. |
 | `0x41edf0` | `StartScreen_DrawList` | Draws the list at `0x674824` (entry, x, y words, ended by a negative entry) to the surface record `0x6744b6` through `Gfx_DrawSprite`. | confirmed | game | Called by `Game_InitSettings`; entries 42 to 57. |
-| `0x445643` | `Player_SetGoodsOrder` | Writes a default order of the 26 goods into player `+0x60` to `+0x79`; the phase routine `0x42965c` reads it in the branch for a storage whose item has bit 1 of its second byte set (not ported), which picks the stocked good with the highest value; the request search and the castle's hand-out steps do not read it (inferred role: [Grain split](grain-split.md#the-second-order-of-the-goods)). | confirmed | game | Called by `0x42055e`. |
+| `0x445643` | `Player_SetGoodsOrder` | Writes a default order of the 26 goods into player `+0x60` to `+0x79`; the phase routine `0x42965c` reads it in the branch for a storage whose item has bit 1 of its second byte set ([The switches](storehouse.md#the-switches)), which picks the stocked good with the highest value (`ProgramTablesImporter` reads it as `GoodEntry.EvacuationRank`); the request search and the castle's hand-out steps do not read it (inferred role: [Grain split](grain-split.md#the-second-order-of-the-goods)). | confirmed | game | Called by `0x42055e`. |
 | `0x445716` | `Player_SetDefaults1` | Writes default words into player `+0x140` to `+0x146`: the food each of the four mines asks for, as the rank base of its request ([Distribution settings](distribution.md#the-words)). | confirmed | game | Called by `0x42055e`; `ProgramTablesImporter.DistributionDefaults` reads the words. |
 | `0x445752` | `Player_SetDefaults2` | Writes default words into player `+0x148` to `+0x150`: the planks to a building site, to the boat builder, and to the toolmaker, and the iron to the toolmaker and to the weaponsmith ([Distribution settings](distribution.md#the-words)); the high byte of the word at `+0x148` (`0xffdc`) is the rank a building site's request for planks starts from ([Materials](construction-materials.md#the-building-passs-turn-of-a-site)). | confirmed | game | Called by `0x42055e`; `ProgramTablesImporter.DistributionDefaults` reads the words. |
 | `0x44579c` | `Player_SetDefaults3` | Writes default words into player `+0x152` to `+0x15a`: the coal to the iron smelter, the gold smelter, and the weaponsmith, and the grain to the pig farm (`+0x158`, [Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)) and the mill (`+0x15a`, [Milling](milling.md#the-rank-of-the-request-for-grain)); the grain's split between the two requests is their ranks in the request search ([Grain split](grain-split.md)). | confirmed | game | Called by `0x42055e`; `ProgramTablesImporter.DistributionDefaults` reads the words. |
@@ -318,6 +318,16 @@ Sites:
 | `0x440aae` | `Ui_HandleViews` | For each view, runs the start-screen click handler or the in-game click and panel handlers. | inferred | game | Called by `Main_Loop`. |
 | `0x440b01` | — | The handlers of one view: the start-screen click handler, or the game view's click (`View_HandleClick`) and panel handlers; where bit 2 of the view's byte 1 is set, clears it and runs `Road_UpdateCursor`, `0x44c768`, and `View_PlaceCursorList`. | confirmed | game | Called by `Ui_HandleViews`. See [Roads](roads.md#the-road-markers). |
 | `0x44c768` | — | Writes the panel's button list at view `+0x60`: one list where bit 5 of the state's byte `+0x37e` is set, another in road mode, and otherwise the one the handler of the jump table at `0x44c80f` writes for the player's byte `+0x100`, with a pointer to view `+0xa4` for the road cursor's list. In road mode it leaves the list at `+0xa4` alone. | confirmed | game | Called by `0x440b01`, `View_RunButtonAction`, `Flag_PlaceFromButton`, `Castle_PlaceFromClick`, `Click_Remove`, and `Click_RemoveRoad`. See [Roads](roads.md#the-road-markers). |
+| `0x447956` | `Switch_AcceptGoods` | Storage panel action 195: clears bits 0 and 1 of the item's byte 1 and sets bit 7 of the flag's `+0x44`; the item and flag come from the player's selected node through `0x447c38`. | confirmed | game | [The switches](storehouse.md#the-switches); in the table at `0x44668c`. |
+| `0x4479a3` | `Switch_RefuseGoods` | Action 196, with the second pointer button held: sets bit 0 and clears bit 1 of byte 1, clears bit 7 of `+0x44`, and runs `0x4311e6`. | confirmed | game | [The switches](storehouse.md#the-switches). |
+| `0x447a35` | `Switch_EmptyGoodsOut` | Action 197, with the second pointer button held: sets bits 0 and 1 of byte 1, clears bit 7 of `+0x44`, and runs `0x4311e6`. | confirmed | game | [The switches](storehouse.md#the-switches). |
+| `0x447ac7` | `Switch_AcceptSettlers` | Action 198: clears bits 2 and 3 of byte 1 and sets bit 7 of the flag's `+0x42`. | confirmed | game | [The switches](storehouse.md#the-switches). |
+| `0x447b14` | `Switch_RefuseSettlers` | Action 199, with the second pointer button held: sets bit 2 and clears bit 3 of byte 1, clears bit 7 of `+0x42`, and runs `0x4310bd`. | confirmed | game | [The switches](storehouse.md#the-switches). |
+| `0x447ba6` | `Switch_EmptySettlersOut` | Action 200, with the second pointer button held: sets bits 2 and 3 of byte 1, clears bit 7 of `+0x42`, and runs `0x4310bd`. | confirmed | game | [The switches](storehouse.md#the-switches). |
+| `0x447c38` | `Panel_SelectedStorageItem` | Resolves the player's selected node (`+0xfc`, `+0xfe`) to the building there, its item (`+0xe`), and the item's flag, for the six switch handlers. | confirmed | game | [The switches](storehouse.md#the-switches). |
+| `0x4310bd` | `Flag_ReleaseSettlers` | The settlers part of `Flag_ReleaseGoods`: a settler whose target is the flag, on its way in state 2, 1, or `0xf` (5 or 7 with next state 2), gets mode `0xfe` and target 0 and picks a storage again. | confirmed | game | Called by `0x447b14`, `0x447ba6`, and `Flag_ReleaseGoods`. |
+| `0x4311e6` | `Flag_ReleaseCarrierGoods` | The carriers' goods part of `Flag_ReleaseGoods`: goods with the flag as destination lose it (state 3 or `0xd`, or 5 or `0xb` with next state `0xd`), then the shared tail `0x43144f`. | confirmed | game | Called by `0x4479a3`, `0x447a35`, and `Flag_ReleaseGoods`; not ported. |
+| `0x43584a` | `Settler_Wander` | State `0x49`: the walk of a settler a storage emptied out (mode `0xfd`): two draws of the generator, each byte masked with 15 and moved 8 to 15 nodes away, redrawn until the node has no object and a height; then state `0x10` (`0x35` for the knights) with the offsets as the walk. | confirmed | game | [The switches](storehouse.md#the-switches); reached from `0x43de51`. |
 | `0x44591d` | `Panel_HandleClick` | Hit-tests a panel's buttons and dispatches the action through the table at `0x44668c`. | inferred | game | Called by `0x440c24` and `StartScreen_HandleClick`. |
 | `0x451355` | `Panel_Update` | For each view, runs the handler of the requested or current panel screen. | inferred | game | Called by `Main_Loop`. |
 | `0x45ce5a` | `Panel_CopyToScreen` | For each view, copies the panel into the view's screen. | inferred | game | Called by `Main_Loop`. |
@@ -1451,6 +1461,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x430c5b` | `Node_TakeDownForConquest` | confirmed | Simulation |
 | `0x430ee9` | `Player_SwapInSecondView` | confirmed | Input |
 | `0x430fd3` | `Player_SwapOutSecondView` | confirmed | Input |
+| `0x4310bd` | `Flag_ReleaseSettlers` | confirmed | Views, panels, and drawing |
+| `0x4311e6` | `Flag_ReleaseCarrierGoods` | confirmed | Views, panels, and drawing |
 | `0x4312ed` | `Flag_ReleaseGoods` | confirmed | Castle and build sites |
 | `0x43196a` | `Knight_AttackerAtFlag` | confirmed | Simulation |
 | `0x431c31` | `Msg_Post` | confirmed | Main loop |
@@ -1483,6 +1495,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x434946` | `Settler_ClaimNode` | confirmed | Simulation |
 | `0x4350f8` | — | unknown | Simulation |
 | `0x4353ef` | `Settler_SearchFlag` | confirmed | Simulation |
+| `0x43584a` | `Settler_Wander` | confirmed | Views, panels, and drawing |
 | `0x4359fe` | `Sawmiller_Saw` | confirmed | Simulation |
 | `0x435b17` | `Stonecutter_SearchHeap` | confirmed | Simulation |
 | `0x435c5c` | `Stonecutter_Cut` | confirmed | Simulation |
@@ -1637,6 +1650,13 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x447770` | — | confirmed | Simulation |
 | `0x4478e2` | `Panel_SetWeakAttackers` | confirmed | Simulation |
 | `0x44791c` | `Panel_SetStrongAttackers` | confirmed | Simulation |
+| `0x447956` | `Switch_AcceptGoods` | confirmed | Views, panels, and drawing |
+| `0x4479a3` | `Switch_RefuseGoods` | confirmed | Views, panels, and drawing |
+| `0x447a35` | `Switch_EmptyGoodsOut` | confirmed | Views, panels, and drawing |
+| `0x447ac7` | `Switch_AcceptSettlers` | confirmed | Views, panels, and drawing |
+| `0x447b14` | `Switch_RefuseSettlers` | confirmed | Views, panels, and drawing |
+| `0x447ba6` | `Switch_EmptySettlersOut` | confirmed | Views, panels, and drawing |
+| `0x447c38` | `Panel_SelectedStorageItem` | confirmed | Views, panels, and drawing |
 | `0x447d21` | `Geologist_Click` | confirmed | Simulation |
 | `0x448418` | `Game_ConfirmEnd` | inferred | Program start and game flow |
 | `0x448436` | `Game_EndToStartScreen` | confirmed | Program start and game flow |
@@ -1925,7 +1945,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 589 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 560 confirmed, 73 inferred, 13 unknown.
+Coverage: the index names 599 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 570 confirmed, 73 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:

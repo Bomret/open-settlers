@@ -81,8 +81,8 @@ goods, so a settler that the second pass placed in a storage without weapons is 
 
 **Bit 2 of byte 1 of the storage item** is the bar on new settlers: the pick passes the storage by, whatever it holds. The
 settlers it already holds stay. **Status:** confirmed by the recording `split-barred` below (the item with the
-fewest settlers without a job, bit 2 set, got none). Which control sets the bit, and whether it is part of the settler switch, is for the
-slice of the switches ([Storehouse](storehouse.md)).
+fewest settlers without a job, bit 2 set, got none). The settlers switch's refuse and empty-out buttons set the bit, and its accept button clears it
+([Storehouse](storehouse.md#the-switches)).
 
 **Emulated.** The harness verb `supply` with the scenario setting `stores` stands a castle game with two finished storehouses
 (`tools/GhidraDump/README.md`, "The scenario settings"). `src/Adapters.Tests/storehouse-supply.txt` holds four games at rate 40, whose
@@ -186,7 +186,7 @@ reads no rate, makes no new settler and digests as before.
 - Each try feeds the knight accumulator, and makes a settler without a job in the next slot of `Game.Settlers`: on the
   node of the building of the storage the pick names (`SettlerSupply.Pick`), waiting in that storage (`WaitsInCastle.Storage`),
   stamped with the clock, with the history fill and a `settler-made` event, a settler of the supply's player. The pick goes through
-  `StorageTable.OfPlayer` in slot order and passes an item with `StorageItem.BarsNewSettlers` (bit 2 of byte 1) and, in a knight try, one
+  `StorageTable.OfPlayer` in slot order and passes an item with `StorageItem.BarsNewSettlers` (bit 2 of byte 1, true for a refusing and an emptying settlers switch) and, in a knight try, one
   without a sword and a shield; a knight try with no item left goes through the items again without that condition. The item's
   `JoblessCount` (the word `+0x40`) grows by one. With a knight owed and a sword and a shield (`Good.Sword`, `Good.Shield`) in that
   item, the settler becomes a knight of level 0 (`Knight`, `knight-level-0`, the original's job 22) at once, the item gives
