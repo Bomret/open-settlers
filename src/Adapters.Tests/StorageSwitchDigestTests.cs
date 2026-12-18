@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 using OpenSettlers.Simulation;
@@ -59,8 +60,9 @@ public sealed class StorageSwitchDigestTests
         first.History.EventsOf(first.History.BuildingId(0)).Should().Contain(e => e.Type == EventType.SwitchSet);
     }
 
+    // The switches are set on the item itself, with no command in the game's record, so that only the mix of the item's state can tell the digests apart.
     [TestMethod]
-    public void ASwitchSetChangesTheDigestAndEachSettingAndSwitchIsADifferentState()
+    public void EachSettingOfEachSwitchOfAStorageIsADifferentStateOfTheDigest()
     {
         var control = NewGame();
         var digests = new System.Collections.Generic.HashSet<ulong> { control.Digest() };
@@ -70,7 +72,17 @@ public sealed class StorageSwitchDigestTests
             foreach (var mode in new[] { SwitchMode.Refuse, SwitchMode.EmptyOut })
             {
                 var game = NewGame();
-                Send(game, CommandKind.SetSwitch, 0, 10, 10, which, mode);
+                var item = game.Storages.All.First();
+                if (which == StorageSwitch.Goods)
+                {
+                    item.GoodsSwitch = mode;
+                }
+                else
+                {
+                    item.SettlersSwitch = mode;
+                }
+
+                game.AppliedCommands.Should().Equal(control.AppliedCommands, because: "no command set the switch");
                 digests.Add(game.Digest()).Should().BeTrue(because: $"{which} {mode} is a state of its own");
             }
         }

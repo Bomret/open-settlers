@@ -686,7 +686,7 @@ static class ProgramTablesImporter
         var classes = GoodClassTable(exe);
         var kinds = GoodKindBytes(exe);
         var ranks = TransportPriorityRanks(exe);
-        var evacuation = TransportPriorityRanks(exe, GoodsOrderAddress);
+        var evacuation = TransportPriorityRanks(exe, GoodsOrderAddress, "goods order");
         var buildings = Buildings(exe);
         try
         {
@@ -1284,7 +1284,11 @@ static class ProgramTablesImporter
     // The rank of each good from the routine's instructions. Each good's step must start with mov al, imm8, and the ranks
     // must be 1 to 26 each once: else the routine is not where the table is expected, and the game would run with wrong
     // priorities.
-    static byte[] TransportPriorityRanks(byte[] exe, int address = TransportPriorityAddress)
+    static byte[] TransportPriorityRanks(
+        byte[] exe,
+        int address = TransportPriorityAddress,
+        string table = "transport priority"
+    )
     {
         var goods = GoodTables.Count;
         var code = Slice(exe, address, TransportPriorityStep * goods);
@@ -1294,7 +1298,7 @@ static class ProgramTablesImporter
             if (code[TransportPriorityStep * good] != MovAlOpcode)
             {
                 throw new InvalidDataException(
-                    $"Siedler1.exe holds no transport priority table at 0x{address:x}: no mov al for good {good + 1}."
+                    $"Siedler1.exe holds no {table} table at 0x{address:x}: no mov al for good {good + 1}."
                 );
             }
 
@@ -1304,7 +1308,7 @@ static class ProgramTablesImporter
         if (!ranks.Order().SequenceEqual(Enumerable.Range(1, goods).Select(rank => (byte)rank)))
         {
             throw new InvalidDataException(
-                $"Siedler1.exe holds no transport priority table at 0x{address:x}: the ranks are not 1 to {goods} each once."
+                $"Siedler1.exe holds no {table} table at 0x{address:x}: the ranks are not 1 to {goods} each once."
             );
         }
 

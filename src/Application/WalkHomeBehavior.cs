@@ -185,8 +185,8 @@ public sealed class WalkHomeBehavior(
 
     /// <summary>
     /// State 0x49 (0x43584a), the turn after a settler stepped out of a storage that empties its settlers out: the generator's draw gives two
-    /// offsets, its low byte and its high byte each masked with 15 and less 8, an offset below 8 taking 7 more away, so that each lies from 8 to
-    /// 15 nodes away on either side; the draw is repeated until the node holds no object and has a height other than 0. The offsets become the
+    /// offsets, its low byte and its high byte each masked with 15 and less 8 (0x4358c9: a result that is not negative gets 8 added back, a negative one has 7 more taken away), so that each
+    /// lies from 8 to 15 nodes away on either side; the draw is repeated until the node holds no object and has a height other than 0. The offsets become the
     /// vector of the free walk on the way home as the search's do (<see cref="Search"/>): state 0x10 (0x35 for the jobs 22 to 26) with the timer 0.
     /// </summary>
     public void Wander(int slot, Settler settler)

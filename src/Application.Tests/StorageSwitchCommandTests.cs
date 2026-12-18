@@ -127,14 +127,48 @@ public sealed class StorageSwitchCommandTests
         items[0].GoodsSwitch.Should().Be(SwitchMode.Accept);
     }
 
+    // INV-0020: four players on mirrored ground (castles 32 columns and rows apart on the flat map of the size the other mirror tests use, each with a
+    // finished storehouse 6 columns east of its castle) take the same command to the same change.
     [TestMethod]
     public void TheSameCommandChangesTheStorageOfEachPlayerTheSame()
     {
-        var (game, items, houses) = World(0, 1, 2, 3);
-
-        for (var index = 0; index < 4; index++)
+        var castles = new (int X, int Y)[] { (8, 16), (40, 16), (8, 48), (40, 48) };
+        var game = GameBench.Create(
+            ConstructionTables.Tables(stepTime: 100),
+            GameBench.Flat(MapSize.Offered[2]),
+            setup: new GameStart { Players = [.. Enumerable.Range(0, 4).Select(p => new PlayerSetup { Player = p })] }
+        );
+        var items = new StorageItem[4];
+        var houses = new Building[4];
+        for (var player = 0; player < 4; player++)
         {
-            Set(game, index, Spots[index].X, Spots[index].Y, StorageSwitch.Settlers, SwitchMode.EmptyOut)
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = player,
+                    Kind = CommandKind.PlaceCastle,
+                    X = castles[player].X,
+                    Y = castles[player].Y,
+                }
+            );
+        }
+
+        game.ApplyCommands();
+        for (var player = 0; player < 4; player++)
+        {
+            game.PlaceFinishedBuilding(BuildingType.Storehouse, castles[player].X + 6, castles[player].Y, player)
+                .Should()
+                .BeTrue();
+            houses[player] = game.Buildings[game.Buildings.Count - 1];
+            items[player] = game.Storages.Allocate(player);
+            items[player].Anchor(game.Buildings.Count - 1, houses[player].Flag);
+            game.Flags[houses[player].Flag].IsStorage = true;
+        }
+
+        for (var player = 0; player < 4; player++)
+        {
+            Set(game, player, castles[player].X + 6, castles[player].Y, StorageSwitch.Settlers, SwitchMode.EmptyOut)
                 .Should()
                 .BeTrue();
         }
@@ -173,5 +207,65 @@ public sealed class StorageSwitchCommandTests
         Set(game, 0, 21, 5, StorageSwitch.Goods, SwitchMode.Refuse).Should().BeTrue();
 
         game.Settlers[slot].Activity.GoingTo.Should().Be(new ToStorage { Target = houses[0].Flag });
+    }
+
+    // The flag of the castle, a flag the good of the storehouse's errand lies on.
+    static int CastleFlag(Game game) => game.Buildings[0].Flag;
+
+    [TestMethod]
+    [DataRow(SwitchMode.Refuse)]
+    [DataRow(SwitchMode.EmptyOut)]
+    public void ARefusingOrEmptyingGoodsSwitchTakesTheStorageAsDestinationFromTheGoodsOnTheirWayToIt(SwitchMode mode)
+    {
+        var (game, _, houses) = World(0);
+        var lying = game.Flags[CastleFlag(game)].Places[2];
+        lying.Lay(Good.Log, houses[0].Flag, 0);
+        var carrier = ((SettlerTable)game.Settlers).Add(
+            new Settler(
+                new Carrier(),
+                0,
+                15,
+                5,
+                0,
+                new WalksRoad
+                {
+                    Load = new Load { Good = Good.Plank, Destination = houses[0].Flag },
+                    Heading = Heading.Facing(3),
+                }
+            )
+        );
+
+        Set(game, 0, 21, 5, StorageSwitch.Goods, mode).Should().BeTrue();
+
+        lying
+            .Destination.Should()
+            .BeNull(because: "0x4311e6 takes the flag away from the good, so it picks a storage again");
+        lying.Way.Should().BeNull();
+        game.Flags[CastleFlag(game)].NeedsGoodsTurn.Should().BeTrue();
+        ((WalksRoad)game.Settlers[carrier].Activity).Load!.Value.Destination.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void AnAcceptingGoodsSwitchLeavesTheGoodsOnTheirWayToTheStorage()
+    {
+        var (game, _, houses) = World(0);
+        var lying = game.Flags[CastleFlag(game)].Places[2];
+        lying.Lay(Good.Log, houses[0].Flag, null);
+
+        Set(game, 0, 21, 5, StorageSwitch.Goods, SwitchMode.Accept).Should().BeTrue();
+
+        lying.Destination.Should().Be(houses[0].Flag);
+    }
+
+    [TestMethod]
+    public void ARefusingSettlersSwitchLeavesTheGoodsOnTheirWayToTheStorage()
+    {
+        var (game, _, houses) = World(0);
+        var lying = game.Flags[CastleFlag(game)].Places[2];
+        lying.Lay(Good.Log, houses[0].Flag, null);
+
+        Set(game, 0, 21, 5, StorageSwitch.Settlers, SwitchMode.Refuse).Should().BeTrue();
+
+        lying.Destination.Should().Be(houses[0].Flag);
     }
 }

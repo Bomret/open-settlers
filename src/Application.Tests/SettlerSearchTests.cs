@@ -137,6 +137,24 @@ public sealed class SettlerSearchTests
         second.LeavingCount.Should().Be(0);
     }
 
+    // The request of a storage for a settler without a job (the tail, 0x42be63 with the job 21) takes one from the nearer storage only where that storage
+    // takes settlers: the castle asks, the second storage holds more than 4 jobless settlers.
+    [TestMethod]
+    [DataRow(true, true)]
+    [DataRow(false, false)]
+    public void AJoblessRequestTakesASettlerFromAStorageOnlyWhileItsSettlersSwitchAccepts(bool accepts, bool sent)
+    {
+        var game = World(settlers: [new Woodcutter()]);
+        var second = SecondStorage(game);
+        Wait(game, second, new Jobless());
+        second.JoblessCount = 5;
+        game.Flags[FarFlag].AcceptsSettlers = accepts;
+
+        game.Roster.RequestJobless(game.Buildings[0]).Should().Be(sent);
+
+        second.LeavingCount.Should().Be(sent ? 1 : 0);
+    }
+
     [TestMethod]
     public void AWorkerRequestTakesTheCastlesSettlerWhereTheNearerStorageHoldsNone()
     {

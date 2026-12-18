@@ -7,7 +7,8 @@ namespace OpenSettlers.Simulation;
 /// Sets a storage's switch (<see cref="CommandKind.SetSwitch"/>), as the six buttons of the storage's panel do (<c>0x447956</c> to <c>0x447bf5</c>,
 /// <c>docs/rules/storehouse.md</c>, "The switches"): the storage's item and its flag take the bits of the setting, accept (no bit; the flag's
 /// byte takes its mark), refuse, or empty out. A switch that refuses or empties settlers out also turns the settlers on their way to the storage's flag
-/// back to the choice of a storage (<c>0x4310bd</c>). It applies to every player by one rule (INV-0020): the building must be the commanding player's.
+/// back to the choice of a storage (<c>0x4310bd</c>), and a switch that refuses or empties goods out takes the storage's flag away from the goods on their way to it
+/// (<c>0x4311e6</c>). It applies to every player by one rule (INV-0020): the building must be the commanding player's.
 /// </summary>
 public sealed class SetSwitchHandler(
     SettlerMovement movement,
@@ -17,7 +18,8 @@ public sealed class SetSwitchHandler(
     FlagTable flags,
     RuleTables tables,
     GameHistory history,
-    Causes causes
+    Causes causes,
+    Removal removal
 ) : ICommandHandler
 {
     /// <inheritdoc/>
@@ -43,6 +45,14 @@ public sealed class SetSwitchHandler(
         {
             item.GoodsSwitch = mode;
             flag.AcceptsGoods = mode == SwitchMode.Accept;
+            if (mode != SwitchMode.Accept)
+            {
+                // 0x4311e6: the goods on their way to the flag lose it and pick a storage again.
+                removal.ReleaseCarrierGoods(
+                    item.FlagSlot,
+                    causes.Command(history.BuildingId(buildings.SlotOf(building)))
+                );
+            }
         }
         else
         {

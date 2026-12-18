@@ -119,6 +119,29 @@ public sealed class WalkHomeBehaviorTests
         behaviour.StorageFlag(2).Should().Be(0, because: "the storage of the flag 3 is gone");
     }
 
+    // The settlers switch of a storage takes its flag out of the pick (bit 7 of +0x42, 0x45d09b): the same walk picks the nearer storage while it accepts
+    // and the next one while it refuses.
+    [TestMethod]
+    [DataRow(true, 3)]
+    [DataRow(false, 0)]
+    public void TheWalkHomePicksANearerStorageOnlyWhileItsSettlersSwitchAccepts(bool accepts, int picked)
+    {
+        var bench = new BehaviourBench();
+        bench.Flags.Add(4, 4);
+        bench.Flags.Add(6, 4);
+        bench.Flags.Add(8, 4);
+        bench.Flags.Add(10, 4);
+        bench.Join(0, 0, 1, 3);
+        bench.Join(1, 0, 2, 3);
+        bench.Join(2, 0, 3, 3);
+        bench.Flags[0].IsStorage = true;
+        bench.Storages.Allocate(0).Anchor(1, 3);
+        bench.Flags[3].IsStorage = true;
+        bench.Flags[3].AcceptsSettlers = accepts;
+
+        Behaviour(bench).StorageFlag(2).Should().Be(picked);
+    }
+
     [TestMethod]
     public void ASettlerThatArrivesOffAFlagSearchesAgain()
     {

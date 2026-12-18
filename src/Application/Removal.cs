@@ -1145,13 +1145,14 @@ public sealed class Removal(
     // that walks to the storage picked at that flag) goes home, and picks a storage again;
     // a carrier that carries a good there loses the destination; a good on any flag that was to go to the flag loses its
     // destination and its direction, and the flag gets its turn again. **Not ported:** the loop over the storage items.
-    void ReleaseGoodsFor(int flag)
+    void ReleaseGoodsFor(int flag, bool walkersToo = true)
     {
         for (var walker = 0; walker < settlers.Count; walker++)
         {
             var settler = settlers[walker];
             if (
-                HeadsTo(settler) is { } errand and (ToBuilding or ToStorage { Target: not null })
+                walkersToo
+                && HeadsTo(settler) is { } errand and (ToBuilding or ToStorage { Target: not null })
                 && errand.Flag == flag
             )
             {
@@ -1207,6 +1208,23 @@ public sealed class Removal(
             {
                 TouchFlag(holder, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());
             }
+        }
+    }
+
+    /// <summary>
+    /// The goods part of the release (<c>0x4311e6</c>), which a storage's refusing or emptying goods switch runs: a carrier's good and each good on
+    /// a flag that was to go to the flag lose it, and the flags get their turn again. The events take the command's <paramref name="cause"/>.
+    /// </summary>
+    public void ReleaseCarrierGoods(int flag, Cause cause)
+    {
+        _raze = cause;
+        try
+        {
+            ReleaseGoodsFor(flag, walkersToo: false);
+        }
+        finally
+        {
+            _raze = null;
         }
     }
 
