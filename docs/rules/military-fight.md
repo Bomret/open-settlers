@@ -175,13 +175,17 @@ it steps in (frame `0x28` plus the height difference, state 4, mode `0xff`, the 
    morale `0001`, a burn of 356 passes); both replay in `CaptureEmulatorTests` on: the freed and the escaping settlers, the owner's strength and knight counts, both adjustments, both
    morale words, the castle bit, the castle's item, the castle's occupied bit, its flag's storage mark (read from the recording's `flag=` line), the change of the
    game's gold total, both players' weight counters (`w=`: the owner's falls by the castle's 20, 29 to 9; the harness points the state's word `+0xdc` at
-   `Building_Weights`), the owner's gold sums and total, the conqueror's strength, knight counts, gold sums, and gold total in `capture-castle`, both players'
+   `Building_Weights`), the owner's gold sums, gold total, strength, and knight counts in both, the conqueror's strength and knight counts in `capture-castle`
+   (after 40 passes, before the engine's escaped settlers meet the attacker), the conqueror's gold sums and total in `capture-castle-worker` (the replay runs the burn's 356 passes and on to the
+   emulator's phase at the end of the burn, so as many morale steps run, and the conqueror's castle is staged finished), the morale words (the engine's share `+0x5a` is 0 where the players' setup is left out,
+   as the recordings' `m=` shows), both players'
    owned nodes, and every building's owner, burn mark, byte 8, enemy distance, and gold. **Not replayed:** the line `burned` and the bytes of `set=` (the
    recording runs the whole simulation to the end of the burn, and the engine's escaped settlers meet the attacker on their way home, which the recording's
-   settlers do not), `world=` (the engine holds no node bytes), `tc=` (0.0.0 at the start and the end of both recordings), the conqueror's strength, knight
-   counts, gold sums, and gold total in `capture-castle-worker` (they move in the 356 passes of its burn: the conqueror's own castle sums its 2 gold into
-   `+0x180`, the morale step sets the total to 2, and a draw promotes a knight, 3 to 4 strength; the staged conqueror's castle is a site, so its handler sums no
-   gold and draws no promotion, and the engine's morale step reads the gold share of the engine's own map), `b2=` and the lines `msg0=` and `msg1=` (bit 3 of
+   settlers do not), `world=` (the engine holds no node bytes), `tc=` (0.0.0 at the start and the end of both recordings), the conqueror's strength and
+   knight counts in `capture-castle-worker` (a draw promotes a knight in the 356 passes of its burn, 3 to 4 strength and `3.0.0.0.0` to `2.1.0.0.0`; the promotion routines are ported, but the recording holds
+   neither the knights' timers nor the generator's words at the capture, and the passes' draws fall to every other consumer in an order the engine's settlers do not keep), the conqueror's gold sums and total in
+   `capture-castle` (the original's castle shows no handler turn in the recording's 26 passes or the 40 after: byte 4 stays `0xE0` and `+0x180` stays 0, while the engine's castle handler turns at once and
+   sums the 2 gold of its start stock; what holds the original's handler back is not identified), `b2=` and the lines `msg0=` and `msg1=` (bit 3 of
    the player's byte 2 is `Msg_Post`'s, and the engine posts no message, `FightBehavior.CaptureCastle`), byte 0 of the conqueror's flag 1 (`00>0C`, `00>84`: a
    field of the flag item that the engine does not hold, [Item tables](item-tables.md)), and the flag bytes `0x34`, `0x36`, and `0x37` of the castle's flag
    (the goods of its request words, which the engine does not hold). The castle's own settler sent

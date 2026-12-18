@@ -129,7 +129,7 @@ public sealed partial class PlayerBlocks
         }
 
         // The setup is fixed when the game starts, so the count is too.
-        InGame = _inGame.Count(inGame => inGame);
+        InGame = Enumerable.Range(0, Territory.Players).Count(HasGameBit);
     }
 
     static bool Valid(int player) => player is >= 0 and < Territory.Players;
@@ -209,7 +209,11 @@ public sealed partial class PlayerBlocks
     /// <summary>The player's distribution settings (<c>docs/rules/distribution.md</c>): each player's own words, read for the requests of its buildings.</summary>
     public DistributionSettings[] Distribution { get; }
 
-    /// <summary>The number of players in the game: the economy players the setup names, without a second party.</summary>
+    /// <summary>
+    /// The number of players in the game: the economy players the setup names, without a second party and without a player that replays a
+    /// recording out of the game (<see cref="PlayerSetup.OutOfGame"/>): the verbs of such a recording run no player setup, so the players' start
+    /// bytes that <c>0x421cdc</c> counts for the morale share stay 0 (the share <c>+0x5a</c> of the castle recordings is below 356: <c>m=0800</c> with 2 gold of 712).
+    /// </summary>
     public int InGame { get; }
 
     /// <summary>Whether any player in the game is a computer player.</summary>
