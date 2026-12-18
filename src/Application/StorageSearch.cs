@@ -39,7 +39,18 @@ sealed class StorageSearch(FlagTable flags, RoadNetwork roads, StorageTable stor
         var generation = new List<(int Flag, int Origin)>();
         for (var origin = 0; origin < starts.Count; origin++)
         {
-            if (starts[origin] >= 0 && !reached[starts[origin]])
+            if (starts[origin] < 0)
+            {
+                continue;
+            }
+
+            // A flag that is two starts keeps the mark of the later one (0x42b455 writes the far end's mark over the road's own flag's).
+            var at = generation.FindIndex(entry => entry.Flag == starts[origin]);
+            if (at >= 0)
+            {
+                generation[at] = (starts[origin], origin);
+            }
+            else
             {
                 reached[starts[origin]] = true;
                 generation.Add((starts[origin], origin));

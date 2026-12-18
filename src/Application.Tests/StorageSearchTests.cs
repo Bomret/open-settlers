@@ -353,6 +353,19 @@ public sealed class StorageSearchTests
     }
 
     [TestMethod]
+    public void ACarrierRequestForALoopRoadAtTheStoragesFlagTakesTheFarEnd()
+    {
+        var game = World();
+        ICastleRoster roster = game.Roster;
+
+        // 0x42b455 marks the road's own flag 0 and then the far flag 0xff; a loop has the one flag at both ends, so the later mark stands.
+        var taken = roster.TakeCarrier(0, 0, layout: false);
+
+        taken.Should().NotBeNull();
+        taken!.Value.End.Should().Be(1);
+    }
+
+    [TestMethod]
     public void ACarrierRequestAtTheCastlesEndReachesTheCastleFromTheRoadsOwnFlag()
     {
         var game = World();
