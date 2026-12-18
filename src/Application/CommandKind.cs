@@ -99,6 +99,15 @@ public static class CommandKind
     /// </summary>
     public const int Recruit = 11;
 
+    /// <summary>
+    /// Set a switch of the storage whose building stands on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>): <see cref="Command.Switch"/>
+    /// names the switch (goods or settlers) and <see cref="Command.Mode"/> its new setting (accept, refuse, or empty out), as the buttons of the
+    /// storage's panel do (<c>0x447956</c> to <c>0x447bf5</c>, <c>docs/rules/storehouse.md</c>, "The switches"). Refused, with no change, for a node that holds
+    /// no storage of the commanding player's with its item (another player's storage, a building that is no storage, a site or a storehouse whose
+    /// handler has not run yet, which holds no item), and for a command that names no switch or no setting.
+    /// </summary>
+    public const int SetSwitch = 12;
+
     /// <summary>Whether the command of this kind aims at a node of the map (<see cref="Command.X"/>, <see cref="Command.Y"/>).</summary>
     public static bool TargetsNode(int kind) => kind is not (SetSetting or Recruit);
 
@@ -116,5 +125,6 @@ public static class CommandKind
         SendGeologist,
         Attack,
         Recruit,
+        SetSwitch,
     ];
 }

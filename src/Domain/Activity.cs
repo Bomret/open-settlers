@@ -742,6 +742,19 @@ public sealed record SearchesHome : Activity
     public override bool IsDrawn => true;
 }
 
+/// <summary>
+/// State 73 (<c>0x49</c>, <c>0x43584a</c>): a settler a storage emptied out has stepped out and picks a node 8 to 15 nodes away in each direction, with no
+/// object on it and a height other than 0, to walk to as a free walk on the way home (<c>docs/rules/storehouse.md</c>, "The switches").
+/// </summary>
+public sealed record Wanders : Activity
+{
+    /// <inheritdoc />
+    public override int Code => 0x49;
+
+    /// <inheritdoc />
+    public override bool IsDrawn => true;
+}
+
 /// <summary>State 28: the settler claims the node it stands on to start the way home.</summary>
 public sealed record ClaimsHomeNode : Activity
 {

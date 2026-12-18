@@ -22,10 +22,11 @@ sealed class StorageSearch(FlagTable flags, RoadNetwork roads, StorageTable stor
     public const int ContinuedGenerations = 7;
 
     /// <summary>
-    /// The item of the storage whose flag the slot names: a flag a storage's keeper marked (<see cref="Flag.IsStorage"/>, bits 6 and 7 of the
-    /// flag's byte <c>+0x42</c>) of an item that stands, null for any other flag.
+    /// The item of the storage whose flag the slot names: a flag that takes settlers (<see cref="Flag.AcceptsSettlers"/>, bit 7 of the
+    /// flag's byte <c>+0x42</c>, which a storage's keeper sets and a refusing or emptying settlers switch clears) of an item that stands, null
+    /// for any other flag. A storage that refuses is no storage to these searches.
     /// </summary>
-    StorageItem? StorageAt(int flag) => flags[flag].IsStorage ? storages.OfFlag(flag) : null;
+    StorageItem? StorageAt(int flag) => flags[flag].AcceptsSettlers ? storages.OfFlag(flag) : null;
 
     /// <summary>
     /// The flags the roads reach from the <paramref name="starts"/> in the order the search takes them off its queue, each with its

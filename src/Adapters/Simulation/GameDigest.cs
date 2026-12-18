@@ -21,6 +21,7 @@ public sealed class GameDigest : IGameDigest
         var hash = Mix(Mix(FnvOffset, game.TickCount), (long)Applied(game));
         hash = Mix(hash, game.Players.CastleOf(0) is { } castle ? castle.X * 65536L + castle.Y : -1);
         MixStock(game.Storages.Of(0), ref hash);
+        MixSwitches(game, ref hash);
 
         foreach (var item in FlagEncoder.Items(game.Flags))
         {
@@ -251,6 +252,20 @@ public sealed class GameDigest : IGameDigest
         }
     }
 
+    // The switches of the storages (byte 1 of the item): the slot and both settings of each storage with a switch off accept, in slot order. A game
+    // whose storages all accept leaves the digest as it is.
+    static void MixSwitches(Game game, ref ulong hash)
+    {
+        foreach (
+            var item in game.Storages.All.Where(i =>
+                i.GoodsSwitch != SwitchMode.Accept || i.SettlersSwitch != SwitchMode.Accept
+            )
+        )
+        {
+            hash = Mix(Mix(Mix(hash, item.Slot), (long)item.GoodsSwitch), (long)item.SettlersSwitch);
+        }
+    }
+
     // The castle's stock: the count of each good with an original code, in the order of the codes (the storage item's words), then, in
     // the catalog's order of stable names, the hash of the name and the count of each good with no code that the castle holds some of.
     // A good with no code and a count of 0 leaves the digest as it is.
@@ -356,6 +371,11 @@ public sealed class GameDigest : IGameDigest
             if (command.Military is { } military)
             {
                 applied = Mix(Mix(applied, (long)Fnv1a.Of(military.Name)), command.Value ?? -1);
+            }
+
+            if (command.Switch is { } which)
+            {
+                applied = Mix(Mix(applied, (long)which), (long?)command.Mode ?? -1);
             }
 
             // The count of an attack or of a recruit is the command's value.

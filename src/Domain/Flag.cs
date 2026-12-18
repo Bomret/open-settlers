@@ -32,10 +32,32 @@ public sealed class Flag(int x, int y, int player = 0)
     public int Player { get; set; } = player;
 
     /// <summary>
-    /// Whether the flag is a storage's: its keeper marked it with the class bytes <c>+0x42</c> and <c>+0x44</c> that the storages' searches read
-    /// (<c>docs/rules/storehouse.md</c>, "The keeper").
+    /// Whether the flag is a storage's: its keeper marked it with the class bytes <c>+0x42</c> and <c>+0x44</c> (bit 6 of <c>+0x42</c>, which the
+    /// computer player reads; <c>docs/rules/storehouse.md</c>, "The keeper"). Setting it writes both marks as the keeper's start and the castle's
+    /// placement do (<c>0xc0</c> and <c>0x80</c>): the flag accepts goods and settlers. Clearing it clears them (the take-down, <c>0x4617fd</c>).
     /// </summary>
-    public bool IsStorage { get; set; }
+    public bool IsStorage
+    {
+        get;
+        set
+        {
+            field = value;
+            AcceptsGoods = value;
+            AcceptsSettlers = value;
+        }
+    }
+
+    /// <summary>
+    /// Whether the storage's flag takes goods (bit 7 of the flag's byte <c>+0x44</c>): the search of a good with no destination
+    /// (<c>0x45d3ea</c>) answers the flag of a storage that has it. The storage's goods switch clears it (<c>docs/rules/storehouse.md</c>, "The switches").
+    /// </summary>
+    public bool AcceptsGoods { get; set; }
+
+    /// <summary>
+    /// Whether the storage's flag takes settlers (bit 7 of the flag's byte <c>+0x42</c>): the requests of the settlers and the walk home find the
+    /// flag of a storage that has it (<c>0x42be63</c>, <c>0x42b455</c>, <c>0x45d09b</c>). The storage's settlers switch clears it.
+    /// </summary>
+    public bool AcceptsSettlers { get; set; }
 
     /// <summary>Whether the slot holds no flag.</summary>
     public bool IsFree => X < 0;

@@ -17,6 +17,12 @@ public static class EventType
     /// </summary>
     public const string SettingSet = "setting-set";
 
+    /// <summary>
+    /// A storage's switch change (<see cref="CommandKind.SetSwitch"/>), recorded on the storage's building; the other thing is the switch and its
+    /// new setting, <c>goods=refuse</c> or <c>settlers=empty-out</c>.
+    /// </summary>
+    public const string SwitchSet = "switch-set";
+
     /// <summary>A flag's placement.</summary>
     public const string PlaceFlag = "place-flag";
 
@@ -342,6 +348,7 @@ public static class EventType
         PlaceCastle,
         PlaceFlag,
         SettingSet,
+        SwitchSet,
         BuildRoad,
         PlaceBuilding,
         LayoutInHut,

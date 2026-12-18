@@ -285,6 +285,43 @@ public sealed class StorehouseTests
         }
     }
 
+    // The tail's countdown runs only where the item's byte 1 has neither empty-out bit (0x42ede2: the mask 0x0a).
+    [TestMethod]
+    [DataRow(StorageSwitch.Goods)]
+    [DataRow(StorageSwitch.Settlers)]
+    public void TheTailLeavesTheCountdownAloneForAnEmptyingStorage(StorageSwitch which)
+    {
+        var game = World(site: false, castleSettlers: ConstructionWorld.CastleJobsWithout(new Jobless()));
+        if (which == StorageSwitch.Goods)
+        {
+            game.Storages[0].GoodsSwitch = SwitchMode.EmptyOut;
+        }
+        else
+        {
+            game.Storages[0].SettlersSwitch = SwitchMode.EmptyOut;
+        }
+
+        CountdownOver(game, 400).Should().Equal([0]);
+    }
+
+    [TestMethod]
+    [DataRow(StorageSwitch.Goods)]
+    [DataRow(StorageSwitch.Settlers)]
+    public void TheTailCountsDownForARefusingStorage(StorageSwitch which)
+    {
+        var game = World(site: false, castleSettlers: ConstructionWorld.CastleJobsWithout(new Jobless()));
+        if (which == StorageSwitch.Goods)
+        {
+            game.Storages[0].GoodsSwitch = SwitchMode.Refuse;
+        }
+        else
+        {
+            game.Storages[0].SettlersSwitch = SwitchMode.Refuse;
+        }
+
+        CountdownOver(game, 400).Should().Contain(PlayerBlocks.JoblessCountdownStart);
+    }
+
     [TestMethod]
     public void TheTailKeepsTheCountdownWhileTheItemHoldsASettlerWithoutAJob()
     {
@@ -295,7 +332,11 @@ public sealed class StorehouseTests
 
         var seen = CountdownOver(game, 400);
 
-        seen.Should().Equal([0], because: "the countdown is 0 at the start, and the tail leaves it while a settler without a job waits");
+        seen.Should()
+            .Equal(
+                [0],
+                because: "the countdown is 0 at the start, and the tail leaves it while a settler without a job waits"
+            );
     }
 
     const string Layout = """

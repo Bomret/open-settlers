@@ -105,7 +105,8 @@
 //                            (c=) where it changed, and the start lines the castle's item and the transport priorities
 //                            (prio=, 32 bytes for the goods 0 to 31) that the flag exchange reads (0x43b054). Before the
 //                            castle the verb runs 0x445570 on the player block, as the player setup of a new game (0x42055e)
-//                            does, so the priorities hold the original's default ranks; it then runs 0x445716, which writes the
+//                            does, so the priorities hold the original's default ranks; it then runs 0x445643, which writes the evacuation order of the goods at +0x60
+//                            (docs/rules/storehouse.md, "The switches"), and 0x445716, which writes the
 //                            mines' food words at +0x140 to +0x146 (docs/rules/mining.md), 0x445752, which writes the
 //                            player words at +0x148 to +0x150 (the high byte of the word at +0x148 is the rank a building site's
 //                            request for planks starts from, docs/rules/construction-materials.md), and 0x44579c, which writes the
@@ -164,7 +165,10 @@
 //                            type T north-west of the flag x,y, as HUTS does, but at the pass of the click.
 //                            g:x,y the geologist's click (0x447d21 to the request 0x42bdab, docs/rules/geologist.md; the sound it asks for is
 //                            2 for a sent geologist and 4 for a refusal); e:x,y,T places a second party's building of the type T (11, 21,
-//                            or 22) as mission does, the party set up before its first; the SETS also take tr@PASS,X0,Y0,X1,Y1,VALUE, the terrain byte of
+//                            or 22) as mission does, the party set up before its first; u:x,y,A runs the storage panel's button A (195 to 200: accept goods,
+//                            refuse goods, empty goods out, accept settlers, refuse settlers, empty settlers out; the entries 0x447956 to 0x447ba6,
+//                            docs/rules/storehouse.md, "The switches") on the storage whose building stands on the node x,y and lists the item's byte 1 and the
+//                            flag's bytes +0x42 and +0x44 as item1=, f42=, and f44=; the SETS also take tr@PASS,X0,Y0,X1,Y1,VALUE, the terrain byte of
 //                            every node of the rectangle (decimal), and the ld@ form writes a deposit byte as well as a lake detail
 //   construct:...           remove: (the same arguments and lines) with the phase routine 0x42965c run at the last phase of each
 //                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs (the lines of this family also list the storage items of
@@ -1858,6 +1862,8 @@ public class EmulateMapStart extends GhidraScript {
         putInt(REGISTERS + 0x30, player);
         if (defaultPriorities) {
             call(0x445570);
+            // The evacuation order of the goods (+0x60 to +0x79), which the phase routine reads for a storage that empties its goods out.
+            call(0x445643);
             call(0x445716);
             call(0x445752);
             call(0x44579c);
@@ -4727,6 +4733,32 @@ public class EmulateMapStart extends GhidraScript {
                         println("EMU " + label + " classes=" + classes);
                         continue;
                     }
+                    if (kind.equals("u")) {
+                        // u@x,y,A runs the storage panel's button A (195 to 200, the entries of the table at 0x44668c that reach 0x447956,
+                        // 0x4479a3, 0x447a35, 0x447ac7, 0x447b14, and 0x447ba6: accept goods, refuse goods, empty goods out, accept settlers, refuse
+                        // settlers, empty settlers out) on the storage whose building stands on the node x,y, with the view's second pointer button
+                        // held (bit 3 of the view's byte 1) for the buttons that test it (docs/rules/storehouse.md, "The switches"). The line lists
+                        // the item's byte 1 and the flag's bytes +0x42 and +0x44 after the click.
+                        int button = Integer.parseInt(xy[2]);
+                        long[] entries = {0x447956L, 0x4479a3L, 0x447a35L, 0x447ac7L, 0x447b14L, 0x447ba6L};
+                        putWord(player + 0xfc, x);
+                        putWord(player + 0xfe, y);
+                        int held = button == 196 || button == 197 || button == 199 || button == 200 ? 8 : 0;
+                        emu.writeMemory(toAddr(RECORD + 1), new byte[] {(byte) held});
+                        int sound = runClick(entries[button - 195]);
+                        long clickNode = (((long) y << bits) + x) * 4;
+                        long clickBuilding = TABLES + 0x20000 + 0x12L * getWord(layerA + layerB + clickNode);
+                        long clickItem = getInt(clickBuilding + 0xe);
+                        long clickFlag = TABLES + (long) ITEM_SIZE * getWord(clickItem + 2);
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=" + sound + " item1="
+                                + Integer.toHexString(emu.readMemory(toAddr(clickItem + 1), 1)[0] & 0xff) + " f42="
+                                + Integer.toHexString(emu.readMemory(toAddr(clickFlag + 0x42), 1)[0] & 0xff) + " f44="
+                                + Integer.toHexString(emu.readMemory(toAddr(clickFlag + 0x44), 1)[0] & 0xff)
+                                + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
                     if (kind.equals("w")) {
                         // w@O,V writes the player word at +O to V, as a click of the distribution panels does (the click handlers
                         // 0x448d80 and 0x448f2e store the slider position times 0x51e): the settings the handlers read, docs/rules/distribution.md.
@@ -5216,7 +5248,7 @@ public class EmulateMapStart extends GhidraScript {
 
     /**
      * Whether startWorld runs the default transport priority routine 0x445570 on the player block, as the player setup of a new
-     * game (0x42055e) does: it writes the rank of each good 1 to 26 at the player's block -0x55 + good. It also runs 0x445716, 0x445752,
+     * game (0x42055e) does: it writes the rank of each good 1 to 26 at the player's block -0x55 + good. It then runs 0x445643, which writes the evacuation order of the goods at +0x60, and 0x445716, 0x445752,
      * and 0x44579c, the next default routines of that setup (the mines' food words at +0x140 to +0x146, the words at +0x148 to +0x150, and
      * the words at +0x152 to +0x15a).
      */

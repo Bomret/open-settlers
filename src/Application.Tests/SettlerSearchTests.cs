@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -117,6 +118,41 @@ public sealed class SettlerSearchTests
         game.CastleStock.LeavingCount.Should().Be(0);
         game.CastleStock.Waiting(new Woodcutter()).Should().NotBe(0, because: "the castle keeps its woodcutter");
         second.Waiting(new Woodcutter()).Should().Be(0);
+    }
+
+    [TestMethod]
+    public void AWorkerRequestPassesAStorageThatRefusesSettlers()
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        Wait(game, second, new Woodcutter());
+        second.SettlersSwitch = SwitchMode.Refuse;
+        game.Flags[FarFlag].AcceptsSettlers = false;
+        var hut = Hut(game);
+        var castles = game.CastleStock.Waiting(new Woodcutter());
+
+        game.Roster.RequestWorker(hut, Woodcutters).Should().BeTrue();
+
+        hut.Asked.Should().Be(castles, because: "the nearer storage refuses settlers");
+        second.LeavingCount.Should().Be(0);
+    }
+
+    // The request of a storage for a settler without a job (the tail, 0x42be63 with the job 21) takes one from the nearer storage only where that storage
+    // takes settlers: the castle asks, the second storage holds more than 4 jobless settlers.
+    [TestMethod]
+    [DataRow(true, true)]
+    [DataRow(false, false)]
+    public void AJoblessRequestTakesASettlerFromAStorageOnlyWhileItsSettlersSwitchAccepts(bool accepts, bool sent)
+    {
+        var game = World(settlers: [new Woodcutter()]);
+        var second = SecondStorage(game);
+        Wait(game, second, new Jobless());
+        second.JoblessCount = 5;
+        game.Flags[FarFlag].AcceptsSettlers = accepts;
+
+        game.Roster.RequestJobless(game.Buildings[0]).Should().Be(sent);
+
+        second.LeavingCount.Should().Be(sent ? 1 : 0);
     }
 
     [TestMethod]
@@ -420,6 +456,77 @@ public sealed class SettlerSearchTests
 
         game.CastleStock.JoblessCount.Should().Be(4);
         game.CastleStock.LeavingCount.Should().Be(0);
+    }
+
+    [TestMethod]
+    [DataRow(2, true)]
+    [DataRow(3, false)]
+    public void AnEmptyingSettlersSwitchLetsASettlerLeaveOnlyWhileFewerThanThreeAreLeaving(int leaving, bool leaves)
+    {
+        var game = World(settlers: [new Woodcutter()]);
+        var second = SecondStorage(game);
+        var slot = ((SettlerTable)game.Settlers).Add(
+            new Settler(new Woodcutter(), 0, 15, 5, 0, new WaitsInCastle { Storage = second.Slot })
+        );
+        second.SettlersSwitch = SwitchMode.EmptyOut;
+        second.LeavingCount = leaving;
+
+        var left = false;
+        for (var tick = 0; tick < 400 && !left; tick++)
+        {
+            game.Tick();
+            left = game.Settlers[slot].Activity is not WaitsInCastle;
+        }
+
+        left.Should().Be(leaves);
+    }
+
+    [TestMethod]
+    public void ASettlerThatWasEmptiedOutWandersEightToFifteenNodesAwayThenWalksHome()
+    {
+        var game = World(settlers: [new Woodcutter()]);
+        var second = SecondStorage(game);
+        var slot = ((SettlerTable)game.Settlers).Add(
+            new Settler(new Woodcutter(), 0, 15, 5, 0, new WaitsInCastle { Storage = second.Slot })
+        );
+        second.SettlersSwitch = SwitchMode.EmptyOut;
+
+        Wanders(game, slot).Should().BeTrue(because: "the leaving settler reaches state 0x49 after its step out");
+        var settler = game.Settlers[slot];
+        var trip = ((WalksFree)settler.Activity).Trip;
+        Math.Abs(trip.Remaining.East).Should().BeInRange(8, 15);
+        Math.Abs(trip.Remaining.South).Should().BeInRange(8, 15);
+        trip.Purpose.Should().BeOfType<Home>();
+    }
+
+    static bool Wanders(Game game, int slot)
+    {
+        for (var tick = 0; tick < 400; tick++)
+        {
+            game.Tick();
+            if (game.Settlers[slot].Activity is WalksFree)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    [TestMethod]
+    public void ARefusingSettlersSwitchKeepsTheNewSettlersAndWalkersOutButEmptiesNone()
+    {
+        var game = World(settlers: [new Woodcutter()]);
+        var second = SecondStorage(game);
+        var slot = ((SettlerTable)game.Settlers).Add(
+            new Settler(new Woodcutter(), 0, 15, 5, 0, new WaitsInCastle { Storage = second.Slot })
+        );
+        second.SettlersSwitch = SwitchMode.Refuse;
+
+        GameBench.Run(game, 5);
+
+        game.Settlers[slot].Activity.Should().BeOfType<WaitsInCastle>();
+        second.LeavingCount.Should().Be(0);
     }
 
     // A finished storehouse at 21,5 whose flag is the flag 22,6 the roads join, run until its keeper has marked the flag as a storage's.

@@ -453,7 +453,7 @@ activity's data (`src/Domain/Activity.cs`).
 
 Each activity type keeps the code of the original's state it stands for (`Activity.Code`). `src/Domain/Activity.cs` lists the
 types and their codes. A state code with no activity type is kept as it is in `RawState`, whose turn changes nothing. The
-original's branch for mode `0xfd` to state `0x49` is not ported, because no rule writes that state. The builder's states 9 and
+original's branch for mode `0xfd` to state `0x49` is `Wanders`, which an emptying settlers switch writes ([Storehouse](storehouse.md#the-switches)). The builder's states 9 and
 `0x4a` are the activities `Builds` and `LeavesSite`.
 
 The original shares bytes 11 to 15 of the item between its states. An activity names the values it uses: an `Errand` for the

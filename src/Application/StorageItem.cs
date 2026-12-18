@@ -39,10 +39,26 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     public ushort JoblessCount { get; set; }
 
     /// <summary>
-    /// The storage takes no new settlers (bit 2 of byte 1 of the storage item): the pick that splits new settlers over the storages passes it by
-    /// (<c>Settler_CreateInStorage</c>, <c>0x44333d</c>, <c>docs/rules/new-settlers.md</c>). The settlers a storage already holds stay.
+    /// The storage's switch for goods (bits 0 and 1 of byte 1 of the storage item, with bit 7 of the flag's byte <c>+0x44</c>, which the
+    /// flag carries as <see cref="Flag.AcceptsGoods"/>): accepting (no bit), refusing (bit 0), or emptying out (bits 0 and 1). The setter is
+    /// public because tests of other projects set the byte from outside the Application assembly (INV-0012). The command
+    /// (<see cref="CommandKind.SetSwitch"/>) sets it together with the flag's mark.
     /// </summary>
-    public bool BarsNewSettlers { get; set; }
+    public SwitchMode GoodsSwitch { get; set; }
+
+    /// <summary>
+    /// The storage's switch for settlers (bits 2 and 3 of byte 1 of the storage item, with bit 7 of the flag's byte <c>+0x42</c>, which the
+    /// flag carries as <see cref="Flag.AcceptsSettlers"/>): accepting (no bit), refusing (bit 2), or emptying out (bits 2 and 3). The setter is
+    /// public as that of <see cref="GoodsSwitch"/> is.
+    /// </summary>
+    public SwitchMode SettlersSwitch { get; set; }
+
+    /// <summary>
+    /// The storage takes no new settlers (bit 2 of byte 1 of the storage item): the pick that splits new settlers over the storages passes it by
+    /// (<c>Settler_CreateInStorage</c>, <c>0x44333d</c>, <c>docs/rules/new-settlers.md</c>). The settlers a storage already holds stay. It holds
+    /// for a refusing and for an emptying settlers switch (<see cref="SettlersSwitch"/>), as the panel's two writes set bit 2 both times.
+    /// </summary>
+    public bool BarsNewSettlers => SettlersSwitch != SwitchMode.Accept;
 
     /// <summary>The settlers a request has sent out of the storage that have not left it yet (word at 0x4a of the storage item).</summary>
     public int LeavingCount { get; internal set; }

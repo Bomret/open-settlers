@@ -211,6 +211,12 @@ public sealed class RuleTables
     public int TransportPriority(Good good) => good.IsNone ? 0 : Catalog.Require(good).TransportRank;
 
     /// <summary>
+    /// The evacuation rank of the good (<see cref="GoodEntry.EvacuationRank"/>): the order in which an emptying storage sends its goods out, the
+    /// highest first. 0 for no good and for a good that stays; a good the catalog lacks is an error.
+    /// </summary>
+    public int EvacuationRank(Good good) => good.IsNone ? 0 : Catalog.Require(good).EvacuationRank;
+
+    /// <summary>
     /// The value the next no-storage road choice of the flag's turn starts from after <paramref name="good"/> pushes out a waiting
     /// good (<see cref="GoodEntry.PushOutResidue"/>); a good the catalog lacks is an error.
     /// </summary>

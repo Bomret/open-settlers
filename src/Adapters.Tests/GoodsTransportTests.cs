@@ -122,6 +122,34 @@ public sealed class GoodsTransportTests
     }
 
     [TestMethod]
+    public void AGoodWithNoRequestPassesAStorageThatRefusesGoodsAndGoesToTheNextOne()
+    {
+        var (bench, goods) = TwoStorages();
+        bench.Flags[3].AcceptsGoods = false;
+        goods.LayGood(2, 0, Log);
+
+        goods.Turn(2);
+
+        bench
+            .Flags[2]
+            .Places[0]
+            .Destination.Should()
+            .Be(0, because: "the nearer storage refuses goods, so the castle's flag two flags away is the one");
+    }
+
+    [TestMethod]
+    public void AGoodLyingOnTheFlagOfARefusingStorageFindsAnotherStorage()
+    {
+        var (bench, goods) = TwoStorages();
+        bench.Flags[3].AcceptsGoods = false;
+        goods.LayGood(3, 0, Log);
+
+        goods.Turn(3);
+
+        bench.Flags[3].Places[0].Destination.Should().Be(0);
+    }
+
+    [TestMethod]
     public void AGoodOnAFlagWhoseRoadHoldsNoCarrierWaitsWithoutADestination()
     {
         var (bench, goods) = Chain(carrier: false);

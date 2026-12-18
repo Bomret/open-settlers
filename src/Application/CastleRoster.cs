@@ -316,8 +316,8 @@ public sealed class CastleRoster(
         Tail(building);
     }
 
-    // The tail both storage handlers share (0x42edb9). Where a worker is inside and the item holds no settler without a job (the word +0x40;
-    // the switches' mask is not ported yet), the owner's countdown (+0x160) falls and, where it was 0, starts again at 5 and asks for a settler of
+    // The tail both storage handlers share (0x42edb9). Where a worker is inside, the item holds no settler without a job (the word +0x40) and neither
+    // switch empties the storage out (the mask 0x0a of the item's byte 1, 0x42ede2), the owner's countdown (+0x160) falls and, where it was 0, starts again at 5 and asks for a settler of
     // job 21 (RequestJobless): the search of that request takes a settler from another storage that holds more than 4. The owner's sum of castle gold takes the
     // gold the item holds (+0x22 of the item, +0x180 of the player's block). The link of the building's node is cleared where it names a settler
     // that stands elsewhere. The countdown +0x174 of the castle's handler is its own, before the tail.
@@ -328,7 +328,12 @@ public sealed class CastleRoster(
             return;
         }
 
-        if (building.WorkerInside && item.JoblessCount == 0)
+        if (
+            building.WorkerInside
+            && item.JoblessCount == 0
+            && item.GoodsSwitch != SwitchMode.EmptyOut
+            && item.SettlersSwitch != SwitchMode.EmptyOut
+        )
         {
             var countdown = players.JoblessCountdown;
             if (countdown[building.Player]-- == 0)
@@ -874,6 +879,13 @@ public sealed class CastleRoster(
     void Idle(int slot, Settler settler, WaitsInCastle waits)
     {
         var storage = storages[waits.Storage];
+        if (storage.SettlersSwitch == SwitchMode.EmptyOut && storage.LeavingCount < MaxLeavingToEmptyOut)
+        {
+            EmptyOutOf(slot, settler, storage);
+
+            return;
+        }
+
         if (settler.Job is Knight knight)
         {
             KnightIdle(slot, settler, knight, storage);
@@ -882,6 +894,25 @@ public sealed class CastleRoster(
         {
             storage.Entry(settler.Job) = (ushort)slot;
         }
+    }
+
+    // A storage whose settlers switch empties it out lets a settler leave while fewer than this many are leaving it (0x438f34).
+    const int MaxLeavingToEmptyOut = 3;
+
+    // A settler a storage empties out (0x438f2d to 0x438f78), before the turn's job branch: its entry in the storage's list goes where the list names
+    // it, the storage counts it as leaving, and it leaves by the door (state 15) with the mode 0xfd, which sends it wandering (ToWander) when it has
+    // stepped out. A smelter worker and a knight leave as any settler does.
+    void EmptyOutOf(int slot, Settler settler, StorageItem storage)
+    {
+        if (storage.Waiting(settler.Job) == slot)
+        {
+            storage.ClearWaiting(settler.Job);
+        }
+
+        storage.LeavingCount++;
+        movement.Become(settler, new Leaving { Errand = new ToWander() });
+        history.EndCarry(slot);
+        history.RecordSettler(slot, EventType.Left, causes.Rule);
     }
 
     // A knight waiting in the castle (0x43910b and its three siblings). When its timer has run out it draws until a draw is
@@ -994,11 +1025,14 @@ public sealed class CastleRoster(
         settler.Stamp = clock.Now;
         settler.Activity = new WaitsOutStep
         {
-            Then = new Walks
-            {
-                Errand = leaving.Errand,
-                Heading = new Heading { Value = 0 },
-            },
+            Then =
+                leaving.Errand is ToWander
+                    ? new Wanders().Carrying(movement.ResidueOf(leaving))
+                    : new Walks
+                    {
+                        Errand = leaving.Errand,
+                        Heading = new Heading { Value = 0 },
+                    },
         };
         history.RecordSettler(slot, EventType.Left, causes.Rule);
     }

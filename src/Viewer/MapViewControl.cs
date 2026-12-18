@@ -206,6 +206,21 @@ public partial class MapViewControl(
     }
 
     /// <summary>
+    /// A play run's <c>set-switch</c> step: queues the command that sets the switch of the storage on the node. Returns the problem where no game runs.
+    /// </summary>
+    public string? SetSwitch(SetSwitchStep step)
+    {
+        if (_game is null || !_gameView)
+        {
+            return "set-switch: no game runs, use --game-view";
+        }
+
+        _game.Enqueue(SettingControls.To(_game, step.Column, step.Row, step.Switch, step.Mode));
+
+        return null;
+    }
+
+    /// <summary>
     /// A play run's <c>press-setting</c> step: presses the "-" or "+" button of the setting's row, as a player's click on it does. Returns the
     /// problem where no game runs or the Settings list is hidden.
     /// </summary>

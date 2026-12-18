@@ -47,6 +47,7 @@ public sealed class WalkHomeBehavior(
     {
         registry.Register<SearchesHome>((slot, settler, _) => Search(slot, settler));
         registry.Register<ClaimsHomeNode>((slot, settler, _) => Claim(slot, settler));
+        registry.Register<Wanders>((slot, settler, _) => Wander(slot, settler));
     }
 
     /// <summary>Whether the settler in the slot is on the walk home, from the claim of its node to the entry into the storage.</summary>
@@ -181,6 +182,40 @@ public sealed class WalkHomeBehavior(
         settler.Timer = 0;
         history.RecordSettler(slot, EventType.SearchedHome, Cause.WalkHome);
     }
+
+    /// <summary>
+    /// State 0x49 (0x43584a), the turn after a settler stepped out of a storage that empties its settlers out: the generator's draw gives two
+    /// offsets, its low byte and its high byte each masked with 15 and less 8 (0x4358c9: a result that is not negative gets 8 added back, a negative one has 7 more taken away), so that each
+    /// lies from 8 to 15 nodes away on either side; the draw is repeated until the node holds no object and has a height other than 0. The offsets become the
+    /// vector of the free walk on the way home as the search's do (<see cref="Search"/>): state 0x10 (0x35 for the jobs 22 to 26) with the timer 0.
+    /// </summary>
+    public void Wander(int slot, Settler settler)
+    {
+        var width = Map.Size.Width - 1;
+        var height = Map.Size.Height - 1;
+        int dx;
+        int dy;
+        while (true)
+        {
+            var draw = draws.Draw();
+            dx = Away((draw & 0xff) & 15);
+            dy = Away((draw >> 8 & 0xff) & 15);
+            var index = Map.Index((settler.X + dx) & width, (settler.Y + dy) & height);
+            if (!Map.At(index).Object.Exists && Map.At(index).Height != 0)
+            {
+                break;
+            }
+        }
+
+        var walk = new Trip { Remaining = new Vector((sbyte)dx, (sbyte)dy), Purpose = new Home() };
+        settler.Activity = settler.Job is Knight ? new KnightWalks { Trip = walk } : new WalksFree { Trip = walk };
+        settler.Timer = 0;
+        _walking.Add(slot);
+        history.RecordSettler(slot, EventType.SearchedHome, Cause.WalkHome);
+    }
+
+    // An offset of the draw, 0 to 15, as 0x4358c9 to 0x4358ef turn it: 8 to 15 stay, 0 to 7 become -15 to -8.
+    static int Away(int value) => value >= 8 ? value : value - 15;
 
     // The random choice where no flag is near (0x43560c): the draw of the generator gives two offsets, its low byte and
     // its high byte each masked and less a half, for ten tries around the settler (a mask of 15), then twenty each (masks 31 and

@@ -138,6 +138,66 @@ public sealed class SettingControlsTests
     }
 
     [TestMethod]
+    public void ASetSwitchStepNamesTheNodeTheSwitchAndTheSetting()
+    {
+        var script = Parse(
+            "set-switch 25 1 goods refuse\nset-switch 3 4 settlers empty-out\nset-switch 0 0 goods accept"
+        );
+
+        script.Problems.Should().BeEmpty();
+        script
+            .Steps.Should()
+            .Equal(
+                new SetSwitchStep
+                {
+                    Line = 1,
+                    Column = 25,
+                    Row = 1,
+                    Switch = StorageSwitch.Goods,
+                    Mode = SwitchMode.Refuse,
+                },
+                new SetSwitchStep
+                {
+                    Line = 2,
+                    Column = 3,
+                    Row = 4,
+                    Switch = StorageSwitch.Settlers,
+                    Mode = SwitchMode.EmptyOut,
+                },
+                new SetSwitchStep
+                {
+                    Line = 3,
+                    Column = 0,
+                    Row = 0,
+                    Switch = StorageSwitch.Goods,
+                    Mode = SwitchMode.Accept,
+                }
+            );
+    }
+
+    [TestMethod]
+    [DataRow("set-switch 1 2 goods")]
+    [DataRow("set-switch 1 2 goods refuse extra")]
+    [DataRow("set-switch a 2 goods refuse")]
+    [DataRow("set-switch -1 2 goods refuse")]
+    [DataRow("set-switch 1 2 knights refuse")]
+    [DataRow("set-switch 1 2 goods bar")]
+    public void ASetSwitchStepWithABadArgumentIsAProblem(string line)
+    {
+        Parse(line).Problems.Should().HaveCount(1);
+    }
+
+    [TestMethod]
+    public void TheSwitchCommandNamesTheNodeTheSwitchAndTheSettingForPlayerZero()
+    {
+        var command = SettingControls.To(NewGame(13100), 25, 1, StorageSwitch.Settlers, SwitchMode.Refuse);
+
+        (command.Kind, command.Player, command.X, command.Y, command.Switch, command.Mode)
+            .Should()
+            .Be((CommandKind.SetSwitch, 0, 25, 1, StorageSwitch.Settlers, SwitchMode.Refuse));
+    }
+
+    [TestMethod]
     public void APressSettingStepNamesTheSettingAndTheDirection()
     {
         var script = Parse("press-setting hatchet-weight -\npress-setting coal-mine-food +");

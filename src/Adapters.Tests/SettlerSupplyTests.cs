@@ -385,7 +385,7 @@ public sealed class SettlerSupplyTests
         Empty(game, Good.Sword);
         var a = Storehouse(game, 19, 9);
         var b = Storehouse(game, 14, 10);
-        a.BarsNewSettlers = true;
+        a.SettlersSwitch = SwitchMode.Refuse;
 
         var made = Made(game, 4 * PeriodForty);
 

@@ -60,6 +60,16 @@ public sealed record ToStorage : Errand
     public override int Flag => Target ?? 0;
 }
 
+/// <summary>
+/// The leave of a settler a storage's settlers switch empties out (mode <c>0xfd</c> of the settler, <c>0x438f68</c>): the settler steps out of the
+/// storage and wanders off (<see cref="Wanders"/>, state <c>0x49</c>) instead of walking anywhere along the roads.
+/// </summary>
+public sealed record ToWander : Errand
+{
+    /// <inheritdoc />
+    public override int Flag => 0;
+}
+
 /// <summary>A good a carrier carries, and the flag it goes to.</summary>
 public readonly record struct Load
 {

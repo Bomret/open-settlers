@@ -200,6 +200,8 @@ public partial class PlayDriver : Node
                         OpenSettlers.Domain.DistributionSetting.Named(setting.Name)!.Value,
                         setting.Step
                     );
+            case SetSwitchStep storageSwitch:
+                return _view.SetSwitch(storageSwitch);
             case PressSettingStep press:
                 return OpenSettlers.Domain.MilitarySetting.Named(press.Name) is { } militaryPress
                     ? _view.PressSetting(militaryPress, press.Delta)
