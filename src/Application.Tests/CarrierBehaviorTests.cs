@@ -465,5 +465,6 @@ public sealed class CarrierBehaviorTests
         rig.Registry.Handle(slot, settler);
 
         rig.Stocked.Should().Equal(new[] { Log }, because: "the storage counts the log once");
+        rig.StockedAt.Should().Equal(new[] { 0 }, because: "in the storage of the building it was handed into");
     }
 }

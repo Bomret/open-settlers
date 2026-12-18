@@ -58,13 +58,14 @@ public sealed class StorageTable(ContentCatalog catalog)
     public bool IsUsed(int slot) => (uint)slot < _items.Count && _items[slot] is not null;
 
     /// <summary>
-    /// Takes the first free slot for a new, empty item of the player and returns the item. Throws <see cref="ArgumentOutOfRangeException"/>
+    /// Takes the first free slot for a new item of the player that holds no good and returns the item (the allocator clears the item, <c>0x45dd1c</c>). Throws <see cref="ArgumentOutOfRangeException"/>
     /// for a player outside 0 to 3, naming it.
     /// </summary>
     public StorageItem Allocate(int player)
     {
         var slot = NextSlot;
         var item = new StorageItem(catalog, Territory.CheckPlayer(player), slot);
+        item.Place(new Dictionary<Good, int>());
         if (slot == _items.Count)
         {
             _items.Add(item);

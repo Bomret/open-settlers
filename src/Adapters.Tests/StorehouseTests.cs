@@ -7,7 +7,7 @@ namespace OpenSettlers.Tests;
 
 // A storehouse from its site to its keeper, on made-up tables with the castle's hand-out on (docs/rules/storehouse.md): the site at 14,8
 // with its flag at 15,9 (slot 4), which a road joins to the castle's flag. The needs, 3 planks and 2 stones, and their order are made-up
-// values here. The values of the original's handler are in the recordings of storehouse-stands.txt.
+// values here. The values of the original's handler are in the recordings of storehouse-stands.txt, which StorehouseStandsTests replays.
 [TestClass]
 public sealed class StorehouseTests
 {
@@ -105,12 +105,14 @@ public sealed class StorehouseTests
     }
 
     [TestMethod]
-    public void ASettlerThatWalksInBeforeTheKeeperDoesNotBecomeTheKeeper()
+    public void ASettlerThatWalksInWhileTheStorehouseWaitsForItsKeeperDoesNotBecomeTheKeeper()
     {
-        var game = World(site: false, slots: 1);
+        var game = World(site: false);
         game.PlaceFinishedBuilding(BuildingType.Storehouse, SiteX, SiteY).Should().BeTrue();
         var building = Storehouse(game);
         var flag = game.Flags[building.Flag];
+        RunUntil(game, () => building.AtWork);
+        building.WorkerOnTheWay.Should().BeFalse(because: "the first turn took the item and asks for no keeper yet");
         var slot = game.Settlers.Select((settler, at) => (settler, at)).First(x => x.settler.Job is Jobless).at;
         var walker = game.Settlers[slot];
         walker.TakeUp(new Carrier());
@@ -123,12 +125,59 @@ public sealed class StorehouseTests
         };
         walker.Timer = 0;
 
+        var inside = false;
+        for (var tick = 0; tick < 30 && !inside; tick++)
+        {
+            game.Tick();
+            inside = walker.X == building.X && walker.Y == building.Y;
+        }
+
+        inside.Should().BeTrue(because: "the settler passed the door");
         ConstructionWorld.Run(game, 300);
 
         building.WorkerInside.Should().BeFalse(because: "the settler was not asked for");
+        building.WorkerOnTheWay.Should().BeTrue(because: "the storehouse still waits for the keeper it asked for");
         building.Worker.Should().NotBe(slot);
-        walker.Job.Should().Be(new Carrier(), because: "he is no goods settler of the storehouse");
-        flag.IsStorage.Should().BeFalse();
+        game.Flags[building.Flag].IsStorage.Should().BeFalse();
+        walker.Job.Should().Be(new Carrier(), because: "the walker is no goods settler of the storehouse");
+    }
+
+    [TestMethod]
+    public void AGoodHandedIntoAStorehouseWithItsKeeperIsStockedInTheStorehousesItemAndNotTheCastles()
+    {
+        var game = World(site: false);
+        game.PlaceFinishedBuilding(BuildingType.Storehouse, SiteX, SiteY).Should().BeTrue();
+        var building = Storehouse(game);
+        RunUntil(game, () => game.Flags[building.Flag].IsStorage);
+        var castle = game.Storages[0];
+        var logs = castle.Count(Good.Log);
+
+        game.LayGood(game.Buildings[0].Flag, 0, Good.Log, destination: building.Flag);
+
+        ConstructionWorld.Run(game, 3000);
+
+        game.Storages[1].Count(Good.Log).Should().Be(1, because: "the storehouse's item counts the log");
+        castle.Count(Good.Log).Should().Be(logs, because: "the castle's item does not count the log");
+    }
+
+    [TestMethod]
+    public void TheStorehousesTailAddsTheGoldOfItsItemToThePlayersSumOfCastleGold()
+    {
+        var game = World(site: false);
+        game.PlaceFinishedBuilding(BuildingType.Storehouse, SiteX, SiteY).Should().BeTrue();
+        var building = Storehouse(game);
+        RunUntil(game, () => game.Flags[building.Flag].IsStorage);
+        game.Players.CastleGold[0] = 0;
+        ConstructionWorld.Run(game, 200);
+        var castleAlone = game.Players.CastleGold[0];
+
+        game.Storages[1].Add(Good.Gold, 3);
+        game.Players.CastleGold[0] = 0;
+        ConstructionWorld.Run(game, 200);
+
+        game.Players.CastleGold[0]
+            .Should()
+            .BeGreaterThan(castleAlone, because: "the storehouse's turn ends in the tail that adds its gold");
     }
 
     [TestMethod]

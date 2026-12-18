@@ -63,7 +63,11 @@ public sealed class CarrierRig
             Goods,
             Roster,
             (_, _, _) => false,
-            (_, good) => Stocked.Add(good),
+            (slot, good) =>
+            {
+                Stocked.Add(good);
+                StockedAt.Add(slot);
+            },
             () => false
         );
         Carriers.Register(Registry);
@@ -89,4 +93,7 @@ public sealed class CarrierRig
 
     /// <summary>The goods the carriers took into storage.</summary>
     public List<Good> Stocked { get; } = [];
+
+    /// <summary>The building slots whose storages took those goods, in the same order.</summary>
+    public List<int> StockedAt { get; } = [];
 }

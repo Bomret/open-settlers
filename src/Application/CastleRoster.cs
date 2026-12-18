@@ -218,11 +218,8 @@ public sealed class CastleRoster(
         }
     }
 
-    // The keeper's request: a carrier, job 0, with no tool (0x42ecc7).
-    static readonly WorkerRequest KeeperRequest = new() { Job = new Carrier(), Tool = Good.None };
-
-    /// <summary>The request a storehouse makes for its keeper: a settler of job 0 and no tool.</summary>
-    public static WorkerRequest KeeperOf => KeeperRequest;
+    /// <summary>The request a storehouse makes for its keeper: a carrier, job 0, with no tool (0x42ecc7).</summary>
+    public static WorkerRequest KeeperRequest { get; } = new() { Job = new Carrier(), Tool = Good.None };
 
     // The handler of a storehouse (entry 0xa of 0x42cd1d, 0x42ecc7, docs/rules/storehouse.md). The first turn takes the building's item from
     // the table, which a full table refuses: the building asks again at each turn and no keeper is asked for. The item holds the building and
@@ -257,7 +254,11 @@ public sealed class CastleRoster(
     // that stands elsewhere. The countdown +0x174 of the castle's handler is its own, before the tail.
     void Tail(Building building)
     {
-        var item = storages.OfBuilding(buildings.SlotOf(building)) ?? storages.Of(building.Player);
+        if (storages.OfBuilding(buildings.SlotOf(building)) is not { } item)
+        {
+            return;
+        }
+
         if (building.WorkerInside && item.JoblessCount == 0)
         {
             var countdown = players.JoblessCountdown;

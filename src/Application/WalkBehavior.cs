@@ -255,7 +255,7 @@ public sealed class WalkBehavior(
             return "the hut has its worker already";
         }
 
-        var request = movement.Tables.WorkerOf(hut.Type) ?? CastleRoster.KeeperOf;
+        var request = movement.Tables.WorkerOf(hut.Type) ?? CastleRoster.KeeperRequest;
         var asked = request.Job;
         var slot = roster.CastleSettler(hut.Player, asked);
         // The castle holds none of the job: the request's second way (0x42be63) makes one of a settler without a job where the
