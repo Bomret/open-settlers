@@ -180,9 +180,6 @@ public sealed class CaptureEmulatorTests
         // The activities of the conqueror's castle knights, which stand dormant with the settler (BuildCastle).
         public Dictionary<int, Activity> Knights { get; init; } = [];
 
-        // The generator's words at the capture ("down rng="), which the burn's whole simulation continues from.
-        public RandomGenerator? AtCapture { get; init; }
-
         public List<string> Log { get; } = [];
     }
 
@@ -550,10 +547,6 @@ public sealed class CaptureEmulatorTests
         {
             Builder = builder,
             Knights = waiting,
-            AtCapture = raw.FirstOrDefault(line => line.StartsWith("down rng=", StringComparison.Ordinal))
-                is { } rngLine
-                ? Generator(rngLine["down rng=".Length..].Split(' ')[0])
-                : null,
             Game = game,
             Buildings = buildings,
             Attackers = attackers,
@@ -571,18 +564,6 @@ public sealed class CaptureEmulatorTests
         };
     }
 
-    static RandomGenerator Generator(string words)
-    {
-        var word = words.Split(',').Select(text => Convert.ToUInt16(text, 16)).ToArray();
-
-        return new RandomGenerator
-        {
-            W0 = word[0],
-            W1 = word[1],
-            W2 = word[2],
-        };
-    }
-
     // The recording's attackers and its burn run apart, and its castle settler (job 4) turns only in the burn's whole simulation: the staged settler stands
     // dormant until the capture, then stands by the castle again from the clock of that pass.
     // The castle settler's stamp stands 32 units (4 passes) ahead of the clock the recording's burn starts from (clock=5600 in "down rng="): the stamps of its "set=" line (0x16B0 and
@@ -594,12 +575,7 @@ public sealed class CaptureEmulatorTests
         var settler = staged.Game.Settlers[staged.Builder];
         settler.Activity = new BuildsCastle();
         settler.Stamp = (ushort)(staged.Game.Clock.Now + BuilderStampAhead);
-        // The burn's whole simulation continues from the generator the recording prints at the capture, and the conqueror's knights wait in the castle with
-        // the timer and the stamp 0 (its "down rng=" line, knights=).
-        if (staged.AtCapture is { } generator)
-        {
-            ((GeneratorDraws)staged.Game.Draws).Generator = generator;
-        }
+        // The conqueror's knights wait in the castle with the timer and the stamp 0 (the recording's "down rng=" line, knights=).
 
         foreach (var (slot, activity) in staged.Knights)
         {
@@ -848,12 +824,11 @@ public sealed class CaptureEmulatorTests
         }
 
         // The conqueror's strength and knight counts come from the burn's last pass too. capture-castle-worker promotes one of the conqueror's three knights there (str 3 to 4, cnt
-        // 3.0.0.0.0 to 2.1.0.0.0) by a draw of CastleRoster.KnightIdle, and the replay does not reproduce it: the recording prints the generator and the knights' timers at the capture
-        // ("down rng=": 3C8D,FEC4,AAC3, the knights 6, 7, and 8 with the timer and the stamp 0), the staging starts the burn from them, and the first pass agrees (the generator's word W0 is 9192 after
-        // it in both), but an engine settler of slice phase 4 (a slot of 4 modulo 16: the escaped settlers of the second party stand at slots 32 to 50) draws at the pass 13 (phase 20) where the recording
-        // draws at none until its pass 15, so the draws of the next passes fall to other settlers and the draw that promotes comes at another pass or not at all. What the original's settlers of the castle do at their first turns, which
-        // the draws of the burn's passes 13 to 17 hold, is not in the recording (its line "burned" holds their end states only). So the conqueror's counts are compared where the recording
-        // promotes none (capture-castle), the owner's in both.
+        // 3.0.0.0.0 to 2.1.0.0.0) by a draw of CastleRoster.KnightIdle, and the replay does not reproduce it. The recording prints the generator and the knights' timers at the capture
+        // ("down rng=": 3C8D,FEC4,AAC3, the knights 6, 7, and 8 with the timer and the stamp 0), and the staging stands the knights so. It cannot set the generator at the burn's start: a library grants its
+        // internals to its own test project alone (TestPairTests), so the draws continue from the engine's own state, which the attackers' passes before the capture left. The draws of the burn also fall to
+        // the escaped settlers' first turns, whose order and timers the recording does not hold (its line "burned" holds their end states only). So the conqueror's counts are compared where the
+        // recording promotes none (capture-castle), the owner's in both.
         if (!name.EndsWith("-worker", StringComparison.Ordinal))
         {
             var conquerorCounts = Regex.Match(end, @" p0=.*? cnt=(\d+)\.(\d+)\.(\d+)\.(\d+)\.(\d+)");
