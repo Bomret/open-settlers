@@ -41,6 +41,7 @@ set-switch 25 1 goods refuse
 set-switch 25 1 settlers empty-out
 set-switch 24 3 goods accept
 set-switch 20 20 goods refuse
+fast-forward until ticks >= 20400 max 40000
 wait 0.3
 expect-event store switch-set
 name castle 24 3 castle
