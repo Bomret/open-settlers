@@ -180,8 +180,7 @@ large building's is.
   hold the requests of a hut for a worker (woodcutter, forester), a knight, and a carrier, the geologist's click, the move of a settler without a job, and
   the walk home, each with the nearer storehouse holding the settler, holding none, and cut off from the roads. The engine holds what the recording holds from
   the pass 16 on (the waiting settlers enter their lists at their first turn). `home-storehouse-taken-down-on-the-way` takes the picked storehouse down (`down=100@14,8`) while the settler walks:
-  the settler goes on to the castle. `home-no-storage-left` takes the castle down before the walk: the settler keeps searching in state `0x10`, `0x19`, and `0x2`. The engine has no castle
-  take-down, so its replay clears the castle flag's storage mark, which is what the take-down leaves the searches. `home-tie-goes-to-the-storehouse` and the other `home-` scenarios
+  the settler goes on to the castle. `home-no-storage-left` takes the castle down before the walk: the settler keeps searching in state `0x10`, `0x19`, and `0x2`. Its replay clears the castle flag's storage mark, which is what the take-down leaves the searches (see the castle's fall below). `home-tie-goes-to-the-storehouse` and the other `home-` scenarios
   record the pick at the first flag and its keeping. `knight-castle-holds-storehouse-has-weapons` and `carrier-nearer-storehouse-empty` add the stock of swords and shields to the compared fields.
   `worker-nearer-storehouse-makes-with-hatchet` and `knight-nearer-storehouse-makes` record the storehouse that makes a settler from its own stock. The storehouse holds two settlers without a job
   and the hatchet (or a sword and a shield), and the castle holds the other farther maker's stock (7 swords and 7 shields, no hatchet). The `worker` verb's SETs `lw@PASS,JOB,0` write 0 into the castle's
@@ -203,4 +202,15 @@ large building's is.
   flag word names the released flag and moves the second slot into the first where the first names it). The engine's storage lays a handed-out good on its own flag at once, so it holds no slot.
   **Emulated:** `down-store-few` and `down-store-many` of `src/Adapters.Tests/storehouse-takedowns.txt`, quoted by `StorehouseTakeDownTests`.
 - The click on an own storehouse is class 3 of the check `0x44b6e6` (an object code 3 building, class 5), so the remove tool offers it; the castle's object code has class 6 and its click is refused (`Removal.ClickClass`).
-- The switches and the capture are not ported: the slices of the storehouse scope port them.
+- **The castle's fall** (`Removal.TakeCastleDown`, the capture's call of `0x4617fd`, [The capture](military-fight.md)): the castle's item takes the storage branch above. The branch leaves byte 5 bit 4
+  of the castle's building set, which the engine keeps as `Building.AtWork` of a building with a storage item. The owner keeps the player's castle bit (`PlayerBlocks.HasCastle`), its storehouses, and
+  the supply: `castle-down-serves` of `storehouse-supply.txt` takes the castle down by `0x4617fd` before pass 100 of a settler supply with two storehouses and an occupied guard hut that holds
+  the land of one of them. The storehouse on the hut's land stands and goes on making settlers, split over the items as before (the freed castle's item is out of the table); the other, whose land the castle's
+  loss took, goes down with its item at the same pass. `castle-falls-owner-places` of `military-removals.txt` runs the fall with the owner's guard hut, and the owner's placements of sites after it (`b@14,15` and `b@16,3`)
+  match on every byte. The word `+0x108` of the player block names the castle's item slot, and `Table120_Free` clears only the slot's bit: the item's bytes stay until the allocator gives the slot to another
+  item (`PlayerBlocks.FreedCastleItem`, read by `EmergencyCheck`; [Emergency program](emergency-program.md)). The castle's own settler, in state 10 while the castle is built, goes on to stand by with
+  nothing to build where its castle burned (`CastleRoster.StandByCastle`); the original writes the freed slot's bytes, which no routine reads. **Stand-in:** the engine lays a handed-out good on the
+  flag at once, where the original's goods settler (job 4, states 11 and 12) carries it out and frees the outstanding slots `+0x3a` to `+0x3e` only then; the recordings of the fall compare up to the
+  first hand-out, which none of them reaches, and the carrying out is a feature of its own that follows the storehouse scope.
+- The `home-no-storage-left` replay (`SettlerSearchRecordingTests`) clears the castle flag's storage mark and takes no castle down: the `home` verb's world keeps the flags and roads after the castle's fall
+  (the recording's searches find them), where the engine's fall takes the owner's land and with it every flag. The switches are not ported: a later slice of the storehouse scope ports them.

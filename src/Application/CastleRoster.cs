@@ -937,7 +937,16 @@ public sealed class CastleRoster(
     {
         var delta = ClockUnits.Since(clock.Now, settler.Stamp);
         settler.Stamp = clock.Now;
-        var castleSlot = storages.Of(settler.Player).BuildingSlot;
+        // The castle's building is the one the player's word +0x104 names, which keeps naming it where the castle fell (0x4617fd frees only the
+        // storage's bit): the freed item's building. The program goes on writing into the slot's bytes there, which no routine reads; the engine
+        // stands by with nothing to build once the slot is free.
+        var castleSlot =
+            players.FreedCastleItem[settler.Player]?.BuildingSlot ?? storages.Of(settler.Player).BuildingSlot;
+        if ((uint)castleSlot >= buildings.Count || buildings[castleSlot].IsFree)
+        {
+            return;
+        }
+
         var castle = buildings[castleSlot];
         var old = castle.Progress;
         castle.Progress = (ushort)(old + (ushort)(delta << 7));

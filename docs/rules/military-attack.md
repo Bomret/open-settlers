@@ -18,7 +18,7 @@ expected values of the engine's tests for it come from that reading, not from a 
 ## The click on an enemy building
 
 **Status:** confirmed. **Emulated:** a guard hut, a watchtower, and a large castle as the target open the window. A building at a distance
-beyond the enemy distance 3 and a node with no building leave it shut. **Not emulated:** a castle as the target, an unoccupied target, and
+beyond the enemy distance 3 and a node with no building leave it shut. **Not emulated:** a castle as the target (the engine takes it as a target where its status bit 4 is set, which `AttackLaunch.RuleOf` reads as its occupied bit), an unoccupied target, and
 the click on the player's own building (the verb opens the window there, because the ownership test lies before `0x443cf0`).
 
 A click on a node that holds a building (inside the click handler `0x440c24`, the branch at `0x443cf0`) opens the attack window where the

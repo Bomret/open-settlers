@@ -32,7 +32,7 @@ public sealed class CastleFallsTests
         ]
         """;
 
-    static Game World()
+    static Game Built()
     {
         var read = Layout.Read(LayoutText.Text(extra: "\n" + Extra), "test.jsonc");
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
@@ -45,6 +45,12 @@ public sealed class CastleFallsTests
             game.Players.Military[0].TrySet(MilitarySetting.Kept(line), 0).Should().BeTrue();
         }
 
+        return game;
+    }
+
+    static Game World()
+    {
+        var game = Built();
         // The attack comes once both castles stand: a castle is built by its settler (state 10) over some ticks.
         while (game.Buildings.Any(building => building.Type == BuildingType.Castle && building.Constructing))
         {
@@ -92,6 +98,25 @@ public sealed class CastleFallsTests
         game.Flags[game.Buildings[storages[0].BuildingSlot].Flag]
             .IsStorage.Should()
             .BeTrue(because: "the storehouse is still a storage's flag");
+    }
+
+    // The castle's own settler stands by (state 10) and adds to the castle's progress through the player's castle slot (0x43f17a). Where the castle fell
+    // before it was built, the slot's building burns and is freed, and the settler stands by with nothing to build.
+    [TestMethod]
+    public void ACastleTakenDownWhileItsSettlerBuildsItLeavesTheRunGoingToTheBound()
+    {
+        var game = Built();
+        game.TakeCastleDown(1).Should().BeTrue(because: "the castle of player 1 stands as a site");
+
+        for (var tick = 0; tick < 12000; tick++)
+        {
+            game.Tick();
+        }
+
+        game.Buildings.Any(building => building.Type == BuildingType.Castle && building.Player == 1)
+            .Should()
+            .BeFalse(because: "the castle burned to its end");
+        game.Storages.OfPlayer(1).Should().ContainSingle(because: "the storehouse's item stands");
     }
 
     [TestMethod]

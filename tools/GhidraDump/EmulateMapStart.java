@@ -175,7 +175,7 @@
 //                            (msg=slot:code@node;..., the node as the dword the message holds; pl=byte+2/byte+0x163, in hex), for the miner's
 //                            work (docs/rules/mining.md). A SET of the form d@PASS,X,Y,VALUE writes the byte 0 of the node's record B, a deposit
 //                            (the type in the top three bits, the amount in the low five), before the pass; its change shows as /4= in m=.
-//   supply:N:S0,S1,S2:L:cx,cy:RATE:PASSES[:G,N;G,N...]
+//   supply:N:S0,S1,S2:L:cx,cy:RATE:PASSES[:G,N;G,N...[:HUTS]]
 //                            the settler supply (docs/rules/new-settlers.md) in a game that starts as the original's start leaves its
 //                            tables (as remove), with a castle at cx,cy and no flag or road: before the castle the verb writes player 0's
 //                            start parameters as Game_SetStartParams (0x468717) does for a free game (12, the level L, 40, the settler
@@ -190,7 +190,9 @@
 //                            The start line gives the period, the state, the free count, and the share and floor; a line per pass
 //                            where a settler was made or the knights or the stock changed lists each new settler's 16 bytes
 //                            (s<slot>=), the countdown, the knight accumulator, and the knights owed (timer=), the castle storage's
-//                            stock of the goods 25 and 26 (goods=, decimal), and the generator's words (rng=)
+//                            stock of the goods 25 and 26 (goods=, decimal), and the generator's words (rng=). A last part HUTS (fx,fy,T[,o];...)
+//                            stands finished buildings of the type T north-west of the flags fx,fy, as the click h of remove does (with o the building is Occupied, bit 4 of byte 5, and claims its land); the
+//                            scenario setting down (PASS@X,Y;...) takes the building at the node down by 0x4617fd before the pass
 //   territory:N:S0,S1,S2:STEPS
 //                            the territory update (0x45e375, docs/rules/territory.md) on an empty map of the size N (the
 //                            geometry gen:N:S0,S1,S2 sets, every node zeroed, so every node is nobody's) with four player
@@ -4316,6 +4318,9 @@ public class EmulateMapStart extends GhidraScript {
     }
 
     /** A finished building of the type T north-west of the flag fx,fy, with the marks the castle leaves as wood does. */
+    /** The item of the building the last standHut stood. */
+    private long lastHut;
+
     private void standHut(String label, int width, int height, int fx, int fy, int type) throws Exception {
         int bits = getWord(STATE + 0x30);
         long layerA = getInt(STATE + MAP_BUFFER);
@@ -4328,6 +4333,7 @@ public class EmulateMapStart extends GhidraScript {
         call(0x45da8f);
         int slot = getWord(REGISTERS + 0x1c);
         long item = getInt(REGISTERS + 0x24);
+        lastHut = item;
         emu.writeMemory(toAddr(item), new byte[0x12]);
         putInt(item, node);
         emu.writeMemory(toAddr(item + 4), new byte[] {(byte) (type << 2)});
@@ -4990,9 +4996,29 @@ public class EmulateMapStart extends GhidraScript {
         int passes = Integer.parseInt(parts[5]);
         String label = "supply size=" + parts[0] + " seed=" + parts[1] + " castle=" + parts[3] + " level=" + parts[2]
                 + " rate=" + supplyRate;
+        // HUTS (the part 7, fx,fy,T;...): finished buildings of the type T north-west of the flags fx,fy, as the click h of remove stands them.
+        String[] huts = parts.length > 7 && !parts[7].isEmpty() ? parts[7].split(";") : new String[0];
+        StringBuilder hutFlags = new StringBuilder();
+        for (String hut : huts) {
+            hutFlags.append(hutFlags.length() > 0 ? ";" : "").append(hut.split(",")[0]).append(",").append(hut.split(",")[1]);
+        }
         int[] size = startWorld(new String[] {parts[0], parts[1], parts[2], parts[3], ""}, label);
         if (size == null) {
             return;
+        }
+        if (huts.length > 0) {
+            emu.writeMemory(toAddr(RECORD), new byte[0x100]);
+            putInt(RECORD + 0x82, PLAYERS + 0x1000);
+            putInt(REGISTERS + 0x20, RECORD);
+            putFlags(hutFlags.toString());
+        }
+        for (String hut : huts) {
+            String[] fields = hut.split(",");
+            standHut(label, size[1], size[2], Integer.parseInt(fields[0]), Integer.parseInt(fields[1]), Integer.parseInt(fields[2]));
+            if (fields.length > 3) {
+                // A fourth field o sets bit 4 of byte 5, Occupied: a military building claims its land only then (docs/rules/territory.md).
+                emu.writeMemory(toAddr(lastHut + 5), new byte[] {(byte) (emu.readMemory(toAddr(lastHut + 5), 1)[0] | 0x10)});
+            }
         }
         if (parts.length > 6 && !parts[6].isEmpty()) {
             // G,N sets the castle storage's stock word of the good G (+4 + 2 * G of the storage item) to N, as k@G,N of remove.

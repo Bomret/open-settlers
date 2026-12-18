@@ -193,6 +193,13 @@ public sealed partial class PlayerBlocks
     /// </summary>
     public int[] CastleSettler { get; } = [-1, -1, -1, -1];
 
+    /// <summary>
+    /// The item of the player's castle after the castle fell, per player (null while the castle stands or never did). The original frees only the
+    /// bit of the item's slot (<c>Table120_Free</c>), and the player word <c>+0x108</c>, which names the castle's slot, keeps naming it, so
+    /// <c>Player_CheckWarnings</c> (<c>0x42abed</c>) goes on reading the freed item until the allocator gives the slot to another item.
+    /// </summary>
+    public StorageItem?[] FreedCastleItem { get; } = new StorageItem?[4];
+
     /// <summary>The knights that stand as defenders in the player's castle, state <c>0x4b</c> (the word <c>+0x18c</c>).</summary>
     public int[] Defenders { get; } = new int[Territory.Players];
 

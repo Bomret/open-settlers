@@ -17,8 +17,8 @@ namespace OpenSettlers.Tests;
 // burn mark, occupied bit and byte 8 for every building, the same count of nodes for both players, and an attacker inside the building
 // where the recording has one. Where an attacker's end is a walk home the recording's state is the walk's, and the replay asks only that it
 // is outside the building.
-// The cases that cannot run alone in the engine are not replayed here and are not marked emulated in the rule note: the castle (the engine
-// has no castle of a second party), the home of an attacker that is lost, the gold of the building (the verb's own morale words), a second
+// The castle replays here through a second party's castle placed by the staging (PlaceCastleOfSecondParty). The cases that cannot run alone in the
+// engine are not replayed here and are not marked emulated in the rule note: the home of an attacker that is lost, the gold of the building (the verb's own morale words), a second
 // attacker during a fight (it needs the fight's defender, which FightEmulatorTests replays), and the ring and the lost land (the engine
 // refuses the second building the recording places on the second party's land: CaptureLogicTests holds the rules of both in a world it accepts).
 [TestClass]

@@ -1006,6 +1006,11 @@ public sealed class Removal(
             Map.Resource1Total -= item.Count(new Good { Name = entry.Name });
         }
 
+        if (building.Type == BuildingType.Castle && players is not null)
+        {
+            players.FreedCastleItem[building.Player] = item;
+        }
+
         storages.Free(item.Slot);
         var leaving = 12;
         var inside = Enumerable
