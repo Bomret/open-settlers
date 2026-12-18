@@ -12,7 +12,7 @@ reproduces the rules of the game code of `Siedler1.exe` under rule fidelity
 can run and check by hand.
 
 The project plans each milestone as its own feature, with its own `/superdev:plan` interview and its own
-feature label. The roadmap carries no progress status and no dates. The pull requests and the issue
+scope anchor issue. The roadmap carries no progress status and no dates. The pull requests and the issue
 tracker show the progress of each milestone.
 
 The roadmap rests on these recorded decisions, invariants, and glossary terms:
