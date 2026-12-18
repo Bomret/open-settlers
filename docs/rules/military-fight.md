@@ -172,7 +172,14 @@ it steps in (frame `0x28` plus the height difference, state 4, mode `0xff`, the 
    `+0x15e` falls by 1, the building's word `+10` becomes `0x1fff` (the burn then counts down from it), and the settler the owner's word `+0x16e`
    names (the castle's first settler, job 4, written at `0x442fd4`; 0 names none) loses its job bits and takes state `0x19` where it holds its node,
    else `0x1c`. `capture-castle` stood the castle with bit 6 clear (the owner's `+0x15e` stays 0) and `capture-castle-worker` with it set (`+0x15e` -1,
-   morale `0001`, a burn of 356 passes); both replay on every value (`CaptureEmulatorTests`). The owner's land is lost with the castle: a storehouse of the
+   morale `0001`, a burn of 356 passes); both replay in `CaptureEmulatorTests` on: the freed and the escaping settlers, the owner's strength and knight counts, both adjustments, both
+   morale words, the castle bit, the castle's item, the castle's occupied bit, its flag's storage mark, the change of the game's gold total, both players'
+   owned nodes, and every building's owner, burn mark, byte 8, enemy distance, and gold. **Not replayed:** the line `burned` and the bytes of `set=` (the
+   recording runs the whole simulation to the end of the burn, and the engine's escaped settlers meet the attacker on their way home, which the recording's
+   settlers do not), `world=` (the engine holds no node bytes), `tc=` and `g=` (the engine holds no counterpart of these words), `w=` (no recording of the
+   file moves a weight counter, a capture included, so the emulated state holds no weight table; `RemovalLogicTests` pins the castle's weight of 20 leaving), and
+   the flag bytes `0x34`, `0x36`, and `0x37` (the goods of the flag's request words, which the engine does not hold). The castle's own settler sent
+   home (`+0x16e`) is in no recording (both stand no job-4 settler at `+0x16e`); `CastleFallsTests` pins it in a made-up world. The owner's land is lost with the castle: a storehouse of the
    owner stands on only where an occupied military building of the owner still claims its nodes ([Territory](territory.md)).
 3. **Any other type:** the flag's goods are released (`Flag_ReleaseGoods`, `0x4312ed`); each owner's `+0x116` and `+0x112` move by the
    building's weight (the table byte at `0x41e615`, `0x4305c8` to `0x430661`, [The weight counter](computer-executor.md#the-weight-counter)) and 7, and each owner's count of that type moves by 1 (the old owner's falls to 65535 where it held 0, as
@@ -282,7 +289,7 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
   request for knights, and the first entry of a reinforcement in made-up worlds, and in a world of two parties the capture by player 1 of
   player 0's hut (the building, its flag, and its land read player 1; the geologist test
   `AGeologistPlayer1SendsToTheCapturedHutsFlagLeavesPlayer1sCastle` fails with the flag left at player 0), the attacker of player 1 that
-  goes home at player 0's castle with no defender, the attacker that calls out the castle's first defender, and the defender that wins and
+  takes player 0's castle with no defender down (the conqueror's adjustment rises), the attacker that calls out the castle's first defender, and the defender that wins and
   stands in the castle again. The castle (`capture-castle`, `capture-castle-worker`, recorded to the end of its burn) replays in `CaptureEmulatorTests` and `CastleFallsTests`; the castle's defence is replayed by no recording.
 - **Events and readouts:** `Captured` is recorded on the building after the hand-over, naming the old and the new owner; the building's readout
   names `player` live, and the digest mixes the owner, the occupied bit, and byte 8.

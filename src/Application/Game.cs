@@ -210,7 +210,7 @@ public sealed class Game(GameParts parts)
     }
 
     /// <summary>
-    /// Takes the player's castle down as the capture of a castle does (<see cref="Removal.TakeCastleDown"/>, <c>0x4617fd</c>), with no attacker: the seam
+    /// Takes the player's castle down as the capture of a castle does (<see cref="Removal.TakeDown"/>, <c>0x4617fd</c>), with no attacker: the seam
     /// of a scenario that starts after a castle fell. Tells whether the player had a castle standing.
     /// </summary>
     public bool TakeCastleDown(int player)
@@ -226,7 +226,7 @@ public sealed class Game(GameParts parts)
             return false;
         }
 
-        _parts.Removal.TakeCastleDown(castle);
+        _parts.Removal.TakeDown(castle);
 
         return true;
     }

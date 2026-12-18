@@ -864,15 +864,11 @@ public sealed class Removal(
 
     /// <summary>
     /// Takes the building down as the game's own pass does (a computer player's take-down of a site or of an empty mine), with no click: the
-    /// effects of the click's take-down without its checks.
+    /// effects of the click's take-down without its checks. The capture of a castle takes it down here too (<c>0x430515</c> to <c>0x430595</c> calls
+    /// <c>0x4617fd</c> for the castle): the storage branch frees the castle's item and its settlers, the castle burns, its owner's land is updated,
+    /// and where its worker is inside the castle-only steps run.
     /// </summary>
     public void TakeDown(Building building) => TakeBuildingDown(building);
-
-    /// <summary>
-    /// The castle's take-down by the capture (<c>0x430515</c> to <c>0x430595</c> calls <c>0x4617fd</c> for the castle): the storage branch frees the
-    /// castle's item and its settlers, the castle burns, its owner's land is updated, and where its worker is inside the castle-only steps run.
-    /// </summary>
-    public void TakeCastleDown(Building castle) => TakeBuildingDown(castle);
 
     // 0x4617fd (the castle's too, by the capture): the building is marked taken down (it burns for 0x7ff clock units, Burn), its
     // node and its flag lose the marks of the building, its worker walks home, the goods that wait for it lose their destination
@@ -988,7 +984,7 @@ public sealed class Removal(
         }
     }
 
-    // The storage branch of 0x4617fd for a building with a storage item (the castle's is reached by the capture, TakeCastleDown; docs/rules/storehouse.md,
+    // The storage branch of 0x4617fd for a building with a storage item (the castle's is reached by the capture, TakeDown; docs/rules/storehouse.md,
     // "The take-down"): the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item; the goods in its request slots,
     // +0x3a to +0x3e, are not held by the engine, whose storage lays a handed-out good at once), the item is freed with its stock, and the
     // settlers of the building's node in state 1 or 15 go on in slot order: the first twelve leave (state 0x1c), each further one is freed, and a
@@ -1044,7 +1040,7 @@ public sealed class Removal(
     // The castle-only steps of the worker branch of 0x4617fd (type 0x60, status bit 6 set): the owner's morale adjustment (+0x15e) falls by 1, and the
     // castle's own settler, the one the word +0x16e names, loses its job and walks home (state 0x19 where it holds its node, else 0x1c). Player byte 3
     // bit 3, which the castle's placement set and this clears, is read by no routine of the dump, so the engine holds no such bit. The program
-    // writes the settler of the slot blindly; the engine leaves a slot alone that no longer holds the castle's settler (inferred guard).
+    // writes the settler of the slot blindly; the engine leaves a slot alone that no longer holds the castle's settler of the owner (inferred guard: a freed slot that another player's castle settler took over).
     void SendCastleSettlerHome(int owner)
     {
         if (players is null)
@@ -1054,7 +1050,13 @@ public sealed class Removal(
 
         players.MoraleAdjustment[owner]--;
         var slot = players.CastleSettler[owner];
-        if (slot >= 0 && slot < settlers.Count && !settlers.IsFree(slot) && settlers[slot].Job is CastleSettler)
+        if (
+            slot >= 0
+            && slot < settlers.Count
+            && !settlers.IsFree(slot)
+            && settlers[slot].Job is CastleSettler
+            && settlers[slot].Player == owner
+        )
         {
             SendWorkerHome(slot);
         }

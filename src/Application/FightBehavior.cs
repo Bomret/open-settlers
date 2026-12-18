@@ -131,7 +131,7 @@ public sealed class FightBehavior(JobParts parts)
     }
 
     // The castle branch of the capture (0x430515 to 0x430595): the attacker's timer becomes 0, the conqueror's morale adjustment (+0x15e) rises by 1, and
-    // the castle goes through Building_Remove (Removal.TakeCastleDown). The attacker keeps state 0x34; at its next turn it finds the castle burning and
+    // the castle goes through Building_Remove (Removal.TakeDown). The attacker keeps state 0x34; at its next turn it finds the castle burning and
     // goes home. Not ported: the two messages.
     void CaptureCastle(Settler settler, Building castle)
     {
@@ -139,7 +139,7 @@ public sealed class FightBehavior(JobParts parts)
         settler.Stamp = Movement.Clock;
         var players = parts.Players ?? throw new InvalidOperationException("a capture needs the players");
         players.MoraleAdjustment[settler.Player]++;
-        (parts.Removal ?? throw new InvalidOperationException("a capture needs the removal")).TakeCastleDown(castle);
+        (parts.Removal ?? throw new InvalidOperationException("a capture needs the removal")).TakeDown(castle);
         parts.History.RecordBuilding(
             parts.Buildings.SlotOf(castle),
             EventType.Captured,

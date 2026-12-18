@@ -202,7 +202,7 @@ large building's is.
   flag word names the released flag and moves the second slot into the first where the first names it). The engine's storage lays a handed-out good on its own flag at once, so it holds no slot.
   **Emulated:** `down-store-few` and `down-store-many` of `src/Adapters.Tests/storehouse-takedowns.txt`, quoted by `StorehouseTakeDownTests`.
 - The click on an own storehouse is class 3 of the check `0x44b6e6` (an object code 3 building, class 5), so the remove tool offers it; the castle's object code has class 6 and its click is refused (`Removal.ClickClass`).
-- **The castle's fall** (`Removal.TakeCastleDown`, the capture's call of `0x4617fd`, [The capture](military-fight.md)): the castle's item takes the storage branch above. The branch leaves byte 5 bit 4
+- **The castle's fall** (`Removal.TakeDown`, the capture's call of `0x4617fd`, [The capture](military-fight.md)): the castle's item takes the storage branch above. The branch leaves byte 5 bit 4
   of the castle's building set, which the engine keeps as `Building.AtWork` of a building with a storage item. The owner keeps the player's castle bit (`PlayerBlocks.HasCastle`), its storehouses, and
   the supply: `castle-down-serves` of `storehouse-supply.txt` takes the castle down by `0x4617fd` before pass 100 of a settler supply with two storehouses and an occupied guard hut that holds
   the land of one of them. The storehouse on the hut's land stands and goes on making settlers, split over the items as before (the freed castle's item is out of the table); the other, whose land the castle's

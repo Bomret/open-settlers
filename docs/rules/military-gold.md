@@ -74,7 +74,7 @@ A knight's loss. Two places subtract a knight's weight from the player's strengt
 is the fight's resolution: it lowers the strength by the loser's weight and the count word of the loser's level by one (`0x431fe7`), as
 [The fight](military-fight.md#the-resolution-who-wins) records (emulated, ported in `FightBehavior.Resolve`). The second is the castle branch of
 `Building_Remove` (the loop of `0x461b22` to `0x461c3e`, as [The capture](military-fight.md#the-capture) reads it): the take-down of a hut loses no
-knight. The castle's take-down is ported (`Removal.TakeCastleDown`, `FightBehavior.CaptureCastle`) and replays in `CaptureEmulatorTests`.
+knight. The castle's take-down is ported (`Removal.TakeDown`, `FightBehavior.CaptureCastle`) and replays in `CaptureEmulatorTests`.
 
 ## The morale step
 

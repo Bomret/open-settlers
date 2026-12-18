@@ -219,6 +219,30 @@ public sealed class CaptureEmulatorTests
         game.ApplyCommands();
         var castle = game.Buildings.Single(candidate => candidate.Type == BuildingType.Castle && candidate.Player == 1);
         castle.Constructing = false;
+        // The recording's item holds the goods of its line "start down" (store=CODE=COUNT+...), no other: the placement's start stock is the engine's.
+        var item = game.Storages.OfPlayer(1).Single();
+        var stock = Regex
+            .Matches(raw.Single(line => line.StartsWith("start down", StringComparison.Ordinal)), @"store=([\d=+]+)")
+            .Single()
+            .Groups[1]
+            .Value.Split('+')
+            .Select(entry => entry.Split('='))
+            .ToDictionary(
+                entry => int.Parse(entry[0], CultureInfo.InvariantCulture),
+                entry => int.Parse(entry[1], CultureInfo.InvariantCulture)
+            );
+        foreach (var entry in game.Tables.Catalog.Goods)
+        {
+            var kind = new Good { Name = entry.Name };
+            var wanted = entry.OriginalCode is { } code ? stock.GetValueOrDefault(code) : 0;
+            while (item.Count(kind) > wanted)
+            {
+                item.Take(kind);
+            }
+
+            item.Add(kind, wanted - item.Count(kind));
+        }
+
         // The verb runs no building handler, so no defender comes out of the castle; the engine's handler stands still where the castle holds the one
         // defender its setting wants (CastleRoster.HandleCastle).
         game.Players.Defenders[1] = 1;
@@ -574,7 +598,8 @@ public sealed class CaptureEmulatorTests
                     Byte8 = got[index].Byte8,
                     Distance = got[index].Distance,
                     Gold = got[index].Gold,
-                    // The storage branch of the take-down leaves byte 5 bit 4 set; the engine's burn ran out and freed the building.
+                    // The storage branch of the take-down leaves byte 5 bit 4 set; the engine's burn ran out and freed the building (the castle's occupied bit is compared at its take-down,
+                    // ACapturedCastleLeavesTheOccupiedBitTheResourceTotalAndItsFlagAsTheEmulatorDoes).
                     Occupied = staged.Buildings[index].IsFree ? got[index].Occupied : ends[index].Occupied,
                 }
                 : ends[index];
@@ -708,6 +733,53 @@ public sealed class CaptureEmulatorTests
         }
 
         game.Storages.OfPlayer(1).Should().BeEmpty(because: $"{name}: the castle's item is freed");
+    }
+
+    // The values of the castle recordings besides the settlers, the strength, and the adjustments: the castle's occupied bit at the take-down (byte 5 bit 4, which
+    // the storage branch leaves set), the game's total of resource 1 (res1=) after the take-down, and the castle's flag, which loses its storage mark
+    // (flag= byte 4 bit 6). **Not compared, with the reason:** "w=" (the weight counters: no recording of this file moves one, not even a capture, which the
+    // program does move (0x430611), so the emulated state holds no weight table; RemovalLogicTests pins the castle's weight of 20 leaving), the line "burned" and the bytes of "set=" (the recording runs the whole
+    // simulation to the end of the burn, and the engine's escaped settlers meet the attacker on their way home, which the recording's do not: its settlers
+    // walk home alone), "world=" (the engine holds no node bytes), "tc=" and "g=" (the engine holds no counterpart of these words of the player block, and the gold
+    // totals "gt=" are compared by the gold recordings), and the flag bytes 0x34, 0x36, and 0x37 (the goods of the flag's request words, which the engine does not
+    // hold).
+    [TestMethod]
+    [DynamicData(nameof(CastleScenarios))]
+    public void ACapturedCastleLeavesTheOccupiedBitTheResourceTotalAndItsFlagAsTheEmulatorDoes(string name)
+    {
+        var raw = Raw(name);
+        var staged = Stage(name);
+        var game = staged.Game;
+        var total = game.Map.Resource1Total;
+        for (var pass = 0; pass < 100 && !staged.Buildings[0].IsDemolishing; pass++)
+        {
+            game.Tick();
+        }
+
+        var castle = staged.Buildings[0];
+        castle.IsDemolishing.Should().BeTrue(because: $"{name}: the attacker took the castle down");
+        (castle.Occupied || castle.AtWork)
+            .Should()
+            .Be(BuildingEnds(raw, staged.Buildings.Count)[0].Occupied, because: $"{name}: the castle's occupied bit");
+        game.Flags[castle.Flag]
+            .IsStorage.Should()
+            .BeFalse(because: $"{name}: the castle's flag loses its storage mark");
+
+        for (var pass = 0; pass < 40; pass++)
+        {
+            game.Tick();
+        }
+
+        // The engine's map is its own (the recording's total is 712), so the change is compared.
+        int Res1(string line) =>
+            int.Parse(Regex.Match(line, @" res1=(\d+)").Groups[1].Value, CultureInfo.InvariantCulture);
+        game.Map.Resource1Total.Should()
+            .Be(
+                total
+                    + Res1(raw.Single(line => line.StartsWith("end ", StringComparison.Ordinal)))
+                    - Res1(raw.Single(line => line.StartsWith("start p0=", StringComparison.Ordinal))),
+                because: $"{name}: the change of the game's total of resource 1"
+            );
     }
 
     [TestMethod]

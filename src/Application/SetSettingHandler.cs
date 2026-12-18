@@ -4,7 +4,8 @@ namespace OpenSettlers.Simulation;
 /// Sets a setting (<see cref="CommandKind.SetSetting"/>): the distribution setting <see cref="Command.Setting"/> names takes the slider step
 /// <see cref="Command.Value"/> (<c>docs/rules/distribution.md</c>), or the military setting <see cref="Command.Military"/> names takes the
 /// value (<c>docs/rules/military-settings.md</c>), for the command's player alone. A command that names no setting, names both kinds, or
-/// holds a value outside the setting's range changes nothing. The change is recorded in the history of the player's castle where one stands.
+/// holds a value outside the setting's range changes nothing. The change is recorded in the history of the player's castle where one stands, and
+/// in none once it fell.
 /// </summary>
 public sealed class SetSettingHandler(PlayerBlocks players, StorageTable storages, GameHistory history, Causes causes)
     : ICommandHandler
@@ -47,10 +48,11 @@ public sealed class SetSettingHandler(PlayerBlocks players, StorageTable storage
             change = $"{military.Name}={value}";
         }
 
-        var castle = storages.Of(command.Player);
-        if (players.HasCastle(command.Player))
+        if (players.HasCastle(command.Player) && players.FreedCastleItem[command.Player] is null)
         {
-            // The setting is the player's, so the history of the player's castle names it.
+            // The setting is the player's, so the history of the player's castle names it. Once the castle fell the player's castle word names a
+            // storehouse's item, and the setting is no event of the storehouse.
+            var castle = storages.Of(command.Player);
             history.RecordBuilding(
                 castle.BuildingSlot,
                 EventType.SettingSet,

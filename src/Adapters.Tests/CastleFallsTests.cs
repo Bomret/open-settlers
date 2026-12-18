@@ -126,14 +126,117 @@ public sealed class CastleFallsTests
         for (var run = 0; run < 2; run++)
         {
             var game = World();
-            for (var tick = 0; tick < 6000; tick++)
+            for (var tick = 0; tick < 12000; tick++)
             {
                 game.Tick();
             }
 
+            game.Buildings.Any(building => building.Type == BuildingType.Castle && building.Player == 1)
+                .Should()
+                .BeFalse(because: "the castle fell and burned to its end before the digest");
             digests.Add(game.Digest());
         }
 
         digests[1].Should().Be(digests[0]);
+    }
+
+    // The storehouse is the owner's storage after the fall (the item the player's castle word names is the storehouse's, docs/rules/storehouse.md): a
+    // good laid on the old castle's flag for the storehouse's flag is carried over the road and stocked in the storehouse's item, which the freed castle's
+    // item cannot take.
+    [TestMethod]
+    public void TheStorehouseOfTheOwnerOfAFallenCastleTakesInAGoodAfterTheFall()
+    {
+        var game = World();
+        var castleFlag = CastleOfPlayer1(game).Flag;
+        for (var tick = 0; tick < 12000; tick++)
+        {
+            game.Tick();
+        }
+
+        game.Buildings.Any(building => building.Type == BuildingType.Castle && building.Player == 1)
+            .Should()
+            .BeFalse(because: "the castle fell and burned to its end");
+        var storehouse = game.Storages.OfPlayer(1).Single();
+        var logs = storehouse.Count(Good.Log);
+
+        game.LayGood(castleFlag, 0, Good.Log, destination: game.Buildings[storehouse.BuildingSlot].Flag);
+        for (var tick = 0; tick < 3000; tick++)
+        {
+            game.Tick();
+        }
+
+        storehouse.Count(Good.Log).Should().Be(logs + 1, because: "the storehouse's item took the good in");
+    }
+
+    // The castle word of the player names the storehouse's item after the fall, but a setting is no event of the storehouse.
+    [TestMethod]
+    public void ASettingOfTheOwnerOfAFallenCastleIsRecordedInNoBuildingsHistory()
+    {
+        var game = World();
+        for (var tick = 0; tick < 12000; tick++)
+        {
+            game.Tick();
+        }
+
+        game.Enqueue(
+            new Command
+            {
+                Tick = game.TickCount,
+                Player = 1,
+                Kind = CommandKind.SetSetting,
+                X = 0,
+                Y = 0,
+                Military = MilitarySetting.Occupation(0),
+                Value = 2,
+            }
+        );
+        game.Tick();
+
+        var storehouse = game.Storages.OfPlayer(1).Single().BuildingSlot;
+        game.Players.Military[1].OccupationOf(0).Should().Be(2, because: "the setting took effect");
+        game.History.EventsOf(game.History.BuildingId(storehouse))
+            .Any(e => e.Type == EventType.SettingSet)
+            .Should()
+            .BeFalse(because: "the setting is the player's, not the storehouse's");
+    }
+
+    // The castle's own settler (the word +0x16e) is sent home by the castle's take-down where the castle's worker is inside: it loses job 4 for the carrier's
+    // and walks home (0x4617fd).
+    [TestMethod]
+    public void TheTakeDownOfABuiltCastleSendsItsSettlerHomeAsACarrier()
+    {
+        var game = Built();
+        while (game.Buildings.Any(building => building.Type == BuildingType.Castle && building.Constructing))
+        {
+            game.Tick();
+        }
+
+        var slot = game.Players.CastleSettler[1];
+        game.Settlers[slot].Job.Should().Be(new CastleSettler(), because: "the castle's first settler stands by");
+        game.TakeCastleDown(1).Should().BeTrue();
+
+        game.Settlers[slot].Job.Should().Be(new Carrier(), because: "the settler lost job 4");
+        (game.Settlers[slot].Activity is SearchesHome or ClaimsHomeNode).Should().BeTrue(because: "it walks home");
+    }
+
+    [TestMethod]
+    public void TheTakeDownOfACastleLeavesASlotAloneThatHoldsNoCastleSettlerOfTheOwner()
+    {
+        var game = Built();
+        while (game.Buildings.Any(building => building.Type == BuildingType.Castle && building.Constructing))
+        {
+            game.Tick();
+        }
+
+        var other = game.Players.CastleSettler[0];
+        game.Settlers[other].Job.Should().Be(new CastleSettler());
+        var activity = game.Settlers[other].Activity;
+        game.Players.CastleSettler[1] = other;
+        game.TakeCastleDown(1).Should().BeTrue();
+
+        game.Settlers[other]
+            .Job.Should()
+            .Be(new CastleSettler(), because: "the slot holds a castle settler of another player");
+        game.Settlers[other].Activity.Should().BeSameAs(activity);
     }
 }

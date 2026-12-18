@@ -466,15 +466,20 @@ public sealed class CaptureLogicTests
             .Be(1, because: "the captured flag belongs to player 1, so its castle sends the geologist");
     }
 
-    // Not ported: the capture of a castle (docs/rules/military-fight.md, "At the end at a flag"), so the attacker goes home.
+    // The capture of a castle with no defender (docs/rules/military-fight.md, "The capture"): the conqueror's morale adjustment rises and the castle
+    // is taken down. The values of the original's capture are in CaptureEmulatorTests (capture-castle).
     [TestMethod]
-    public void AnAttackerOfPlayer1ThatReachesPlayer0sCastleGoesHome()
+    public void AnAttackerOfPlayer1ThatReachesPlayer0sCastleWithNoDefenderTakesItDown()
     {
         var (game, _, _) = TwoPartyWorld();
         var castle = game.Buildings.Single(b => b.Type == BuildingType.Castle && b.Player == 0);
+        // A castle is built by its settler first; the capture takes only a castle that stands.
+        while (castle.Constructing)
+        {
+            game.Tick();
+        }
+
         var flag = game.Flags[castle.Flag];
-        // Staged by hand: the attack window offers no castle as a target (AttackOffer is null for it), so no Attack command reaches it.
-        game.AttackOffer(castle.X, castle.Y, 1).Should().BeNull(because: "a castle is no target of the attack window");
         var attacker = game.StandKnight(flag.X, flag.Y, 1);
         game.Settlers[attacker].Activity = new AtEnemyFlag
         {
@@ -488,9 +493,12 @@ public sealed class CaptureLogicTests
 
         Run(game, 200);
 
-        (castle.Player, flag.Player, game.Settlers[attacker].Activity is AtEnemyFlag)
+        (castle.IsDemolishing, game.Players.MoraleAdjustment[1], game.Settlers[attacker].Activity is AtEnemyFlag)
             .Should()
-            .Be((0, 0, false), because: "the castle stays player 0's and the attacker leaves the flag");
+            .Be(
+                (true, (short)1, false),
+                because: "the castle is taken down, the conqueror's adjustment rose, and the attacker left the flag"
+            );
     }
 
     // Player 0's castle once its handler has posted defenders (CastleRoster.HandleCastle), and an attacker of player 1 on its flag.
