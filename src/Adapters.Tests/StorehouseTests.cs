@@ -16,7 +16,11 @@ public sealed class StorehouseTests
     const int Planks = 3;
     const int Stones = 2;
 
-    static Game World(bool site = true, int slots = int.MaxValue)
+    static Game World(
+        bool site = true,
+        int slots = int.MaxValue,
+        System.Collections.Generic.IReadOnlyList<Job>? castleSettlers = null
+    )
     {
         var needs = ConstructionTables.Needs();
         needs[2 * TestCatalog.CodeOf(BuildingType.Storehouse)] = Planks;
@@ -25,7 +29,8 @@ public sealed class StorehouseTests
         order[TestCatalog.CodeOf(BuildingType.Storehouse)] = 0x000c;
         var game = ConstructionWorld.Create(
             ConstructionTables.Tables(needs: needs, materialOrder: order),
-            handsOutGoods: true
+            handsOutGoods: true,
+            castleSettlers: castleSettlers
         );
         game.Storages.Limit = slots;
         game.CastleStock.Add(ConstructionTables.DiggerTool);
@@ -249,12 +254,10 @@ public sealed class StorehouseTests
             .BeGreaterThan(castleAlone, because: "the storehouse's turn ends in the tail that adds its gold");
     }
 
-    [TestMethod]
-    public void TheTailCountsTheJoblessRequestDownAndStartsItAgainAtFive()
+    static System.Collections.Generic.List<int> CountdownOver(Game game, int ticks)
     {
-        var game = World(site: false);
         var seen = new System.Collections.Generic.List<int>();
-        for (var tick = 0; tick < 400; tick++)
+        for (var tick = 0; tick < ticks; tick++)
         {
             game.Tick();
             if (seen.Count == 0 || seen[^1] != game.Players.JoblessCountdown[0])
@@ -263,11 +266,34 @@ public sealed class StorehouseTests
             }
         }
 
+        return seen;
+    }
+
+    // The tail (0x42edb9) counts the countdown down only where the item holds no settler without a job (the word +0x40).
+    [TestMethod]
+    public void TheTailCountsTheJoblessRequestDownAndStartsItAgainAtFiveWhereTheItemHoldsNoSettlerWithoutAJob()
+    {
+        var game = World(site: false, castleSettlers: ConstructionWorld.CastleJobsWithout(new Jobless()));
+        game.Storages[0].JoblessCount.Should().Be(0, because: "the castle holds no settler without a job");
+
+        var seen = CountdownOver(game, 400);
+
         seen.Should().Contain(0).And.Contain(PlayerBlocks.JoblessCountdownStart);
         for (var i = 1; i < seen.Count; i++)
         {
             seen[i].Should().Be(seen[i - 1] == 0 ? PlayerBlocks.JoblessCountdownStart : seen[i - 1] - 1);
         }
+    }
+
+    [TestMethod]
+    public void TheTailKeepsTheCountdownWhileTheItemHoldsASettlerWithoutAJob()
+    {
+        var game = World(site: false);
+        game.Storages[0].JoblessCount.Should().BePositive(because: "the castle's first settlers include some without a job");
+
+        var seen = CountdownOver(game, 400);
+
+        seen.Should().Equal(PlayerBlocks.JoblessCountdownStart);
     }
 
     const string Layout = """
