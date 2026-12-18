@@ -48,7 +48,7 @@ public sealed class SetSettingHandler(PlayerBlocks players, StorageTable storage
         }
 
         var castle = storages.Of(command.Player);
-        if (castle.Castle is not null)
+        if (players.HasCastle(command.Player))
         {
             // The setting is the player's, so the history of the player's castle names it.
             history.RecordBuilding(

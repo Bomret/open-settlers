@@ -32,26 +32,32 @@ public sealed class SettlerSupply
     static readonly Job NewKnight = new Knight(0);
 
     readonly GameClock _clock;
-    readonly CastleStock _stock;
+    readonly StorageTable _storages;
+    readonly int _player;
     readonly SettlerTable _settlers;
     readonly GameHistory _history;
-    readonly PlayerBlocks? _players;
+    readonly PlayerBlocks _players;
+
+    // The player's first storage item: its castle's, which a placed castle allocates after the supply is built.
+    StorageItem Stock => _storages.Of(_player);
 
     /// <summary>A supply at the settler rate <paramref name="rate"/>, 0 to 40; any other rate is refused.</summary>
     public SettlerSupply(
         int rate,
         GameClock clock,
-        CastleStock stock,
+        StorageTable storages,
+        int player,
         SettlerTable settlers,
         GameHistory history,
-        PlayerBlocks? players = null
+        PlayerBlocks players
     )
     {
         _players = players;
         ArgumentOutOfRangeException.ThrowIfLessThan(rate, LowestRate);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(rate, HighestRate);
         _clock = clock;
-        _stock = stock;
+        _storages = storages;
+        _player = player;
         _settlers = settlers;
         _history = history;
         Rate = rate;
@@ -104,7 +110,7 @@ public sealed class SettlerSupply
     public void UpdateCap(int cap)
     {
         Cap = cap;
-        MayMake = _settlers.Count(settler => settler.Player == _stock.Player && settler.Activity is not Freed) < cap;
+        MayMake = _settlers.Count(settler => settler.Player == _player && settler.Activity is not Freed) < cap;
     }
 
     /// <summary>
@@ -154,16 +160,23 @@ public sealed class SettlerSupply
             return;
         }
 
-        var castle = _stock.Castle!.Value;
-        var settler = new Settler(new Jobless(), _stock.Player, castle.X, castle.Y, _clock.Now, new WaitsInCastle());
+        var castle = _players.CastleOf(_player)!.Value;
+        var settler = new Settler(
+            new Jobless(),
+            _player,
+            castle.X,
+            castle.Y,
+            _clock.Now,
+            new WaitsInCastle { Storage = Stock.Slot }
+        );
         var slot = _settlers.Add(settler);
         _history.FillSettler(slot);
-        if (KnightsOwed > 0 && _stock.Count(Good.Sword) > 0 && _stock.Count(Good.Shield) > 0)
+        if (KnightsOwed > 0 && Stock.Count(Good.Sword) > 0 && Stock.Count(Good.Shield) > 0)
         {
             settler.TakeUp(NewKnight);
-            _players?.KnightMade(settler.Player);
-            _stock.Take(Good.Sword);
-            _stock.Take(Good.Shield);
+            _players.KnightMade(settler.Player);
+            Stock.Take(Good.Sword);
+            Stock.Take(Good.Shield);
             KnightsOwed--;
         }
 

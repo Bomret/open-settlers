@@ -19,8 +19,8 @@ public sealed class GameDigest : IGameDigest
     public ulong Of(Game game)
     {
         var hash = Mix(Mix(FnvOffset, game.TickCount), (long)Applied(game));
-        hash = Mix(hash, game.CastleStock.Castle is { } castle ? castle.X * 65536L + castle.Y : -1);
-        MixStock(game.CastleStock, ref hash);
+        hash = Mix(hash, game.Players.CastleOf(0) is { } castle ? castle.X * 65536L + castle.Y : -1);
+        MixStock(game.Storages.Of(0), ref hash);
 
         foreach (var item in FlagEncoder.Items(game.Flags))
         {
@@ -246,16 +246,15 @@ public sealed class GameDigest : IGameDigest
                 MixSupply(supply, ref hash);
             }
 
-            var storage = game.StorageOf(player);
-            hash = Mix(hash, storage.Castle is { } castle ? castle.X * 65536L + castle.Y : -1);
-            MixStock(storage, ref hash);
+            hash = Mix(hash, game.Players.CastleOf(player) is { } castle ? castle.X * 65536L + castle.Y : -1);
+            MixStock(game.Storages.Of(player), ref hash);
         }
     }
 
     // The castle's stock: the count of each good with an original code, in the order of the codes (the storage item's words), then, in
     // the catalog's order of stable names, the hash of the name and the count of each good with no code that the castle holds some of.
     // A good with no code and a count of 0 leaves the digest as it is.
-    static void MixStock(CastleStock stock, ref ulong hash)
+    static void MixStock(StorageItem stock, ref ulong hash)
     {
         var entries = stock.Catalog.Goods.Select(
             (entry, place) => (entry, count: stock.Stock.Count > place ? stock.Stock[place] : -1)
@@ -312,13 +311,13 @@ public sealed class GameDigest : IGameDigest
             var job = Job.Of(code);
             if (job is UnportedJob || catalog.EntryOf(job)?.OriginalCode == code)
             {
-                hash = Mix(hash, game.CastleWaitingSlot(job));
+                hash = Mix(hash, game.Storages.Of(0).Waiting(job));
             }
         }
 
         foreach (var entry in catalog.Jobs.Where(entry => entry.OriginalCode is null))
         {
-            if (Job.Named(entry.Name) is { } job && game.CastleWaitingSlot(job) is var slot and not 0)
+            if (Job.Named(entry.Name) is { } job && game.Storages.Of(0).Waiting(job) is var slot and not 0)
             {
                 hash = Mix(Mix(hash, (long)Fnv1a.Of(entry.Name)), slot);
             }
@@ -393,7 +392,10 @@ public sealed class GameDigest : IGameDigest
 
     static void MixSettlers(Game game, ref ulong hash)
     {
-        hash = Mix(Mix(Mix(Mix(hash, game.Clock.Now), game.PassPhase), game.PassScanCursor), game.CastleLeavingCount);
+        hash = Mix(
+            Mix(Mix(Mix(hash, game.Clock.Now), game.PassPhase), game.PassScanCursor),
+            game.Storages.Of(0).LeavingCount
+        );
         foreach (var building in game.Buildings)
         {
             foreach (

@@ -14,18 +14,10 @@ namespace OpenSettlers.Tests;
 public sealed class CastleReadoutTests
 {
     // A castle of `catalog` holding `count` of each of `held`.
-    static CastleStock Holding(ContentCatalog catalog, IEnumerable<string> held, int count)
+    static StorageItem Holding(ContentCatalog catalog, IEnumerable<string> held, int count)
     {
-        var stock = new CastleStock(catalog);
-        stock.Place(
-            new Castle
-            {
-                X = 1,
-                Y = 1,
-                Height = 1,
-            },
-            held.ToDictionary(name => new Good { Name = name }, _ => count)
-        );
+        var stock = new StorageItem(catalog);
+        stock.Place(held.ToDictionary(name => new Good { Name = name }, _ => count));
 
         return stock;
     }
@@ -85,16 +77,8 @@ public sealed class CastleReadoutTests
     public void TheBasicSetAddsNoGoodAtGameStart()
     {
         var tables = Basic();
-        var stock = new CastleStock(tables.Catalog);
-        stock.Place(
-            new Castle
-            {
-                X = 1,
-                Y = 1,
-                Height = 1,
-            },
-            StartStock.At(tables, 0)
-        );
+        var stock = new StorageItem(tables.Catalog);
+        stock.Place(StartStock.At(tables, 0));
 
         CastleReadout.AddedGoods(stock, StartGoodsOf(tables)).Should().BeEmpty();
     }

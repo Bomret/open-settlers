@@ -67,7 +67,7 @@ public sealed class PlayerSupplyTests
     // Adds settlers of the player that wait in its castle, until it holds the count.
     static void Fill(Game game, int player, int count)
     {
-        var castle = game.StorageOf(player).Castle!.Value;
+        var castle = game.Players.CastleOf(player)!.Value;
         while (Settlers(game, player) < count)
         {
             ((SettlerTable)game.Settlers).Add(

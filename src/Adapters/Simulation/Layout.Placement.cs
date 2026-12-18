@@ -700,7 +700,7 @@ public sealed partial class Layout
                 : null;
 
         // The castle's stock key: an object of goods by stable name and counts, each a whole number from 0 to 50000 (the most a count
-        // of CastleStock holds). Every good it does not name counts 0. An engine stand-in: the original has no such start.
+        // of StorageItem holds). Every good it does not name counts 0. An engine stand-in: the original has no such start.
         bool ReadStock(string name, JsonElement entry, out Dictionary<Good, int>? stock)
         {
             stock = null;

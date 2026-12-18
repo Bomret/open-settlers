@@ -144,7 +144,7 @@ public sealed class LayoutLoadTests
         code.Should().Be(0);
         game.Should().BeSameAs(made);
         message.Should().BeNull();
-        game!.CastleStock.Castle.Should().NotBeNull();
+        game!.Players.HasCastle(0).Should().BeTrue();
     }
 
     [TestMethod]

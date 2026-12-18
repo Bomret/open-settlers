@@ -28,7 +28,7 @@ public sealed class EmergencyCheck(PlayerBlocks players, StorageTable storages, 
         }
     }
 
-    void Check(EmergencyState state, CastleStock castle)
+    void Check(EmergencyState state, StorageItem castle)
     {
         if (!state.PlankShortage && castle.Planks == 0)
         {
@@ -86,13 +86,13 @@ public sealed class EmergencyCheck(PlayerBlocks players, StorageTable storages, 
         }
     }
 
-    static void PayPlanks(EmergencyState state, CastleStock castle)
+    static void PayPlanks(EmergencyState state, StorageItem castle)
     {
         castle.Add(Good.Plank, state.OwedPlanks);
         state.OwedPlanks = 0;
     }
 
-    static void PayStones(EmergencyState state, CastleStock castle)
+    static void PayStones(EmergencyState state, StorageItem castle)
     {
         castle.Add(Good.Stone, state.OwedStones);
         state.OwedStones = 0;

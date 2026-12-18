@@ -90,9 +90,9 @@ public sealed class PlayerEconomyTests
 
         Apply(game, 1, CommandKind.PlaceCastle, 15, 5 + South).Should().BeTrue();
 
-        game.StorageOf(1).Castle.Should().NotBeNull();
-        game.StorageOf(0).Castle!.Value.X.Should().Be(15);
-        game.StorageOf(1).Castle!.Value.Y.Should().Be(5 + South);
+        game.Players.HasCastle(1).Should().BeTrue();
+        game.Players.CastleOf(0)!.Value.X.Should().Be(15);
+        game.Players.CastleOf(1)!.Value.Y.Should().Be(5 + South);
         game.Buildings.Count(b => b.Type == BuildingType.Castle && b.Player == 1).Should().Be(1);
         game.Settlers.Where(s => s.Player == 1)
             .Should()
@@ -104,7 +104,7 @@ public sealed class PlayerEconomyTests
         var revision = game.Revision;
         Apply(game, 1, CommandKind.PlaceCastle, 40, 5 + South).Should().BeFalse(because: "a player has one castle");
         game.Revision.Should().Be(revision);
-        game.StorageOf(1).Castle!.Value.X.Should().Be(15);
+        game.Players.CastleOf(1)!.Value.X.Should().Be(15);
     }
 
     [TestMethod]
@@ -255,7 +255,7 @@ public sealed class PlayerEconomyTests
         Apply(game, 1, CommandKind.PlaceCastle, 20, 5).Should().BeFalse();
 
         game.Revision.Should().Be(revision);
-        game.StorageOf(1).Castle.Should().BeNull();
+        game.Players.HasCastle(1).Should().BeFalse();
     }
 
     [TestMethod]
@@ -531,7 +531,7 @@ public sealed class PlayerEconomyTests
                 .Select(s => $"s{s.Job}:{s.Activity.GetType().Name}:{Wrap(s.X - shiftX)},{WrapY(s.Y - shiftY)}")
         );
         lines.Add($"leaving{game.LeavingCountOf(player)}");
-        lines.Add($"castle{game.StorageOf(player).Castle is not null}");
+        lines.Add($"castle{game.Players.HasCastle(player)}");
         lines.AddRange(
             new[] { Good.Plank, Good.Stone, Good.Log }.Select(good =>
                 $"stock{good.Name}{game.StorageOf(player).Count(good)}"
@@ -803,7 +803,7 @@ public sealed class PlayerEconomyTests
             .Select(scenario => new object[] { scenario.Name });
 
     // Player 1's castle with no sword, no shield, and none of its first settlers waiting, so a test writes the state it recruits from.
-    static (Game Game, CastleStock Storage) EmptiedCastleOfPlayer1()
+    static (Game Game, StorageItem Storage) EmptiedCastleOfPlayer1()
     {
         var game = NewGame(2);
         Castle(game, 1, 0);

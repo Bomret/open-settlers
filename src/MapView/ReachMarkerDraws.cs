@@ -44,7 +44,7 @@ public static class ReachMarkerDraws
     /// </summary>
     public static List<ReachMarkerDraw> Of(Game game, int player, BuildingType pressed)
     {
-        if (game.SearchOf(pressed) is not { } search || game.CastleStock.Castle is null)
+        if (game.SearchOf(pressed) is not { } search || !game.Players.HasCastle(0))
         {
             return [];
         }

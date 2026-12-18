@@ -58,7 +58,7 @@ public sealed class GameStartTests
         knights.Should().BeGreaterThan(0);
         hut.Knights.Count.Should().Be(knights);
         game.Players.IsSecondParty(1).Should().BeTrue();
-        game.StorageOf(1).Castle.Should().BeNull();
+        game.Players.HasCastle(1).Should().BeFalse();
     }
 
     [TestMethod]
@@ -99,12 +99,12 @@ public sealed class GameStartTests
     {
         var layout = LayoutOf(Hut);
         var game = GameOf(layout, layout.Setup);
-        game.StorageOf(0).Castle.Should().BeNull();
+        game.Players.HasCastle(0).Should().BeFalse();
 
         layout.Apply(game).Should().BeNull();
 
-        game.StorageOf(0).Castle.Should().NotBeNull();
-        game.StorageOf(1).Castle.Should().BeNull();
+        game.Players.HasCastle(0).Should().BeTrue();
+        game.Players.HasCastle(1).Should().BeFalse();
     }
 
     [TestMethod]

@@ -52,14 +52,11 @@ public sealed class Game(GameParts parts)
     /// <summary>The distribution settings of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>
     public DistributionSettings SettingsOf(int player) => _parts.Players.Distribution[Territory.CheckPlayer(player)];
 
-    /// <summary>The castle of player 0 (null before it is placed) and the goods in it: <see cref="StorageOf"/> for player 0.</summary>
-    public CastleStock CastleStock => _parts.Storages.Of(0);
-
     /// <summary>
-    /// The storage of the player (<c>CONTEXT.md</c>): its castle (null before it is placed), the goods in it, and the slots of its
-    /// building and flag. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.
+    /// The storage items of the game in the order of their slots (<c>CONTEXT.md</c>, ADR 0027): the castles and the storehouses of every
+    /// player, each with its goods, its waiting settlers, and its counts of leaving and jobless settlers.
     /// </summary>
-    public CastleStock StorageOf(int player) => _parts.Storages.Of(player);
+    public StorageTable Storages => _parts.Storages;
 
     /// <summary>
     /// The flags in the order of their slots in the flag table, each placed flag in the next free slot, those of every player in
@@ -81,7 +78,7 @@ public sealed class Game(GameParts parts)
     /// <summary>The number of nodes the player (0 to 3) owns, as the territory update counted them (each node's owner is in <see cref="Map"/>).</summary>
     public int OwnedNodes(int player) => _parts.Territory.OwnedNodes(player);
 
-    /// <summary>The buildings in the order of their slots, each placed building in the next free slot, a storage's castle among them (<see cref="StorageOf"/>).</summary>
+    /// <summary>The buildings in the order of their slots, each placed building in the next free slot, the castles among them.</summary>
     public IReadOnlyList<Building> Buildings => _parts.Buildings;
 
     /// <summary>The settlers in the order of their slots: the castle's first 20, then each created one.</summary>
@@ -145,21 +142,6 @@ public sealed class Game(GameParts parts)
 
     /// <summary>The index of the building the main pass scans next.</summary>
     public int PassScanCursor => _parts.Pass.ScanCursor;
-
-    /// <summary>The number of player 0's castle's settlers that are leaving it: <see cref="LeavingCountOf"/> for player 0.</summary>
-    public int CastleLeavingCount => LeavingCountOf(0);
-
-    /// <summary>The number of the settlers of the player's castle that are leaving it. Throws for a player outside 0 to 3, naming it.</summary>
-    public int LeavingCountOf(int player) => _parts.Storages.Of(player).LeavingCount;
-
-    /// <summary>The slot of the settler that waits in player 0's castle for <paramref name="job"/>, or 0 where none waits: <see cref="WaitingSlotOf"/> for player 0.</summary>
-    public int CastleWaitingSlot(Job job) => WaitingSlotOf(0, job);
-
-    /// <summary>
-    /// The slot of the settler that waits in the player's castle for <paramref name="job"/>, or 0 where none waits. Throws for a player
-    /// outside 0 to 3, naming it.
-    /// </summary>
-    public int WaitingSlotOf(int player, Job job) => _parts.Storages.Of(player).Waiting(job);
 
     /// <summary>The occupied places of the shared ground, each as the index of the node and the slot of its settler.</summary>
     public IReadOnlyList<(int Index, int Slot)> OccupiedMovementSlots => [.. _parts.Movement.Occupied];
@@ -257,7 +239,14 @@ public sealed class Game(GameParts parts)
     public int StandKnight(int x, int y, int player)
     {
         var slot = _parts.Settlers.Add(
-            new Settler(new Knight(0), player, x, y, _parts.Movement.Clock, new WaitsInCastle())
+            new Settler(
+                new Knight(0),
+                player,
+                x,
+                y,
+                _parts.Movement.Clock,
+                new WaitsInCastle { Storage = Math.Max(0, _parts.Storages.Of(player).Slot) }
+            )
         );
         _parts.Movement.Occupy(Map.Index(x, y), slot);
 

@@ -19,16 +19,8 @@ public sealed class SimulationBoundaryTests
     [TestMethod]
     public void NoGoodHasNoCountAndTheStockIgnoresIt()
     {
-        var castle = new CastleStock(TestCatalog.Default);
-        castle.Place(
-            new Castle
-            {
-                X = 1,
-                Y = 1,
-                Height = 1,
-            },
-            new Dictionary<Good, int>()
-        );
+        var castle = new StorageItem(TestCatalog.Default);
+        castle.Place(new Dictionary<Good, int>());
         var good = Good.None;
 
         castle.Add(good);
@@ -37,15 +29,13 @@ public sealed class SimulationBoundaryTests
     }
 
     [TestMethod]
-    public void BeforeTheCastleIsPlacedTheCountsAreZeroAndAddAndTakeChangeNothing()
+    public void BeforeTheStorageHoldsAStockTheCountsAreZeroAndAddAndTakeChangeNothing()
     {
-        var castle = new CastleStock(TestCatalog.Default);
+        var castle = new StorageItem(TestCatalog.Default);
 
         castle.Add(Good.Plank);
 
-        ((castle.Count(Good.Plank), castle.Take(Good.Plank), castle.Stock.Count, castle.Castle))
-            .Should()
-            .Be((0, false, 0, null));
+        ((castle.Count(Good.Plank), castle.Take(Good.Plank), castle.Stock.Count)).Should().Be((0, false, 0));
     }
 
     // ----- Game clock (F27) and the handler table (F28) -----

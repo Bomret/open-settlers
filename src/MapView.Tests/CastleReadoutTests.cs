@@ -69,18 +69,10 @@ public sealed class CastleReadoutTests
     }
 
     // A castle of `catalog` holding `count` of each of `held`.
-    static CastleStock Holding(ContentCatalog catalog, IEnumerable<string> held, int count)
+    static StorageItem Holding(ContentCatalog catalog, IEnumerable<string> held, int count)
     {
-        var stock = new CastleStock(catalog);
-        stock.Place(
-            new Castle
-            {
-                X = 1,
-                Y = 1,
-                Height = 1,
-            },
-            held.ToDictionary(name => new Good { Name = name }, _ => count)
-        );
+        var stock = new StorageItem(catalog);
+        stock.Place(held.ToDictionary(name => new Good { Name = name }, _ => count));
 
         return stock;
     }

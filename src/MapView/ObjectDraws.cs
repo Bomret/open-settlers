@@ -45,17 +45,10 @@ public static class ObjectDraws
 
     /// <summary>The castles of players 1 to 3 that stand, which <c>Of</c> draws beside player 0's.</summary>
     public static List<Castle> OtherCastlesOf(Game game) =>
-        [
-            .. Enumerable
-                .Range(1, Territory.Players - 1)
-                .Select(game.StorageOf)
-                .Select(storage => storage.Castle)
-                .OfType<Castle>(),
-        ];
+        [.. Enumerable.Range(1, Territory.Players - 1).Select(game.Players.CastleOf).OfType<Castle>()];
 
     /// <summary>How many players' castles stand: the view redraws when a castle is placed for any player.</summary>
-    public static int CastleCount(Game game) =>
-        Enumerable.Range(0, Territory.Players).Count(player => game.StorageOf(player).Castle is not null);
+    public static int CastleCount(Game game) => Enumerable.Range(0, Territory.Players).Count(game.Players.HasCastle);
 
     /// <summary>The goods that lie on the flags of a game, by the flag's node; a flag with no good is left out.</summary>
     public static Dictionary<(int X, int Y), IReadOnlyList<Good>> FlagGoodsOf(Game game) =>

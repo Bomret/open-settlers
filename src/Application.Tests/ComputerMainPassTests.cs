@@ -63,6 +63,7 @@ public sealed class ComputerMainPassTests
     public void AMissedDrawWrapsTheCycleFrom32ToPhase0AndTheSamePassRunsThePhase0SlicesBeforePhase1()
     {
         var game = GameOf();
+        game.Storages.Allocate(0);
         var settlers = (SettlerTable)game.Settlers;
         // Settlers fill the slots 0 to 31, so each of the 16 slices holds two; each turn of a waiting settler writes its slot in the list
         // of its job, which shows what a pass ran: the last slot of the slice.

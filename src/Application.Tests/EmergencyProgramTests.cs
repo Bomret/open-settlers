@@ -85,7 +85,7 @@ public sealed class EmergencyProgramTests
 
     static int[] Pair(string text) => [.. text.Split(',').Select(Hex)];
 
-    static string Format(EmergencyState state, CastleStock castle) =>
+    static string Format(EmergencyState state, StorageItem castle) =>
         string.Join(
             "/",
             $"{(state.Over ? 1 : 0) | (state.PlankShortage ? 2 : 0) | (state.StoneShortage ? 4 : 0) | (state.WoodcutterReady ? 8 : 0) | (state.SawmillReady ? 0x10 : 0) | (state.StonecutterReady ? 0x20 : 0) | (state.Restricted ? 0x40 : 0):x}",
@@ -142,16 +142,8 @@ public sealed class EmergencyProgramTests
                 Pair(spec[3])[2]
             );
             state.Timer = Hex(spec[4]);
-            var castle = storages.Of(player);
-            castle.Place(
-                new Castle
-                {
-                    X = 3,
-                    Y = 3,
-                    Height = 1,
-                },
-                new Dictionary<Good, int>()
-            );
+            var castle = storages.Allocate(player);
+            castle.Place(new Dictionary<Good, int>());
             castle.Add(Good.Plank, Pair(spec[5])[0]);
             castle.Add(Good.Stone, Pair(spec[5])[1]);
         }

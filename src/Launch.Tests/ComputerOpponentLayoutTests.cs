@@ -18,16 +18,17 @@ public sealed class ComputerOpponentLayoutTests
     // The ticks of the run: the capture of player 0's hut at 14809 is the last thing the play script waits for, and the bound leaves 1191 ticks beyond it.
     const int Bound = 16000;
 
-    // The game view's digest at the tick Bound, as play/computer-opponent.play dumps it. Re-pinned when the digest began to mix each player's emergency program and a computer player's weight counter, and the threshold decay began to refill the build threshold, and when the attack on player 0's castle at 12390 began to call out its defenders.
-    const ulong HistoryEditionDigest = 0x1db27b478531477eUL;
+    // The game view's digest at the tick Bound, as play/computer-opponent.play dumps it. Re-pinned when the digest began to mix each player's emergency program and a computer player's weight counter, and the threshold decay began to refill the build threshold, and when the attack on player 0's castle at 12390 began to call out its defenders. Re-pinned when a waiting settler's storage became the slot of its storage item: player 1's castle takes the slot 1.
+    const ulong HistoryEditionDigest = 0x820dbe2c53d2c7aeUL;
 
     // The basic set's run ends at the tick play/basic-computer-opponent.play ends at: the fourth guard hut is placed at 22,3 by then, and the attacks on the
     // hut are launched at 11206 and 17718. The hut holds one knight and stays player 0's.
     const int BasicBound = 19000;
 
     // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it. Re-pinned when the basic set's building and castle
-    // weights became the project's own invented values: the weight counter the digest mixes and the threshold decay it feeds changed.
-    const ulong BasicDigest = 0xc9895ad80d815c8bUL;
+    // weights became the project's own invented values: the weight counter the digest mixes and the threshold decay it feeds changed. Re-pinned when a waiting
+    // settler's storage became the slot of its storage item: player 1's castle takes the slot 1.
+    const ulong BasicDigest = 0x1247fed582e663d7UL;
 
     // The nodes player 0's castle and guard hut stand on, which the computer player attacks.
     const int HutX = 12;
