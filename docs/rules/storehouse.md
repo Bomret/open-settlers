@@ -9,6 +9,7 @@ Addresses and routine names are in the [Program index](program-index.md#simulati
 **Emulated.** The harness stands a finished storehouse and runs it (`tools/GhidraDump/README.md`, "The scenario settings"):
 `src/Adapters.Tests/storehouse-stands.txt` holds a stood storehouse with its stock, its waiting settlers, and its switch
 bytes, the first turn of a finished site's handler and its keeper's arrival, and the same with a full table.
+`src/Adapters.Tests/storage-switches.txt` holds the panel's six buttons and the emptying of the castle's goods and settlers.
 `src/Adapters.Tests/storehouse-takedowns.txt` holds the take-down of a storehouse, and the scenario `capture-castle` of
 `src/Adapters.Tests/military-capture.txt` the capture of a castle with settlers in it, each run to the end of the burn.
 
@@ -153,13 +154,15 @@ switches too. A refuse or an empty-out button acts only while the view's second 
 
 The bit 2 that bars a storage from new settlers ([New settlers](new-settlers.md#making-one-settler)) is part of the settlers switch, so a refusing and an emptying
 settlers switch both bar it. `0x4310bd` is the settlers part of `Flag_ReleaseGoods` (`0x4312ed`): a settler whose target is the flag and whose mode is below 0, on its way in
-state 2, 1, or `0xf` (or 5 or 7 with next state 2), takes mode `0xfe` and target 0 and picks a storage again. `0x4311e6` is the carriers' goods part: goods that
-have the flag as their destination lose it. **Stand-in:** the engine ports the settlers part only; no good has a storage's flag as its destination there.
+state 2, 1, or `0xf` (or 5 or 7 with next state 2), takes mode `0xfe` and target 0 and picks a storage again. `0x4311e6` is the carriers' goods part: the load of a carrier in state 3 or `0xd` (or 5 or `0xb` with next state `0xd`) whose destination is the flag loses it, and so does each good on a
+place of any flag (the shared tail `0x43144f`); a good with a direction keeps none and its flag gets its turn again, as the take-down's release does
+([Removal](removal.md#taking-a-building-down)). A good with no destination looks for a storage again at its flag's next turn, and a refusing storage is no pick.
 
 What the switches change:
 
 - **The searches.** A flag with bit 7 of `+0x44` clear is no storage to the search for a good with no request (`Flag_StorageSearch`, `0x45d3ea`), and a flag with bit 7
-  of `+0x42` clear is none to the settlers' searches (`0x42b678`, `0x42c041`, and the pick `Storage_Pick`, `0x45d09b`). **Emulated** through the flag bytes of the recording.
+  of `+0x42` clear is none to the settlers' searches (`0x42b678`, `0x42c041`, and the pick `Storage_Pick`, `0x45d09b`). **Emulated:** the bits the buttons write (`storage-switches.txt`, `panel-buttons`); the searches' reading of the bits is confirmed by address
+  and tested on made-up tables, with no recording of a search over a refusing storage.
 - **Emptying goods.** The hand-out routine (`0x42965c`) lists a storage for the race only with byte 1 bit 1 clear. For an item with the bit set (`0x429784`), the branch to
   `0x429901` goes through the good numbers 25 down to 0 and takes the good whose stock word is not 0 and whose byte of the player's evacuation order (the player block's bytes
   from `+0x60`, written by `Player_SetGoodsOrder`, `0x445643`, which the panel's reset button `0x447e1c` calls) is the greatest, above 0 and above every earlier one. With none it
@@ -171,6 +174,9 @@ What the switches change:
   bytes, each masked with 15, and a value below 8 becomes the value less 15, so each offset is 8 to 15 nodes away to either side. It redraws until the node has no object and a height
   other than 0, takes the offsets as its walk (mode and word `+0xc`), and sets the walk's state, `0x10` for most jobs and `0x35` for the knights (jobs 22 to 26). There is no test of the owner. After
   the walk the settler goes home as any settler does, and a refusing storage's flag is no pick.
+  **Emulated** (`storage-switches.txt`, `castle-settlers-empty-out`): the castle's three first settlers leave at the passes 60 to 62 (state 15, mode `0xfd`, count `+0x4a` 1 to 3), the next
+  one each time one is gone; each steps out (state 5, next `0x49`, mode `0xfd`), draws in state `0x49`, and walks with the offsets in its mode and word (the first: mode `0xf6`, word `0x80f7`).
+  The engine holds the same state, mode, word, and next byte at the same passes.
 - **The tail.** The countdown request for a settler of job 21 runs only where the item's byte 1 and `0x0a` is 0 (`0x42ede2`).
 
 ### The switches in the engine
@@ -184,11 +190,13 @@ in both, so a game with every storage accepting digests as before. The play-scri
 these places:
 
 - **Stand-in:** the goods an emptying storage hands out lie on the storage's own flag at once, with no destination, as the hand-out's stand-in does (below). The original's outstanding
-  slots and its goods settler's carry-out are not ported, so an emptying storage hands out one good per step and cycle until its stock is gone, and a recording of the goods is
-  compared only up to the first lay.
+  slots and its goods settler's carry-out are not ported, so an emptying storage hands out one good per step and cycle until its stock is gone, where the original takes at most two
+  into its slots and the next after the settler has carried one out (the recording `castle-goods-empty-out` shows two goods leave the stock at the first routine, the third 33 passes later).
+  `StorageSwitchRecordingTests` compares the order the goods leave the stock in, which is the original's, and no timing, so the comparison ends where the stand-in departs from the
+  carry-out: at the first lay. The goods settler's carry-out and the outstanding slots are a later feature.
 - **Stand-in:** the evacuation order is a rule table value of each good (`GoodEntry.EvacuationRank`), the same for every player. The History Edition source reads it from `0x445643`;
   the basic set's rank is the good's transport priority. The original keeps the order in the player block, where a panel changes it; the engine has no such panel.
-- The goods part of the release (`0x4311e6`) is not ported.
+- A refusing or emptying goods switch runs the goods part of the release (`0x4311e6`): `Removal.ReleaseCarrierGoods` is the loops of the take-down's release without its settlers part.
 - A settler on its way to a storage whose settlers switch changes is sent to pick again at once (`SetSwitchHandler`), a `ToStorage` with no target, as the settlers part of the release does.
 - `CastleRoster.Idle` sends the waiting settler out (`Leaving` with `ToWander`, and `Wanders`, state `0x49`, in `WalkHomeBehavior.Wander`), and `Tail` tests both emptying switches.
 

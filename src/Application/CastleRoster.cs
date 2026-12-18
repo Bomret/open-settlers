@@ -1027,7 +1027,7 @@ public sealed class CastleRoster(
         {
             Then =
                 leaving.Errand is ToWander
-                    ? new Wanders()
+                    ? new Wanders().Carrying(movement.ResidueOf(leaving))
                     : new Walks
                     {
                         Errand = leaving.Errand,

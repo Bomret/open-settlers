@@ -105,7 +105,8 @@
 //                            (c=) where it changed, and the start lines the castle's item and the transport priorities
 //                            (prio=, 32 bytes for the goods 0 to 31) that the flag exchange reads (0x43b054). Before the
 //                            castle the verb runs 0x445570 on the player block, as the player setup of a new game (0x42055e)
-//                            does, so the priorities hold the original's default ranks; it then runs 0x445716, which writes the
+//                            does, so the priorities hold the original's default ranks; it then runs 0x445643, which writes the evacuation order of the goods at +0x60
+//                            (docs/rules/storehouse.md, "The switches"), and 0x445716, which writes the
 //                            mines' food words at +0x140 to +0x146 (docs/rules/mining.md), 0x445752, which writes the
 //                            player words at +0x148 to +0x150 (the high byte of the word at +0x148 is the rank a building site's
 //                            request for planks starts from, docs/rules/construction-materials.md), and 0x44579c, which writes the
@@ -1861,6 +1862,8 @@ public class EmulateMapStart extends GhidraScript {
         putInt(REGISTERS + 0x30, player);
         if (defaultPriorities) {
             call(0x445570);
+            // The evacuation order of the goods (+0x60 to +0x79), which the phase routine reads for a storage that empties its goods out.
+            call(0x445643);
             call(0x445716);
             call(0x445752);
             call(0x44579c);
@@ -5245,7 +5248,7 @@ public class EmulateMapStart extends GhidraScript {
 
     /**
      * Whether startWorld runs the default transport priority routine 0x445570 on the player block, as the player setup of a new
-     * game (0x42055e) does: it writes the rank of each good 1 to 26 at the player's block -0x55 + good. It also runs 0x445716, 0x445752,
+     * game (0x42055e) does: it writes the rank of each good 1 to 26 at the player's block -0x55 + good. It then runs 0x445643, which writes the evacuation order of the goods at +0x60, and 0x445716, 0x445752,
      * and 0x44579c, the next default routines of that setup (the mines' food words at +0x140 to +0x146, the words at +0x148 to +0x150, and
      * the words at +0x152 to +0x15a).
      */
