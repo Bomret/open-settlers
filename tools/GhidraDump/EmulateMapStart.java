@@ -676,6 +676,7 @@ public class EmulateMapStart extends GhidraScript {
         castleOffAt = -1;
         beforeCastle = null;
         passesRun = 0;
+        lastHut = 0;
         quietPlacement = false;
         worldTokens = java.util.Set.of();
         storesSetting = "";
@@ -4317,10 +4318,10 @@ public class EmulateMapStart extends GhidraScript {
         putInt(REGISTERS + 0x30, player0);
     }
 
-    /** A finished building of the type T north-west of the flag fx,fy, with the marks the castle leaves as wood does. */
     /** The item of the building the last standHut stood. */
     private long lastHut;
 
+    /** A finished building of the type T north-west of the flag fx,fy, with the marks the castle leaves as wood does. */
     private void standHut(String label, int width, int height, int fx, int fy, int type) throws Exception {
         int bits = getWord(STATE + 0x30);
         long layerA = getInt(STATE + MAP_BUFFER);
