@@ -77,21 +77,36 @@ public sealed class CastleRoster(
         registry.Register<Leaving>((slot, settler, _) => Leave(slot, settler));
     }
 
-    /// <summary>The slot of the settler that waits in the list of the player's storage for a job, 0 for none.</summary>
+    // The search of the requests over the flags of the roads (docs/rules/storehouse.md, "The searches").
+    readonly StorageSearch _search = new(flags, roads, storages);
+
+    /// <summary>The slot of the settler that waits in the list of the player's first storage for a job, 0 for none.</summary>
     public int Waiting(int player, Job job) => storages.Of(player).Waiting(job);
 
-    void ICastleRoster.WorkerSent(int player) => storages.Of(player).LeavingCount++;
-
-    // Empties the list of the settlers that wait in the player's storage for a job (a test that has the castle run out of settlers).
+    // Empties the list of the settlers that wait in the player's first storage for a job (a test that has the castle run out of settlers).
     internal void ClearWaiting(int player, Job job) => storages.Of(player).Entry(job) = 0;
 
     /// <summary>
-    /// The settler the player's list of waiting settlers names for a job (the dispatch takes that one, 0x42be63, 0x42b455), else
-    /// the first of the castle's settlers of the job that waits in the castle (state 1), or -1.
+    /// The settler the lists of the player's storages name for a job (the dispatch takes that one, 0x42be63, 0x42b455), else the first
+    /// of the player's settlers of the job that waits in a storage (state 1), or -1. The first storage that has one is the one asked.
     /// </summary>
     public int CastleSettler(int player, Job job)
     {
-        var listed = storages.Of(player).Entry(job);
+        foreach (var item in storages.OfPlayer(player))
+        {
+            if (CastleSettler(item, job) is >= 0 and var found)
+            {
+                return found;
+            }
+        }
+
+        return -1;
+    }
+
+    // The settler the storage's list names for the job, else the first settler of the job that waits in the storage, or -1.
+    int CastleSettler(StorageItem item, Job job)
+    {
+        var listed = item.Waiting(job);
         if (listed != 0 && settlers[listed] is { Activity: WaitsInCastle } waiting && waiting.Job == job)
         {
             return listed;
@@ -101,8 +116,9 @@ public sealed class CastleRoster(
         {
             if (
                 settlers[slot].Job == job
-                && settlers[slot].Player == player
-                && settlers[slot].Activity is WaitsInCastle
+                && settlers[slot].Player == item.Player
+                && settlers[slot].Activity is WaitsInCastle { } waits
+                && waits.Storage == item.Slot
             )
             {
                 return slot;
@@ -112,12 +128,21 @@ public sealed class CastleRoster(
         return -1;
     }
 
-    /// <summary>The player's list of waiting settlers no longer names a settler the dispatch takes (0x42be63, 0x42b455 clear the entry).</summary>
+    /// <summary>
+    /// The player's lists of waiting settlers no longer name the settler in the slot for the job (the dispatch clears the entry), and a
+    /// settler without a job that is taken lowers the count of its storage's settlers without a job (word <c>+0x40</c>).
+    /// </summary>
     public void Take(int player, Job job, int slot)
     {
-        if (storages.Of(player).Entry(job) == slot)
+        var from = storages.OfPlayer(player).FirstOrDefault(item => item.Waiting(job) == slot) ?? storages.Of(player);
+        if (from.Waiting(job) == slot)
         {
-            storages.Of(player).Entry(job) = 0;
+            from.Entry(job) = 0;
+        }
+
+        if (job is Jobless)
+        {
+            from.JoblessCount--;
         }
     }
 
@@ -176,6 +201,12 @@ public sealed class CastleRoster(
             );
             history.FillSettler(slot);
             slots.Add(slot);
+            if (job is Jobless)
+            {
+                // The settlers without a job count in their storage (word +0x40): the castle starts holding them.
+                storages.Of(player).JoblessCount++;
+            }
+
             if (job is Knight made)
             {
                 // 0x44333d counts each knight it creates: the count of its level and the player's strength.
@@ -253,7 +284,7 @@ public sealed class CastleRoster(
 
     // The tail both storage handlers share (0x42edb9). Where a worker is inside and the item holds no settler without a job (the word +0x40;
     // the switches' mask is not ported yet), the owner's countdown (+0x160) falls and, where it was 0, starts again at 5 and asks for a settler of
-    // job 21: the search of that request reaches the other storages (not ported yet), so it finds none. The owner's sum of castle gold takes the
+    // job 21 (RequestJobless): the search of that request takes a settler from another storage that holds more than 4. The owner's sum of castle gold takes the
     // gold the item holds (+0x22 of the item, +0x180 of the player's block). The link of the building's node is cleared where it names a settler
     // that stands elsewhere. The countdown +0x174 of the castle's handler is its own, before the tail.
     void Tail(Building building)
@@ -269,6 +300,7 @@ public sealed class CastleRoster(
             if (countdown[building.Player]-- == 0)
             {
                 countdown[building.Player] = PlayerBlocks.JoblessCountdownStart;
+                RequestJobless(building);
             }
         }
 
@@ -533,47 +565,64 @@ public sealed class CastleRoster(
         );
     }
 
+    // Whether the storage's stock holds the tool a request names, or the request names none.
+    static bool Holds(StorageItem item, Good tool) => tool.IsNone || item.Count(tool) > 0;
+
+    // Whether the storage can make a settler of the request's job of one without a job (0x42be63): one waits and the stock holds each tool.
+    static bool Makes(StorageItem item, WorkerRequest request) =>
+        item.Waiting(new Jobless()) != 0 && Holds(item, request.Tool) && Holds(item, request.SecondTool);
+
+    // The level of the waiting knight a storage's list names at the highest level, or -1 for none (the entries of the levels 4 down to 0).
+    static int BestKnight(StorageItem item)
+    {
+        for (var level = Knight.LastLevel; level >= 0; level--)
+        {
+            if (item.Waiting(new Knight(level)) != 0)
+            {
+                return level;
+            }
+        }
+
+        return -1;
+    }
+
     /// <summary>
-    /// 0x42be63 with the job -1: a military building asks the castle for a knight and tells whether it got one. The castle gives its
-    /// waiting knight of the highest level (its list from level 4 down to 0); with none, a settler without a job that waits there
-    /// becomes a knight of level 0 where the stock holds a sword and a shield, and gives both up. The knight leaves as a worker does
-    /// (state 15, the walk to the building's flag), and the building counts it on the way. **Not ported:** the player's counters of
-    /// settlers and knights and the storage's counter (word at <c>0x40</c>).
+    /// 0x42be63 with the job -1: a military building asks the storages for a knight and tells whether it got one. The search runs over the
+    /// roads from the building's flag (<see cref="StorageSearch"/>): the first storage that holds a waiting knight gives its knight of the
+    /// highest level (its list from level 4 down to 0); with none within the generations the search goes on for, the first storage where a
+    /// settler without a job waits and the stock holds a sword and a shield makes one a knight of level 0 and gives both up. The knight leaves
+    /// as a worker does (state 15, the walk to the building's flag), and the building counts it on the way. **Not ported:** the player's
+    /// counters of settlers and knights.
     /// </summary>
     public bool RequestKnight(Building building)
     {
-        // The search only reaches the storage of the building's player (docs/rules/military-buildings.md, "A second party's buildings");
-        // a second party has no castle, so its building finds none (the setup's second-party mark, the mission start at 0x41eeeb).
-        var storage = storages.Of(building.Player);
-        if (
-            players.IsSecondParty(building.Player)
-            || !players.HasCastle(building.Player)
-            || roads.Route(flags.Count, building.Flag, storage.FlagSlot) < 0
-        )
+        var found = _search.Find(
+            [building.Flag],
+            landOnly: false,
+            item => BestKnight(item) >= 0,
+            item => item.Waiting(new Jobless()) != 0 && item.Count(Good.Sword) > 0 && item.Count(Good.Shield) > 0
+        );
+        if (found is not var (storage, _, made))
         {
             return false;
         }
 
-        var slot = 0;
-        for (var level = Knight.LastLevel; level >= 0 && slot == 0; level--)
+        int slot;
+        if (made)
         {
-            slot = storage.Entry(new Knight(level));
-            storage.Entry(new Knight(level)) = 0;
-        }
-
-        if (slot == 0)
-        {
-            slot = storage.Entry(new Jobless());
-            if (slot == 0 || storage.Count(Good.Sword) == 0 || storage.Count(Good.Shield) == 0)
-            {
-                return false;
-            }
-
+            slot = storage.Waiting(new Jobless());
             storage.Entry(new Jobless()) = 0;
+            storage.JoblessCount--;
             settlers[slot].TakeUp(new Knight(0));
             players.KnightMade(settlers[slot].Player);
             storage.Take(Good.Sword);
             storage.Take(Good.Shield);
+        }
+        else
+        {
+            var job = new Knight(BestKnight(storage));
+            slot = storage.Waiting(job);
+            storage.Entry(job) = 0;
         }
 
         movement.Become(settlers[slot], new Leaving { Errand = new ToBuilding { At = building.Flag } });
@@ -612,28 +661,16 @@ public sealed class CastleRoster(
     }
 
     /// <summary>
-    /// 0x42be63: the building asks the castle for a worker, and tells whether it got one. The search runs over the roads from the
-    /// building's flag; the storage of the building's player is the one it reaches, so it finds a settler where that castle's flag is reached. The settler is the one
-    /// the castle's list of waiting settlers holds for the job; where there is none, a settler without a job takes the job and the tool
-    /// of the request from the stock (the second way, <c>docs/rules/construction.md</c>), where one waits and the stock holds the tool.
-    /// A request that finds neither returns false and changes nothing: where a second tool is named, the stock must hold both tools, and
-    /// the settler takes both (<c>0x42c4e1</c> to <c>0x42c521</c>, <c>0x42c9a7</c> to <c>0x42c9d1</c>). **Not ported:** the storage's
-    /// counter of settlers (word at <c>0x40</c>), and the player's counts per job.
+    /// 0x42be63: the building asks the storages for a worker, and tells whether it got one. The search runs over the roads from the
+    /// building's flag (<see cref="StorageSearch"/>) and takes the first storage that holds a settler of the job in its list of waiting
+    /// settlers. Where none lies within the generations the search goes on for after the first storage that can make one, that storage
+    /// makes it (the second way, <c>docs/rules/construction.md</c>): a settler without a job that waits there takes the job and the
+    /// tool of the request from its stock, where the stock holds it (two tools: both). A request that finds neither returns false and
+    /// changes nothing. **Not ported:** the player's counts per job.
     /// </summary>
     public bool RequestWorker(Building building, WorkerRequest request)
     {
-        // A second party has no castle or storage (the setup's second-party mark, the mission start at 0x41eeeb).
-        var storage = storages.Of(building.Player);
-        if (
-            players.IsSecondParty(building.Player)
-            || !players.HasCastle(building.Player)
-            || roads.Route(flags.Count, building.Flag, storage.FlagSlot) < 0
-        )
-        {
-            return false;
-        }
-
-        var slot = TakeWorker(storage, request);
+        var slot = TakeWorker(building.Flag, request, out var storage);
         if (slot == 0)
         {
             return false;
@@ -643,7 +680,7 @@ public sealed class CastleRoster(
         movement.Become(settler, new Leaving { Errand = new ToBuilding { At = building.Flag } });
         building.WorkerOnTheWay = true;
         building.Asked = slot;
-        storage.LeavingCount++;
+        storage!.LeavingCount++;
         var buildingSlot = buildings.SlotOf(building);
         var buildingId = history.BuildingId(buildingSlot);
         history.EndCarry(slot);
@@ -664,60 +701,133 @@ public sealed class CastleRoster(
     }
 
     /// <summary>
+    /// The request of a storage for a settler without a job (the job-21 request of the tail, <c>0x42be63</c> with the job 21): the search
+    /// from the storage's flag takes the first storage whose list holds one and whose count of settlers without a job is above 4. That
+    /// storage gives him up and counts one fewer; he leaves it and walks to the requesting storage's flag, which he enters (no worker of any
+    /// building: the building takes no bit). Returns whether a settler was sent.
+    /// </summary>
+    public bool RequestJobless(Building storage)
+    {
+        var found = _search.Find(
+            [storage.Flag],
+            landOnly: false,
+            item => item.Waiting(new Jobless()) != 0 && item.JoblessCount > MovableJoblessCount,
+            _ => false
+        );
+        if (found is not var (from, _, _))
+        {
+            return false;
+        }
+
+        var slot = from.Waiting(new Jobless());
+        from.Entry(new Jobless()) = 0;
+        from.JoblessCount--;
+        from.LeavingCount++;
+        movement.Become(settlers[slot], new Leaving { Errand = new ToStorage { Target = storage.Flag } });
+        history.EndCarry(slot);
+        var buildingSlot = buildings.SlotOf(storage);
+        history.RecordSettler(
+            slot,
+            EventType.WorkerRequested,
+            causes.OfBuilding(buildingSlot),
+            history.BuildingId(buildingSlot).ToString()
+        );
+
+        return true;
+    }
+
+    // A storage gives a settler without a job to another storage's request only while it holds more than this many (0x42be63, the job 21).
+    const int MovableJoblessCount = 4;
+
+    /// <summary>
     /// The geologist request of a click on a flag (<c>0x42bdab</c> into the worker request at <c>0x42be14</c>, <c>docs/rules/geologist.md</c>): the
-    /// search runs over the roads from the flag, which the castle's flag reaches, and takes the settler of the request's job from the castle's
-    /// list or makes one of a jobless settler and the tool, as <see cref="RequestWorker"/> does. The settler leaves the castle with the errand
-    /// of the flag, which the original marks with the mode 6 (<c>0x42c8c4</c>). Returns the slot of the settler, or -1 where the request finds
-    /// none: no road reaches the flag, or no settler of the job waits and no jobless settler and tool can make one. A refused request changes
-    /// nothing. **Not ported:** the storage's counter of settlers (word at <c>0x40</c>), and the player's counts per job.
+    /// search runs over the roads from the flag (a storage's own flag is the first it examines) and takes the settler of the request's job from
+    /// the first storage whose list holds one, or makes one of a jobless settler and the tool, as <see cref="RequestWorker"/> does. The settler
+    /// leaves the storage with the errand of the flag, which the original marks with the mode 6 (<c>0x42c8c4</c>). Returns the slot of the
+    /// settler, or -1 where the request finds none: no road reaches a storage, or no settler of the job waits and no jobless settler and tool
+    /// can make one. A refused request changes nothing. **Not ported:** the player's counts per job.
     /// </summary>
     public int RequestGeologist(int flag, WorkerRequest request)
     {
-        // The storage of the flag's player is the one the search starts at; its own flag is the castle's flag.
-        var storage = storages.Of(flags[flag].Player);
-        if (flag != storage.FlagSlot && roads.Route(flags.Count, flag, storage.FlagSlot) < 0)
-        {
-            return -1;
-        }
-
-        var slot = TakeWorker(storage, request);
+        var slot = TakeWorker(flag, request, out var storage);
         if (slot == 0)
         {
             return -1;
         }
 
         movement.Become(settlers[slot], new Leaving { Errand = new ToFlag { At = flag } });
-        storage.LeavingCount++;
+        storage!.LeavingCount++;
         history.EndCarry(slot);
 
         return slot;
     }
 
-    // The settler a worker request takes (0x42be63): the one the castle's list names for the job, else a settler without a job that takes the
-    // job and the tools of the request from the stock where it holds each. 0 for none, which changes nothing.
-    int TakeWorker(StorageItem storage, WorkerRequest request)
+    // The settler a worker request takes (0x42be63): the search from the flag gives the storage, which gives the one its list names for the job, else
+    // makes one of a settler without a job that takes the job and the tools of the request from its stock. 0 for none, which changes nothing.
+    int TakeWorker(int flag, WorkerRequest request, out StorageItem? storage)
     {
         var job = request.Job;
-        var jobless = storage.Entry(new Jobless());
-        var made = storage.Entry(job) == 0;
-        if (
-            made
-            && (jobless == 0 || !HasTool(storage.Player, request.Tool) || !HasTool(storage.Player, request.SecondTool))
-        )
+        var found = _search.Find([flag], landOnly: false, item => item.Waiting(job) != 0, item => Makes(item, request));
+        if (found is not var (item, _, made))
         {
+            storage = null;
+
             return 0;
         }
 
-        var slot = made ? jobless : storage.Entry(job);
-        storage.Entry(made ? new Jobless() : job) = 0;
+        storage = item;
+        var slot = made ? item.Waiting(new Jobless()) : item.Waiting(job);
+        item.Entry(made ? new Jobless() : job) = 0;
         if (made)
         {
+            item.JoblessCount--;
             settlers[slot].TakeUp(job);
-            storage.Take(request.Tool);
-            storage.Take(request.SecondTool);
+            item.Take(request.Tool);
+            item.Take(request.SecondTool);
         }
 
         return slot;
+    }
+
+    // The settler a road's request takes (0x42b455, docs/rules/carriers.md, "The request"): the search starts at both ends of the road and takes
+    // the first storage whose list holds a settler of job 0, else makes a carrier of one of job 21 (no tool). The end is the start the storage's
+    // flag was reached from, 0 or 1. The storage counts the settler as sent out where the request sends him.
+    (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout)
+    {
+        // A request reads the lists of waiting settlers; a layout stands the carrier before the castle's settlers took their first turn.
+        int Held(StorageItem item, Job job) =>
+            layout ? CastleSettler(item, job)
+            : item.Waiting(job) is var listed and not 0 ? listed
+            : -1;
+        var found = _search.Find(
+            [start, far],
+            landOnly: true,
+            item => Held(item, new Carrier()) >= 0,
+            item => Held(item, new Jobless()) >= 0
+        );
+        if (found is not var (item, origin, made))
+        {
+            return null;
+        }
+
+        Job job = made ? new Jobless() : new Carrier();
+        var slot = Held(item, job);
+        if (item.Waiting(job) == slot)
+        {
+            item.Entry(job) = 0;
+        }
+
+        if (made)
+        {
+            item.JoblessCount--;
+        }
+
+        if (!layout)
+        {
+            item.LeavingCount++;
+        }
+
+        return (slot, origin);
     }
 
     // State 1, a settler waiting in the castle (0x438eeb): it enters its slot in the castle's list of waiting settlers
@@ -832,8 +942,12 @@ public sealed class CastleRoster(
             return;
         }
 
-        storages.Of(settler.Player).LeavingCount--;
         var door = movement.BuildingAt(here);
+        (
+            door is null
+                ? storages.Of(settler.Player)
+                : storages.OfBuilding(buildings.SlotOf(door)) ?? storages.Of(settler.Player)
+        ).LeavingCount--;
         movement.Move(slot, settler, x, y, next);
         var shape = movement.Height(next) - movement.Height(here) + 13;
         settler.Frame = (byte)shape;

@@ -46,14 +46,17 @@ public sealed record ToRoad : Errand
 }
 
 /// <summary>
-/// The walk home along the roads to a storage. The walk picks the storage of the settler's player at its first flag
-/// (<c>WalkHomeBehavior.StorageFlag</c>). The errand's own flag is 0, the target the original's walk to a storage holds
-/// (<c>docs/rules/settlers.md</c>); the settler's encoded target stays 0.
+/// The walk along the roads to a storage. The walk home picks the nearest storage at each flag it reaches (<c>StorageSearch.Pick</c>) and has no
+/// target flag, the target the original's walk to a storage holds (<c>docs/rules/settlers.md</c>): its flag is 0 and the settler's encoded target
+/// stays 0. A settler a storage's request sends to another storage walks to that storage's flag (<c>0x42be63</c> with the job 21).
 /// </summary>
 public sealed record ToStorage : Errand
 {
+    /// <summary>The slot of the flag of the storage the walk goes to, or null for the walk home, which picks the nearest storage.</summary>
+    public int? Target { get; init; }
+
     /// <inheritdoc />
-    public override int Flag => 0;
+    public override int Flag => Target ?? 0;
 }
 
 /// <summary>A good a carrier carries, and the flag it goes to.</summary>

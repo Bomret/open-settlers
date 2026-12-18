@@ -77,6 +77,8 @@ public sealed class PlaceCastleHandler(
         CastlePlacement.Apply(map, x, y, site.Height, buildingSlot, flagSlot);
         // The castle's flag stands south-east of it.
         FlagSlots.Add(flags, history, (x + 1) & (map.Size.Width - 1), (y + 1) & (map.Size.Height - 1), command.Player);
+        // The placement marks the castle's flag as a storage's (0x442704: the bytes +0x42 and +0x44), which the searches of the settlers read.
+        flags[flagSlot].IsStorage = true;
         System.Collections.Generic.List<int> castleSettlers = [];
         roster.CreateCastleSettlers(command.Player, x, y, flagSlot, castleSettlers, command.Settlers);
         castle.Anchor(buildingSlot, flagSlot);

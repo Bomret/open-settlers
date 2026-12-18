@@ -205,7 +205,7 @@ public sealed class ComputerFlagRoadsTests
         var task = new FlagRoads(
             game.Players,
             game.Map,
-            p => game.StorageOf(p).FlagSlot,
+            slot => game.Flags[slot].IsStorage,
             game.Tables,
             () => new ComputerRoads(game.Tables, game.Map, game.Buildings, game.Network, game.Flags),
             () => game.Sink,

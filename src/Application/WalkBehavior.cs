@@ -103,9 +103,11 @@ public sealed class WalkBehavior(
             else
             {
                 var errand = walks.Errand;
-                // The flag the walk goes to: a storage's is the one of the settler's player (StorageFlag), any other errand's its own.
-                var target =
-                    errand is ToStorage ? walkHome.StorageFlag(settler.Player, map.At(here).LinkedSlot) : errand.Flag;
+                // The flag the walk goes to: the walk home picks the nearest storage at each flag (StorageFlag), a walk to a given storage and any
+                // other errand go to their own flag.
+                var target = errand is ToStorage { Target: null }
+                    ? walkHome.StorageFlag(map.At(here).LinkedSlot)
+                    : errand.Flag;
                 if (errand is ToStorage && target < 0)
                 {
                     // No storage chosen yet (0x45d09b); none a road leads to sends the settler to look for a flag again,

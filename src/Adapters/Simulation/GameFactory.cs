@@ -119,10 +119,9 @@ public static class GameFactory
             () => clock.Now,
             activity => SettlerEncoder.ResidueOf(activity, tables.Catalog)
         );
-        int Route(int from, int to) => network.Route(flags.Count, from, to);
 
         var goods = new GoodsTransport(movement, flags, network, storages, history, buildings);
-        var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws, Route);
+        var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws);
         var causes = new Causes(history, buildings, walkHome);
         var hut = new HutWork(
             movement,
@@ -155,7 +154,6 @@ public static class GameFactory
             buildings,
             flags,
             network,
-            storages,
             history,
             goods,
             roster,
@@ -251,7 +249,7 @@ public static class GameFactory
             flagRoads: new FlagRoads(
                 players,
                 map,
-                player => storages.Of(player).FlagSlot,
+                slot => flags[slot].IsStorage && storages.OfFlag(slot) is not null,
                 tables,
                 () => new ComputerRoads(tables, map, buildings, network, flags),
                 () => game!.Sink,

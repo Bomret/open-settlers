@@ -34,6 +34,9 @@ public sealed class StorageTable(ContentCatalog catalog)
     /// <summary>The item whose building stands in the slot of the building table, or null for none.</summary>
     public StorageItem? OfBuilding(int buildingSlot) => All.FirstOrDefault(item => item.BuildingSlot == buildingSlot);
 
+    /// <summary>The item whose flag stands in the slot of the flag table, or null for none.</summary>
+    public StorageItem? OfFlag(int flagSlot) => All.FirstOrDefault(item => item.FlagSlot == flagSlot);
+
     /// <summary>The number of slots, free ones before the last item included (<c>+0x266</c>).</summary>
     public int Count => _items.Count;
 

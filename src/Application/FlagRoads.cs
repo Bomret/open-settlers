@@ -13,7 +13,7 @@ namespace OpenSettlers.Simulation;
 /// </summary>
 /// <param name="players">The player blocks: the list of captured flags and the sweep's cursor.</param>
 /// <param name="map">The map.</param>
-/// <param name="storageFlag">The slot of the flag of a player's storage, where the flag search ends.</param>
+/// <param name="isStorageFlag">Tells whether the flag of a slot is a storage's (every storage of every player: the flag search ends at the first it sees).</param>
 /// <param name="tables">The rule tables: the object classes.</param>
 /// <param name="roads">The road search.</param>
 /// <param name="sink">The game's command sink.</param>
@@ -21,7 +21,7 @@ namespace OpenSettlers.Simulation;
 public sealed class FlagRoads(
     PlayerBlocks players,
     Map map,
-    Func<int, int> storageFlag,
+    Func<int, bool> isStorageFlag,
     RuleTables tables,
     Func<ComputerRoads> roads,
     Func<CommandSink> sink,
@@ -173,9 +173,7 @@ public sealed class FlagRoads(
     // The flag search for the flag on a node (0x46a599) with the roads it builds.
     RoadSearchSettings? Connect(int player, int x, int y)
     {
-        var storage = storageFlag(player);
-
-        return roads().ConnectFlag(player, x, y, slot => slot == storage, plan => Build(player, x, y, plan));
+        return roads().ConnectFlag(player, x, y, isStorageFlag, plan => Build(player, x, y, plan));
     }
 
     // The sweep (0x46a462 to 0x46a590): the nodes from the cursor on, a row at a time, give each flag of the player to the flag search.

@@ -1,25 +1,19 @@
-using OpenSettlers.Domain;
-
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// The list of waiting settlers of a player's storage (the word at 0x42 + 2 times the job in the storage item), which the requests for a
-/// worker or a carrier take a settler from.
+/// The lists of waiting settlers of a player's storages (the word at 0x42 + 2 times the job in the storage item), which the road's request for a
+/// carrier takes a settler from (<c>0x42b455</c>, <c>docs/rules/carriers.md</c>, "The request").
 /// </summary>
 public interface ICastleRoster
 {
-    /// <summary>The slot of the settler the player's list names for the job, 0 for none.</summary>
-    int Waiting(int player, Job job);
-
     /// <summary>
-    /// The settler the player's list names for the job (the dispatch takes that one, 0x42be63, 0x42b455), else the first of the
-    /// storage's settlers of the job that waits in the castle (state 1), or -1.
+    /// The settler a road's request takes, with the end of the road the storage's flag was reached from (0 the road's flag, 1 its far end), or
+    /// null where no land road leads to a storage that holds a settler of job 0 or one without a job. The storage gives the settler up and counts
+    /// him as sent out. For a <paramref name="layout"/> (a layout stands the road's carrier waiting at its end) a settler that waits in the
+    /// storage counts as held before his turn entered him in its list, and the storage does not count him as sent out.
     /// </summary>
-    int CastleSettler(int player, Job job);
-
-    /// <summary>The player's list no longer names the settler in the slot for the job, if it did (the dispatch clears the entry).</summary>
-    void Take(int player, Job job, int slot);
-
-    /// <summary>A request sent a settler out of the player's storage: the storage's count of settlers that have not left yet rises.</summary>
-    void WorkerSent(int player);
+    /// <param name="start">The flag the request comes from.</param>
+    /// <param name="far">The flag at the road's far end.</param>
+    /// <param name="layout">Whether a layout stands the carrier instead of a request sending him.</param>
+    (int Slot, int End)? TakeCarrier(int start, int far, bool layout);
 }

@@ -890,6 +890,9 @@ public sealed class Removal(
         hutNode.Roads = hutNode.Roads.Without(1);
         Map.At(flagNode).Roads = Map.At(flagNode).Roads.Without(4);
         building.AtWork = false;
+        // The flag's request bytes +0x42 and +0x44 are cleared (0x4617fd, docs/rules/storehouse.md, "The take-down"): the flag is no storage's any more,
+        // so the searches of the settlers pass it by.
+        flag.IsStorage = false;
         building.SecondOfPair = false;
         building.MinerOut = false;
         building.Occupied = false;
