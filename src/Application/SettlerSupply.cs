@@ -203,12 +203,12 @@ public sealed class SettlerSupply
         var fewest = (int)ushort.MaxValue;
         foreach (var item in _storages.OfPlayer(_player))
         {
-            if (item.BarsNewSettlers || item.BuildingSlot < 0 || (knightTry && !HoldsWeapons(item)))
+            if (item.BarsNewSettlers || (knightTry && !HoldsWeapons(item)))
             {
                 continue;
             }
 
-            var jobless = (ushort)item.JoblessCount;
+            var jobless = item.JoblessCount;
             if (jobless == 0)
             {
                 return item;

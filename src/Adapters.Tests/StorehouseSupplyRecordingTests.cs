@@ -133,7 +133,7 @@ public sealed class StorehouseSupplyRecordingTests
                     item.Add(kind, count);
                 }
 
-                item.JoblessCount = stores[given].Jobless;
+                item.JoblessCount = (ushort)stores[given].Jobless;
                 item.BarsNewSettlers = stores[given].Barred;
             }
 

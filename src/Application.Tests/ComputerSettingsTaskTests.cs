@@ -163,6 +163,71 @@ public sealed class ComputerSettingsTaskTests
         recruited.Select(e => e.Cause.ToString()).Should().OnlyContain(cause => cause.EndsWith("by settings"));
     }
 
+    // The castle's first settlers without a job take a job, so that the storages hold only the settlers the test adds.
+    static void NoJobless(Game game, int player)
+    {
+        foreach (var settler in game.Settlers.Where(s => s.Player == player && s.Job is Jobless))
+        {
+            settler.TakeUp(new Carrier());
+        }
+    }
+
+    // A waiting settler without a job of the player in the storage, as the supply and the castle's first settlers leave one.
+    static void Wait(Game game, StorageItem storage, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            ((SettlerTable)game.Settlers).Add(
+                new Settler(new Jobless(), storage.Player, 0, 0, 0, new WaitsInCastle { Storage = storage.Slot })
+            );
+        }
+    }
+
+    // The recording settings-recruit-two-storages: player 1's castle holds 4 swords, 4 shields, and 12 waiting settlers without a job, and the
+    // item of player 2 holds 9 swords, 9 shields, and 8 such settlers; the emulator recruits 2 knights, so only the player's own storages count.
+    [TestMethod]
+    public void TheTaskCountsOnlyTheStoragesOfTheComputerPlayerWhenItRecruits()
+    {
+        var game = GameOf();
+        NoJobless(game, 1);
+        var castle = game.StorageOf(1);
+        var other = game.Storages.Allocate(2);
+        castle.Add(Good.Sword, 4);
+        castle.Add(Good.Shield, 4);
+        Wait(game, castle, 12);
+        other.Add(Good.Sword, 9);
+        other.Add(Good.Shield, 9);
+        Wait(game, other, 8);
+        var knights = game.Players.KnightsAt[1].Sum();
+
+        TaskOf(game).Run(1);
+
+        game.Players.KnightsAt[1].Sum().Should().Be(knights + 2);
+    }
+
+    // The sums over a player's storages: the castle holds 1 sword, 1 shield, and 8 settlers without a job, a storehouse's item 5 swords, 5 shields,
+    // and 4 such settlers. The first storage alone gives 8 (under 10: none), every settler counted in every summary gives 6, and the sums give 2
+    // (12 settlers, 5 makeable, 7 left: 5 - (10 - 7)).
+    [TestMethod]
+    public void TheTaskSumsTheSettlersAndWeaponsOverEveryStorageOfTheComputerPlayerWhenItRecruits()
+    {
+        var game = GameOf();
+        NoJobless(game, 1);
+        var castle = game.StorageOf(1);
+        var storehouse = game.Storages.Allocate(1);
+        castle.Add(Good.Sword, 1);
+        castle.Add(Good.Shield, 1);
+        Wait(game, castle, 8);
+        storehouse.Add(Good.Sword, 5);
+        storehouse.Add(Good.Shield, 5);
+        Wait(game, storehouse, 4);
+        var knights = game.Players.KnightsAt[1].Sum();
+
+        TaskOf(game).Run(1);
+
+        game.Players.KnightsAt[1].Sum().Should().Be(knights + 2);
+    }
+
     // The surge scenarios of the recorded military half (settings-surge-waiting and settings-surge-blocked-by-countdown, character 9): the
     // waiting words 1, 1, 1, 2, 5 at the end, and the knights 3, 2, 1, 0, 0.
     static Game SurgeGame(int firstCountdown)

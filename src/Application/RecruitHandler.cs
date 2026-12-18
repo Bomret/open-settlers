@@ -52,7 +52,7 @@ public sealed class RecruitHandler(
             storage.Take(Good.Shield);
             storage.Entry(new Jobless()) = 0;
             // The word is 16 bits: a storage whose count is 0 wraps to 0xffff (recording recruit-mixed-0).
-            storage.JoblessCount = (ushort)(storage.JoblessCount - 1);
+            storage.JoblessCount--;
             settler.TakeUp(new Knight(0));
             players.KnightMade(command.Player);
             history.RecordSettler(slot, EventType.KnightRecruited, causes.Command(history.SettlerId(slot)));

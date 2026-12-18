@@ -379,7 +379,7 @@ public sealed class SettlerSupplyTests
     }
 
     [TestMethod]
-    public void AStorageThatBarsNewSettlersGetsNoneAndKeepsItsOwn()
+    public void AStorageThatBarsNewSettlersGetsNone()
     {
         var game = Town();
         Empty(game, Good.Sword);

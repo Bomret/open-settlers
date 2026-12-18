@@ -831,7 +831,7 @@ public sealed class PlayerEconomyTests
             var item = game.Storages.Allocate(HexWord(parts[0]));
             item.Add(Good.Sword, words[0]);
             item.Add(Good.Shield, words[1]);
-            item.JoblessCount = words[2];
+            item.JoblessCount = (ushort)words[2];
             item.Entry(new Jobless()) = (ushort)words[3];
             items[HexWord(recorded.Split('=')[0])] = item;
         }
@@ -867,7 +867,7 @@ public sealed class PlayerEconomyTests
             var item = items[HexWord(recorded[0])];
             item.Count(Good.Sword).Should().Be(words[0], because: $"the swords of item {recorded[0]}");
             item.Count(Good.Shield).Should().Be(words[1], because: $"the shields of item {recorded[0]}");
-            item.JoblessCount.Should().Be(words[2], because: $"the settlers without a job of item {recorded[0]}");
+            item.JoblessCount.Should().Be((ushort)words[2], because: $"the settlers without a job of item {recorded[0]}");
             item.Entry(new Jobless()).Should().Be((ushort)words[3], because: $"the list head of item {recorded[0]}");
         }
     }
