@@ -463,9 +463,7 @@ public sealed class LayoutSettlersTests
 
         var problem = Refused(apart + $"\"settlers\": [{CarrierAt(13, 0, 15)}]");
 
-        problem
-            .Should()
-            .Be("test.jsonc: settlers[0]: no land road leads from the road to a storage that holds a carrier");
+        problem.Should().Be("test.jsonc: settlers[0]: no land road leads from the road to a storage");
     }
 
     [TestMethod]
@@ -493,9 +491,7 @@ public sealed class LayoutSettlersTests
 
         var problem = Refused(SixRoads + $"\"settlers\": [{carriers}]");
 
-        problem
-            .Should()
-            .Be("test.jsonc: settlers[5]: no land road leads from the road to a storage that holds a carrier");
+        problem.Should().Be("test.jsonc: settlers[5]: no storage holds a carrier or a settler without a job");
     }
 
     [TestMethod]

@@ -14,6 +14,8 @@ public sealed class CarrierRoster : ICastleRoster
     /// <summary>The number of workers the roster sent out.</summary>
     public int Sent { get; private set; }
 
+    bool ICastleRoster.ReachesStorage(int start, int far) => true;
+
     // The storage of the rig is flag 0: a road's request reaches it from the end that is flag 0, or else from the far end.
     (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout)
     {

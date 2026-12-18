@@ -25,7 +25,7 @@ sealed class StorageSearch(FlagTable flags, RoadNetwork roads, StorageTable stor
     /// The item of the storage whose flag the slot names: a flag a storage's keeper marked (<see cref="Flag.IsStorage"/>, bits 6 and 7 of the
     /// flag's byte <c>+0x42</c>) of an item that stands, null for any other flag.
     /// </summary>
-    public StorageItem? StorageAt(int flag) => flags[flag].IsStorage ? storages.OfFlag(flag) : null;
+    StorageItem? StorageAt(int flag) => flags[flag].IsStorage ? storages.OfFlag(flag) : null;
 
     /// <summary>
     /// The flags the roads reach from the <paramref name="starts"/> in the order the search takes them off its queue, each with its
@@ -80,6 +80,20 @@ sealed class StorageSearch(FlagTable flags, RoadNetwork roads, StorageTable stor
 
             generation = next;
         }
+    }
+
+    /// <summary>Whether the search from the <paramref name="starts"/> reaches the flag of a storage.</summary>
+    public bool Reaches(IReadOnlyList<int> starts, bool landOnly)
+    {
+        foreach (var (flag, _, _) in Flags(starts, landOnly))
+        {
+            if (StorageAt(flag) is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

@@ -141,6 +141,10 @@ public sealed class SettlerSearchRecordingTests
 
         game.ApplyCommands();
 
+        // The castle item's word +0x40 is 5 at the start of the original's game (the five settlers without a job); the engine's castle placement
+        // writes it where the supply of settlers does, so the replay sets it.
+        game.CastleStock.JoblessCount = 5;
+
         return game;
     }
 
@@ -249,7 +253,7 @@ public sealed class SettlerSearchRecordingTests
             Leaving { Errand: ToFlag toFlag } => toFlag.Flag,
             Leaving { Errand: ToRoad road } => road.At,
             Leaving { Errand: ToStorage { Target: { } target } } => target,
-            Walks { Errand: ToStorage { Picked: { } picked } } => picked,
+            Walks { Errand: ToStorage { Target: { } picked } } => picked,
             _ => -1,
         };
         if (flag < 0)
@@ -279,7 +283,8 @@ public sealed class SettlerSearchRecordingTests
         return string.Join('.', parts);
     }
 
-    // <+0x40>.<+0x4a>.<jobs>.<hatchets> of an item as the recording writes them, for the compared jobs.
+    // <+0x40>.<+0x4a>.<jobs>.<hatchets>.<swords>.<shields> of an item as the recording writes them, for the compared jobs. A scenario recorded
+    // with the first four fields only is compared on those (Truncated).
     static string Describe(StorageItem item)
     {
         var jobs = ComparedJobs
@@ -287,8 +292,12 @@ public sealed class SettlerSearchRecordingTests
             .Select(code => code.ToString(CultureInfo.InvariantCulture));
         var listed = string.Join(',', jobs);
 
-        return $"{item.JoblessCount:x}.{item.LeavingCount:x}.{(listed.Length == 0 ? "-" : listed)}.{item.Count(TestCatalog.GoodOf(HatchetCode)):x}";
+        return $"{item.JoblessCount:x}.{item.LeavingCount:x}.{(listed.Length == 0 ? "-" : listed)}.{item.Count(TestCatalog.GoodOf(HatchetCode)):x}.{item.Count(Good.Sword):x}.{item.Count(Good.Shield):x}";
     }
+
+    // The engine's description cut to the fields the recorded one holds.
+    static string Truncated(string description, string recorded) =>
+        string.Join('.', description.Split('.').Take(recorded.Count(c => c == '.') + 1));
 
     [TestMethod]
     [DynamicData(nameof(Scenarios))]
@@ -367,9 +376,48 @@ public sealed class SettlerSearchRecordingTests
 
             foreach (var (key, value) in items)
             {
-                Describe(game.Storages[int.Parse(key[1..], CultureInfo.InvariantCulture)])
+                Truncated(Describe(game.Storages[int.Parse(key[1..], CultureInfo.InvariantCulture)]), value)
                     .Should()
                     .Be(Compared(value), because: $"{name}: the storage {key} after pass {pass}");
+            }
+        }
+    }
+
+    // The building at a node of the setting down=PASS@X,Y;... taken down before the pass. A storehouse is taken down as the engine takes it down; the
+    // engine takes no castle down, so a castle's flag loses its storage mark, which is what the take-down of 0x4617fd leaves the searches of a player
+    // with no other storage (docs/rules/storehouse.md, "The take-down"). Where no storage stands any more the recording's list words are not compared:
+    // the original leaves the freed castle item's word in its line.
+    static void TakeDown(Game game, string settings, int pass)
+    {
+        var setting = settings
+            .Split('#')
+            .FirstOrDefault(candidate => candidate.StartsWith("down=", StringComparison.Ordinal));
+        foreach (var entry in setting is null ? [] : setting["down=".Length..].Split(';'))
+        {
+            var when = entry.Split('@');
+            if (int.Parse(when[0], CultureInfo.InvariantCulture) != pass)
+            {
+                continue;
+            }
+
+            var node = when[1].Split(',').Select(int.Parse).ToArray();
+            var building = game.Buildings.Single(candidate => candidate.X == node[0] && candidate.Y == node[1]);
+            if (building.Type == BuildingType.Castle)
+            {
+                game.Flags[building.Flag].IsStorage = false;
+            }
+            else
+            {
+                game.Enqueue(
+                    new Command
+                    {
+                        Tick = pass,
+                        Player = 0,
+                        Kind = CommandKind.RemoveBuilding,
+                        X = node[0],
+                        Y = node[1],
+                    }
+                );
             }
         }
     }
@@ -401,6 +449,7 @@ public sealed class SettlerSearchRecordingTests
                 sent.Activity = new ClaimsHomeNode();
             }
 
+            TakeDown(game, settings, pass);
             game.Tick();
             foreach (var (_, fields) in scenario.Lines.Where(line => line.Pass == pass))
             {
@@ -412,10 +461,17 @@ public sealed class SettlerSearchRecordingTests
                 .Should()
                 .Be(settler, because: $"{scenario.Name}: the settler after pass {pass}");
             var job = game.Settlers[slot].Job;
+            var standing = game
+                .Storages.All.Where(item => item.FlagSlot >= 0 && game.Flags[item.FlagSlot].IsStorage)
+                .ToList();
+            if (standing.Count == 0)
+            {
+                continue;
+            }
+
             var words = string.Join(
                 ',',
-                game.Storages.All.Select(item => item.Waiting(job))
-                    .Select(listed => $"{listed & 0xff:X2}{listed >> 8:X2}")
+                standing.Select(item => item.Waiting(job)).Select(listed => $"{listed & 0xff:X2}{listed >> 8:X2}")
             );
             words.Should().Be(waiting, because: $"{scenario.Name}: the lists after pass {pass}");
         }

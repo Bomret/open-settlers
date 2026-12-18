@@ -11,7 +11,7 @@ namespace OpenSettlers.Tests;
 // between storages. The tables are made up. The castle stands at 15,5 with its flag at 16,6 (slot 0); a row of flags at 18,6, 20,6, and 22,6 (slots 1
 // to 3) joined by roads east. The second storage is an item anchored at the flag 22,6, marked as a storage's, unless a test stands a building there.
 // The hut stands at 19,5, so its flag is 20,6: the castle is two flags west, the second storage one flag east. The values of the original's searches
-// are in the recordings of src/Adapters.Tests/storage-searches.txt.
+// are in the recordings of src/Adapters.Tests/settler-searches.txt.
 [TestClass]
 public sealed class SettlerSearchTests
 {
@@ -53,6 +53,9 @@ public sealed class SettlerSearchTests
 
         // The roads' carriers have left the castle by now.
         GameBench.Run(game, 600);
+
+        // The castle item's word +0x40 counts the settlers without a job the castle starts with (the supply of settlers writes it at the placement).
+        game.CastleStock.JoblessCount = (ushort)(settlers?.Count(job => job is Jobless) ?? 5);
 
         return game;
     }
@@ -478,25 +481,86 @@ public sealed class SettlerSearchTests
         item.Waiting(new Woodcutter()).Should().Be(worker);
     }
 
-    [TestMethod]
-    public void ASettlerWhoseStorageBurnedOnTheWayPicksAgainAtTheNextFlagAndWalksToTheCastle()
+    // The settler walks home from the hut's flag and has left it: the pick it made there is the one it keeps (0x45d09b stores it in the target word).
+    static void RunUntilItHasLeftTheHutsFlag(Game game, int slot)
     {
-        var game = World();
-        var storehouse = Storehouse(game);
-        var worker = WorkerSentHome(game);
-        for (var tick = 0; tick < 6000 && game.Settlers[worker].Activity is not Walks; tick++)
+        var settler = game.Settlers[slot];
+        for (
+            var tick = 0;
+            tick < 6000 && !(settler.Activity.GoingTo is ToStorage && (settler.X, settler.Y) != (20, 6));
+            tick++
+        )
         {
             game.Tick();
         }
 
-        game.Settlers[worker].Activity.Should().BeOfType<Walks>(because: "the settler walks the roads home");
-        game.Removal.TakeDown(storehouse);
+        settler.Activity.GoingTo.Should().BeOfType<ToStorage>(because: "the settler walks the roads home");
+    }
 
+    [TestMethod]
+    public void ASettlerWalkingHomeKeepsItsPickWhereANearerStorageAppearsOnTheWay()
+    {
+        var game = World();
+        var worker = WorkerSentHome(game);
+        RunUntilItHasLeftTheHutsFlag(game, worker);
+
+        // The flag 18,6 (slot 1) is the next flag on the way and becomes a storage's: a pick there would take it, the original keeps the castle.
+        var nearer = game.Storages.Allocate(0);
+        nearer.Anchor(90, 1);
+        game.Flags[1].IsStorage = true;
+        RunUntilWaiting(game, worker);
+
+        WaitsIn(game, worker)
+            .Should()
+            .BeSameAs(game.CastleStock, because: "the pick at the hut's flag stands to the end of the walk");
+    }
+
+    [TestMethod]
+    public void ASettlerWhoseStorageBurnedOnTheWayIsSentHomeAgainAndWalksToTheCastle()
+    {
+        var game = World();
+        var storehouse = Storehouse(game);
+        var worker = WorkerSentHome(game);
+        RunUntilItHasLeftTheHutsFlag(game, worker);
+        game.Settlers[worker]
+            .Activity.GoingTo!.Flag.Should()
+            .Be(storehouse.Flag, because: "the storehouse is the pick");
+
+        game.Removal.TakeDown(storehouse);
         RunUntilWaiting(game, worker);
 
         WaitsIn(game, worker)
             .Should()
             .BeSameAs(game.CastleStock, because: "the flag of the burned storehouse is no storage's any more");
+    }
+
+    [TestMethod]
+    public void ASettlerSentToAStorehouseThatIsTakenDownOnTheWayIsSentHomeAndEndsInAnotherStoragesList()
+    {
+        var game = World(settlers: [new Woodcutter(), .. Enumerable.Repeat<Job>(new Jobless(), 12)]);
+        var storehouse = Storehouse(game);
+        var walking = 0;
+        for (var tick = 0; tick < 6000 && walking <= 0; tick++)
+        {
+            game.Tick();
+            walking = Enumerable
+                .Range(1, game.Settlers.Count - 1)
+                .FirstOrDefault(slot =>
+                    game.Settlers[slot] is { Job: Jobless } settler
+                    && settler.Activity.GoingTo is ToStorage { Target: { } target }
+                    && target == storehouse.Flag
+                    && settler.Activity is Walks
+                );
+        }
+
+        walking.Should().NotBe(0, because: "a settler without a job walks to the storehouse that asks for one");
+        var item = game.Storages.OfFlag(storehouse.Flag)!;
+        game.Removal.TakeDown(storehouse);
+        // The building burns out before he reaches its flag: the flag stays, with no building at its door.
+        storehouse.BurnLeft = 0;
+        RunUntilWaiting(game, walking);
+
+        WaitsIn(game, walking).Should().NotBeNull().And.NotBeSameAs(item);
     }
 
     [TestMethod]
@@ -521,5 +585,60 @@ public sealed class SettlerSearchTests
         item.Waiting(new Jobless()).Should().NotBe(0);
         game.CastleStock.JoblessCount.Should()
             .Be(castleBefore - 1 - 1, because: "the keeper was made of one, and one moved");
+    }
+
+    [TestMethod]
+    public void TheComputersFlagSearchStopsAtAStorehousesFlagBeforeTheCastlesAndSetsTheModeOfAStorage()
+    {
+        var game = World();
+        SecondStorage(game);
+        GameBench.Apply(game, CommandKind.PlaceFlag, 22, 8).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 22, 6, [2, 2]).Should().BeTrue();
+        GameBench.Run(game, 600);
+        var roads = new ComputerRoads(game.Tables, game.Map, game.Buildings, game.Network, game.Flags);
+
+        // The predicate of GameFactory: a flag a keeper marked whose item stands.
+        var settings = roads.ConnectFlag(
+            0,
+            22,
+            8,
+            slot => game.Flags[slot].IsStorage && game.Storages.OfFlag(slot) is not null,
+            _ => false
+        )!;
+
+        (settings.Mode, settings.Threshold, settings.Limit)
+            .Should()
+            .Be((-2, 100, 20), because: "the storehouse's flag, three layers from the start, is a storage's");
+        settings
+            .Stamped.Should()
+            .NotContain(
+                (16, 6),
+                because: "the search ends at the third layer, before the castle's flag, four flags away"
+            );
+    }
+
+    [TestMethod]
+    public void ALayoutMakesTheSettlerWithoutAJobOfAnotherStorageWithThatStoragesToolAndCountsHimOffThere()
+    {
+        var game = World(settlers: [new Woodcutter()]);
+        while (game.CastleStock.Take(ConstructionTables.ForesterTool)) { }
+
+        var second = SecondStorage(game);
+        var jobless = Wait(game, second, new Jobless());
+        second.Place(new Dictionary<Good, int> { [ConstructionTables.ForesterTool] = 1 });
+        game.PlaceFinishedBuilding(BuildingType.Forester, HutX, HutY).Should().BeTrue();
+
+        game.StandWorkerInFinishedHut(BuildingType.Forester, HutX, HutY)
+            .Should()
+            .BeNull(because: "the second storage holds the tool and the settler without a job");
+
+        game.Settlers[jobless].Job.Should().Be(Job.Of(8));
+        second
+            .Count(ConstructionTables.ForesterTool)
+            .Should()
+            .Be(0, because: "the tool comes from the storage the settler waited in");
+        second.JoblessCount.Should().Be(0);
+        game.CastleStock.JoblessCount.Should()
+            .Be(0, because: "the castle's count is not lowered for a settler of another storage");
     }
 }

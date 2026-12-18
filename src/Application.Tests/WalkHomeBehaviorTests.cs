@@ -79,8 +79,8 @@ public sealed class WalkHomeBehaviorTests
         ((behaviour.StorageFlag(0), behaviour.StorageFlag(1))).Should().Be((0, -1));
     }
 
-    // A player with no storage has no flag a pick can reach: its walk home finds none and the settler keeps searching for a flag (stand-in for the
-    // program's pick, docs/rules/settlers.md, "Walking home").
+    // A player with no storage has no flag a pick can reach: its walk home finds none and the settler keeps searching for a flag (the recording
+    // home-no-storage-left shows the program's settler do the same, docs/rules/settlers.md, "Walking home").
     [TestMethod]
     public void AFlagNoStorageIsReachedFromFindsNoStorage()
     {

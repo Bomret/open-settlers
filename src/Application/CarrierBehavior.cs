@@ -267,7 +267,7 @@ public sealed class CarrierBehavior(
     /// node next to the flag at the road's far end, the end the castle's flag is not reached from first (<c>0x43bc52</c>:
     /// state <c>0x42</c>, timer <c>0x3f</c>, frame <c>0x6e</c> plus the direction, the node's settler word cleared). Both ends
     /// of the road count the carrier (<c>0x4398ea</c>). Refused for a flag or direction with no land road, a road that has
-    /// a carrier or one on the way, a road no land road joins to the castle, and a castle that holds no such settler. It returns
+    /// a carrier or one on the way, a road no land road joins to a storage, and a search that finds no storage holding such a settler. It returns
     /// why it refused, or null.
     /// </summary>
     public string? PlaceCarrierOnRoad(int x, int y, int direction)
@@ -288,7 +288,9 @@ public sealed class CarrierBehavior(
 
         if (roster.TakeCarrier(start, far, layout: true) is not var (slot, end))
         {
-            return "no land road leads from the road to a storage that holds a carrier";
+            return roster.ReachesStorage(start, far)
+                ? "no storage holds a carrier or a settler without a job"
+                : "no land road leads from the road to a storage";
         }
 
         // The carrier enters the road at the end the castle is reached from and waits at the other.

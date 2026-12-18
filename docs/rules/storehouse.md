@@ -138,12 +138,19 @@ large building's is.
   request (bit 5 of the second player byte) are not ported. A request for job 21 (`RequestJobless`) takes the listed settler of a storage whose count `+0x40`
   is above 4, sends it in state `0xf`, mode `0xfe` to the requesting storage's flag (`Errand.ToStorage.Target`), and counts it in the source's `+0x4a`. Each item keeps
   its count of settlers without a job in `StorageItem.JoblessCount`, which the entry, the making, and the move maintain.
-- **The recordings** `settler-searches.txt` (`SettlerSearchRecordingTests`, the emulator verbs `worker`, `remove`, and `home` with the scenario setting `stores`)
+- **The recordings** `settler-searches.txt` (`SettlerSearchRecordingTests`, the emulator verbs `worker`, `remove`, and `home` with the scenario settings `stores` and, for `home`, `down`)
   hold the requests of a hut for a worker (woodcutter, forester), a knight, and a carrier, the geologist's click, the move of a settler without a job, and
   the walk home, each with the nearer storehouse holding the settler, holding none, and cut off from the roads. The engine holds what the recording holds from
-  the pass 16 on (the waiting settlers enter their lists at their first turn). **Not recorded:** a storage taken down on the settler's way and a player with no
-  storage (the harness stands no second party's settlers with a pick), so both stay stand-ins here and in `settlers.md`.
-- **The walk home** picks with `StorageSearch.Pick` at each flag (the nearest storage flag, or -1: the settler walks on in state `0x19`). **Stand-in:** the original picks once and stores the pick in the settler's target word (`ToStorage.Picked` holds the first pick for the encoded bytes);
-  the engine's pick at each flag gives the same storage, except for a tie and a storage that vanishes on the way, where the engine picks again. The settler enters the item of
+  the pass 16 on (the waiting settlers enter their lists at their first turn). `home-storehouse-taken-down-on-the-way` takes the picked storehouse down (`down=100@14,8`) while the settler walks:
+  the settler goes on to the castle. `home-no-storage-left` takes the castle down before the walk: the settler keeps searching in state `0x10`, `0x19`, and `0x2`. The engine has no castle
+  take-down, so its replay clears the castle flag's storage mark, which is what the take-down leaves the searches. `home-tie-goes-to-the-storehouse` and the other `home-` scenarios
+  record the pick at the first flag and its keeping. `knight-castle-holds-storehouse-has-weapons` and `carrier-nearer-storehouse-empty` add the stock of swords and shields to the compared fields.
+  **Not recorded:** a storehouse that makes a settler from its own tool or weapons. The castle holds a settler of every job a hut of the harness's fixtures asks for (a woodcutter, a
+  knight, a carrier), and a holder within 7 generations of the maker beats it; a fixture where the castle lies farther needs eight flags of road, which the terrain of the fixture's map does not
+  allow, and the huts of other jobs (farm, butcher) make no request in the `worker` verb. The unit tests of `SettlerSearchTests` pin the making with made-up tables.
+- **The walk home** picks once with `StorageSearch.Pick` at the first flag (the nearest storage flag, or -1: the settler walks on in state `0x19`) and keeps the pick in the settler's
+  target word to the end of the walk (`ToStorage.Target`), as the original does (`0x45d09b`): a storage that appears nearer on the way, or a tie, changes nothing. Where the storage is gone
+  (a take-down, a burn, or a capture of its building: `ReleaseGoodsFor`, `0x4312ed`) a settler whose target is its flag is sent home again (mode below 0), searches for a flag, and picks again, as a settler
+  on its way to a building that is taken down does. A settler sent to another storage by the move of settlers without a job (`RequestJobless`, mode `0xfe`, job 21) is covered by the same release. The settler enters the item of
   the storage at the flag it reaches and waits in that item's list; a settler without a job is counted in its `+0x40` (`0x43cc5f`). The entry of job 4 (`0x43ceea`) is not ported.
 - **The take-down**, the switches, and the capture are not ported: the slices of the storehouse scope port them.

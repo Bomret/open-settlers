@@ -220,6 +220,8 @@ Every verb that builds a game takes them: the world verbs (`capture`, `supply`, 
   the flag, the building's bytes, the keeper, the waiting settlers, and the player's strength. In the mini world the line is `EMU stores
   mini slot=26 item=...`: the item alone, from slot 26 on, with no settlers, flag, or keeper.
 
+The setting `down=PASS@X,Y;...` (the verb `home` only) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.
+
 The verbs `worker` and `remove` also list `it<k>=` (the 120 bytes of the storage item in slot k from slot 1 on, a storehouse's, where they changed), `worker` lists
 `cd=` (the word `+0x160` of the player's block, the countdown of the storage tail's request for a settler without a job, where it changed), and `home` lists the
 list word of the settler's job in every storage as `w=` (the castle's, then the others', separated by commas).

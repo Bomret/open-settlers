@@ -1141,7 +1141,8 @@ public sealed class Removal(
         Touch(slot, EventType.SendWorkerHome);
     }
 
-    // 0x4312ed: what waits for the building at a flag is released. A settler on its way to the flag (the mode below 0) goes home;
+    // 0x4312ed: what waits for the building at a flag is released. A settler on its way to the flag (the mode below 0: a worker to the building, a settler
+    // that walks to the storage picked at that flag) goes home, and picks a storage again;
     // a carrier that carries a good there loses the destination; a good on any flag that was to go to the flag loses its
     // destination and its direction, and the flag gets its turn again. **Not ported:** the loop over the storage items.
     void ReleaseGoodsFor(int flag)
@@ -1149,7 +1150,10 @@ public sealed class Removal(
         for (var walker = 0; walker < settlers.Count; walker++)
         {
             var settler = settlers[walker];
-            if (HeadsTo(settler) is ToBuilding errand && errand.Flag == flag)
+            if (
+                HeadsTo(settler) is { } errand and (ToBuilding or ToStorage { Target: not null })
+                && errand.Flag == flag
+            )
             {
                 SendHome(walker, settler);
                 Touch(walker, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());

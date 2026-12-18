@@ -406,6 +406,8 @@
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). Every verb that builds a game
 // takes them (the mini-world verbs census, settings, recruit, review, needs, and distribute too, as noted).
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
+//   #down=PASS@X,Y;...       (the verb home only) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
+//                            settler of the verb was sent home at its pass AT where PASS is AT
 //   #stores=ENTRY;ENTRY...   storages. ENTRY is HEAD/STOCK/WAITING/SWITCHES: HEAD X,Y[,PLAYER] a new finished storehouse with its flag at X,Y (the
 //                            flag button of player 0 puts it where none stands), whose handler's first turn (0x42ecc7) and keeper's start (0x43cbac)
 //                            run, or @X,Y the finished building at that node, which takes a storage item with no keeper; STOCK ENTRY=COUNT+... (the word
@@ -674,6 +676,7 @@ public class EmulateMapStart extends GhidraScript {
         worldTokens = java.util.Set.of();
         storesSetting = "";
         slotsSetting = -1;
+        downSetting = "";
         settingsText = "";
         watches.clear();
     }
@@ -683,6 +686,9 @@ public class EmulateMapStart extends GhidraScript {
 
     /** The scenario setting "slots": the slot limit of the storage table (+0x264), or -1 for the default 100. */
     private int slotsSetting = -1;
+
+    /** The scenario setting "down" of the verb home: PASS@X,Y;... takes the building at the node X,Y down (0x4617fd) before that pass. */
+    private String downSetting = "";
 
     /** The text of the settings after the "#" of the command, for the header line a recording verb prints. */
     private String settingsText = "";
@@ -698,6 +704,7 @@ public class EmulateMapStart extends GhidraScript {
             switch (pair[0]) {
                 case "stores" -> storesSetting = pair[1];
                 case "slots" -> slotsSetting = Integer.parseInt(pair[1]);
+                case "down" -> downSetting = pair[1];
                 default -> throw new IllegalArgumentException("unknown setting " + setting);
             }
         }
@@ -4881,6 +4888,16 @@ public class EmulateMapStart extends GhidraScript {
                     String[] force = parts[9].split(",");
                     emu.writeMemory(toAddr(settler + 0xa),
                             new byte[] {(byte) Integer.parseInt(force[0]), (byte) Integer.parseInt(force[1])});
+                }
+            }
+            // The setting down: the building at the node is taken down before the pass, as the take-down of a storage on the settler's way.
+            for (String takeDown : downSetting.isEmpty() ? new String[0] : downSetting.split(";")) {
+                String[] when = takeDown.split("@");
+                if (pass == Integer.parseInt(when[0])) {
+                    String[] node = when[1].split(",");
+                    putInt(REGISTERS, Integer.parseInt(node[0]));
+                    putInt(REGISTERS + 4, Integer.parseInt(node[1]));
+                    call(0x4617fd);
                 }
             }
             clock += 8;

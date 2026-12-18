@@ -128,13 +128,23 @@ public sealed class CastleRoster(
         return -1;
     }
 
+    // The storage the settler in the slot waits in (state 1), else the first of the player's storages whose list names the settler for the job.
+    StorageItem? StorageOf(int player, Job job, int slot) =>
+        settlers[slot].Activity is WaitsInCastle waits
+            ? storages[waits.Storage]
+            : storages.OfPlayer(player).FirstOrDefault(item => item.Waiting(job) == slot);
+
     /// <summary>
-    /// The player's lists of waiting settlers no longer name the settler in the slot for the job (the dispatch clears the entry), and a
-    /// settler without a job that is taken lowers the count of its storage's settlers without a job (word <c>+0x40</c>).
+    /// The lists of waiting settlers no longer name the settler in the slot for the job (the dispatch clears the entry), and a
+    /// settler without a job that is taken lowers the count of the storage he waits in (word <c>+0x40</c>).
     /// </summary>
     public void Take(int player, Job job, int slot)
     {
-        var from = storages.OfPlayer(player).FirstOrDefault(item => item.Waiting(job) == slot) ?? storages.Of(player);
+        if (StorageOf(player, job, slot) is not { } from)
+        {
+            return;
+        }
+
         if (from.Waiting(job) == slot)
         {
             from.Entry(job) = 0;
@@ -146,11 +156,18 @@ public sealed class CastleRoster(
         }
     }
 
-    /// <summary>Whether the stock of the player's storage holds the tool a request names, or the request names none.</summary>
-    public bool HasTool(int player, Good tool) => tool.IsNone || storages.Of(player).Count(tool) > 0;
+    /// <summary>Whether the stock of the storage the settler in the slot waits in holds the tool a request names, or the request names none.</summary>
+    public bool HasTool(int slot, Good tool) =>
+        tool.IsNone || (settlers[slot].Activity is WaitsInCastle waits && storages[waits.Storage].Count(tool) > 0);
 
-    /// <summary>The stock of the player's storage gives up the tool of a request that made a settler without a job into its worker (0x42be63).</summary>
-    public void TakeTool(int player, Good tool) => storages.Of(player).Take(tool);
+    /// <summary>The stock of the storage the settler in the slot waits in gives up the tool of a request that made him into its worker (0x42be63).</summary>
+    public void TakeTool(int slot, Good tool)
+    {
+        if (settlers[slot].Activity is WaitsInCastle waits)
+        {
+            storages[waits.Storage].Take(tool);
+        }
+    }
 
     /// <summary>
     /// The castle's building and its 20 first settlers (0x442f0c with 0x44333d): all in the castle, in state 1 but the first,
@@ -201,12 +218,6 @@ public sealed class CastleRoster(
             );
             history.FillSettler(slot);
             slots.Add(slot);
-            if (job is Jobless)
-            {
-                // The settlers without a job count in their storage (word +0x40): the castle starts holding them.
-                storages.Of(player).JoblessCount++;
-            }
-
             if (job is Knight made)
             {
                 // 0x44333d counts each knight it creates: the count of its level and the player's strength.
@@ -829,6 +840,8 @@ public sealed class CastleRoster(
 
         return (slot, origin);
     }
+
+    bool ICastleRoster.ReachesStorage(int start, int far) => _search.Reaches([start, far], landOnly: true);
 
     // State 1, a settler waiting in the castle (0x438eeb): it enters its slot in the castle's list of waiting settlers
     // each turn. The smelter worker, job 10, takes the branch that returns at once (0x43910a), so no list names him

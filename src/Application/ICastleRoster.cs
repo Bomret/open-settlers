@@ -16,4 +16,7 @@ public interface ICastleRoster
     /// <param name="far">The flag at the road's far end.</param>
     /// <param name="layout">Whether a layout stands the carrier instead of a request sending him.</param>
     (int Slot, int End)? TakeCarrier(int start, int far, bool layout);
+
+    /// <summary>Whether a land road leads from the road (its flag and its far end) to the flag of a storage.</summary>
+    bool ReachesStorage(int start, int far);
 }
