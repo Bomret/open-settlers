@@ -108,6 +108,14 @@ public sealed class WalkBehavior(
                 var target = errand is ToStorage { Target: null }
                     ? walkHome.StorageFlag(map.At(here).LinkedSlot)
                     : errand.Flag;
+                if (errand is ToStorage { Target: null, Picked: null } && target >= 0)
+                {
+                    // The first pick is the target word of the settler's bytes (the original stores it once).
+                    errand = new ToStorage { Picked = target };
+                    walks = walks with { Errand = errand };
+                    settler.Activity = walks;
+                }
+
                 if (errand is ToStorage && target < 0)
                 {
                     // No storage chosen yet (0x45d09b); none a road leads to sends the settler to look for a flag again,

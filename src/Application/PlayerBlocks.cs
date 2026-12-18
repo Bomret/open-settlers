@@ -163,9 +163,10 @@ public sealed partial class PlayerBlocks
 
     /// <summary>
     /// The countdown of the storages' request for a settler without a job (the word <c>+0x160</c>, <c>docs/rules/storehouse.md</c>): the tail of a
-    /// storage's handler counts it down, and where it runs out it starts again at 5 and asks (<see cref="JoblessCountdownStart"/>).
+    /// storage's handler counts it down, and where it runs out it starts again at 5 and asks (<see cref="JoblessCountdownStart"/>). It is 0 at
+    /// a game's start, so that the first turn of a tail that runs asks at once (the emulator's recordings of settler-searches.txt).
     /// </summary>
-    public int[] JoblessCountdown { get; } = [.. Enumerable.Repeat(JoblessCountdownStart, Territory.Players)];
+    public int[] JoblessCountdown { get; } = new int[Territory.Players];
 
     /// <summary>The value the countdown <see cref="JoblessCountdown"/> starts at and starts again at.</summary>
     public const int JoblessCountdownStart = 5;

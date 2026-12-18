@@ -32,7 +32,7 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     public int FlagSlot { get; private set; } = -1;
 
     /// <summary>The settlers of the storage without a job (word at 0x40 of the storage item).</summary>
-    public int JoblessCount { get; internal set; }
+    public int JoblessCount { get; set; }
 
     /// <summary>The settlers a request has sent out of the storage that have not left it yet (word at 0x4a of the storage item).</summary>
     public int LeavingCount { get; internal set; }
