@@ -80,7 +80,7 @@ public sealed class FlagGoodsTests
         list.Length == 0 ? [] : [.. list.Split(';').Select(point => point.Split(',').Select(int.Parse).ToArray())];
 
     // A flag's goods fields in the order of the fixture's f fields.
-    static string Fields(Game game, int flag) =>
+    internal static string Fields(Game game, int flag) =>
         Convert.ToHexString([
             .. new[] { FlagEncoder.GoodsByte(game.Flags[flag]), FlagEncoder.Status(game.Flags[flag]) },
             .. game.Flags[flag].Places.Select(place => (byte)FlagEncoder.GoodWord(place, TestCatalog.Default)),
@@ -88,7 +88,7 @@ public sealed class FlagGoodsTests
             .. Enumerable.Range(0, 6).Select(direction => FlagEncoder.DirectionByte(game.Flags[flag].Side(direction))),
         ]);
 
-    static string Expected(string fields) =>
+    internal static string Expected(string fields) =>
         string.Concat((Convert.ToByte(fields[..2], 16) & 0x80).ToString("X2"), fields[2..]);
 
     // The carrier's 16 bytes as the original's item holds them while it waits and the turn it fetches a good.

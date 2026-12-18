@@ -57,8 +57,8 @@ The start routine of job 0 (entry 0 of `Settler_JobStartTable`, `0x43ca54`) is `
 The keeper keeps his count with the carriers: the player's word for job 0 still counts him. The building takes bit 6 of byte 5 and
 the keeper's slot in its word at 10 when a settler enters (the entering code `0x4398ea`, [Settlers](settlers.md#the-walk)); `Settler_PassDoor`
 (`0x43c96b`) sets no bit of the building and runs the job's start routine.
-**Inferred:** the flag's `+0x44` bit 7 is the switch "accept goods" and `+0x42` bit 7 "accept settlers", each read by the searches
-of the storages; the slices that port the searches decide the bits.
+The flag's `+0x44` bit 7 is the mark the search for a storage reads ([The searches](#the-searches)). **Inferred:** it is also the switch "accept goods", and
+`+0x42` bit 7 the switch "accept settlers"; the slices that port the switches decide the bits.
 
 ## A settler waiting in the storehouse
 
@@ -102,6 +102,34 @@ at `+0xe`), and its flag's request bytes `+0x42` and `+0x44` are cleared.
   bit 0) of the player is set before and after the burn: the take-down does not clear it.
 - The burning building's slot is free after the countdown has run out; the escaped settlers have walked on by then.
 
+## The searches
+
+**Status:** confirmed (`0x45d3ea`, `0x42965c`), **emulated** (`src/Adapters.Tests/storage-searches.txt`).
+
+The program finds a storage by the mark on its flag, bit 7 of the flag's byte `+0x44`: the castle's placement (`0x442704`) writes `+0x42 = 0xc0` and
+`+0x44 = 0x80` into the castle's flag, and the keeper's start (above) writes the same two bytes into a storehouse's flag. A storehouse with no keeper
+yet has an unmarked flag, so no search reaches it.
+
+- **A good with no request** (`Flag_StorageSearch`, `0x45d3ea`, called from the goods turn): the search runs level by level over the roads that hold a
+  carrier, from north to east, and answers the first neighbouring flag whose `+0x44` has bit 7 set (the building's flag word), whichever player's
+  storage that is. It answers none at once where the flag it starts at is itself marked, so a good on a storage's own flag, the castle's too, has
+  no destination: it takes the road that holds a carrier ([Goods](goods.md#the-road-of-a-good-that-reaches-no-storage)) and looks again at the next
+  flag. **Emulated:** `surplus-storehouse`, a log on the flag between the castle's flag and a storehouse's gets the storehouse's flag (the road to it
+  leaves the flag to the north, which the search reads before the west road to the castle), and a log on the storehouse's or on the castle's flag
+  gets none.
+- **The hand-out to the requests** (`Storage_HandOutGoods`, `0x42965c`, [Materials for a building site](construction-materials.md#the-castles-hand-out)):
+  for each step of the drawn order and each player, from player 3 down to player 0, the routine lists the player's storage items in slot order that
+  hold the step's good and whose second outstanding slot (`+0x3b`) is free, and races them in one search. Each listed storage's flag starts a
+  level-by-level search of its own over the roads that hold a carrier, and a flag the searches reach is labelled with the storage whose search
+  reached it first (within a level, the earlier listed storage's flags first), so one storage's search never steps onto a flag another has reached.
+  A storage keeps the best rank above 15 its own flags found. After each level that reached a new flag, every storage's best rank grows by a
+  quarter and one (up to 255), and a storage at 255 searches no further. Then each storage that found a request hands out, from the last listed
+  down to the first: the request's rank becomes 0, the site counts one more good on its way, the stock falls by one, and the good goes into the
+  storage's first free outstanding slot with the destination. **Emulated:** `site-tie` (the castle and a storehouse both hold planks and the site's
+  flag is one flag from each: the earlier listed, the castle, serves it) and `site-storehouse` (the castle's planks taken to 0: the storehouse serves
+  the plank steps and its stock falls).
+- **The empty-out branch** of the routine (bit 1 of the item's byte 1) is not ported (a later slice of the scope).
+
 ## In the engine
 
 `StorageTable` (ADR 0027) holds the items. Its `Limit` is the slot limit; the engine sets none, because the program's value is inferred, so only a test
@@ -129,4 +157,11 @@ large building's is.
   and the flag's two bytes with `stand-stock` (`site-keeper` keeps no flag token, so the flag's bytes stand on that capture). The keeper's turns in state 12 are not ported.
 - **A layout** stands a finished storehouse with its keeper walked in from the castle, as the other layout workers are (`WalkBehavior.StandWorkerInHut`).
   Its first turn runs at the first pass.
-- **The take-down**, the searches, the switches, and the capture are not ported: the slices of the storehouse scope port them.
+- **The searches** are ported over every storage of the player. `GoodsTransport` reads the storage mark of a flag (`Flag.IsStorage`, which `PlaceCastleHandler`
+  sets for the castle's flag and the keeper's start for a storehouse's) for the search of a good with no request (`GoodsTransport.StorageSearch`), and `StorageDistribution`
+  races the listed storages (`StorageDistribution.Race`). **Stand-in:** the engine lays a handed-out good on the storage's own flag at once, on its
+  first empty place, and keeps no outstanding slots, so it lists no storage whose flag holds no empty place and a storage is never held out of the
+  list by two goods that wait for the storage's settler. The original's settler carries the good out about 130 passes later, so the recordings are
+  compared up to the first such lay. A storehouse with no keeper does not hand out in the original either way, since no keeper takes the good out;
+  the engine's stand-in hands out whatever the item holds.
+- **The take-down**, the switches, and the capture are not ported: the slices of the storehouse scope port them.

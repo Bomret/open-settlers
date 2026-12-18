@@ -121,7 +121,7 @@ public static class GameFactory
         );
         int Route(int from, int to) => network.Route(flags.Count, from, to);
 
-        var goods = new GoodsTransport(movement, flags, network, storages, history, buildings);
+        var goods = new GoodsTransport(movement, flags, network, history, buildings);
         var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws, Route);
         var causes = new Causes(history, buildings, walkHome);
         var hut = new HutWork(

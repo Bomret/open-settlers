@@ -1,0 +1,38 @@
+# Expected values for the searches over every storage of a player (docs/rules/storehouse.md, "The searches"), captured from the original program in the
+# emulator (ADR 0008): tools/GhidraDump/emulate.py with the scenario setting stores, which stands a finished storehouse at the flag 19,4 with the
+# keeper's mark on its flag from the first pass (the castle's flag carries the same mark from the castle's placement, 0x442704).
+# surplus-storehouse is a goods command: a log laid by hand (PUT PASS,PLACE,GOOD,SLOT) on the flag 18,6 (slot 3, one hop from the castle's flag and one from
+# the storehouse's), on the storehouse's own flag (slot 4), and on the castle's flag (slot 1). A line gives a pass and the flags that changed since the
+# pass before as f<slot>=: the flag item cut to 32 bytes, the bytes 4 and 5, the 8 goods at 0xc, the 8 destination words at 0x14, and the 6 direction
+# bytes at 0x3c (the reduction FlagGoodsTests names). The first line lists every flag. The emulator numbers the flags one higher than the engine.
+# The scenarios site-tie and site-storehouse are construct commands: one site of the type 9 at the flag 18,6 (click b@17,5,9 at the pass 200), served over the
+# roads 16,6,00 and 18,6,550 by the castle and by the storehouse, each with its stock (the storehouse 3 planks and 3 stones, STOCK 7=3+9=3). In site-storehouse
+# the click k@8,0 takes the castle's planks to 0. A line gives a pass and the tokens that changed since the pass before, the first line all of them: f2 (bytes
+# 0x42 to 0x45 of the site's flag, the request words), b3 (bytes 8 and 9 of the site, the goods on the way and on site), st (the castle's planks and stones),
+# and st1 (the storehouse's planks and stones, listed once its stock changes: its stock before is the command's). The checks stop before the first carried
+# good would be laid, as the header of construction-materials.txt states.
+# Not production code: no routine of the program is transcribed here, only values the program produced.
+
+# surplus-storehouse goods:1:1234,5678,9ABC:0:15,5:15,9;18,6;19,4:16,6,00;18,6,550:15,9,2:900:0::-1:500,0,7,3;640,0,7,4;780,0,7,1#stores=19,4,0
+pass=495 f1=4101000000000000000000000000000000000000000000000000180000000000 f2=4000000000000000000000000000000000000000000000000000000000000000 f3=2828000000000000000000000000000000000000000000000000000000000018 f4=4808000000000000000000000000000000000000000000000000000000280000
+pass=500 f3=A828070000000000000000000000000000000000000000000000000000000018
+pass=527 f3=A828070000000000000004000000000000000000000000000000000000000018
+pass=560 f3=2828C70000000000000004000000000000000000000000000000000000000098
+pass=640 f4=C808070000000000000000000000000000000000000000000000000000280000
+pass=659 f4=4808870000000000000000000000000000000000000000000000000000A80000
+pass=780 f1=C101070000000000000000000000000000000000000000000000180000000000
+pass=791 f1=4101270000000000000000000000000000000000000000000000980000000000
+pass=828 f3=2828000000000000000004000000000000000000000000000000000000000018
+pass=862 f1=4101000000000000000000000000000000000000000000000000180000000000
+# site-tie construct:1:1234,5678,9ABC:25:15,5:18,6;19,4:16,6,00;18,6,550::200:330:b@17,5,9#stores=19,4,0/7=3+9=3/
+pass=200 b3=0000 f2=02001000 st=53,28
+pass=230 f2=023E1000
+pass=262 b3=0100 f2=02001000 st=52,28
+pass=263 f2=021E1000
+pass=295 b3=0200 f2=02001000 st=51,28
+# site-storehouse construct:1:1234,5678,9ABC:25:15,5:18,6;19,4:16,6,00;18,6,550::200:330:b@17,5,9;k@8,0#stores=19,4,0/7=3+9=3/
+pass=200 b3=0000 f2=02001000 st=0,28
+pass=230 f2=023E1000
+pass=262 b3=0100 f2=02001000 st1=2,3
+pass=263 f2=021E1000
+pass=295 b3=0200 f2=02001000 st1=1,3

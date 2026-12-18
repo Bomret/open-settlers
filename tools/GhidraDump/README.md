@@ -220,6 +220,9 @@ Every verb that builds a game takes them: the world verbs (`capture`, `supply`, 
   the flag, the building's bytes, the keeper, the waiting settlers, and the player's strength. In the mini world the line is `EMU stores
   mini slot=26 item=...`: the item alone, from slot 26 on, with no settlers, flag, or keeper.
 
+The lines of the removal family (`remove`, `construct`, `mine`, and the like) list the storage items of the slots 1 to 7 as `st1=` to `st7=` (the 120 bytes
+of the item) where they changed, beside `st=` for the castle's item at slot 0, so the stock of a storehouse that the setting stood is recorded.
+
 The verb `goods` (and `worker`) with the building type 10 runs a storehouse from a finished site: its lines add `sh=` (the storehouse's
 own item once allocated) and `sl=` (the table's words `+0x266` and `+0x264`).
 

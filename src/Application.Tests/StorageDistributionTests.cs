@@ -77,14 +77,7 @@ public sealed class StorageDistributionTests
             castle.Anchor(0, 0);
         }
 
-        var goods = new GoodsTransport(
-            bench.Movement,
-            bench.Flags,
-            bench.Roads,
-            bench.Storages,
-            bench.History,
-            bench.Buildings
-        );
+        var goods = new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History, bench.Buildings);
         var distribution = new StorageDistribution(
             bench.Tables,
             [castle],
@@ -147,6 +140,93 @@ public sealed class StorageDistributionTests
         rig.Bench.Flags[0].NeedsGoodsTurn.Should().BeTrue(because: "the flag's turn gives the plank its direction");
     }
 
+    // The chain of flags 0 to 3: the castle's flag 0 and a storehouse's flag 3 at its ends, a site on each flag between them. The castle holds
+    // the planks and stones given, the storehouse those given for it.
+    static (Rig Rig, StorageItem Storehouse, StorageDistribution Both) WithStorehouse(
+        int storehousePlanks,
+        int castlePlanks = 5,
+        byte nearRank = 0x3e,
+        byte farRank = 0x3e
+    )
+    {
+        var rig = Started(planks: castlePlanks, stones: 0, flagCount: 3);
+        rig.Bench.Flags.Add(10, 4);
+        rig.Bench.Join(2, East, 3, West, carrier: true);
+        var storehouse = new StorageItem(rig.Bench.Tables.Catalog);
+        storehouse.Place(new Dictionary<Good, int> { [TestCatalog.GoodOf(Planks)] = storehousePlanks });
+        storehouse.Anchor(1, 3);
+        Site(rig, 1, nearRank);
+        Site(rig, 2, farRank);
+        var both = new StorageDistribution(
+            rig.Bench.Tables,
+            [rig.Castle, storehouse],
+            rig.Bench.Flags,
+            rig.Bench.Roads,
+            rig.Bench.Buildings,
+            rig.Goods,
+            rig.Bench.Draws,
+            rig.Bench.History
+        );
+
+        return (rig, storehouse, both);
+    }
+
+    [TestMethod]
+    public void EachStorageServesTheSiteItsOwnSearchReachedFirstAndTheLastListedHandsOutFirst()
+    {
+        var (rig, storehouse, both) = WithStorehouse(storehousePlanks: 5);
+
+        both.Run();
+
+        rig.Bench.History.Events.All.Where(e => e.Type == EventType.Handout)
+            .Select(e => e.Thing)
+            .Should()
+            .Equal(
+                [rig.Bench.History.FlagId(3), rig.Bench.History.FlagId(0)],
+                because: "one plank each, from the storehouse (listed last) and then from the castle"
+            );
+        rig.Castle.Planks.Should().Be(4);
+        storehouse.Planks.Should().Be(4);
+        rig.Bench.Flags[0].Places[0].Destination.Should().Be(1, because: "the castle reaches the site on flag 1 first");
+        rig.Bench.Flags[3]
+            .Places[0]
+            .Destination.Should()
+            .Be(2, because: "the storehouse reaches the site on flag 2 first");
+        rig.Bench.Flags[3]
+            .Places[0]
+            .Good.Should()
+            .Be(TestCatalog.GoodOf(Planks), because: "laid on the storehouse's own flag");
+    }
+
+    [TestMethod]
+    public void AStorageWithNoStockOfTheGoodIsNotListedAndTheCastleServesTheFarSiteOfTheHigherRank()
+    {
+        var (rig, storehouse, both) = WithStorehouse(storehousePlanks: 0, nearRank: 0x20, farRank: 0xe0);
+
+        both.Run();
+
+        storehouse.Planks.Should().Be(0);
+        rig.Castle.Planks.Should().Be(4, because: "the castle alone serves, one plank for the step");
+        rig.Bench.Flags[0]
+            .Places[0]
+            .Destination.Should()
+            .Be(2, because: "the near rank 0x20 has grown to 0x29 by the second level, below the far rank 0xe0");
+    }
+
+    [TestMethod]
+    public void ASearchDoesNotPassTheFlagOfAnotherStorageSoTheStorehouseFindsNoSiteTheCastleReachedFirst()
+    {
+        // The only site that asks (rank above 15) is on flag 1: one flag from the castle's, two from the storehouse's. The castle's search
+        // marks flag 1 at the first level, so the storehouse's search, which marks flag 2, finds no request.
+        var (rig, storehouse, both) = WithStorehouse(storehousePlanks: 5, farRank: 0);
+
+        both.Run();
+
+        rig.Castle.Planks.Should().Be(4);
+        storehouse.Planks.Should().Be(5, because: "the storehouse's search has no request to find");
+        rig.Bench.History.Events.All.Count(e => e.Type == EventType.Handout).Should().Be(1);
+    }
+
     // The food step of the program's orders hands out the one of the food goods 1, 3, and 6 that the castle holds most of.
     static readonly int[] FoodGoods = [1, 3, 6];
 
@@ -182,12 +262,12 @@ public sealed class StorageDistributionTests
             .Should()
             .Equal(
                 [
-                    rig.Bench.History.FlagId(0),
                     rig.Bench.History.FlagId(2),
                     rig.Bench.History.FlagId(0),
                     rig.Bench.History.FlagId(2),
+                    rig.Bench.History.FlagId(0),
                 ],
-                because: "each step goes through both storages before the next step starts"
+                because: "each step goes through both storages, the higher player's first, before the next step starts"
             );
         foreach (var (castle, flag, site) in new[] { (rig.Castle, 0, 1), (second, 2, 3) })
         {
