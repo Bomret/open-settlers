@@ -114,19 +114,19 @@ public sealed class AddedBuildingPlacementTests
     }
 
     [TestMethod]
-    public void TheCastleAndTheStorehouseAreNeverPlaceable()
+    public void TheCastleIsNeverPlaceableAndTheStorehouseComesAfterTheLargeCastle()
     {
-        var placeable = BuildingPlacement.PlaceableOf(Catalog(Added("charcoal-burner", 100)));
+        var placeable = BuildingPlacement.PlaceableOf(Catalog(Added("charcoal-burner", 100))).ToList();
 
-        placeable.ToList().Should().NotContain(BuildingType.Castle);
-        placeable.ToList().Should().NotContain(BuildingType.Storehouse);
+        placeable.Should().NotContain(BuildingType.Castle);
+        placeable.IndexOf(BuildingType.Storehouse).Should().Be(placeable.IndexOf(BuildingType.LargeCastle) + 1);
     }
 
     [TestMethod]
-    public void TheOriginalsOfACatalogWithNoAddedTypeAreThe21InTheirOrder()
+    public void TheOriginalsOfACatalogWithNoAddedTypeAreThe22InTheirOrder()
     {
         BuildingPlacement.PlaceableOf(Catalog()).ToList().Should().Equal(BuildingPlacement.Types.ToList());
-        BuildingPlacement.Types.Count.Should().Be(21);
+        BuildingPlacement.Types.Count.Should().Be(22);
     }
 
     [TestMethod]
@@ -161,17 +161,14 @@ public sealed class AddedBuildingPlacementTests
     }
 
     [TestMethod]
-    public void TheCastleAndTheStorehouseAreRefusedWithNoChangeAndNoEvent()
+    public void TheCastleIsRefusedWithNoChangeAndNoEvent()
     {
         var game = World(Catalog(Added("charcoal-burner", 100)));
         var (x, y) = Find(game);
         var events = game.History.Events.Count;
 
-        foreach (var type in new[] { BuildingType.Castle, BuildingType.Storehouse })
-        {
-            Apply(game, CommandKind.PlaceBuilding, x, y, type).Should().BeFalse(because: type.Name);
-            game.PlaceFinishedBuilding(type, x, y).Should().BeFalse(because: type.Name);
-        }
+        Apply(game, CommandKind.PlaceBuilding, x, y, BuildingType.Castle).Should().BeFalse();
+        game.PlaceFinishedBuilding(BuildingType.Castle, x, y).Should().BeFalse();
 
         game.Buildings.Count.Should().Be(1, because: "only the castle");
         game.History.Events.Count.Should().Be(events);

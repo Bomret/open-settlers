@@ -147,4 +147,51 @@ public sealed class StorehouseTests
             seen[i].Should().Be(seen[i - 1] == 0 ? PlayerBlocks.JoblessCountdownStart : seen[i - 1] - 1);
         }
     }
+
+    const string Layout = """
+        "castle": {"x": 10, "y": 10},
+        "flags": [{"x": 14, "y": 11}],
+        "roads": [{"x": 11, "y": 11, "directions": [0, 0, 0]}],
+        """;
+
+    static (Game Game, string? Problem) Applied(string buildings)
+    {
+        var read = OpenSettlers.Simulation.Layout.Read(
+            LayoutText.Text(extra: "\n" + Layout + buildings),
+            "test.jsonc"
+        );
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
+        var game = GameFactory.Create(ConstructionTables.Tables(), read.Layout!.BuildMap());
+
+        return (game, read.Layout.Apply(game));
+    }
+
+    [TestMethod]
+    public void ALayoutStandsAFinishedStorehouseWithItsKeeperWalkedInFromTheCastle()
+    {
+        var (game, problem) = Applied(""" "buildings": [{"type": "storehouse", "x": 13, "y": 10}] """);
+
+        problem.Should().BeNull();
+        var building = Storehouse(game);
+        building.Constructing.Should().BeFalse(because: "a layout's building stands finished");
+        building.WorkerInside.Should().BeTrue(because: "the keeper has walked in");
+        building.WorkerOnTheWay.Should().BeFalse();
+        var keeper = game.Settlers[building.Worker];
+        keeper.Job.Should().Be(new Carrier(), because: "he is the carrier the castle gave until his start routine runs");
+
+        ConstructionWorld.Run(game, 600);
+
+        game.Storages.Count.Should().Be(2, because: "the building's first turn took its item");
+        game.Flags[building.Flag].IsStorage.Should().BeTrue(because: "the keeper's start marked the flag");
+        game.Settlers[building.Worker].Job.Should().Be(new CastleSettler());
+    }
+
+    [TestMethod]
+    public void AStorehouseEntryOnANodeThePlacementRefusesFailsWithTheEntryNamedAndNoChange()
+    {
+        var (game, problem) = Applied(""" "buildings": [{"type": "storehouse", "x": 10, "y": 10}] """);
+
+        problem.Should().StartWith("test.jsonc: buildings[0]: the node is no site for a building");
+        game.Buildings.Count(b => b.Type == BuildingType.Storehouse).Should().Be(0);
+    }
 }

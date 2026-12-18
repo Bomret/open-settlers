@@ -252,7 +252,6 @@ public sealed class LayoutApplyTests
     }
 
     [TestMethod]
-    [DataRow("storehouse")]
     [DataRow("castle")]
     [DataRow("well")]
     [DataRow("woodcutter")]
@@ -271,7 +270,7 @@ public sealed class LayoutApplyTests
             .Should()
             .Be(
                 $"test.jsonc: buildings[0]: the building type \"{name}\" is no stable name of a building type of this content set, use "
-                    + "baker, butcher, coal-mine, farm, fisher-hut, forester-hut, gold-mine, gold-smelter, granite-mine, guard-hut, iron-mine, iron-smelter, large-castle, mill, pig-farm, sawmill, stonecutter-hut, toolmaker, watchtower, weaponsmith, woodcutter-hut"
+                    + "baker, butcher, coal-mine, farm, fisher-hut, forester-hut, gold-mine, gold-smelter, granite-mine, guard-hut, iron-mine, iron-smelter, large-castle, mill, pig-farm, sawmill, stonecutter-hut, storehouse, toolmaker, watchtower, weaponsmith, woodcutter-hut"
             );
         game.Buildings.Count(building => !building.IsFree && building.Type != BuildingType.Castle).Should().Be(0);
     }

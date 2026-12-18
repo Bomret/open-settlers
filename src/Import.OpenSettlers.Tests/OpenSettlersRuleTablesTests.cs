@@ -116,7 +116,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         made.RoadCapacities.SequenceEqual(empty.RoadCapacities).Should().BeFalse(because: "road capacities");
         made.WalkRows.SequenceEqual(empty.WalkRows).Should().BeFalse(because: "walk rows");
         made.TransportPriority(Good.Log).Should().NotBe(0, because: "transport priorities");
-        made.Catalog.Buildings.Length.Should().Be(23, because: "building types");
+        made.Catalog.Buildings.Length.Should().Be(24, because: "building types");
         made.Catalog.Buildings.All(type => type.OriginalCode is null)
             .Should()
             .BeTrue(because: "no original building codes");
@@ -180,6 +180,7 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "iron-mine",
                 "gold-mine",
                 "forester-hut",
+                "storehouse",
                 "guard-hut",
                 "farm",
                 "butcher",
@@ -200,7 +201,7 @@ public sealed partial class OpenSettlersRuleTablesTests
 
     // The basic set's own values: the knight room is the project's own making, and the large castle is a building of its own that is no storage.
     [TestMethod]
-    public void TheBasicSetsMilitaryTypesHaveASizeNeedsAndKnightRoomOfTheirOwnAndOnlyTheFirstCastleIsAStorage()
+    public void TheBasicSetsMilitaryTypesHaveASizeNeedsAndKnightRoomOfTheirOwnAndOnlyTheFirstCastleAndTheStorehouseAreStorages()
     {
         var catalog = Checked().Catalog;
 
@@ -221,6 +222,10 @@ public sealed partial class OpenSettlersRuleTablesTests
         }
 
         catalog.Require(BuildingType.Castle).IsStorage.Should().BeTrue();
+        var storehouse = catalog.Require(BuildingType.Storehouse);
+        storehouse.IsStorage.Should().BeTrue();
+        storehouse.Size.Should().Be(BuildingSize.Large);
+        storehouse.Worker.Should().BeNull(because: "its keeper is the carrier it asks for as a storage");
         catalog.Require(BuildingType.Castle).KnightRoom.Should().Be(0);
         catalog.Require(BuildingType.Baker).KnightRoom.Should().Be(0);
     }
@@ -605,6 +610,7 @@ public sealed partial class OpenSettlersRuleTablesTests
                 "pig-farm",
                 "sawmill",
                 "stonecutter-hut",
+                "storehouse",
                 "toolmaker",
                 "watchtower",
                 "weaponsmith",
@@ -614,6 +620,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         tables.TakesSecondFigure(BuildingType.Sawmill).Should().BeTrue();
         tables.TakesSecondFigure(BuildingType.Farm).Should().BeFalse();
         tables.IsStorage(BuildingType.Castle).Should().BeTrue();
+        tables.IsStorage(BuildingType.Storehouse).Should().BeTrue();
         tables.IsStorage(BuildingType.Woodcutter).Should().BeFalse();
         ((int)tables.NoBuildingDoor).Should().Be(0);
     }

@@ -17,7 +17,7 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         shared
             .Should()
-            .HaveCount(22, because: "the basic set draws every type of the original's table except the storehouse");
+            .HaveCount(23, because: "the basic set draws every type of the original's table");
         foreach (var entry in shared)
         {
             entry

@@ -10,7 +10,7 @@ namespace OpenSettlers.Simulation;
 /// (<see cref="JobRules{TJob}"/>); the carrier's walk on a road is <see cref="CarrierBehavior"/>'s.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
-public sealed class KeeperRules(JobParts parts) : JobRules<Carrier>(parts)
+public sealed class CarrierRules(JobParts parts) : JobRules<Carrier>(parts)
 {
     // The timer the keeper's start routine sets (0x43cbac).
     const ushort KeeperTimer = 0x3f;

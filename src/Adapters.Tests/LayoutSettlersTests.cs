@@ -235,7 +235,7 @@ public sealed class LayoutSettlersTests
             .Select(type => StandsWorker(game, type))
             .ToArray()
             .Should()
-            .Equal([true, true, true, true, false, false, false]);
+            .Equal([true, true, true, true, false, false, true]);
     }
 
     [TestMethod]

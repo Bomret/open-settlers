@@ -172,6 +172,9 @@ public sealed class OpenSettlersSource : IGraphicsSource
     /// <summary>The manifest key of the large castle.</summary>
     public const string LargeCastleKey = "building/large-castle";
 
+    /// <summary>The manifest key of the storehouse.</summary>
+    public const string StorehouseKey = "building/storehouse";
+
     /// <summary>The manifest key of the granite mine.</summary>
     public const string GraniteMineKey = "building/granite-mine";
 
@@ -225,6 +228,7 @@ public sealed class OpenSettlersSource : IGraphicsSource
         (BuildingType.GuardHut, GuardHutKey),
         (BuildingType.Watchtower, WatchtowerKey),
         (BuildingType.LargeCastle, LargeCastleKey),
+        (BuildingType.Storehouse, StorehouseKey),
         (BuildingType.GraniteMine, GraniteMineKey),
         (BuildingType.CoalMine, CoalMineKey),
         (BuildingType.IronMine, IronMineKey),
