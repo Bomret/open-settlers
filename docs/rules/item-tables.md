@@ -14,7 +14,12 @@ section.
 | `Table70` | 70 bytes | `+0x98`, `+0xa4` | `+0x25e` | `0x45d7ad`, `0x45d974` |
 | `Table18` | 18 bytes | `+0x9c`, `+0xa8` | `+0x260` | `0x45da8f`, `0x45dc0d` |
 | `Table16` | 16 bytes | `+0xa0`, `+0xac` | `+0x262` | `0x45e121`, `0x45e273` |
-| `Table120` | 120 bytes | `+0xf0`, `+0xf4` | `+0x264` (a slot limit) | `0x45dd1c`, `0x45e012` |
+| `Table120` | 120 bytes | `+0xf0`, `+0xf4` | `+0x266` (in use), `+0x264` (a slot limit) | `0x45dd1c`, `0x45e012` |
+
+The allocator of `Table120` (`0x45dd1c`) refuses a slot at or past the word at `+0x264`, the slot limit, and raises the word at
+`+0x266`, the count of slots in use, when the new slot is at it. `Table120_Free` (`0x45e012`) lowers `+0x266` the same way. So `+0x264`
+is the table's size and `+0x266` its high-water mark. **Inferred:** `0x41dbea` sets the limit from the map's size as the quotient of a
+byte budget by 961, which is eight items of 120 bytes and one bitmap byte; the engine's table has no limit yet.
 
 The allocator of `Table70` also stops at a slot limit at `+0x258`. Each allocator takes the first free
 slot, sets its bit, clears the item to zero, and raises the high-water mark when the new slot is at it.
@@ -59,6 +64,10 @@ cycle, a `Table16` slot two, and a cycle is 33 or 49 passes long.
 ## In the engine
 
 `OpenSettlers.Simulation.Game` runs the tick (ADR 0005). It holds the flags, roads, buildings, and settlers
-as lists whose index is the slot, and the castle's list of waiting settlers; the storage item and the flag items'
-other fields are not held. The pass walks the building and settler lists as the phase says
+as lists whose index is the slot, and the storage items as the storage table (`StorageTable`, ADR 0027): one table for the
+castles and the storehouses of every player, in which a new item takes the first free slot and a freed slot is used again, as the
+allocator does. The table holds no slot limit yet. An item holds its player, its goods, its list of waiting settlers, and its counts of
+settlers leaving and without a job, and the slots of its building and flag; the flag items' other fields are not held. A settler
+that waits in a storage names the item in its activity (byte 14 of the settler's item, the item's slot). The player's castle bit and
+the castle's node are state of the player (`PlayerBlocks`), apart from the castle's item. The pass walks the building and settler lists as the phase says
 ([Settlers](settlers.md#the-pass)); the flag table has no pass yet.

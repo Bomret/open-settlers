@@ -9,16 +9,9 @@ namespace OpenSettlers.Tests;
 // The castle's goods (docs/rules/castle.md, docs/rules/construction-materials.md): the stock is keyed by the entries of the content
 // catalog, with a place for every good of it that starts at 0 (ADR 0020).
 [TestClass]
-public sealed class CastleStockTests
+public sealed class StorageItemTests
 {
     static readonly ContentCatalog Catalog = TestCatalog.WithAiToken();
-
-    static readonly Castle Where = new()
-    {
-        X = 1,
-        Y = 1,
-        Height = 1,
-    };
 
     [TestMethod]
     public void TheFoodCountsAreTheSixFoodGoodsInTheOrderOfTheFoodReadout()
@@ -26,14 +19,14 @@ public sealed class CastleStockTests
         var castle = Stocked((1, 11), (2, 12), (3, 13), (4, 14), (5, 15), (6, 16), (7, 17));
 
         castle.FoodCounts.ToArray().Should().Equal([11, 12, 13, 14, 15, 16]);
-        new CastleStock(Catalog).FoodCounts.ToArray().Should().Equal([0, 0, 0, 0, 0, 0]);
+        new StorageItem(Catalog).FoodCounts.ToArray().Should().Equal([0, 0, 0, 0, 0, 0]);
         castle.Count(Good.Grain).Should().Be(14);
     }
 
-    static CastleStock Stocked(params (int Good, int Count)[] counts)
+    static StorageItem Stocked(params (int Good, int Count)[] counts)
     {
-        var castle = new CastleStock(Catalog);
-        castle.Place(Where, counts.ToDictionary(entry => TestCatalog.GoodOf(entry.Good), entry => entry.Count));
+        var castle = new StorageItem(Catalog);
+        castle.Place(counts.ToDictionary(entry => TestCatalog.GoodOf(entry.Good), entry => entry.Count));
 
         return castle;
     }
@@ -117,8 +110,8 @@ public sealed class CastleStockTests
         castle.Count(TestCatalog.AiToken).Should().Be(1);
         castle.Count(Good.Log).Should().Be(0, because: "no other good moved");
 
-        var full = new CastleStock(Catalog);
-        full.Place(Where, new Dictionary<Good, int> { [TestCatalog.AiToken] = 50000 });
+        var full = new StorageItem(Catalog);
+        full.Place(new Dictionary<Good, int> { [TestCatalog.AiToken] = 50000 });
         full.Add(TestCatalog.AiToken);
         full.Count(TestCatalog.AiToken).Should().Be(50000);
     }
@@ -146,10 +139,10 @@ public sealed class CastleStockTests
     [TestMethod]
     public void AStartStockThatNamesAGoodTheCatalogLacksStopsTheCastle()
     {
-        var castle = new CastleStock(Catalog);
+        var castle = new StorageItem(Catalog);
 
         var error = FluentActions
-            .Invoking(() => castle.Place(Where, new Dictionary<Good, int> { [new Good { Name = "unobtainium" }] = 1 }))
+            .Invoking(() => castle.Place(new Dictionary<Good, int> { [new Good { Name = "unobtainium" }] = 1 }))
             .Should()
             .ThrowExactly<InvalidOperationException>()
             .Which;

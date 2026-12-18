@@ -364,18 +364,18 @@ public sealed class RoadBuildingTests
     static RoadStatus RoadFromTheFlagEast(Map map)
     {
         var tables = TestProgram.Tables();
-        var castle = new CastleStock(tables.Catalog);
-        castle.Place(
+        var players = new PlayerBlocks(new Dictionary<MilitarySetting, int>());
+        players.PlaceCastle(
+            0,
             new Castle
             {
                 X = 1,
                 Y = 1,
                 Height = 1,
-            },
-            new Dictionary<Good, int>()
+            }
         );
 
-        return new RoadPlanner(tables, map, castle).Check(10, 10, [0, 0]);
+        return new RoadPlanner(tables, map, players, 0).Check(10, 10, [0, 0]);
     }
 
     // A map whose every node is player 0's and land, with flags (object code 1) at 10,10 and 12,10.

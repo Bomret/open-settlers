@@ -332,7 +332,7 @@ public partial class MapViewControl(
             Seed = _state.SeedText,
             Size = _state.SizeValue,
             Ticks = _gameView ? _game?.TickCount ?? 0 : null,
-            Logs = _gameView ? _game?.CastleStock.Logs ?? 0 : null,
+            Logs = _gameView ? _game?.Storages.Of(0).Logs ?? 0 : null,
             FlagGoods =
                 !_gameView ? null
                 : _game is null ? []
@@ -341,12 +341,12 @@ public partial class MapViewControl(
                     .ToDictionary(flag => flag.Key, flag => flag.Value.Count(good => !good.IsNone)),
             Things = things ? ListedThings() : null,
             Game = _gameView ? _game : null,
-            Planks = _gameView ? _game?.CastleStock.Planks ?? 0 : null,
-            Stones = _gameView ? _game?.CastleStock.Stones ?? 0 : null,
-            Food = _gameView ? _game?.CastleStock.FoodCounts ?? new int[PlayFields.Food.Length] : null,
+            Planks = _gameView ? _game?.Storages.Of(0).Planks ?? 0 : null,
+            Stones = _gameView ? _game?.Storages.Of(0).Stones ?? 0 : null,
+            Food = _gameView ? _game?.Storages.Of(0).FoodCounts ?? new int[PlayFields.Food.Length] : null,
             Knights = _gameView ? (_game is { } game ? CastleReadout.KnightsIn(game.Settlers) : 0) : null,
-            Swords = _gameView ? _game?.CastleStock.Count(Good.Sword) ?? 0 : null,
-            Shields = _gameView ? _game?.CastleStock.Count(Good.Shield) ?? 0 : null,
+            Swords = _gameView ? _game?.Storages.Of(0).Count(Good.Sword) ?? 0 : null,
+            Shields = _gameView ? _game?.Storages.Of(0).Count(Good.Shield) ?? 0 : null,
         };
 
     // The text of a build panel button, which a play script presses by (`button Sawmill`): the stable name of the type with its hyphens as
@@ -365,15 +365,15 @@ public partial class MapViewControl(
     // The castle bar's text: the castle's logs, planks, stones, and each food good, and each added good the castle holds.
     static string CastleBar(Game game) =>
         CastleReadout.Text(
-            game.CastleStock.Logs,
-            game.CastleStock.Planks,
-            game.CastleStock.Stones,
-            game.CastleStock.FoodCounts,
-            CastleReadout.AddedGoods(game.CastleStock, game.Tables.StartStock),
+            game.Storages.Of(0).Logs,
+            game.Storages.Of(0).Planks,
+            game.Storages.Of(0).Stones,
+            game.Storages.Of(0).FoodCounts,
+            CastleReadout.AddedGoods(game.Storages.Of(0), game.Tables.StartStock),
             (
                 CastleReadout.KnightsIn(game.Settlers),
-                game.CastleStock.Count(Good.Sword),
-                game.CastleStock.Count(Good.Shield)
+                game.Storages.Of(0).Count(Good.Sword),
+                game.Storages.Of(0).Count(Good.Shield)
             )
         );
 
@@ -1343,7 +1343,7 @@ public partial class MapViewControl(
         var runs = ObjectQuads.Runs(
             ObjectDraws.Of(
                 _state.Map,
-                _game?.CastleStock.Castle,
+                _game?.Players.CastleOf(0),
                 _game?.Buildings,
                 _game is null ? null : ObjectDraws.FlagGoodsOf(_game),
                 _frameCounter,

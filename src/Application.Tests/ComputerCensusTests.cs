@@ -117,14 +117,8 @@ public sealed class ComputerCensusTests
         foreach (var (player, words) in stock)
         {
             storages
-                .Of(player)
+                .Allocate(player)
                 .Place(
-                    new Castle
-                    {
-                        X = 3,
-                        Y = 3,
-                        Height = 1,
-                    },
                     words
                         .Select((count, entry) => (Good: new Good { Name = $"good-{entry + 1}" }, count))
                         .ToDictionary(pair => pair.Good, pair => pair.count)

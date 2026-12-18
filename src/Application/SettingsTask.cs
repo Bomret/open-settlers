@@ -23,7 +23,7 @@ public sealed class SettingsTask(
     PlayerBlocks players,
     IReadOnlyList<Building> buildings,
     IReadOnlyList<Settler> settlers,
-    Func<int, CastleStock> storageOf,
+    Func<int, StorageItem> storageOf,
     Func<int, int> ownedNodes,
     IRandomDraws draws,
     Func<CommandSink> sink

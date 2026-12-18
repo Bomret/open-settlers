@@ -294,8 +294,8 @@ the start is the found flag's slot plus one. After a push-out it is the arriving
 (`RuleTables.PushOutResidue`), which every good's entry states: `ProgramTablesImporter` sets it to the low three bits of the
 good's code. The basic set has no original numbering and states 0 for every good, a **stand-in**. `Exchange` and `WaitForRoad`
 are the carrier's exchange at a flag, and `TransportPriority` reads a good's rank from `RuleTables.TransportPriority`.
-`src/Application/CarrierBehavior.cs` holds `Fetch` and `Claim`, and `Deliver` and `Handover` (state 0xe). `CastleStock.Add` is
-the castle's count of a good, in the place of its catalog entry, and `CastleStock.Logs` reads the log's (the planks' and stones'
+`src/Application/CarrierBehavior.cs` holds `Fetch` and `Claim`, and `Deliver` and `Handover` (state 0xe). `StorageItem.Add` is
+the castle's count of a good, in the place of its catalog entry, and `StorageItem.Logs` reads the log's (the planks' and stones'
 counts are in [Materials for a building site](construction-materials.md)). `Game.Goods` returns the `GoodsTransport`, which a
 test builds on a hand-made flag table. A carrier's good and destination are the `Load` of its `WalksRoad` or `HandsOver`
 activity. `SettlerEncoder` writes them as byte 11 and the word at 12, and the destination as the original numbers the flags

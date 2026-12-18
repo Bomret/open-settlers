@@ -44,7 +44,7 @@ public static class BuildMarkerDraws
     public static List<BuildMarkerDraw> Of(Game game, int player)
     {
         var map = game.Map;
-        var hasCastle = game.CastleStock.Castle is not null;
+        var hasCastle = game.Players.HasCastle(0);
         var draws = new List<BuildMarkerDraw>();
         for (var row = 0; row < map.Size.Height; row++)
         {

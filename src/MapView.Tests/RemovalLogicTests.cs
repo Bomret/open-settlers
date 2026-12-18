@@ -122,7 +122,7 @@ public sealed class RemovalLogicTests
 
         int Huts() =>
             OpenSettlers
-                .MapView.ObjectDraws.Of(game.Map, game.CastleStock.Castle, game.Buildings, clock: game.Clock.Now)
+                .MapView.ObjectDraws.Of(game.Map, game.Players.CastleOf(0), game.Buildings, clock: game.Clock.Now)
                 .OfType<OpenSettlers.Import.BuildingDraw>()
                 .Count(draw => draw.Type == BuildingType.Woodcutter);
         Huts().Should().Be(1);

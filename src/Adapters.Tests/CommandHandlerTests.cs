@@ -97,7 +97,7 @@ public sealed class CommandHandlerTests
         var before = game.Digest();
 
         Handled(game, Of(CommandKind.PlaceCastle, x, y)).Should().BeFalse();
-        game.CastleStock.Castle.Should().BeNull();
+        game.Players.HasCastle(0).Should().BeFalse();
         game.Digest().Should().Be(before);
     }
 
@@ -107,10 +107,10 @@ public sealed class CommandHandlerTests
         var game = NewGame();
 
         Handled(game, Of(CommandKind.PlaceCastle, 17, 0)).Should().BeTrue();
-        game.CastleStock.Castle!.Value.X.Should().Be(17);
+        game.Players.CastleOf(0)!.Value.X.Should().Be(17);
         game.Flags.Count.Should().Be(1);
         Handled(game, Of(CommandKind.PlaceCastle, 18, 0)).Should().BeFalse();
-        game.CastleStock.Castle!.Value.X.Should().Be(17);
+        game.Players.CastleOf(0)!.Value.X.Should().Be(17);
     }
 
     [TestMethod]

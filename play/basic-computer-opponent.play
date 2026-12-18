@@ -61,4 +61,4 @@ expect target.player = 0
 shot late 22 8 8
 list late
 dump late
-expect digest = c9895ad80d815c8b
+expect digest = 1247fed582e663d7

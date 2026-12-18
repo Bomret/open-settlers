@@ -135,16 +135,8 @@ public sealed class PlayStateTests
             [Good.Plank] = 53,
             [Good.Stone] = 28,
         };
-        var castle = new CastleStock(TestCatalog.Default);
-        castle.Place(
-            new Castle
-            {
-                X = 1,
-                Y = 1,
-                Height = 1,
-            },
-            stock
-        );
+        var castle = new StorageItem(TestCatalog.Default);
+        castle.Place(stock);
         var state = State with
         {
             Ticks = 1,

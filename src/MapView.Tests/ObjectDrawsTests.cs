@@ -126,7 +126,7 @@ public sealed class ObjectDrawsTests
     {
         var (map, game) = CastleWorld();
 
-        var draws = ObjectDraws.Of(map, game.CastleStock.Castle);
+        var draws = ObjectDraws.Of(map, game.Players.CastleOf(0));
 
         // The castle's node 15,5 is levelled to 15: x = 15 * 32 - 5 * 16, y = 5 * 20 - 15 * 4. inferred: the draw at the
         // node is that of the objects, inferred from the picture; no emulator or debugger run of the draw confirms it
@@ -155,7 +155,7 @@ public sealed class ObjectDrawsTests
 
         BuildingDraw CastleDraw() =>
             ObjectDraws
-                .Of(map, game.CastleStock.Castle, game.Buildings)
+                .Of(map, game.Players.CastleOf(0), game.Buildings)
                 .OfType<BuildingDraw>()
                 .Single(draw => draw.Type == BuildingType.Castle);
 
@@ -175,7 +175,7 @@ public sealed class ObjectDrawsTests
         castle.Constructing.Should().BeFalse(because: "the castle stands");
         CastleDraw().SiteProgress.Should().BeNull(because: "a castle that stands is drawn whole");
         ObjectDraws
-            .Of(map, game.CastleStock.Castle)
+            .Of(map, game.Players.CastleOf(0))
             .OfType<BuildingDraw>()
             .Single()
             .SiteProgress.Should()
@@ -249,15 +249,15 @@ public sealed class ObjectDrawsTests
         }
 
         Place(1, 15, 5).Should().BeTrue(because: "the site of the emulator's list");
-        for (var y = 0; y < map.Size.Height && game.StorageOf(0).Castle is null; y++)
+        for (var y = 0; y < map.Size.Height && !game.Players.HasCastle(0); y++)
         {
-            for (var x = 0; x < map.Size.Width && game.StorageOf(0).Castle is null; x++)
+            for (var x = 0; x < map.Size.Width && !game.Players.HasCastle(0); x++)
             {
                 Place(0, x, y);
             }
         }
 
-        game.StorageOf(0).Castle.Should().NotBeNull(because: "a node takes player 0's castle");
+        game.Players.HasCastle(0).Should().BeTrue(because: "a node takes player 0's castle");
 
         return (map, game);
     }
@@ -281,7 +281,7 @@ public sealed class ObjectDrawsTests
         );
 
         ObjectDraws.CastleCount(game).Should().Be(2);
-        ObjectDraws.OtherCastlesOf(game).Should().Equal(game.StorageOf(1).Castle!.Value);
+        ObjectDraws.OtherCastlesOf(game).Should().Equal(game.Players.CastleOf(1)!.Value);
         ObjectDraws.CastleCount(fresh).Should().Be(0);
         ObjectDraws.OtherCastlesOf(fresh).Should().BeEmpty();
     }
@@ -295,7 +295,7 @@ public sealed class ObjectDrawsTests
         game.Buildings[game.StorageOf(0).BuildingSlot].Progress = 0x0222;
 
         var draws = ObjectDraws
-            .Of(map, game.StorageOf(0).Castle, game.Buildings, otherCastles: ObjectDraws.OtherCastlesOf(game))
+            .Of(map, game.Players.CastleOf(0), game.Buildings, otherCastles: ObjectDraws.OtherCastlesOf(game))
             .OfType<BuildingDraw>()
             .Where(draw => draw.Type == BuildingType.Castle)
             .ToList();
@@ -313,7 +313,7 @@ public sealed class ObjectDrawsTests
 
         var draws = ObjectDraws.Of(
             map,
-            game.StorageOf(0).Castle,
+            game.Players.CastleOf(0),
             game.Buildings,
             otherCastles: ObjectDraws.OtherCastlesOf(game)
         );
@@ -372,7 +372,7 @@ public sealed class ObjectDrawsTests
         Huts.PlaceAndTick(game, 16, 2);
         var height = map.At(16, 2).Height;
 
-        var draws = ObjectDraws.Of(map, game.CastleStock.Castle, game.Buildings);
+        var draws = ObjectDraws.Of(map, game.Players.CastleOf(0), game.Buildings);
 
         draws
             .OfType<BuildingDraw>()
@@ -451,7 +451,7 @@ public sealed class ObjectDrawsTests
         game.Tick();
         game.Buildings[1].Constructing.Should().BeTrue(because: "the command placed a site");
 
-        var draws = ObjectDraws.Of(map, game.CastleStock.Castle, game.Buildings).OfType<BuildingDraw>().ToList();
+        var draws = ObjectDraws.Of(map, game.Players.CastleOf(0), game.Buildings).OfType<BuildingDraw>().ToList();
 
         var height = map.At(16, 2).Height;
         draws
@@ -501,7 +501,7 @@ public sealed class ObjectDrawsTests
         game.Tick();
         game.PlaceFinishedBuilding(BuildingType.Forester, 16, 2).Should().BeTrue();
 
-        var draws = ObjectDraws.Of(map, game.CastleStock.Castle, game.Buildings).OfType<BuildingDraw>().ToList();
+        var draws = ObjectDraws.Of(map, game.Players.CastleOf(0), game.Buildings).OfType<BuildingDraw>().ToList();
 
         draws.Any(draw => draw.Type == BuildingType.Forester && draw.SiteProgress is null).Should().BeTrue();
     }
@@ -511,7 +511,7 @@ public sealed class ObjectDrawsTests
     {
         var (map, game) = CastleWorld();
 
-        var draws = ObjectDraws.Of(map, game.CastleStock.Castle, counter: 8);
+        var draws = ObjectDraws.Of(map, game.Players.CastleOf(0), counter: 8);
 
         draws
             .Should()
@@ -535,7 +535,7 @@ public sealed class ObjectDrawsTests
         map.At(16, 6).Owner = Owner.Player(1);
 
         var flag = ObjectDraws
-            .Of(map, game.CastleStock.Castle)
+            .Of(map, game.Players.CastleOf(0))
             .OfType<MapObjectDraw>()
             .Single(draw => draw.Object == MapObject.Flag);
 
@@ -552,7 +552,7 @@ public sealed class ObjectDrawsTests
         var lift = map.At(16, 6).Height * TerrainTriangles.HeightStep;
 
         var flag = ObjectDraws
-            .Of(map, game.CastleStock.Castle)
+            .Of(map, game.Players.CastleOf(0))
             .OfType<MapObjectDraw>()
             .Single(draw => draw.Object == MapObject.Flag);
 
@@ -570,7 +570,7 @@ public sealed class ObjectDrawsTests
         var (map, game) = CastleWorld();
         var flagGoods = new Dictionary<(int, int), IReadOnlyList<Good>> { [(16, 6)] = goods };
 
-        return [.. ObjectDraws.Of(map, game.CastleStock.Castle, null, flagGoods).Where(draw => draw.Row == 6)];
+        return [.. ObjectDraws.Of(map, game.Players.CastleOf(0), null, flagGoods).Where(draw => draw.Row == 6)];
     }
 
     [TestMethod]
@@ -699,7 +699,7 @@ public sealed class ObjectDrawsTests
         Huts.PlaceAndTick(game, 16, 2);
         var flagGoods = new Dictionary<(int, int), IReadOnlyList<Good>> { [(16, 6)] = [TestCatalog.GoodOf(1)] };
 
-        var draws = ObjectDraws.Of(map, game.CastleStock.Castle, game.Buildings, flagGoods);
+        var draws = ObjectDraws.Of(map, game.Players.CastleOf(0), game.Buildings, flagGoods);
 
         // Map of the seed 1234,5678,9ABC: the objects of rows 2 to 6 in row-major order, the
         // hut (code 2 at 16,2) and the castle (code 4 at 15,5) among them. Each building follows the last object of its
@@ -1254,7 +1254,7 @@ public sealed class ObjectDrawsTests
 
         var draws = ObjectDraws.Of(
             map,
-            game.CastleStock.Castle,
+            game.Players.CastleOf(0),
             game.Buildings,
             ObjectDraws.FlagGoodsOf(game),
             0,

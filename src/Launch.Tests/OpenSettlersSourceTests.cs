@@ -272,7 +272,7 @@ public sealed class OpenSettlersSourceTests
             [(17, 3)] = goods,
         };
 
-        var terms = ObjectDraws.Of(map, game.CastleStock.Castle, game.Buildings, flagGoods);
+        var terms = ObjectDraws.Of(map, game.Players.CastleOf(0), game.Buildings, flagGoods);
 
         terms.OfType<BuildingDraw>().Any(draw => draw.Type == BuildingType.Castle).Should().BeTrue();
         terms.OfType<BuildingDraw>().Any(draw => draw.Type == BuildingType.Woodcutter).Should().BeTrue();

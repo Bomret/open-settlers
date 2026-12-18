@@ -109,7 +109,7 @@ public sealed class CastlePlacementTests
         );
         game.Tick();
 
-        game.CastleStock.Castle.Should().BeNull();
+        game.Players.HasCastle(0).Should().BeFalse();
         game.CastleStock.Stock.Should().BeEmpty();
         tick.Should().Be(before);
         var fresh = GameFactory.Create(
@@ -199,7 +199,7 @@ public sealed class CastlePlacementTests
         );
         game.Tick();
 
-        game.CastleStock.Castle.Should().BeNull();
+        game.Players.HasCastle(0).Should().BeFalse();
     }
 
     [TestMethod]
@@ -233,7 +233,8 @@ public sealed class CastlePlacementTests
         game.Tick();
         game.Tick();
 
-        game.CastleStock.Castle.Should()
+        game.Players.CastleOf(0)
+            .Should()
             .Be(
                 new Castle
                 {

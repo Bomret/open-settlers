@@ -34,7 +34,9 @@ public sealed class SettlerSupplies(
 
     readonly SettlerSupply[] _supplies =
     [
-        .. storages.All.Select(storage => new SettlerSupply(rate, clock, storage, settlers, history, players)),
+        .. Enumerable
+            .Range(0, Territory.Players)
+            .Select(player => new SettlerSupply(rate, clock, storages, player, settlers, history, players)),
     ];
 
     /// <summary>The supply of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>

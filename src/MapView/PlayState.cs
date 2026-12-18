@@ -264,7 +264,7 @@ public sealed record PlayState
             throw new InvalidOperationException($"'{name}' is no good of the content set");
         }
 
-        return game.CastleStock.Count(good);
+        return game.Storages.Of(0).Count(good);
     }
 
     // The game time of the ticks against the step's game time, in whole centiseconds, so a bound between two ticks compares

@@ -150,7 +150,7 @@ static class GameBench
             carriers,
             goods,
             walkHome.Begin,
-            player => storages.Of(player).Castle is not null,
+            player => players.HasCastle(player),
             id => causes.ForgetPlacement(id),
             territory,
             players,
@@ -272,7 +272,6 @@ static class GameBench
         var placement = new BuildingPlacement(
             tables,
             map,
-            storages,
             flags,
             buildings,
             history,
@@ -283,9 +282,7 @@ static class GameBench
         );
         RoadPlanner[] planners =
         [
-            .. Enumerable
-                .Range(0, Territory.Players)
-                .Select(player => new RoadPlanner(tables, map, storages.Of(player))),
+            .. Enumerable.Range(0, Territory.Players).Select(player => new RoadPlanner(tables, map, players, player)),
         ];
         // simplicity: the castle's stock is the row 0 of the tables as it stands; StartStock in the adapters also takes away what the
         // castle's construction and first settlers use. A test that needs a stock names it in its castle command (Command.Stock).
@@ -334,17 +331,17 @@ static class GameBench
                         history,
                         causes,
                         territory,
-                        supplies,
-                        players
+                        players,
+                        supplies
                     ),
-                    new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
+                    new PlaceFlagHandler(tables, map, players, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),
                     new PlaceBuildingHandler(placement),
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
                     new SetSettingHandler(players, storages, history, causes),
-                    new SendGeologistHandler(tables, map, storages, roster, history, causes),
+                    new SendGeologistHandler(tables, map, players, roster, history, causes),
                     new AttackHandler(attacks),
                     new RecruitHandler(settlers, storages, players, history, causes),
                 ],

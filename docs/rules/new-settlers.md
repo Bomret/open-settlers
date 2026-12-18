@@ -173,7 +173,7 @@ reads no rate, makes no new settler and digests as before.
 - Each try feeds the knight accumulator, and makes a settler without a job in the next slot of `Game.Settlers`: on the
   castle's node, waiting in the castle (`WaitsInCastle`), stamped with the clock, with the history fill and a `settler-made`
   event, a settler of the supply's player. With a knight owed and a sword and a shield (`Good.Sword`, `Good.Shield`) in the
-  player's `CastleStock`, it becomes a knight of
+  player's `StorageItem`, it becomes a knight of
   level 0 (`Knight`, `knight-level-0`, the original's job 22) at once, the stock gives
   up one of each, and the debt falls by one.
 - `SettlerTable.Capacity` is C for the game's map (`SettlerTable.SizeOf`): 500, 1000, or 2000. The engine's table has no

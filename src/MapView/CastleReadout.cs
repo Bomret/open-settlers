@@ -57,7 +57,7 @@ public static class CastleReadout
     /// of is left out.
     /// </summary>
     public static IReadOnlyList<(string Name, int Count)> AddedGoods(
-        CastleStock stock,
+        StorageItem stock,
         IEnumerable<IReadOnlyDictionary<Good, byte>> startStock
     )
     {

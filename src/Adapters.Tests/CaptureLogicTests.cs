@@ -331,7 +331,7 @@ public sealed class CaptureLogicTests
 
         foreach (var (player, x) in new[] { (0, 27), (1, 15) })
         {
-            game.StorageOf(player).Castle.Should().NotBeNull(because: $"player {player}'s castle stands");
+            game.Players.HasCastle(player).Should().BeTrue(because: $"player {player}'s castle stands");
             game.PlaceFinishedBuilding(BuildingType.GuardHut, x, 5, player)
                 .Should()
                 .BeTrue(because: $"player {player}'s hut at {x},5 fits on its land");

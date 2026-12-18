@@ -87,7 +87,7 @@ public sealed class LayoutApplyTests
 
         problem.Should().BeNull();
         game.TickCount.Should().Be(0);
-        (((int, int))((game.CastleStock.Castle!.Value.X, game.CastleStock.Castle.Value.Y))).Should().Be((10, 10));
+        (((int, int))((game.Players.CastleOf(0)!.Value.X, game.Players.CastleOf(0)!.Value.Y))).Should().Be((10, 10));
         game.Flags.Count.Should().Be(2);
         game.Network.Roads.Count.Should().Be(1);
         game.Buildings.Count(building => !building.IsFree).Should().Be(2);
@@ -338,7 +338,7 @@ public sealed class LayoutApplyTests
         var game = NewGame(layout);
 
         layout.Apply(game).Should().Be("test.jsonc: castle: " + CastleRefusal);
-        game.CastleStock.Castle.Should().BeNull();
+        game.Players.HasCastle(0).Should().BeFalse();
     }
 
     [TestMethod]

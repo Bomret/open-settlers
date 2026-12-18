@@ -22,7 +22,7 @@ public sealed class StorageDistributionTests
     {
         public required BehaviourBench Bench { get; init; }
 
-        public required CastleStock Castle { get; init; }
+        public required StorageItem Castle { get; init; }
 
         public required StorageDistribution Distribution { get; init; }
 
@@ -69,18 +69,10 @@ public sealed class StorageDistributionTests
             stock[TestCatalog.GoodOf(FoodGoods[index])] = food![index];
         }
 
-        var castle = new CastleStock(bench.Tables.Catalog);
+        var castle = new StorageItem(bench.Tables.Catalog);
         if (withCastle)
         {
-            castle.Place(
-                new Castle
-                {
-                    X = 3,
-                    Y = 3,
-                    Height = 1,
-                },
-                stock
-            );
+            castle.Place(stock);
             // The bench's flag 0 stands for the castle's flag.
             castle.Anchor(0, 0);
         }
@@ -166,16 +158,8 @@ public sealed class StorageDistributionTests
         rig.Bench.Flags.Add(4, 10, 1);
         rig.Bench.Flags.Add(6, 10, 1);
         rig.Bench.Join(2, East, 3, West, carrier: true);
-        var second = new CastleStock(rig.Bench.Tables.Catalog, 1);
-        second.Place(
-            new Castle
-            {
-                X = 3,
-                Y = 9,
-                Height = 1,
-            },
-            new Dictionary<Good, int> { [TestCatalog.GoodOf(Planks)] = 5, [TestCatalog.GoodOf(Stones)] = 5 }
-        );
+        var second = new StorageItem(rig.Bench.Tables.Catalog, 1);
+        second.Place(new Dictionary<Good, int> { [TestCatalog.GoodOf(Planks)] = 5, [TestCatalog.GoodOf(Stones)] = 5 });
         second.Anchor(1, 2);
         Site(rig, 1, 0x3e, 0x3e);
         Site(rig, 3, 0x3e, 0x3e);

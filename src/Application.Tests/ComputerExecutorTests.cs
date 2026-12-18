@@ -238,7 +238,7 @@ public sealed class ComputerExecutorTests
                         game.Flags,
                         tables,
                         stepped,
-                        p => game.StorageOf(p).Castle is not null,
+                        p => game.Players.HasCastle(p),
                         RingSearchesTests.Fixture
                     )
                 ).Survey(player),

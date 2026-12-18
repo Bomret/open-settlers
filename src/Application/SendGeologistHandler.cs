@@ -9,7 +9,7 @@ namespace OpenSettlers.Simulation;
 public sealed class SendGeologistHandler(
     RuleTables tables,
     Map map,
-    StorageTable storages,
+    PlayerBlocks players,
     CastleRoster roster,
     GameHistory history,
     Causes causes
@@ -23,7 +23,7 @@ public sealed class SendGeologistHandler(
     {
         ref var node = ref map.At(command.X, command.Y);
         if (
-            storages.Of(command.Player).Castle is null
+            !players.HasCastle(command.Player)
             || !tables.ClassOf(node.Object).IsFlag
             || node.Owner != Owner.Player(command.Player)
             || tables.Get<WorkerRequest>(new Geologist()) is not { } request

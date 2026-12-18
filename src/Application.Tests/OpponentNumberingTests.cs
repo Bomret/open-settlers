@@ -73,17 +73,7 @@ public sealed class OpponentNumberingTests
         }
 
         var storages = new StorageTable(catalog);
-        storages
-            .Of(1)
-            .Place(
-                new Castle
-                {
-                    X = 3,
-                    Y = 3,
-                    Height = 1,
-                },
-                new Dictionary<Good, int> { [Good.Plank] = plank }
-            );
+        storages.Allocate(1).Place(new Dictionary<Good, int> { [Good.Plank] = plank });
         var census = new Census(players, table, new SettlerTable { Capacity = 8 }, storages, catalog);
         census.Run(1);
 

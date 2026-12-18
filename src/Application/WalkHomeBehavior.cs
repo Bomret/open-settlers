@@ -102,7 +102,7 @@ public sealed class WalkHomeBehavior(
         }
 
         movement.Release(node);
-        settler.Activity = new WaitsInCastle();
+        settler.Activity = new WaitsInCastle { Storage = storages.Of(settler.Player).Slot };
         history.RecordSettler(slot, EventType.EnteredStorage, Cause.WalkHome, StorageId(settler));
     }
 

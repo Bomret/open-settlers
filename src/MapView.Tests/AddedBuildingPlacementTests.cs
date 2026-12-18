@@ -140,7 +140,7 @@ public sealed class AddedBuildingPlacementTests
 
         game.Buildings[1].Type.Should().Be(Charcoal);
         ObjectDraws
-            .Of(game.Map, game.CastleStock.Castle, game.Buildings, catalog: catalog)
+            .Of(game.Map, game.Players.CastleOf(0), game.Buildings, catalog: catalog)
             .OfType<BuildingDraw>()
             .Single(draw => draw.Type != BuildingType.Castle)
             .Type.Should()
@@ -234,7 +234,7 @@ public sealed class AddedBuildingPlacementTests
         Apply(game, CommandKind.PlaceBuilding, x, y, Charcoal);
 
         ObjectDraws
-            .Of(game.Map, game.CastleStock.Castle, game.Buildings)
+            .Of(game.Map, game.Players.CastleOf(0), game.Buildings)
             .OfType<BuildingDraw>()
             .Count(draw => draw.Type == Charcoal)
             .Should()

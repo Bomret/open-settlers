@@ -29,7 +29,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="history">The history the hand-out is recorded in (no rule reads it).</param>
 public sealed class StorageDistribution(
     RuleTables tables,
-    IEnumerable<CastleStock> storages,
+    IEnumerable<StorageItem> storages,
     FlagTable flags,
     RoadNetwork roads,
     BuildingTable buildings,
@@ -56,7 +56,7 @@ public sealed class StorageDistribution(
 
         foreach (var step in order)
         {
-            foreach (var castle in storages.Where(storage => storage.Castle is not null))
+            foreach (var castle in storages)
             {
                 // The good of the step the castle holds most of (the first of equals); none where the stock holds none.
                 var good = step.Goods.MaxBy(castle.Count);
@@ -69,7 +69,7 @@ public sealed class StorageDistribution(
     }
 
     // 0x429a05 to 0x42a0ad for the search, 0x42a0ad to 0x42a2f4 for the hand-out.
-    void Serve(CastleStock castle, DistributionStep step, Good good)
+    void Serve(StorageItem castle, DistributionStep step, Good good)
     {
         var castleFlag = castle.FlagSlot;
         var asking = FlagRequestSearch.Find(flags, roads, castleFlag, step.Class, LowestRank);

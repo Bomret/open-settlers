@@ -85,17 +85,7 @@ public sealed class EmergencyStateTests
     {
         var players = new PlayerBlocks(new Dictionary<MilitarySetting, int>(), GameStart.Replay);
         var storages = new StorageTable(TestCatalog.Default);
-        storages
-            .Of(0)
-            .Place(
-                new Castle
-                {
-                    X = 3,
-                    Y = 3,
-                    Height = 1,
-                },
-                new Dictionary<Good, int>()
-            );
+        storages.Allocate(0).Place(new Dictionary<Good, int>());
         players.Emergency(0).Arm(7, 2);
 
         var buildings = new BuildingTable();
