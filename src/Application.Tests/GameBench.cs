@@ -152,7 +152,8 @@ static class GameBench
             id => causes.ForgetPlacement(id),
             territory,
             players,
-            () => causes.Sender
+            () => causes.Sender,
+            storages
         );
         territory.TakeDownLost = removal.TakeDownLostNode;
         var modules = JobModules.Build(

@@ -179,7 +179,8 @@ public static class GameFactory
             id => causes.ForgetPlacement(id),
             territory,
             players,
-            () => causes.Sender
+            () => causes.Sender,
+            storages
         );
         territory.TakeDownLost = removal.TakeDownLostNode;
         // The job rules modules (ADR 0016): the generated registry builds each from the shared parts.
