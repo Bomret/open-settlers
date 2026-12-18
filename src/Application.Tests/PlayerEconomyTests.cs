@@ -867,7 +867,8 @@ public sealed class PlayerEconomyTests
             var item = items[HexWord(recorded[0])];
             item.Count(Good.Sword).Should().Be(words[0], because: $"the swords of item {recorded[0]}");
             item.Count(Good.Shield).Should().Be(words[1], because: $"the shields of item {recorded[0]}");
-            item.JoblessCount.Should().Be((ushort)words[2], because: $"the settlers without a job of item {recorded[0]}");
+            item.JoblessCount.Should()
+                .Be((ushort)words[2], because: $"the settlers without a job of item {recorded[0]}");
             item.Entry(new Jobless()).Should().Be((ushort)words[3], because: $"the list head of item {recorded[0]}");
         }
     }

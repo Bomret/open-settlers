@@ -179,7 +179,13 @@ public sealed class KnightOccupationTests
     {
         var game = ConstructionWorld.Create(
             handsOutGoods: true,
-            castleSettlers: [new Jobless(), new Jobless(), new Jobless(), .. ConstructionWorld.CastleJobsWithout(new Jobless(), new Knight(0))]
+            castleSettlers:
+            [
+                new Jobless(),
+                new Jobless(),
+                new Jobless(),
+                .. ConstructionWorld.CastleJobsWithout(new Jobless(), new Knight(0)),
+            ]
         );
         ConstructionWorld.Run(game, 300);
         game.CastleStock.Add(Good.Sword);
@@ -187,12 +193,16 @@ public sealed class KnightOccupationTests
         var castle = game.Buildings[0];
         var swords = game.CastleStock.Count(Good.Sword);
         var before = game.CastleStock.JoblessCount;
-        game.CastleStock.Waiting(new Jobless()).Should().NotBe(0, because: "a settler without a job waits in the castle");
+        game.CastleStock.Waiting(new Jobless())
+            .Should()
+            .NotBe(0, because: "a settler without a job waits in the castle");
         game.Players.Military[0].TrySet(MilitarySetting.CastleDefenders, 1).Should().BeTrue();
 
         Until(game, () => castle.Knights.Count == 1, 2000);
 
-        castle.Knights.Should().HaveCount(1, because: "the handler made the one wanted defender of the settler without a job");
+        castle
+            .Knights.Should()
+            .HaveCount(1, because: "the handler made the one wanted defender of the settler without a job");
         game.CastleStock.Count(Good.Sword).Should().Be(swords - 1);
         game.CastleStock.JoblessCount.Should().Be((ushort)(before - 1), because: "the settler is a knight now");
     }

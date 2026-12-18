@@ -289,7 +289,9 @@ public sealed class StorehouseTests
     public void TheTailKeepsTheCountdownWhileTheItemHoldsASettlerWithoutAJob()
     {
         var game = World(site: false);
-        game.Storages[0].JoblessCount.Should().BePositive(because: "the castle's first settlers include some without a job");
+        game.Storages[0]
+            .JoblessCount.Should()
+            .BePositive(because: "the castle's first settlers include some without a job");
 
         var seen = CountdownOver(game, 400);
 
