@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenSettlers.Domain;
@@ -73,7 +72,6 @@ public sealed class StorageDistribution(
                     var good = step.Goods.MaxBy(storage.Count);
                     if (
                         storage.Player == player
-                        && storage.FlagSlot >= 0
                         && storage.Count(good) > 0
                         && flags[storage.FlagSlot].FirstEmptyPlace() >= 0
                     )
@@ -93,7 +91,13 @@ public sealed class StorageDistribution(
     // 0x4299a5 to 0x42a0ad for the race, 0x42a0ad to 0x42a302 for the hand-outs.
     void Serve(List<(StorageItem Item, Good Good)> listed, DistributionStep step)
     {
-        var asking = Race(listed.ConvertAll(entry => entry.Item.FlagSlot), step.Class);
+        var asking = FlagRequestSearch.Race(
+            flags,
+            roads,
+            listed.ConvertAll(entry => entry.Item.FlagSlot),
+            step.Class,
+            LowestRank
+        );
         for (var index = listed.Count - 1; index >= 0; index--)
         {
             if (asking[index] < 0)
@@ -119,70 +123,6 @@ public sealed class StorageDistribution(
                 Cause.Goods,
                 $"{history.FlagId(asking[index])} good {history.GoodText(good)}"
             );
-        }
-    }
-
-    // The flag each storage's search found (-1 for none), the searches running side by side from the storages' flags (0x4299a5 to 0x42a0ad).
-    int[] Race(List<int> starts, GoodClass goodClass)
-    {
-        var best = new int[starts.Count];
-        var found = new int[starts.Count];
-        Array.Fill(found, -1);
-        var origin = new int[flags.Count];
-        Array.Fill(origin, -1);
-        var level = new List<int>();
-        for (var index = 0; index < starts.Count; index++)
-        {
-            origin[starts[index]] = index;
-            level.Add(starts[index]);
-        }
-
-        while (true)
-        {
-            var next = new List<int>();
-            foreach (var current in level)
-            {
-                var owner = origin[current];
-                if (best[owner] == 0xff)
-                {
-                    continue;
-                }
-
-                for (var direction = 5; direction >= 0; direction--)
-                {
-                    if (
-                        !flags[current].Side(direction).HoldsCarrier
-                        || roads.FlagNeighbour(current, direction) is not (>= 0 and var other)
-                        || origin[other] >= 0
-                    )
-                    {
-                        continue;
-                    }
-
-                    origin[other] = owner;
-                    next.Add(other);
-                    var request = flags[other].RequestOf(goodClass.Word);
-                    if (request.Asks == goodClass && request.Rank > LowestRank && best[owner] < request.Rank)
-                    {
-                        best[owner] = request.Rank;
-                        found[owner] = other;
-                    }
-                }
-            }
-
-            if (next.Count == 0)
-            {
-                return found;
-            }
-
-            level = next;
-            for (var index = 0; index < best.Length; index++)
-            {
-                if (best[index] != 0)
-                {
-                    best[index] = Math.Min(best[index] + (best[index] >> 2) + 1, 0xff);
-                }
-            }
         }
     }
 }

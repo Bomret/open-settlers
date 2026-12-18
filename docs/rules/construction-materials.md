@@ -127,6 +127,6 @@ The storage's first settler carries the good out. That is the castle's job-4 set
 
 `Flag.RequestOf` and `Request` are the request words. The class a word asks for is a `GoodClass`. A site's placement takes it from the table's rows of the plank and the stone.
 
-`FlagRequestSearch` is the level-by-level search. Both the good's request search and the hand-out run it. `SitePass` is the building pass's turn of a site. `GoodsTransport.Destine` runs the request search and the storage search. `GoodsTransport.ReleaseRequest` releases a request. `StorageDistribution` is the phase routine's hand-out over every storage (`Race` is the search of the listed storages side by side), and `MainPass` runs it at the last phase.
+`FlagRequestSearch` is the level-by-level search. Both the good's request search and the hand-out run it. `SitePass` is the building pass's turn of a site. `GoodsTransport.Destine` runs the request search and the storage search. `GoodsTransport.ReleaseRequest` releases a request. `StorageDistribution` is the phase routine's hand-out over every storage (`FlagRequestSearch.Race` is the search of the listed storages side by side), and `MainPass` runs it at the last phase.
 
 `StorageItem.Count`, `Take`, and `Add` count a good in the place of its catalog entry, found by the good's stable name. The storage word of good g lies at `4 + 2 * g` in the original. `Good.Log`, `Good.Plank`, and `Good.Stone` name the goods. A good the catalog lacks stops the call with an error that names it.

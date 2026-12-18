@@ -101,7 +101,16 @@ public sealed class StorageSearchTests
     [TestMethod]
     [DataRow("site-tie")]
     [DataRow("site-storehouse")]
-    public void ABuildingSiteIsServedFromTheStoragesAsTheOriginalsHandOutRacesThem(string name)
+    public void ABuildingSiteIsServedFromTheStoragesAsTheOriginalsHandOutRacesThem(string name) =>
+        SitesAreServedAsRecorded(name, [("f2", "b3", 18, 6)]);
+
+    [TestMethod]
+    public void EachStorageServesTheSiteItsOwnSearchReachedFirstAsTheOriginalsHandOutDoes() =>
+        SitesAreServedAsRecorded("sites-both", [("f2", "b3", 18, 6), ("f4", "b4", 21, 8)]);
+
+    // Each site is the emulator's tokens for its flag (the request words) and its building (the goods on the way and on site), and the
+    // flag's node. The emulator numbers the flags and the buildings one higher than the engine.
+    static void SitesAreServedAsRecorded(string name, (string FlagToken, string BuildingToken, int X, int Y)[] sites)
     {
         var scenario = Scenario(name);
         var settings = scenario.Command.Split('#');
@@ -136,31 +145,42 @@ public sealed class StorageSearchTests
                 }
             }
 
-            // The emulator's flag 2 is the site's flag (the engine's 1) and its building 3 the site (the engine's slot 1: the storehouse's
-            // building is not stood).
-            if (!tokens.TryGetValue("f2", out var request))
+            // The storehouse's building is not stood, so a site's building is the one at its flag.
+            foreach (var (flagToken, buildingToken, x, y) in sites)
             {
-                continue;
+                if (!tokens.TryGetValue(flagToken, out var request))
+                {
+                    continue;
+                }
+
+                var slot = game.Flags.SlotAt(x, y);
+                var flag = game.Flags[slot];
+                Convert
+                    .ToHexString([
+                        ClassByte(flag.RequestOf(RequestWord.First)),
+                        flag.RequestOf(RequestWord.First).Rank,
+                        ClassByte(flag.RequestOf(RequestWord.Second)),
+                        flag.RequestOf(RequestWord.Second).Rank,
+                    ])
+                    .Should()
+                    .Be(request, because: $"{name}: the request words of the site at {x},{y} after pass {pass}");
+                if (
+                    tokens.TryGetValue(buildingToken, out var fill)
+                    && game.Buildings.FirstOrDefault(building => !building.IsFree && building.Flag == slot) is { } site
+                )
+                {
+                    (site.FillLow, site.FillHigh)
+                        .Should()
+                        .Be(
+                            (Convert.ToInt32(fill[..2], 16), Convert.ToInt32(fill[2..], 16)),
+                            because: $"{name}: the goods on the way and on site at {x},{y} after pass {pass}"
+                        );
+                }
             }
 
-            var flag = game.Flags[1];
-            Convert
-                .ToHexString([
-                    ClassByte(flag.RequestOf(RequestWord.First)),
-                    flag.RequestOf(RequestWord.First).Rank,
-                    ClassByte(flag.RequestOf(RequestWord.Second)),
-                    flag.RequestOf(RequestWord.Second).Rank,
-                ])
-                .Should()
-                .Be(request, because: $"{name}: the site's request words after pass {pass}");
-            if (tokens.TryGetValue("b3", out var fill) && game.Buildings.Count > 1)
+            if (!tokens.ContainsKey("st"))
             {
-                (game.Buildings[1].FillLow, game.Buildings[1].FillHigh)
-                    .Should()
-                    .Be(
-                        (Convert.ToInt32(fill[..2], 16), Convert.ToInt32(fill[2..], 16)),
-                        because: $"{name}: the goods on the way and on site after pass {pass}"
-                    );
+                continue;
             }
 
             Stock(game.CastleStock)

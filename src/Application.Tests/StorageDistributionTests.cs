@@ -214,7 +214,7 @@ public sealed class StorageDistributionTests
     }
 
     [TestMethod]
-    public void ASearchDoesNotPassTheFlagOfAnotherStorageSoTheStorehouseFindsNoSiteTheCastleReachedFirst()
+    public void TheFirstSearchToReachAFlagLabelsItSoTheStorehouseFindsNoSiteTheCastleReachedFirst()
     {
         // The only site that asks (rank above 15) is on flag 1: one flag from the castle's, two from the storehouse's. The castle's search
         // marks flag 1 at the first level, so the storehouse's search, which marks flag 2, finds no request.

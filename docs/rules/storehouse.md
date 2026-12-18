@@ -127,7 +127,8 @@ yet has an unmarked flag, so no search reaches it.
   down to the first: the request's rank becomes 0, the site counts one more good on its way, the stock falls by one, and the good goes into the
   storage's first free outstanding slot with the destination. **Emulated:** `site-tie` (the castle and a storehouse both hold planks and the site's
   flag is one flag from each: the earlier listed, the castle, serves it) and `site-storehouse` (the castle's planks taken to 0: the storehouse serves
-  the plank steps and its stock falls).
+  the plank steps and its stock falls), and `sites-both` (two sites, the castle serving the one at the flag it labels first and the storehouse the one beyond its flag, in each
+  cycle: each storage's best rank, the label of the first search to reach a flag, and the last listed storage's hand-out first).
 - **The empty-out branch** of the routine (bit 1 of the item's byte 1) is not ported (a later slice of the scope).
 
 ## In the engine
@@ -159,7 +160,7 @@ large building's is.
   Its first turn runs at the first pass.
 - **The searches** are ported over every storage of the player. `GoodsTransport` reads the storage mark of a flag (`Flag.IsStorage`, which `PlaceCastleHandler`
   sets for the castle's flag and the keeper's start for a storehouse's) for the search of a good with no request (`GoodsTransport.StorageSearch`), and `StorageDistribution`
-  races the listed storages (`StorageDistribution.Race`). **Stand-in:** the engine lays a handed-out good on the storage's own flag at once, on its
+  races the listed storages (`FlagRequestSearch.Race`, which the good's own search runs with one start). **Stand-in:** the engine lays a handed-out good on the storage's own flag at once, on its
   first empty place, and keeps no outstanding slots, so it lists no storage whose flag holds no empty place and a storage is never held out of the
   list by two goods that wait for the storage's settler. The original's settler carries the good out about 130 passes later, so the recordings are
   compared up to the first such lay. A storehouse with no keeper does not hand out in the original either way, since no keeper takes the good out;

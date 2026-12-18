@@ -42,7 +42,7 @@ public static class FlagEncoder
 
     /// <summary>
     /// Bytes <c>0x42</c> and <c>0x44</c> of a flag's item that a storage's keeper marks (<c>0x43cbac</c>): <c>0xc0</c> and <c>0x80</c>
-    /// on the flag of a storage whose keeper has started, 0 and 0 on any other flag.
+    /// on the flag of a storage whose keeper has started and on the castle's flag from the castle's placement (<c>0x442704</c>), 0 and 0 on any other flag.
     /// </summary>
     public static (byte At42, byte At44) StorageMark(Flag flag) =>
         flag.IsStorage ? ((byte)0xc0, (byte)0x80) : ((byte)0, (byte)0);

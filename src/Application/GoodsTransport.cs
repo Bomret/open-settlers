@@ -27,8 +27,8 @@ public readonly record struct GoodsLoad
 /// goods between a carrier and the flag it stands on.
 /// </summary>
 /// <param name="movement">The settlers' ground: the change of a carrier's activity and the rule tables (the transport priorities).</param>
-/// <param name="flags">The flag table: the places of each flag and the sides of its roads.</param>
-/// <param name="roads">The roads between the flags: the search for a storage reads the storage mark (<see cref="Flag.IsStorage"/>) of the flags.</param>
+/// <param name="flags">The flag table: the places of each flag and the sides of its roads. The search for a storage reads the storage mark (<see cref="Flag.IsStorage"/>) of the flags.</param>
+/// <param name="roads">The roads between the flags.</param>
 /// <param name="history">The history the behaviour records its changes in (no rule reads it).</param>
 /// <param name="buildings">The building table: the building a request's flag belongs to counts the goods on their way to it.</param>
 public sealed class GoodsTransport(
