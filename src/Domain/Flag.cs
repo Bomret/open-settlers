@@ -31,6 +31,12 @@ public sealed class Flag(int x, int y, int player = 0)
     /// <summary>The player the flag belongs to, written at its placement and changed only by a capture of the building the flag serves.</summary>
     public int Player { get; set; } = player;
 
+    /// <summary>
+    /// Whether the flag is a storage's: its keeper marked it with the class bytes <c>+0x42</c> and <c>+0x44</c> that the storages' searches read
+    /// (<c>docs/rules/storehouse.md</c>, "The keeper").
+    /// </summary>
+    public bool IsStorage { get; set; }
+
     /// <summary>Whether the slot holds no flag.</summary>
     public bool IsFree => X < 0;
 

@@ -188,8 +188,15 @@ public sealed class WalkBehavior(
             return;
         }
 
-        building.WorkerInside = true;
         var coming = building.WorkerOnTheWay;
+        // A settler that walks into a storage without being the one it asked for is no worker of it: a storehouse that waits for its keeper
+        // keeps asking for him (docs/rules/storehouse.md).
+        if (coming || !tables.IsStorage(building.Type))
+        {
+            building.WorkerInside = true;
+        }
+
+
         building.WorkerOnTheWay = false;
         if (coming)
         {
@@ -249,7 +256,7 @@ public sealed class WalkBehavior(
             return "the hut has its worker already";
         }
 
-        var request = movement.Tables.WorkerOf(hut.Type)!;
+        var request = movement.Tables.WorkerOf(hut.Type) ?? CastleRoster.KeeperOf;
         var asked = request.Job;
         var slot = roster.CastleSettler(hut.Player, asked);
         // The castle holds none of the job: the request's second way (0x42be63) makes one of a settler without a job where the
@@ -300,7 +307,11 @@ public sealed class WalkBehavior(
     /// </summary>
     public bool StandsWorker(BuildingType type) =>
         movement.Tables.WorkerOf(type) is { } request
-        && modules.Any(rules => rules.JobType == request.Job.GetType() && rules.CanStandInHut);
+            ? modules.Any(rules => rules.JobType == request.Job.GetType() && rules.CanStandInHut)
+            : IsStorehouse(type);
+
+    // A storage but the castle: its keeper, a carrier, stands in it (the castle has none).
+    bool IsStorehouse(BuildingType type) => movement.Tables.IsStorage(type) && type != BuildingType.Castle;
 
     // What a sentence calls a settler of the module's job: the job type's name in lower case, one word per capital ("pig farmer").
     static string NameOf(JobRules rules) =>

@@ -35,6 +35,7 @@ public sealed class JobModulesTests
                 typeof(Baker),
                 typeof(Builder),
                 typeof(Butcher),
+                typeof(Carrier),
                 typeof(ConverterWorker),
                 typeof(Digger),
                 typeof(Farmer),

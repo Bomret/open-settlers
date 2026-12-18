@@ -161,6 +161,15 @@ public sealed partial class PlayerBlocks
     /// <summary>The gold the player's castle holds, summed by its handler since the last morale step (the dword <c>+0x180</c>).</summary>
     public int[] CastleGold { get; } = new int[Territory.Players];
 
+    /// <summary>
+    /// The countdown of the storages' request for a settler without a job (the word <c>+0x160</c>, <c>docs/rules/storehouse.md</c>): the tail of a
+    /// storage's handler counts it down, and where it runs out it starts again at 5 and asks (<see cref="JoblessCountdownStart"/>).
+    /// </summary>
+    public int[] JoblessCountdown { get; } = [.. Enumerable.Repeat(JoblessCountdownStart, Territory.Players)];
+
+    /// <summary>The value the countdown <see cref="JoblessCountdown"/> starts at and starts again at.</summary>
+    public const int JoblessCountdownStart = 5;
+
     /// <summary>The morale each morale step wrote (the word <c>+0x184</c>); 0 before the first step.</summary>
     public Morale[] Morale { get; } = new Morale[Territory.Players];
 

@@ -131,13 +131,14 @@ public static class ConstructionTables
     public static readonly Good WeaponsmithTool = TestCatalog.GoodOf(24);
     public static readonly Good WeaponsmithSecondTool = TestCatalog.GoodOf(25);
 
-    // The sizes of the types: the sawmill (0x11) and the butcher's shop (0xd) are large, the others small.
+    // The sizes of the types: the sawmill (0x11), the butcher's shop (0xd), the pig farm, and the storehouse (0xa) are large, the others small.
     public static byte[] Sizes()
     {
         var sizes = Enumerable.Repeat((byte)1, TestCatalog.BuildingSlots).ToArray();
         sizes[TestCatalog.CodeOf(BuildingType.Sawmill)] = 2;
         sizes[TestCatalog.CodeOf(BuildingType.Butcher)] = 2;
         sizes[TestCatalog.CodeOf(BuildingType.PigFarm)] = 2;
+        sizes[TestCatalog.CodeOf(BuildingType.Storehouse)] = 2;
         foreach (var type in MiningTypes)
         {
             sizes[TestCatalog.CodeOf(type)] = (byte)(Mines.Contains(type) ? 0 : 2);
@@ -238,7 +239,7 @@ public static class ConstructionTables
     }
 
     // The made-up steps of a blow: 0x1000 for the woodcutter and the forester before the progress word's top bit and after it, so
-    // that sixteen blows build them; the sawmill's are 0x800 and 0x556.
+    // that sixteen blows build them; the sawmill's and the storehouse's are 0x800 and 0x556.
     public static ushort[] BlowSteps()
     {
         var steps = new ushort[2 * TestCatalog.BuildingSlots];
@@ -250,6 +251,8 @@ public static class ConstructionTables
 
         steps[2 * TestCatalog.CodeOf(BuildingType.Sawmill)] = 0x800;
         steps[2 * TestCatalog.CodeOf(BuildingType.Sawmill) + 1] = 0x556;
+        steps[2 * TestCatalog.CodeOf(BuildingType.Storehouse)] = 0x800;
+        steps[2 * TestCatalog.CodeOf(BuildingType.Storehouse) + 1] = 0x556;
         foreach (var type in MiningTypes)
         {
             steps[2 * TestCatalog.CodeOf(type)] = (ushort)(Mines.Contains(type) ? 0x1000 : 0x800);

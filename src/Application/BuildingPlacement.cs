@@ -21,7 +21,7 @@ public sealed class BuildingPlacement(
     PlayerBlocks players
 )
 {
-    /// <summary>The building types of the original that a placement builds, in the order of the game view's build panel: the types of the construction milestone, the six food buildings, the three military buildings, the four mines, the two smelters, the toolmaker, and the weaponsmith. A content set's own types come after them (<see cref="PlaceableOf"/>).</summary>
+    /// <summary>The building types of the original that a placement builds, in the order of the game view's build panel: the types of the construction milestone, the six food buildings, the three military buildings, the storehouse, the four mines, the two smelters, the toolmaker, and the weaponsmith. A content set's own types come after them (<see cref="PlaceableOf"/>).</summary>
     public static IReadOnlyList<BuildingType> Types { get; } =
     [
         BuildingType.Woodcutter,
@@ -37,6 +37,7 @@ public sealed class BuildingPlacement(
         BuildingType.GuardHut,
         BuildingType.Watchtower,
         BuildingType.LargeCastle,
+        BuildingType.Storehouse,
         BuildingType.GraniteMine,
         BuildingType.CoalMine,
         BuildingType.IronMine,
@@ -50,7 +51,7 @@ public sealed class BuildingPlacement(
     /// <summary>
     /// The building types a placement builds for <paramref name="catalog"/>, in the order of the game view's build panel: the
     /// original's types (<see cref="Types"/>) the catalog holds, in their order, then every other building type of the catalog but the
-    /// castle and the storehouse, in the order of their stable names. A type is the original's by its stable name, never by an original
+    /// castle, in the order of their stable names. A type is the original's by its stable name, never by an original
     /// code, which no entry of a set's own has (INV-0014).
     /// </summary>
     public static IReadOnlyList<BuildingType> PlaceableOf(ContentCatalog catalog) =>
@@ -58,7 +59,7 @@ public sealed class BuildingPlacement(
             .. Types.Where(type => catalog.EntryOf(type) is not null),
             .. catalog
                 .Buildings.Select(entry => new BuildingType { Name = entry.Name })
-                .Where(type => !Types.Contains(type) && type != BuildingType.Castle && type != BuildingType.Storehouse),
+                .Where(type => !Types.Contains(type) && type != BuildingType.Castle),
         ];
 
     readonly HashSet<BuildingType> _placeable = [.. PlaceableOf(tables.Catalog)];
