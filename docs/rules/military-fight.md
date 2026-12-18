@@ -172,24 +172,26 @@ it steps in (frame `0x28` plus the height difference, state 4, mode `0xff`, the 
    `+0x15e` falls by 1, the building's word `+10` becomes `0x1fff` (the burn then counts down from it), and the settler the owner's word `+0x16e`
    names (the castle's first settler, job 4, written at `0x442fd4`; 0 names none) loses its job bits and takes state `0x19` where it holds its node,
    else `0x1c`. `capture-castle` stood the castle with bit 6 clear (the owner's `+0x15e` stays 0) and `capture-castle-worker` with it set (`+0x15e` -1,
-   morale `0001`, a burn of 356 passes); both replay in `CaptureEmulatorTests` on: the freed and the escaping settlers, the owner's strength and knight counts, both adjustments, both
+   morale `0001`, a burn of 356 passes). The conqueror's castle (building 1) is a site in both recordings (byte 4 `0xE0`, bit 7 under construction, progress word `+0xc` 0), and its first
+   settler (job 4, slot 0) builds it during the burn: its stamps in `set=` (`0x16B0`, `0x1838`) less the units the word rose by (`0x5800` and `0x11C00` shifted right 7)
+   give 5632 in both, 32 units after the clock of the capture (`down rng=`, `clock=5600`). The word ends at `0x5800` with byte 4 `0xE0` in `capture-castle` (the castle is still a
+   site, so its handler sums no gold) and wraps to `0x1C00` with byte 4 `0x60` in `capture-castle-worker` (the castle stands, its handler sums the 2 gold, `g=0.0.2`, `gt=2`). Both replay in `CaptureEmulatorTests`, which stands
+   the castle as the engine's placement gives it (a site, with its settler dormant until the burn, as the recording's attackers and its burn run apart) and compares: the freed and the escaping settlers, the owner's strength and knight counts, both adjustments, both
    morale words, the castle bit, the castle's item, the castle's occupied bit, its flag's storage mark (read from the recording's `flag=` line), the change of the
    game's gold total, both players' weight counters (`w=`: the owner's falls by the castle's 20, 29 to 9; the harness points the state's word `+0xdc` at
-   `Building_Weights`), the owner's gold sums, gold total, strength, and knight counts in both, the conqueror's strength and knight counts in `capture-castle`
-   (after 40 passes, before the engine's escaped settlers meet the attacker), the conqueror's gold sums and total in `capture-castle-worker` (the replay runs the burn's 356 passes and on to the
-   emulator's phase at the end of the burn, so as many morale steps run, and the conqueror's castle is staged finished), the morale words (the engine's share `+0x5a` is 0 where the players' setup is left out,
+   `Building_Weights`), both players' gold sums and gold total, the conqueror's castle (byte 4 and the high byte of its progress, `burned` passes after its settler stands by), the conqueror's strength and knight counts
+   in `capture-castle`, the morale words (the engine's share `+0x5a` is 0 where the players' setup is left out,
    as the recordings' `m=` shows), both players'
    owned nodes, and every building's owner, burn mark, byte 8, enemy distance, and gold. **Not replayed:** the line `burned` and the bytes of `set=` (the
-   recording runs the whole simulation to the end of the burn, and the engine's escaped settlers meet the attacker on their way home, which the recording's
-   settlers do not), `world=` (the engine holds no node bytes), `tc=` (0.0.0 at the start and the end of both recordings), the conqueror's strength and
-   knight counts in `capture-castle-worker` (a draw promotes a knight in the 356 passes of its burn, 3 to 4 strength and `3.0.0.0.0` to `2.1.0.0.0`; the promotion routines are ported, but the recording holds
-   neither the knights' timers nor the generator's words at the capture, and the passes' draws fall to every other consumer in an order the engine's settlers do not keep), the conqueror's gold sums and total in
-   `capture-castle` (the original's castle shows no handler turn in the recording's 26 passes or the 40 after: byte 4 stays `0xE0` and `+0x180` stays 0, while the engine's castle handler turns at once and
-   sums the 2 gold of its start stock; what holds the original's handler back is not identified), `b2=` and the lines `msg0=` and `msg1=` (bit 3 of
+   recording's attacker has walked home alone for 695 passes and stands away from the castle when the burn lets the settlers out, while the engine's attacker captures from the castle's flag, and its escaped settlers meet it on their way home;
+   the owner's strength and knight counts are compared 40 passes after the capture for that reason), `world=` (the engine holds no node bytes), `tc=` (0.0.0 at the start and the end of both recordings), the conqueror's strength and
+   knight counts in `capture-castle-worker` (a draw of `CastleRoster.KnightIdle` promotes a knight in the 356 passes of its burn, 3 to 4 strength and `3.0.0.0.0` to `2.1.0.0.0`; the recording prints the generator and the knights' timers at the capture
+   (`down rng=`: the knights 6, 7, and 8 with the timer and the stamp 0), the replay starts the burn from them, and the first pass agrees, but the engine draws at its pass 13 (phase 20) where the recording draws at none until its pass 15, so the draws that follow
+   fall to other settlers and the promotion does not come out; the settlers' first turns in the burn are not in the recording), `b2=` and the lines `msg0=` and `msg1=` (bit 3 of
    the player's byte 2 is `Msg_Post`'s, and the engine posts no message, `FightBehavior.CaptureCastle`), byte 0 of the conqueror's flag 1 (`00>0C`, `00>84`: a
    field of the flag item that the engine does not hold, [Item tables](item-tables.md)), and the flag bytes `0x34`, `0x36`, and `0x37` of the castle's flag
    (the goods of its request words, which the engine does not hold). The castle's own settler sent
-   home (`+0x16e`) is in no recording (both stand no job-4 settler at `+0x16e`); `CastleFallsTests` pins it in a made-up world. The owner's land is lost with the castle: a storehouse of the
+   home (`+0x16e`) is in no recording (the owner's word names no job-4 settler); `CastleFallsTests` pins it in a made-up world. The owner's land is lost with the castle: a storehouse of the
    owner stands on only where an occupied military building of the owner still claims its nodes ([Territory](territory.md)).
 3. **Any other type:** the flag's goods are released (`Flag_ReleaseGoods`, `0x4312ed`); each owner's `+0x116` and `+0x112` move by the
    building's weight (the table byte at `0x41e615`, `0x4305c8` to `0x430661`, [The weight counter](computer-executor.md#the-weight-counter)) and 7, and each owner's count of that type moves by 1 (the old owner's falls to 65535 where it held 0, as

@@ -385,7 +385,8 @@
 //                            taken down by 0x4617fd before pass P), p0b=OFFSET/VALUE (a byte of player 0's block, for example p0b=-4/68 for
 //                            the occupation and kept bytes of a line), full=N (N passes of the whole simulation after the passes of the knights,
 //                            the building slice and the castle's handlers among them), gtrace (the gold sums p0g= and the phase ph= in the
-//                            lines of full=N). The knights of player 1 and the attackers take their
+//                            lines of full=N), rng (with end or down@: a line "down rng=" with the generator's three words, the clock, and the
+//                            knights of the table as slot:player.job.timer.stamp.state, at the take-down). The knights of player 1 and the attackers take their
 //                            turns through 0x42fc81 at the pass whose phase is the slot modulo 16, as fight does; the timer of a knight
 //                            inside a building is set to 60000, so that none promotes in the run. The command prints the lines of a
 //                            recording fixture: the header "# NAME capture:...", a line "start" (the state of the watched knights, a, a1,
@@ -6515,6 +6516,27 @@ public class EmulateMapStart extends GhidraScript {
     }
 
     /** "slot:job.state" of a settler of the table. */
+    /**
+     * The knights of the table (jobs 22 to 26) as "slot:player.job.timer.stamp.state" with the timer (the word at 2), the stamp (the word at 8),
+     * and the state (byte 10) in hex, in slot order: the words the promotion draw of a knight waiting in a castle reads.
+     */
+    private String knightTimers() throws Exception {
+        StringBuilder out = new StringBuilder();
+        for (int s = 0; s < getWord(STATE + 0x262); s++) {
+            if (!slotUsed(getInt(STATE + 0xac), s)) {
+                continue;
+            }
+            long settler = TABLES + 0x40000 + 16L * s;
+            int first = emu.readMemory(toAddr(settler), 1)[0] & 0xff;
+            int job = (first & 0x7c) >> 2;
+            if (job >= 22 && job <= 26) {
+                out.append(out.length() == 0 ? "" : ",").append(s).append(":").append(first & 3).append(".").append(job).append(".")
+                        .append(hex4(getWord(settler + 2))).append(".").append(hex4(getWord(settler + 8))).append(".").append(hex(settler + 10, 1));
+            }
+        }
+        return out.length() == 0 ? "-" : out.toString();
+    }
+
     private String settlerToken(int slot) throws Exception {
         long settler = TABLES + 0x40000 + 16L * slot;
         return slot + ":" + ((emu.readMemory(toAddr(settler), 1)[0] & 0x7c) >> 2) + "." + hex(settler + 10, 1);
@@ -6561,8 +6583,10 @@ public class EmulateMapStart extends GhidraScript {
         private final java.util.List<Integer> insideSlots = new java.util.ArrayList<>();
         private final java.util.List<String> freed = new java.util.ArrayList<>();
         private long weight;
+        private final boolean rngTrace;
 
         TakeDown(java.util.List<String> options, long target, int targetX, int targetY, int bits, long detail) throws Exception {
+            rngTrace = options.contains("rng");
             int x = targetX;
             int y = targetY;
             for (String option : options) {
@@ -6612,6 +6636,10 @@ public class EmulateMapStart extends GhidraScript {
             }
             println("down freed=" + (freed.isEmpty() ? "-" : String.join(",", freed)) + " escaped=" + (escaped.length() == 0 ? "-" : escaped)
                     + " " + playerLine(owner, player));
+            if (rngTrace) {
+                println("down rng=" + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2))
+                        + " clock=" + clock + " knights=" + knightTimers());
+            }
             if (!end) {
                 return clock;
             }

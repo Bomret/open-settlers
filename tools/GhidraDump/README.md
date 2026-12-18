@@ -245,7 +245,7 @@ own item once allocated) and `sl=` (the table's words `+0x266` and `+0x264`).
 simulation after the passes until the burning building's slot is free. With either, the command prints `start down` (the stock, the
 settlers on the node as `slot:job.state`, and the owner's strength, castle bit, and job counts), `down` (`freed=` the settlers the loop
 `0x461b22` to `0x461c3e` frees with the weight each takes off the strength, `escaped=` those that leave), and `burned` (the passes to the end of the
-burn and each settler's state). The building reported is the one the first `down@` names, else the capture's target. The verb points the
+burn and each settler's state). With the option `rng` the command also prints `down rng=` after the `down` line: the random generator's three words and the clock at the take-down, and `knights=`, each knight of the table (jobs 22 to 26) as `slot:player.job.timer.stamp.state` (timer and stamp as words, the state as a byte, all hex): the words a promotion draw of a knight waiting in a castle reads. The building reported is the one the first `down@` names, else the capture's target. The verb points the
 state's word `+0xdc` at `Building_Weights` (`0x41e615`), so a capture (`0x4305c8`) and a take-down (`0x4617fd`) move the weight counters `w=`.
 
 ### The mission verb
