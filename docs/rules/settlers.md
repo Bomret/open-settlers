@@ -385,8 +385,8 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   worker to its hut is one) enters the building north-west of the flag it walks to; the mode `0xfe` has no target yet (word 12
   is 0), so at the first flag the settler picks its storage (`0x45d09b`): a breadth-first search over the flags, six
   directions from north to east, for the nearest flag whose item has bit 7 in byte `0x42` (the castle's flag does from the
-  start of the game); the storage's flag is the building's word at 6. The castle is the only storage, so the pick is the
-  castle's flag where a road leads to it, or where the settler stands on it. A pick that fails sends the settler to state
+  start of the game); the storage's flag is the building's word at 6. Without a storehouse the castle is the only storage, so the pick is the
+  castle's flag where a road leads to it, or where the settler stands on it. With storehouses, the pick is the nearest storage flag, and the engine picks again at each flag. A pick that fails sends the settler to state
   `0x19` with mode 1 and timer 0, as does a route search that finds no road on (`0x43a24e`: for the modes `0x80` to
   `0xfe`). The walk is the walk of a worker to its hut: it steps along the route, at the castle's flag enters the castle
   (`0x43c7c2`), and takes state 4. Each player has its own storage, its castle. A settler of a player with no castle, such as

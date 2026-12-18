@@ -115,8 +115,8 @@ large building's is.
   (`StorageTable.Allocate`), so that each good handed in is counted in it. The first turn ends before the tail (`0x42ed8d`), as the program does.
 - **The tail** (`0x42edb9`) is `CastleRoster.Tail`, which the castle's handler ends in too. The countdowns are two: the castle's own `+0x174` (the repeated request
   for a knight, before the tail, not ported) and the tail's `+0x160` (`PlayerBlocks.JoblessCountdown`), which falls where a worker is inside and the item holds no
-  settler without a job, and where it was 0 starts again at 5 and asks for a settler of job 21. That request's search of the other storages is not ported yet,
-  and the switches' mask is not either. The item's gold goes into the player's sum of castle gold (`PlayerBlocks.CastleGold`), and the node's settler link is cleared
+  settler without a job, and where it was 0 starts again at 5 and asks for a settler of job 21 (`CastleRoster.RequestJobless`, see **The searches**). The switches'
+  mask is not ported. The item's gold goes into the player's sum of castle gold (`PlayerBlocks.CastleGold`), and the node's settler link is cleared
   where it names a settler that stands elsewhere.
 - **The keeper** is the start routine of job 0 (`CarrierRules.Start`): the carrier the building asked for (the building's worker slot names him) clears the node's
   link, marks the flag as a storage's (`Flag.IsStorage`), and becomes the goods settler of the storage (job 4, state 12, timer `0x3f`). **Stand-in:** a settler that walks into a
@@ -129,4 +129,16 @@ large building's is.
   and the flag's two bytes with `stand-stock` (`site-keeper` keeps no flag token, so the flag's bytes stand on that capture). The keeper's turns in state 12 are not ported.
 - **A layout** stands a finished storehouse with its keeper walked in from the castle, as the other layout workers are (`WalkBehavior.StandWorkerInHut`).
   Its first turn runs at the first pass.
-- **The take-down**, the searches, the switches, and the capture are not ported: the slices of the storehouse scope port them.
+- **The searches** are `StorageSearch`, which `CastleRoster` and `WalkHomeBehavior` use. It walks the flags generation by generation from the start flags, directions 5 to 0,
+  and a flag is a storage's where `Flag.IsStorage` is set (the castle's flag at its placement, a storehouse's at its keeper's start; a take-down clears it, `0x4617fd`).
+  `Find` returns the first storage in search order whose list holds a settler of the job (`CastleRoster.Holds`); where none does it returns the first storage that can make one
+  (`CastleRoster.Makes`: a settler without a job and the tools, or the sword and the shield) and goes on for 7 generations after the generation that storage was found in,
+  the word `+0x10a` of the player block, which the program writes once at `0x42055e`. A holder found in those generations wins. The worker, the knight, the geologist, and the carrier
+  requests take the settler from the item they find, and the tools come from the same item. The generation cap of `0x3e2` flags and the second level variant of the knight
+  request (bit 5 of the second player byte) are not ported. A request for job 21 (`RequestJobless`) takes the listed settler of a storage whose count `+0x40`
+  is above 4, sends it in state `0xf`, mode `0xfe` to the requesting storage's flag (`Errand.ToStorage.Target`), and counts it in the source's `+0x4a`. Each item keeps
+  its count of settlers without a job in `StorageItem.JoblessCount`, which the entry, the making, and the move maintain.
+- **The walk home** picks with `StorageSearch.Pick` at each flag (the nearest storage flag, or -1: the settler walks on in state `0x19`). **Stand-in:** the original picks once and stores the pick;
+  the engine's pick at each flag gives the same storage, except for a tie and a storage that vanishes on the way, where the engine picks again. The settler enters the item of
+  the storage at the flag it reaches and waits in that item's list; a settler without a job is counted in its `+0x40` (`0x43cc5f`). The entry of job 4 (`0x43ceea`) is not ported.
+- **The take-down**, the switches, and the capture are not ported: the slices of the storehouse scope port them.
