@@ -315,15 +315,7 @@ public sealed class ForestryTests
             bench.Flags,
             bench.History,
             bench.Draws,
-            new WalkHomeBehavior(
-                bench.Movement,
-                bench.Storages,
-                bench.Flags,
-                bench.Roads,
-                bench.History,
-                bench.Draws,
-                (_, _) => -1
-            ),
+            new WalkHomeBehavior(bench.Movement, bench.Storages, bench.Flags, bench.Roads, bench.History, bench.Draws),
             (_, _, _) => { },
             () => false
         );

@@ -21,17 +21,18 @@ namespace OpenSettlers.Simulation;
 /// <param name="roads">The roads between the flags.</param>
 /// <param name="history">The history the behaviour records its changes in (no rule reads it).</param>
 /// <param name="draws">The random generator the search draws from where no flag is near.</param>
-/// <param name="route">The first direction of the route between two flags, -1 where no road joins them.</param>
 public sealed class WalkHomeBehavior(
     SettlerMovement movement,
     StorageTable storages,
     FlagTable flags,
     RoadNetwork roads,
     GameHistory history,
-    IRandomDraws draws,
-    Func<int, int, int> route
+    IRandomDraws draws
 )
 {
+    // The pick of the storage the walk home goes to (0x45d09b).
+    readonly StorageSearch _search = new(flags, roads, storages);
+
     // The entries of the spiral table the search reads: 1 to 258, from either end.
     const int SearchEntries = 258;
 
@@ -76,34 +77,44 @@ public sealed class WalkHomeBehavior(
     }
 
     /// <summary>
-    /// The storage the walk home goes to (0x45d09b): the nearest by roads of the flags that hold a storage's request bytes
-    /// of the settler's player. A player has one storage, its castle, so it is the castle's flag where that flag is the flag the
-    /// settler stands on or a road leads to it, else -1 (also where the player has no castle).
+    /// The storage the walk home goes to (0x45d09b): the flag of the nearest storage by roads from the flag the settler stands on, the first of
+    /// the storages the search over the flags takes off its queue (the directions of a flag from north to east; the flag itself where it is a
+    /// storage's), or -1 where no road leads to a storage, also for a player who has none.
     /// </summary>
-    public int StorageFlag(int player, int flag)
-    {
-        var castle = storages.Of(player).FlagSlot;
-
-        return castle >= 0 && (flag == castle || route(flag, castle) >= 0) ? castle : -1;
-    }
+    public int StorageFlag(int flag) => _search.Pick(flag);
 
     /// <summary>
-    /// The settler's job takes it into the storage (0x43cd06 for the jobs whose routine of the table at 0x43ca54 begins with the
-    /// test of the mode 0xfe, which is all but the jobs 4 and 21): the node it stands on is free again, and it waits in the
-    /// storage's list (state 1, mode 0, the storage's slot as heading, no target); the turn of state 1 enters it in the list.
-    /// The storage is the castle of the settler's player.
+    /// The settler's job takes it into the storage it stands in the door of (0x43cd06 for the jobs whose routine of the table at 0x43ca54 begins with the
+    /// test of the mode 0xfe, which is all but the jobs 4 and 21): the node it stands on is free again, and it waits in the storage's list
+    /// (state 1, mode 0, the item's slot as heading, no target); the turn of state 1 enters it in the list. A settler without a job (job 21) enters
+    /// through 0x43cc5f, which also counts it in the item's word at +0x40. The item is the one of the building at the node, the walk's storage.
+    /// **Not ported:** the entry of job 4.
     /// </summary>
     public void EnterStorage(int slot, int node, Settler settler)
     {
         _walking.Remove(slot);
-        if (settler.Job is CastleSettler or Jobless)
+        if (
+            settler.Job is CastleSettler
+            || movement.BuildingAt(node) is not { } building
+            || storages.OfFlag(building.Flag) is not { } item
+        )
         {
             return;
         }
 
+        if (settler.Job is Jobless)
+        {
+            item.JoblessCount++;
+        }
+
         movement.Release(node);
-        settler.Activity = new WaitsInCastle { Storage = storages.Of(settler.Player).Slot };
-        history.RecordSettler(slot, EventType.EnteredStorage, Cause.WalkHome, StorageId(settler));
+        settler.Activity = new WaitsInCastle { Storage = item.Slot };
+        history.RecordSettler(
+            slot,
+            EventType.EnteredStorage,
+            Cause.WalkHome,
+            history.BuildingId(item.BuildingSlot).ToString()
+        );
     }
 
     // The history ID of the building of the settler's player's storage, null where the player has none.

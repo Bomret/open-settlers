@@ -92,7 +92,7 @@
 //                            negative for the tool weights at -0x80 to -0x70) to VALUE before a pass, as a click of the distribution panels does
 //                            (docs/rules/distribution.md); the hinterland occupation is the player word at -4 (the byte at -4 and the byte at -3), and the castle's
 //                            wanted defenders the word at 394 (docs/rules/military-settings.md). A SET of the form sj@PASS,SLOT,BYTE writes byte 0 of the settler of that slot (the job times 4, decimal) before a pass. A SET of the form bd@PASS,DISTANCE writes the two low bits of the status byte of the building under test (its enemy distance, 0 to 3) before a pass. A SET of the form k@PASS,GOOD,COUNT writes the castle storage's stock word of the
-//                            good GOOD (the word at +4 + 2 * GOOD of the storage item, decimal) before a pass. A SET of the form ld@PASS,X0,Y0,X1,Y1,VALUE writes a lake detail
+//                            good GOOD (the word at +4 + 2 * GOOD of the storage item, decimal) before a pass. A SET of the form lw@PASS,JOB,VALUE writes the list word of the job (the word at +0x42 + 2 * JOB of the castle's storage item, decimal) before a pass, 0 for a castle that holds no waiting settler of the job. A SET of the form ld@PASS,X0,Y0,X1,Y1,VALUE writes a lake detail
 //                            (byte 0 of record B) into every node of the rectangle before a pass (docs/rules/fishing.md). A building of type 17 (the sawmill) or 12 (the farm) is a large building: its node takes
 //                            the object code 3 and its item the pointer to its flag at +0xe that a built site leaves (0x43ef82),
 //                            which its handler 0x42da0b reads (docs/rules/sawmilling.md). A building of type 15 (the mill) is a
@@ -407,6 +407,8 @@
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). Every verb that builds a game
 // takes them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn too, as noted; supply lists the words of every item as st= under stores).
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
+//   #down=PASS@X,Y;...       (the verb home only) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
+//                            settler of the verb was sent home at its pass AT where PASS is AT
 //   #stores=ENTRY;ENTRY...   storages. ENTRY is HEAD/STOCK/WAITING/SWITCHES: HEAD X,Y[,PLAYER] a new finished storehouse with its flag at X,Y (the
 //                            flag button of player 0 puts it where none stands), whose handler's first turn (0x42ecc7) and keeper's start (0x43cbac)
 //                            run, or @X,Y the finished building at that node, which takes a storage item with no keeper; STOCK ENTRY=COUNT+... (the word
@@ -675,6 +677,7 @@ public class EmulateMapStart extends GhidraScript {
         worldTokens = java.util.Set.of();
         storesSetting = "";
         slotsSetting = -1;
+        downSetting = "";
         settingsText = "";
         watches.clear();
     }
@@ -684,6 +687,9 @@ public class EmulateMapStart extends GhidraScript {
 
     /** The scenario setting "slots": the slot limit of the storage table (+0x264), or -1 for the default 100. */
     private int slotsSetting = -1;
+
+    /** The scenario setting "down" of the verb home: PASS@X,Y;... takes the building at the node X,Y down (0x4617fd) before that pass. */
+    private String downSetting = "";
 
     /** The text of the settings after the "#" of the command, for the header line a recording verb prints. */
     private String settingsText = "";
@@ -699,6 +705,7 @@ public class EmulateMapStart extends GhidraScript {
             switch (pair[0]) {
                 case "stores" -> storesSetting = pair[1];
                 case "slots" -> slotsSetting = Integer.parseInt(pair[1]);
+                case "down" -> downSetting = pair[1];
                 default -> throw new IllegalArgumentException("unknown setting " + setting);
             }
         }
@@ -2076,6 +2083,7 @@ public class EmulateMapStart extends GhidraScript {
         String ownSeen = "";
         String storeSeen = "";
         String slotsSeen = "";
+        java.util.Map<Integer, String> otherItems = new java.util.HashMap<>();
         int clock = 0;
         putWord(STATE + PHASE, 0);
         int warm = parts.length > 8 ? Integer.parseInt(parts[8]) : 0;
@@ -2202,6 +2210,16 @@ public class EmulateMapStart extends GhidraScript {
                     }
                     continue;
                 }
+                if (text.startsWith("lw@")) {
+                    // A list word of the castle's storage written by hand before a pass: lw@PASS,JOB,VALUE (the word at +0x42 + 2 * JOB of the
+                    // storage item, decimal), as a castle that holds no waiting settler of the job has it with the value 0
+                    // (docs/rules/storehouse.md, "The searches").
+                    String[] listWord = text.substring(3).split(",");
+                    if (pass == Integer.parseInt(listWord[0])) {
+                        putWord(TABLES + 0x60000 + 0x42 + 2L * Integer.parseInt(listWord[1]), Integer.parseInt(listWord[2]));
+                    }
+                    continue;
+                }
                 if (text.startsWith("ld@")) {
                     // Lake details written by hand into a rectangle of nodes before a pass: ld@PASS,X0,Y0,X1,Y1,VALUE (corners
                     // included, the value in decimal), as the fisher's scenario of a lake with no fish has them. The byte is the
@@ -2227,6 +2245,9 @@ public class EmulateMapStart extends GhidraScript {
                 emu.writeMemory(toAddr(at), new byte[] {(byte) (old | Integer.parseInt(set[3]))});
             }
             for (String text : puts) {
+                if (text.isEmpty()) {
+                    continue;
+                }
                 // A good laid on a flag by hand, as the put of 0x436b46 lays it: the good on a place, the place's
                 // destination word cleared, and bit 7 of the flag's byte 4 set (the woodcutter's own put is not waited
                 // for). The put is PASS,PLACE,GOOD for the hut's flag, or PASS,PLACE,GOOD,SLOT for the flag of that slot.
@@ -2332,6 +2353,19 @@ public class EmulateMapStart extends GhidraScript {
             if (!java.util.Arrays.equals(snow, storage)) {
                 line.append(" st=").append(hex(TABLES + 0x60000, 120));
                 storage = snow.clone();
+            }
+            // it<k>= the 120 bytes of the storage item in slot k (a storehouse's, from slot 1 on) where they changed since the pass before, the
+            // items of the player's other storages that the scenario setting stores stands (the castle's is st=).
+            for (int k = 1; k < getWord(STATE + 0x266); k++) {
+                String itemNow = hex(TABLES + 0x60000 + 120L * k, 120);
+                if (!itemNow.equals(otherItems.put(k, itemNow))) {
+                    line.append(" it").append(k).append("=").append(itemNow);
+                }
+            }
+            // cd= the word +0x160 of the player's block (the countdown of the storage tail's request for a settler without a job) where it changed.
+            String countdownNow = Integer.toString(getWord(player + 0x160));
+            if (!countdownNow.equals(otherItems.put(-1, countdownNow))) {
+                line.append(" cd=").append(countdownNow);
             }
             if (type == STOREHOUSE) {
                 // sh= the storehouse's own storage item once its handler allocated it (0x42ecc7), and sl= the storage table's words +0x266 (slots in
@@ -4870,6 +4904,16 @@ public class EmulateMapStart extends GhidraScript {
                             new byte[] {(byte) Integer.parseInt(force[0]), (byte) Integer.parseInt(force[1])});
                 }
             }
+            // The setting down: the building at the node is taken down before the pass, as the take-down of a storage on the settler's way.
+            for (String takeDown : downSetting.isEmpty() ? new String[0] : downSetting.split(";")) {
+                String[] when = takeDown.split("@");
+                if (pass == Integer.parseInt(when[0])) {
+                    String[] node = when[1].split(",");
+                    putInt(REGISTERS, Integer.parseInt(node[0]));
+                    putInt(REGISTERS + 4, Integer.parseInt(node[1]));
+                    call(0x4617fd);
+                }
+            }
             clock += 8;
             int phase = simulationPass(clock);
             afterPass(pass, clock);
@@ -4902,6 +4946,10 @@ public class EmulateMapStart extends GhidraScript {
             // state 1; the line lists the word of the job of the settler that was sent home.
             int job = (emu.readMemory(toAddr(settler), 1)[0] & 0x7c) >> 2;
             String waitingNow = hex(TABLES + 0x60000 + 0x42 + 2L * job, 2);
+            // w<k>= the same word of the storage item in slot k (a storehouse's, from slot 1 on), where the scenario setting stores stands one.
+            for (int k = 1; k < getWord(STATE + 0x266); k++) {
+                waitingNow += "," + hex(TABLES + 0x60000 + 120L * k + 0x42 + 2L * job, 2);
+            }
             if (!waitingNow.equals(waitingSeen)) {
                 line.append(" w=").append(waitingNow);
                 waitingSeen = waitingNow;

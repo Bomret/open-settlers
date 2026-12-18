@@ -51,8 +51,7 @@ public static class HutBench
             bench.Flags,
             bench.Roads,
             bench.History,
-            bench.Draws,
-            (_, _) => -1
+            bench.Draws
         );
         Action<int, int, Good> layGood = (flagSlot, place, good) =>
             laid.Add((flagSlot, place, TestCatalog.CodeOf(good)));

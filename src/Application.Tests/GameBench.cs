@@ -92,10 +92,9 @@ static class GameBench
         Game? game = null;
         var history = new GameHistory(new StateSnapshots(settlers), () => game!.TickCount);
         var movement = new SettlerMovement(map, buildings, tables, () => clock.Now, activity => activity.Residue);
-        int Route(int from, int to) => network.Route(flags.Count, from, to);
 
         var goods = new GoodsTransport(movement, flags, network, history, buildings);
-        var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws, Route);
+        var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws);
         var causes = new Causes(history, buildings, walkHome);
         var hut = new HutWork(
             movement,
@@ -128,7 +127,6 @@ static class GameBench
             buildings,
             flags,
             network,
-            storages,
             history,
             goods,
             roster,
@@ -258,7 +256,7 @@ static class GameBench
                     flagRoads: new FlagRoads(
                         players,
                         map,
-                        player => storages.Of(player).FlagSlot,
+                        slot => flags[slot].IsStorage && storages.OfFlag(slot) is not null,
                         tables,
                         () => new ComputerRoads(tables, map, buildings, network, flags),
                         () => game!.Sink,

@@ -76,8 +76,7 @@ public sealed class MinerTests
             bench.Flags,
             bench.Roads,
             bench.History,
-            bench.Draws,
-            (_, _) => -1
+            bench.Draws
         );
         Action<int, int, Good> layGood = (_, _, _) => { };
         var hut = new HutWork(

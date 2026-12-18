@@ -103,9 +103,18 @@ public sealed class WalkBehavior(
             else
             {
                 var errand = walks.Errand;
-                // The flag the walk goes to: a storage's is the one of the settler's player (StorageFlag), any other errand's its own.
-                var target =
-                    errand is ToStorage ? walkHome.StorageFlag(settler.Player, map.At(here).LinkedSlot) : errand.Flag;
+                // The flag the walk goes to: the walk home picks the nearest storage once, at its first flag (StorageFlag), and keeps the pick as its
+                // target (0x45d09b); a walk to a given storage and any other errand go to their own flag.
+                var target = errand is ToStorage { Target: null }
+                    ? walkHome.StorageFlag(map.At(here).LinkedSlot)
+                    : errand.Flag;
+                if (errand is ToStorage { Target: null } && target >= 0)
+                {
+                    errand = new ToStorage { Target = target };
+                    walks = walks with { Errand = errand };
+                    settler.Activity = walks;
+                }
+
                 if (errand is ToStorage && target < 0)
                 {
                     // No storage chosen yet (0x45d09b); none a road leads to sends the settler to look for a flag again,
@@ -258,13 +267,13 @@ public sealed class WalkBehavior(
         var asked = request.Job;
         var slot = roster.CastleSettler(hut.Player, asked);
         // The castle holds none of the job: the request's second way (0x42be63) makes one of a settler without a job where the
-        // request names no tool (the forester's, docs/rules/forestry.md), or its tool is in the castle's stock (the farmer's scythe,
-        // docs/rules/farming.md), which the castle then gives up.
-        var made =
-            slot < 0 && roster.HasTool(hut.Player, request.Tool) && roster.HasTool(hut.Player, request.SecondTool);
-        if (made)
+        // request names no tool (the forester's, docs/rules/forestry.md), or its tool is in the stock of the storage he waits in (the farmer's
+        // scythe, docs/rules/farming.md), which that storage then gives up.
+        var made = false;
+        if (slot < 0 && roster.JoblessWithTools(hut.Player, request.Tool, request.SecondTool) is >= 0 and var jobless)
         {
-            slot = roster.CastleSettler(hut.Player, new Jobless());
+            slot = jobless;
+            made = true;
         }
 
         if (slot < 0)
@@ -283,8 +292,8 @@ public sealed class WalkBehavior(
         if (made)
         {
             settler.TakeUp(asked);
-            roster.TakeTool(hut.Player, request.Tool);
-            roster.TakeTool(hut.Player, request.SecondTool);
+            roster.TakeTool(slot, request.Tool);
+            roster.TakeTool(slot, request.SecondTool);
         }
 
         hut.WorkerOnTheWay = true;

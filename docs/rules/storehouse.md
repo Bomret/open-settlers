@@ -143,9 +143,9 @@ large building's is.
   (`CastleRoster.KeeperRequest`), while no worker is inside or on the way. The message 7 is not posted. The item takes a zero stock
   (`StorageTable.Allocate`), so that each good handed in is counted in it. The first turn ends before the tail (`0x42ed8d`), as the program does.
 - **The tail** (`0x42edb9`) is `CastleRoster.Tail`, which the castle's handler ends in too. The countdowns are two: the castle's own `+0x174` (the repeated request
-  for a knight, before the tail, not ported) and the tail's `+0x160` (`PlayerBlocks.JoblessCountdown`), which falls where a worker is inside and the item holds no
-  settler without a job, and where it was 0 starts again at 5 and asks for a settler of job 21. That request's search of the other storages is not ported yet,
-  and the switches' mask is not either. The item's gold goes into the player's sum of castle gold (`PlayerBlocks.CastleGold`), so the gold behind the morale counts every storage of the player,
+  for a knight, before the tail, not ported) and the tail's `+0x160` (`PlayerBlocks.JoblessCountdown`), which is 0 at a game's start (the emulator's `cd=` field), falls where a worker is inside and the item holds no
+  settler without a job, and where it was 0 starts again at 5 and asks for a settler of job 21 (`CastleRoster.RequestJobless`, see **The searches**). The switches'
+  mask is not ported. The item's gold goes into the player's sum of castle gold (`PlayerBlocks.CastleGold`), so the gold behind the morale counts every storage of the player,
   and the node's settler link is cleared where it names a settler that stands elsewhere. **Emulated:** `gold-storehouse` in `src/Adapters.Tests/military-gold.txt`
   (a castle with 3 gold and a storehouse with 7: the gold total and the morale rise with the 10). The emulator stands the storehouse's first turn at the stand, so its tail
   runs one building turn earlier than the engine's; `MilitaryGoldTests` compares the lines from the pass 97 on.
@@ -160,11 +160,39 @@ large building's is.
   and the flag's two bytes with `stand-stock` (`site-keeper` keeps no flag token, so the flag's bytes stand on that capture). The keeper's turns in state 12 are not ported.
 - **A layout** stands a finished storehouse with its keeper walked in from the castle, as the other layout workers are (`WalkBehavior.StandWorkerInHut`).
   Its first turn runs at the first pass.
-- **The searches** are ported over every storage of the player. `GoodsTransport` reads the storage mark of a flag (`Flag.IsStorage`, which `PlaceCastleHandler`
+- **The searches of the goods** are ported over every storage of the player. `GoodsTransport` reads the storage mark of a flag (`Flag.IsStorage`, which `PlaceCastleHandler`
   sets for the castle's flag and the keeper's start for a storehouse's) for the search of a good with no request (`GoodsTransport.StorageSearch`), and `StorageDistribution`
   races the listed storages (`FlagRequestSearch.Race`, which the good's own search runs with one start). **Stand-in:** the engine lays a handed-out good on the storage's own flag at once, on its
   first empty place, and keeps no outstanding slots, so it lists no storage whose flag holds no empty place and a storage is never held out of the
   list by two goods that wait for the storage's settler. The original's settler carries the good out about 130 passes later, so the recordings are
   compared up to the first such lay. A storehouse with no keeper does not hand out in the original either way, since no keeper takes the good out;
   the engine's stand-in hands out whatever the item holds.
+- **The searches** are `StorageSearch`, which `CastleRoster` and `WalkHomeBehavior` use. It walks the flags generation by generation from the start flags, directions 5 to 0,
+  and a flag is a storage's where `Flag.IsStorage` is set (the castle's flag at its placement, a storehouse's at its keeper's start; a take-down clears it, `0x4617fd`).
+  `Find` returns the first storage in search order whose list holds a settler of the job (`CastleRoster.Holds`); where none does it returns the first storage that can make one
+  (`CastleRoster.Makes`: a settler without a job and the tools, or the sword and the shield) and goes on for 7 generations after the generation that storage was found in,
+  the word `+0x10a` of the player block, which the program writes once at `0x42055e`. A holder found in those generations wins. The worker, the knight, the geologist, and the carrier
+  requests take the settler from the item they find, and the tools come from the same item. The generation cap of `0x3e2` flags and the second level variant of the knight
+  request (bit 5 of the second player byte) are not ported. A request for job 21 (`RequestJobless`) takes the listed settler of a storage whose count `+0x40`
+  is above 4, sends it in state `0xf`, mode `0xfe` to the requesting storage's flag (`Errand.ToStorage.Target`), and counts it in the source's `+0x4a`. Each item keeps
+  its count of settlers without a job in `StorageItem.JoblessCount`, which the entry, the making, and the move maintain.
+- **The recordings** `settler-searches.txt` (`SettlerSearchRecordingTests`, the emulator verbs `worker`, `remove`, and `home` with the scenario settings `stores` and, for `home`, `down`)
+  hold the requests of a hut for a worker (woodcutter, forester), a knight, and a carrier, the geologist's click, the move of a settler without a job, and
+  the walk home, each with the nearer storehouse holding the settler, holding none, and cut off from the roads. The engine holds what the recording holds from
+  the pass 16 on (the waiting settlers enter their lists at their first turn). `home-storehouse-taken-down-on-the-way` takes the picked storehouse down (`down=100@14,8`) while the settler walks:
+  the settler goes on to the castle. `home-no-storage-left` takes the castle down before the walk: the settler keeps searching in state `0x10`, `0x19`, and `0x2`. The engine has no castle
+  take-down, so its replay clears the castle flag's storage mark, which is what the take-down leaves the searches. `home-tie-goes-to-the-storehouse` and the other `home-` scenarios
+  record the pick at the first flag and its keeping. `knight-castle-holds-storehouse-has-weapons` and `carrier-nearer-storehouse-empty` add the stock of swords and shields to the compared fields.
+  `worker-nearer-storehouse-makes-with-hatchet` and `knight-nearer-storehouse-makes` record the storehouse that makes a settler from its own stock. The storehouse holds two settlers without a job
+  and the hatchet (or a sword and a shield), and the castle holds the other farther maker's stock (7 swords and 7 shields, no hatchet). The `worker` verb's SETs `lw@PASS,JOB,0` write 0 into the castle's
+  list word of each asked job at the pass 32 and at each pass from 43 to 66 (a waiting settler of the castle enters its list again at its next turn: the castle's woodcutter at the passes 42 and 58 of its recording), so the castle
+  holds no waiting woodcutter, or no waiting knight of any level, while the request runs. The first request at the pass 32 is the hut's carrier: the storehouse sends the first of its two settlers
+  without a job with job byte `0x00` (job 0). The second request at the pass 65 makes the asked settler of the storehouse's second settler without a job: it leaves with job byte `0x14` (job 5, the
+  woodcutter) and the storehouse's hatchet goes from 1 to 0, or with job byte `0x58` (job 22, the first of the knight jobs 22 to 26) and the sword and the shield go from 1 to 0 each. The storehouse's count
+  of settlers without a job goes from 1 to 0 and its count sent out from 0 to 1 in both. The replay clears the castle's list word with `StorageItem.ClearWaiting` at the same passes.
+- **The walk home** picks once with `StorageSearch.Pick` at the first flag (the nearest storage flag, or -1: the settler walks on in state `0x19`) and keeps the pick in the settler's
+  target word to the end of the walk (`ToStorage.Target`), as the original does (`0x45d09b`): a storage that appears nearer on the way, or a tie, changes nothing. Where the storage is gone
+  (a take-down, a burn, or a capture of its building: `ReleaseGoodsFor`, `0x4312ed`) a settler whose target is its flag is sent home again (mode below 0), searches for a flag, and picks again, as a settler
+  on its way to a building that is taken down does. A settler sent to another storage by the move of settlers without a job (`RequestJobless`, mode `0xfe`, job 21) is covered by the same release. The settler enters the item of
+  the storage at the flag it reaches and waits in that item's list; a settler without a job is counted in its `+0x40` (`0x43cc5f`). The entry of job 4 (`0x43ceea`) is not ported.
 - **The take-down**, the switches, and the capture are not ported: the slices of the storehouse scope port them.

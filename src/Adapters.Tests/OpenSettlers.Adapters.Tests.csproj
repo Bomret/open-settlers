@@ -139,6 +139,7 @@
     <None Include="settler-supply.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="stone-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="storage-searches.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="settler-searches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="storehouse-stands.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="storehouse-supply.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="storehouse-takedowns.txt" CopyToOutputDirectory="PreserveNewest" />

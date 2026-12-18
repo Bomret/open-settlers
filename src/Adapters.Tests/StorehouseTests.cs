@@ -295,7 +295,7 @@ public sealed class StorehouseTests
 
         var seen = CountdownOver(game, 400);
 
-        seen.Should().Equal(PlayerBlocks.JoblessCountdownStart);
+        seen.Should().Equal([0], because: "the countdown is 0 at the start, and the tail leaves it while a settler without a job waits");
     }
 
     const string Layout = """

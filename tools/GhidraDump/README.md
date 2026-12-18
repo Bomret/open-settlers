@@ -226,6 +226,16 @@ Every verb that builds a game takes them: the world verbs (`capture`, `supply`, 
 The lines of the removal family (`remove`, `construct`, `mine`, and the like) list the storage items of the slots 1 to 7 as `st1=` to `st7=` (the 120 bytes
 of the item) where they changed, beside `st=` for the castle's item at slot 0, so the stock of a storehouse that the setting stood is recorded.
 
+The setting `down=PASS@X,Y;...` (the verb `home` only) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.
+
+The verb `worker` takes its SETs as the field after PUTS (`PASSES:WARM:LATE:LATEAT:PUTS:SETS`, ';' apart): `lw@PASS,JOB,VALUE` writes the list word of the job (the word at `+0x42 + 2 * JOB` of
+the castle's storage item, decimal) before the pass PASS, and `0` makes a castle that holds no waiting settler of the job. The command stays independent of any launch (INV-0018).
+`worker-nearer-storehouse-makes-with-hatchet` and `knight-nearer-storehouse-makes` in `src/Adapters.Tests/settler-searches.txt` use it.
+
+The verb `worker` also lists `it<k>=` (the 120 bytes of the storage item in slot k from slot 1 on, a storehouse's, where they changed), lists
+`cd=` (the word `+0x160` of the player's block, the countdown of the storage tail's request for a settler without a job, where it changed), and `home` lists the
+list word of the settler's job in every storage as `w=` (the castle's, then the others', separated by commas).
+
 The verb `goods` (and `worker`) with the building type 10 runs a storehouse from a finished site: its lines add `sh=` (the storehouse's
 own item once allocated) and `sl=` (the table's words `+0x266` and `+0x264`).
 
