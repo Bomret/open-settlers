@@ -147,7 +147,15 @@ public sealed class StorehouseTakeDownTests
     // the settlers inside as their job numbers in slot order, the first of the line's "start down" without the keeper; the slots the line "down" frees
     // (freed=) as indexes into that list; the owner's strength before and after. A knight (job 22 to 26) takes 1 shifted left by its level off it.
     [TestMethod]
-    [DataRow("down-store-few", new[] { 21, 21, 0, 0, 0, 24 }, new int[0], 7, 7, new[] { 3, 0, 1, 0, 0 }, new[] { 3, 0, 1, 0, 0 })]
+    [DataRow(
+        "down-store-few",
+        new[] { 21, 21, 0, 0, 0, 24 },
+        new int[0],
+        7,
+        7,
+        new[] { 3, 0, 1, 0, 0 },
+        new[] { 3, 0, 1, 0, 0 }
+    )]
     [DataRow(
         "down-store-many",
         new[] { 0, 0, 0, 0, 0, 0, 21, 21, 21, 22, 22, 22, 22, 25, 25 },
@@ -195,7 +203,10 @@ public sealed class StorehouseTakeDownTests
         {
             game.Players.KnightsAt[0][level]
                 .Should()
-                .Be(knightsAfter[level], because: $"{scenario}: the count of the level {level} knights after the take-down");
+                .Be(
+                    knightsAfter[level],
+                    because: $"{scenario}: the count of the level {level} knights after the take-down"
+                );
         }
     }
 
