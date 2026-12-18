@@ -5000,7 +5000,31 @@ public class EmulateMapStart extends GhidraScript {
     private String supplyState(long player) throws Exception {
         return "timer=" + hex4(getWord(player + 0x120)) + "," + hex4(getWord(player + 0x126)) + ","
                 + hex4(getWord(player + 0x10c)) + " goods=" + getWord(TABLES + 0x60000 + 0x36) + ","
-                + getWord(TABLES + 0x60000 + 0x38);
+                + getWord(TABLES + 0x60000 + 0x38) + storesState();
+    }
+
+    /**
+     * With the scenario setting stores, the words of each item of the storage table: " st=SLOT:SWORDS,SHIELDS,JOBLESS/..." (the words +0x36, +0x38,
+     * and +0x40 of each item in use below the table's count +0x266). Nothing without the setting, so the lines of a game with the castle alone stay.
+     */
+    private String storesState() throws Exception {
+        if (storesSetting.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder(" st=");
+        long bitmap = getInt(STATE + 0xf4);
+        int count = getWord(STATE + 0x266);
+        boolean first = true;
+        for (int slot = 0; slot < count; slot++) {
+            if ((emu.readMemory(toAddr(bitmap + slot / 8), 1)[0] >> (7 - slot % 8) & 1) == 0) {
+                continue;
+            }
+            long item = TABLES + 0x60000 + 0x78L * slot;
+            out.append(first ? "" : "/").append(slot).append(":").append(getWord(item + 0x36)).append(",")
+                    .append(getWord(item + 0x38)).append(",").append(getWord(item + 0x40));
+            first = false;
+        }
+        return out.toString();
     }
 
     /**

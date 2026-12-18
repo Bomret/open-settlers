@@ -33,19 +33,18 @@ public sealed class SettlerSupply
 
     readonly GameClock _clock;
     readonly StorageTable _storages;
+    readonly BuildingTable _buildings;
     readonly int _player;
     readonly SettlerTable _settlers;
     readonly GameHistory _history;
     readonly PlayerBlocks _players;
-
-    // The player's first storage item: its castle's, which a placed castle allocates after the supply is built.
-    StorageItem Stock => _storages.Of(_player);
 
     /// <summary>A supply at the settler rate <paramref name="rate"/>, 0 to 40; any other rate is refused.</summary>
     public SettlerSupply(
         int rate,
         GameClock clock,
         StorageTable storages,
+        BuildingTable buildings,
         int player,
         SettlerTable settlers,
         GameHistory history,
@@ -57,6 +56,7 @@ public sealed class SettlerSupply
         ArgumentOutOfRangeException.ThrowIfGreaterThan(rate, HighestRate);
         _clock = clock;
         _storages = storages;
+        _buildings = buildings;
         _player = player;
         _settlers = settlers;
         _history = history;
@@ -150,9 +150,10 @@ public sealed class SettlerSupply
         } while (!carried);
     }
 
-    // One try: a settler without a job waits in the castle, on the castle's node, stamped with the clock. With a knight owed and a
-    // sword and a shield in the stock it is made a knight at once and the stock gives up one of each. Where the cap bars it or the
-    // table is full, the try makes nothing and the knight stays owed (Settler_CreateInStorage, 0x44333d).
+    // One try (Settler_CreateInStorage, 0x44333d, with its caller 0x428a75): a settler without a job waits in the storage the pick names, on the node of
+    // that storage's building, stamped with the clock. With a knight owed and a sword and a shield in that storage it is made a knight at once and
+    // the storage gives up one of each. Where the cap bars it, the table is full, or the player has no storage that qualifies, the try makes nothing
+    // and the knight stays owed.
     void MakeSettler()
     {
         if (!MayMake || _settlers.IsFull)
@@ -160,26 +161,66 @@ public sealed class SettlerSupply
             return;
         }
 
-        var castle = _players.CastleOf(_player)!.Value;
+        var knightTry = KnightsOwed > 0;
+        // A knight try that finds no storage with both weapons goes through the storages again without that condition (0x4434f3).
+        if ((Pick(knightTry) ?? (knightTry ? Pick(false) : null)) is not { } home)
+        {
+            return;
+        }
+
+        var building = _buildings[home.BuildingSlot];
         var settler = new Settler(
             new Jobless(),
             _player,
-            castle.X,
-            castle.Y,
+            building.X,
+            building.Y,
             _clock.Now,
-            new WaitsInCastle { Storage = Stock.Slot }
+            new WaitsInCastle { Storage = home.Slot }
         );
         var slot = _settlers.Add(settler);
         _history.FillSettler(slot);
-        if (KnightsOwed > 0 && Stock.Count(Good.Sword) > 0 && Stock.Count(Good.Shield) > 0)
+        home.JoblessCount++;
+        if (knightTry && HoldsWeapons(home))
         {
             settler.TakeUp(NewKnight);
             _players.KnightMade(settler.Player);
-            Stock.Take(Good.Sword);
-            Stock.Take(Good.Shield);
+            home.Take(Good.Sword);
+            home.Take(Good.Shield);
+            home.JoblessCount--;
             KnightsOwed--;
         }
 
         _history.RecordSettler(slot, EventType.SettlerMade, Cause.Settlers);
+    }
+
+    static bool HoldsWeapons(StorageItem item) => item.Count(Good.Sword) > 0 && item.Count(Good.Shield) > 0;
+
+    // The storage of the player in slot order whose new-settler bar is clear (and, in a knight try, that holds a sword and a shield): the first
+    // with no settler without a job, else the one with the fewest, the first of equals (0x443465 to 0x4434d6). The count is a 16-bit word.
+    StorageItem? Pick(bool knightTry)
+    {
+        StorageItem? best = null;
+        var fewest = (int)ushort.MaxValue;
+        foreach (var item in _storages.OfPlayer(_player))
+        {
+            if (item.BarsNewSettlers || item.BuildingSlot < 0 || (knightTry && !HoldsWeapons(item)))
+            {
+                continue;
+            }
+
+            var jobless = (ushort)item.JoblessCount;
+            if (jobless == 0)
+            {
+                return item;
+            }
+
+            if (jobless < fewest)
+            {
+                fewest = jobless;
+                best = item;
+            }
+        }
+
+        return best;
     }
 }

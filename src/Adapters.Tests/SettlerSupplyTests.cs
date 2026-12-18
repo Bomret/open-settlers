@@ -314,6 +314,137 @@ public sealed class SettlerSupplyTests
         game.SupplyState.MayMake.Should().BeTrue();
     }
 
+    // A finished storehouse with its flag at the node: its first turn gives it its item, which the call returns.
+    static StorageItem Storehouse(Game game, int flagX, int flagY)
+    {
+        Do(game, CommandKind.PlaceFlag, flagX, flagY);
+        game.PlaceFinishedBuilding(BuildingType.Storehouse, flagX - 1, flagY - 1).Should().BeTrue();
+        var slot = game.Storages.NextSlot;
+        for (var pass = 0; pass < 200 && !game.Storages.IsUsed(slot); pass++)
+        {
+            game.Tick();
+        }
+
+        return game.Storages[slot];
+    }
+
+    // The settlers the supply made over the passes, in the order it made them: those that were not in the table before, which a freed slot's reuse
+    // keeps out of the order of the slots.
+    // A settler is taken as the pass that made it ends, before a request sends it out and it comes home to another storage.
+    static List<Settler> Made(Game game, int passes)
+    {
+        var known = new HashSet<Settler>(game.Settlers);
+        var made = new List<Settler>();
+        for (var pass = 0; pass < passes; pass++)
+        {
+            game.Tick();
+            foreach (var settler in game.Settlers.Where(known.Add))
+            {
+                made.Add(
+                    new Settler(
+                        settler.Job,
+                        settler.Player,
+                        settler.X,
+                        settler.Y,
+                        settler.Stamp,
+                        new WaitsInCastle { Storage = ((WaitsInCastle)settler.Activity).Storage }
+                    )
+                );
+            }
+        }
+
+        return made;
+    }
+
+    static int[] Homes(IEnumerable<Settler> made) =>
+        [.. made.Select(settler => ((WaitsInCastle)settler.Activity).Storage)];
+
+    [TestMethod]
+    public void NewSettlersAreSplitOverTheStoragesTheFirstWithNoneWithoutAJobThenTheOneWithTheFewest()
+    {
+        var game = Town();
+        Empty(game, Good.Sword);
+        var a = Storehouse(game, 19, 9);
+        var b = Storehouse(game, 14, 10);
+
+        var made = Made(game, 4 * PeriodForty);
+
+        Homes(made).Should().Equal([a.Slot, b.Slot, a.Slot, b.Slot]);
+        var settler = made[0];
+        (((int, int))((settler.X, settler.Y)))
+            .Should()
+            .Be((18, 8), because: "on the node of the storehouse's building");
+        a.JoblessCount.Should().BeGreaterThanOrEqualTo(2);
+        b.JoblessCount.Should().BeGreaterThanOrEqualTo(2);
+    }
+
+    [TestMethod]
+    public void AStorageThatBarsNewSettlersGetsNoneAndKeepsItsOwn()
+    {
+        var game = Town();
+        Empty(game, Good.Sword);
+        var a = Storehouse(game, 19, 9);
+        var b = Storehouse(game, 14, 10);
+        a.BarsNewSettlers = true;
+
+        var made = Made(game, 4 * PeriodForty);
+
+        Homes(made).Should().NotContain(a.Slot).And.Contain(b.Slot);
+        a.JoblessCount.Should().Be(0);
+    }
+
+    [TestMethod]
+    public void AnOwedKnightIsMadeInTheOnlyStorageThatHoldsASwordAndAShieldWhateverTheOthersHold()
+    {
+        var game = Town();
+        Empty(game, Good.Sword);
+        Empty(game, Good.Shield);
+        var a = Storehouse(game, 19, 9);
+        var b = Storehouse(game, 14, 10);
+        b.Add(Good.Sword);
+        b.Add(Good.Shield);
+
+        var made = Made(game, 2 * PeriodForty);
+
+        Homes(made).Should().Equal(a.Slot, b.Slot);
+        made[1].Job.Should().Be(new Knight(0));
+        b.Count(Good.Sword).Should().Be(0);
+        b.JoblessCount.Should().Be(0, because: "the knight took the job the new settler counted");
+    }
+
+    [TestMethod]
+    public void AKnightTryThatFindsNoStorageWithBothWeaponsMakesTheSettlerWithoutAJobInTheFewestStorage()
+    {
+        var game = Town();
+        Empty(game, Good.Sword);
+        var a = Storehouse(game, 19, 9);
+
+        var made = Made(game, 2 * PeriodForty);
+
+        // The storehouse holds fewer settlers without a job than the castle.
+        Homes(made).Should().Equal(a.Slot, a.Slot);
+        made[1].Job.Should().Be(new Jobless());
+        game.SupplyState!.KnightsOwed.Should().Be(1, because: "the knight stays owed");
+    }
+
+    [TestMethod]
+    public void APlayerWithNoStorageMakesNoSettlerAndTheGameRunsOn()
+    {
+        var game = Town();
+        foreach (var settler in game.Settlers)
+        {
+            settler.Activity = new Freed();
+        }
+
+        game.Storages.Free(0);
+        var count = game.Settlers.Count;
+
+        Growth(game, 3 * PeriodForty).Should().BeEmpty();
+
+        game.Settlers.Count.Should().Be(count);
+        game.SupplyState!.Countdown.Should().NotBe(0, because: "the periods pass all the same");
+    }
+
     [TestMethod]
     [DataRow(-1)]
     [DataRow(41)]

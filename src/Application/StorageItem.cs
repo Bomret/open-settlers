@@ -34,6 +34,12 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     /// <summary>The settlers of the storage without a job (word at 0x40 of the storage item).</summary>
     public int JoblessCount { get; internal set; }
 
+    /// <summary>
+    /// The storage takes no new settlers (bit 2 of byte 1 of the storage item): the pick that splits new settlers over the storages passes it by
+    /// (<c>Settler_CreateInStorage</c>, <c>0x44333d</c>, <c>docs/rules/new-settlers.md</c>). The settlers a storage already holds stay.
+    /// </summary>
+    public bool BarsNewSettlers { get; set; }
+
     /// <summary>The settlers a request has sent out of the storage that have not left it yet (word at 0x4a of the storage item).</summary>
     public int LeavingCount { get; internal set; }
 

@@ -176,6 +176,12 @@ public sealed class CastleRoster(
             );
             history.FillSettler(slot);
             slots.Add(slot);
+            if (job is Jobless)
+            {
+                // 0x44333d counts each settler it creates in the item's word +0x40; a settler that takes a job takes it off again.
+                storages.Of(player).JoblessCount++;
+            }
+
             if (job is Knight made)
             {
                 // 0x44333d counts each knight it creates: the count of its level and the player's strength.
