@@ -185,7 +185,7 @@ distance (**not emulated**: the verb runs no building handler, and the castle's 
 the new owner where byte 5 bit 6 (the worker inside) is set (`capture-gold`, `capture-gold-worker`; without the bit the handler's tail does not
 count it). Only a castle's take-down loses gold; a hut's does not. The building's knights sent home are the takedown's (the loop of
 `0x461b22` to `0x461c3e` is the castle branch of `Building_Remove`: it acts on settlers on the castle's node in state 1 or `0xf` and
-lowers the strength at `0x461bdf`; it is not the knight-list loop of a hut, which sends each knight home with no loss).
+lowers the strength at `0x461bdf`; it is not the knight-list loop of a hut, which sends each knight home with no loss; **emulated** by `capture-castle`, which runs the capture to the end of the burn, [Storehouse](storehouse.md#the-take-down)).
 
 **Does the update take the captured building down?** No. The capture writes the owner bits of the building's seven nodes before the update,
 so `Territory_Assign` finds them the conqueror's and leaves them; where the other player's claim still outweighs the conqueror's on those nodes the
@@ -275,7 +275,7 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
   player 0's hut (the building, its flag, and its land read player 1; the geologist test
   `AGeologistPlayer1SendsToTheCapturedHutsFlagLeavesPlayer1sCastle` fails with the flag left at player 0), the attacker of player 1 that
   goes home at player 0's castle with no defender, the attacker that calls out the castle's first defender, and the defender that wins and
-  stands in the castle again. Not replayed: the castle (`capture-castle`) and the castle's defence, which no recording reaches.
+  stands in the castle again. Not replayed: the castle (`capture-castle`, recorded to the end of its burn) and the castle's defence, which no recording reaches.
 - **Events and readouts:** `Captured` is recorded on the building after the hand-over, naming the old and the new owner; the building's readout
   names `player` live, and the digest mixes the owner, the occupied bit, and byte 8.
 - **The arrival** of a knight at the flag clears its timer (`0x43858f`), so the attacker acts at its next turn; the first port left the timer of the last
