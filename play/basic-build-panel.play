@@ -1,7 +1,7 @@
 # The game view's build panel under the basic set, which runs with no install and no SIEDLER_DIR: one button for each type the placement
 # builds for the set's catalog, then Remove and Geologist, all inside the window. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-build-panel --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
-# The panel is built from BuildingPlacement.PlaceableOf of the loaded rule tables' catalog: the original's 21 types, then each type the set adds.
+# The panel is built from BuildingPlacement.PlaceableOf of the loaded rule tables' catalog: the original's 22 types, then each type the set adds.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -18,6 +18,7 @@ button Baker
 button Guard hut
 button Watchtower
 button Large castle
+button Storehouse
 button Granite mine
 button Coal mine
 button Iron mine

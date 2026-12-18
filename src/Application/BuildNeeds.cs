@@ -119,7 +119,7 @@ static class BuildNeeds
         var goal = 0;
         for (var k = 1; k <= 25; k++)
         {
-            // A goal whose building type the content set lacks, or no player places, is no goal (BuildGoals); the original has every type.
+            // A goal whose building type the content set lacks, or the computer player does not place, is no goal (BuildGoals); the original has every type.
             if (best < p[Needs + (2 * (k - 1))] && (available?.Invoke(k) ?? true))
             {
                 best = p[Needs + (2 * (k - 1))];

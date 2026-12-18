@@ -527,6 +527,7 @@ static class StandInRulesReader
                         "claim",
                         "attack",
                         "weight",
+                        "storage",
                     ]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
@@ -603,6 +604,7 @@ static class StandInRulesReader
                 Recipe = fields.TryGetValue("recipe", out var recipe) ? ReadRecipe(recipe) : null,
                 SecondFigure = fields["secondFigure"].Term(SecondFigureTerms, "second figure"),
                 TieRank = fields["tieRank"].Int(1, 255),
+                IsStorage = fields.TryGetValue("storage", out var storage) && storage.Bool(),
                 KnightRoom = knightRoom,
                 GoldRoom = goldRoom,
                 Weight = fields.TryGetValue("weight", out var weight) ? weight.Int(0, 255) : 0,

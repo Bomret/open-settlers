@@ -433,6 +433,35 @@ public sealed class BasicContentSetPlayTests
         Until(game, LoopCap, () => !fisher.Constructing).Should().BeTrue(because: "the fisher's site never finished");
     }
 
+    // A storehouse built by command on the loop's map from the basic stock, at the sawmill's spot (a large site, which the digger levels
+    // first): the castle pays its 4 planks and 2 stones, and once it stands its first turn takes its item and its keeper, a carrier the
+    // castle sends, marks its flag and makes it a storage.
+    [TestMethod]
+    public void AStorehouseBuiltByCommandOnTheBasicSetBecomesAStorageWhenItsKeeperHasArrived()
+    {
+        var tables = new OpenSettlersRuleTables(CheckedIn()).Read();
+        Seed.TryParse(LoopSeed, out var seed, out var problem).Should().BeTrue(because: problem);
+        var game = GameFactory.Create(
+            tables,
+            MapGenerator.Generate(tables, seed.ToMapSeed(), MapSize.Offered[0]),
+            everyPassTurns: true,
+            handsOutGoods: true
+        );
+
+        Do(game, CommandKind.PlaceCastle, 24, 3);
+        Do(game, CommandKind.PlaceBuilding, 25, 1, building: BuildingType.Storehouse);
+        Do(game, CommandKind.BuildRoad, 25, 4, [5, 0, 5]);
+        var store = game.Buildings.Single(building => building.Type == BuildingType.Storehouse);
+
+        Until(game, ChainCap, () => game.Flags[store.Flag].IsStorage)
+            .Should()
+            .BeTrue(because: "the keeper never arrived");
+
+        store.Constructing.Should().BeFalse();
+        game.Storages.Count.Should().Be(2, because: "the castle's item and the storehouse's");
+        game.Storages[1].BuildingSlot.Should().Be(game.Buildings.ToList().IndexOf(store));
+    }
+
     // Each military type built by command on the loop's map from the basic stock: the guard hut at the woodcutter's spot (a small site, no
     // digger), the watchtower and the large castle at the sawmill's (a large site, which the digger levels first). The castle pays the needs
     // and the site finishes as a military building: no worker inside, no storage, and the first castle is still the one castle.

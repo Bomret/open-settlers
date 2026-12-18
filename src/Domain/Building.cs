@@ -47,6 +47,12 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// <summary>Whether a settler is on the way to be the building's worker.</summary>
     public bool WorkerOnTheWay { get; set; }
 
+    /// <summary>
+    /// The slot of the settler the building's last request for a worker picked (<c>0x42be63</c>). A storage takes only this settler as its worker
+    /// (stand-in, docs/rules/storehouse.md); the engine's own field, no byte of the building holds it.
+    /// </summary>
+    public int Asked { get; set; }
+
     /// <summary>Whether the worker is inside the building.</summary>
     public bool WorkerInside { get; set; }
 

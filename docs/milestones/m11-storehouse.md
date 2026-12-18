@@ -4,8 +4,8 @@ Goal and done condition: [roadmap, M11](../roadmap.md#m11-storehouse). Marks:
 [Leads](AGENTS.md#leads).
 
 The storehouse is the building type `0xa` ([Food buildings](../rules/food-buildings.md)). The engine knows it
-as a storage in its catalog, and `BuildingPlacement.PlaceableOf` does not place it
-([Build sites](../rules/build-sites.md)). The castle is the only storage the engine runs.
+as a storage in its catalog, and `BuildingPlacement.PlaceableOf` places it
+([Build sites](../rules/build-sites.md)). The castle is the only storage the searches reach.
 
 ## The building
 

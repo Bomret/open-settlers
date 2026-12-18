@@ -22,6 +22,18 @@ public sealed class StorageTable(ContentCatalog catalog)
         .. Enumerable.Range(0, Territory.Players).Select(player => new StorageItem(catalog, player)),
     ];
 
+    /// <summary>
+    /// The slot limit (the word <c>+0x264</c>, <c>docs/rules/item-tables.md</c>): an item takes no slot at or past it. The engine sets none
+    /// (the program's value is inferred), so a game holds as many items as its storages need.
+    /// </summary>
+    public int Limit { get; set; } = int.MaxValue;
+
+    /// <summary>Whether the next item would take a slot at or past <see cref="Limit"/>: the allocator then changes nothing (<c>0x45dd1c</c>).</summary>
+    public bool IsFull => NextSlot >= Limit;
+
+    /// <summary>The item whose building stands in the slot of the building table, or null for none.</summary>
+    public StorageItem? OfBuilding(int buildingSlot) => All.FirstOrDefault(item => item.BuildingSlot == buildingSlot);
+
     /// <summary>The number of slots, free ones before the last item included (<c>+0x266</c>).</summary>
     public int Count => _items.Count;
 
@@ -46,13 +58,14 @@ public sealed class StorageTable(ContentCatalog catalog)
     public bool IsUsed(int slot) => (uint)slot < _items.Count && _items[slot] is not null;
 
     /// <summary>
-    /// Takes the first free slot for a new, empty item of the player and returns the item. Throws <see cref="ArgumentOutOfRangeException"/>
+    /// Takes the first free slot for a new item of the player that holds no good and returns the item (the allocator clears the item, <c>0x45dd1c</c>). Throws <see cref="ArgumentOutOfRangeException"/>
     /// for a player outside 0 to 3, naming it.
     /// </summary>
     public StorageItem Allocate(int player)
     {
         var slot = NextSlot;
         var item = new StorageItem(catalog, Territory.CheckPlayer(player), slot);
+        item.Place(new Dictionary<Good, int>());
         if (slot == _items.Count)
         {
             _items.Add(item);

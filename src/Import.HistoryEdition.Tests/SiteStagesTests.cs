@@ -245,7 +245,8 @@ public sealed class SiteStagesTests
         ObjectSprites.SiteLayerEntry(SiteLayer.Finished, BuildingType.Sawmill).Should().Be(1250 + 160);
         ObjectSprites.SiteLayerEntry(SiteLayer.Ground, BuildingType.Forester).Should().Be(1250 + 144);
         ObjectSprites.SiteLayerEntry(SiteLayer.Base, BuildingType.Forester).Should().Be(1250 + 145);
-        ObjectSprites.SiteLayerEntry(SiteLayer.Stage, BuildingType.Storehouse).Should().BeNull();
+        ObjectSprites.SiteLayerEntry(SiteLayer.Stage, BuildingType.Storehouse).Should().Be(1250 + 193);
+        ObjectSprites.SiteLayerEntry(SiteLayer.Finished, BuildingType.Storehouse).Should().Be(1250 + 192);
     }
 
     static ObjectImage Image(int width, int height, int offsetX = 0, int offsetY = 0, byte value = 7)

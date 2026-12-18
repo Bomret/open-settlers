@@ -62,8 +62,9 @@ its stable name (`BuildGoals`): goal 1 the fisher, 2 the woodcutter, 4 the stone
 storehouse, 11 the guard hut, 12 the farm, 13 the butcher, 14 the pig farm, 15 the mill, 16 the baker, 17 the sawmill, 18 the iron smelter, 19 the toolmaker,
 20 the weaponsmith, 21 the watchtower, 22 the large castle, and 23 the gold smelter. Goal 3 (the boat builder) has no engine type. The rule reads no original
 code, so the basic set, which gives its entries none, plays the same goals. A building type beyond these (a content set's own) is no goal and no count. A goal
-is available where its type is an entry of the content catalog that a player's placement builds (`BuildingPlacement.PlaceableOf`): the storehouse, which no
-player places, is never available, so the entry never chooses goal 10 and no storehouse placement raises `+0x1b8` or searches a road.
+is available where its type is an entry of the content catalog that a player's placement builds (`BuildingPlacement.PlaceableOf`): the storehouse, which the
+computer player does not place (**stand-in** until the question of its placement in `docs/milestones/m11-storehouse.md` is answered), is never available
+(`BuildGoals.IsAvailable`), so the entry never chooses goal 10 and no storehouse placement raises `+0x1b8` or searches a road.
 
 **Goal 3's word.** Goal 3 writes the boat builder's planks word (`+0x14a`) to a value no step of the slider makes. The engine sends it as a command of the
 player, `SetSetting` with the exact word (`Command.Word`, `DistributionSettings.TrySetWord`), so no part of the simulation but the player's command path

@@ -204,6 +204,10 @@ public sealed class CastleRoster(
         {
             HandleCastle(building);
         }
+        else if (!building.Constructing && tables.IsStorage(building.Type))
+        {
+            HandleStorehouse(building);
+        }
         else if (
             tables.WorkerOf(building.Type) is { } request
             && !building.Constructing
@@ -214,13 +218,79 @@ public sealed class CastleRoster(
         }
     }
 
+    /// <summary>The request a storehouse makes for its keeper: a carrier, job 0, with no tool (0x42ecc7).</summary>
+    public static WorkerRequest KeeperRequest { get; } = new() { Job = new Carrier(), Tool = Good.None };
+
+    // The handler of a storehouse (entry 0xa of 0x42cd1d, 0x42ecc7, docs/rules/storehouse.md). The first turn takes the building's item from
+    // the table, which a full table refuses: the building asks again at each turn and no keeper is asked for. The item holds the building and
+    // its flag, and the building's fill counter reads full, so that each good handed in is stocked; that turn ends there (0x42ed8d). The turns after ask for
+    // the keeper while no worker is inside or on the way, and end in the tail the castle's handler shares (Tail).
+    void HandleStorehouse(Building building)
+    {
+        if (!building.AtWork)
+        {
+            if (storages.IsFull)
+            {
+                return;
+            }
+
+            storages.Allocate(building.Player).Anchor(buildings.SlotOf(building), building.Flag);
+            building.AtWork = true;
+            building.FillLow = FullFill;
+            building.FillHigh = FullFill;
+
+            // The first turn ends here (0x42ed85 to 0x42ed8d): it runs no tail.
+            return;
+        }
+
+        if (!(building.WorkerInside || building.WorkerOnTheWay))
+        {
+            AskForWorker(building, KeeperRequest);
+        }
+
+        Tail(building);
+    }
+
+    // The tail both storage handlers share (0x42edb9). Where a worker is inside and the item holds no settler without a job (the word +0x40;
+    // the switches' mask is not ported yet), the owner's countdown (+0x160) falls and, where it was 0, starts again at 5 and asks for a settler of
+    // job 21: the search of that request reaches the other storages (not ported yet), so it finds none. The owner's sum of castle gold takes the
+    // gold the item holds (+0x22 of the item, +0x180 of the player's block). The link of the building's node is cleared where it names a settler
+    // that stands elsewhere. The countdown +0x174 of the castle's handler is its own, before the tail.
+    void Tail(Building building)
+    {
+        if (storages.OfBuilding(buildings.SlotOf(building)) is not { } item)
+        {
+            return;
+        }
+
+        if (building.WorkerInside && item.JoblessCount == 0)
+        {
+            var countdown = players.JoblessCountdown;
+            if (countdown[building.Player]-- == 0)
+            {
+                countdown[building.Player] = PlayerBlocks.JoblessCountdownStart;
+            }
+        }
+
+        players.CastleGold[building.Player] += item.Count(Good.Gold);
+        var node = movement.Map.Index(building.X, building.Y);
+        if (
+            movement.Occupant(node) is not 0 and var occupant
+            && settlers[occupant] is var there
+            && (there.X != building.X || there.Y != building.Y)
+        )
+        {
+            movement.Release(node);
+        }
+    }
+
     // The first castle's handler (0x42e7e0, docs/rules/military-settings.md), as far as it keeps the wanted defenders: the player's
     // wanted count (+0x18a) against the count standing inside (+0x18c). Equal, it exchanges the levels of the best defender and the
     // weakest waiting knight; fewer wanted, it sends the newest defender back to wait; more wanted, it posts the best waiting knight, or
     // makes a jobless settler a knight where the stock holds a sword and a shield. The tail adds the gold the stock holds (the word +0x22
-    // of the storage item) to the player's sum of castle gold (+0x180, docs/rules/military-gold.md). **Not ported:** the countdown (+0x174)
-    // that repeats the request for a knight from other storages, which finds none in a game of one storage, the request for a jobless
-    // settler at the tail, and the clearing of the node's settler word.
+    // of the storage item) to the player's sum of castle gold (+0x180, docs/rules/military-gold.md), in the tail the storehouse's handler shares
+    // (Tail). **Not ported:** the countdown (+0x174) that repeats the request for a knight from other storages, which finds none in a game of
+    // one storage.
     void HandleCastle(Building building)
     {
         var player = building.Player;
@@ -240,7 +310,7 @@ public sealed class CastleRoster(
             PostDefender(building, player, storage);
         }
 
-        players.CastleGold[player] += storage.Count(Good.Gold);
+        Tail(building);
     }
 
     // The level of a knight as 0x42e7e0 counts it: 1 for the first knight's job, up to 5.
@@ -572,6 +642,7 @@ public sealed class CastleRoster(
         var settler = settlers[slot];
         movement.Become(settler, new Leaving { Errand = new ToBuilding { At = building.Flag } });
         building.WorkerOnTheWay = true;
+        building.Asked = slot;
         storage.LeavingCount++;
         var buildingSlot = buildings.SlotOf(building);
         var buildingId = history.BuildingId(buildingSlot);

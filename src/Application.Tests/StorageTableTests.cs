@@ -62,4 +62,31 @@ public sealed class StorageTableTests
         game.Storages[1].Waiting(new Woodcutter()).Should().Be(slot);
         game.Storages[0].Waiting(new Woodcutter()).Should().Be(0);
     }
+
+    [TestMethod]
+    public void TheTableIsFullWhereTheNextSlotLiesAtTheLimitAndAFreedSlotMakesRoom()
+    {
+        var table = new StorageTable(TestCatalog.Default) { Limit = 2 };
+        table.IsFull.Should().BeFalse();
+        table.Allocate(0);
+        var second = table.Allocate(0);
+
+        table.IsFull.Should().BeTrue(because: "the next slot is the limit");
+
+        table.Free(second.Slot);
+
+        table.IsFull.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void TheItemOfABuildingIsTheOneAnchoredToItsSlotAndNullForNone()
+    {
+        var table = new StorageTable(TestCatalog.Default);
+        table.Allocate(0).Anchor(4, 7);
+        var other = table.Allocate(1);
+        other.Anchor(9, 12);
+
+        table.OfBuilding(9).Should().BeSameAs(other);
+        table.OfBuilding(5).Should().BeNull();
+    }
 }

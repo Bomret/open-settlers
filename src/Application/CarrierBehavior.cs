@@ -24,7 +24,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="goods">The goods on the flags: the goods turn and the exchange.</param>
 /// <param name="roster">The list of waiting settlers of a player's storage, which a carrier request takes a settler from.</param>
 /// <param name="step">The shared walk's step along a road: true where the settler goes on within its turn.</param>
-/// <param name="addToStock">A good was handed into the castle of the player: that player's storage counts it.</param>
+/// <param name="addToStock">A good was handed into the storage in the slot of the building table: that storage counts it.</param>
 /// <param name="inLayout">Whether a layout is being built: its rules record their events with the cause layout.</param>
 public sealed class CarrierBehavior(
     SettlerMovement movement,
@@ -600,8 +600,8 @@ public sealed class CarrierBehavior(
 
     // State 0xe (0x43c4ea) when its timer has run out. The first time the good goes into the building: its byte 8 or 9 (the
     // handover counter of the good's entry, RuleTables.HandoverCounterOf) gains 0x0f, and where that carries out of the byte the
-    // word of both bytes becomes 0xffff and the good is counted in the building's storage, up to 50000. The castle's bytes are
-    // 0xffff, so each good delivered to it counts. The carrier then turns the frame round, takes the other half of the step's
+    // word of both bytes becomes 0xffff and the good is counted in the building's storage, up to 50000. The bytes of a storage's building
+    // are 0xffff (the castle's from its placement, a storehouse's from its first turn), so each good delivered to it counts. The carrier then turns the frame round, takes the other half of the step's
     // time, and the second time goes on in state 3 at the flag, where the exchange runs again.
     void Handover(int slot, Settler settler)
     {
@@ -633,9 +633,9 @@ public sealed class CarrierBehavior(
                     {
                         building.FillLow = 0xff;
                         building.FillHigh = 0xff;
-                        if (building.Type == BuildingType.Castle)
+                        if (movement.Tables.IsStorage(building.Type))
                         {
-                            addToStock(building.Player, good);
+                            addToStock(buildings.SlotOf(building), good);
                         }
                     }
 

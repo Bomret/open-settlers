@@ -160,7 +160,7 @@ public static class GameFactory
             goods,
             roster,
             roadStep.Step,
-            (player, good) => storages.Of(player).Add(good),
+            (buildingSlot, good) => storages.OfBuilding(buildingSlot)?.Add(good),
             () => causes.InLayout
         );
         var territory = new Territory(map, buildings, tables);
