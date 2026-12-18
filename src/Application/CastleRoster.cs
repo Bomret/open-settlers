@@ -223,8 +223,8 @@ public sealed class CastleRoster(
 
     // The handler of a storehouse (entry 0xa of 0x42cd1d, 0x42ecc7, docs/rules/storehouse.md). The first turn takes the building's item from
     // the table, which a full table refuses: the building asks again at each turn and no keeper is asked for. The item holds the building and
-    // its flag, and the building's fill counter reads full, so that each good handed in is stocked. The turns after ask for the keeper while no
-    // worker is inside or on the way. Every turn that has an item ends in the tail the castle's handler shares (Tail).
+    // its flag, and the building's fill counter reads full, so that each good handed in is stocked; that turn ends there (0x42ed8d). The turns after ask for
+    // the keeper while no worker is inside or on the way, and end in the tail the castle's handler shares (Tail).
     void HandleStorehouse(Building building)
     {
         if (!building.AtWork)
@@ -238,8 +238,12 @@ public sealed class CastleRoster(
             building.AtWork = true;
             building.FillLow = FullFill;
             building.FillHigh = FullFill;
+
+            // The first turn ends here (0x42ed85 to 0x42ed8d): it runs no tail.
+            return;
         }
-        else if (!(building.WorkerInside || building.WorkerOnTheWay))
+
+        if (!(building.WorkerInside || building.WorkerOnTheWay))
         {
             AskForWorker(building, KeeperRequest);
         }
@@ -638,6 +642,7 @@ public sealed class CastleRoster(
         var settler = settlers[slot];
         movement.Become(settler, new Leaving { Errand = new ToBuilding { At = building.Flag } });
         building.WorkerOnTheWay = true;
+        building.Asked = slot;
         storage.LeavingCount++;
         var buildingSlot = buildings.SlotOf(building);
         var buildingId = history.BuildingId(buildingSlot);

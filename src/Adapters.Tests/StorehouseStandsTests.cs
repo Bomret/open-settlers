@@ -184,6 +184,7 @@ public sealed class StorehouseStandsTests
         game.Buildings[BuildingSlot]
             .Worker.Should()
             .Be(KeeperSlot, because: "the recording's keeper is the settler of the worker link");
+        // site-keeper keeps no flag token, so the flag's two bytes stand on the stand-stock capture.
         var mark = FlagEncoder.StorageMark(game.Flags[game.Buildings[BuildingSlot].Flag]);
         var stood = Scenario("stand-stock").Lines.Single()["flag"];
         (mark.At42, mark.At44)

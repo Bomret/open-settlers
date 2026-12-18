@@ -190,16 +190,15 @@ public sealed class WalkBehavior(
 
         var coming = building.WorkerOnTheWay;
         // A settler that walks into a storage without being the one it asked for is no worker of it: a storehouse that waits for its keeper
-        // keeps asking for him (docs/rules/storehouse.md).
-        if (coming || !tables.IsStorage(building.Type))
+        // keeps asking for him, and its keeper stays on the way (docs/rules/storehouse.md).
+        if (!tables.IsStorage(building.Type) || (coming && building.Asked == slot))
         {
             building.WorkerInside = true;
-        }
-
-        building.WorkerOnTheWay = false;
-        if (coming)
-        {
-            building.Worker = slot;
+            building.WorkerOnTheWay = false;
+            if (coming)
+            {
+                building.Worker = slot;
+            }
         }
 
         var buildingId = history.BuildingId(buildings.SlotOf(building));
@@ -289,6 +288,7 @@ public sealed class WalkBehavior(
         }
 
         hut.WorkerOnTheWay = true;
+        hut.Asked = slot;
         movement.Become(settler, new Leaving { Errand = new ToBuilding { At = hut.Flag } });
         settler.X = flag.X;
         settler.Y = flag.Y;

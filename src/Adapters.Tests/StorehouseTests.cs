@@ -143,6 +143,75 @@ public sealed class StorehouseTests
     }
 
     [TestMethod]
+    public void ASettlerThatWalksInWhileTheKeeperIsOnTheWayDoesNotTakeHisPlace()
+    {
+        var game = World(site: false);
+        game.PlaceFinishedBuilding(BuildingType.Storehouse, SiteX, SiteY).Should().BeTrue();
+        var building = Storehouse(game);
+        var flag = game.Flags[building.Flag];
+        RunUntil(game, () => building.WorkerOnTheWay);
+        var keeperSlot = game
+            .Settlers.Select((settler, at) => (settler, at))
+            .Single(x => x.settler.Activity.GoingTo is ToBuilding { At: var at } && at == building.Flag)
+            .at;
+        var slot = game.Settlers.Select((settler, at) => (settler, at)).First(x => x.settler.Job is Jobless).at;
+        var walker = game.Settlers[slot];
+        walker.TakeUp(new Carrier());
+        walker.X = flag.X;
+        walker.Y = flag.Y;
+        walker.Activity = new Walks
+        {
+            Errand = new ToBuilding { At = building.Flag },
+            Heading = new Heading { Value = 0 },
+        };
+        walker.Timer = 0;
+
+        var inside = false;
+        for (var tick = 0; tick < 30 && !inside; tick++)
+        {
+            game.Tick();
+            inside = walker.X == building.X && walker.Y == building.Y;
+        }
+
+        inside.Should().BeTrue(because: "the settler passed the door while the keeper walks");
+        building.Worker.Should().NotBe(slot, because: "the settler is no worker of the storehouse");
+        building.WorkerOnTheWay.Should().BeTrue(because: "the keeper is still on his way");
+        game.Settlers[keeperSlot].Activity.GoingTo.Should().BeOfType<ToBuilding>();
+
+        // The walker holds the door node (its start routine does nothing for him); he stands elsewhere now, and the storehouse's tail frees the node.
+        walker.X = SiteX + 4;
+        walker.Activity = new WaitsInCastle { Storage = 0 };
+
+        RunUntil(game, () => game.Flags[building.Flag].IsStorage);
+
+        building.Worker.Should().Be(keeperSlot, because: "the settler the storehouse asked for becomes its keeper");
+        game.Settlers[keeperSlot].Job.Should().Be(new CastleSettler());
+        walker.Job.Should().Be(new Carrier(), because: "the walker is no goods settler of the storehouse");
+    }
+
+    [TestMethod]
+    public void TheFirstTurnTakesTheItemAndEndsBeforeTheTailWhichTheNextTurnRuns()
+    {
+        var game = World(site: false);
+        game.PlaceFinishedBuilding(BuildingType.Storehouse, SiteX, SiteY).Should().BeTrue();
+        var building = Storehouse(game);
+        // A knight that waits in the castle holds the building's node in the settler table and stands elsewhere.
+        var stranger = game.StandKnight(SiteX, SiteY, 0);
+        game.Settlers[stranger].X = SiteX + 4;
+        bool Held() => game.OccupiedMovementSlots.Any(held => held.Slot == stranger);
+
+        RunUntil(game, () => building.AtWork);
+
+        Held().Should().BeTrue(because: "the first turn ends before the tail (0x42ed85), which clears the node's link");
+
+        ConstructionWorld.Run(game, 200);
+
+        Held()
+            .Should()
+            .BeFalse(because: "the next turn runs the tail, which clears the link of a settler that stands elsewhere");
+    }
+
+    [TestMethod]
     public void AGoodHandedIntoAStorehouseWithItsKeeperIsStockedInTheStorehousesItemAndNotTheCastles()
     {
         var game = World(site: false);
