@@ -274,10 +274,12 @@ public static class ConstructionTables
         byte[]? goodKinds = null,
         IEnumerable<(Job Job, object Data)>? jobData = null,
         byte largeBuildingClass = 0,
-        ObjectCounterTable? objectCounters = null
+        ObjectCounterTable? objectCounters = null,
+        byte[]? objectSizes = null
     ) =>
         MadeProgram.MadeTables(
             objectCounters: objectCounters,
+            objectSizes: objectSizes,
             stepTime: stepTime,
             workers: workers ?? Workers(),
             builderRequest: new WorkerRequest { Job = new Builder(), Tool = BuilderTool },
