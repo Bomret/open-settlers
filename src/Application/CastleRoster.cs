@@ -235,6 +235,12 @@ public sealed class CastleRoster(
             );
             history.FillSettler(slot);
             slots.Add(slot);
+            if (job is CastleSettler)
+            {
+                // 0x442f0c keeps the slot of the castle's own settler in the player's word +0x16e, for the castle's take-down.
+                players.CastleSettler[player] = slot;
+            }
+
             if (job is Jobless)
             {
                 // 0x44333d counts each settler it creates in the item's word +0x40; a settler that takes a job takes it off again.

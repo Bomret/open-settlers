@@ -868,7 +868,13 @@ public sealed class Removal(
     /// </summary>
     public void TakeDown(Building building) => TakeBuildingDown(building);
 
-    // 0x4617fd for a building that is not the castle: the building is marked taken down (it burns for 0x7ff clock units, Burn), its
+    /// <summary>
+    /// The castle's take-down by the capture (<c>0x430515</c> to <c>0x430595</c> calls <c>0x4617fd</c> for the castle): the storage branch frees the
+    /// castle's item and its settlers, the castle burns, its owner's land is updated, and where its worker is inside the castle-only steps run.
+    /// </summary>
+    public void TakeCastleDown(Building castle) => TakeBuildingDown(castle);
+
+    // 0x4617fd (the castle's too, by the capture): the building is marked taken down (it burns for 0x7ff clock units, Burn), its
     // node and its flag lose the marks of the building, its worker walks home, the goods that wait for it lose their destination
     // (ReleaseGoodsFor), and its flag goes where no road leaves it. A military building first gives its territory up where a knight
     // stands inside (the update runs with the building marked, so it claims nothing), and it sends its knights home where its
@@ -891,7 +897,8 @@ public sealed class Removal(
         ref var hutNode = ref Map.At(building.X, building.Y);
         hutNode.Roads = hutNode.Roads.Without(1);
         Map.At(flagNode).Roads = Map.At(flagNode).Roads.Without(4);
-        building.AtWork = false;
+        // Byte 5 bit 4 stays set where the storage branch ran: only the other types' branch clears it (0x4617fd, LAB_00461c7d).
+        building.AtWork = storages?.OfBuilding(buildings.SlotOf(building)) is not null;
         // The flag's request bytes +0x42 and +0x44 are cleared (0x4617fd, docs/rules/storehouse.md, "The take-down"): the flag is no storage's any more,
         // so the searches of the settlers pass it by.
         flag.IsStorage = false;
@@ -899,8 +906,10 @@ public sealed class Removal(
         building.MinerOut = false;
         building.Occupied = false;
         var knights = building.Knights.ToList();
-        if (knights.Count > 0)
+        var isCastle = building.Type == BuildingType.Castle;
+        if (knights.Count > 0 || isCastle)
         {
+            // The castle's branch runs the update whatever it holds (0x4617fd, type 0x60).
             territory?.Update(building.X, building.Y);
         }
 
@@ -960,6 +969,10 @@ public sealed class Removal(
                     SendKnightHome(knight);
                 }
             }
+            else if (isCastle)
+            {
+                SendCastleSettlerHome(building.Player);
+            }
             else
             {
                 SendWorkerHome(worker);
@@ -973,7 +986,7 @@ public sealed class Removal(
         }
     }
 
-    // The storage branch of 0x4617fd for a building with a storage item (the castle's is not reached, TakeBuildingAt; docs/rules/storehouse.md,
+    // The storage branch of 0x4617fd for a building with a storage item (the castle's is reached by the capture, TakeCastleDown; docs/rules/storehouse.md,
     // "The take-down"): the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item; the goods in its request slots,
     // +0x3a to +0x3e, are not held by the engine, whose storage lays a handed-out good at once), the item is freed with its stock, and the
     // settlers of the building's node in state 1 or 15 go on in slot order: the first twelve leave (state 0x1c), each further one is freed, and a
@@ -1018,6 +1031,25 @@ public sealed class Removal(
             }
 
             settlers.Free(slot);
+        }
+    }
+
+    // The castle-only steps of the worker branch of 0x4617fd (type 0x60, status bit 6 set): the owner's morale adjustment (+0x15e) falls by 1, and the
+    // castle's own settler, the one the word +0x16e names, loses its job and walks home (state 0x19 where it holds its node, else 0x1c). Player byte 3
+    // bit 3, which the castle's placement set and this clears, is read by no routine of the dump, so the engine holds no such bit. The program
+    // writes the settler of the slot blindly; the engine leaves a slot alone that no longer holds the castle's settler (inferred guard).
+    void SendCastleSettlerHome(int owner)
+    {
+        if (players is null)
+        {
+            return;
+        }
+
+        players.MoraleAdjustment[owner]--;
+        var slot = players.CastleSettler[owner];
+        if (slot >= 0 && slot < settlers.Count && !settlers.IsFree(slot) && settlers[slot].Job is CastleSettler)
+        {
+            SendWorkerHome(slot);
         }
     }
 

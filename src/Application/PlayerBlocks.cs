@@ -180,6 +180,19 @@ public sealed partial class PlayerBlocks
     /// <summary>The gold total each morale step wrote (the word <c>+0x188</c>).</summary>
     public int[] GoldTotal { get; } = new int[Territory.Players];
 
+    /// <summary>
+    /// The adjustment of the morale (the word <c>+0x15e</c>): the capture of a castle raises the conqueror's by 1 (<c>0x43058d</c>), and the
+    /// take-down of a castle whose worker is inside lowers its owner's by 1 (<c>0x4617fd</c>). The morale step moves the morale by it
+    /// (<see cref="Domain.Morale.Of"/>).
+    /// </summary>
+    public short[] MoraleAdjustment { get; } = new short[Territory.Players];
+
+    /// <summary>
+    /// The slot of the settler the castle's placement made first (the word <c>+0x16e</c>, <c>0x442f0c</c>): the castle's own settler, job 4,
+    /// whom the castle's take-down sends home as a carrier. -1 where no castle was placed.
+    /// </summary>
+    public int[] CastleSettler { get; } = [-1, -1, -1, -1];
+
     /// <summary>The knights that stand as defenders in the player's castle, state <c>0x4b</c> (the word <c>+0x18c</c>).</summary>
     public int[] Defenders { get; } = new int[Territory.Players];
 
@@ -317,8 +330,7 @@ public sealed partial class PlayerBlocks
         {
             var held = (long)GoldInBuildings[player] + CastleGold[player];
             GoldTotal[player] = Domain.Morale.GoldTotal(GoldInBuildings[player], CastleGold[player]);
-            // The adjustment of the morale (+0x15e) is 0: no rule of the engine writes it.
-            var morale = Domain.Morale.Of(held, totalGold, Share, 0);
+            var morale = Domain.Morale.Of(held, totalGold, Share, MoraleAdjustment[player]);
             Morale[player] = morale;
             var others = Enumerable
                 .Range(0, Territory.Players)

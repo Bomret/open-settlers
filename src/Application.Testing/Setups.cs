@@ -22,4 +22,18 @@ public static class Setups
                 new PlayerSetup { Player = 1, SecondParty = true },
             ],
         };
+
+    /// <summary>
+    /// Player 0 and player 1, both players of the game that a replay leaves out of it (<see cref="GameStart.Replay"/>): player 1 can place a castle, which
+    /// a second party cannot, and so can be the castle that the other player captures.
+    /// </summary>
+    public static GameStart ReplayWithTwoPlayersOutOfGame() =>
+        new()
+        {
+            Players =
+            [
+                new PlayerSetup { Player = 0, OutOfGame = true },
+                new PlayerSetup { Player = 1, OutOfGame = true },
+            ],
+        };
 }

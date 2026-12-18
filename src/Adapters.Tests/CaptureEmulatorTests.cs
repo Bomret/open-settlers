@@ -32,6 +32,7 @@ public sealed class CaptureEmulatorTests
         [11] = BuildingType.GuardHut,
         [21] = BuildingType.Watchtower,
         [22] = BuildingType.LargeCastle,
+        [24] = BuildingType.Castle,
     };
 
     // The scenarios the engine replays alone.
@@ -51,6 +52,8 @@ public sealed class CaptureEmulatorTests
         "capture-second",
         "capture-gold",
         "capture-gold-worker",
+        "capture-castle",
+        "capture-castle-worker",
     ];
 
     public static IEnumerable<object[]> Scenarios => Replayed.Select(name => new object[] { name });
@@ -163,6 +166,9 @@ public sealed class CaptureEmulatorTests
 
         public Building? Home { get; init; }
 
+        // The settlers that wait in the castle of the second party, in slot order.
+        public List<int> Inside { get; init; } = [];
+
         public int? RazeAt { get; init; }
 
         public int Full { get; init; }
@@ -176,6 +182,55 @@ public sealed class CaptureEmulatorTests
         {
             var slot = game.StandKnight(60, 60, 0);
             game.Settlers[slot].Activity = new RawState { StateCode = 0 };
+        }
+    }
+
+    // The castle of the second party, stood as the recording's "stores" line stands its item: a finished castle of player 1 with the settlers of the
+    // line's WAITING part in its item (job numbers, as the emulator names them), and the owner's strength and knight counts of the line "start".
+    static void PlaceCastleOfSecondParty(Game game, List<string> raw, int x, int y)
+    {
+        var waiting = raw.Single(line => line.StartsWith("stores stood=", StringComparison.Ordinal));
+        var jobs = Regex
+            .Matches(waiting, @"\d+:(\d+)\.01")
+            .Select(match => Job.Of(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)))
+            .ToList();
+        // The mission start stands the building without judging the node, so the ground around it is made fit for the engine's placement.
+        for (var dy = -4; dy <= 4; dy++)
+        {
+            for (var dx = -4; dx <= 4; dx++)
+            {
+                ref var node = ref game.Map.At(x + dx, y + dy);
+                node.Object = MapObject.None;
+                node.Height = 12;
+            }
+        }
+
+        game.Enqueue(
+            new Command
+            {
+                Tick = 0,
+                Player = 1,
+                Kind = CommandKind.PlaceCastle,
+                X = x,
+                Y = y,
+                Settlers = jobs,
+            }
+        );
+        game.ApplyCommands();
+        var castle = game.Buildings.Single(candidate => candidate.Type == BuildingType.Castle && candidate.Player == 1);
+        castle.Constructing = false;
+        // The verb runs no building handler, so no defender comes out of the castle; the engine's handler stands still where the castle holds the one
+        // defender its setting wants (CastleRoster.HandleCastle).
+        game.Players.Defenders[1] = 1;
+        var start = raw.Single(line => line.StartsWith("start p0=", StringComparison.Ordinal));
+        game.Players.Strength[1] = int.Parse(
+            Regex.Match(start, @"p1=.* str=(\d+) cnt=").Groups[1].Value,
+            CultureInfo.InvariantCulture
+        );
+        var counts = Regex.Match(start, @"p1=.* cnt=(\d+)\.(\d+)\.(\d+)\.(\d+)\.(\d+)");
+        for (var level = 0; level < 5; level++)
+        {
+            game.Players.KnightsAt[1][level] = int.Parse(counts.Groups[level + 1].Value, CultureInfo.InvariantCulture);
         }
     }
 
@@ -212,9 +267,11 @@ public sealed class CaptureEmulatorTests
             tables,
             map,
             int.Parse(command[4], CultureInfo.InvariantCulture),
-            setup: Setups.ReplayWithSecondParty()
+            setup: name.StartsWith("capture-castle", StringComparison.Ordinal)
+                ? Setups.ReplayWithTwoPlayersOutOfGame()
+                : Setups.ReplayWithSecondParty()
         );
-        var options = command.ElementAtOrDefault(9)?.Split(',') ?? [];
+        var options = command.ElementAtOrDefault(9)?.Split('#')[0].Split(',') ?? [];
         var own = options.Contains("own");
         var burn = options.Contains("burn");
         var fill = options
@@ -246,6 +303,12 @@ public sealed class CaptureEmulatorTests
             // The mission start puts a building where its list says and does not judge the node (the verb records the verdict and places on
             // it), so an object of the generated map on the node goes first, as the engine's placement refuses a node that holds one.
             game.Map.At(x, y).Object = MapObject.None;
+            if (Types[type] == BuildingType.Castle)
+            {
+                PlaceCastleOfSecondParty(game, raw, x, y);
+                continue;
+            }
+
             game.PlaceFinishedBuilding(Types[type], x, y, 1).Should().BeTrue($"{name}: the building at {x},{y}");
             game.StandKnightsInBuilding(x, y, [.. Enumerable.Range(0, 3).Select(_ => (Job)new Knight(0))])
                 .Should()
@@ -406,8 +469,18 @@ public sealed class CaptureEmulatorTests
             game.Players.Military[0].TrySet(MilitarySetting.Kept(line), 4);
         }
 
+        var inside = Enumerable
+            .Range(0, game.Settlers.Count)
+            .Where(slot => game.Settlers[slot] is { Player: 1, Activity: WaitsInCastle })
+            .ToList();
         var held = buildings.SelectMany(building => building.Knights).Concat(attackers).ToHashSet();
-        foreach (var slot in Enumerable.Range(0, game.Settlers.Count).Where(slot => !held.Contains(slot)))
+        foreach (
+            var slot in Enumerable
+                .Range(0, game.Settlers.Count)
+                .Where(slot =>
+                    !held.Contains(slot) && game.Settlers[slot] is not { Player: 1, Activity: WaitsInCastle }
+                )
+        )
         {
             game.Settlers[slot].Activity = new RawState { StateCode = 0 };
         }
@@ -419,6 +492,7 @@ public sealed class CaptureEmulatorTests
             Attackers = attackers,
             Passes = int.Parse(command[8], CultureInfo.InvariantCulture),
             Home = home,
+            Inside = inside,
             RazeAt = options
                 .Where(option => option.StartsWith("raze@", StringComparison.Ordinal))
                 .Select(option => (int?)int.Parse(option[5..], CultureInfo.InvariantCulture))
@@ -484,7 +558,7 @@ public sealed class CaptureEmulatorTests
             {
                 Owner = building.Player,
                 Burns = building.IsDemolishing || building.IsFree,
-                Occupied = building.Occupied,
+                Occupied = building.Occupied || (building.AtWork && building.IsDemolishing),
                 Byte8 = building.IsFree ? 0 : BuildingEncoder.Fill(building) & 0xff,
                 Distance = building.EnemyDistance,
                 Gold = building.FillHigh >> 4,
@@ -500,6 +574,8 @@ public sealed class CaptureEmulatorTests
                     Byte8 = got[index].Byte8,
                     Distance = got[index].Distance,
                     Gold = got[index].Gold,
+                    // The storage branch of the take-down leaves byte 5 bit 4 set; the engine's burn ran out and freed the building.
+                    Occupied = staged.Buildings[index].IsFree ? got[index].Occupied : ends[index].Occupied,
                 }
                 : ends[index];
             got[index].Should().Be(expected, because: $"{name}: building {index} of the command");
@@ -538,6 +614,100 @@ public sealed class CaptureEmulatorTests
         (staged.Game.Players.GoldTotal[0], staged.Game.Players.GoldTotal[1])
             .Should()
             .Be((totals[0], totals[1]), because: $"{name}: the gold total of player 0 and player 1");
+    }
+
+    public static IEnumerable<object[]> CastleScenarios =>
+        new[] { "capture-castle", "capture-castle-worker" }.Select(name => new object[] { name });
+
+    // The take-down of a captured castle (docs/rules/military-fight.md, "The capture", and docs/rules/storehouse.md, "The take-down"): the first twelve
+    // settlers in the castle escape and the rest are freed, a freed knight takes its weight off the strength and its level's count, the conqueror's morale
+    // adjustment (+0x15e) is 1, the owner's is -1 where the castle's worker is inside, the morale step moves each morale by it, and the owner keeps its
+    // castle bit. The numbers are the line "end" and the line "down" of the recording; the settlers are matched by their order in the castle's list.
+    [TestMethod]
+    [DynamicData(nameof(CastleScenarios))]
+    public void ACapturedCastleFreesItsSettlersAndMovesTheAdjustmentsAsTheEmulatorDoes(string name)
+    {
+        var raw = Raw(name);
+        // The recording runs the attackers' turns alone and then the burn alone; the engine runs every settler, and the settlers that escaped fight the
+        // attacker on the way home later. So the replay looks at the pass after the capture, and 40 passes on for the morale step.
+        var staged = Stage(name);
+        var game = staged.Game;
+        for (var pass = 0; pass < 100 && !staged.Buildings[0].IsDemolishing; pass++)
+        {
+            game.Tick();
+        }
+
+        staged.Buildings[0].IsDemolishing.Should().BeTrue(because: $"{name}: the attacker took the castle down");
+        var end = raw.Single(line => line.StartsWith("end ", StringComparison.Ordinal));
+        var first = int.Parse(
+            Regex
+                .Match(raw.Single(line => line.StartsWith("start down", StringComparison.Ordinal)), @"inside=(\d+):")
+                .Groups[1]
+                .Value,
+            CultureInfo.InvariantCulture
+        );
+        var freed = Regex
+            .Matches(
+                raw.Single(line => line.StartsWith("down freed=", StringComparison.Ordinal)).Split(" escaped=")[0],
+                @"(\d+):\d+:w="
+            )
+            .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) - first)
+            .ToList();
+
+        for (var index = 0; index < staged.Inside.Count; index++)
+        {
+            var slot = staged.Inside[index];
+            var gone = slot >= game.Settlers.Count || ((SettlerTable)game.Settlers).IsFree(slot);
+            gone.Should().Be(freed.Contains(index), because: $"{name}: the settler {index} of the castle");
+            if (!gone)
+            {
+                game.Settlers[slot]
+                    .Activity.Should()
+                    .BeOfType<ClaimsHomeNode>(because: $"{name}: the settler {index} escapes");
+            }
+        }
+
+        for (var pass = 0; pass < 40; pass++)
+        {
+            game.Tick();
+        }
+
+        int Field(int player, string field) =>
+            int.Parse(
+                Regex.Match(end, $@" p{player}=.*? {field}=(-?\d+)").Groups[1].Value,
+                CultureInfo.InvariantCulture
+            );
+
+        game.Players.Strength[1].Should().Be(Field(1, "str"), because: $"{name}: the owner's strength");
+        game.Players.MoraleAdjustment[0]
+            .Should()
+            .Be((short)Field(0, "adj"), because: $"{name}: the conqueror's adjustment");
+        game.Players.MoraleAdjustment[1]
+            .Should()
+            .Be((short)Field(1, "adj"), because: $"{name}: the owner's adjustment");
+        game.Players.HasCastle(1).Should().BeTrue(because: $"{name}: the castle bit stays");
+        for (var player = 0; player < 2; player++)
+        {
+            game.Players.Morale[player]
+                .Value.Should()
+                .Be(
+                    Convert.ToInt32(Regex.Match(end, $@" p{player}=.*? m=([0-9A-F]+)").Groups[1].Value, 16),
+                    because: $"{name}: the morale of player {player}"
+                );
+        }
+
+        var counts = Regex.Match(end, @" p1=.* cnt=(\d+)\.(\d+)\.(\d+)\.(\d+)\.(\d+)");
+        for (var level = 0; level < 5; level++)
+        {
+            game.Players.KnightsAt[1][level]
+                .Should()
+                .Be(
+                    int.Parse(counts.Groups[level + 1].Value, CultureInfo.InvariantCulture),
+                    because: $"{name}: level {level}"
+                );
+        }
+
+        game.Storages.OfPlayer(1).Should().BeEmpty(because: $"{name}: the castle's item is freed");
     }
 
     [TestMethod]
