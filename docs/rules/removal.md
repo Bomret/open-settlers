@@ -130,7 +130,7 @@ falls past the free slots at its end). It takes about 8 turns, 264 passes.
 
 **Emulated:** the games `hut-inside` (the worker is inside at the pass 571; it takes state `0x19` and walks home to the castle; the building
 burns until its slot is free at the pass 857) and `hut-flag-freed` match. **Inferred, not ported:** the buildings' and the castle's counts in
-the player block, the storage items' request fields (the last loop of `0x4312ed`), a worker that is outside the hut (what it does when
+the player block, the outstanding slots of the storage items (the last loop of `0x4312ed`, [Storehouse](storehouse.md#in-the-engine)), a worker that is outside the hut (what it does when
 it comes back to a hut that is gone is not recovered), the castle's branch (the territory), and a good whose
 destination flag holds no building (the program reads a null pointer there; the engine leaves it).
 

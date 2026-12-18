@@ -195,4 +195,12 @@ large building's is.
   (a take-down, a burn, or a capture of its building: `ReleaseGoodsFor`, `0x4312ed`) a settler whose target is its flag is sent home again (mode below 0), searches for a flag, and picks again, as a settler
   on its way to a building that is taken down does. A settler sent to another storage by the move of settlers without a job (`RequestJobless`, mode `0xfe`, job 21) is covered by the same release. The settler enters the item of
   the storage at the flag it reaches and waits in that item's list; a settler without a job is counted in its `+0x40` (`0x43cc5f`). The entry of job 4 (`0x43ceea`) is not ported.
-- **The take-down**, the switches, and the capture are not ported: the slices of the storehouse scope port them.
+- **The take-down** (`Removal.FreeStorage`, run by `TakeBuildingDown` for every building that has a storage item, so for a click, the computer's take-down, the radius-2 sweep of a
+  capture (`Removal.HandOver`), and a lost node (`Removal.TakeDownLostNode`) alike): the stock's gold goods come off the total of resource 1, the item is freed with its stock, and the settlers on the
+  building's node in the activities of states 1 and 15 go on in slot order, the first twelve to state `0x1c`, each further one freed; a freed knight takes its weight off its owner's strength and its level's
+  count (`PlayerBlocks.KnightsAt`). The keeper is sent home by the worker branch (`SendWorkerHome`). **Not ported:** the count of the other jobs (the engine holds only the knights'), and the goods of the
+  item's outstanding slots (`+0x3a` to `+0x3e`) counted lost by `Good_CountLost`, with the clearing of those slots by the last loop of `0x4312ed` (the loop over the storage items: it clears the second slot where its
+  flag word names the released flag and moves the second slot into the first where the first names it). The engine's storage lays a handed-out good on its own flag at once, so it holds no slot.
+  **Emulated:** `down-store-few` and `down-store-many` of `src/Adapters.Tests/storehouse-takedowns.txt`, quoted by `StorehouseTakeDownTests`.
+- The click on an own storehouse is class 3 of the check `0x44b6e6` (an object code 3 building, class 5), so the remove tool offers it; the castle's object code has class 6 and its click is refused (`Removal.ClickClass`).
+- The switches and the capture are not ported: the slices of the storehouse scope port them.
