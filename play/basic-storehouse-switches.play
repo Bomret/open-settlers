@@ -1,0 +1,47 @@
+# The switches of a storage, from a fresh game, with no install: a storehouse is built as in basic-storehouse, then the play script sets its goods switch to
+# refuse and its settlers switch to empty out, and the castle's goods switch to empty out, with the command a player's panel button sends
+# (docs/rules/storehouse.md, "The switches"). Each change is in the history of the building, and a switch command for a node that holds no storage changes
+# nothing. It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-storehouse-switches --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle stands at 24,3 and the storehouse at 25,1, as in basic-storehouse. The rules are the basic set's stand-ins (ADR 0018).
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+expect planks = 6
+expect stones = 5
+expect-count castle-settler = 1
+
+button Storehouse
+click-tile 25 1
+button Storehouse
+wait 0.3
+expect-at 25 1 storehouse
+
+button Road
+click-tile 25 4
+click-tile 25 3
+click-tile 26 3
+click-tile 26 2
+button Road
+wait 0.3
+expect-count road = 4
+
+fast-forward until planks = 2 max 20000
+wait 0.3
+expect planks = 2
+expect stones = 3
+fast-forward until ticks >= 20000 max 40000
+wait 0.3
+name store 25 1 storehouse
+expect store.constructing = false
+expect-count castle-settler = 2
+set-switch 25 1 goods refuse
+set-switch 25 1 settlers empty-out
+set-switch 24 3 goods accept
+set-switch 20 20 goods refuse
+wait 0.3
+expect-event store switch-set
+name castle 24 3 castle
+expect-event castle switch-set

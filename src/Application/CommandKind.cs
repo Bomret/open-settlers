@@ -103,8 +103,8 @@ public static class CommandKind
     /// Set a switch of the storage whose building stands on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>): <see cref="Command.Switch"/>
     /// names the switch (goods or settlers) and <see cref="Command.Mode"/> its new setting (accept, refuse, or empty out), as the buttons of the
     /// storage's panel do (<c>0x447956</c> to <c>0x447bf5</c>, <c>docs/rules/storehouse.md</c>, "The switches"). Refused, with no change, for a node that holds
-    /// no finished storage of the commanding player's with its item (another player's storage, a building that is no storage, a site, a storehouse whose
-    /// handler has not run yet), and for a command that names no switch or no setting.
+    /// no storage of the commanding player's with its item (another player's storage, a building that is no storage, a site or a storehouse whose
+    /// handler has not run yet, which holds no item), and for a command that names no switch or no setting.
     /// </summary>
     public const int SetSwitch = 12;
 

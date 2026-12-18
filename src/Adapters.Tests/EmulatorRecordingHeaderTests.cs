@@ -60,6 +60,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "settler-searches.txt",
         "smelter-removals.txt",
         "storage-searches.txt",
+        "storage-switches.txt",
         "storehouse-stands.txt",
         "storehouse-supply.txt",
         "storehouse-takedowns.txt",

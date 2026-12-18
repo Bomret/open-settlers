@@ -30,7 +30,6 @@ public sealed class SetSwitchHandler(
             command.Switch is not { } which
             || command.Mode is not { } mode
             || movement.BuildingAt(movement.Map.Index(command.X, command.Y)) is not { } building
-            || building.Constructing
             || building.Player != command.Player
             || !tables.IsStorage(building.Type)
             || storages.OfBuilding(buildings.SlotOf(building)) is not { } item
