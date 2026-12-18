@@ -1,0 +1,43 @@
+# A castle falls and its owner plays on (docs/rules/military-fight.md, "The capture"; docs/rules/storehouse.md, "The castle's fall") on layouts/castle-falls.jsonc with the
+# History Edition's art and rules: player 0's castle at 10,10 and watchtower at 16,12 hold three knights each. The second party's castle at 24,12 holds none, and its
+# storehouse at 28,12 and guard hut at 30,16 hold the land that stands once the castle's land is lost. A knight sent at the castle finds no defender at its flag and
+# takes the castle down: the castle burns, the conqueror's count rises, and the owner plays on to the bound with its storehouse standing. Run it with the install in SIEDLER_DIR:
+#   sh tools/play-run.sh castle-falls --content "$SIEDLER_DIR" --layout layouts/castle-falls.jsonc --fps 10
+wait 0.3
+fast-forward until ticks >= 12000 max 20000
+wait 0.3
+name target 24 12 castle
+shot standing 24 12 10 3
+set-setting hinterland-kept 0
+wait 0.3
+set-setting second-line-kept 0
+wait 0.3
+set-setting third-line-kept 0
+wait 0.3
+set-setting front-line-kept 0
+wait 0.3
+wait 0.5
+expect setting:front-line-kept = 0
+expect setting:third-line-kept = 0
+name tower 16 12 watchtower
+expect tower.knights = 3
+list target
+expect target.distance = 3
+expect target.attackable = 2
+expect-count castle = 2
+button Attack
+click-tile 24 12
+wait 0.3
+expect target.under-attack = true
+expect-event target attack-launched
+fast-forward until count castle = 1 max 40000
+wait 0.3
+expect-gone target
+expect-count castle = 1
+expect-count storehouse = 1
+shot fallen 24 12 10 3
+fast-forward until ticks >= 16000 max 40000
+wait 0.3
+expect-count storehouse = 1
+expect-count castle = 1
+shot played-on 28 12 8 3
