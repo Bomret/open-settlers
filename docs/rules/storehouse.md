@@ -145,10 +145,13 @@ large building's is.
   the settler goes on to the castle. `home-no-storage-left` takes the castle down before the walk: the settler keeps searching in state `0x10`, `0x19`, and `0x2`. The engine has no castle
   take-down, so its replay clears the castle flag's storage mark, which is what the take-down leaves the searches. `home-tie-goes-to-the-storehouse` and the other `home-` scenarios
   record the pick at the first flag and its keeping. `knight-castle-holds-storehouse-has-weapons` and `carrier-nearer-storehouse-empty` add the stock of swords and shields to the compared fields.
-  `worker-nearer-storehouse-makes-with-hatchet` and `knight-nearer-storehouse-makes` record the storehouse that makes a settler from its own stock: the `worker` verb's SET
-  `lw@32,JOB,0` writes 0 into the castle's list word of each asked job before the pass 32 (the castle holds no waiting woodcutter, or no waiting knight of any level), the
-  storehouse holds a settler without a job and a hatchet (or a sword and a shield), (the castle holds no hatchet, and 7 swords and 7 shields, the farther maker). The nearer storehouse sends its settler without a job in
-  state `0xf` (job byte 0) and its stock of the hatchet, the sword, and the shield stays at the count it had through the recorded passes (the replay clears the castle's list word with `StorageItem.ClearWaiting`).
+  `worker-nearer-storehouse-makes-with-hatchet` and `knight-nearer-storehouse-makes` record the storehouse that makes a settler from its own stock. The storehouse holds two settlers without a job
+  and the hatchet (or a sword and a shield), and the castle holds the other farther maker's stock (7 swords and 7 shields, no hatchet). The `worker` verb's SETs `lw@PASS,JOB,0` write 0 into the castle's
+  list word of each asked job at the pass 32 and at each pass from 43 to 66 (a waiting settler of the castle enters its list again at its next turn: the castle's woodcutter at the passes 42 and 58 of its recording), so the castle
+  holds no waiting woodcutter, or no waiting knight of any level, while the request runs. The first request at the pass 32 is the hut's carrier: the storehouse sends the first of its two settlers
+  without a job with job byte `0x00` (job 0). The second request at the pass 65 makes the asked settler of the storehouse's second settler without a job: it leaves with job byte `0x14` (job 5, the
+  woodcutter) and the storehouse's hatchet goes from 1 to 0, or with job byte `0x58` (job 22, the first of the knight jobs 22 to 26) and the sword and the shield go from 1 to 0 each. The storehouse's count
+  of settlers without a job goes from 1 to 0 and its count sent out from 0 to 1 in both. The replay clears the castle's list word with `StorageItem.ClearWaiting` at the same passes.
 - **The walk home** picks once with `StorageSearch.Pick` at the first flag (the nearest storage flag, or -1: the settler walks on in state `0x19`) and keeps the pick in the settler's
   target word to the end of the walk (`ToStorage.Target`), as the original does (`0x45d09b`): a storage that appears nearer on the way, or a tie, changes nothing. Where the storage is gone
   (a take-down, a burn, or a capture of its building: `ReleaseGoodsFor`, `0x4312ed`) a settler whose target is its flag is sent home again (mode below 0), searches for a flag, and picks again, as a settler

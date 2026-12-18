@@ -384,7 +384,7 @@ public sealed class SettlerSearchRecordingTests
         }
     }
 
-    // The sets lw@PASS,JOB,0 of a worker command (its 14th field, ';' apart) write 0 into the castle's list word of the job before the pass: the castle
+    // The sets lw@PASS,JOB,0 of a worker command (the field after PUTS, ';' apart) write 0 into the castle's list word of the job before the pass: the castle
     // holds no waiting settler of the job. The engine's castle is the storage of slot 0.
     static void EmptyCastleLists(Game game, string[] parts, int pass)
     {

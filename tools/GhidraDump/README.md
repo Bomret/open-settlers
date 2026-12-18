@@ -222,7 +222,7 @@ Every verb that builds a game takes them: the world verbs (`capture`, `supply`, 
 
 The setting `down=PASS@X,Y;...` (the verb `home` only) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.
 
-The verb `worker` takes its SETs as the 12th field (after `PASSES:WARM:LATE:LATEAT:PUTS`): `lw@PASS,JOB,VALUE` writes the list word of the job (the word at `+0x42 + 2 * JOB` of
+The verb `worker` takes its SETs as the field after PUTS (`PASSES:WARM:LATE:LATEAT:PUTS:SETS`, ';' apart): `lw@PASS,JOB,VALUE` writes the list word of the job (the word at `+0x42 + 2 * JOB` of
 the castle's storage item, decimal) before the pass PASS, and `0` makes a castle that holds no waiting settler of the job. The command stays independent of any launch (INV-0018).
 `worker-nearer-storehouse-makes-with-hatchet` and `knight-nearer-storehouse-makes` in `src/Adapters.Tests/settler-searches.txt` use it.
 

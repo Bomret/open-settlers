@@ -8,7 +8,8 @@
 # hatchet; the scenarios from carrier-nearer-storehouse-empty on add the stock of the sword and of the shield (.<+0x36>.<+0x38>). The worker scenarios build a hut at the flag 20,6 and run its request with the castle's settlers and the storehouses' waiting ones.
 # Reduction of a remove scenario (the geologist): the click line gives "pass=<AT>" with the sent settler's s<slot>=, and the storages' i<k>= are
 # the state after the pass 60, where the lines of the passes before it lag; the lines after it are reduced as a worker scenario's are.
-# The worker verb's SET lw@PASS,JOB,0 (the 14th field of the command) writes 0 into the castle's list word of the job before the pass: the castle holds no waiting settler of it.
+# The worker verb's SET lw@PASS,JOB,0 (the field after PUTS, ';' apart) writes 0 into the castle's list word of the job before the pass: the castle holds no waiting settler of it. The castle's waiting
+# settler enters its list again at its next turn, so a scenario repeats the set for each pass in which the request can run.
 # The setting down=PASS@X,Y takes the building at the node down before the pass (a home scenario only). Reduction of a home scenario: each line gives the settler's 16 bytes (s=) and the list words of its job in the castle and in the
 # storehouse (w=) where they changed; no other field is kept.
 # worker-nearer-storehouse-holds worker:1:1234,5678,9ABC:0:15,5:15,9;13,9:16,6,2223;15,9,33:13,9,2:40#stores=15,9//5=1/
@@ -383,8 +384,8 @@ pass=65 s4=000000003C05000000000F0301000000 i0=3.2.2,3,4,5,6,7,9,11,18,20.0.7.7
 pass=66 i0=3.2.2,3,4,5,6,7,9,11,18,20,21.0.7.7
 pass=69 s4=005200003C05000000000F0301000000
 pass=89 i0=3.1.2,3,4,5,6,7,9,11,18,20,21.0.7.7
-# worker-nearer-storehouse-makes-with-hatchet worker:1:1234,5678,9ABC:0:15,5:15,9;13,9:16,6,2223;15,9,33:13,9,2:40:0::-1::lw@32,5,0#stores=15,9/20=1/21=1/
-pass=0 i0=5.0.20,21.0.7.7 i1=1.0.21.1.0.0
+# worker-nearer-storehouse-makes-with-hatchet worker:1:1234,5678,9ABC:0:15,5:15,9;13,9:16,6,2223;15,9,33:13,9,2:100:0::-1::lw@32,5,0;lw@43,5,0;lw@44,5,0;lw@45,5,0;lw@46,5,0;lw@47,5,0;lw@48,5,0;lw@49,5,0;lw@50,5,0;lw@51,5,0;lw@52,5,0;lw@53,5,0;lw@54,5,0;lw@55,5,0;lw@56,5,0;lw@57,5,0;lw@58,5,0;lw@59,5,0;lw@60,5,0;lw@61,5,0;lw@62,5,0;lw@63,5,0;lw@64,5,0;lw@65,5,0;lw@66,5,0#stores=15,9/20=1/21=2/
+pass=0 i0=5.0.20,21.0.7.7 i1=2.0.21.1.0.0
 pass=1 i0=5.0.9,20,21.0.7.7
 pass=8 i0=5.0.9,18,20,21.0.7.7
 pass=9 i0=5.0.5,9,18,20,21.0.7.7
@@ -393,11 +394,19 @@ pass=11 i0=5.0.5,6,7,9,18,20,21.0.7.7
 pass=12 i0=5.0.2,5,6,7,9,18,20,21.0.7.7
 pass=13 i0=5.0.2,3,5,6,7,9,18,20,21.0.7.7
 pass=14 i0=5.0.2,3,5,6,7,9,11,18,20,21.0.7.7
-pass=32 s5=000000003C05000000000F0200000000 s21=000000003808000000000F0301000100 i0=4.1.2,3,4,6,7,9,11,18,20.0.7.7 i1=0.1.4.1.0.0
+pass=32 s5=000000003C05000000000F0200000000 s22=000000003808000000000F0301000100 i0=4.1.2,3,4,6,7,9,11,18,20.0.7.7 i1=1.1.4.1.0.0
 pass=33 i0=4.1.2,3,4,6,7,9,11,18,20,21.0.7.7
-pass=37 i0=4.0.2,3,6,7,9,11,18,20,21.0.7.7 i1=0.0.-.1.0.0
-# knight-nearer-storehouse-makes worker:1:1234,5678,9ABC:0:15,5:15,9;13,9:16,6,2223;15,9,33:13,9,11:60:0::-1::lw@32,22,0;lw@32,23,0;lw@32,24,0;lw@32,25,0;lw@32,26,0#stores=15,9/24=1+25=1/21=1/
-pass=0 i0=5.0.20,21.0.7.7 i1=1.0.21.0.1.1
+pass=37 i0=4.0.2,3,6,7,9,11,18,20,21.0.7.7 i1=1.1.4,21.1.0.0
+pass=38 i1=1.0.21.1.0.0
+pass=42 i0=4.0.2,3,5,6,7,9,11,18,20,21.0.7.7
+pass=43 i0=4.0.2,3,6,7,9,11,18,20,21.0.7.7
+pass=58 i0=4.0.2,3,5,6,7,9,11,18,20,21.0.7.7
+pass=59 i0=4.0.2,3,6,7,9,11,18,20,21.0.7.7
+pass=65 s21=140000003808000000000FFF02000100 i1=0.1.4.0.0.0
+pass=70 s21=145200003808000000000FFF02000100
+pass=75 i0=4.0.2,3,5,6,7,9,11,18,20,21.0.7.7
+# knight-nearer-storehouse-makes worker:1:1234,5678,9ABC:0:15,5:15,9;13,9:16,6,2223;15,9,33:13,9,11:100:0::-1::lw@32,22,0;lw@32,23,0;lw@32,24,0;lw@32,25,0;lw@32,26,0;lw@43,22,0;lw@43,23,0;lw@43,24,0;lw@43,25,0;lw@43,26,0;lw@44,22,0;lw@44,23,0;lw@44,24,0;lw@44,25,0;lw@44,26,0;lw@45,22,0;lw@45,23,0;lw@45,24,0;lw@45,25,0;lw@45,26,0;lw@46,22,0;lw@46,23,0;lw@46,24,0;lw@46,25,0;lw@46,26,0;lw@47,22,0;lw@47,23,0;lw@47,24,0;lw@47,25,0;lw@47,26,0;lw@48,22,0;lw@48,23,0;lw@48,24,0;lw@48,25,0;lw@48,26,0;lw@49,22,0;lw@49,23,0;lw@49,24,0;lw@49,25,0;lw@49,26,0;lw@50,22,0;lw@50,23,0;lw@50,24,0;lw@50,25,0;lw@50,26,0;lw@51,22,0;lw@51,23,0;lw@51,24,0;lw@51,25,0;lw@51,26,0;lw@52,22,0;lw@52,23,0;lw@52,24,0;lw@52,25,0;lw@52,26,0;lw@53,22,0;lw@53,23,0;lw@53,24,0;lw@53,25,0;lw@53,26,0;lw@54,22,0;lw@54,23,0;lw@54,24,0;lw@54,25,0;lw@54,26,0;lw@55,22,0;lw@55,23,0;lw@55,24,0;lw@55,25,0;lw@55,26,0;lw@56,22,0;lw@56,23,0;lw@56,24,0;lw@56,25,0;lw@56,26,0;lw@57,22,0;lw@57,23,0;lw@57,24,0;lw@57,25,0;lw@57,26,0;lw@58,22,0;lw@58,23,0;lw@58,24,0;lw@58,25,0;lw@58,26,0;lw@59,22,0;lw@59,23,0;lw@59,24,0;lw@59,25,0;lw@59,26,0;lw@60,22,0;lw@60,23,0;lw@60,24,0;lw@60,25,0;lw@60,26,0;lw@61,22,0;lw@61,23,0;lw@61,24,0;lw@61,25,0;lw@61,26,0;lw@62,22,0;lw@62,23,0;lw@62,24,0;lw@62,25,0;lw@62,26,0;lw@63,22,0;lw@63,23,0;lw@63,24,0;lw@63,25,0;lw@63,26,0;lw@64,22,0;lw@64,23,0;lw@64,24,0;lw@64,25,0;lw@64,26,0;lw@65,22,0;lw@65,23,0;lw@65,24,0;lw@65,25,0;lw@65,26,0;lw@66,22,0;lw@66,23,0;lw@66,24,0;lw@66,25,0;lw@66,26,0#stores=15,9/24=1+25=1/21=2/
+pass=0 i0=5.0.20,21.0.7.7 i1=2.0.21.0.1.1
 pass=1 i0=5.0.9,20,21.0.7.7
 pass=8 i0=5.0.9,18,20,21.0.7.7
 pass=9 i0=5.0.5,9,18,20,21.0.7.7
@@ -406,6 +415,9 @@ pass=11 i0=5.0.5,6,7,9,18,20,21.0.7.7
 pass=12 i0=5.0.2,5,6,7,9,18,20,21.0.7.7
 pass=13 i0=5.0.2,3,5,6,7,9,18,20,21.0.7.7
 pass=14 i0=5.0.2,3,5,6,7,9,11,18,20,21.0.7.7
-pass=32 s5=000000003C05000000000F0200000000 s21=000000003808000000000F0301000100 i0=4.1.2,3,4,5,6,7,9,11,18,20.0.7.7 i1=0.1.4.0.1.1
+pass=32 s5=000000003C05000000000F0200000000 s22=000000003808000000000F0301000100 i0=4.1.2,3,4,5,6,7,9,11,18,20.0.7.7 i1=1.1.4.0.1.1
 pass=33 i0=4.1.2,3,4,5,6,7,9,11,18,20,21.0.7.7
-pass=37 i0=4.0.2,3,5,6,7,9,11,18,20,21.0.7.7 i1=0.0.-.0.1.1
+pass=37 i0=4.0.2,3,5,6,7,9,11,18,20,21.0.7.7 i1=1.1.4,21.0.1.1
+pass=38 i1=1.0.21.0.1.1
+pass=65 s21=580000003808000000000FFF02000100 i1=0.1.4.0.0.0
+pass=70 s21=585200003808000000000FFF02000100
