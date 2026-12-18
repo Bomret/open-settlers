@@ -718,11 +718,7 @@ public sealed class CaptureEmulatorTests
         for (var player = comparedFrom; player < 2; player++)
         {
             var sums = Regex.Match(end, $@" p{player}=.*? g=(\d+)\.(\d+)\.(\d+)");
-            (
-                game.Players.GoldInBuildings[player],
-                game.Players.GoldRoom[player],
-                game.Players.CastleGold[player]
-            )
+            (game.Players.GoldInBuildings[player], game.Players.GoldRoom[player], game.Players.CastleGold[player])
                 .Should()
                 .Be(
                     (
@@ -831,7 +827,10 @@ public sealed class CaptureEmulatorTests
         var end = raw.Single(line => line.StartsWith("end ", StringComparison.Ordinal));
         ((long)game.Players.Weight[0] - weights.Item1)
             .Should()
-            .Be(WeightOf(end, 0) - WeightOf(start, 0), because: $"{name}: the change of the conqueror's weight counter");
+            .Be(
+                WeightOf(end, 0) - WeightOf(start, 0),
+                because: $"{name}: the change of the conqueror's weight counter"
+            );
         ((long)game.Players.Weight[1] - weights.Item2)
             .Should()
             .Be(WeightOf(end, 1) - WeightOf(start, 1), because: $"{name}: the change of the owner's weight counter");

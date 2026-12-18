@@ -74,7 +74,8 @@ public sealed class CastleFallsTests
     {
         for (
             var tick = 0;
-            tick < 20000 && game.Buildings.Any(building => building.Type == BuildingType.Castle && building.Constructing);
+            tick < 20000
+                && game.Buildings.Any(building => building.Type == BuildingType.Castle && building.Constructing);
             tick++
         )
         {
