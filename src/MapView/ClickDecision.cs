@@ -41,13 +41,35 @@ public readonly record struct ClickMode
 }
 
 /// <summary>
+/// What a click does: it issues a <see cref="Command"/>, opens the panel of a <see cref="StorageItem"/>, or does nothing. A command converts
+/// implicitly; a null command is nothing.
+/// </summary>
+public readonly record struct ClickOutcome
+{
+    /// <summary>The command the click issues, or null.</summary>
+    public Command? Command { get; init; }
+
+    /// <summary>The storage whose panel the click opens, or null. The click issues no command then.</summary>
+    public StorageItem? Open { get; init; }
+
+    /// <summary>A click that does nothing.</summary>
+    public static ClickOutcome Nothing => default;
+
+    /// <summary>The outcome of a click that issues <paramref name="command"/>, or nothing for null.</summary>
+    public static implicit operator ClickOutcome(Command? command) => new() { Command = command };
+}
+
+/// <summary>
 /// The map view's click-to-command decision, kept out of the Godot control so the tests run it. The control reads its
 /// buttons, asks here, and enqueues the command.
 /// </summary>
 public static class ClickDecision
 {
     /// <summary>
-    /// The command a click on node <paramref name="x"/>, <paramref name="y"/> issues, or null. With no game or no map,
+    /// The outcome of a click on node <paramref name="x"/>, <paramref name="y"/>: a command it issues, the storage whose panel it opens, or
+    /// nothing. With no button pressed, a click on player 0's finished storage opens its panel and issues no command; a site, a storehouse
+    /// whose keeper has not arrived, a burning building, and another player's storage open nothing, and a pressed button of any mode
+    /// decides as below. With no game or no map,
     /// nothing. In road mode with a road drawing, the drawing takes the node and a build command comes only where the
     /// road reaches a flag. In remove mode, the removal <paramref name="removal"/> gives for the node, or nothing; it
     /// never falls through to placing. In attack mode, the command that sends the offered knights (or the mode's count) against the enemy
@@ -56,7 +78,7 @@ public static class ClickDecision
     /// the game's current tick and player 0. Outside attack mode a click on a node another player's building or flag holds issues
     /// nothing.
     /// </summary>
-    public static Command? Decide(
+    public static ClickOutcome Decide(
         ClickMode mode,
         Game? game,
         Map? map,
@@ -68,14 +90,14 @@ public static class ClickDecision
     {
         if (game is null || map is null)
         {
-            return null;
+            return ClickOutcome.Nothing;
         }
 
         // The panels and clicks are player 0's: a click on a node another player's building or flag holds does nothing, except in attack
         // mode, where the offer decides.
         if (!mode.Attack && HoldsAnotherPlayers(game, x, y))
         {
-            return null;
+            return ClickOutcome.Nothing;
         }
 
         if (mode.Road && drawing is not null)
@@ -140,6 +162,12 @@ public static class ClickDecision
             };
         }
 
+        // With no button pressed a click on player 0's finished storage opens its panel, before the castle-placing fallthrough.
+        if (!mode.Road && !mode.Flag && StorageAt(game, x, y) is { } storage)
+        {
+            return new ClickOutcome { Open = storage };
+        }
+
         return new Command
         {
             Tick = game.TickCount,
@@ -149,6 +177,21 @@ public static class ClickDecision
             Y = y,
         };
     }
+
+    // The item of player 0's finished storage that stands on the node: not a site, not a burning building, and for a storehouse one whose keeper
+    // arrived (the keeper's start marks the flag as a storage's, as the castle's placement does).
+    static StorageItem? StorageAt(Game game, int x, int y) =>
+        game
+            .Storages.OfPlayer(0)
+            .FirstOrDefault(item =>
+                item.BuildingSlot >= 0
+                && item.BuildingSlot < game.Buildings.Count
+                && game.Buildings[item.BuildingSlot]
+                    is { Player: 0, Constructing: false, IsDemolishing: false } building
+                && building.X == x
+                && building.Y == y
+                && game.Flags[building.Flag].IsStorage
+            );
 
     static bool HoldsAnotherPlayers(Game game, int x, int y) =>
         game.Buildings.Any(building => building.Player != 0 && building.X == x && building.Y == y)

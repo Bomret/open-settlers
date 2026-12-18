@@ -33,7 +33,7 @@ has the focus.
 
 ## Game view
 
-The seed bar shows the game time and the tick count, as `Time 1:20.00 (tick 1000)`. It then shows the castle's log, plank, stone, and food counts. Each good that the content set's start stock does not list and the castle holds follows, by its stable name. A second line shows the knights that wait in the castle, then the swords and the shields in its stock. A new seed or size starts a new game on the new map.
+The seed bar shows the game time and the tick count, as `Time 1:20.00 (tick 1000)`. It then shows the log, plank, stone, and food counts of your storages, summed over the castle and every storehouse. Each good that the content set's start stock does not list and the storages hold follows, by its stable name. A second line shows the knights that wait in the castle, then the swords and the shields in the storages' stock. A new seed or size starts a new game on the new map.
 
 A click is a press and release of the left mouse button, or a tap on a touchpad, that does not move the view. A
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
@@ -45,7 +45,9 @@ off. The Remove and Geologist buttons share a row, and the Attack button shares 
 ### No button on
 
 - A click places the castle on the node, if the node is a castle site. The castle's flag stands south-east of it.
-- Once the castle stands, a click with no button on does nothing.
+- A click on your finished storage opens its panel ([The storage panel](#the-storage-panel)). A castle under construction, a storehouse
+  site, and a storehouse whose keeper has not arrived open no panel.
+- Any other click does nothing once the castle stands.
 
 ### Flag
 
@@ -226,6 +228,18 @@ The command applies at the next tick, and the row shows the new word after it.
 Two presses of one setting in one tick both count, and the second applies one tick later than the first. A military press that the other
 value of its line holds back (an occupation press and a kept press of one line) counts the value the first press queued and applies one tick after it.
 Pressing Settings leaves the other buttons as they are. Settings changes nothing in the game itself. The map view has no Settings button.
+
+### The storage panel
+
+A click with no button on, on your castle or on your storehouse whose keeper has arrived, opens the storage panel over the top of the map. It
+shows the storage's type and node, the goods it holds with their counts (`empty` for none), and the two switches of the storage
+([The storage switches](rules/storehouse.md)). Each switch has a row with its word (`Goods: Accept`, `Settlers: Refuse`) and three buttons:
+`Goods accept`, `Goods refuse`, `Goods empty out`, and `Settlers accept`, `Settlers refuse`, `Settlers empty out`. A press queues the command
+that sets that switch of that storage. The panel shows the new word after the command applies at the next tick. A "Close storage" button
+closes the panel. The panel closes by itself when its storage burns, is captured, or is gone, and when a new game starts. A click on another player's
+storage, on a site, or with any button on (Flag, Road, a building, Remove, Geologist, Attack) opens no panel. The panel is a stand-in for the
+original's storage window. The map view has no storage panel. In the play script the `button` step presses the six switch buttons and
+Close storage by these labels while the panel is open.
 
 ### Speed
 

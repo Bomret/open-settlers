@@ -1,0 +1,53 @@
+# The storage panel, from a fresh game, with no install: a storehouse is built as in basic-storehouse; once its keeper stands in, a click on it with no
+# button pressed opens the panel (the storage's stock and the switches of goods and settlers, three buttons each). The panel's "Goods refuse" button sends the
+# switch command (the history of the storehouse holds switch-set), and a click on the castle opens the castle's panel in its place. A click with the remove
+# button pressed takes the storehouse down, and its panel closes. Shots show each state. It needs no install and no SIEDLER_DIR. Run it with seed
+# 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-storage-panel --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle stands at 24,3 and the storehouse at 25,1, as in basic-storehouse. The rules are the basic set's stand-ins (ADR 0018).
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+expect planks = 6
+expect stones = 5
+
+button Storehouse
+click-tile 25 1
+button Storehouse
+wait 0.3
+expect-at 25 1 storehouse
+
+button Road
+click-tile 25 4
+click-tile 25 3
+click-tile 26 3
+click-tile 26 2
+button Road
+wait 0.3
+expect-count road = 4
+
+fast-forward until ticks >= 20000 max 40000
+wait 0.3
+name store 25 1 storehouse
+expect store.constructing = false
+click-tile 25 1
+wait 0.3
+shot storehouse-panel
+button Goods refuse
+fast-forward until ticks >= 20400 max 40000
+wait 0.3
+expect-event store switch-set
+shot storehouse-panel-refused
+click-tile 24 3
+wait 0.3
+shot castle-panel
+click-tile 25 1
+wait 0.3
+button Remove
+click-tile 25 1
+button Remove
+fast-forward until ticks >= 24000 max 40000
+wait 0.3
+shot panel-closed
