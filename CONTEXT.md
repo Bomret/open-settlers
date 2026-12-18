@@ -267,9 +267,19 @@ its random take-down of building sites is a computer player's alone (`0x42d6bc`)
 _Avoid_: crisis mode, plank mode
 
 **Storage**
-A building that holds a player's goods and the settlers who wait in it: the player's castle. Each storage belongs
-to one player, and the player's carriers, deliveries, and requests reach it at its flag.
-_Avoid_: warehouse, depot (a storehouse is one storage type the engine does not place yet)
+A building that holds a player's goods and the settlers who wait in it: the castle or a storehouse. Each storage
+belongs to one player, holds one storage item, and the player's carriers, deliveries, and requests reach it at its
+flag.
+_Avoid_: warehouse, depot
+
+**Storehouse**
+The storage type a player builds beside the castle (building type `0xa`). It becomes a storage once its keeper has
+arrived.
+_Avoid_: warehouse, depot
+
+**Storage switch**
+One of a storage's two three-way settings, one for goods and one for settlers: accept, refuse, or empty out.
+_Avoid_: storage mode, storage flag
 
 **RuleTables**
 The tables of the program data that the rules read, as typed values (`src/Domain/RuleTables.cs`). The importer
