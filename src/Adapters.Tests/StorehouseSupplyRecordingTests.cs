@@ -23,7 +23,23 @@ public sealed class StorehouseSupplyRecordingTests
         EmulatorFixture.Load(Fixture).Select(scenario => new object[] { scenario.Name });
 
     // The entries of the setting stores: HEAD/STOCK/WAITING/SWITCHES.
-    sealed record Store(int X, int Y, Dictionary<int, int> Stock, int Jobless, bool Barred);
+    sealed record Store
+    {
+        /// <summary>The column of the storehouse's flag.</summary>
+        public required int X { get; init; }
+
+        /// <summary>The row of the storehouse's flag.</summary>
+        public required int Y { get; init; }
+
+        /// <summary>The count of each good in the item, by the good's number.</summary>
+        public required Dictionary<int, int> Stock { get; init; }
+
+        /// <summary>The settlers without a job that wait in the item.</summary>
+        public required int Jobless { get; init; }
+
+        /// <summary>The item bars new settlers (bit 2 of byte 1 of the switches).</summary>
+        public required bool Barred { get; init; }
+    }
 
     static List<Store> Stores(string command)
     {
@@ -36,23 +52,25 @@ public sealed class StorehouseSupplyRecordingTests
             .. setting
                 .Split(';')
                 .Select(entry => (entry + "///").Split('/'))
-                .Select(fields => new Store(
-                    int.Parse(fields[0].Split(',')[0], CultureInfo.InvariantCulture),
-                    int.Parse(fields[0].Split(',')[1], CultureInfo.InvariantCulture),
-                    fields[1].Length == 0
-                        ? []
-                        : fields[1]
-                            .Split('+')
-                            .Select(pair => pair.Split('='))
-                            .ToDictionary(pair => int.Parse(pair[0]), pair => int.Parse(pair[1])),
-                    fields[2]
+                .Select(fields => new Store
+                {
+                    X = int.Parse(fields[0].Split(',')[0], CultureInfo.InvariantCulture),
+                    Y = int.Parse(fields[0].Split(',')[1], CultureInfo.InvariantCulture),
+                    Stock =
+                        fields[1].Length == 0
+                            ? []
+                            : fields[1]
+                                .Split('+')
+                                .Select(pair => pair.Split('='))
+                                .ToDictionary(pair => int.Parse(pair[0]), pair => int.Parse(pair[1])),
+                    Jobless = fields[2]
                         .Split('+')
                         .Select(pair => pair.Split('='))
                         .Where(pair => pair[0] == "21")
                         .Select(pair => int.Parse(pair[1]))
                         .SingleOrDefault(),
-                    fields[3].Length > 0 && (Convert.ToInt32(fields[3].Split('.')[2], 16) & 4) != 0
-                )),
+                    Barred = fields[3].Length > 0 && (Convert.ToInt32(fields[3].Split('.')[2], 16) & 4) != 0,
+                }),
         ];
     }
 
