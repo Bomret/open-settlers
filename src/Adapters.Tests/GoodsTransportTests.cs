@@ -22,9 +22,86 @@ public sealed class GoodsTransportTests
         var bench = new BehaviourBench(priorities);
         bench.Flags.Add(4, 4);
         bench.Flags.Add(6, 4);
+        bench.Flags[0].IsStorage = true;
         bench.Join(0, East, 1, West, carrier: carrier);
 
-        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.Storages, bench.History));
+        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
+    }
+
+    // A chain of four flags, the castle's flag 0 and a storehouse's flag 3 marked as storages (the keeper's mark, 0x44 bit 7), every road holding a carrier.
+    static (BehaviourBench Bench, GoodsTransport Goods) TwoStorages()
+    {
+        var bench = new BehaviourBench();
+        for (var column = 0; column < 4; column++)
+        {
+            bench.Flags.Add(4 + 2 * column, 4);
+        }
+
+        bench.Join(0, East, 1, West);
+        bench.Join(1, East, 2, West);
+        bench.Join(2, East, 3, West);
+        bench.Flags[0].IsStorage = true;
+        bench.Flags[3].IsStorage = true;
+
+        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
+    }
+
+    [TestMethod]
+    public void AGoodWithNoRequestGoesToTheNearestStoragesFlagWhicheverStorageThatIs()
+    {
+        var (bench, goods) = TwoStorages();
+        goods.LayGood(2, 0, Log);
+        goods.LayGood(1, 0, Log);
+
+        goods.Turn(2);
+        goods.Turn(1);
+
+        bench
+            .Flags[2]
+            .Places[0]
+            .Destination.Should()
+            .Be(3, because: "the storehouse's flag is one flag away, the castle's two");
+        bench
+            .Flags[1]
+            .Places[0]
+            .Destination.Should()
+            .Be(0, because: "the castle's flag is one flag away, the storehouse's two");
+    }
+
+    [TestMethod]
+    public void AGoodOnAStoragesOwnFlagFindsNoStorageAndTakesTheRoadThatHoldsACarrierAtOnce()
+    {
+        var (bench, goods) = TwoStorages();
+        goods.LayGood(3, 0, Log);
+
+        goods.Turn(3);
+
+        bench
+            .Flags[3]
+            .Places[0]
+            .Destination.Should()
+            .BeNull(because: "the search answers none at once from a marked flag");
+        bench
+            .Flags[3]
+            .Places[0]
+            .Way.Should()
+            .Be((Direction?)West, because: "the only road of the flag that holds a carrier");
+    }
+
+    [TestMethod]
+    public void AStorehouseFlagWithNoKeeperIsNoStorageToTheSearch()
+    {
+        var (bench, goods) = TwoStorages();
+        bench.Flags[3].IsStorage = false;
+        goods.LayGood(2, 0, Log);
+
+        goods.Turn(2);
+
+        bench
+            .Flags[2]
+            .Places[0]
+            .Destination.Should()
+            .Be(0, because: "only the castle's flag carries the mark, two flags away");
     }
 
     [TestMethod]
@@ -64,10 +141,11 @@ public sealed class GoodsTransportTests
         bench.Flags.Add(4, 4);
         bench.Flags.Add(6, 4);
         bench.Flags.Add(8, 4);
+        bench.Flags[0].IsStorage = true;
         bench.Join(0, East, 1, West, carrier: false);
         bench.Join(1, East, 2, West);
 
-        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.Storages, bench.History));
+        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
     }
 
     [TestMethod]
@@ -114,7 +192,7 @@ public sealed class GoodsTransportTests
         bench.Join(1, East, 2, West);
         bench.Join(2, East, 3, West);
 
-        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.Storages, bench.History));
+        return (bench, new GoodsTransport(bench.Movement, bench.Flags, bench.Roads, bench.History));
     }
 
     [TestMethod]

@@ -167,7 +167,8 @@
 //                            or 22) as mission does, the party set up before its first; the SETS also take tr@PASS,X0,Y0,X1,Y1,VALUE, the terrain byte of
 //                            every node of the rectangle (decimal), and the ld@ form writes a deposit byte as well as a lake detail
 //   construct:...           remove: (the same arguments and lines) with the phase routine 0x42965c run at the last phase of each
-//                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs: the castle's goods go out to the
+//                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs (the lines of this family also list the storage items of
+//                            the slots 1 to 7 as st1= to st7= where they changed): the castle's goods go out to the
 //                            flags whose requests rank highest, and the pass draws once from the random generator
 //   mine:...                 construct: (the same arguments and lines) with the player's message slots and flag bytes listed where they changed
 //                            (msg=slot:code@node;..., the node as the dword the message holds; pl=byte+2/byte+0x163, in hex), for the miner's
@@ -2410,6 +2411,7 @@ public class EmulateMapStart extends GhidraScript {
         byte[] flags;
         byte[] buildings;
         byte[] storage;
+        byte[] stores;
         String counts;
         String rng;
         String own;
@@ -4110,6 +4112,7 @@ public class EmulateMapStart extends GhidraScript {
         s.flags = emu.readMemory(toAddr(TABLES), ITEM_SIZE * 16).clone();
         s.buildings = emu.readMemory(toAddr(getInt(STATE + 0x9c)), 0x12 * 8).clone();
         s.storage = emu.readMemory(toAddr(TABLES + 0x60000), 120).clone();
+        s.stores = emu.readMemory(toAddr(TABLES + 0x60000 + 120), 120 * 7).clone();
         s.counts = hex4(getWord(STATE + 0x25e)) + "," + hex4(getWord(STATE + 0x260)) + "," + hex4(getWord(STATE + 0x262))
                 + "," + Long.toHexString(getInt(STATE + RESOURCE_TOTAL));
         s.rng = hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2));
@@ -4210,6 +4213,17 @@ public class EmulateMapStart extends GhidraScript {
             line.append(" st=");
             for (byte v : after.storage) {
                 line.append(String.format("%02X", v & 0xff));
+            }
+        }
+        // st1= to st7= the storage items of the slots 1 to 7 (a storehouse's), each whole, where it changed.
+        for (int k = 0; k < 7; k++) {
+            byte[] was = java.util.Arrays.copyOfRange(before.stores, 120 * k, 120 * k + 120);
+            byte[] is = java.util.Arrays.copyOfRange(after.stores, 120 * k, 120 * k + 120);
+            if (!java.util.Arrays.equals(was, is)) {
+                line.append(" st").append(k + 1).append("=");
+                for (byte v : is) {
+                    line.append(String.format("%02X", v & 0xff));
+                }
             }
         }
         if (!before.counts.equals(after.counts)) {

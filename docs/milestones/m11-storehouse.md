@@ -5,7 +5,8 @@ Goal and done condition: [roadmap, M11](../roadmap.md#m11-storehouse). Marks:
 
 The storehouse is the building type `0xa` ([Food buildings](../rules/food-buildings.md)). The engine knows it
 as a storage in its catalog, and `BuildingPlacement.PlaceableOf` places it
-([Build sites](../rules/build-sites.md)). The castle is the only storage the searches reach.
+([Build sites](../rules/build-sites.md)). The searches of a good with no request and the hand-out to the requests reach every storage of the player
+([Storehouse](../rules/storehouse.md#the-searches)); the searches of settlers still reach the castle only.
 
 ## The building
 
@@ -17,13 +18,14 @@ as a storage in its catalog, and `BuildingPlacement.PlaceableOf` places it
 
 ## The storage searches
 
-The searches of the original look for the flag of any storage. Each routine below takes only the castle today:
+The searches of the original look for the flag of any storage. `Flag_StorageSearch` and `Storage_HandOutGoods` reach every storage in the engine;
+the others take only the castle today:
 
 - `Building_RequestWorker` (`0x42be63`): known.
 - `Road_RequestCarrier` (`0x42b455`): known.
-- `Flag_StorageSearch` (`0x45d3ea`): known.
+- `Flag_StorageSearch` (`0x45d3ea`): known, ported over every storage.
 - `Storage_Pick` (`0x45d09b`): known.
-- `Storage_HandOutGoods` (`0x42965c`) and its three orders `0x42a313`, `0x42a35d`, `0x42a3a7`: known.
+- `Storage_HandOutGoods` (`0x42965c`) and its three orders `0x42a313`, `0x42a35d`, `0x42a3a7`: known, ported over every storage.
 - The branch of `Storage_HandOutGoods` for a storage with bit 1 of its second byte set: not ported
   ([Materials](../rules/construction-materials.md)). It may be the storehouse's "empty out" switch. guess
 

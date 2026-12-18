@@ -27,16 +27,14 @@ public readonly record struct GoodsLoad
 /// goods between a carrier and the flag it stands on.
 /// </summary>
 /// <param name="movement">The settlers' ground: the change of a carrier's activity and the rule tables (the transport priorities).</param>
-/// <param name="flags">The flag table: the places of each flag and the sides of its roads.</param>
+/// <param name="flags">The flag table: the places of each flag and the sides of its roads. The search for a storage reads the storage mark (<see cref="Flag.IsStorage"/>) of the flags.</param>
 /// <param name="roads">The roads between the flags.</param>
-/// <param name="storages">The storages: a good with no request goes to the storage of its flag's player.</param>
 /// <param name="history">The history the behaviour records its changes in (no rule reads it).</param>
 /// <param name="buildings">The building table: the building a request's flag belongs to counts the goods on their way to it.</param>
 public sealed class GoodsTransport(
     SettlerMovement movement,
     FlagTable flags,
     RoadNetwork roads,
-    StorageTable storages,
     GameHistory history,
     BuildingTable? buildings = null
 ) : ITransportPriorities
@@ -260,13 +258,14 @@ public sealed class GoodsTransport(
         }
     }
 
-    // 0x45d3ea: the search from a flag over the roads that hold a carrier (from north to east) for
-    // the flag of a storage: the one of the player of the flag the search starts at, its castle's flag. A flag that is a storage itself
-    // finds none.
+    // 0x45d3ea: the search from a flag over the roads that hold a carrier (from north to east) for the flag of a storage, level by
+    // level: the first flag whose byte +0x44 has bit 7 set (Flag.IsStorage, which the castle's placement and a storehouse's keeper set).
+    // It answers none at once where the flag it starts at is itself marked, so a good that lies on a storage's own flag takes the
+    // direction of a road at once (Destine) and looks again at the next flag. Any player's flag is reached over the roads, and a road
+    // joins the flags of one player only.
     int StorageSearch(int start)
     {
-        var storage = storages.Of(flags[start].Player).FlagSlot;
-        if (storage < 0 || start == storage)
+        if (flags[start].IsStorage)
         {
             return -1;
         }
@@ -288,7 +287,7 @@ public sealed class GoodsTransport(
                     continue;
                 }
 
-                if (next == storage)
+                if (flags[next].IsStorage)
                 {
                     return next;
                 }

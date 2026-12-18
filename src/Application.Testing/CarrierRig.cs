@@ -51,7 +51,7 @@ public sealed class CarrierRig
             Bench.Roads.Add(Road);
         }
 
-        Goods = new GoodsTransport(Bench.Movement, Bench.Flags, Bench.Roads, Bench.Storages, Bench.History);
+        Goods = new GoodsTransport(Bench.Movement, Bench.Flags, Bench.Roads, Bench.History);
         Carriers = new CarrierBehavior(
             Bench.Movement,
             Bench.Settlers,
