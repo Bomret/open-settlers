@@ -703,7 +703,43 @@ public sealed class CaptureEmulatorTests
                 CultureInfo.InvariantCulture
             );
 
+        // The conqueror's strength, knight counts, gold sums, and gold total are compared where the recording's whole simulation (26 passes of the burn)
+        // leaves them as they start. In capture-castle-worker they move during the 356 passes of the burn: the conqueror's own castle sums its 2 gold into
+        // +0x180, the morale step sets the total to 2, and a draw promotes one of its knights (str 3 to 4, cnt 3.0.0.0.0 to 2.1.0.0.0). The staged conqueror's castle
+        // is a site (the staging places it through PlaceCastle), so its handler sums no gold and no knight draws; and the engine's morale step reads the gold
+        // share of the engine's own map (its Resource1Total is not the recording's 712), so the moved values are not the recording's. The owner's values are compared in both.
+        var comparedFrom = name.EndsWith("-worker", StringComparison.Ordinal) ? 1 : 0;
+        if (comparedFrom == 0)
+        {
+            game.Players.Strength[0].Should().Be(Field(0, "str"), because: $"{name}: the conqueror's strength");
+        }
+
         game.Players.Strength[1].Should().Be(Field(1, "str"), because: $"{name}: the owner's strength");
+        for (var player = comparedFrom; player < 2; player++)
+        {
+            var sums = Regex.Match(end, $@" p{player}=.*? g=(\d+)\.(\d+)\.(\d+)");
+            (
+                game.Players.GoldInBuildings[player],
+                game.Players.GoldRoom[player],
+                game.Players.CastleGold[player]
+            )
+                .Should()
+                .Be(
+                    (
+                        int.Parse(sums.Groups[1].Value, CultureInfo.InvariantCulture),
+                        int.Parse(sums.Groups[2].Value, CultureInfo.InvariantCulture),
+                        int.Parse(sums.Groups[3].Value, CultureInfo.InvariantCulture)
+                    ),
+                    because: $"{name}: the gold sums (+0x17c, +0x178, +0x180) of player {player}"
+                );
+        }
+
+        if (comparedFrom == 0)
+        {
+            game.Players.GoldTotal[0].Should().Be(Field(0, "gt"), because: $"{name}: the conqueror's gold total");
+        }
+
+        game.Players.GoldTotal[1].Should().Be(Field(1, "gt"), because: $"{name}: the owner's gold total");
         game.Players.MoraleAdjustment[0]
             .Should()
             .Be((short)Field(0, "adj"), because: $"{name}: the conqueror's adjustment");
@@ -721,28 +757,32 @@ public sealed class CaptureEmulatorTests
                 );
         }
 
-        var counts = Regex.Match(end, @" p1=.* cnt=(\d+)\.(\d+)\.(\d+)\.(\d+)\.(\d+)");
-        for (var level = 0; level < 5; level++)
+        for (var player = comparedFrom; player < 2; player++)
         {
-            game.Players.KnightsAt[1][level]
-                .Should()
-                .Be(
-                    int.Parse(counts.Groups[level + 1].Value, CultureInfo.InvariantCulture),
-                    because: $"{name}: level {level}"
-                );
+            var counts = Regex.Match(end, $@" p{player}=.*? cnt=(\d+)\.(\d+)\.(\d+)\.(\d+)\.(\d+)");
+            for (var level = 0; level < 5; level++)
+            {
+                game.Players.KnightsAt[player][level]
+                    .Should()
+                    .Be(
+                        int.Parse(counts.Groups[level + 1].Value, CultureInfo.InvariantCulture),
+                        because: $"{name}: level {level} of player {player}"
+                    );
+            }
         }
 
         game.Storages.OfPlayer(1).Should().BeEmpty(because: $"{name}: the castle's item is freed");
     }
 
-    // The values of the castle recordings besides the settlers, the strength, and the adjustments: the castle's occupied bit at the take-down (byte 5 bit 4, which
-    // the storage branch leaves set), the game's total of resource 1 (res1=) after the take-down, and the castle's flag, which loses its storage mark
-    // (flag= byte 4 bit 6). **Not compared, with the reason:** "w=" (the weight counters: no recording of this file moves one, not even a capture, which the
-    // program does move (0x430611), so the emulated state holds no weight table; RemovalLogicTests pins the castle's weight of 20 leaving), the line "burned" and the bytes of "set=" (the recording runs the whole
-    // simulation to the end of the burn, and the engine's escaped settlers meet the attacker on their way home, which the recording's do not: its settlers
-    // walk home alone), "world=" (the engine holds no node bytes), "tc=" and "g=" (the engine holds no counterpart of these words of the player block, and the gold
-    // totals "gt=" are compared by the gold recordings), and the flag bytes 0x34, 0x36, and 0x37 (the goods of the flag's request words, which the engine does not
-    // hold).
+    // The values of the castle recordings besides the settlers, the strength, the knight counts, the gold sums and total, and the adjustments (the test above):
+    // the castle's occupied bit at the take-down (byte 5 bit 4, which the storage branch leaves set), the game's total of resource 1 (res1=) after the
+    // take-down, both players' weight counters (w=), and the castle's flag, which loses its storage mark (flag= byte 4 bit 6, read from the recording's line).
+    // **Not compared, with the reason:** the line "burned" and the bytes of "set=" (the recording runs the whole simulation to the end of the burn, and the
+    // engine's escaped settlers meet the attacker on their way home, which the recording's do not: its settlers walk home alone), "world=" (the engine holds no
+    // node bytes), "tc=" (0.0.0 at the start and at the end of both castle recordings: nothing moves), "b2=" and the lines "msg0=" and "msg1=" (bit 3 of the
+    // player's byte 2 is set by the two messages of the capture, Msg_Post 0x431c31, which the engine does not port: FightBehavior.CaptureCastle), the flag bytes
+    // 0x34, 0x36, and 0x37 of the castle's flag (the goods of its request words, which the engine does not hold), and byte 0 of the conqueror's flag 1 (00>0C and
+    // 00>84, a field of the flag item that the engine does not hold: "the flag items' other fields are not held", docs/rules/item-tables.md).
     [TestMethod]
     [DynamicData(nameof(CastleScenarios))]
     public void ACapturedCastleLeavesTheOccupiedBitTheResourceTotalAndItsFlagAsTheEmulatorDoes(string name)
@@ -751,6 +791,7 @@ public sealed class CaptureEmulatorTests
         var staged = Stage(name);
         var game = staged.Game;
         var total = game.Map.Resource1Total;
+        var weights = (game.Players.Weight[0], game.Players.Weight[1]);
         for (var pass = 0; pass < 100 && !staged.Buildings[0].IsDemolishing; pass++)
         {
             game.Tick();
@@ -761,14 +802,39 @@ public sealed class CaptureEmulatorTests
         (castle.Occupied || castle.AtWork)
             .Should()
             .Be(BuildingEnds(raw, staged.Buildings.Count)[0].Occupied, because: $"{name}: the castle's occupied bit");
+        // The storage mark is bit 6 of byte 4 of the castle's flag item, which the recording's line flag= gives as BEFORE>AFTER for the flag of the castle's slot.
+        var castleSlot = Regex
+            .Match(raw.Single(line => line.StartsWith("start down", StringComparison.Ordinal)), @"building=(\d+)")
+            .Groups[1]
+            .Value;
+        var mark = Regex.Match(
+            raw.Single(line => line.StartsWith("flag=", StringComparison.Ordinal)),
+            $@"(?:^flag=| ){castleSlot}:(?:[^ ]*,)?4=[0-9A-F]+>([0-9A-F]+)"
+        );
+        mark.Success.Should().BeTrue(because: $"{name}: the recording's flag line holds byte 4 of the castle's flag");
         game.Flags[castle.Flag]
             .IsStorage.Should()
-            .BeFalse(because: $"{name}: the castle's flag loses its storage mark");
+            .Be(
+                (Convert.ToInt32(mark.Groups[1].Value, 16) & 0x40) != 0,
+                because: $"{name}: the castle's flag loses its storage mark"
+            );
 
         for (var pass = 0; pass < 40; pass++)
         {
             game.Tick();
         }
+
+        // The weight counters (+0x116, the harness points the state's word +0xdc at Building_Weights): the castle's weight of 20 leaves its owner's counter.
+        int WeightOf(string line, int player) =>
+            int.Parse(Regex.Match(line, $@" p{player}=.*? w=(\d+)").Groups[1].Value, CultureInfo.InvariantCulture);
+        var start = raw.Single(line => line.StartsWith("start p0=", StringComparison.Ordinal));
+        var end = raw.Single(line => line.StartsWith("end ", StringComparison.Ordinal));
+        ((long)game.Players.Weight[0] - weights.Item1)
+            .Should()
+            .Be(WeightOf(end, 0) - WeightOf(start, 0), because: $"{name}: the change of the conqueror's weight counter");
+        ((long)game.Players.Weight[1] - weights.Item2)
+            .Should()
+            .Be(WeightOf(end, 1) - WeightOf(start, 1), because: $"{name}: the change of the owner's weight counter");
 
         // The engine's map is its own (the recording's total is 712), so the change is compared.
         int Res1(string line) =>

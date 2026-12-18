@@ -6215,6 +6215,9 @@ public class EmulateMapStart extends GhidraScript {
         if (size == null) {
             return;
         }
+        // The state's word +0xdc points to Building_Weights (0x41e615), the table that the capture (0x4305c8) and the take-down (0x4617fd) read for
+        // the weight counter +0x116; the verb's zeroed state leaves it 0, which reads every weight as 0.
+        putInt(STATE + 0xdc, 0x41e615L);
         secondParty("capture", new String[] {parts[1], parts[2], parts[3], parts[4], parts[5]});
         standStores(true);
         int width = getWord(STATE + 0x32) + 1;

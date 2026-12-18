@@ -474,10 +474,12 @@ public sealed class CaptureLogicTests
         var (game, _, _) = TwoPartyWorld();
         var castle = game.Buildings.Single(b => b.Type == BuildingType.Castle && b.Player == 0);
         // A castle is built by its settler first; the capture takes only a castle that stands.
-        while (castle.Constructing)
+        for (var tick = 0; tick < 20000 && castle.Constructing; tick++)
         {
             game.Tick();
         }
+
+        castle.Constructing.Should().BeFalse(because: "the castle finished");
 
         var flag = game.Flags[castle.Flag];
         var attacker = game.StandKnight(flag.X, flag.Y, 1);
