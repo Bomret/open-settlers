@@ -8,6 +8,7 @@
 # hatchet; the scenarios from carrier-nearer-storehouse-empty on add the stock of the sword and of the shield (.<+0x36>.<+0x38>). The worker scenarios build a hut at the flag 20,6 and run its request with the castle's settlers and the storehouses' waiting ones.
 # Reduction of a remove scenario (the geologist): the click line gives "pass=<AT>" with the sent settler's s<slot>=, and the storages' i<k>= are
 # the state after the pass 60, where the lines of the passes before it lag; the lines after it are reduced as a worker scenario's are.
+# The worker verb's SET lw@PASS,JOB,0 (the 14th field of the command) writes 0 into the castle's list word of the job before the pass: the castle holds no waiting settler of it.
 # The setting down=PASS@X,Y takes the building at the node down before the pass (a home scenario only). Reduction of a home scenario: each line gives the settler's 16 bytes (s=) and the list words of its job in the castle and in the
 # storehouse (w=) where they changed; no other field is kept.
 # worker-nearer-storehouse-holds worker:1:1234,5678,9ABC:0:15,5:15,9;13,9:16,6,2223;15,9,33:13,9,2:40#stores=15,9//5=1/
@@ -382,3 +383,29 @@ pass=65 s4=000000003C05000000000F0301000000 i0=3.2.2,3,4,5,6,7,9,11,18,20.0.7.7
 pass=66 i0=3.2.2,3,4,5,6,7,9,11,18,20,21.0.7.7
 pass=69 s4=005200003C05000000000F0301000000
 pass=89 i0=3.1.2,3,4,5,6,7,9,11,18,20,21.0.7.7
+# worker-nearer-storehouse-makes-with-hatchet worker:1:1234,5678,9ABC:0:15,5:15,9;13,9:16,6,2223;15,9,33:13,9,2:40:0::-1::lw@32,5,0#stores=15,9/20=1/21=1/
+pass=0 i0=5.0.20,21.0.7.7 i1=1.0.21.1.0.0
+pass=1 i0=5.0.9,20,21.0.7.7
+pass=8 i0=5.0.9,18,20,21.0.7.7
+pass=9 i0=5.0.5,9,18,20,21.0.7.7
+pass=10 i0=5.0.5,6,9,18,20,21.0.7.7
+pass=11 i0=5.0.5,6,7,9,18,20,21.0.7.7
+pass=12 i0=5.0.2,5,6,7,9,18,20,21.0.7.7
+pass=13 i0=5.0.2,3,5,6,7,9,18,20,21.0.7.7
+pass=14 i0=5.0.2,3,5,6,7,9,11,18,20,21.0.7.7
+pass=32 s5=000000003C05000000000F0200000000 s21=000000003808000000000F0301000100 i0=4.1.2,3,4,6,7,9,11,18,20.0.7.7 i1=0.1.4.1.0.0
+pass=33 i0=4.1.2,3,4,6,7,9,11,18,20,21.0.7.7
+pass=37 i0=4.0.2,3,6,7,9,11,18,20,21.0.7.7 i1=0.0.-.1.0.0
+# knight-nearer-storehouse-makes worker:1:1234,5678,9ABC:0:15,5:15,9;13,9:16,6,2223;15,9,33:13,9,11:60:0::-1::lw@32,22,0;lw@32,23,0;lw@32,24,0;lw@32,25,0;lw@32,26,0#stores=15,9/24=1+25=1/21=1/
+pass=0 i0=5.0.20,21.0.7.7 i1=1.0.21.0.1.1
+pass=1 i0=5.0.9,20,21.0.7.7
+pass=8 i0=5.0.9,18,20,21.0.7.7
+pass=9 i0=5.0.5,9,18,20,21.0.7.7
+pass=10 i0=5.0.5,6,9,18,20,21.0.7.7
+pass=11 i0=5.0.5,6,7,9,18,20,21.0.7.7
+pass=12 i0=5.0.2,5,6,7,9,18,20,21.0.7.7
+pass=13 i0=5.0.2,3,5,6,7,9,18,20,21.0.7.7
+pass=14 i0=5.0.2,3,5,6,7,9,11,18,20,21.0.7.7
+pass=32 s5=000000003C05000000000F0200000000 s21=000000003808000000000F0301000100 i0=4.1.2,3,4,5,6,7,9,11,18,20.0.7.7 i1=0.1.4.0.1.1
+pass=33 i0=4.1.2,3,4,5,6,7,9,11,18,20,21.0.7.7
+pass=37 i0=4.0.2,3,5,6,7,9,11,18,20,21.0.7.7 i1=0.0.-.0.1.1

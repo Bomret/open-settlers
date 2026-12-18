@@ -40,6 +40,9 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     /// <summary>The slot of the settler that waits in the storage's list for a job (word at 0x42 + 2 times the job), 0 for none.</summary>
     public int Waiting(Job job) => _waiting.GetValueOrDefault(job);
 
+    /// <summary>The storage's list of waiting settlers for a job is empty: it holds none of them (the word at 0x42 + 2 times the job is 0).</summary>
+    public void ClearWaiting(Job job) => Entry(job) = 0;
+
     // The entry of a job in the storage's list of waiting settlers.
     internal ref ushort Entry(Job job) => ref CollectionsMarshal.GetValueRefOrAddDefault(_waiting, job, out _);
 

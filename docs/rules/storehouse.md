@@ -145,9 +145,10 @@ large building's is.
   the settler goes on to the castle. `home-no-storage-left` takes the castle down before the walk: the settler keeps searching in state `0x10`, `0x19`, and `0x2`. The engine has no castle
   take-down, so its replay clears the castle flag's storage mark, which is what the take-down leaves the searches. `home-tie-goes-to-the-storehouse` and the other `home-` scenarios
   record the pick at the first flag and its keeping. `knight-castle-holds-storehouse-has-weapons` and `carrier-nearer-storehouse-empty` add the stock of swords and shields to the compared fields.
-  **Not recorded:** a storehouse that makes a settler from its own tool or weapons. The castle holds a settler of every job a hut of the harness's fixtures asks for (a woodcutter, a
-  knight, a carrier), and a holder within 7 generations of the maker beats it; a fixture where the castle lies farther needs eight flags of road, which the terrain of the fixture's map does not
-  allow, and the huts of other jobs (farm, butcher) make no request in the `worker` verb. The unit tests of `SettlerSearchTests` pin the making with made-up tables.
+  `worker-nearer-storehouse-makes-with-hatchet` and `knight-nearer-storehouse-makes` record the storehouse that makes a settler from its own stock: the `worker` verb's SET
+  `lw@32,JOB,0` writes 0 into the castle's list word of each asked job before the pass 32 (the castle holds no waiting woodcutter, or no waiting knight of any level), the
+  storehouse holds a settler without a job and a hatchet (or a sword and a shield), (the castle holds no hatchet, and 7 swords and 7 shields, the farther maker). The nearer storehouse sends its settler without a job in
+  state `0xf` (job byte 0) and its stock of the hatchet, the sword, and the shield stays at the count it had through the recorded passes (the replay clears the castle's list word with `StorageItem.ClearWaiting`).
 - **The walk home** picks once with `StorageSearch.Pick` at the first flag (the nearest storage flag, or -1: the settler walks on in state `0x19`) and keeps the pick in the settler's
   target word to the end of the walk (`ToStorage.Target`), as the original does (`0x45d09b`): a storage that appears nearer on the way, or a tie, changes nothing. Where the storage is gone
   (a take-down, a burn, or a capture of its building: `ReleaseGoodsFor`, `0x4312ed`) a settler whose target is its flag is sent home again (mode below 0), searches for a flag, and picks again, as a settler

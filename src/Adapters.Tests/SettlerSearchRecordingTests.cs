@@ -346,6 +346,7 @@ public sealed class SettlerSearchRecordingTests
         var items = new Dictionary<string, string>();
         for (var pass = 0; pass < passes; pass++)
         {
+            EmptyCastleLists(game, parts, pass);
             game.Tick();
             foreach (var (_, fields) in scenario.Lines.Where(line => line.Pass == pass))
             {
@@ -379,6 +380,25 @@ public sealed class SettlerSearchRecordingTests
                 Truncated(Describe(game.Storages[int.Parse(key[1..], CultureInfo.InvariantCulture)]), value)
                     .Should()
                     .Be(Compared(value), because: $"{name}: the storage {key} after pass {pass}");
+            }
+        }
+    }
+
+    // The sets lw@PASS,JOB,0 of a worker command (its 14th field, ';' apart) write 0 into the castle's list word of the job before the pass: the castle
+    // holds no waiting settler of the job. The engine's castle is the storage of slot 0.
+    static void EmptyCastleLists(Game game, string[] parts, int pass)
+    {
+        if (parts[0] != "worker" || parts.Length <= 13)
+        {
+            return;
+        }
+
+        foreach (var set in parts[13].Split(';').Where(text => text.StartsWith("lw@", StringComparison.Ordinal)))
+        {
+            var word = set[3..].Split(',').Select(int.Parse).ToArray();
+            if (word[0] == pass)
+            {
+                game.Storages[0].ClearWaiting(JobOf(word[1]));
             }
         }
     }
