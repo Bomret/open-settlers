@@ -252,9 +252,11 @@ public sealed class StorehouseTests
     [TestMethod]
     public void TheTailCountsTheJoblessRequestDownAndStartsItAgainAtFive()
     {
+        // The castle starts with 5 settlers without a job and keeps the countdown still; the storehouse holds none, so its tail counts down.
         var game = World(site: false);
+        game.PlaceFinishedBuilding(BuildingType.Storehouse, SiteX, SiteY).Should().BeTrue();
         var seen = new System.Collections.Generic.List<int>();
-        for (var tick = 0; tick < 400; tick++)
+        for (var tick = 0; tick < 1200; tick++)
         {
             game.Tick();
             if (seen.Count == 0 || seen[^1] != game.Players.JoblessCountdown[0])
