@@ -32,7 +32,7 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     public int FlagSlot { get; private set; } = -1;
 
     /// <summary>The settlers of the storage without a job (word at 0x40 of the storage item).</summary>
-    public int JoblessCount { get; internal set; }
+    public int JoblessCount { get; set; }
 
     /// <summary>
     /// The storage takes no new settlers (bit 2 of byte 1 of the storage item): the pick that splits new settlers over the storages passes it by
