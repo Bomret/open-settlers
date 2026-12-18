@@ -35,7 +35,6 @@ The searches of the original look for the flag of any storage. Each routine belo
 
 ## Open questions
 
-- Where the original splits new settlers over the castle and the storehouses (manual, p. 58).
 - Where the switches of a storehouse for goods and for settlers lie: accept, refuse, or empty out (manual,
   p. 76–77), which byte of the storage item holds them, and whether bit 1 of its second byte is one of them.
 - What a storehouse loses when it burns or is captured, and which settlers escape (manual, p. 77).

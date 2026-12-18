@@ -39,7 +39,7 @@ The turns after the first (bit 4 set) ask for settlers:
 - With bit 6 set, byte 1 of the item with bits 1 and 3 clear, and the item's word at `+0x40` (the settlers without a job it
   holds) 0, the handler counts down the owner's word `+0x160`, which starts at 5, and asks for a settler of job 21 each time it
   runs out and starts again at 5. **Inferred:** bits 1 and 3 of byte 1 are the switches "empty out goods" and "empty out
-  settlers", and a storehouse that empties out asks for no settler. **Unknown:** bit 0 of that byte and bit 2.
+  settlers", and a storehouse that empties out asks for no settler. Bit 2 of that byte bars the storage from new settlers ([New settlers](new-settlers.md#making-one-settler)). **Unknown:** bit 0 of that byte.
 - Its tail (`0x42edb9`, run by every turn that has bit 4 set) adds the item's word at `+0x22` to the owner's word `+0x180`, and clears the link of the building's node where it names a settler
   that stands elsewhere. **Inferred.**
 
@@ -116,8 +116,10 @@ large building's is.
 - **The tail** (`0x42edb9`) is `CastleRoster.Tail`, which the castle's handler ends in too. The countdowns are two: the castle's own `+0x174` (the repeated request
   for a knight, before the tail, not ported) and the tail's `+0x160` (`PlayerBlocks.JoblessCountdown`), which falls where a worker is inside and the item holds no
   settler without a job, and where it was 0 starts again at 5 and asks for a settler of job 21. That request's search of the other storages is not ported yet,
-  and the switches' mask is not either. The item's gold goes into the player's sum of castle gold (`PlayerBlocks.CastleGold`), and the node's settler link is cleared
-  where it names a settler that stands elsewhere.
+  and the switches' mask is not either. The item's gold goes into the player's sum of castle gold (`PlayerBlocks.CastleGold`), so the gold behind the morale counts every storage of the player,
+  and the node's settler link is cleared where it names a settler that stands elsewhere. **Emulated:** `gold-storehouse` in `src/Adapters.Tests/military-gold.txt`
+  (a castle with 3 gold and a storehouse with 7: the gold total and the morale rise with the 10). The emulator stands the storehouse's first turn at the stand, so its tail
+  runs one building turn earlier than the engine's; `MilitaryGoldTests` compares the lines from the pass 97 on.
 - **The keeper** is the start routine of job 0 (`CarrierRules.Start`): the carrier the building asked for (the building's worker slot names him) clears the node's
   link, marks the flag as a storage's (`Flag.IsStorage`), and becomes the goods settler of the storage (job 4, state 12, timer `0x3f`). **Stand-in:** a settler that walks into a
   storage and is not the one its request picked (`Building.Asked`, set where the request picks a settler, `0x42be63`) is no worker of it: `WalkBehavior.Enter` sets no bit 6 and

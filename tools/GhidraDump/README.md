@@ -202,7 +202,7 @@ A command may end in settings, each after a `#`: `capture:...#stores=...#slots=1
 resets at the start of the next one (INV-0018), so a command prints the same lines alone and after a command of another verb.
 Every verb that builds a game takes them: the world verbs (`capture`, `supply`, `gold`, `remove`, `goods`, `worker`, `wood`,
 `carrier`, `home`, `mission`, `attack`, `fight`, and the like) and the mini-world verbs (`census`, `settings`, `recruit`, `review`,
-`needs`, `distribute`). A command that builds no game (`rng`, `parse`) ignores them.
+`needs`, `distribute`, `warn`). A command that builds no game (`rng`, `parse`) ignores them.
 
 - `slots=N` sets the slot limit of the storage table (the word `+0x264`, 100 by default). `slots=1` leaves room for the castle only, so
   a storehouse's handler finds the table full.
@@ -214,6 +214,9 @@ Every verb that builds a game takes them: the world verbs (`capture`, `supply`, 
   - `WAITING` is `JOB=COUNT+JOB=COUNT...`: each settler enters the item through `Settler_EnterStorage` (`0x43cd06`, or `0x43cc5f` for
     job 21) and takes its turn in state 1, and the player's count of the job and a knight's weight in its strength follow.
   - `SWITCHES` is `FLAG42.FLAG44.ITEM1` in hexadecimal: bytes `+0x42` and `+0x44` of the flag and byte 1 of the item.
+
+  The `supply` verb adds ` st=SLOT:SWORDS,SHIELDS,JOBLESS/...` to its lines under the setting: the words `+0x36`, `+0x38`, and `+0x40` of every item in use.
+  The `warn` verb takes the setting too (the mini world's items).
 
   A new storehouse runs the first turn of its handler (`0x42ecc7`) and its keeper's start (`0x43cbac`), as a finished site does in a
   game. The line `EMU stores stood=...` lists the building, the item slot (`none` where the table was full), the 120 bytes of the item,

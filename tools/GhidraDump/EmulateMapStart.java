@@ -404,7 +404,7 @@
 //                            state of each settler of the node) follow. The building reported is the one the first down@ names, else the target.
 //
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). Every verb that builds a game
-// takes them (the mini-world verbs census, settings, recruit, review, needs, and distribute too, as noted).
+// takes them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn too, as noted; supply lists the words of every item as st= under stores).
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
 //   #stores=ENTRY;ENTRY...   storages. ENTRY is HEAD/STOCK/WAITING/SWITCHES: HEAD X,Y[,PLAYER] a new finished storehouse with its flag at X,Y (the
 //                            flag button of player 0 puts it where none stands), whose handler's first turn (0x42ecc7) and keeper's start (0x43cbac)
