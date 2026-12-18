@@ -164,7 +164,10 @@
 //                            type T north-west of the flag x,y, as HUTS does, but at the pass of the click.
 //                            g:x,y the geologist's click (0x447d21 to the request 0x42bdab, docs/rules/geologist.md; the sound it asks for is
 //                            2 for a sent geologist and 4 for a refusal); e:x,y,T places a second party's building of the type T (11, 21,
-//                            or 22) as mission does, the party set up before its first; the SETS also take tr@PASS,X0,Y0,X1,Y1,VALUE, the terrain byte of
+//                            or 22) as mission does, the party set up before its first; u:x,y,A runs the storage panel's button A (195 to 200: accept goods,
+//                            refuse goods, empty goods out, accept settlers, refuse settlers, empty settlers out; the entries 0x447956 to 0x447ba6,
+//                            docs/rules/storehouse.md, "The switches") on the storage whose building stands on the node x,y and lists the item's byte 1 and the
+//                            flag's bytes +0x42 and +0x44 as item1=, f42=, and f44=; the SETS also take tr@PASS,X0,Y0,X1,Y1,VALUE, the terrain byte of
 //                            every node of the rectangle (decimal), and the ld@ form writes a deposit byte as well as a lake detail
 //   construct:...           remove: (the same arguments and lines) with the phase routine 0x42965c run at the last phase of each
 //                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs (the lines of this family also list the storage items of
@@ -4725,6 +4728,32 @@ public class EmulateMapStart extends GhidraScript {
                             }
                         }
                         println("EMU " + label + " classes=" + classes);
+                        continue;
+                    }
+                    if (kind.equals("u")) {
+                        // u@x,y,A runs the storage panel's button A (195 to 200, the entries of the table at 0x44668c that reach 0x447956,
+                        // 0x4479a3, 0x447a35, 0x447ac7, 0x447b14, and 0x447ba6: accept goods, refuse goods, empty goods out, accept settlers, refuse
+                        // settlers, empty settlers out) on the storage whose building stands on the node x,y, with the view's second pointer button
+                        // held (bit 3 of the view's byte 1) for the buttons that test it (docs/rules/storehouse.md, "The switches"). The line lists
+                        // the item's byte 1 and the flag's bytes +0x42 and +0x44 after the click.
+                        int button = Integer.parseInt(xy[2]);
+                        long[] entries = {0x447956L, 0x4479a3L, 0x447a35L, 0x447ac7L, 0x447b14L, 0x447ba6L};
+                        putWord(player + 0xfc, x);
+                        putWord(player + 0xfe, y);
+                        int held = button == 196 || button == 197 || button == 199 || button == 200 ? 8 : 0;
+                        emu.writeMemory(toAddr(RECORD + 1), new byte[] {(byte) held});
+                        int sound = runClick(entries[button - 195]);
+                        long clickNode = (((long) y << bits) + x) * 4;
+                        long clickBuilding = TABLES + 0x20000 + 0x12L * getWord(layerA + layerB + clickNode);
+                        long clickItem = getInt(clickBuilding + 0xe);
+                        long clickFlag = TABLES + (long) ITEM_SIZE * getWord(clickItem + 2);
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + " class=0 sound=" + sound + " item1="
+                                + Integer.toHexString(emu.readMemory(toAddr(clickItem + 1), 1)[0] & 0xff) + " f42="
+                                + Integer.toHexString(emu.readMemory(toAddr(clickFlag + 0x42), 1)[0] & 0xff) + " f44="
+                                + Integer.toHexString(emu.readMemory(toAddr(clickFlag + 0x44), 1)[0] & 0xff)
+                                + difference(seen, now, width, height));
+                        seen = now;
                         continue;
                     }
                     if (kind.equals("w")) {

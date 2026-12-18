@@ -162,6 +162,25 @@ public sealed record SetSettingStep : PlayStep
 }
 
 /// <summary>
+/// <c>set-switch &lt;x&gt; &lt;y&gt; goods|settlers accept|refuse|empty-out</c>: sends the command that sets the switch of the storage whose
+/// building stands on the node (<see cref="CommandKind.SetSwitch"/>), as the buttons of the storage's panel do.
+/// </summary>
+public sealed record SetSwitchStep : PlayStep
+{
+    /// <summary>The column of the storage's building's node; zero or more.</summary>
+    public required int Column { get; init; }
+
+    /// <summary>The row of the storage's building's node; zero or more.</summary>
+    public required int Row { get; init; }
+
+    /// <summary>The switch.</summary>
+    public required StorageSwitch Switch { get; init; }
+
+    /// <summary>The setting the switch takes.</summary>
+    public required SwitchMode Mode { get; init; }
+}
+
+/// <summary>
 /// <c>press-setting &lt;name&gt; &lt;+|-&gt;</c>: presses the "+" or the "-" button of the setting's row in the Settings list, so the
 /// stand-in controls' own press queues the command (<see cref="SettingPresses"/>). The list must be shown.
 /// </summary>
@@ -614,6 +633,46 @@ public sealed class PlayScript
                         null
                     )
                     : (null, $"'{args[1]}' is not a value of {low} to {high}");
+            case "set-switch":
+                if (args.Length != 4)
+                {
+                    return Wrong(words[0], "4 arguments", args.Length);
+                }
+
+                if (
+                    !int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out var switchColumn)
+                    || !int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var switchRow)
+                )
+                {
+                    return (null, $"'{args[0]} {args[1]}' is no node of whole numbers of zero or more");
+                }
+
+                if (args[2] is not ("goods" or "settlers"))
+                {
+                    return (null, $"'{args[2]}' is neither goods nor settlers");
+                }
+
+                SwitchMode? switchMode = args[3] switch
+                {
+                    "accept" => SwitchMode.Accept,
+                    "refuse" => SwitchMode.Refuse,
+                    "empty-out" => SwitchMode.EmptyOut,
+                    _ => null,
+                };
+
+                return switchMode is { } mode
+                    ? (
+                        new SetSwitchStep
+                        {
+                            Line = number,
+                            Column = switchColumn,
+                            Row = switchRow,
+                            Switch = args[2] == "goods" ? StorageSwitch.Goods : StorageSwitch.Settlers,
+                            Mode = mode,
+                        },
+                        null
+                    )
+                    : (null, $"'{args[3]}' is none of accept, refuse, empty-out");
             case "press-setting":
                 if (args.Length != 2)
                 {

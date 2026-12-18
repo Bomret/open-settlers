@@ -363,6 +363,13 @@ static class ProgramTablesImporter
     public const int TransportPriorityAddress = 0x445570;
 
     /// <summary>
+    /// The address of the routine that writes the player's order of the goods into its block (<c>0x445643</c>, called by <c>0x42055e</c>): the
+    /// same steps as <see cref="TransportPriorityAddress"/> for the goods 1 to 26, the rank of good g at the immediate of step g - 1. An emptying
+    /// storage sends its goods out by it.
+    /// </summary>
+    public const int GoodsOrderAddress = 0x445643;
+
+    /// <summary>
     /// The address of the good class table: two bytes for each good 0 to 31, a class and the offset of a request word (<c>0x464117</c>,
     /// read by the flag pass at <c>0x46440e</c> and <c>0x4644ab</c>); a class with its high bit set sends the good to storage at once.
     /// </summary>
@@ -679,6 +686,7 @@ static class ProgramTablesImporter
         var classes = GoodClassTable(exe);
         var kinds = GoodKindBytes(exe);
         var ranks = TransportPriorityRanks(exe);
+        var evacuation = TransportPriorityRanks(exe, GoodsOrderAddress);
         var buildings = Buildings(exe);
         try
         {
@@ -698,6 +706,7 @@ static class ProgramTablesImporter
                     HandoverCounter = GoodTables.HandoverCounter(good.Code),
                     CountsAgainstResource1 = GoodTables.CountsAgainstResource1(good.Code),
                     TransportRank = ranks[good.Code - 1],
+                    EvacuationRank = evacuation[good.Code - 1],
                     PushOutResidue = good.Code & 7,
                 }),
                 buildings,
@@ -1275,17 +1284,17 @@ static class ProgramTablesImporter
     // The rank of each good from the routine's instructions. Each good's step must start with mov al, imm8, and the ranks
     // must be 1 to 26 each once: else the routine is not where the table is expected, and the game would run with wrong
     // priorities.
-    static byte[] TransportPriorityRanks(byte[] exe)
+    static byte[] TransportPriorityRanks(byte[] exe, int address = TransportPriorityAddress)
     {
         var goods = GoodTables.Count;
-        var code = Slice(exe, TransportPriorityAddress, TransportPriorityStep * goods);
+        var code = Slice(exe, address, TransportPriorityStep * goods);
         var ranks = new byte[goods];
         for (var good = 0; good < goods; good++)
         {
             if (code[TransportPriorityStep * good] != MovAlOpcode)
             {
                 throw new InvalidDataException(
-                    $"Siedler1.exe holds no transport priority table at 0x{TransportPriorityAddress:x}: no mov al for good {good + 1}."
+                    $"Siedler1.exe holds no transport priority table at 0x{address:x}: no mov al for good {good + 1}."
                 );
             }
 
@@ -1295,7 +1304,7 @@ static class ProgramTablesImporter
         if (!ranks.Order().SequenceEqual(Enumerable.Range(1, goods).Select(rank => (byte)rank)))
         {
             throw new InvalidDataException(
-                $"Siedler1.exe holds no transport priority table at 0x{TransportPriorityAddress:x}: the ranks are not 1 to {goods} each once."
+                $"Siedler1.exe holds no transport priority table at 0x{address:x}: the ranks are not 1 to {goods} each once."
             );
         }
 

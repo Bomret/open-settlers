@@ -78,6 +78,12 @@ public readonly record struct Command : IEquatable<Command>
     /// </summary>
     public int? Word { get; init; }
 
+    /// <summary>The switch a <see cref="CommandKind.SetSwitch"/> sets; null for every other action. A command with no switch changes nothing.</summary>
+    public StorageSwitch? Switch { get; init; }
+
+    /// <summary>The setting a <see cref="CommandKind.SetSwitch"/> gives the switch; null for every other action. A command with no setting changes nothing.</summary>
+    public SwitchMode? Mode { get; init; }
+
     /// <inheritdoc/>
     public bool Equals(Command other) =>
         Tick == other.Tick
@@ -90,6 +96,8 @@ public readonly record struct Command : IEquatable<Command>
         && Military == other.Military
         && Value == other.Value
         && Word == other.Word
+        && Switch == other.Switch
+        && Mode == other.Mode
         && (Directions ?? []).SequenceEqual(other.Directions ?? [])
         && (Stock is null) == (other.Stock is null)
         && Holds(Stock ?? Empty, other.Stock ?? Empty)
@@ -113,7 +121,7 @@ public readonly record struct Command : IEquatable<Command>
             X,
             Y,
             Building,
-            HashCode.Combine(Setting, Military, Value, Word)
+            HashCode.Combine(Setting, Military, Value, Word, Switch, Mode)
         );
         foreach (var direction in Directions ?? [])
         {

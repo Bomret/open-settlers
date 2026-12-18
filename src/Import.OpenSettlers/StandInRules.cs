@@ -276,6 +276,8 @@ sealed record StandInRules
                         HandoverCounter = good.Handover,
                         CountsAgainstResource1 = good.CountsAgainstResource1,
                         TransportRank = good.Priority,
+                        // Stand-in: the basic set has no order of its own for an emptying storage, so it sends goods out in the transport order.
+                        EvacuationRank = good.Priority,
                         // Stand-in: the basic set has no original numbering to take a push-out residue from.
                         PushOutResidue = 0,
                     }),

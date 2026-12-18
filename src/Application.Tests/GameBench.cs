@@ -342,6 +342,7 @@ static class GameBench
                     new SendGeologistHandler(tables, map, players, roster, history, causes),
                     new AttackHandler(attacks),
                     new RecruitHandler(settlers, storages, players, history, causes),
+                    new SetSwitchHandler(movement, settlers, buildings, storages, flags, tables, history, causes),
                 ],
                 Supplies = supplies,
                 Digest = new NoDigest(),

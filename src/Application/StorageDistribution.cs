@@ -65,6 +65,12 @@ public sealed class StorageDistribution(
         {
             for (var player = Territory.Players - 1; player >= 0; player--)
             {
+                // A storage whose goods switch empties it out hands out in the listing itself, in slot order, and is no part of the race (0x429784 tests bit 1 of the item's byte 1).
+                foreach (var storage in storages.Where(s => s.Player == player && s.GoodsSwitch == SwitchMode.EmptyOut))
+                {
+                    Evacuate(storage);
+                }
+
                 var listed = new List<(StorageItem Item, Good Good)>();
                 foreach (var storage in storages)
                 {
@@ -72,6 +78,7 @@ public sealed class StorageDistribution(
                     var good = step.Goods.MaxBy(storage.Count);
                     if (
                         storage.Player == player
+                        && storage.GoodsSwitch != SwitchMode.EmptyOut
                         && storage.Count(good) > 0
                         && flags[storage.FlagSlot].FirstEmptyPlace() >= 0
                     )
@@ -86,6 +93,39 @@ public sealed class StorageDistribution(
                 }
             }
         }
+    }
+
+    // The empty-out branch of the listing (0x429784 to 0x429901): the storage sends out one of the goods it holds, the one of the highest evacuation
+    // rank (the player's order of the goods, 0x445643; a good of rank 0 stays), with no destination. The first of equal ranks wins. Stand-in as
+    // for the hand-out: the good is laid on the storage's flag at once where the flag holds an empty place (the original puts it in an outstanding
+    // slot, +0x3a or +0x3b, and the goods settler carries it out later).
+    void Evacuate(StorageItem storage)
+    {
+        Good? chosen = null;
+        var best = 0;
+        foreach (var entry in tables.Catalog.Goods)
+        {
+            var good = new Good { Name = entry.Name };
+            if (storage.Count(good) > 0 && tables.EvacuationRank(good) is var rank && rank > best)
+            {
+                best = rank;
+                chosen = good;
+            }
+        }
+
+        if (chosen is not { } sent || flags[storage.FlagSlot].FirstEmptyPlace() is not (>= 0 and var place))
+        {
+            return;
+        }
+
+        storage.Take(sent);
+        goods.LayGood(storage.FlagSlot, place, sent);
+        history.RecordFlag(
+            storage.FlagSlot,
+            EventType.Handout,
+            Cause.Goods,
+            $"emptied out good {history.GoodText(sent)}"
+        );
     }
 
     // 0x4299a5 to 0x42a0ad for the race, 0x42a0ad to 0x42a302 for the hand-outs.

@@ -259,13 +259,14 @@ public sealed class GoodsTransport(
     }
 
     // 0x45d3ea: the search from a flag over the roads that hold a carrier (from north to east) for the flag of a storage, level by
-    // level: the first flag whose byte +0x44 has bit 7 set (Flag.IsStorage, which the castle's placement and a storehouse's keeper set).
+    // level: the first flag whose byte +0x44 has bit 7 set (Flag.AcceptsGoods, which the castle's placement and a storehouse's keeper set and a storage's
+    // goods switch clears for a refusing or emptying storage).
     // It answers none at once where the flag it starts at is itself marked, so a good that lies on a storage's own flag takes the
     // direction of a road at once (Destine) and looks again at the next flag. Any player's flag is reached over the roads, and a road
     // joins the flags of one player only.
     int StorageSearch(int start)
     {
-        if (flags[start].IsStorage)
+        if (flags[start].AcceptsGoods)
         {
             return -1;
         }
@@ -287,7 +288,7 @@ public sealed class GoodsTransport(
                     continue;
                 }
 
-                if (flags[next].IsStorage)
+                if (flags[next].AcceptsGoods)
                 {
                     return next;
                 }

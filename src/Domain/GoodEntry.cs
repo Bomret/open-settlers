@@ -37,6 +37,13 @@ public sealed record GoodEntry
     public required int TransportRank { get; init; }
 
     /// <summary>
+    /// The default evacuation rank: a storage whose goods switch empties it out sends the good it holds of the highest rank first (the player's
+    /// order of the goods, <c>0x445643</c>, <c>docs/rules/storehouse.md</c>, "The switches"); a good of rank 0 stays. The ranks of the goods
+    /// of one catalog are unrelated to their transport ranks.
+    /// </summary>
+    public int EvacuationRank { get; init; }
+
+    /// <summary>
     /// The value, 0 to 7, the no-storage road choice of the next good in the flag's turn starts from after this good pushes out a
     /// waiting good (<c>docs/rules/goods.md</c>): the low three bits of the good's code in the original. 0 to 5 are directions; 6 and 7
     /// are none, and the choice reads 6 as east and 7 as west.

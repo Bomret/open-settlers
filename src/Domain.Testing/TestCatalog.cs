@@ -321,6 +321,7 @@ public static class TestCatalog
             HandoverCounter = code == 7 || (code >= 9 && code != 13) ? FillCounter.High : FillCounter.Low,
             CountsAgainstResource1 = code is 14 or 15,
             TransportRank = rank,
+            EvacuationRank = rank,
             PushOutResidue = 0,
         };
 

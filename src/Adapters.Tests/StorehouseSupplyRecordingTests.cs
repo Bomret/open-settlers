@@ -152,7 +152,7 @@ public sealed class StorehouseSupplyRecordingTests
                 }
 
                 item.JoblessCount = (ushort)stores[given].Jobless;
-                item.BarsNewSettlers = stores[given].Barred;
+                item.SettlersSwitch = stores[given].Barred ? SwitchMode.Refuse : SwitchMode.Accept;
             }
 
             var fresh = game.Settlers.Where(known.Add).ToList();
