@@ -51,10 +51,9 @@ public static class CastleReadout
     public static string Bar(Game game)
     {
         IReadOnlyList<StorageItem> items = [.. game.Storages.OfPlayer(0)];
-        if (items.Count == 0)
-        {
-            items = [game.Storages.Of(0)];
-        }
+        var added = items
+            .SelectMany(item => AddedGoods(item, game.Tables.StartStock))
+            .ToLookup(good => good.Name, good => good.Count);
 
         return Text(
             items.Sum(item => item.Logs),
@@ -62,11 +61,9 @@ public static class CastleReadout
             items.Sum(item => item.Stones),
             [.. Good.Foods.Select(food => items.Sum(item => item.Count(food)))],
             [
-                .. items
-                    .SelectMany(item => AddedGoods(item, game.Tables.StartStock))
-                    .GroupBy(good => good.Name)
-                    .OrderBy(group => group.Key, System.StringComparer.Ordinal)
-                    .Select(group => (group.Key, group.Sum(good => good.Count))),
+                .. game
+                    .Tables.Catalog.Goods.Where(entry => added.Contains(entry.Name))
+                    .Select(entry => (entry.Name, added[entry.Name].Sum())),
             ],
             (
                 KnightsIn(game.Settlers),

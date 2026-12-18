@@ -1,6 +1,7 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
+using OpenSettlers.Domain.Testing;
 using OpenSettlers.MapView;
 using OpenSettlers.Simulation;
 
@@ -107,5 +108,32 @@ public sealed class StoragePanelTests
         item.Add(Good.Sword, 1);
 
         CastleReadout.Bar(game).Should().Be(expected);
+    }
+
+    [TestMethod]
+    public void TheStockBarSumsAnAddedGoodOverTheStoragesInTheOrderOfTheCatalog()
+    {
+        var later = new Good { Name = "zeta" };
+        var standIn = TestCatalog.StandIn();
+        var token = TestCatalog.WithAiToken().Require(TestCatalog.AiToken) with { HandoverCounter = FillCounter.Low };
+        var catalog = new ContentCatalog(
+            [.. standIn.Goods, token, token with { Name = later.Name, TransportRank = 101 }],
+            standIn.Buildings,
+            standIn.Jobs
+        );
+        var game = ClickDecisionTests.StorageWorld(catalog);
+        var castle = game.Storages.Of(0);
+        castle.Add(later, 2);
+        var item = Storehouse(game);
+        item.Add(TestCatalog.AiToken, 1);
+        item.Add(later, 1);
+
+        CastleReadout
+            .Bar(game)
+            .Should()
+            .EndWith(
+                "  ai-token 1  zeta 3",
+                because: "an added good sums over the storages and the goods keep the catalog order, not the order the castle holds them in"
+            );
     }
 }

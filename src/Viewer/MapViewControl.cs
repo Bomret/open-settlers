@@ -458,8 +458,17 @@ public partial class MapViewControl(
         };
         _storageButtons.Add(close);
         column.AddChild(close);
+        // Only the buttons take a click: the box, its rows, and its labels pass one on to the canvas, so the panel hides no tile from a click.
+        column.MouseFilter = MouseFilterEnum.Ignore;
+        _storageStock.MouseFilter = MouseFilterEnum.Ignore;
+        foreach (var row in column.GetChildren().OfType<HBoxContainer>())
+        {
+            row.MouseFilter = MouseFilterEnum.Ignore;
+        }
+
         _storageOverlay = new PanelContainer
         {
+            MouseFilter = MouseFilterEnum.Ignore,
             Visible = false,
             Position = new Vector2(420, 8),
             ZIndex = (int)RenderingServer.CanvasItemZMax,

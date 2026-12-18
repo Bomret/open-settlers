@@ -236,7 +236,7 @@ shows the storage's type and node, the goods it holds with their counts (`empty`
 ([The storage switches](rules/storehouse.md)). Each switch has a row with its word (`Goods: Accept`, `Settlers: Refuse`) and three buttons:
 `Goods accept`, `Goods refuse`, `Goods empty out`, and `Settlers accept`, `Settlers refuse`, `Settlers empty out`. A press queues the command
 that sets that switch of that storage. The panel shows the new word after the command applies at the next tick. A "Close storage" button
-closes the panel. The panel closes by itself when its storage burns, is captured, or is gone, and when a new game starts. A click on another player's
+closes the panel. Only the buttons take a click; a click on the rest of the panel's box reaches the map under it. The panel closes by itself when its storage burns, is captured, or is gone, and when a new game starts. A click on another player's
 storage, on a site, or with any button on (Flag, Road, a building, Remove, Geologist, Attack) opens no panel. The panel is a stand-in for the
 original's storage window. The map view has no storage panel. In the play script the `button` step presses the six switch buttons and
 Close storage by these labels while the panel is open.

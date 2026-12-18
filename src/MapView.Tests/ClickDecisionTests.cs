@@ -138,7 +138,7 @@ public sealed class ClickDecisionTests
     }
 
     // The castle at 10,10, an own storehouse at 16,10 whose keeper is in (its item anchored and its flag marked by hand), and an own guard hut at 13,10.
-    internal static Game StorageWorld()
+    internal static Game StorageWorld(ContentCatalog? catalog = null)
     {
         var read = Layout.Read(
             LayoutText.Text(
@@ -153,7 +153,7 @@ public sealed class ClickDecisionTests
             "test.jsonc"
         );
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
-        var tables = MadeProgram.MadeTables(catalog: TestCatalog.StandIn(TestCatalog.Buildings()));
+        var tables = MadeProgram.MadeTables(catalog: catalog ?? TestCatalog.StandIn(TestCatalog.Buildings()));
         var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
         read.Layout.Apply(game).Should().BeNull();
         // The castle stands as the settler that builds it makes it; the storehouse's item and the keeper's mark are set by hand, which the
