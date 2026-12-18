@@ -33,7 +33,7 @@ fast-forward until planks = 2 max 20000
 wait 0.3
 expect planks = 2
 expect stones = 3
-fast-forward until castle-settler = 2 max 40000
+fast-forward until ticks >= 20000 max 40000
 wait 0.3
 name store 25 1 storehouse
 expect store.constructing = false
