@@ -140,6 +140,54 @@ public sealed class StorageDistributionTests
         rig.Bench.Flags[0].NeedsGoodsTurn.Should().BeTrue(because: "the flag's turn gives the plank its direction");
     }
 
+    [TestMethod]
+    public void AnEmptyingCastleLaysTheGoodOfTheHighestEvacuationRankOnItsFlagWithNoDestinationEachStep()
+    {
+        var rig = Started(planks: 5, stones: 3);
+        rig.Castle.GoodsSwitch = SwitchMode.EmptyOut;
+        Site(rig, 1, 0x3e);
+
+        rig.Distribution.Run();
+
+        var laid = rig.Bench.Flags[0].Places.Where(place => !place.IsEmpty).ToList();
+        laid.Should().NotBeEmpty();
+        laid.Should()
+            .OnlyContain(place => place.Destination == null, because: "an emptied-out good has no destination");
+        laid[0]
+            .Good.Should()
+            .Be(
+                TestCatalog.GoodOf(Stones),
+                because: "the stone ranks above the plank in the made-up order (10 over 8)"
+            );
+        rig.Castle.Planks.Should()
+            .Be(5, because: "the stones go first, and no site is served from an emptying storage");
+    }
+
+    [TestMethod]
+    public void AnEmptyingCastleHandsTheNextGoodOnceTheHigherRankedOnesAreGone()
+    {
+        var rig = Started(planks: 5, stones: 0);
+        rig.Castle.GoodsSwitch = SwitchMode.EmptyOut;
+
+        rig.Distribution.Run();
+
+        rig.Castle.Planks.Should().BeLessThan(5);
+        rig.Bench.Flags[0].Places.First(place => !place.IsEmpty).Good.Should().Be(TestCatalog.GoodOf(Planks));
+    }
+
+    [TestMethod]
+    public void AGoodsSwitchOfRefuseLeavesTheStorageServingItsSites()
+    {
+        var rig = Started(planks: 5, stones: 0);
+        rig.Castle.GoodsSwitch = SwitchMode.Refuse;
+        Site(rig, 1, 0x3e);
+
+        rig.Distribution.Run();
+
+        rig.Castle.Planks.Should().Be(4);
+        rig.Bench.Flags[0].Places[0].Destination.Should().Be(1);
+    }
+
     // The chain of flags 0 to 3: the castle's flag 0 and a storehouse's flag 3 at its ends, a site on each flag between them. The castle holds
     // the planks and stones given, the storehouse those given for it.
     static (Rig Rig, StorageItem Storehouse, StorageDistribution Both) WithStorehouse(
