@@ -44,6 +44,35 @@ public static class CastleReadout
             (added ?? []).Select(good => $"  {good.Name} {good.Count.ToString(CultureInfo.InvariantCulture)}")
         );
 
+    /// <summary>
+    /// The text of the stock bar in the game view: <see cref="Text"/> over the stock of every storage of player 0, the castle and each storehouse,
+    /// summed, with the knights waiting in the castles and each added good (<see cref="AddedGoods"/>) summed over the storages too.
+    /// </summary>
+    public static string Bar(Game game)
+    {
+        IReadOnlyList<StorageItem> items = [.. game.Storages.OfPlayer(0)];
+        var added = items
+            .SelectMany(item => AddedGoods(item, game.Tables.StartStock))
+            .ToLookup(good => good.Name, good => good.Count);
+
+        return Text(
+            items.Sum(item => item.Logs),
+            items.Sum(item => item.Planks),
+            items.Sum(item => item.Stones),
+            [.. Good.Foods.Select(food => items.Sum(item => item.Count(food)))],
+            [
+                .. game
+                    .Tables.Catalog.Goods.Where(entry => added.Contains(entry.Name))
+                    .Select(entry => (entry.Name, added[entry.Name].Sum())),
+            ],
+            (
+                KnightsIn(game.Settlers),
+                items.Sum(item => item.Count(Good.Sword)),
+                items.Sum(item => item.Count(Good.Shield))
+            )
+        );
+    }
+
     /// <summary>The knights of player 0 that wait in the castle, of every level (state 1 of the jobs 22 to 26).</summary>
     public static int KnightsIn(IEnumerable<Settler> settlers) =>
         settlers.Count(settler => settler.Player == 0 && settler.Job is Knight && settler.Activity is WaitsInCastle);

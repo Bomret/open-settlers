@@ -14,6 +14,15 @@ public sealed class ClickDecisionTests
 {
     static readonly System.Func<int, int, int?> Refuses = (_, _) => null;
 
+    static ClickOutcome Click(
+        ClickMode mode,
+        Game? game,
+        int x = 20,
+        int y = 8,
+        RoadDrawing? drawing = null,
+        System.Func<int, int, int?>? removal = null
+    ) => ClickDecision.Decide(mode, game, game?.Map, drawing, removal ?? Refuses, x, y);
+
     static Command? Decide(
         ClickMode mode,
         Game? game,
@@ -21,7 +30,7 @@ public sealed class ClickDecisionTests
         System.Func<int, int, int?>? removal = null
     )
     {
-        return ClickDecision.Decide(mode, game, game?.Map, drawing, removal ?? Refuses, 20, 8);
+        return Click(mode, game, 20, 8, drawing, removal).Command;
     }
 
     [TestMethod]
@@ -35,7 +44,7 @@ public sealed class ClickDecisionTests
     {
         var game = RoadWorld.TwoFlags();
 
-        ClickDecision.Decide(ClickMode.None, game, null, null, Refuses, 20, 8).Should().BeNull();
+        ClickDecision.Decide(ClickMode.None, game, null, null, Refuses, 20, 8).Command.Should().BeNull();
     }
 
     [TestMethod]
@@ -128,23 +137,115 @@ public sealed class ClickDecisionTests
         return game;
     }
 
+    // The castle at 10,10, an own storehouse at 16,10 whose keeper is in (its item anchored and its flag marked by hand), and an own guard hut at 13,10.
+    internal static Game StorageWorld(ContentCatalog? catalog = null)
+    {
+        var read = Layout.Read(
+            LayoutText.Text(
+                extra: """
+                "castle": {"x": 10, "y": 10},
+                "buildings": [
+                  {"type": "storehouse", "x": 16, "y": 10},
+                  {"type": "guard-hut", "x": 13, "y": 10}
+                ]
+                """
+            ),
+            "test.jsonc"
+        );
+        read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
+        var tables = MadeProgram.MadeTables(catalog: catalog ?? TestCatalog.StandIn(TestCatalog.Buildings()));
+        var game = GameFactory.Create(tables, read.Layout!.BuildMap(), setup: read.Layout.Setup);
+        read.Layout.Apply(game).Should().BeNull();
+        // The castle stands as the settler that builds it makes it; the storehouse's item and the keeper's mark are set by hand, which the
+        // turns of the first and the later rounds of a game would do (the item is anchored as CastleRoster.HandleStorehouse does).
+        game.Buildings[game.Storages.Of(0).BuildingSlot].Constructing = false;
+        var house = game.Buildings.Single(b => b is { X: 16, Y: 10 });
+        game.Storages.Allocate(0).Anchor(game.Buildings.ToList().IndexOf(house), house.Flag);
+        game.Flags[house.Flag].IsStorage = true;
+
+        return game;
+    }
+
+    [TestMethod]
+    [DataRow(10, 10)]
+    [DataRow(16, 10)]
+    public void WithNoButtonPressedAClickOnAnOwnFinishedStorageOpensItsPanelAndIssuesNoCommand(int x, int y)
+    {
+        var game = StorageWorld();
+
+        var outcome = Click(ClickMode.None, game, x, y);
+
+        outcome.Command.Should().BeNull();
+        outcome.Open.Should().NotBeNull();
+        game.Buildings[outcome.Open!.BuildingSlot].X.Should().Be(x);
+    }
+
+    [TestMethod]
+    public void AClickOnAStorehouseWhoseKeeperHasNotArrivedOpensNoPanel()
+    {
+        var game = StorageWorld();
+        game.Flags[game.Buildings.Single(b => b is { X: 16, Y: 10 }).Flag].IsStorage = false;
+
+        Click(ClickMode.None, game, 16, 10).Open.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void AClickOnAStorehouseSiteOrABurningStorehouseOpensNoPanel()
+    {
+        var game = StorageWorld();
+        var house = game.Buildings.Single(b => b is { X: 16, Y: 10 });
+
+        house.Constructing = true;
+        Click(ClickMode.None, game, 16, 10).Open.Should().BeNull();
+
+        house.Constructing = false;
+        house.IsDemolishing = true;
+        Click(ClickMode.None, game, 16, 10).Open.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void AClickOnAnotherPlayersStorageOrOnAnOwnBuildingThatIsNoStorageOpensNoPanel()
+    {
+        var game = StorageWorld();
+        // The made-up game holds player 0's territory alone: the owner is set on the building, as a second party's placement would.
+        game.Buildings.Single(b => b is { X: 16, Y: 10 }).Player = 1;
+
+        Click(ClickMode.None, game, 16, 10).Should().Be(ClickOutcome.Nothing);
+        Click(ClickMode.None, game, 13, 10).Open.Should().BeNull();
+    }
+
+    [TestMethod]
+    [DataRow("build")]
+    [DataRow("flag")]
+    [DataRow("road")]
+    [DataRow("remove")]
+    [DataRow("attack")]
+    [DataRow("geologist")]
+    public void WithAnyModeButtonPressedAClickOnAnOwnStorageOpensNoPanel(string button)
+    {
+        var game = StorageWorld();
+        var mode = button switch
+        {
+            "build" => ClickMode.None with { Buildings = [BuildingType.Sawmill] },
+            "flag" => ClickMode.None with { Flag = true },
+            "road" => ClickMode.None with { Road = true },
+            "remove" => ClickMode.None with { Remove = true },
+            "attack" => ClickMode.None with { Attack = true },
+            _ => ClickMode.None with { Geologist = true },
+        };
+
+        Click(mode, game, 16, 10).Open.Should().BeNull();
+        Click(mode, game, 10, 10).Open.Should().BeNull();
+    }
+
     [TestMethod]
     public void WithTheAttackButtonPressedAClickOnAnEnemyMilitaryBuildingSendsTheOffer()
     {
         var game = AttackWorld();
 
-        var command = ClickDecision.Decide(
-            ClickMode.None with
-            {
-                Attack = true,
-            },
-            game,
-            game.Map,
-            null,
-            Refuses,
-            24,
-            12
-        );
+        var command = ClickDecision
+            .Decide(ClickMode.None with { Attack = true }, game, game.Map, null, Refuses, 24, 12)
+            .Command;
 
         command
             .Should()
@@ -166,19 +267,9 @@ public sealed class ClickDecisionTests
     {
         var game = AttackWorld();
 
-        var command = ClickDecision.Decide(
-            ClickMode.None with
-            {
-                Attack = true,
-                AttackCount = 1,
-            },
-            game,
-            game.Map,
-            null,
-            Refuses,
-            24,
-            12
-        );
+        var command = ClickDecision
+            .Decide(ClickMode.None with { Attack = true, AttackCount = 1 }, game, game.Map, null, Refuses, 24, 12)
+            .Command;
 
         command!.Value.Value.Should().Be(1);
     }
@@ -198,7 +289,7 @@ public sealed class ClickDecisionTests
 
         foreach (var (x, y) in new[] { (20, 20), (14, 10), (11, 11) })
         {
-            ClickDecision.Decide(mode, game, game.Map, null, Refuses, x, y).Should().BeNull();
+            ClickDecision.Decide(mode, game, game.Map, null, Refuses, x, y).Should().Be(ClickOutcome.Nothing);
         }
     }
 
@@ -225,12 +316,12 @@ public sealed class ClickDecisionTests
 
         foreach (var (x, y) in new[] { (hut.X, hut.Y), (hutFlag.X, hutFlag.Y) })
         {
-            ClickDecision.Decide(mode, game, game.Map, null, Refuses, x, y).Should().BeNull();
+            ClickDecision.Decide(mode, game, game.Map, null, Refuses, x, y).Should().Be(ClickOutcome.Nothing);
         }
 
         ClickDecision
             .Decide(ClickMode.None with { Attack = true }, game, game.Map, null, Refuses, hut.X, hut.Y)
-            .Should()
+            .Command.Should()
             .NotBeNull(because: "attack mode sends the offer against the enemy military building");
     }
 
@@ -306,8 +397,8 @@ public sealed class ClickDecisionTests
         var drawing = new RoadDrawing(game);
         var mode = ClickMode.None with { Road = true, Flag = true };
 
-        ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 16, 6).Should().BeNull();
-        ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 17, 6).Should().BeNull();
+        ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 16, 6).Command.Should().BeNull();
+        ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 17, 6).Command.Should().BeNull();
         drawing.Active.Should().BeTrue();
     }
 
@@ -320,7 +411,7 @@ public sealed class ClickDecisionTests
         ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 16, 6);
         ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 17, 6);
 
-        var command = ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 18, 6);
+        var command = ClickDecision.Decide(mode, game, game.Map, drawing, Refuses, 18, 6).Command;
 
         command
             .Should()
