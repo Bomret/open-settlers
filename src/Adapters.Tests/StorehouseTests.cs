@@ -87,4 +87,64 @@ public sealed class StorehouseTests
         keeper.Timer.Should().Be(0x3f);
         building.WorkerInside.Should().BeTrue();
     }
+
+    [TestMethod]
+    public void AStorehouseWithNoFreeItemStaysABuildingWithNoStorageAndAsksForNoKeeper()
+    {
+        var game = World(slots: 1);
+        var building = Storehouse(game);
+
+        RunUntil(game, () => !building.Constructing);
+        ConstructionWorld.Run(game, 3000);
+
+        game.Storages.Count.Should().Be(1, because: "the table holds the castle only");
+        building.AtWork.Should().BeFalse(because: "the building has no item");
+        building.WorkerOnTheWay.Should().BeFalse(because: "no keeper is asked for");
+        building.WorkerInside.Should().BeFalse();
+        game.Flags[building.Flag].IsStorage.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void ASettlerThatWalksInBeforeTheKeeperDoesNotBecomeTheKeeper()
+    {
+        var game = World(site: false, slots: 1);
+        game.PlaceFinishedBuilding(BuildingType.Storehouse, SiteX, SiteY).Should().BeTrue();
+        var building = Storehouse(game);
+        var flag = game.Flags[building.Flag];
+        var slot = game.Settlers.Select((settler, at) => (settler, at)).First(x => x.settler.Job is Jobless).at;
+        var walker = game.Settlers[slot];
+        walker.TakeUp(new Carrier());
+        walker.X = flag.X;
+        walker.Y = flag.Y;
+        walker.Activity = new Walks { Errand = new ToBuilding { At = building.Flag }, Heading = new Heading { Value = 0 } };
+        walker.Timer = 0;
+
+        ConstructionWorld.Run(game, 300);
+
+        building.WorkerInside.Should().BeFalse(because: "the settler was not asked for");
+        building.Worker.Should().NotBe(slot);
+        walker.Job.Should().Be(new Carrier(), because: "he is no goods settler of the storehouse");
+        flag.IsStorage.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void TheTailCountsTheJoblessRequestDownAndStartsItAgainAtFive()
+    {
+        var game = World(site: false);
+        var seen = new System.Collections.Generic.List<int>();
+        for (var tick = 0; tick < 400; tick++)
+        {
+            game.Tick();
+            if (seen.Count == 0 || seen[^1] != game.Players.JoblessCountdown[0])
+            {
+                seen.Add(game.Players.JoblessCountdown[0]);
+            }
+        }
+
+        seen.Should().Contain(0).And.Contain(PlayerBlocks.JoblessCountdownStart);
+        for (var i = 1; i < seen.Count; i++)
+        {
+            seen[i].Should().Be(seen[i - 1] == 0 ? PlayerBlocks.JoblessCountdownStart : seen[i - 1] - 1);
+        }
+    }
 }
