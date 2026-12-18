@@ -114,7 +114,7 @@ large building's is.
   (`CastleRoster.KeeperRequest`), while no worker is inside or on the way. The message 7 is not posted. The item takes a zero stock
   (`StorageTable.Allocate`), so that each good handed in is counted in it. The first turn ends before the tail (`0x42ed8d`), as the program does.
 - **The tail** (`0x42edb9`) is `CastleRoster.Tail`, which the castle's handler ends in too. The countdowns are two: the castle's own `+0x174` (the repeated request
-  for a knight, before the tail, not ported) and the tail's `+0x160` (`PlayerBlocks.JoblessCountdown`), which falls where a worker is inside and the item holds no
+  for a knight, before the tail, not ported) and the tail's `+0x160` (`PlayerBlocks.JoblessCountdown`), which is 0 at a game's start (the emulator's `cd=` field), falls where a worker is inside and the item holds no
   settler without a job, and where it was 0 starts again at 5 and asks for a settler of job 21 (`CastleRoster.RequestJobless`, see **The searches**). The switches'
   mask is not ported. The item's gold goes into the player's sum of castle gold (`PlayerBlocks.CastleGold`), and the node's settler link is cleared
   where it names a settler that stands elsewhere.
@@ -138,7 +138,12 @@ large building's is.
   request (bit 5 of the second player byte) are not ported. A request for job 21 (`RequestJobless`) takes the listed settler of a storage whose count `+0x40`
   is above 4, sends it in state `0xf`, mode `0xfe` to the requesting storage's flag (`Errand.ToStorage.Target`), and counts it in the source's `+0x4a`. Each item keeps
   its count of settlers without a job in `StorageItem.JoblessCount`, which the entry, the making, and the move maintain.
-- **The walk home** picks with `StorageSearch.Pick` at each flag (the nearest storage flag, or -1: the settler walks on in state `0x19`). **Stand-in:** the original picks once and stores the pick;
+- **The recordings** `settler-searches.txt` (`SettlerSearchRecordingTests`, the emulator verbs `worker`, `remove`, and `home` with the scenario setting `stores`)
+  hold the requests of a hut for a worker (woodcutter, forester), a knight, and a carrier, the geologist's click, the move of a settler without a job, and
+  the walk home, each with the nearer storehouse holding the settler, holding none, and cut off from the roads. The engine holds what the recording holds from
+  the pass 16 on (the waiting settlers enter their lists at their first turn). **Not recorded:** a storage taken down on the settler's way and a player with no
+  storage (the harness stands no second party's settlers with a pick), so both stay stand-ins here and in `settlers.md`.
+- **The walk home** picks with `StorageSearch.Pick` at each flag (the nearest storage flag, or -1: the settler walks on in state `0x19`). **Stand-in:** the original picks once and stores the pick in the settler's target word (`ToStorage.Picked` holds the first pick for the encoded bytes);
   the engine's pick at each flag gives the same storage, except for a tie and a storage that vanishes on the way, where the engine picks again. The settler enters the item of
   the storage at the flag it reaches and waits in that item's list; a settler without a job is counted in its `+0x40` (`0x43cc5f`). The entry of job 4 (`0x43ceea`) is not ported.
 - **The take-down**, the switches, and the capture are not ported: the slices of the storehouse scope port them.

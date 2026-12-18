@@ -57,6 +57,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "ring-searches.txt",
         "road-splits.txt",
         "saw-removals.txt",
+        "settler-searches.txt",
         "smelter-removals.txt",
         "storehouse-stands.txt",
         "storehouse-takedowns.txt",

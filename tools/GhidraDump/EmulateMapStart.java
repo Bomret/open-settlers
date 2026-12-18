@@ -2075,6 +2075,7 @@ public class EmulateMapStart extends GhidraScript {
         String ownSeen = "";
         String storeSeen = "";
         String slotsSeen = "";
+        java.util.Map<Integer, String> otherItems = new java.util.HashMap<>();
         int clock = 0;
         putWord(STATE + PHASE, 0);
         int warm = parts.length > 8 ? Integer.parseInt(parts[8]) : 0;
@@ -2332,6 +2333,19 @@ public class EmulateMapStart extends GhidraScript {
                 line.append(" st=").append(hex(TABLES + 0x60000, 120));
                 storage = snow.clone();
             }
+            // it<k>= the 120 bytes of the storage item in slot k (a storehouse's, from slot 1 on) where they changed since the pass before, the
+            // items of the player's other storages that the scenario setting stores stands (the castle's is st=).
+            for (int k = 1; k < getWord(STATE + 0x266); k++) {
+                String itemNow = hex(TABLES + 0x60000 + 120L * k, 120);
+                if (!itemNow.equals(otherItems.put(k, itemNow))) {
+                    line.append(" it").append(k).append("=").append(itemNow);
+                }
+            }
+            // cd= the word +0x160 of the player's block (the countdown of the storage tail's request for a settler without a job) where it changed.
+            String countdownNow = Integer.toString(getWord(player + 0x160));
+            if (!countdownNow.equals(otherItems.put(-1, countdownNow))) {
+                line.append(" cd=").append(countdownNow);
+            }
             if (type == STOREHOUSE) {
                 // sh= the storehouse's own storage item once its handler allocated it (0x42ecc7), and sl= the storage table's words +0x266 (slots in
                 // use) and +0x264 (the limit) where they changed: a full table lets the handler allocate none.
@@ -2410,6 +2424,7 @@ public class EmulateMapStart extends GhidraScript {
         byte[] flags;
         byte[] buildings;
         byte[] storage;
+        byte[] otherItems;
         String counts;
         String rng;
         String own;
@@ -4109,6 +4124,7 @@ public class EmulateMapStart extends GhidraScript {
         s.flags = emu.readMemory(toAddr(TABLES), ITEM_SIZE * 16).clone();
         s.buildings = emu.readMemory(toAddr(getInt(STATE + 0x9c)), 0x12 * 8).clone();
         s.storage = emu.readMemory(toAddr(TABLES + 0x60000), 120).clone();
+        s.otherItems = emu.readMemory(toAddr(TABLES + 0x60000 + 120), 120 * Math.max(0, getWord(STATE + 0x266) - 1)).clone();
         s.counts = hex4(getWord(STATE + 0x25e)) + "," + hex4(getWord(STATE + 0x260)) + "," + hex4(getWord(STATE + 0x262))
                 + "," + Long.toHexString(getInt(STATE + RESOURCE_TOTAL));
         s.rng = hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2));
@@ -4209,6 +4225,18 @@ public class EmulateMapStart extends GhidraScript {
             line.append(" st=");
             for (byte v : after.storage) {
                 line.append(String.format("%02X", v & 0xff));
+            }
+        }
+        // it<k>= the storage item in slot k (a storehouse's, from slot 1 on, which the scenario setting stores stands) where its 120 bytes changed.
+        for (int k = 0; (k + 1) * 120 <= after.otherItems.length; k++) {
+            byte[] was = k * 120 + 120 <= before.otherItems.length
+                    ? java.util.Arrays.copyOfRange(before.otherItems, k * 120, k * 120 + 120) : new byte[0];
+            byte[] is = java.util.Arrays.copyOfRange(after.otherItems, k * 120, k * 120 + 120);
+            if (!java.util.Arrays.equals(was, is)) {
+                line.append(" it").append(k + 1).append("=");
+                for (byte v : is) {
+                    line.append(String.format("%02X", v & 0xff));
+                }
             }
         }
         if (!before.counts.equals(after.counts)) {
@@ -4887,6 +4915,10 @@ public class EmulateMapStart extends GhidraScript {
             // state 1; the line lists the word of the job of the settler that was sent home.
             int job = (emu.readMemory(toAddr(settler), 1)[0] & 0x7c) >> 2;
             String waitingNow = hex(TABLES + 0x60000 + 0x42 + 2L * job, 2);
+            // w<k>= the same word of the storage item in slot k (a storehouse's, from slot 1 on), where the scenario setting stores stands one.
+            for (int k = 1; k < getWord(STATE + 0x266); k++) {
+                waitingNow += "," + hex(TABLES + 0x60000 + 120L * k + 0x42 + 2L * job, 2);
+            }
             if (!waitingNow.equals(waitingSeen)) {
                 line.append(" w=").append(waitingNow);
                 waitingSeen = waitingNow;

@@ -220,6 +220,10 @@ Every verb that builds a game takes them: the world verbs (`capture`, `supply`, 
   the flag, the building's bytes, the keeper, the waiting settlers, and the player's strength. In the mini world the line is `EMU stores
   mini slot=26 item=...`: the item alone, from slot 26 on, with no settlers, flag, or keeper.
 
+The verbs `worker` and `remove` also list `it<k>=` (the 120 bytes of the storage item in slot k from slot 1 on, a storehouse's, where they changed), `worker` lists
+`cd=` (the word `+0x160` of the player's block, the countdown of the storage tail's request for a settler without a job, where it changed), and `home` lists the
+list word of the settler's job in every storage as `w=` (the castle's, then the others', separated by commas).
+
 The verb `goods` (and `worker`) with the building type 10 runs a storehouse from a finished site: its lines add `sh=` (the storehouse's
 own item once allocated) and `sl=` (the table's words `+0x266` and `+0x264`).
 
