@@ -84,7 +84,7 @@ public sealed class CastleRoster(
     public int Waiting(int player, Job job) => storages.Of(player).Waiting(job);
 
     // Empties the list of the settlers that wait in the player's first storage for a job (a test that has the castle run out of settlers).
-    internal void ClearWaiting(int player, Job job) => storages.Of(player).Entry(job) = 0;
+    internal void ClearWaiting(int player, Job job) => storages.Of(player).ClearWaiting(job);
 
     /// <summary>
     /// The settler the lists of the player's storages name for a job (the dispatch takes that one, 0x42be63, 0x42b455), else the first
@@ -156,9 +156,26 @@ public sealed class CastleRoster(
         }
     }
 
-    /// <summary>Whether the stock of the storage the settler in the slot waits in holds the tool a request names, or the request names none.</summary>
-    public bool HasTool(int slot, Good tool) =>
-        tool.IsNone || (settlers[slot].Activity is WaitsInCastle waits && storages[waits.Storage].Count(tool) > 0);
+    /// <summary>
+    /// The first settler without a job, in the order of the player's storages, whose storage holds both tools of a request (a tool that is none
+    /// needs no stock), or -1.
+    /// </summary>
+    public int JoblessWithTools(int player, Good tool, Good secondTool)
+    {
+        foreach (var item in storages.OfPlayer(player))
+        {
+            if (
+                CastleSettler(item, new Jobless()) is >= 0 and var found
+                && (tool.IsNone || item.Count(tool) > 0)
+                && (secondTool.IsNone || item.Count(secondTool) > 0)
+            )
+            {
+                return found;
+            }
+        }
+
+        return -1;
+    }
 
     /// <summary>The stock of the storage the settler in the slot waits in gives up the tool of a request that made him into its worker (0x42be63).</summary>
     public void TakeTool(int slot, Good tool)

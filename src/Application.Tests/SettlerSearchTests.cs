@@ -641,4 +641,28 @@ public sealed class SettlerSearchTests
         game.CastleStock.JoblessCount.Should()
             .Be(0, because: "the castle's count is not lowered for a settler of another storage");
     }
+
+    [TestMethod]
+    public void ALayoutMakesTheWorkerInTheStorageWhoseSettlerWithoutAJobAndStockBothQualify()
+    {
+        var game = World(settlers: [new Woodcutter()]);
+        while (game.CastleStock.Take(ConstructionTables.ForesterTool)) { }
+
+        var castleJobless = Wait(game, game.CastleStock, new Jobless());
+        var second = SecondStorage(game);
+        var jobless = Wait(game, second, new Jobless());
+        second.Place(new Dictionary<Good, int> { [ConstructionTables.ForesterTool] = 1 });
+        game.PlaceFinishedBuilding(BuildingType.Forester, HutX, HutY).Should().BeTrue();
+
+        game.StandWorkerInFinishedHut(BuildingType.Forester, HutX, HutY)
+            .Should()
+            .BeNull(
+                because: "the second storage holds a settler without a job and the tool, though the castle's settler has none"
+            );
+
+        game.Settlers[jobless].Job.Should().Be(Job.Of(8));
+        game.Settlers[castleJobless].Job.Should().BeOfType<Jobless>(because: "the castle holds no tool for him");
+        second.JoblessCount.Should().Be(0);
+        game.CastleStock.JoblessCount.Should().Be(1);
+    }
 }

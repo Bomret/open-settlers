@@ -270,12 +270,7 @@ public sealed class WalkBehavior(
         // request names no tool (the forester's, docs/rules/forestry.md), or its tool is in the stock of the storage he waits in (the farmer's
         // scythe, docs/rules/farming.md), which that storage then gives up.
         var made = false;
-        if (
-            slot < 0
-            && roster.CastleSettler(hut.Player, new Jobless()) is >= 0 and var jobless
-            && roster.HasTool(jobless, request.Tool)
-            && roster.HasTool(jobless, request.SecondTool)
-        )
+        if (slot < 0 && roster.JoblessWithTools(hut.Player, request.Tool, request.SecondTool) is >= 0 and var jobless)
         {
             slot = jobless;
             made = true;
