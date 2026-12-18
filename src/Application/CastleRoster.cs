@@ -428,6 +428,8 @@ public sealed class CastleRoster(
             players.KnightMade(settlers[slot].Player);
             storage.Take(Good.Sword);
             storage.Take(Good.Shield);
+            // 0x42e7e0 takes the settler off the item's word +0x40 with the weapons (+0x36, +0x38).
+            storage.JoblessCount--;
         }
 
         var previous = building.Knights.Count > 0 ? building.Knights[^1] : 0;

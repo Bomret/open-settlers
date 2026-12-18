@@ -80,7 +80,7 @@ again. Where none qualifies then, it frees the slot again. The knight is made wh
 goods, so a settler that the second pass placed in a storage without weapons is a settler without a job and the knight stays owed.
 
 **Bit 2 of byte 1 of the storage item** is the bar on new settlers: the pick passes the storage by, whatever it holds. The
-settlers it already holds stay. **Status:** confirmed by the recordings `split-barred` and `split-fewest` below (the item with the
+settlers it already holds stay. **Status:** confirmed by the recording `split-barred` below (the item with the
 fewest settlers without a job, bit 2 set, got none). Which control sets the bit, and whether it is part of the settler switch, is for the
 slice of the switches ([Storehouse](storehouse.md)).
 
@@ -211,11 +211,12 @@ reads no rate, makes no new settler and digests as before.
 
 Departures:
 
-- The word `+0x40` is kept where the supply and the castle's first settlers create settlers, at the knight's change, and in the recruiting. The
+- The word `+0x40` is kept where the supply and the castle's first settlers create settlers, at the knight's change of the supply and of the castle's
+  handler (`0x42e7e0`, which takes 1 off it with the sword and the shield where it makes a defender of a settler without a job), and in the recruiting. The
   requests that take a settler without a job and the entry of a settler of job 21 are the settler slice's ([Settlers](settlers.md#the-request)).
 - The cap counts the player's settlers of the table (those not freed) where the original counts the player's 27 counts.
 - The table's slot count from the program's memory (`+0x25c`) is not held.
 - **Inferred:** a try that makes no settler, because the cap bars it or the table is full, makes no knight either, so an owed
   knight stays owed. The decompiled code of `0x428a75` leaves open what the knight test reads after such a try.
-- The player's 27 counts of settlers by kind, its count of knights at `+0x11a`, the storage's word `+0x40`, and the resets
+- The player's 27 counts of settlers by kind, its count of knights at `+0x11a`, and the resets
   of the player's counters at `0xffff0000` are not held.
