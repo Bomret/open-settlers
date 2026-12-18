@@ -119,7 +119,8 @@ public sealed class EmergencyProgramTests
     public void ThePlayerCheckLeavesEachBlockAsTheOriginalDoes(string name)
     {
         var scenario = Scenario(name);
-        var arguments = scenario.Command.Split(':');
+        var settings = scenario.Command.Split('#');
+        var arguments = settings[0].Split(':');
         var (players, specs) = Blocks(arguments[1]);
         var storages = new StorageTable(TestCatalog.Default);
         var buildings = new BuildingTable();
@@ -146,6 +147,28 @@ public sealed class EmergencyProgramTests
             castle.Place(new Dictionary<Good, int>());
             castle.Add(Good.Plank, Pair(spec[5])[0]);
             castle.Add(Good.Stone, Pair(spec[5])[1]);
+        }
+
+        // The scenario setting stores: a storehouse of the player with a stock of planks (entry 7) and stones (entry 9). The check reads the item of the
+        // player's castle (the player block's word +0x108), so what a storehouse holds counts for nothing.
+        foreach (
+            var entry in settings
+                .Skip(1)
+                .Select(setting => setting["stores=".Length..])
+                .SelectMany(text => text.Split(';'))
+        )
+        {
+            var fields = (entry + "///").Split('/');
+            var storehouse = storages.Allocate(int.Parse(fields[0].Split(',')[2], CultureInfo.InvariantCulture));
+            foreach (
+                var stock in fields[1].Split('+', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('='))
+            )
+            {
+                storehouse.Add(
+                    stock[0] == "7" ? Good.Plank : Good.Stone,
+                    int.Parse(stock[1], CultureInfo.InvariantCulture)
+                );
+            }
         }
 
         if (arguments[2] != "-")

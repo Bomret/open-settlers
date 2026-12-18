@@ -87,11 +87,36 @@ public sealed class MilitaryGoldTests
     public void TheBuildingsAskForGoldAndTheMoraleFollowsTheGoldAsTheOriginalsPhaseRoutineSetsIt(string name)
     {
         var scenario = Load(Fixture).Single(candidate => candidate.Name == name);
-        // gold:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
-        var parts = scenario.Command.Split(':');
+        // gold:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[#stores=X,Y/STOCK//;...]
+        var settings = scenario.Command.Split('#');
+        var parts = settings[0].Split(':');
+        var stores = settings
+            .Skip(1)
+            .Select(setting => setting["stores=".Length..])
+            .SelectMany(text => text.Split(';'))
+            .ToList();
         // A scenario that clicks a second party's building in names a second party in its setup.
         var hasSecondParty = parts[10].Split(';').Any(click => click.Split('=', 2) is [_, ['e', ..]]);
         var game = Started(parts, MapOf(parts), setup: hasSecondParty ? Setups.WithSecondParty() : null);
+        // A storehouse of the setting stands finished at the flag the entry names; its item takes the stock once its first turn has allocated it.
+        foreach (var entry in stores)
+        {
+            var flag = entry.Split('/')[0].Split(',').Select(int.Parse).ToArray();
+            game.Enqueue(
+                new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.PlaceFlag,
+                    X = flag[0],
+                    Y = flag[1],
+                }
+            );
+            game.ApplyCommands();
+            game.PlaceFinishedBuilding(BuildingType.Storehouse, flag[0] - 1, flag[1] - 1).Should().BeTrue();
+        }
+
+        var stocked = 0;
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
         var clicks = parts[10]
             .Split(';')
@@ -175,7 +200,21 @@ public sealed class MilitaryGoldTests
             }
 
             game.Tick();
-            if (line is null)
+            for (; stocked < stores.Count && game.Storages.IsUsed(stocked + 1); stocked++)
+            {
+                // The stock entry 14 is the gold (the word +0x22 of the item).
+                foreach (var gold in stores[stocked].Split('/')[1].Split('+', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    gold.Split('=')[0].Should().Be("14", because: "the fixture stocks gold only");
+                    game.Storages[stocked + 1]
+                        .Add(Good.Gold, int.Parse(gold.Split('=')[1], CultureInfo.InvariantCulture));
+                }
+            }
+
+            // The emulator stands a storehouse with its first turn run, so the original's tail runs from the pass 32 on; the engine's building takes its
+            // first turn (the item) at pass 32 and its tail from the pass 65 on, one turn of the building later. The lines before the morale step that
+            // follows a whole tail cycle of both (pass 97) are not compared in a scenario with a storehouse.
+            if (line is null || (stores.Count > 0 && pass < 97))
             {
                 continue;
             }

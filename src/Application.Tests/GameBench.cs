@@ -250,7 +250,7 @@ static class GameBench
                         players,
                         buildings,
                         settlers,
-                        storages.Of,
+                        storages.OfPlayer,
                         territory.OwnedNodes,
                         passDraws ?? draws,
                         () => game!.Sink

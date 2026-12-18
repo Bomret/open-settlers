@@ -2883,6 +2883,7 @@ public class EmulateMapStart extends GhidraScript {
         String[] f = rest.split(":");
         miniWorld(f[0]);
         miniBuildings(f.length > 1 ? f[1] : "-");
+        standMiniStores();
         java.util.List<String> posted = new java.util.ArrayList<>();
         runHooked(0x42abac, pc -> {
             try {

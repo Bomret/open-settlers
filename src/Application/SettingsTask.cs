@@ -15,7 +15,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="players">The player blocks: the knights, the military settings, the character's words, and the countdowns.</param>
 /// <param name="buildings">The building table.</param>
 /// <param name="settlers">The settler table.</param>
-/// <param name="storageOf">The player's storage.</param>
+/// <param name="storagesOf">The player's storages in slot order: the recruiting sums over all of them.</param>
 /// <param name="ownedNodes">The count of nodes the player owns.</param>
 /// <param name="draws">The draws.</param>
 /// <param name="sink">The command sink, taken when the task runs.</param>
@@ -23,7 +23,7 @@ public sealed class SettingsTask(
     PlayerBlocks players,
     IReadOnlyList<Building> buildings,
     IReadOnlyList<Settler> settlers,
-    Func<int, StorageItem> storageOf,
+    Func<int, IEnumerable<StorageItem>> storagesOf,
     Func<int, int> ownedNodes,
     IRandomDraws draws,
     Func<CommandSink> sink
@@ -130,8 +130,21 @@ public sealed class SettingsTask(
             counts[(kind * 4) + (building.EnemyDistance & 3)]++;
         }
 
-        var storage = storageOf(player);
-        var jobless = settlers.Count(s => s.Player == player && s.Job is Jobless && s.Activity is WaitsInCastle);
+        // simplicity: a storage's jobless count is the settlers without a job waiting in it, which the original keeps in the item's word +0x40; the
+        // word is kept at the places that create settlers only, so the sum reads the settlers (docs/rules/computer-settings.md).
+        var summaries = storagesOf(player)
+            .Select(storage => new StorageSummary
+            {
+                Swords = storage.Count(Good.Sword),
+                Shields = storage.Count(Good.Shield),
+                Jobless = settlers.Count(s =>
+                    s.Player == player
+                    && s.Job is Jobless
+                    && s.Activity is WaitsInCastle { } waits
+                    && waits.Storage == storage.Slot
+                ),
+            })
+            .ToList();
 
         return ComputerMilitary.Plan(
             draw,
@@ -144,14 +157,7 @@ public sealed class SettingsTask(
             // simplicity: the block's words +0x18, +0x2c, and +0x2e have no writer in the program, so they stay 0 (docs/rules/computer-settings.md).
             new ushort[3],
             counts,
-            [
-                new StorageSummary
-                {
-                    Swords = storage.Count(Good.Sword),
-                    Shields = storage.Count(Good.Shield),
-                    Jobless = jobless,
-                },
-            ]
+            summaries
         );
     }
 

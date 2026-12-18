@@ -786,20 +786,13 @@ public sealed class PlayerEconomyTests
         return applied ? result : -1;
     }
 
-    // The one-storage scenarios of the recruit verb (computer-settings.txt, the routine 0x447770 run in the emulator): settlers of 16 bytes (the
+    // The scenarios of the recruit verb (computer-settings.txt, the routine 0x447770 run in the emulator): settlers of 16 bytes (the
     // byte 0 holds the owner in its top two bits and the job in the low six, 0x15 jobless and 0x19 knight; the byte 10 is 1 for a settler that
-    // waits; the byte 14 is its storage) and one storage written OWNER-SWORDS,SHIELDS,JOBLESS,HEAD.
+    // waits; the byte 14 is its storage) and storages written SLOT=OWNER-SWORDS,SHIELDS,JOBLESS,HEAD.
     public static IEnumerable<object[]> RecruitCases =>
         EmulatorFixture
             .Load("computer-settings.txt")
-            .Where(scenario =>
-                scenario.Command.StartsWith("recruit:")
-                && scenario.Command.Split(':')[3].Split(';').Length == 1
-                && scenario
-                    .Command.Split(':')[2]
-                    .Split(';')
-                    .All(item => Convert.FromHexString(item.Split('=')[1])[14] == 0)
-            )
+            .Where(scenario => scenario.Command.StartsWith("recruit:"))
             .Select(scenario => new object[] { scenario.Name });
 
     // Player 1's castle with no sword, no shield, and none of its first settlers waiting, so a test writes the state it recruits from.
@@ -828,7 +821,21 @@ public sealed class PlayerEconomyTests
     {
         var scenario = EmulatorFixture.Load("computer-settings.txt").Single(candidate => candidate.Name == name);
         var arguments = scenario.Command.Split(':');
-        var (game, storage) = EmptiedCastleOfPlayer1();
+        var (game, _) = EmptiedCastleOfPlayer1();
+        // Each recorded storage is an item of the table; a settler waits in the item its byte 14 names.
+        var items = new Dictionary<int, StorageItem>();
+        foreach (var recorded in arguments[3].Split(';'))
+        {
+            var parts = recorded.Split('=')[1].Split('-');
+            var words = parts[1].Split(',').Select(HexWord).ToArray();
+            var item = game.Storages.Allocate(HexWord(parts[0]));
+            item.Add(Good.Sword, words[0]);
+            item.Add(Good.Shield, words[1]);
+            item.JoblessCount = words[2];
+            item.Entry(new Jobless()) = (ushort)words[3];
+            items[HexWord(recorded.Split('=')[0])] = item;
+        }
+
         var table = (SettlerTable)game.Settlers;
         var slots = new List<(int Slot, byte First)>();
         foreach (var item in arguments[2].Split(';'))
@@ -840,28 +847,29 @@ public sealed class PlayerEconomyTests
                 0x19 => new Knight(0),
                 _ => new Carrier(),
             };
-            Activity activity = bytes[10] == 1 ? new WaitsInCastle { Storage = bytes[14] } : new Door { TimeLeft = 1 };
+            Activity activity =
+                bytes[10] == 1 ? new WaitsInCastle { Storage = items[bytes[14]].Slot } : new Door { TimeLeft = 1 };
             slots.Add((table.Add(new Settler(job, bytes[0] >> 6, 0, 0, 0, activity)), bytes[0]));
         }
-
-        var parts = arguments[3].Split('=')[1].Split('-');
-        var words = parts[1].Split(',').Select(HexWord).ToArray();
-        storage.Add(Good.Sword, words[0]);
-        storage.Add(Good.Shield, words[1]);
-        storage.Entry(new Jobless()) = (ushort)words[3];
 
         var knights = game.Players.KnightsAt[1][0];
         Apply(game, 1, CommandKind.Recruit, 0, 0, value: HexWord(arguments[1]));
 
-        var after = scenario.Lines[0]["m"].Split(':')[1].Split('/').Select(HexWord).ToArray();
         game.Players.KnightsAt[1][0].Should().Be(knights + HexWord(scenario.Lines[0]["n"]));
         slots
             .Select(s => game.Settlers[s.Slot].Job is Knight)
             .Should()
             .Equal(scenario.Lines[0]["s"].Split(',').Select(entry => (HexWord(entry.Split(':')[1]) & 0x3f) == 0x19));
-        storage.Count(Good.Sword).Should().Be(after[0]);
-        storage.Count(Good.Shield).Should().Be(after[1]);
-        storage.Entry(new Jobless()).Should().Be((ushort)after[3]);
+        foreach (var after in scenario.Lines[0]["m"].Split(','))
+        {
+            var recorded = after.Split(':');
+            var words = recorded[1].Split('/').Select(HexWord).ToArray();
+            var item = items[HexWord(recorded[0])];
+            item.Count(Good.Sword).Should().Be(words[0], because: $"the swords of item {recorded[0]}");
+            item.Count(Good.Shield).Should().Be(words[1], because: $"the shields of item {recorded[0]}");
+            item.JoblessCount.Should().Be(words[2], because: $"the settlers without a job of item {recorded[0]}");
+            item.Entry(new Jobless()).Should().Be((ushort)words[3], because: $"the list head of item {recorded[0]}");
+        }
     }
 
     [TestMethod]

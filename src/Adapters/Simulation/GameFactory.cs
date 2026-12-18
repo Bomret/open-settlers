@@ -243,7 +243,7 @@ public static class GameFactory
                 players,
                 buildings,
                 settlers,
-                storages.Of,
+                storages.OfPlayer,
                 territory.OwnedNodes,
                 draws,
                 () => game!.Sink

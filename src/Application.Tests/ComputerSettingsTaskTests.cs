@@ -54,7 +54,15 @@ public sealed class ComputerSettingsTaskTests
         };
 
     static SettingsTask TaskOf(Game game) =>
-        new(game.Players, game.Buildings, game.Settlers, game.StorageOf, game.OwnedNodes, game.Draws, () => game.Sink);
+        new(
+            game.Players,
+            game.Buildings,
+            game.Settlers,
+            game.Storages.OfPlayer,
+            game.OwnedNodes,
+            game.Draws,
+            () => game.Sink
+        );
 
     // The cause of each event of the player's castle: the task named by the sink, or the rule area.
     static string[] Causes(Game game, int player)

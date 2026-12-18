@@ -27,7 +27,9 @@ public sealed class StorehouseSupplyRecordingTests
 
     static List<Store> Stores(string command)
     {
-        var setting = command.Split('#').Single(part => part.StartsWith("stores=", StringComparison.Ordinal))["stores=".Length..];
+        var setting = command.Split('#').Single(part => part.StartsWith("stores=", StringComparison.Ordinal))[
+            "stores=".Length..
+        ];
 
         return
         [
@@ -39,8 +41,16 @@ public sealed class StorehouseSupplyRecordingTests
                     int.Parse(fields[0].Split(',')[1], CultureInfo.InvariantCulture),
                     fields[1].Length == 0
                         ? []
-                        : fields[1].Split('+').Select(pair => pair.Split('=')).ToDictionary(pair => int.Parse(pair[0]), pair => int.Parse(pair[1])),
-                    fields[2].Split('+').Select(pair => pair.Split('=')).Where(pair => pair[0] == "21").Select(pair => int.Parse(pair[1])).SingleOrDefault(),
+                        : fields[1]
+                            .Split('+')
+                            .Select(pair => pair.Split('='))
+                            .ToDictionary(pair => int.Parse(pair[0]), pair => int.Parse(pair[1])),
+                    fields[2]
+                        .Split('+')
+                        .Select(pair => pair.Split('='))
+                        .Where(pair => pair[0] == "21")
+                        .Select(pair => int.Parse(pair[1]))
+                        .SingleOrDefault(),
                     fields[3].Length > 0 && (Convert.ToInt32(fields[3].Split('.')[2], 16) & 4) != 0
                 )),
         ];
@@ -94,7 +104,10 @@ public sealed class StorehouseSupplyRecordingTests
 
         foreach (var good in parts[7].Split(';').Select(text => text.Split(',').Select(int.Parse).ToArray()))
         {
-            var kind = new Good { Name = game.Tables.Catalog.Goods.Single(entry => entry.OriginalCode == good[0]).Name };
+            var kind = new Good
+            {
+                Name = game.Tables.Catalog.Goods.Single(entry => entry.OriginalCode == good[0]).Name,
+            };
             while (game.CastleStock.Count(kind) > good[1])
             {
                 game.CastleStock.Take(kind);
@@ -113,7 +126,10 @@ public sealed class StorehouseSupplyRecordingTests
                 var item = game.Storages[given + 1];
                 foreach (var (entry, count) in stores[given].Stock)
                 {
-                    var kind = new Good { Name = game.Tables.Catalog.Goods.Single(candidate => candidate.OriginalCode == entry + 1).Name };
+                    var kind = new Good
+                    {
+                        Name = game.Tables.Catalog.Goods.Single(candidate => candidate.OriginalCode == entry + 1).Name,
+                    };
                     item.Add(kind, count);
                 }
 
@@ -130,7 +146,10 @@ public sealed class StorehouseSupplyRecordingTests
 
             var made = line.Keys.Single(key => key.Length > 1 && key[0] == 's' && char.IsDigit(key[1]));
             var settler = fresh.Should().ContainSingle(because: $"{name}: one settler at pass {pass}").Subject;
-            WorkerBytes.Hex(settler, map.Size.Width).Should().Be(line[made], because: $"{name}: the settler made at pass {pass}");
+            WorkerBytes
+                .Hex(settler, map.Size.Width)
+                .Should()
+                .Be(line[made], because: $"{name}: the settler made at pass {pass}");
             Timer(game.SupplyState!).Should().Be(line["timer"], because: $"{name}: the timer after pass {pass}");
             Words(game.Storages).Should().Be(line["st"], because: $"{name}: the words of the items after pass {pass}");
         }
