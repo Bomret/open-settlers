@@ -13,7 +13,7 @@ namespace OpenSettlers.Tests;
 // The hut stands at 19,5, so its flag is 20,6: the castle is two flags west, the second storage one flag east. The values of the original's searches
 // are in the recordings of src/Adapters.Tests/storage-searches.txt.
 [TestClass]
-public sealed class StorageSearchTests
+public sealed class SettlerSearchTests
 {
     const int HutX = 19;
     const int HutY = 5;
