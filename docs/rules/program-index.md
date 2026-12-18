@@ -569,6 +569,8 @@ entries per phase (see "Item tables").
 | `0x42a567` | `Player_UpdateSettlerCap` | The player's cap of settlers: its share of the owned nodes times `+0x4a`, plus `+0x58`; sets bit 2 of player byte 3 where the sum of the player's 27 counts at `-0x3a` to `-6` is below the cap, else clears it. | confirmed | game | Called by `Player_UpdateSettlerCaps`. [New settlers](new-settlers.md#the-cap). |
 | `0x42b18d` | `Player_StepMorale` | Calls `0x42b1ce` for each of the four player blocks. | confirmed | game | Called by `0x42965c`. [Gold and morale](military-gold.md#the-morale-step). |
 | `0x42b1ce` | `Player_FormMorale` | Writes player `+0x188` (the gold total: sum of `+0x17c` and `+0x180`, capped), `+0x184` (the morale: the player's share of the game's gold, `+0x4c`, scaled by `+0x5a`, plus `0x400`, adjusted by `+0x15e`; `0x1000` where the total is 0), and `+0x186` (the strength ratio against the other players); clears `+0x178`, `+0x17c`, and `+0x180`. | confirmed | game | Called by `0x42b18d`. [Gold and morale](military-gold.md#the-morale-step). |
+| `0x42ecc7` | `Building_HandleStorehouse` | The handler of the building type 0xa, the storehouse, entry 0xa of `0x42cd1d` (an entry of its own; only the table reaches it). The first turn takes a storage item (`Table120_Allocate`), writes its owner, flag slot, and building slot, sets the building's pointer at `+0xe` and bit 4 of byte 5, and posts the message 7; with a full table it does nothing. Later turns ask for a settler of job 0 (keeper) and, with the keeper inside and no emptying switch, of job 21. | confirmed | game | Entry 0xa of `0x42cd1d`. Emulated: `src/Adapters.Tests/storehouse-stands.txt`. [The first turn](storehouse.md#the-first-turn). |
+| `0x43cbac` | `Carrier_Start` | The start routine of job 0, entry 0 of `0x43ca54` (jump at `0x43ca54`). Mode `0xfe` goes on at `Settler_EnterStorage`. Otherwise it clears the node's link, sets the request bytes `+0x42` and `+0x44` of the building's flag, and makes the settler job 4 in state `0xc` (the storehouse's keeper). | confirmed | game | Entry 0 of `0x43ca54`. Emulated: `storehouse-stands.txt`. [The keeper](storehouse.md#the-keeper). |
 | `0x42e7e0` | `Building_HandleCastle` | The handler of the building type 0x18, the castle (knights and defence). Ported as far as it keeps the wanted defenders (`CastleRoster.HandleCastle`: it compares the player word `+0x18a` with the count standing at `+0x18c` and swaps, sends back, or posts a defender, [Military settings](military-settings.md#the-castles-handler)); its countdown at `+0x174` and its tail are not ported. Entry inferred. At its common tail (from `0x42edb9`) it sets the scratch word `+0x30` of the item block to a map-table address on every turn, and on some turns to a slot address after that, never to the player block: the pig farm's handler reads its rank through that word ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). | confirmed | game | Entry 0x18 of `0x42cd1d` (jump at `0x42cddd`); follows a `ret`. Emulated: `src/Adapters.Tests/castle-defenders.txt`. |
 | `0x42ef4c` | `Building_HandleGuardHut` | The handler of the building type 0xb, the guard hut. It picks a byte of the ten-byte table at `0x42efc6` by the building's setting, plus 5 where a table-half bit is set. It stores 2 in a scratch word and goes on to the military tail at `0x42f0d5`. It asks for no worker. Not ported beyond the type's facts. | confirmed | game | Entry 0xb of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights); the engine's `BuildingEntry.KnightRoom` reads the largest byte of the first five. |
 | `0x42efd0` | `Building_HandleWatchtower` | The handler of the building type 0x15, the watchtower. It works as the guard hut's handler does, with the table at `0x42f04a` and the scratch word 4. | confirmed | game | Entry 0x15 of `0x42cd1d`. [Military buildings](military-buildings.md#the-room-for-knights). |
@@ -631,7 +633,7 @@ entries per phase (see "Item tables").
 | `0x430469` | `Knight_CaptureBuilding` | The branch of `Knight_ArriveAtFlag` for a building of another player with an empty list: two messages (`0x4304c8`, `0x4304f6`); a castle raises the conqueror's `+0x15e` and is taken down; any other building has its goods released, the owner and type counts moved, the ring of two taken down (`0x430719`), its seven nodes given to the conqueror with the roads on five of them taken down (`0x430c5b`), the flag's roads taken down (`0x430985`), its owner bits and byte 8 written, the attacker sent in (state 4, mode `0xff`), and `Territory_Update` run. Ported: `FightBehavior.Capture`, `Removal.HandOver`, `Territory.HandOver`. | confirmed | game | Reached from `0x43013b`. [The capture](military-fight.md#the-capture). |
 | `0x43858f` | `Knight_ArriveAtFlagWalk` | The arrival of the knights' jobs 22 to 26 at the end of the free walk (entry of `0x437dfb`): where byte 13 is `0x80` the knight takes the generic arrival (`0x4385ab`, home); else it takes state `0x34` with the timer 0. Ported: `HutWork.ArriveByDefault`. | confirmed | game | Reached from `0x437ddd`. [The capture](military-fight.md#the-capture). |
 | `0x430c5b` | `Node_TakeDownForConquest` | Takes down the roads and the flag on a node a conquered building's new owner takes (the five nodes other than the flag and the building). Ported: `Removal.HandOver`. | confirmed | game | Called at `0x43077c`, `0x4307a4`, `0x4307eb`, `0x430813`, `0x43083f`. [The capture](military-fight.md#the-capture). |
-| `0x461b22` | — | The loop of a castle's takedown over the settlers on its node in state 1 or `0xf`: the first twelve go to state `0x1c`, further ones are freed with their weight leaving the strength dword (`0x461bdf`) and the job count falling. It is the castle branch of `Building_Remove`, not the knight list of a hut. Read, not emulated. | inferred | game | Near `0x4617fd`. [The capture](military-fight.md#the-capture). |
+| `0x461b22` | — | The loop of the castle and storehouse branch of `Building_Remove` over the settlers on the building's node in state 1 or `0xf`: the first twelve go to state `0x1c`, further ones are freed (`0x461c12` calls `Table16_Free`), a freed knight's weight leaving the strength dword (`0x461bdf`) and the job count falling. Not the knight list of a hut. | confirmed | game | Near `0x4617fd`. Emulated: `capture-castle`, `down-store-few`, `down-store-many`. [The take-down](storehouse.md#the-take-down). |
 | `0x4350f8` | — | State 0x1a, the boatman's (water roads). Not ported. Entry inferred. | unknown | game | Entry 0x1a of `0x42fca1`. |
 | `0x4353ef` | `Settler_SearchFlag` | State 0x19: when the timer has run out, searches the spiral table (entries 1 to 258) for the nearest flag of the settler's player with a road and sets the vector to it; with none, a random offset. Entry inferred. | confirmed | game | Entry 0x19 of `0x42fca1`. [Settlers](settlers.md#walking-home). |
 | `0x4385ab` | `Settler_ArriveHome` | The generic arrival at the end of a free walk: on a flag of its player with a road the settler starts the walk to a storage (state 2, mode `0xfe`); elsewhere searches again (state 0x19). Entry inferred. | confirmed | game | Jumps from `Settler_ArrivalByJob` and the jobs' branches; follows a `ret`. [Settlers](settlers.md#walking-home). |
@@ -1425,6 +1427,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x42e522` | `Building_HandleToolmaker` | confirmed | Simulation |
 | `0x42e68c` | `Building_HandleWeaponsmith` | confirmed | Simulation |
 | `0x42e7e0` | `Building_HandleCastle` | confirmed | Simulation |
+| `0x42ecc7` | `Building_HandleStorehouse` | confirmed | Simulation |
 | `0x42ef4c` | `Building_HandleGuardHut` | confirmed | Simulation |
 | `0x42efc6` | `Building_MilitaryRoomTables` | inferred | Simulation |
 | `0x42efd0` | `Building_HandleWatchtower` | confirmed | Simulation |
@@ -1527,6 +1530,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x43c92b` | `Building_DoorSpeeds` | confirmed | Simulation |
 | `0x43c96b` | `Settler_PassDoor` | confirmed | Simulation |
 | `0x43ca54` | `Settler_JobStartTable` | confirmed | Simulation |
+| `0x43cbac` | `Carrier_Start` | confirmed | Simulation |
 | `0x43cc3f` | `Geologist_Start` | confirmed | Simulation |
 | `0x43cc5f` | `Settler_EnterStorageJob21` | inferred | Simulation |
 | `0x43cd06` | `Settler_EnterStorage` | confirmed | Simulation |
@@ -1764,7 +1768,7 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x461548` | `Table_ToPointers16` | confirmed | Save and load |
 | `0x4615cf` | `Click_Remove` | confirmed | Castle and build sites |
 | `0x4617fd` | `Building_Remove` | confirmed | Castle and build sites |
-| `0x461b22` | — | inferred | Simulation |
+| `0x461b22` | — | confirmed | Simulation |
 | `0x462153` | `Flag_TakeDown` | confirmed | Castle and build sites |
 | `0x462acd` | `Road_CarrierCapacities` | confirmed | Roads |
 | `0x462ad5` | `Building_ClearPlayerRequests` | confirmed | Castle and build sites |
@@ -1921,7 +1925,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 587 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 557 confirmed, 74 inferred, 13 unknown.
+Coverage: the index names 589 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 560 confirmed, 73 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:

@@ -1,0 +1,103 @@
+# Storehouse
+
+How the program stands a storehouse, what its keeper is, how a settler waits in it, and what its take-down does. The storehouse
+is the building type `0xa` ([Food buildings](food-buildings.md)); its handler is entry `0xa` of the handler table `0x42cd1d`.
+Addresses and routine names are in the [Program index](program-index.md#simulation). The castle is the other storage; its start is in
+[Castle](castle.md), the waiting list in [Settlers](settlers.md#the-request), and the table of storage items in
+[Item tables](item-tables.md).
+
+**Emulated.** The harness stands a finished storehouse and runs it (`tools/GhidraDump/README.md`, "The scenario settings"):
+`src/Adapters.Tests/storehouse-stands.txt` holds a stood storehouse with its stock, its waiting settlers, and its switch
+bytes, the first turn of a finished site's handler and its keeper's arrival, and the same with a full table.
+`src/Adapters.Tests/storehouse-takedowns.txt` holds the take-down of a storehouse, and the scenario `capture-castle` of
+`src/Adapters.Tests/military-capture.txt` the capture of a castle with settlers in it, each run to the end of the burn.
+
+## The first turn
+
+**Status:** confirmed (`0x42ecc7`), **emulated**.
+
+The handler `0x42ecc7` has no part with the castle's handler (`Building_HandleCastle`, `0x42e7e0`): the instruction before it is an
+unconditional jump and only the table reaches it. A finished building's item has bit 4 of byte 5 clear until the handler's first
+turn. That turn:
+
+1. Takes a storage item from the table (`Table120_Allocate`, `0x45dd1c`). Where the slot would lie at or past the table's limit
+   (the word `+0x264`), it changes nothing and ends: the building asks again at each of its turns, so a full table delays the
+   storehouse for good and no keeper is ever asked for.
+2. Writes the item: byte 0 is the building's owner (the two low bits of its byte 4), the word at 2 the building's flag slot, and the
+   word at 4 the building's slot. The allocator has cleared the rest. The building's pointer at `+0xe` becomes the item, its word at 8
+   becomes `0xffff`, and bit 4 of its byte 5 is set.
+3. Posts the message of code 7 to the owner, with the building's node as its position (`Msg_Post`, `0x431c31`).
+
+The turns after the first (bit 4 set) ask for settlers:
+
+- With neither bit 7 nor bit 6 of byte 5 set (no worker inside, none on the way), the handler asks `Building_RequestWorker`
+  (`0x42be63`) for a settler of job 0, the carrier. The settler that arrives becomes the storehouse's keeper.
+- With bit 6 set, byte 1 of the item with bits 1 and 3 clear, and the item's word at `+0x40` (the settlers without a job it
+  holds) 0, the handler counts down the owner's word `+0x160`, which starts at 5, and asks for a settler of job 21 each time it
+  runs out and starts again at 5. **Inferred:** bits 1 and 3 of byte 1 are the switches "empty out goods" and "empty out
+  settlers", and a storehouse that empties out asks for no settler. **Unknown:** bit 0 of that byte and bit 2.
+- Its tail adds the item's word at `+0x22` to the owner's word `+0x180`, and clears the link of the building's node where it names a settler
+  that stands elsewhere. **Inferred.**
+
+## The keeper
+
+**Status:** confirmed (`0x43cbac`), **emulated**.
+
+The start routine of job 0 (entry 0 of `Settler_JobStartTable`, `0x43ca54`) is `0x43cbac`. For a settler that comes home (mode
+`0xfe`) it goes on at `Settler_EnterStorage` (`0x43cd06`). For a carrier that the storehouse asked for it:
+
+- clears the link word of the building's node,
+- sets bytes `+0x42` (to `0xc0`) and `+0x44` (to `0x80`) of the building's flag item (the node to the south-east of the building),
+- makes the settler a castle settler: job 4, state `0xc`, timer `0x3f`.
+
+The keeper keeps his count with the carriers: the player's word for job 0 still counts him. The building takes bit 6 of byte 5 and
+the keeper's slot in its word at 10 when he enters (`Settler_PassDoor`, `0x43c96b`).
+**Inferred:** the flag's `+0x44` bit 7 is the switch "accept goods" and `+0x42` bit 7 "accept settlers", each read by the searches
+of the storages; the slices that port the searches decide the bits.
+
+## A settler waiting in the storehouse
+
+**Status:** confirmed (`0x43cd06`, `0x43cc5f`, `0x438eeb`), **emulated**.
+
+A settler that comes home to a storage enters it as `Settler_EnterStorage` says: its state becomes 1, its mode 0, and the item's
+slot goes into its word at `+0xe`. A settler of job 21 enters through `Settler_EnterStorageJob21` (`0x43cc5f`), which also adds 1 to the
+item's word at `+0x40`. Its turn in state 1 (`Settler_WaitInStorage`, `0x438eeb`) puts it into the item's list of waiting
+settlers of its job (the word at `+0x42` plus twice the job). Where bit 3 of the item's byte 1 is set and the item's word at `+0x4a`
+holds less than 3, the settler leaves instead: its mode becomes `0xfd`, the word counts it, and the list head is cleared where it
+names him. The word at `+0x4a` is the item's count of settlers leaving.
+
+## The take-down
+
+**Status:** confirmed (`0x4617fd` and the loop `0x461b22` to `0x461c3e`), **emulated**.
+
+`Building_Remove` (`0x4617fd`) has a branch for the building types `0x60` (the castle) and `0x28` (the storehouse), after the
+territory update where the type is `0x60`. Where bit 4 of the building's byte 5 is set (the item stands) it:
+
+1. Counts the goods in the item's request fields lost (`Good_CountLost`, `0x462c8d`) and takes the words at `+0x20` and `+0x22`
+   of the item off the total of resource 1 (`+0x4c` of the game state).
+2. Frees the item (`Table120_Free`, `0x45e012`). The goods in stock are gone with it.
+3. Walks the settler table up to its high-water mark. A settler whose node is the building's and whose state is 1 or 15 is
+   a settler of the storage. The first twelve go to state `0x1c` (they leave and walk home). Each further one is freed
+   (`Table16_Free`, `0x45e273`). A freed knight (job 22 to 26) takes its weight, 1 shifted left by its level, off the player's
+   strength (`+0x11a`, the subtraction at `0x461bdf`), and every freed settler lowers the player's count of its job (the word at
+   `+0x2` times the job less `0x3a` before the player block).
+
+The common part that follows sends the worker home: the keeper (the settler the word at 10 names) loses his job, takes state `0x1c`
+or `0x19`, and goes home. The building burns as every building does (byte 5 bit 5, the countdown word `0x7ff`, the clock in the word
+at `+0xe`), and its flag's request bytes `+0x42` and `+0x44` are cleared.
+
+**Emulated:** a castle of player 1 with 19 settlers in its item (`capture-castle`) and a storehouse with 16 and with 7
+(`down-store-many`, `down-store-few`). The recordings show:
+
+- Of the settlers of the node, the twelve first in slot order escape (state `0x1c`) and the rest are freed. A storehouse's keeper
+  is the first of them (he is no settler of state 1 or 15, and the worker branch sends him home).
+- A freed knight takes off the weight of its level: 1 for a level 0 knight, 4 for level 2, 8 for level 3. A freed settler of
+  another job takes none.
+- The player's strength falls by the sum and the counts of the jobs fall by one for each freed settler. The castle bit (byte 2
+  bit 0) of the player is set before and after the burn: the take-down does not clear it.
+- The burning building's slot is free after the countdown has run out; the escaped settlers have walked on by then.
+
+## In the engine
+
+Not ported. `StorageTable` (ADR 0027) holds the items, and the slices of the storehouse scope port the first turn, the keeper,
+the searches, the switches, and the take-down.

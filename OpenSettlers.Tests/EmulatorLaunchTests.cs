@@ -103,6 +103,29 @@ public sealed class EmulatorLaunchTests
         AssertRecorded(Emulate($"construct:1:{Seed}:0:18,20::::0:1:c@18,20", $"supply:1:{Seed}:0:18,20:0:376"));
     }
 
+    // The scenario settings (stores, slots) belong to the command that names them: a command with a stores setting prints the lines it
+    // prints alone after a command of another verb and after a command whose slots setting left the storage table full.
+    [TestMethod]
+    public void ACommandWithAStoresSettingPrintsItsOwnLaunchLinesAfterOtherCommands()
+    {
+        var stand = $"capture:stand:2:{Seed}:22:0,0:14,6,11:-:0#stores=4,3/6=5+8=2/21=2+0=3/";
+        var full = $"capture:full:2:{Seed}:22:0,0:14,6,11:-:0#slots=1#stores=4,3/6=5//";
+        string[] OwnLines(string[] lines) =>
+            [.. lines.SkipWhile(line => !line.StartsWith("# stand ", StringComparison.Ordinal))];
+
+        var alone = OwnLines(Emulate(stand));
+        var afterAnotherVerb = OwnLines(Emulate($"supply:1:{Seed}:0:18,20:0:376", stand));
+        var afterAFullTable = OwnLines(Emulate(full, stand));
+
+        alone
+            .Should()
+            .Contain(line =>
+                line.StartsWith("EMU stores stood=4,3 owner=0 bld=2 storage=1 ", StringComparison.Ordinal)
+            );
+        afterAnotherVerb.Should().Equal(alone);
+        afterAFullTable.Should().Equal(alone);
+    }
+
     // A command that throws after a command that printed a line: the call fails, prints nothing, and names the command.
     [TestMethod]
     public void ACallWithACommandThatThrowsFailsAndNamesTheCommand()

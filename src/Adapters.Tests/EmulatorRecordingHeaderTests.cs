@@ -58,6 +58,8 @@ public sealed partial class EmulatorRecordingHeaderTests
         "road-splits.txt",
         "saw-removals.txt",
         "smelter-removals.txt",
+        "storehouse-stands.txt",
+        "storehouse-takedowns.txt",
         "toolmaker-removals.txt",
         "weaponsmith-removals.txt",
         "worker-tools.txt",
