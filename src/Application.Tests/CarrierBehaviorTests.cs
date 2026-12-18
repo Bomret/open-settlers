@@ -426,7 +426,8 @@ public sealed class CarrierBehaviorTests
     }
 
     [TestMethod]
-    public void ACarrierOnTheFlagItCarriesAGoodToHandsItOverAndTheCastleCountsIt() => HandsOverIntoAStorage(BuildingType.Castle);
+    public void ACarrierOnTheFlagItCarriesAGoodToHandsItOverAndTheCastleCountsIt() =>
+        HandsOverIntoAStorage(BuildingType.Castle);
 
     [TestMethod]
     public void ACarrierOnTheFlagItCarriesAGoodToHandsItOverAndAStorehouseCountsIt() =>

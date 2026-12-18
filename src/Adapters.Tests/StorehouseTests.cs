@@ -116,7 +116,11 @@ public sealed class StorehouseTests
         walker.TakeUp(new Carrier());
         walker.X = flag.X;
         walker.Y = flag.Y;
-        walker.Activity = new Walks { Errand = new ToBuilding { At = building.Flag }, Heading = new Heading { Value = 0 } };
+        walker.Activity = new Walks
+        {
+            Errand = new ToBuilding { At = building.Flag },
+            Heading = new Heading { Value = 0 },
+        };
         walker.Timer = 0;
 
         ConstructionWorld.Run(game, 300);
@@ -156,10 +160,7 @@ public sealed class StorehouseTests
 
     static (Game Game, string? Problem) Applied(string buildings)
     {
-        var read = OpenSettlers.Simulation.Layout.Read(
-            LayoutText.Text(extra: "\n" + Layout + buildings),
-            "test.jsonc"
-        );
+        var read = OpenSettlers.Simulation.Layout.Read(LayoutText.Text(extra: "\n" + Layout + buildings), "test.jsonc");
         read.Problems.Count.Should().Be(0, because: string.Join("; ", read.Problems));
         var game = GameFactory.Create(ConstructionTables.Tables(), read.Layout!.BuildMap());
 
@@ -177,7 +178,9 @@ public sealed class StorehouseTests
         building.WorkerInside.Should().BeTrue(because: "the keeper has walked in");
         building.WorkerOnTheWay.Should().BeFalse();
         var keeper = game.Settlers[building.Worker];
-        keeper.Job.Should().Be(new Carrier(), because: "he is the carrier the castle gave until his start routine runs");
+        keeper
+            .Job.Should()
+            .Be(new Carrier(), because: "he is the carrier the castle gave until his start routine runs");
 
         ConstructionWorld.Run(game, 600);
 

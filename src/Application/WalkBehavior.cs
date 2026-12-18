@@ -196,7 +196,6 @@ public sealed class WalkBehavior(
             building.WorkerInside = true;
         }
 
-
         building.WorkerOnTheWay = false;
         if (coming)
         {

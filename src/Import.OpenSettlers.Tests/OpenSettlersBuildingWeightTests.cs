@@ -15,9 +15,7 @@ public sealed partial class OpenSettlersRuleTablesTests
         // The charcoal burner is the type the original lacks.
         var shared = Checked().Catalog.Buildings.Where(entry => entry.Name != "charcoal-burner").ToList();
 
-        shared
-            .Should()
-            .HaveCount(23, because: "the basic set draws every type of the original's table");
+        shared.Should().HaveCount(23, because: "the basic set draws every type of the original's table");
         foreach (var entry in shared)
         {
             entry

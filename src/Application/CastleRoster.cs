@@ -269,7 +269,11 @@ public sealed class CastleRoster(
 
         players.CastleGold[building.Player] += item.Count(Good.Gold);
         var node = movement.Map.Index(building.X, building.Y);
-        if (movement.Occupant(node) is not 0 and var occupant && settlers[occupant] is var there && (there.X != building.X || there.Y != building.Y))
+        if (
+            movement.Occupant(node) is not 0 and var occupant
+            && settlers[occupant] is var there
+            && (there.X != building.X || there.Y != building.Y)
+        )
         {
             movement.Release(node);
         }

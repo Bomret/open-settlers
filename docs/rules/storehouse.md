@@ -99,5 +99,22 @@ at `+0xe`), and its flag's request bytes `+0x42` and `+0x44` are cleared.
 
 ## In the engine
 
-Not ported. `StorageTable` (ADR 0027) holds the items, and the slices of the storehouse scope port the first turn, the keeper,
-the searches, the switches, and the take-down.
+`StorageTable` (ADR 0027) holds the items. Its `Limit` is the slot limit; the engine sets none, because the program's value is inferred, so only a test
+makes the table full. The storehouse is a placeable building (`BuildingPlacement.Types`, after the large castle), and its site is served and built as any
+large building's is.
+
+- **The handler** is `CastleRoster.HandleStorehouse`. The first turn takes the item from the table (a full table changes nothing, and the building asks again
+  at each turn), anchors the building and its flag in it, sets the status bit 4 (`Building.AtWork`) and the fill bytes of the building to full, so that each good
+  handed in is stocked (`CarrierBehavior`, for every storage). The turns after ask for the keeper, a settler of job 0 and no tool
+  (`CastleRoster.KeeperOf`), while no worker is inside or on the way. The message 7 is not posted.
+- **The tail** (`0x42edb9`) is `CastleRoster.Tail`, which the castle's handler ends in too. The countdowns are two: the castle's own `+0x174` (the repeated request
+  for a knight, before the tail, not ported) and the tail's `+0x160` (`PlayerBlocks.JoblessCountdown`), which falls where a worker is inside and the item holds no
+  settler without a job, and where it was 0 starts again at 5 and asks for a settler of job 21. That request's search of the other storages is not ported yet,
+  and the switches' mask is not either. The item's gold goes into the player's sum of castle gold (`PlayerBlocks.CastleGold`), and the node's settler link is cleared
+  where it names a settler that stands elsewhere.
+- **The keeper** is the start routine of job 0 (`CarrierRules.Start`): the carrier the building asked for (the building's worker slot names him) clears the node's
+  link, marks the flag as a storage's (`Flag.IsStorage`), and becomes the goods settler of the storage (job 4, state 12, timer `0x3f`). A settler that walks into a
+  storage and is not the one it asked for is no worker of it (`WalkBehavior.Enter`), so a storehouse that waits for its keeper keeps asking for him.
+- **A layout** stands a finished storehouse with its keeper walked in from the castle, as the other layout workers are (`WalkBehavior.StandWorkerInHut`).
+  Its first turn runs at the first pass.
+- **The take-down**, the searches, the switches, and the capture are not ported: the slices of the storehouse scope port them.

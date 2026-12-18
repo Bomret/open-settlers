@@ -27,8 +27,8 @@ public sealed class ComputerOpponentLayoutTests
 
     // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it. Re-pinned when the basic set's building and castle
     // weights became the project's own invented values: the weight counter the digest mixes and the threshold decay it feeds changed. Re-pinned when a waiting
-    // settler's storage became the slot of its storage item: player 1's castle takes the slot 1.
-    const ulong BasicDigest = 0x1247fed582e663d7UL;
+    // settler's storage became the slot of its storage item: player 1's castle takes the slot 1. Re-pinned when the basic set gained a storehouse: the computer's survey scores the goal of the type, as it does on the History Edition's catalog, so its draws move.
+    const ulong BasicDigest = 0x26a1a300e3391cf2UL;
 
     // The nodes player 0's castle and guard hut stand on, which the computer player attacks.
     const int HutX = 12;

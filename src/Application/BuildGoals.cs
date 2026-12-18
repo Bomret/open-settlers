@@ -53,7 +53,8 @@ static class BuildGoals
     /// computer player places none (whether the original's does is open, <c>docs/milestones/m11-storehouse.md</c>).
     /// </summary>
     public static bool IsAvailable(ContentCatalog catalog, int goal) =>
-        goal >= 24 || (
+        goal >= 24
+        || (
             TypeOf(goal) is { } type
             && type != BuildingType.Storehouse
             && BuildingPlacement.PlaceableOf(catalog).Contains(type)

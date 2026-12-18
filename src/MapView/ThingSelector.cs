@@ -80,10 +80,7 @@ public sealed record ThingSelector
     public string? Unknown(ContentCatalog? catalog) =>
         NamesBuildingType
         && catalog is not null
-        && !BuildingPlacement
-            .PlaceableOf(catalog)
-            .Append(BuildingType.Castle)
-            .Any(type => type.Name == Text)
+        && !BuildingPlacement.PlaceableOf(catalog).Append(BuildingType.Castle).Any(type => type.Name == Text)
             ? $"unknown name '{Text}', use a kind ({string.Join(", ", Kinds)}), a name of the name table, the stable name of a building type of the content set, the stable name of a job, or object:0xNN"
             : null;
 
