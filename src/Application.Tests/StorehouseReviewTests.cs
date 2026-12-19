@@ -108,29 +108,40 @@ public sealed class StorehouseReviewTests
         };
 
     // What the staged world is made of beside the scenario: null keeps what the recording says.
-    sealed record Staging(
-        bool? GoodsFound = null,
-        bool? PickFound = null,
-        bool OwnFlagMarked = false,
-        int? Jobless = null,
-        Action<Building>? Post = null
-    );
+    sealed record Staging
+    {
+        public bool? GoodsFound { get; init; }
 
-    sealed record Outcome(
-        int Left,
-        PlayerBlocks Players,
-        StorageItem Item,
-        FlagTable Flags,
-        List<string> Calls,
-        Dictionary<string, string> Expected
-    );
+        public bool? PickFound { get; init; }
+
+        public bool OwnFlagMarked { get; init; }
+
+        public int? Jobless { get; init; }
+
+        public Action<Building>? Post { get; init; }
+    }
+
+    sealed record Outcome
+    {
+        public required int Left { get; init; }
+
+        public required PlayerBlocks Players { get; init; }
+
+        public required StorageItem Item { get; init; }
+
+        public required FlagTable Flags { get; init; }
+
+        public required List<string> Calls { get; init; }
+
+        public required Dictionary<string, string> Expected { get; init; }
+    }
 
     // Replays the scenario on a world whose searches are the real ones: the storehouse's flag is slot 1 and the second storage's slot 2, joined by a road
     // east that holds a carrier where the flag search finds it. The second storage's flag takes settlers where the pick finds it. With recordCalls the
     // handler is built from the real searches wrapped to log their calls; without it, through the public constructor.
     static Outcome Replay(string name, bool recordCalls, Staging? staging = null)
     {
-        staging ??= new Staging();
+        staging ??= new Staging { };
         var scenario = EmulatorFixture.Load(Recording).Single(candidate => candidate.Name == name);
         var arguments = scenario.Command.Split(':');
         var catalog = Catalog();
@@ -253,7 +264,15 @@ public sealed class StorehouseReviewTests
         fields.ReviewCursor = (ushort)Hex(arguments[1]);
         var left = review.Run(1);
 
-        return new Outcome(left, players, item, flags, calls, scenario.Lines.Single());
+        return new Outcome
+        {
+            Left = left,
+            Players = players,
+            Item = item,
+            Flags = flags,
+            Calls = calls,
+            Expected = scenario.Lines.Single(),
+        };
     }
 
     static void ShouldLeaveTheRecordedState(Outcome outcome)
@@ -331,7 +350,7 @@ public sealed class StorehouseReviewTests
     [TestMethod]
     public void AStorehouseWithAnotherStorageToSendToEmptiesBothSwitchesOutAndAddsBothSumsToTheCountdown()
     {
-        Judged(new Staging(GoodsFound: true, PickFound: true))
+        Judged(new Staging { GoodsFound = true, PickFound = true })
             .Should()
             .Be((SwitchMode.EmptyOut, SwitchMode.EmptyOut, false, false, 0x2328 + 0xbb8));
     }
@@ -339,7 +358,7 @@ public sealed class StorehouseReviewTests
     [TestMethod]
     public void AStorehouseWithNoOtherStorageToSendToAcceptsBothAndMarksItsFlag()
     {
-        Judged(new Staging(GoodsFound: false, PickFound: false))
+        Judged(new Staging { GoodsFound = false, PickFound = false })
             .Should()
             .Be((SwitchMode.Accept, SwitchMode.Accept, true, true, 0));
     }
@@ -347,10 +366,10 @@ public sealed class StorehouseReviewTests
     [TestMethod]
     public void TheGoodsSearchAloneEmptiesTheGoodsOutAndTheSettlersPickAloneEmptiesTheSettlersOut()
     {
-        Judged(new Staging(GoodsFound: true, PickFound: false))
+        Judged(new Staging { GoodsFound = true, PickFound = false })
             .Should()
             .Be((SwitchMode.EmptyOut, SwitchMode.Accept, false, true, 0x2328));
-        Judged(new Staging(GoodsFound: false, PickFound: true))
+        Judged(new Staging { GoodsFound = false, PickFound = true })
             .Should()
             .Be((SwitchMode.Accept, SwitchMode.EmptyOut, true, false, 0xbb8));
     }
@@ -360,7 +379,14 @@ public sealed class StorehouseReviewTests
     [TestMethod]
     public void AStorehouseWhoseOwnFlagIsMarkedKeepsAcceptingGoodsAndItsPickFindsItself()
     {
-        Judged(new Staging(GoodsFound: true, PickFound: true, OwnFlagMarked: true))
+        Judged(
+                new Staging
+                {
+                    GoodsFound = true,
+                    PickFound = true,
+                    OwnFlagMarked = true,
+                }
+            )
             .Should()
             .Be((SwitchMode.Accept, SwitchMode.EmptyOut, true, false, 0xbb8));
     }
@@ -375,14 +401,15 @@ public sealed class StorehouseReviewTests
             var outcome = Replay(
                 BothOver,
                 recordCalls: false,
-                new Staging(
-                    GoodsFound: true,
-                    Post: building =>
+                new Staging
+                {
+                    GoodsFound = true,
+                    Post = building =>
                     {
                         building.Occupied = occupied;
                         building.AtWork = atWork;
-                    }
-                )
+                    },
+                }
             );
             results.Add(outcome.Item.GoodsSwitch);
         }
