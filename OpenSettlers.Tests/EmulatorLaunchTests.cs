@@ -146,6 +146,28 @@ public sealed class EmulatorLaunchTests
         run.Stderr.Should().Contain("command 2 (nosuchverb:1) did not end");
     }
 
+    // A setting the command's verb drops, a setting without a value, and a switches field of the wrong shape end the command in an error, so no
+    // recording is made with a setting that did nothing.
+    [TestMethod]
+    public void ACommandWithASettingItsVerbDropsOrCannotReadFails()
+    {
+        string[] commands =
+        [
+            "rng:0000,0000,0000#stores=4,3//",
+            $"capture:bare:2:{Seed}:22:0,0:14,6,11:-:0#slots",
+            $"capture:switches:2:{Seed}:22:0,0:14,6,11:-:0#stores=4,3///40.80",
+        ];
+
+        foreach (var command in commands)
+        {
+            var run = Launch(null, [command]);
+
+            run.Exit.Should().NotBe(0, because: command);
+            run.Stdout.Should().Be("", because: command);
+            run.Stderr.Should().Contain("command 1 ", because: command);
+        }
+    }
+
     // The carrier game of DrawVerbTests: a goods: game whose carrier is on its road at pass 100.
     const string Draw = $"draw:100-101:17,20:goods:1:{Seed}:0:18,20:16,20:19,21,343:16,20,2:102:0::-1:5,0,7";
 
