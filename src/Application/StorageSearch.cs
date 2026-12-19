@@ -133,5 +133,7 @@ sealed class StorageSearch(FlagTable flags, RoadNetwork roads, StorageTable stor
     /// (the flag itself where it is one), or -1 where no road leads to a storage.
     /// </summary>
     public int Pick(int flag) =>
-        Flags([flag], landOnly: false).FirstOrDefault(reached => StorageAt(reached.Flag) is not null, (Flag: -1, Generation: 0, Origin: 0)).Flag;
+        Flags([flag], landOnly: false)
+            .FirstOrDefault(reached => StorageAt(reached.Flag) is not null, (Flag: -1, Generation: 0, Origin: 0))
+            .Flag;
 }

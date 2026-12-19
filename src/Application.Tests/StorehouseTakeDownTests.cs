@@ -121,7 +121,10 @@ public sealed class StorehouseTakeDownTests
 
     // The count of each job in a line's "jobs=" field (JOB=COUNT+...), 0 for a job it lacks.
     static int JobCount(string jobs, int job) =>
-        jobs.Split('+').Select(pair => pair.Split('=')).Where(pair => Number(pair[0]) == job).Sum(pair => Number(pair[1]));
+        jobs.Split('+')
+            .Select(pair => pair.Split('='))
+            .Where(pair => Number(pair[0]) == job)
+            .Sum(pair => Number(pair[1]));
 
     // The take-downs of src/Adapters.Tests/storehouse-takedowns.txt (the emulator verb capture with down@0=3/2 and the setting stores, docs/rules/storehouse.md),
     // each replayed whole: the stock the line "start down" names, the settlers on the node as their jobs in slot order (the first, the keeper, is the
@@ -155,7 +158,10 @@ public sealed class StorehouseTakeDownTests
             game.Players.KnightsAt[0][level] = JobCount(start["jobs"], 22 + level);
         }
 
-        var freed = down["freed"] == "-" ? [] : down["freed"].Split(',').Select(token => Number(token.Split(':')[0]) - firstSlot).ToList();
+        var freed =
+            down["freed"] == "-"
+                ? []
+                : down["freed"].Split(',').Select(token => Number(token.Split(':')[0]) - firstSlot).ToList();
 
         game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
 
@@ -171,8 +177,11 @@ public sealed class StorehouseTakeDownTests
         }
 
         game.Storages.IsUsed(item.Slot).Should().BeFalse(because: $"{scenario}: the item is freed with its stock");
-        game.Map.Resource1Total.Should().Be(Number(down["res1"]), because: $"{scenario}: the total of resource 1 after the take-down");
-        game.Players.Strength[0].Should().Be(Number(down["p0"]["str=".Length..]), because: $"{scenario}: the strength after the take-down");
+        game.Map.Resource1Total.Should()
+            .Be(Number(down["res1"]), because: $"{scenario}: the total of resource 1 after the take-down");
+        game.Players.Strength[0]
+            .Should()
+            .Be(Number(down["p0"]["str=".Length..]), because: $"{scenario}: the strength after the take-down");
         for (var level = 0; level < 5; level++)
         {
             game.Players.KnightsAt[0][level]

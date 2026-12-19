@@ -199,7 +199,13 @@ public sealed class StorehouseReview
 
     // The ladder both halves climb once their count is high: no storage to reach, accept; the second countdown at its limit, refuse; else empty out,
     // adding the half's cost to the countdown when the switch was not emptying already.
-    static void Decide(SwitchMode current, bool noStorage, int emptyingCost, ComputerCountdowns countdowns, Action<SwitchMode> set)
+    static void Decide(
+        SwitchMode current,
+        bool noStorage,
+        int emptyingCost,
+        ComputerCountdowns countdowns,
+        Action<SwitchMode> set
+    )
     {
         if (noStorage)
         {
