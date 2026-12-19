@@ -392,7 +392,7 @@
 //                            the occupation and kept bytes of a line), full=N (N passes of the whole simulation after the passes of the knights,
 //                            the building slice and the castle's handlers among them), gtrace (the gold sums p0g= and the phase ph= in the
 //                            lines of full=N), rng (with end or down@: a line "down rng=" with the generator's three words, the clock, and the
-//                            knights of the table as slot:player.job.timer.stamp.state, at the take-down). The knights of player 1 and the attackers take their
+//                            knights of the table as slot:player.job.timer.stamp.state, at the take-down; with end the line "burned" ends in rng= with the generator's words at the end of the burn). The knights of player 1 and the attackers take their
 //                            turns through 0x42fc81 at the pass whose phase is the slot modulo 16, as fight does; the timer of a knight
 //                            inside a building is set to 60000, so that none promotes in the run. The command prints the lines of a
 //                            recording fixture: the header "# NAME capture:...", a line "start" (the state of the watched knights, a, a1,
@@ -658,6 +658,7 @@ public class EmulateMapStart extends GhidraScript {
                     case "tables" -> tables();
                     default -> throw new IllegalArgumentException("unknown command " + command);
                 }
+                requireSettingsApplied();
                 // Only a verb that returns marks its command: a throw leaves it unmarked, and emulate.py fails the call.
                 println("EMU command=" + index + " ended");
             } finally {
@@ -689,6 +690,9 @@ public class EmulateMapStart extends GhidraScript {
         worldTokens = java.util.Set.of();
         storesSetting = "";
         slotsSetting = -1;
+        flagStoresApplied = false;
+        nodeStoresApplied = false;
+        slotsApplied = false;
         downSetting = "";
         settingsText = "";
         watches.clear();
@@ -696,6 +700,11 @@ public class EmulateMapStart extends GhidraScript {
 
     /** The scenario setting "stores": see the header. Each entry is FLAG/STOCK/WAITING/SWITCHES or @NODE/STOCK/WAITING/SWITCHES. */
     private String storesSetting = "";
+
+    /** Whether the verb of the command applied the flag entries, the @ entries, and the slot limit of the settings (a setting no verb applies is an error). */
+    private boolean flagStoresApplied;
+    private boolean nodeStoresApplied;
+    private boolean slotsApplied;
 
     /** The scenario setting "slots": the slot limit of the storage table (+0x264), or -1 for the default 100. */
     private int slotsSetting = -1;
@@ -714,12 +723,27 @@ public class EmulateMapStart extends GhidraScript {
         }
         for (String setting : text.split("#")) {
             String[] pair = setting.split("=", 2);
+            if (pair.length < 2) {
+                throw new IllegalArgumentException("setting " + setting + " has no =");
+            }
             switch (pair[0]) {
                 case "stores" -> storesSetting = pair[1];
                 case "slots" -> slotsSetting = Integer.parseInt(pair[1]);
                 case "down" -> downSetting = pair[1];
                 default -> throw new IllegalArgumentException("unknown setting " + setting);
             }
+        }
+    }
+
+    /** Throws where the command carries a stores entry or a slots setting that its verb dropped, as a recording made with it would be silently wrong. */
+    private void requireSettingsApplied() {
+        for (String entry : storesSetting.isEmpty() ? new String[0] : storesSetting.split(";")) {
+            if (entry.startsWith("@") ? !nodeStoresApplied : !flagStoresApplied) {
+                throw new IllegalArgumentException("the verb does not apply the stores entry " + entry);
+            }
+        }
+        if (slotsSetting >= 0 && !slotsApplied) {
+            throw new IllegalArgumentException("the verb does not apply the setting slots=" + slotsSetting);
         }
     }
 
@@ -1863,6 +1887,7 @@ public class EmulateMapStart extends GhidraScript {
         putWord(STATE + 0x25a, 100);
         putWord(STATE + 0x25c, 100);
         putWord(STATE + 0x264, slotsSetting < 0 ? 100 : slotsSetting);
+        slotsApplied = true;
         for (int offset : new int[] {0x25e, 0x260, 0x262, 0x266}) {
             putWord(STATE + offset, 0);
         }
@@ -4409,6 +4434,8 @@ public class EmulateMapStart extends GhidraScript {
      * are not stood. The slot is marked in the table's bitmap where the verb set one up, and the in-use count (+0x266) follows.
      */
     private void standMiniStores() throws Exception {
+        flagStoresApplied = true;
+        nodeStoresApplied = true;
         if (storesSetting.isEmpty()) {
             return;
         }
@@ -4422,13 +4449,10 @@ public class EmulateMapStart extends GhidraScript {
             emu.writeMemory(toAddr(at), new byte[0x78]);
             emu.writeMemory(toAddr(at), new byte[] {(byte) (head.length > 2 ? Integer.parseInt(head[2]) : 0)});
             if (!fields[1].isEmpty()) {
-                for (String stock : fields[1].split("\\+")) {
-                    String[] pair = stock.split("=");
-                    putWord(at + 6 + 2L * Integer.parseInt(pair[0]), Integer.parseInt(pair[1]));
-                }
+                putStock(at, fields[1]);
             }
             if (!fields[3].isEmpty()) {
-                emu.writeMemory(toAddr(at + 1), new byte[] {(byte) Integer.parseInt(fields[3].split("\\.")[2], 16)});
+                emu.writeMemory(toAddr(at + 1), new byte[] {(byte) switchBytes(fields[3])[2]});
             }
             if (bitmap != 0) {
                 emu.writeMemory(toAddr(bitmap + slot / 8), new byte[] {(byte) (emu.readMemory(toAddr(bitmap + slot / 8), 1)[0] | (0x80 >> (slot % 8)))});
@@ -4470,8 +4494,34 @@ public class EmulateMapStart extends GhidraScript {
         return slot;
     }
 
+    /** The three hexadecimal parts FLAG42.FLAG44.ITEM1 of the SWITCHES field of a stores entry. */
+    private static int[] switchBytes(String text) {
+        String[] parts = text.split("\\.");
+        if (parts.length != 3) {
+            throw new IllegalArgumentException("the switches " + text + " are not FLAG42.FLAG44.ITEM1");
+        }
+        int[] bytes = new int[3];
+        for (int i = 0; i < 3; i++) {
+            bytes[i] = Integer.parseInt(parts[i], 16);
+        }
+        return bytes;
+    }
+
+    /** Writes the word of a stock entry ENTRY=COUNT of a stores entry at 6 + 2 * ENTRY of the storage item. */
+    private void putStock(long item, String text) throws Exception {
+        for (String stock : text.split("\\+")) {
+            String[] pair = stock.split("=");
+            putWord(item + 6 + 2L * Integer.parseInt(pair[0]), Integer.parseInt(pair[1]));
+        }
+    }
+
     /** Stands the storages the scenario setting "stores" names: the entries that name a flag (existing false) or a building (true). */
     private void standStores(boolean existing) throws Exception {
+        if (existing) {
+            nodeStoresApplied = true;
+        } else {
+            flagStoresApplied = true;
+        }
         if (storesSetting.isEmpty()) {
             return;
         }
@@ -4522,6 +4572,10 @@ public class EmulateMapStart extends GhidraScript {
             owner = head.length > 2 ? Integer.parseInt(head[2]) : 0;
             long fnode = (((long) y << bits) + x) * 4;
             putFlags(x + "," + y);
+            // The flag button is player 0's: the flag takes the owner bits (the top three bits of byte 1) of the node it stands on.
+            if (((emu.readMemory(toAddr(layerA + fnode + 1), 1)[0] & 0xff) >> 5) != 4 + owner) {
+                throw new IllegalStateException("the flag at " + x + "," + y + " is not player " + owner + "'s");
+            }
             putInt(REGISTERS + 0x20, RECORD);
             int flagSlot = getWord(detail + fnode);
             if (!slotUsed(getInt(STATE + 0xa4), flagSlot)) {
@@ -4594,16 +4648,13 @@ public class EmulateMapStart extends GhidraScript {
         StringBuilder waiting = new StringBuilder();
         if (storageItem != 0) {
             if (!fields[3].isEmpty()) {
-                String[] flagBits = fields[3].split("\\.");
-                emu.writeMemory(toAddr(flag + 0x42), new byte[] {(byte) Integer.parseInt(flagBits[0], 16)});
-                emu.writeMemory(toAddr(flag + 0x44), new byte[] {(byte) Integer.parseInt(flagBits[1], 16)});
-                emu.writeMemory(toAddr(storageItem + 1), new byte[] {(byte) Integer.parseInt(flagBits[2], 16)});
+                int[] flagBits = switchBytes(fields[3]);
+                emu.writeMemory(toAddr(flag + 0x42), new byte[] {(byte) flagBits[0]});
+                emu.writeMemory(toAddr(flag + 0x44), new byte[] {(byte) flagBits[1]});
+                emu.writeMemory(toAddr(storageItem + 1), new byte[] {(byte) flagBits[2]});
             }
             if (!fields[1].isEmpty()) {
-                for (String stock : fields[1].split("\\+")) {
-                    String[] pair = stock.split("=");
-                    putWord(storageItem + 6 + 2L * Integer.parseInt(pair[0]), Integer.parseInt(pair[1]));
-                }
+                putStock(storageItem, fields[1]);
             }
             if (!fields[2].isEmpty()) {
                 for (String group : fields[2].split("\\+")) {
@@ -6580,19 +6631,6 @@ public class EmulateMapStart extends GhidraScript {
         println(others.toString());
     }
 
-    /** The settlers standing on a node: "slot:job.state" for each used slot of the settler table whose node it is, in slot order. */
-    private String settlersAt(long node) throws Exception {
-        StringBuilder out = new StringBuilder();
-        long bitmap = getInt(STATE + 0xac);
-        for (int slot = 0; slot < getWord(STATE + 0x262); slot++) {
-            long settler = TABLES + 0x40000 + 16L * slot;
-            if (slotUsed(bitmap, slot) && getInt(settler + 4) == node) {
-                out.append(out.length() == 0 ? "" : ",").append(settlerToken(slot));
-            }
-        }
-        return out.length() == 0 ? "-" : out.toString();
-    }
-
     /**
      * The knights of the table (jobs 22 to 26) as "slot:player.job.timer.stamp.state" with the timer (the word at 2), the stamp (the word at 8),
      * and the state (byte 10) in hex, in slot order: the words the promotion draw of a knight waiting in a castle reads.
@@ -6688,13 +6726,15 @@ public class EmulateMapStart extends GhidraScript {
             owner = emu.readMemory(toAddr(item + 4), 1)[0] & 3;
             player = getInt(STATE + 0x64 + 4L * owner);
             storage = (type == 0x60 || type == 0x28) && (emu.readMemory(toAddr(item + 5), 1)[0] & 0x10) != 0 ? getInt(item + 0xe) : 0;
-            inside = settlersAt(node);
             long bitmap = getInt(STATE + 0xac);
+            StringBuilder here = new StringBuilder();
             for (int s = 0; s < getWord(STATE + 0x262); s++) {
                 if (slotUsed(bitmap, s) && getInt(TABLES + 0x40000 + 16L * s + 4) == node) {
                     insideSlots.add(s);
+                    here.append(here.length() == 0 ? "" : ",").append(settlerToken(s));
                 }
             }
+            inside = here.length() == 0 ? "-" : here.toString();
             watches.put(0x461bdfL, () -> weight = emu.readRegister("EAX").longValue() & 0xffffffffL);
             watches.put(0x461c12L, () -> {
                 long settler = getInt(REGISTERS + 0x24);
@@ -6753,7 +6793,8 @@ public class EmulateMapStart extends GhidraScript {
                 after.append(after.length() == 0 ? "" : ",").append(slotUsed(getInt(STATE + 0xac), s) ? settlerToken(s) : s + ":gone");
             }
             println("burned passes=" + passes + " slot=" + (slotUsed(getInt(STATE + 0xa8), slot) ? "used" : "free") + " settlers="
-                    + (after.length() == 0 ? "-" : after) + " " + playerLine(owner, player));
+                    + (after.length() == 0 ? "-" : after) + " " + playerLine(owner, player)
+                    + (rngTrace ? " rng=" + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2)) : ""));
             return clock;
         }
     }

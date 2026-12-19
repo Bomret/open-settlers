@@ -183,9 +183,17 @@ public sealed class ComputerOpponentLayoutTests
             castle.Knights.Should().BeEmpty(because: "the castle holds no defender");
             var slot = game.Buildings.ToList().IndexOf(castle);
             var id = game.History.BuildingId(slot);
+            var launched = false;
             for (var tick = 0; tick < CastleBound; tick++)
             {
+                if (!launched)
+                {
+                    castle.Knights.Should().BeEmpty(because: "no defender is posted before the attack launches");
+                    castle.Occupied.Should().BeFalse(because: "the castle stays unoccupied until the attack launches");
+                }
+
                 game.Tick();
+                launched = game.History.EventsOf(id).Any(e => e.Type == EventType.AttackLaunched);
             }
 
             game.History.EventsOf(id)

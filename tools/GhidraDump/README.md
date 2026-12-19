@@ -200,9 +200,13 @@ holds its games, each run in a launch of its own, and `docs/rules/new-settlers.m
 
 A command may end in settings, each after a `#`: `capture:...#stores=...#slots=1`. A setting belongs to its command alone and
 resets at the start of the next one (INV-0018), so a command prints the same lines alone and after a command of another verb.
-Every verb that builds a game takes them: the world verbs (`capture`, `supply`, `gold`, `remove`, `goods`, `worker`, `wood`,
-`carrier`, `home`, `mission`, `attack`, `fight`, and the like) and the mini-world verbs (`census`, `settings`, `recruit`, `review`,
-`needs`, `distribute`, `warn`). A command that builds no game (`rng`, `parse`) ignores them.
+The verbs that build their world through `startWorld` (`capture`, `supply`, `gold`, `remove`, `goods`, `worker`, `wood`,
+`carrier`, `home`, `mission`, `attack`, `fight`, and the like) take `stores` and `slots`, and the mini-world verbs (`census`, `settings`,
+`recruit`, `review`, `needs`, `distribute`, `warn`) take `stores`. An `@X,Y` entry of `stores` only `capture` applies, and `slots` only the
+world verbs. A command whose verb drops a setting it carries ends with an error and prints no recording, as does a setting without `=`
+and a `SWITCHES` field that is not three hexadecimal parts. A flag entry `X,Y,PLAYER` with a player other than 0 needs a node that
+player owns, as the flag button of player 0 puts the flag there. A command whose verb builds no game (`rng`, `parse`) or builds its world through
+`searchWorld` (`search`, `actions`, `choose`, `update`, `place`), `entry`, or `cycle` takes no `stores` or `slots` setting and ends with an error where one is given.
 
 - `slots=N` sets the slot limit of the storage table (the word `+0x264`, 100 by default). `slots=1` leaves room for the castle only, so
   a storehouse's handler finds the table full.
@@ -245,7 +249,7 @@ own item once allocated) and `sl=` (the table's words `+0x266` and `+0x264`).
 simulation after the passes until the burning building's slot is free. With either, the command prints `start down` (the stock, the
 settlers on the node as `slot:job.state`, and the owner's strength, castle bit, and job counts), `down` (`freed=` the settlers the loop
 `0x461b22` to `0x461c3e` frees with the weight each takes off the strength, `escaped=` those that leave), and `burned` (the passes to the end of the
-burn and each settler's state). With the option `rng` the command also prints `down rng=` after the `down` line: the random generator's three words and the clock at the take-down, and `knights=`, each knight of the table (jobs 22 to 26) as `slot:player.job.timer.stamp.state` (timer and stamp as words, the state as a byte, all hex): the words a promotion draw of a knight waiting in a castle reads. With the option `ground` it prints two lines after the `down` line: `down heights=` (the height of each node of the 17 by 17 nodes around the building, one base-32 digit a node, the rows from north to south separated by `/`) and `down objects=` (the object code, bits 0 to 6 of the node's byte 3, two hex digits a node, the same layout): the ground the settlers that leave the building walk on and search over. The building reported is the one the first `down@` names, else the capture's target. The verb points the
+burn and each settler's state). With the option `rng` the command also prints `down rng=` after the `down` line: the random generator's three words and the clock at the take-down, and `knights=`, each knight of the table (jobs 22 to 26) as `slot:player.job.timer.stamp.state` (timer and stamp as words, the state as a byte, all hex): the words a promotion draw of a knight waiting in a castle reads; with `end` the line `burned` also ends in `rng=`, the generator's words at the end of the burn. With the option `ground` it prints two lines after the `down` line: `down heights=` (the height of each node of the 17 by 17 nodes around the building, one base-32 digit a node, the rows from north to south separated by `/`) and `down objects=` (the object code, bits 0 to 6 of the node's byte 3, two hex digits a node, the same layout): the ground the settlers that leave the building walk on and search over. The building reported is the one the first `down@` names, else the capture's target. The verb points the
 state's word `+0xdc` at `Building_Weights` (`0x41e615`), so a capture (`0x4305c8`) and a take-down (`0x4617fd`) move the weight counters `w=`.
 
 ### The mission verb

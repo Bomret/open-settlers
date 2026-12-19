@@ -314,6 +314,8 @@ public sealed class CaptureEmulatorTests
             tables,
             map,
             int.Parse(command[4], CultureInfo.InvariantCulture),
+            // The burn runs the original's phase routine, whose draw is one of the burn's generator moves and whose gold sum the end reads. Before the capture its effect is nil here:
+            // no site asks the owner's castle for goods.
             handsOutGoods: name.StartsWith("capture-castle", StringComparison.Ordinal),
             setup: name.StartsWith("capture-castle", StringComparison.Ordinal)
                 ? Setups.ReplayWithTwoPlayersOutOfGame()
@@ -827,6 +829,15 @@ public sealed class CaptureEmulatorTests
         var heights = Ground("heights");
         var objects = Ground("objects");
         var castleNode = (staged.Buildings[0].X, staged.Buildings[0].Y);
+        // The nodes of the staged buildings and their flags keep the engine's objects: the ground overlay sets every other node's object to the recorded one.
+        var standing = staged
+            .Buildings.Where(building => !building.IsFree)
+            .SelectMany(building =>
+                building.Flag < game.Flags.Count
+                    ? new[] { (building.X, building.Y), (game.Flags[building.Flag].X, game.Flags[building.Flag].Y) }
+                    : [(building.X, building.Y)]
+            )
+            .ToHashSet();
         var builderFrom = -1;
         bool AtEnd() => passes >= burned && game.PassPhase == 0 && builderFrom >= 0 && passes >= builderFrom + burned;
         var site = (Constructing: true, Progress: 0);
@@ -849,15 +860,16 @@ public sealed class CaptureEmulatorTests
                 for (var index = 0; index < heights.Length; index++)
                 {
                     var (x, y) = (castleNode.X + index % 17 - 8, castleNode.Y + index / 17 - 8);
-                    ref var node = ref game.Map.At(
+                    (x, y) = (
                         (x + game.Map.Size.Width) % game.Map.Size.Width,
                         (y + game.Map.Size.Height) % game.Map.Size.Height
                     );
+                    ref var node = ref game.Map.At(x, y);
                     node.Height = "0123456789ABCDEFGHIJKLMNOPQRSTUV".IndexOf(heights[index], StringComparison.Ordinal);
                     var code = Convert.ToByte(objects.Substring(index * 2, 2), 16);
-                    if (code != 0 && !node.Object.Exists)
+                    if (!standing.Contains((x, y)))
                     {
-                        node.Object = new MapObject { Code = code };
+                        node.Object = code == 0 ? MapObject.None : new MapObject { Code = code };
                     }
                 }
 
@@ -895,6 +907,20 @@ public sealed class CaptureEmulatorTests
         {
             Step();
         }
+
+        // The burn's draws all fall as the original's do: the generator stands where the recording's burn leaves it (the words at the end of the line "burned", the option rng).
+        var recordedEnd = Regex
+            .Match(
+                raw.Single(line => line.StartsWith("burned passes=", StringComparison.Ordinal)),
+                @" rng=([0-9A-F]{4}),([0-9A-F]{4}),([0-9A-F]{4})$"
+            )
+            .Groups.Cast<Group>()
+            .Skip(1)
+            .Select(group => Convert.ToUInt16(group.Value, 16))
+            .ToArray();
+        new[] { staged.Draws.Generator.W0, staged.Draws.Generator.W1, staged.Draws.Generator.W2 }
+            .Should()
+            .Equal(recordedEnd, because: $"{name}: the 28 draws of the burn leave the generator as the original's do");
 
         game.Players.Strength[1].Should().Be(Field(1, "str"), because: $"{name}: the owner's strength");
         var ownerCounts = Regex.Match(end, @" p1=.*? cnt=(\d+)\.(\d+)\.(\d+)\.(\d+)\.(\d+)");
