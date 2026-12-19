@@ -71,4 +71,4 @@ expect own.gold = 1
 expect morale = 4096
 wait 0.3
 shot captured 25 14 4 4
-expect digest = 494f3c44749ed081
+expect digest = 9993b0bf56902e37

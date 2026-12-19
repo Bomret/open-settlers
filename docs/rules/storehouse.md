@@ -188,7 +188,7 @@ that is not accept. `Flag.AcceptsGoods` and `Flag.AcceptsSettlers` are the two b
 `CommandKind.SetSwitch` (`SetSwitchHandler`) names the storage by its building's node and sets the item and the flag mark together. It refuses with no change a node with no building,
 a building of another player, a building with no storage item (a site, a building that is no storage), and a command with no switch or no setting. It applies one rule to every player
 (INV-0020). The history records `switch-set` on the building. The digest mixes the command's switch and setting, and the two switches of each storage that is not accepting
-in both, so a game with every storage accepting digests as before. The play-script verb is `set-switch <x> <y> goods|settlers accept|refuse|empty-out` (`README.md`). The engine departs in
+in both. The digest also holds every storage past a player's first, in slot order, with its stock, its waiting list, and its counts of leaving and jobless settlers, and the jobless count of a first storage where it is not 0. The play-script verb is `set-switch <x> <y> goods|settlers accept|refuse|empty-out` (`README.md`). The engine departs in
 these places:
 
 - **Stand-in:** the goods an emptying storage hands out lie on the storage's own flag at once, with no destination, as the hand-out's stand-in does (below). The original's outstanding

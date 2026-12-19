@@ -45,4 +45,4 @@ dump waiting
 shot waiting 25 3 4 2
 list waiting
 # Re-pinned for the emergency program, which every game runs (docs/rules/emergency-program.md): the set-aside goods come back to the stock.
-expect digest = 63fe738add7ce37b
+expect digest = 02977ee9c6e3dba1

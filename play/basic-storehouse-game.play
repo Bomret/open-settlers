@@ -115,5 +115,5 @@ wait 0.3
 expect-count storehouse = 0
 expect-count castle = 1
 # The digest of the game after the storehouse's build, its switches, its take-down, the castle's capture, and the loss of the second party's storehouse with its land.
-expect digest = 06cdd8c341805232
+expect digest = 19947eabf2444fc3
 dump end

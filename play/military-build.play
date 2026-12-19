@@ -62,4 +62,4 @@ shot built 25 3 4 2
 list built
 # Re-pinned for the emergency program, which every game runs (docs/rules/emergency-program.md): the set-aside stones and planks come back and the
 # generator's words and the sites' requests move with them.
-expect digest = b13048de6a6282fb
+expect digest = da1eed243162e62b

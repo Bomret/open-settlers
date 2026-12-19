@@ -114,4 +114,4 @@ wait 0.3
 expect-count sign-type-3-small = 0
 list faded
 dump faded
-expect digest = 4a2a978f3dedabe2
+expect digest = 91e10205b3dca3fb

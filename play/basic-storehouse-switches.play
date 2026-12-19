@@ -49,4 +49,4 @@ name castle 24 3 castle
 expect-event castle switch-set
 expect stones < 3
 # The digest of the game after the four switch commands and the refused one, pinned from this run: the switch states of the three storages are part of it.
-expect digest = e9cc47e38d5e6da0
+expect digest = c37da1c2ed1d6b9a

@@ -42,4 +42,4 @@ shot hut-after 12 14 2 8
 shot tower-after 10 5 2 8
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
-expect digest = b34561ba0bdda3c8
+expect digest = 78dc4ad437b780dd

@@ -109,7 +109,7 @@ with the node in `Command.X` and `Command.Y` places the castle through `BuildSit
 given. The placement also adds the castle in the next free building slot (slot 0 when it comes first, later when a second party's building is listed before it) and the 20 settlers (`Game.Buildings`, `Game.Settlers`). A layout's castle
 can name its settlers (`Command.Settlers`, [Layouts](layouts.md#the-castles-settlers)). It then holds its castle settler and those
 in place of the 20, an engine **stand-in**.
-The digest holds the castle, the stock, the buildings, and the settlers; a waiting settler's storage is its item's slot. Departures: the storage item's
+The digest holds the castle, the stock, the buildings, and the settlers, and each storage past a player's first ([Storehouse](storehouse.md)); a waiting settler's storage is its item's slot. Departures: the storage item's
 other fields and the item tables' other fields, the player's flag bits, and the mission changes are not held.
 
 **Stand-in:** the map view picks the node of a click as the node whose drawn point (lifted by its height) lies

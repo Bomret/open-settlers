@@ -30,4 +30,4 @@ expect strength >= 10
 expect morale = 4096
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
-expect digest = 30822e7c3a8bc490
+expect digest = 34f3db88a93e3405

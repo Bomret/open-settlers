@@ -51,4 +51,4 @@ wait 0.3
 expect-count woodcutter-hut = 0
 shot shrunk 14 10 12 2
 list shrunk
-expect digest = f5b7730f5b70a92b
+expect digest = d886c1470acaf30e

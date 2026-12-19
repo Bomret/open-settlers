@@ -224,4 +224,4 @@ list knight-made
 # knights from the spare pairs, so 11 knights stand when the forge starts (one before), the forge's sword and shield make the 12th, and the settlers' bytes, the
 # supply, and the generator's draws move, and with them the nodes the geologists sign (the coal mine's node 0,3 is left unsigned). The pin before this one was
 # already stale on the scope's tip, which the start stock did not cause.
-expect digest = 724a4a0d8d6527d4
+expect digest = 502615acc3eaec4a

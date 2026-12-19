@@ -31,4 +31,4 @@ wait 0.3
 expect near.knights = 3
 expect middle.knights = 3
 list end
-expect digest = 2eb8c9e03036a657
+expect digest = c7c31c6b5c04a8ff

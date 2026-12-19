@@ -70,4 +70,4 @@ shot built 25 3 4 2
 list built
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
-expect digest = 9dcc94b808c9431b
+expect digest = 61c051b6cff5a216

@@ -22,4 +22,4 @@ fast-forward until ticks >= 20000 max 40000
 wait 0.3
 expect far.knights = 3
 list end
-expect digest = 8e459dbb7682b01a
+expect digest = 486acfac54cb1772

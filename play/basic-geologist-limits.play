@@ -117,4 +117,4 @@ list faded
 dump faded
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
-expect digest = 954df1199790a08f
+expect digest = 54b8df018a6d6d9a

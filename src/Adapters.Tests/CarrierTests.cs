@@ -276,4 +276,25 @@ public sealed class CarrierTests
 
         b.Digest().Should().NotBe(a.Digest());
     }
+
+    // A storehouse past the castle: its stock and its jobless count are part of the digest (the digest mixes every item of the
+    // storage table, not each player's first).
+    static ulong DigestWithSecondStorage(int logs, ushort jobless = 0)
+    {
+        var game = World();
+        var item = game.Storages.Allocate(0);
+        item.Place(new System.Collections.Generic.Dictionary<Good, int> { [Good.Log] = logs });
+        item.JoblessCount = jobless;
+        return game.Digest();
+    }
+
+    [TestMethod]
+    public void AStorehousesStockAndJoblessCountGoIntoTheDigest()
+    {
+        var baseline = DigestWithSecondStorage(5);
+
+        DigestWithSecondStorage(5).Should().Be(baseline);
+        DigestWithSecondStorage(6).Should().NotBe(baseline, because: "the stock differs");
+        DigestWithSecondStorage(5, jobless: 2).Should().NotBe(baseline, because: "its jobless count differs");
+    }
 }

@@ -118,5 +118,5 @@ expect-count storehouse = 0
 expect-count castle = 1
 shot played-on 10 10 8 3
 # The digest of the game at tick 40000 after the storehouse's build, its switches, its take-down, the castle's capture, and the loss of the second party's storehouse with its land: the storage table, the switches, and the capture are part of it.
-expect digest = f9676b962a296d3a
+expect digest = c185f57548d5127b
 dump end
