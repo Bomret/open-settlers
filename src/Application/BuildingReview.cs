@@ -15,13 +15,13 @@ namespace OpenSettlers.Simulation;
 /// <param name="buildings">The building table.</param>
 /// <param name="map">The map the handlers search round a building.</param>
 /// <param name="sink">The game's command sink, which exists once the game is built.</param>
-/// <param name="storehouse">The handler of a storehouse (<see cref="StorehouseReview"/>); without it a storehouse with its worker inside costs its price and sets no switch.</param>
+/// <param name="storehouse">The handler of a storehouse (<see cref="StorehouseReview"/>).</param>
 public sealed class BuildingReview(
     PlayerBlocks players,
     IReadOnlyList<Building> buildings,
     Map map,
     Func<CommandSink> sink,
-    StorehouseReview? storehouse = null
+    StorehouseReview storehouse
 )
 {
     /// <summary>The name the take-downs carry as their cause in the history.</summary>
@@ -32,7 +32,6 @@ public sealed class BuildingReview(
     const int CutterCost = 0x14;
     const int FisherCost = 0xa;
     const int MineCost = 5;
-    const int StorehouseCost = 0xa;
     const int FarmFloor = 500;
     const int FarmLevels = 8;
     const int FisherEntries = 64;
@@ -145,10 +144,10 @@ public sealed class BuildingReview(
         {
             ReviewFarm(player, building);
         }
-        else if (storehouse?.Handles(type) ?? type == BuildingType.Storehouse)
+        else if (storehouse.Handles(type))
         {
-            // 0x46b231: a storehouse with its worker inside sets its switches and costs the handler's price (without the handler: the exit's price only).
-            budget -= storehouse?.Run(player, building, slot) ?? (building.WorkerInside ? StorehouseCost : 0);
+            // 0x46b231: a storehouse with its worker inside sets its switches and costs the handler's price.
+            budget -= storehouse.Run(player, building, slot);
         }
         else if (type == BuildingType.Forester)
         {

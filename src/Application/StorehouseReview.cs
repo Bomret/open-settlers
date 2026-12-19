@@ -141,7 +141,8 @@ public sealed class StorehouseReview
                 || _buildings[node.LinkedSlot] is not { IsFree: false, Constructing: false } building
                 || building.Player != player
                 || !_numbering.IsMilitary(building.Type)
-                || !(building.Occupied || (building.Type == BuildingType.Castle && building.AtWork))
+                // The occupied bit (bit 4 of byte 5, tested by bt at 0x46b349 whatever the type) is Occupied for a hut or a tower and AtWork for a castle.
+                || !(building.Occupied || building.AtWork)
             )
             {
                 continue;

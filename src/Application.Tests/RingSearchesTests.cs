@@ -266,4 +266,16 @@ public sealed class RingSearchesTests
                 .Equal(expected, because: $"array {array}");
         }
     }
+
+    // The storehouse (the original's type 10) counts at the byte 0xa + 2 * 10 = 0x1e, the counter AttackScorers weighs (Weighted(counters, 0x1e)): the
+    // recorded maps hold storehouses, and the searches leave a non-zero word there that TheSearchesLeaveTheCountersTheOriginalLeaves compares.
+    [TestMethod]
+    public void AStorehouseCountsAtTheByte0x1eAndTheRecordedMapsHoldSome()
+    {
+        OpponentNumbering.Original.OfBuilding(BuildingType.Storehouse).Should().Be(10);
+        Load()
+            .Any(scenario => scenario.Lines[0]["a0"].Split(',').Select(Hex).ElementAt(0x1e / 2) != 0)
+            .Should()
+            .BeTrue(because: "a recorded scenario counts a storehouse in the word at 0x1e");
+    }
 }

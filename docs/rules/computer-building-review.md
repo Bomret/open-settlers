@@ -56,7 +56,7 @@ the storehouse holds, in four steps:
 
 1. **The post.** It searches the spiral entries 7 to 264 (258 entries, the 7th on) round the storehouse's node for the first node whose object is a building
    (the codes 2 to 4) whose link names a finished building of the player, of one of the military types (the guard hut, the watchtower, the large castle, the
-   castle), with its occupied bit (bit 4 of byte 5) set. Nothing found ends the handler with no change: only the exit's price. The enemy distance of that
+   castle), with its occupied bit (bit 4 of byte 5, tested by `bt` at `0x46b349` whatever the type, the bit `ComputerOpponent.AttackableBuilding` tests at `0x47509c`) set. The engine keeps the bit as `Building.Occupied` for a guard hut, a watchtower, and a large castle and as `Building.AtWork` for a castle, and reads either. Nothing found ends the handler with no change: only the exit's price. The enemy distance of that
    building (bits 0 and 1 of its byte 5) picks a row of the table `0x46b681` (four words each):
 
    | Enemy distance | Goods emptied out from | Goods refused from | Settlers searched from | Settlers accepted below |
