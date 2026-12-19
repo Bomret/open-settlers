@@ -96,6 +96,37 @@ public sealed class GameThingTests
         [.. Thing.Of(game, new NameTable(MadeProgram.Made())).Select(thing => thing.Line())];
 
     [TestMethod]
+    public void AStorageBuildingShowsItsStockAndTheSettlersWaitingInIt()
+    {
+        var game = World();
+        var item = game.Storages.OfPlayer(0).Single();
+        item.Add(Good.Plank, 3);
+        var waiting = game.Settlers.Count(s =>
+            s.Activity is WaitsInCastle { Storage: var storage } && storage == item.Slot
+        );
+
+        var castle = Thing
+            .Of(game, new NameTable(MadeProgram.Made()))
+            .Single(thing => thing.Line().StartsWith("building 15,5 ", StringComparison.Ordinal));
+
+        castle.Values.ToList().Should().Contain(("stock:plank", item.Count(Good.Plank).ToString()));
+        item.Count(Good.Plank).Should().BeGreaterThanOrEqualTo(3);
+        castle.Values.ToList().Should().Contain(("waiting", waiting.ToString()));
+    }
+
+    [TestMethod]
+    public void ABuildingThatIsNoStorageShowsNoStock()
+    {
+        var hut = Thing
+            .Of(World(), new NameTable(MadeProgram.Made()))
+            .Single(thing => thing.Line().StartsWith("building 16,2 ", StringComparison.Ordinal));
+
+        hut.Values.Any(value => value.Item1.StartsWith("stock:", StringComparison.Ordinal) || value.Item1 == "waiting")
+            .Should()
+            .BeFalse();
+    }
+
+    [TestMethod]
     public void EachFlagShowsItsSlotAtItsNode()
     {
         var lines = Lines(World());
