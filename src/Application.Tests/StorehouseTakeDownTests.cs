@@ -18,7 +18,7 @@ public sealed class StorehouseTakeDownTests
 
     static Game World()
     {
-        // The object classes of the original's table: the flag 3, the storehouse (code 2) 4, the large hut 5, and the castle (code 4) 6, so that
+        // The object classes of the original's table: the flag 3, code 2 4, the storehouse (code 3, the large hut) 5, and the castle (code 4) 6, so that
         // only the castle guard of the click refuses the castle.
         var game = GameBench.Create(
             ConstructionTables.Tables(stepTime: 100, largeBuildingClass: 5, objectSizes: [0, 3, 4, 5, 6]),
@@ -269,7 +269,9 @@ public sealed class StorehouseTakeDownTests
 
         building.IsDemolishing.Should().BeTrue(because: "the building lies within two nodes of the captured one");
         game.Storages.OfBuilding(SlotOf(game, building)).Should().BeNull();
-        IsFree(game, freed).Should().BeTrue(because: "the thirteenth settler of the node is freed");
+        IsFree(game, freed)
+            .Should()
+            .BeTrue(because: "the thirteenth settler of the node, the fourteenth with the keeper, is freed");
         IsFree(game, freedKnight).Should().BeTrue();
         game.Players.Strength[0].Should().Be(6, because: "the freed level 2 knight weighs 4");
         game.Players.KnightsAt[0][2].Should().Be(0);

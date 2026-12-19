@@ -78,7 +78,7 @@ names him. The word at `+0x4a` is the item's count of settlers leaving.
 
 **Status:** confirmed (`0x4617fd` and the loop `0x461b22` to `0x461c3e`), **emulated**.
 
-`Building_Remove` (`0x4617fd`) has a branch for the building types `0x60` (the castle) and `0x28` (the storehouse), after the
+`Building_Remove` (`0x4617fd`) has a branch for the type byte values `0x60` and `0x28` (the types `0x18`, the castle, and `0xa`, the storehouse), after the
 territory update where the type is `0x60`. Where bit 4 of the building's byte 5 is set (the item stands) it:
 
 1. Counts the goods in the item's request fields lost (`Good_CountLost`, `0x462c8d`) and takes the words at `+0x20` and `+0x22`
@@ -97,13 +97,13 @@ at `+0xe`), and its flag's request bytes `+0x42` and `+0x44` are cleared.
 **Emulated:** a castle of player 1 with 19 settlers in its item (`capture-castle`) and a storehouse with 16 and with 7
 (`down-store-many`, `down-store-few`). The recordings show:
 
-- Of the settlers of the node, the twelve first in slot order escape (state `0x1c`) and the rest are freed. A storehouse's keeper
-  is the first of them (he is no settler of state 1 or 15, and the worker branch sends him home).
-- A freed knight takes off the weight of its level: 1 for a level 0 knight, 4 for level 2, 8 for level 3. A freed settler of
+- Of the settlers of the node in state 1 or 15, the twelve first in slot order escape (state `0x1c`) and the rest are freed. A
+  storehouse's keeper is no settler of state 1 or 15: he leaves on top of the twelve through the worker branch.
+- A freed knight takes off the weight of its level: 1 for a level 0 knight, 8 for level 3. A freed settler of
   another job takes none.
 - The player's strength falls by the sum and the counts of the jobs fall by one for each freed settler. The castle bit (byte 2
   bit 0) of the player is set before and after the burn: the take-down does not clear it.
-- The burning building's slot is free after the countdown has run out; the escaped settlers have walked on by then.
+- The burning building's slot is free after the countdown has run out; most escaped settlers are still in state `0x1c` when it frees (`capture-castle`, `down-store-many`).
 
 ## The searches
 
@@ -192,8 +192,7 @@ these places:
 - **Stand-in:** the goods an emptying storage hands out lie on the storage's own flag at once, with no destination, as the hand-out's stand-in does (below). The original's outstanding
   slots and its goods settler's carry-out are not ported, so an emptying storage hands out one good per step and cycle until its stock is gone, where the original takes at most two
   into its slots and the next after the settler has carried one out (the recording `castle-goods-empty-out` shows two goods leave the stock at the first routine, the third 33 passes later).
-  `StorageSwitchRecordingTests` compares the order the goods leave the stock in, which is the original's, and no timing, so the comparison ends where the stand-in departs from the
-  carry-out: at the first lay. The goods settler's carry-out and the outstanding slots are a later feature.
+  `StorageSwitchRecordingTests` compares the order of all recorded departures from the stock, which is the original's, and no timing. The goods settler's carry-out and the outstanding slots are a later feature.
 - **Stand-in:** the evacuation order is a rule table value of each good (`GoodEntry.EvacuationRank`), the same for every player. The History Edition source reads it from `0x445643`;
   the basic set's rank is the good's transport priority. The original keeps the order in the player block, where a panel changes it; the engine has no such panel.
 - A refusing or emptying goods switch runs the goods part of the release (`0x4311e6`): `Removal.ReleaseCarrierGoods` is the loops of the take-down's release without its settlers part.

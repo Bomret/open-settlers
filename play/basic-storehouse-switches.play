@@ -1,6 +1,6 @@
 # The switches of a storage, from a fresh game, with no install: a storehouse is built as in basic-storehouse, then the play script sets its goods switch to
 # refuse and its settlers switch to empty out, and the castle's goods and settlers switches to empty out, with the command a player's panel button sends
-# (docs/rules/storehouse.md, "The switches"). Each change is in the history of the building, the castle's emptied goods lie on its flag, a switch command for a node that holds no
+# (docs/rules/storehouse.md, "The switches"). Each change is in the history of the building, the castle's stock of stones falls below its 3 as it empties out, a switch command for a node that holds no
 # storage is refused, and the digest at the end pins the replay of all of it (the same commands in the same game give the same digest). It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-storehouse-switches --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3 and the storehouse at 25,1, as in basic-storehouse. The rules are the basic set's stand-ins (ADR 0018).
@@ -47,6 +47,6 @@ wait 0.3
 expect-event store switch-set
 name castle 24 3 castle
 expect-event castle switch-set
-expect flag-goods:25,4 >= 1
+expect stones < 3
 # The digest of the game after the four switch commands and the refused one, pinned from this run: the switch states of the three storages are part of it.
 expect digest = e9cc47e38d5e6da0

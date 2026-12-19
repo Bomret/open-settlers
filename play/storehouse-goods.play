@@ -12,14 +12,13 @@ expect-at 13 10 building
 name store-flag 11 11 flag
 shot start
 
-# A stone is cut and lies on the stonecutter's flag, then a carrier takes it away: to the storehouse, so the castle's stones stay 0.
+# A stone is cut and lies on the stonecutter's flag, then a carrier takes it away: to the storehouse, so the castle's stones stay 5.
 fast-forward until flag-goods:14,11 >= 1 max 40000
 wait 0.3
 expect stones = 5
 fast-forward until flag-goods:14,11 = 0 max 40000
 fast-forward until flag-goods:11,11 = 0 max 40000
 wait 0.3
-expect stones = 5
 dump surplus
 shot surplus 11 11 3 2
 

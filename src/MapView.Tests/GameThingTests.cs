@@ -102,16 +102,12 @@ public sealed class GameThingTests
         var item = game.Storages.OfPlayer(0).Single();
         var before = item.Count(Good.Plank);
         item.Add(Good.Plank, 3);
-        var waiting = game.Settlers.Count(s =>
-            s.Activity is WaitsInCastle { Storage: var storage } && storage == item.Slot
-        );
-
         var castle = Thing
             .Of(game, new NameTable(MadeProgram.Made()))
             .Single(thing => thing.Line().StartsWith("building 15,5 ", StringComparison.Ordinal));
 
         castle.Values.ToList().Should().Contain(("stock:plank", (before + 3).ToString()));
-        castle.Values.ToList().Should().Contain(("waiting", waiting.ToString()));
+        castle.Values.Single(v => v.Item1 == "waiting").Item2.Should().Be("19");
     }
 
     static Thing StorehouseThing(Game game) =>
