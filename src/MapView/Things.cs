@@ -337,12 +337,39 @@ public sealed record Thing
                 .. worker
                     ? [("worker-id", game.History.SettlerId(building.Worker).ToString())]
                     : Array.Empty<(string, string)>(),
+                .. StorageValues(game, slot),
                 // The knights the attack window offers player 0 against the building.
                 .. game.AttackOffer(building.X, building.Y) is { } offer
                     ? [("attackable", offer.Offered.ToString(CultureInfo.InvariantCulture))]
                     : Array.Empty<(string, string)>(),
             ],
         };
+    }
+
+    // A storage building's stock, one field `stock:<good>` for each good of the catalog, and the count of settlers waiting in its item
+    // (`waiting`); none for a building that holds no storage item.
+    static (string, string)[] StorageValues(Game game, int buildingSlot)
+    {
+        var item = game.Storages.OfBuilding(buildingSlot);
+        if (item is null)
+        {
+            return [];
+        }
+
+        var waiting = game.Settlers.Count(settler =>
+            settler.Activity is WaitsInCastle { Storage: var storage } && storage == item.Slot
+        );
+
+        return
+        [
+            .. game.Tables.Catalog.Goods.Select(entry =>
+                (
+                    "stock:" + entry.Name,
+                    item.Count(new Good { Name = entry.Name }).ToString(CultureInfo.InvariantCulture)
+                )
+            ),
+            ("waiting", waiting.ToString(CultureInfo.InvariantCulture)),
+        ];
     }
 
     // The ID of the flag in the slot, or null where no flag stands there.

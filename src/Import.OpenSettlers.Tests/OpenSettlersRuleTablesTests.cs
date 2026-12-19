@@ -535,9 +535,37 @@ public sealed partial class OpenSettlersRuleTablesTests
         catalog.Require(BuildingType.GuardHut).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 2 });
         catalog.Require(BuildingType.Watchtower).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 5 });
         catalog.Require(BuildingType.LargeCastle).Attack.Should().Be(new AttackRule { Reach = 16, Offer = 10 });
-        catalog.Require(BuildingType.Castle).Attack.Should().BeNull();
+        catalog.Require(BuildingType.Castle).Attack.Should().Be(new AttackRule { Reach = 9, Offer = 12 });
         catalog.Require(BuildingType.Baker).Attack.Should().BeNull();
     }
+
+    // The castle takes an optional attack the same way: with it the castle's entry states an attack, without it none.
+    [TestMethod]
+    public void ACastleEntryWithAnAttackStatesItAndOneWithoutStatesNone()
+    {
+        using var folder = new RuleFolder();
+        folder.Replace(
+            Buildings,
+            "\"attack\": { \"reach\": 9, \"offer\": 12 },",
+            "\"attack\": { \"reach\": 7, \"offer\": 4 },"
+        );
+        var with = new OpenSettlersRuleTables(folder.Root).Read().Catalog.Require(BuildingType.Castle).Attack;
+        folder.Replace(Buildings, "\"attack\": { \"reach\": 7, \"offer\": 4 },", "");
+        var without = new OpenSettlersRuleTables(folder.Root).Read().Catalog.Require(BuildingType.Castle).Attack;
+
+        with.Should().Be(new AttackRule { Reach = 7, Offer = 4 });
+        without.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void ACastleAttackOfferOutsideOneToFifteenIsRefusedNamingTheFile() =>
+        Refuses(
+            Buildings,
+            "\"attack\": { \"reach\": 9, \"offer\": 12 },",
+            "\"attack\": { \"reach\": 7, \"offer\": 16 },",
+            "buildings.castle.attack.offer",
+            "offer"
+        );
 
     [TestMethod]
     public void AnAttackOnABuildingWithoutKnightRoomIsRefusedNamingTheFile() =>

@@ -96,6 +96,69 @@ public sealed class GameThingTests
         [.. Thing.Of(game, new NameTable(MadeProgram.Made())).Select(thing => thing.Line())];
 
     [TestMethod]
+    public void AStorageBuildingShowsItsStockAndTheSettlersWaitingInIt()
+    {
+        var game = World();
+        var item = game.Storages.OfPlayer(0).Single();
+        var before = item.Count(Good.Plank);
+        item.Add(Good.Plank, 3);
+        var waiting = game.Settlers.Count(s =>
+            s.Activity is WaitsInCastle { Storage: var storage } && storage == item.Slot
+        );
+
+        var castle = Thing
+            .Of(game, new NameTable(MadeProgram.Made()))
+            .Single(thing => thing.Line().StartsWith("building 15,5 ", StringComparison.Ordinal));
+
+        castle.Values.ToList().Should().Contain(("stock:plank", (before + 3).ToString()));
+        castle.Values.ToList().Should().Contain(("waiting", waiting.ToString()));
+    }
+
+    static Thing StorehouseThing(Game game) =>
+        Thing
+            .Of(game, new NameTable(MadeProgram.Made()))
+            .Single(thing => thing.Line().StartsWith("building 16,10 ", StringComparison.Ordinal));
+
+    [TestMethod]
+    public void AStorehouseWithItsKeeperShowsItsStockAndNoSettlersWaitingInIt()
+    {
+        var game = ClickDecisionTests.StorageWorld();
+        var item = game.Storages.OfPlayer(0).Last();
+        item.Add(Good.Plank, 3);
+        item.Add(Good.Stone, 2);
+
+        var values = StorehouseThing(game).Values.ToList();
+
+        values.Should().Contain(("stock:plank", "3"));
+        values.Should().Contain(("stock:stone", "2"));
+        values.Should().Contain(("stock:log", "0"));
+        values.Should().Contain(("waiting", "0"));
+    }
+
+    [TestMethod]
+    public void AStorehouseWhoseKeeperHasNotArrivedShowsNoStock()
+    {
+        var game = ClickDecisionTests.StorageWorld(keeperIn: false);
+
+        StorehouseThing(game)
+            .Values.Any(value => value.Item1.StartsWith("stock:", StringComparison.Ordinal))
+            .Should()
+            .BeFalse();
+    }
+
+    [TestMethod]
+    public void ABuildingThatIsNoStorageShowsNoStock()
+    {
+        var hut = Thing
+            .Of(World(), new NameTable(MadeProgram.Made()))
+            .Single(thing => thing.Line().StartsWith("building 16,2 ", StringComparison.Ordinal));
+
+        hut.Values.Any(value => value.Item1.StartsWith("stock:", StringComparison.Ordinal) || value.Item1 == "waiting")
+            .Should()
+            .BeFalse();
+    }
+
+    [TestMethod]
     public void EachFlagShowsItsSlotAtItsNode()
     {
         var lines = Lines(World());

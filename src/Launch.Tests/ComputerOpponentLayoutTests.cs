@@ -169,8 +169,8 @@ public sealed class ComputerOpponentLayoutTests
     // player 1's by 12000 and gone by 20000.
     const int CastleBound = 20000;
 
-    // The basic set's castle states no attack (content/basic/rules/buildings.jsonc), so no castle of that set is a target or a source: the capture is
-    // the History Edition's.
+    // The basic set's castle states an attack of its own (content/basic/rules/buildings.jsonc), so a castle of that set is a target too. This test runs
+    // the History Edition's catalog; play/basic-storehouse-game.play takes a castle of the basic set.
     [TestMethod]
     [TestCategory(Needs.Install)]
     public void TheComputerPlayerAttacksAPersonsCastleWithNoDefenderAndCapturesIt()

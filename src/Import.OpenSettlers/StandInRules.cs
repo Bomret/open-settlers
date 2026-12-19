@@ -145,6 +145,9 @@ sealed record StandInRules
     /// <summary>What the castle claims of the territory from its placement.</summary>
     public required TerritoryClaim CastleClaim { get; init; }
 
+    /// <summary>What the castle is as the target of an attack, or none where the set states no attack for it.</summary>
+    public AttackRule? CastleAttack { get; init; }
+
     /// <summary>The six words of each character 1 to 11 (stand-ins), one row for each character.</summary>
     public required IReadOnlyList<ushort[]> Characters { get; init; }
 
@@ -207,6 +210,7 @@ sealed record StandInRules
             IsStorage = true,
             Weight = CastleWeight,
             Claim = CastleClaim,
+            Attack = CastleAttack,
         };
         var buildings = Buildings
             .Select(entry => new BuildingEntry

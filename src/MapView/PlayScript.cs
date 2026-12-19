@@ -1161,7 +1161,10 @@ public sealed class PlayScript
 
         if (!NamedThings.IsField(field))
         {
-            return (null, $"unknown field '{field}', use one of {string.Join(", ", NamedThings.Fields)}");
+            return (
+                null,
+                $"unknown field '{field}', use one of {string.Join(", ", NamedThings.Fields)}, or stock:<good>"
+            );
         }
 
         string? mark = null;
