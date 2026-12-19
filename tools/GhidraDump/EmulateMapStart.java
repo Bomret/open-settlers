@@ -6515,7 +6515,6 @@ public class EmulateMapStart extends GhidraScript {
         return out.length() == 0 ? "-" : out.toString();
     }
 
-    /** "slot:job.state" of a settler of the table. */
     /**
      * The knights of the table (jobs 22 to 26) as "slot:player.job.timer.stamp.state" with the timer (the word at 2), the stamp (the word at 8),
      * and the state (byte 10) in hex, in slot order: the words the promotion draw of a knight waiting in a castle reads.
@@ -6537,6 +6536,7 @@ public class EmulateMapStart extends GhidraScript {
         return out.length() == 0 ? "-" : out.toString();
     }
 
+    /** "slot:job.state" of a settler of the table. */
     private String settlerToken(int slot) throws Exception {
         long settler = TABLES + 0x40000 + 16L * slot;
         return slot + ":" + ((emu.readMemory(toAddr(settler), 1)[0] & 0x7c) >> 2) + "." + hex(settler + 10, 1);
@@ -6584,9 +6584,13 @@ public class EmulateMapStart extends GhidraScript {
         private final java.util.List<String> freed = new java.util.ArrayList<>();
         private long weight;
         private final boolean rngTrace;
+        private final boolean heightTrace;
+        private final int centerX;
+        private final int centerY;
 
         TakeDown(java.util.List<String> options, long target, int targetX, int targetY, int bits, long detail) throws Exception {
             rngTrace = options.contains("rng");
+            heightTrace = options.contains("ground");
             int x = targetX;
             int y = targetY;
             for (String option : options) {
@@ -6598,6 +6602,8 @@ public class EmulateMapStart extends GhidraScript {
                 }
             }
             node = (((long) y << bits) + x) * 4;
+            centerX = x;
+            centerY = y;
             slot = getWord(detail + node);
             long item = TABLES + 0x20000 + 0x12L * slot;
             int type = emu.readMemory(toAddr(item + 4), 1)[0] & 0xfc;
@@ -6639,6 +6645,21 @@ public class EmulateMapStart extends GhidraScript {
             if (rngTrace) {
                 println("down rng=" + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2))
                         + " clock=" + clock + " knights=" + knightTimers());
+            }
+            if (heightTrace) {
+                StringBuilder rows = new StringBuilder();
+                StringBuilder objects = new StringBuilder();
+                int column = 0;
+                for (String bytes : windowOf(centerX, centerY, 8).values()) {
+                    rows.append(Integer.toString(Integer.parseInt(bytes.substring(2, 4), 16) & 0x1f, 32).toUpperCase());
+                    objects.append(String.format("%02X", Integer.parseInt(bytes.substring(6, 8), 16) & 0x7f));
+                    if (++column % 17 == 0) {
+                        rows.append("/");
+                        objects.append("/");
+                    }
+                }
+                println("down heights=" + rows);
+                println("down objects=" + objects);
             }
             if (!end) {
                 return clock;

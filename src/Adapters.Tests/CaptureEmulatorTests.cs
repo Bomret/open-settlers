@@ -154,9 +154,24 @@ public sealed class CaptureEmulatorTests
             CultureInfo.InvariantCulture
         );
 
+    // The generator the replay's game draws from, which a test sets to a recorded state at a pass (GameFactory.Create's draws).
+    sealed class ReplayDraws(RandomGenerator start) : IRandomDraws
+    {
+        public RandomGenerator Generator { get; set; } = start;
+
+        public ushort Draw()
+        {
+            Generator = Generator.Step();
+
+            return Generator.W0;
+        }
+    }
+
     sealed record Staged
     {
         public required Game Game { get; init; }
+
+        public required ReplayDraws Draws { get; init; }
 
         public required List<Building> Buildings { get; init; }
 
@@ -294,13 +309,16 @@ public sealed class CaptureEmulatorTests
             W1 = words[1],
             W2 = words[2],
         };
+        var draws = new ReplayDraws(map.Generator);
         var game = GameFactory.Create(
             tables,
             map,
             int.Parse(command[4], CultureInfo.InvariantCulture),
+            handsOutGoods: name.StartsWith("capture-castle", StringComparison.Ordinal),
             setup: name.StartsWith("capture-castle", StringComparison.Ordinal)
                 ? Setups.ReplayWithTwoPlayersOutOfGame()
-                : Setups.ReplayWithSecondParty()
+                : Setups.ReplayWithSecondParty(),
+            draws: draws
         );
         var options = command.ElementAtOrDefault(9)?.Split('#')[0].Split(',') ?? [];
         var own = options.Contains("own");
@@ -340,9 +358,9 @@ public sealed class CaptureEmulatorTests
 
         if (name.StartsWith("capture-castle", StringComparison.Ordinal))
         {
-            // The first party's castle holds 32 slots in the recording (the second party's settlers start at slot 32, "inside=32:"), so the draws of the settlers of one
-            // slice phase fall in the recording's order.
-            while (game.Settlers.Count < 32)
+            // The recording's settlers of the second party start at slot 32 ("inside=32:"): the first party's castle settler and knights take 31 slots here and the
+            // second party's castle settler, which the engine's placement gives (the recording's has none), the slot 31, so the settlers of one slice phase fall in the recording's order.
+            while (game.Settlers.Count < 31)
             {
                 game.Settlers[game.StandKnight(60, 60, 0)].Activity = new RawState { StateCode = 0 };
             }
@@ -548,6 +566,7 @@ public sealed class CaptureEmulatorTests
             Builder = builder,
             Knights = waiting,
             Game = game,
+            Draws = draws,
             Buildings = buildings,
             Attackers = attackers,
             Passes = int.Parse(command[8], CultureInfo.InvariantCulture),
@@ -710,10 +729,12 @@ public sealed class CaptureEmulatorTests
     public void ACapturedCastleFreesItsSettlersAndMovesTheAdjustmentsAsTheEmulatorDoes(string name)
     {
         var raw = Raw(name);
-        // The recording runs the attackers' turns alone and then the burn alone; the engine runs every settler, and the settlers that escaped fight the
-        // attacker on the way home later. So the replay looks at the pass after the capture, and 40 passes on for the morale step.
+        // The recording runs the attackers' turns alone and then the burn's whole simulation; the engine runs every settler through both. So the replay stands the
+        // settlers of the burn dormant until the burn's first pass and runs the burn from there to its last (see the comments below).
         var staged = Stage(name);
         var game = staged.Game;
+        // The recording's second party has no castle settler (its word +0x16e names none); the engine's placement gives it one, which the take-down sends home.
+        var castleSettlerOfOwner = game.Players.CastleSettler[1];
         for (var pass = 0; pass < 100 && !staged.Buildings[0].IsDemolishing; pass++)
         {
             game.Tick();
@@ -749,16 +770,31 @@ public sealed class CaptureEmulatorTests
             }
         }
 
+        // The recording's burn starts from the state the capture left, with the escaping settlers in state 0x1c (timer and stamp 0) and the attacker far from the castle (it
+        // has walked home alone for 695 passes); the engine's capture comes at another pass, so its escapers stand dormant until the burn's first pass (as the castle's
+        // settler and knights do, BuildCastle). The attacker and the owner's castle settler, which the recording has not, stand dormant for good.
+        var held = staged
+            .Inside.Where(slot => slot < game.Settlers.Count && !((SettlerTable)game.Settlers).IsFree(slot))
+            .ToDictionary(slot => slot, slot => game.Settlers[slot].Activity);
+        foreach (var slot in staged.Attackers.Append(castleSettlerOfOwner))
+        {
+            game.Settlers[slot].Activity = new RawState { StateCode = 0 };
+        }
+
+        foreach (var slot in held.Keys)
+        {
+            game.Settlers[slot].Activity = new RawState { StateCode = 0 };
+        }
+
         int Field(int player, string field) =>
             int.Parse(
                 Regex.Match(end, $@" p{player}=.*? {field}=(-?\d+)").Groups[1].Value,
                 CultureInfo.InvariantCulture
             );
 
-        // The owner's strength and knight counts, 40 passes after the capture or at the aligned end where that comes first (capture-castle's burn is 26 passes): later the engine's escaped
-        // settlers meet the attacker and an owner's knight falls (17.0.5.0.0 to 16.0.5.0.0 at pass 115 after the capture in capture-castle-worker). The recording's attacker has walked
-        // home alone for 695 passes (the lines "pass=" hold its walk, state 0x35, from pass 35) and stands far from the castle when the burn's whole simulation lets the settlers out, while the
-        // engine's attacker captures the castle and walks home from its flag, where the escaped settlers meet it.
+        // The owner's and the conqueror's strength and knight counts, the gold sums, the gold totals, and the morale come from the whole simulation of the burn (the passes of the line
+        // "burned"), which the replay runs from the burn's first pass to its last. The recording's attacker has walked home alone for 695 passes (the lines "pass=" hold its walk, state 0x35,
+        // from pass 35) and stands far from the castle when the burn lets the settlers out, so the replay parks the engine's attacker (it captures the castle and walks home from its flag).
         var burned = int.Parse(
             Regex
                 .Match(raw.Single(line => line.StartsWith("burned passes=", StringComparison.Ordinal)), @"passes=(\d+)")
@@ -767,19 +803,78 @@ public sealed class CaptureEmulatorTests
             CultureInfo.InvariantCulture
         );
         var passes = 0;
-        // The castle settler's turns in the recording's burn fall on its passes 22, 38, 55, and 71 (the stamps in its "set=" line: the castle's word rises 0x5800 in
-        // capture-castle and wraps in capture-castle-worker at 71 passes), which is the settler of the slice phases A and A + 16 (a turn every 16 or 17 passes)
-        // standing by from a burn that starts on phase 16 when its slot is the engine's, whose phase is 4. So the engine's castle settler stands by from the first pass of phase 16 at or after
-        // the capture, and the castle's state is read `burned` passes after that, as the recording's last pass is the burn's last.
+        // The burn's first pass. The verb runs its passes loop from phase 0, one phase and 8 clock units a pass, so the burn's first pass runs the phase that the capture's
+        // clock (`down rng=`, `clock=5600`: 700 passes) leaves: 700 mod 33 = 7 (the burn's last pass then runs phase 0, as the line "burned" ends the burn there). The engine's capture comes at
+        // another pass, so the replay runs on to the pass whose phase is that one and stands the settlers dormant until then up (BuildCastle, the escapers, and the generator
+        // the capture left, `down rng=`). The castle's state is read `burned` passes after that, as the recording's last pass is the burn's last.
+        var capture = raw.Single(line => line.StartsWith("down rng=", StringComparison.Ordinal));
+        var burnClock = int.Parse(Regex.Match(capture, @"clock=(\d+)").Groups[1].Value, CultureInfo.InvariantCulture);
+        var burnPhase = burnClock / 8 % game.Players.PhaseCount;
+        var generator = Regex
+            .Match(capture, @"rng=([0-9A-F]{4}),([0-9A-F]{4}),([0-9A-F]{4})")
+            .Groups.Cast<Group>()
+            .Skip(1)
+            .Select(group => Convert.ToUInt16(group.Value, 16))
+            .ToArray();
+        // The ground the escaping settlers walk on and search is the recording's: the heights (one base-32 digit a node) and the objects (two hex digits, bits 0 to 6 of byte 3) of
+        // the 17 by 17 nodes around the castle (`down heights=` and `down objects=`, the rows from north to south), which the staging's placement of the castle flattened and cleared (the walk's
+        // step time follows the slope, and the search for a node to walk to skips a node with an object).
+        string Ground(string field) =>
+            Regex
+                .Match(raw.Single(line => line.StartsWith($"down {field}=", StringComparison.Ordinal)), $"{field}=(.*)")
+                .Groups[1]
+                .Value.Replace("/", "");
+        var heights = Ground("heights");
+        var objects = Ground("objects");
+        var castleNode = (staged.Buildings[0].X, staged.Buildings[0].Y);
         var builderFrom = -1;
         bool AtEnd() => passes >= burned && game.PassPhase == 0 && builderFrom >= 0 && passes >= builderFrom + burned;
         var site = (Constructing: true, Progress: 0);
         var conqueror = (Strength: 0, Counts: new int[Knight.LastLevel + 1]);
         void Step()
         {
-            if (builderFrom < 0 && game.PassPhase == 7)
+            if (builderFrom < 0 && game.PassPhase == burnPhase)
             {
+                // The timers the knights count down and the stamps are measured on the clock of the recording's burn, which starts at the capture's clock.
+                game.Clock.Now.Should()
+                    .BeLessThanOrEqualTo(
+                        (ushort)burnClock,
+                        because: $"{name}: the engine's clock is behind the recording's"
+                    );
+                while (game.Clock.Now < burnClock)
+                {
+                    game.Clock.Advance();
+                }
+
+                for (var index = 0; index < heights.Length; index++)
+                {
+                    var (x, y) = (castleNode.X + index % 17 - 8, castleNode.Y + index / 17 - 8);
+                    ref var node = ref game.Map.At(
+                        (x + game.Map.Size.Width) % game.Map.Size.Width,
+                        (y + game.Map.Size.Height) % game.Map.Size.Height
+                    );
+                    node.Height = "0123456789ABCDEFGHIJKLMNOPQRSTUV".IndexOf(heights[index], StringComparison.Ordinal);
+                    var code = Convert.ToByte(objects.Substring(index * 2, 2), 16);
+                    if (code != 0 && !node.Object.Exists)
+                    {
+                        node.Object = new MapObject { Code = code };
+                    }
+                }
+
                 BuildCastle(staged);
+                foreach (var (slot, activity) in held)
+                {
+                    game.Settlers[slot].Activity = activity;
+                    game.Settlers[slot].Timer = 0;
+                    game.Settlers[slot].Stamp = 0;
+                }
+
+                staged.Draws.Generator = new RandomGenerator
+                {
+                    W0 = generator[0],
+                    W1 = generator[1],
+                    W2 = generator[2],
+                };
                 builderFrom = passes;
             }
 
@@ -796,7 +891,7 @@ public sealed class CaptureEmulatorTests
             }
         }
 
-        while (passes < 40 && !AtEnd())
+        while (!AtEnd())
         {
             Step();
         }
@@ -813,35 +908,23 @@ public sealed class CaptureEmulatorTests
                 );
         }
 
-        // The gold sums, the gold totals, and the morale come from the whole simulation of the burn (the passes of the line "burned"): the conqueror's own
-        // castle sums its 2 gold into +0x180 in capture-castle-worker and the morale step sets the total to 2. The emulator's phase counter (+0x26c, the
-        // phase the next pass runs) is 0 at the end of both burns (a run of the verb with full=3,gtrace reads ph=1 after the first pass past the burn), so
-        // its last pass was the phase routine's at phase 32, which is where the engine's counter stands after a pass that ran the phase. The engine's capture
-        // comes at another pass and phase (24 and 3), so the replay runs on to the phase 32, which keeps the number of morale steps the recording's.
-        while (!AtEnd())
-        {
-            Step();
-        }
-
+        // The conqueror's own castle sums its 2 gold into +0x180 in capture-castle-worker and the morale step sets the total to 2. The emulator's phase counter (+0x26c, the
+        // phase the next pass runs) is 0 at the end of both burns (a run of the verb with full=3,gtrace reads ph=1 after the first pass past the burn), so its last pass was the
+        // phase routine's at phase 32, which is where the engine's counter stands after a pass that ran the phase (AtEnd).
         // The conqueror's strength and knight counts come from the burn's last pass too. capture-castle-worker promotes one of the conqueror's three knights there (str 3 to 4, cnt
-        // 3.0.0.0.0 to 2.1.0.0.0) by a draw of CastleRoster.KnightIdle, and the replay does not reproduce it. The recording prints the generator and the knights' timers at the capture
-        // ("down rng=": 3C8D,FEC4,AAC3, the knights 6, 7, and 8 with the timer and the stamp 0), and the staging stands the knights so. It cannot set the generator at the burn's start: a library grants its
-        // internals to its own test project alone (TestPairTests), so the draws continue from the engine's own state, which the attackers' passes before the capture left. The draws of the burn also fall to
-        // the escaped settlers' first turns, whose order and timers the recording does not hold (its line "burned" holds their end states only). So the conqueror's counts are compared where the
-        // recording promotes none (capture-castle), the owner's in both.
-        if (!name.EndsWith("-worker", StringComparison.Ordinal))
-        {
-            var conquerorCounts = Regex.Match(end, @" p0=.*? cnt=(\d+)\.(\d+)\.(\d+)\.(\d+)\.(\d+)");
-            (conqueror.Strength, string.Join('.', conqueror.Counts))
-                .Should()
-                .Be(
-                    (
-                        Field(0, "str"),
-                        string.Join('.', Enumerable.Range(1, 5).Select(group => conquerorCounts.Groups[group].Value))
-                    ),
-                    because: $"{name}: the conqueror's strength and knight counts"
-                );
-        }
+        // 3.0.0.0.0 to 2.1.0.0.0) by a draw of CastleRoster.KnightIdle over the 356 passes of the burn. The replay reproduces it because the burn's draws fall as the recording's do: the generator
+        // is the one the capture left (`down rng=`), the knights stand with the recording's timers and stamps, the escapers' first turns are those of the recording's slots, and the
+        // clock, the phase, and the ground are the recording's.
+        var conquerorCounts = Regex.Match(end, @" p0=.*? cnt=(\d+)\.(\d+)\.(\d+)\.(\d+)\.(\d+)");
+        (conqueror.Strength, string.Join('.', conqueror.Counts))
+            .Should()
+            .Be(
+                (
+                    Field(0, "str"),
+                    string.Join('.', Enumerable.Range(1, 5).Select(group => conquerorCounts.Groups[group].Value))
+                ),
+                because: $"{name}: the conqueror's strength and knight counts"
+            );
 
         // The conqueror's castle (building 1) is a site in both recordings (byte 4 0xE0, progress word 0) that its settler builds during the burn: byte 4 reads 0x60
         // and the word's high byte 0x1C at the end of capture-castle-worker (the castle stands and its handler sums the 2 gold), and the high byte 0x58 with byte 4 0xE0
@@ -903,8 +986,8 @@ public sealed class CaptureEmulatorTests
     // The values of the castle recordings besides the settlers, the strength, the knight counts, the gold sums and total, and the adjustments (the test above):
     // the castle's occupied bit at the take-down (byte 5 bit 4, which the storage branch leaves set), the game's total of resource 1 (res1=) after the
     // take-down, both players' weight counters (w=), and the castle's flag, which loses its storage mark (flag= byte 4 bit 6, read from the recording's line).
-    // **Not compared, with the reason:** the line "burned" and the bytes of "set=" (the recording runs the whole simulation to the end of the burn, and the
-    // engine's escaped settlers meet the attacker on their way home, which the recording's do not: its attacker has walked home alone for 695 passes and stands away from the castle), "world=" (the engine holds no
+    // **Not compared, with the reason:** the line "burned" and the bytes of "set=" (the escaped settlers' states at the end of the burn: the engine keeps a walk in typed activities, not in the
+    // original's bytes, so the bytes are not compared; the walks' effect on the draws is compared through the conqueror's counts), "world=" (the engine holds no
     // node bytes), "tc=" (0.0.0 at the start and at the end of both castle recordings: nothing moves), "b2=" and the lines "msg0=" and "msg1=" (bit 3 of the
     // player's byte 2 is set by the two messages of the capture, Msg_Post 0x431c31, which the engine does not port: FightBehavior.CaptureCastle), the flag bytes
     // 0x34, 0x36, and 0x37 of the castle's flag (the goods of its request words, which the engine does not hold), and byte 0 of the conqueror's flag 1 (00>0C and

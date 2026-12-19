@@ -176,18 +176,18 @@ it steps in (frame `0x28` plus the height difference, state 4, mode `0xff`, the 
    settler (job 4, slot 0) builds it during the burn: its stamps in `set=` (`0x16B0`, `0x1838`) less the units the word rose by (`0x5800` and `0x11C00` shifted right 7)
    give 5632 in both, 32 units after the clock of the capture (`down rng=`, `clock=5600`). The word ends at `0x5800` with byte 4 `0xE0` in `capture-castle` (the castle is still a
    site, so its handler sums no gold) and wraps to `0x1C00` with byte 4 `0x60` in `capture-castle-worker` (the castle stands, its handler sums the 2 gold, `g=0.0.2`, `gt=2`). Both replay in `CaptureEmulatorTests`, which stands
-   the castle as the engine's placement gives it (a site, with its settler dormant until the burn, as the recording's attackers and its burn run apart) and compares: the freed and the escaping settlers, the owner's strength and knight counts, both adjustments, both
+   the castle as the engine's placement gives it (a site) and runs the burn as the recording does: the engine's capture comes at another pass than the recording's, so the castle's settler (job 4), the conqueror's knights,
+   and the escaping settlers stand dormant until the burn's first pass, the attacker and the owner's castle settler (the recording's second party has none) stand dormant for good (the recording's attacker has walked home alone for 695 passes and stands away from the
+   castle), and at the burn's first pass the engine takes the recording's clock (`clock=5600` of `down rng=`), phase (700 passes from phase 0 leave 700 mod 33 = 7, and the burn's last pass runs phase 0), generator (`down rng=`: `3C8D,FEC4,AAC3`),
+   the heights and objects of the 17 by 17 nodes around the castle (`down heights=` and `down objects=`, which decide the escapers' walk and the search for a node to walk to), and the second party's settlers in the slots of the recording (32 on). It compares: the freed and
+   the escaping settlers, both players' strength and knight counts at the burn's last pass (the promotion of one of the conqueror's knights in `capture-castle-worker`, 3 to 4 strength and `3.0.0.0.0` to `2.1.0.0.0`, is a draw of
+   `CastleRoster.KnightIdle` that the replay reproduces: the generator moves at the same 28 passes as the original's, 0 to 355), both adjustments, both
    morale words, the castle bit, the castle's item, the castle's occupied bit, its flag's storage mark (read from the recording's `flag=` line), the change of the
    game's gold total, both players' weight counters (`w=`: the owner's falls by the castle's 20, 29 to 9; the harness points the state's word `+0xdc` at
-   `Building_Weights`), both players' gold sums and gold total, the conqueror's castle (byte 4 and the high byte of its progress, `burned` passes after its settler stands by), the conqueror's strength and knight counts
-   in `capture-castle`, the morale words (the engine's share `+0x5a` is 0 where the players' setup is left out,
+   `Building_Weights`), both players' gold sums and gold total, the conqueror's castle (byte 4 and the high byte of its progress, `burned` passes after its settler stands by), the morale words (the engine's share `+0x5a` is 0 where the players' setup is left out,
    as the recordings' `m=` shows), both players'
-   owned nodes, and every building's owner, burn mark, byte 8, enemy distance, and gold. **Not replayed:** the line `burned` and the bytes of `set=` (the
-   recording's attacker has walked home alone for 695 passes and stands away from the castle when the burn lets the settlers out, while the engine's attacker captures from the castle's flag, and its escaped settlers meet it on their way home;
-   the owner's strength and knight counts are compared 40 passes after the capture for that reason), `world=` (the engine holds no node bytes), `tc=` (0.0.0 at the start and the end of both recordings), the conqueror's strength and
-   knight counts in `capture-castle-worker` (a draw of `CastleRoster.KnightIdle` promotes a knight in the 356 passes of its burn, 3 to 4 strength and `3.0.0.0.0` to `2.1.0.0.0`; the recording prints the generator and the knights' timers at the capture
-   (`down rng=`: the generator `3C8D,FEC4,AAC3` and the knights 6, 7, and 8 with the timer and the stamp 0), the replay stands the knights so but cannot set the generator at the burn's start (a library grants its
-   internals to its own test project alone), and the burn's draws also fall to the escaped settlers' first turns, whose order and timers the recording does not hold), `b2=` and the lines `msg0=` and `msg1=` (bit 3 of
+   owned nodes, and every building's owner, burn mark, byte 8, enemy distance, and gold. **Not replayed:** the line `burned` and the bytes of `set=` (the escaped settlers' states at the end are not compared),
+   `world=` (the engine holds no node bytes), `tc=` (0.0.0 at the start and the end of both recordings), `b2=` and the lines `msg0=` and `msg1=` (bit 3 of
    the player's byte 2 is `Msg_Post`'s, and the engine posts no message, `FightBehavior.CaptureCastle`), byte 0 of the conqueror's flag 1 (`00>0C`, `00>84`: a
    field of the flag item that the engine does not hold, [Item tables](item-tables.md)), and the flag bytes `0x34`, `0x36`, and `0x37` of the castle's flag
    (the goods of its request words, which the engine does not hold). The castle's own settler sent
