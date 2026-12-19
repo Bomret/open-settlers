@@ -414,8 +414,9 @@
 //                            to 0x461c3e frees as slot:job:w=WEIGHT@PASS, escaped= those that leave) and "burned" (the passes to the end of the burn, and the
 //                            state of each settler of the node) follow. The building reported is the one the first down@ names, else the target.
 //
-// Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). Every verb that builds a game
-// takes them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn too, as noted; supply lists the words of every item as st= under stores).
+// Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). The verbs that build their world
+// through startWorld take them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn take stores; supply lists the words of every item as st= under stores).
+// A command whose verb drops a stores entry (an @ entry only capture applies) or slots ends in an error, as do the search verbs, entry, and cycle given a setting.
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
 //   #down=PASS@X,Y;...       (the verbs home and supply) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
 //                            settler of the verb was sent home at its pass AT where PASS is AT
