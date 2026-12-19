@@ -49,14 +49,8 @@ static class BuildGoals
 
     /// <summary>
     /// Whether a computer player can build goal <paramref name="goal"/> in <paramref name="catalog"/>: the geologist and the flag always, a building
-    /// goal where its type is an entry of the catalog that a player's placement builds, but the storehouse: the
-    /// computer player places none (whether the original's does is open, <c>docs/milestones/m11-storehouse.md</c>).
+    /// goal where its type is an entry of the catalog that a player's placement builds.
     /// </summary>
     public static bool IsAvailable(ContentCatalog catalog, int goal) =>
-        goal >= 24
-        || (
-            TypeOf(goal) is { } type
-            && type != BuildingType.Storehouse
-            && BuildingPlacement.PlaceableOf(catalog).Contains(type)
-        );
+        goal >= 24 || (TypeOf(goal) is { } type && BuildingPlacement.PlaceableOf(catalog).Contains(type));
 }

@@ -180,7 +180,7 @@ public sealed class GoodsTransport(
 
         // The request search leaves the register's low bits at 0: the last thing it writes there is a flag's status shifted up by 7.
         roadStart = goodClass is null ? roadStart : 0;
-        var found = StorageSearch(flag);
+        var found = FlagStorageSearch(flag);
         if (found >= 0)
         {
             flags[flag].MarkGoodsTurnDue();
@@ -264,7 +264,7 @@ public sealed class GoodsTransport(
     // It answers none at once where the flag it starts at is itself marked, so a good that lies on a storage's own flag takes the
     // direction of a road at once (Destine) and looks again at the next flag. Any player's flag is reached over the roads, and a road
     // joins the flags of one player only.
-    int StorageSearch(int start)
+    internal int FlagStorageSearch(int start)
     {
         if (flags[start].AcceptsGoods)
         {

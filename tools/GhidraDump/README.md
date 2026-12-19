@@ -277,7 +277,7 @@ The executor's verbs (`docs/rules/computer-executor.md`) print one `EMU` line pe
 and each executor after each pass (`computer-executor.txt`); `census:BUILDINGS:SETTLERS:STORAGES:OWED` runs `0x474265` on items it writes
 (`computer-census.txt`); `decay:ELAPSED:BLOCKS` runs `0x42a74a` and `0x42a7ac` on player blocks, a block's optional fifth part being the word `+0x1b8`, which the line lists as `b0=` to `b3=` (`computer-decay.txt`).
 `prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`).
-`review:CURSOR:BUILDINGS:NODES:WORDS` runs the building review `0x46aaca` and records its take-downs (`computer-review.txt`).
+`review:CURSOR:BUILDINGS:NODES:WORDS` runs the building review `0x46aaca` and records its take-downs (`computer-review.txt`). `storereview:CURSOR:BUILDINGS:NODES:WORDS:STORE` runs the same review over a storehouse with the flag search `0x45d3ea` and the pick `0x45d09b` recorded and skipped, and records the storage item's switches, the flag's bytes, and the player's word `+0x1b2` (`computer-review-storehouse.txt`; the header of `EmulateMapStart.java` states STORE).
 `aiattack:RNG:WORDS:STOCK:LISTS:BUILDINGS:NODES:SETTLERS:COUNTED` runs the attack task `0x46c262` for player 1, with its counting, search, and launch calls recorded and skipped, each node address it forms recorded (`N`), and the map's first 8 bytes after the run (`m=`) and row shift (`s=`) printed (`computer-attack.txt`).
 `distribute:OWNED:FRONT:STOCK` runs `0x473795`, `settings:RNG:BLOCK:BUILDINGS:SETTLERS:STORAGES` runs `0x46cf43` with the recruiting call skipped,
 and `recruit:COUNT:SETTLERS:STORAGES` runs `0x447770` (`computer-settings.txt`). The header of `EmulateMapStart.java`
