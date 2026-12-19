@@ -223,4 +223,21 @@ public sealed class FlagOperationTests
         ((int?)place.Way).Should().Be(4);
         place.Good.Should().Be(Good.Log);
     }
+
+    [TestMethod]
+    public void SettingIsStorageAgainKeepsARefusingMarkAndClearingClearsBoth()
+    {
+        var flag = new Flag(4, 5) { IsStorage = true };
+        flag.AcceptsGoods = false;
+
+        flag.IsStorage = true;
+
+        flag.AcceptsGoods.Should().BeFalse(because: "a second set changes nothing");
+        flag.AcceptsSettlers.Should().BeTrue();
+
+        flag.IsStorage = false;
+
+        flag.AcceptsSettlers.Should().BeFalse();
+        flag.AcceptsGoods.Should().BeFalse();
+    }
 }

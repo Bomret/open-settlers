@@ -41,34 +41,30 @@ public sealed class SetSwitchHandler(
         }
 
         var flag = flags[item.FlagSlot];
+        var slot = buildings.SlotOf(building);
+        var cause = causes.Command(history.BuildingId(slot));
         if (which == StorageSwitch.Goods)
         {
-            item.GoodsSwitch = mode;
-            flag.AcceptsGoods = mode == SwitchMode.Accept;
+            item.SetGoodsSwitch(mode, flag);
             if (mode != SwitchMode.Accept)
             {
                 // 0x4311e6: the goods on their way to the flag lose it and pick a storage again.
-                removal.ReleaseCarrierGoods(
-                    item.FlagSlot,
-                    causes.Command(history.BuildingId(buildings.SlotOf(building)))
-                );
+                removal.ReleaseCarrierGoods(item.FlagSlot, cause);
             }
         }
         else
         {
-            item.SettlersSwitch = mode;
-            flag.AcceptsSettlers = mode == SwitchMode.Accept;
+            item.SetSettlersSwitch(mode, flag);
             if (mode != SwitchMode.Accept)
             {
                 TurnWalkersAway(item.FlagSlot);
             }
         }
 
-        var slot = buildings.SlotOf(building);
         history.RecordBuilding(
             slot,
             EventType.SwitchSet,
-            causes.Command(history.BuildingId(slot)),
+            cause,
             $"{(which == StorageSwitch.Goods ? "goods" : "settlers")}={Name(mode)}"
         );
 

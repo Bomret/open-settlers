@@ -35,12 +35,18 @@ public sealed class Flag(int x, int y, int player = 0)
     /// Whether the flag is a storage's: its keeper marked it with the class bytes <c>+0x42</c> and <c>+0x44</c> (bit 6 of <c>+0x42</c>, which the
     /// computer player reads; <c>docs/rules/storehouse.md</c>, "The keeper"). Setting it writes both marks as the keeper's start and the castle's
     /// placement do (<c>0xc0</c> and <c>0x80</c>): the flag accepts goods and settlers. Clearing it clears them (the take-down, <c>0x4617fd</c>).
+    /// Setting it where it is set already changes nothing, so a storage's refusing switch stays.
     /// </summary>
     public bool IsStorage
     {
         get;
         set
         {
+            if (field == value)
+            {
+                return;
+            }
+
             field = value;
             AcceptsGoods = value;
             AcceptsSettlers = value;

@@ -165,68 +165,59 @@ public sealed class StorehouseReview
         if (weight >= row.GoodsEmpty)
         {
             price += SearchPrice;
-            if (_goodsSearch(item.FlagSlot) < 0)
-            {
-                SetGoods(item, flag, SwitchMode.Accept);
-            }
-            else if (item.GoodsSwitch != SwitchMode.EmptyOut && countdowns.Second >= CountdownLimit)
-            {
-                SetGoods(item, flag, SwitchMode.Refuse);
-            }
-            else
-            {
-                if (item.GoodsSwitch != SwitchMode.EmptyOut)
-                {
-                    countdowns.Second += GoodsEmptying;
-                }
-
-                SetGoods(item, flag, SwitchMode.EmptyOut);
-            }
+            Decide(
+                item.GoodsSwitch,
+                _goodsSearch(item.FlagSlot) < 0,
+                GoodsEmptying,
+                countdowns,
+                mode => item.SetGoodsSwitch(mode, flag)
+            );
         }
         else
         {
-            SetGoods(item, flag, weight >= row.GoodsRefuse ? SwitchMode.Refuse : SwitchMode.Accept);
+            item.SetGoodsSwitch(weight >= row.GoodsRefuse ? SwitchMode.Refuse : SwitchMode.Accept, flag);
         }
 
         if (item.JoblessCount >= row.SettlersAbove)
         {
             price += SearchPrice;
-            if (_pick(item.FlagSlot) < 0)
-            {
-                SetSettlers(item, flag, SwitchMode.Accept);
-            }
-            else if (item.SettlersSwitch != SwitchMode.EmptyOut && countdowns.Second >= CountdownLimit)
-            {
-                SetSettlers(item, flag, SwitchMode.Refuse);
-            }
-            else
-            {
-                if (item.SettlersSwitch != SwitchMode.EmptyOut)
-                {
-                    countdowns.Second += SettlersEmptying;
-                }
-
-                SetSettlers(item, flag, SwitchMode.EmptyOut);
-            }
+            Decide(
+                item.SettlersSwitch,
+                _pick(item.FlagSlot) < 0,
+                SettlersEmptying,
+                countdowns,
+                mode => item.SetSettlersSwitch(mode, flag)
+            );
         }
         else
         {
-            SetSettlers(item, flag, item.JoblessCount < row.SettlersBelow ? SwitchMode.Accept : SwitchMode.Refuse);
+            item.SetSettlersSwitch(item.JoblessCount < row.SettlersBelow ? SwitchMode.Accept : SwitchMode.Refuse, flag);
         }
 
         return price;
     }
 
-    static void SetGoods(StorageItem item, Flag flag, SwitchMode mode)
+    // The ladder both halves climb once their count is high: no storage to reach, accept; the second countdown at its limit, refuse; else empty out,
+    // adding the half's cost to the countdown when the switch was not emptying already.
+    static void Decide(SwitchMode current, bool noStorage, int emptyingCost, ComputerCountdowns countdowns, Action<SwitchMode> set)
     {
-        item.GoodsSwitch = mode;
-        flag.AcceptsGoods = mode == SwitchMode.Accept;
-    }
+        if (noStorage)
+        {
+            set(SwitchMode.Accept);
+        }
+        else if (current != SwitchMode.EmptyOut && countdowns.Second >= CountdownLimit)
+        {
+            set(SwitchMode.Refuse);
+        }
+        else
+        {
+            if (current != SwitchMode.EmptyOut)
+            {
+                countdowns.Second += emptyingCost;
+            }
 
-    static void SetSettlers(StorageItem item, Flag flag, SwitchMode mode)
-    {
-        item.SettlersSwitch = mode;
-        flag.AcceptsSettlers = mode == SwitchMode.Accept;
+            set(SwitchMode.EmptyOut);
+        }
     }
 
     // The sum the goods part tests (0x46b3e1 to 0x46b52f): the item's stock words of the goods numbered 9 to 26, each weighted by how many times the

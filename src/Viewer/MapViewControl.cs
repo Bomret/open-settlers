@@ -346,6 +346,7 @@ public partial class MapViewControl(
     /// What a play run observes of the view now; <paramref name="things"/> false leaves <see cref="PlayState.Things"/> null
     /// and lists nothing.
     /// </summary>
+    // The stock fields are the castle's: the first storage of player 0, where the stock bar (CastleReadout.Bar) sums every storage of the player.
     PlayState Snapshot(bool things) =>
         new()
         {

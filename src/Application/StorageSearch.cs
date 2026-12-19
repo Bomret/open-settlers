@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace OpenSettlers.Simulation;
 
@@ -84,18 +85,8 @@ sealed class StorageSearch(FlagTable flags, RoadNetwork roads, StorageTable stor
     }
 
     /// <summary>Whether the search from the <paramref name="starts"/> reaches the flag of a storage.</summary>
-    public bool Reaches(IReadOnlyList<int> starts, bool landOnly)
-    {
-        foreach (var (flag, _, _) in Flags(starts, landOnly))
-        {
-            if (StorageAt(flag) is not null)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    public bool Reaches(IReadOnlyList<int> starts, bool landOnly) =>
+        Flags(starts, landOnly).Any(reached => StorageAt(reached.Flag) is not null);
 
     /// <summary>
     /// The storage a request takes its settler from: the first storage in the search's order that <paramref name="holds"/> the settler, else
@@ -141,16 +132,6 @@ sealed class StorageSearch(FlagTable flags, RoadNetwork roads, StorageTable stor
     /// The walk home's pick (<c>Storage_Pick</c>, <c>0x45d09b</c>): the flag of the first storage the search from the flag takes off its queue
     /// (the flag itself where it is one), or -1 where no road leads to a storage.
     /// </summary>
-    public int Pick(int flag)
-    {
-        foreach (var (reached, _, _) in Flags([flag], landOnly: false))
-        {
-            if (StorageAt(reached) is not null)
-            {
-                return reached;
-            }
-        }
-
-        return -1;
-    }
+    public int Pick(int flag) =>
+        Flags([flag], landOnly: false).FirstOrDefault(reached => StorageAt(reached.Flag) is not null, (Flag: -1, Generation: 0, Origin: 0)).Flag;
 }

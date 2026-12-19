@@ -60,6 +60,23 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     /// </summary>
     public bool BarsNewSettlers => SettlersSwitch != SwitchMode.Accept;
 
+    /// <summary>
+    /// Sets the goods switch and the flag's mark together, the one writer of the pair (the panel's command and the computer player's review both call it): the
+    /// flag accepts goods only where the switch is <see cref="SwitchMode.Accept"/>.
+    /// </summary>
+    public void SetGoodsSwitch(SwitchMode mode, Flag flag)
+    {
+        GoodsSwitch = mode;
+        flag.AcceptsGoods = mode == SwitchMode.Accept;
+    }
+
+    /// <summary>The settlers' counterpart of <see cref="SetGoodsSwitch"/>: the settlers switch and the flag's settlers mark.</summary>
+    public void SetSettlersSwitch(SwitchMode mode, Flag flag)
+    {
+        SettlersSwitch = mode;
+        flag.AcceptsSettlers = mode == SwitchMode.Accept;
+    }
+
     /// <summary>The settlers a request has sent out of the storage that have not left it yet (word at 0x4a of the storage item).</summary>
     public int LeavingCount { get; internal set; }
 
