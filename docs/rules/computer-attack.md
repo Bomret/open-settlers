@@ -69,8 +69,8 @@ task at its `RET`, with no survey. The checks of the entry's node run in this or
 passes step 3. The knights the task sends are `AttackPlan.Count` of the defenders' weight, 0 for an empty castle, so the count is the least the strength asks for. The task attacks only where the strength ratio is
 above 0, and `Morale.StrengthOf` gives 0 where the other players hold no knight at all, so the person must keep a knight somewhere, in a guard hut for example. On the History Edition's catalog
 `ComputerOpponentLayoutTests.TheComputerPlayerAttacksAPersonsCastleWithNoDefenderAndCapturesIt` runs it headless: the layout's castle holds no sword or shield, so it recruits no defender, and player 1 launches
-the attack at the castle and captures it (the castle falls as `docs/rules/military-fight.md`, "The capture", states). **Stand-in:** the basic set's castle states no attack (`content/basic/rules/buildings.jsonc`), so
-`AttackLaunch.RuleOf` offers no knight against it and a computer player of that set never attacks a castle.
+the attack at the castle and captures it (the castle falls as `docs/rules/military-fight.md`, "The capture", states). **Stand-in:** the basic set's castle states an attack of its own, invented (`content/basic/rules/buildings.jsonc`), so
+`AttackLaunch.RuleOf` offers knights against it. A set whose castle states none offers no knight against it, and a computer player of that set never attacks a castle.
 
 **The defect of step 2.** Every other failed check of the task (`0x46c95f`, `0x46c976`, `0x46c98e`, `0x46c997`, `0x46ca36`) returns to the scan's setup at
 `0x46c852`, which points the scan at the goal's list again. The check of step 2 (`0x46ca00` to `0x46ca1f`) jumps into the scan loop at `0x46c899`, past that

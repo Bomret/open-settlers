@@ -37,7 +37,8 @@
 //                 knightRoom takes none.
 //   attack        what a military building is as the target of an attack: "reach", the rings of nodes around it the attack window counts the
 //                 player's knights in (1 to 32), and "offer", the most knights the window offers against it (1 to its knightRoom). A
-//                 building without a knightRoom takes none.
+//                 building without a knightRoom takes none, except the castle, which holds no knightRoom and takes an optional
+//                 "attack" of its own with an offer of 1 to 15; without it no attack takes the castle.
 //   claim         the territory a building claims: the nodes up to "fullUpTo" steps away held outright, then one weight of
 //                 "weights" (1 to 127) for each step after them, out to 8 steps. The castle claims from its placement; every
 //                 other building claims while knights occupy it, so it holds a claim where it holds a knightRoom and only there.
@@ -54,6 +55,7 @@
       // The castle only has a door and a rank: its site is not built from needs, and it asks for no worker.
       "door": { "standing": 20, "constructing": 20 }, // A settler passes in five eighths of a step: the longest pass of any building, for the biggest building.
       "tieRank": 23, // Last, after the gold smelter, as in the History Edition's order.
+      "attack": { "reach": 16, "offer": 12 }, // A stand-in, the project's own: the same reach as the other military types and an offer of the twelve knights its weight stands for.
       "claim": { "fullUpTo": 1, "weights": [31, 27, 23, 19, 14, 10, 6] }, // Holds its node and the six around it, then a weight that falls with each step out to eight: 217 nodes.
     },
     "woodcutter-hut": {

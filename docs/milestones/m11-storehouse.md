@@ -18,8 +18,6 @@ layout twice to one digest.
   `0x447e1c`) is a table value of each good, and the engine has no panel to change it.
 - The tail of the storehouse's handler (`0x42edb9`) adds the item's word at `+0x22` to the owner's word `+0x180`, which the
   rule note marks inferred ([Storehouse](../rules/storehouse.md#the-first-turn)). likely
-- The basic set's castle states no attack rule, so no attack captures a castle there, and a computer player of that set
-  never attacks one. The capture is checked on the History Edition only.
 - The computer opponent's attack on an empty castle of a person is pinned headless
   (`ComputerOpponentLayoutTests`) and has no play script. The capture play script takes a second party's castle by a
   person's attack command.

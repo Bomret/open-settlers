@@ -1,7 +1,7 @@
 // A game with a storehouse (play/storehouse-game.play, play/basic-storehouse-game.play). Player 0's castle at 10,10 holds 8 planks and 6 stones, a digger, a builder,
 // carriers, four settlers without a job, and three knights; a person builds a storehouse at 6,10 over a road along row 11 from the castle's flag at 11,11 to its flag at
 // 7,11. Player 0's watchtower at 16,12 holds three more knights. The second party's castle at 24,12 holds no knight, so an attack that reaches its flag meets no
-// defender and captures the castle on the History Edition (the basic set's castle states no attack rule). Its storehouse at 28,12 (flag 29,13, joined to the
+// defender and captures the castle on both sets. Its storehouse at 28,12 (flag 29,13, joined to the
 // castle's flag by a road) and its guard hut at 30,16 (one knight) hold the land that stands once the castle's land is lost.
 {
   "size": 1,

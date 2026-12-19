@@ -39,7 +39,7 @@ public sealed class StorehouseGameLayoutTests
     }
 
     [TestMethod]
-    public void TheSecondPartysStorehouseStandsWithItsKeeperAndTheCastleKeepsItsGoods()
+    public void TheSecondPartysStorehouseStandsWithItsKeeperBesideTheCastle()
     {
         var game = Played();
 

@@ -138,7 +138,7 @@ public sealed class ClickDecisionTests
     }
 
     // The castle at 10,10, an own storehouse at 16,10 whose keeper is in (its item anchored and its flag marked by hand), and an own guard hut at 13,10.
-    internal static Game StorageWorld(ContentCatalog? catalog = null)
+    internal static Game StorageWorld(ContentCatalog? catalog = null, bool keeperIn = true)
     {
         var read = Layout.Read(
             LayoutText.Text(
@@ -160,8 +160,11 @@ public sealed class ClickDecisionTests
         // turns of the first and the later rounds of a game would do (the item is anchored as CastleRoster.HandleStorehouse does).
         game.Buildings[game.Storages.Of(0).BuildingSlot].Constructing = false;
         var house = game.Buildings.Single(b => b is { X: 16, Y: 10 });
-        game.Storages.Allocate(0).Anchor(game.Buildings.ToList().IndexOf(house), house.Flag);
-        game.Flags[house.Flag].IsStorage = true;
+        if (keeperIn)
+        {
+            game.Storages.Allocate(0).Anchor(game.Buildings.ToList().IndexOf(house), house.Flag);
+            game.Flags[house.Flag].IsStorage = true;
+        }
 
         return game;
     }

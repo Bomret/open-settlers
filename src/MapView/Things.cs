@@ -350,7 +350,7 @@ public sealed record Thing
     // (`waiting`); none for a building that holds no storage item.
     static (string, string)[] StorageValues(Game game, int buildingSlot)
     {
-        var item = game.Storages.All.FirstOrDefault(item => item.BuildingSlot == buildingSlot);
+        var item = game.Storages.OfBuilding(buildingSlot);
         if (item is null)
         {
             return [];

@@ -34,7 +34,7 @@ castle. The recordings show the cap of 3 (a total of 6 opens the window with 3) 
 **not emulated**: they are read from the instruction that loads each (`0x443e92`, `0x443ea5`, `0x443eb8`, `0x443ec4`). The engine holds the
 four caps and the reach below as a fact of the target type's catalog entry (`BuildingEntry.Attack`, INV-0014): the History Edition's importer
 reads each cap from those instructions and the reach from the compare that ends the count (`0x4448ed`). The basic set states `attack` with its
-own reach and offer for each type with a `knightRoom`, both **stand-ins**, and refuses the key on any other type.
+own reach and offer for each type with a `knightRoom` and for the castle, both **stand-ins**, and refuses the key on any other type.
 
 ## The count of knights
 
