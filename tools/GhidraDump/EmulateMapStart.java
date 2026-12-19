@@ -410,8 +410,9 @@
 //                            The attackers "-" are none. Options for a take-down (docs/rules/storehouse.md): down@PASS=X/Y takes the building at the node
 //                            X,Y down with Building_Remove (0x4617fd) before that pass, and end runs passes of the whole simulation after the passes until
 //                            the burning building's slot is free. With either, the lines "start down" (the building's slot, its stock, the settlers on its
-//                            node as slot:job.state, and the owner's strength, castle bit, and job counts), "down" (freed= the settlers the loop 0x461b22
-//                            to 0x461c3e frees as slot:job:w=WEIGHT@PASS, escaped= those that leave) and "burned" (the passes to the end of the burn, and the
+//                            node as slot:job.state, res1= the total of resource 1 (+0x4c) before the take-down, and the owner's strength, castle bit, and job counts),
+//                            "down" (freed= the settlers the loop 0x461b22 to 0x461c3e frees as slot:job:w=WEIGHT@PASS, escaped= those that leave,
+//                            res1= the total after the take-down) and "burned" (the passes to the end of the burn, and the
 //                            state of each settler of the node) follow. The building reported is the one the first down@ names, else the target.
 //
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). The verbs that build their world
@@ -6748,8 +6749,8 @@ public class EmulateMapStart extends GhidraScript {
         }
 
         String describe() throws Exception {
-            return "building=" + slot + " store=" + (storage == 0 ? "-" : stockOf(storage)) + " inside=" + inside + " "
-                    + playerLine(owner, player);
+            return "building=" + slot + " store=" + (storage == 0 ? "-" : stockOf(storage)) + " inside=" + inside + " res1="
+                    + getInt(STATE + 0x4c) + " " + playerLine(owner, player);
         }
 
         /** Prints the take-down; with end, runs passes of the whole simulation until the building's slot is free, and prints that. */
@@ -6762,7 +6763,7 @@ public class EmulateMapStart extends GhidraScript {
                 }
             }
             println("down freed=" + (freed.isEmpty() ? "-" : String.join(",", freed)) + " escaped=" + (escaped.length() == 0 ? "-" : escaped)
-                    + " " + playerLine(owner, player));
+                    + " res1=" + getInt(STATE + 0x4c) + " " + playerLine(owner, player));
             if (rngTrace) {
                 println("down rng=" + hex4(getWord(STATE + RNG_0)) + "," + hex4(getWord(STATE + RNG_1)) + "," + hex4(getWord(STATE + RNG_2))
                         + " clock=" + clock + " knights=" + knightTimers());

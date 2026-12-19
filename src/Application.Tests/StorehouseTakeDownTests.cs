@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
@@ -9,7 +10,7 @@ namespace OpenSettlers.Tests;
 // The storage branch of Building_Remove (0x4617fd, docs/rules/storehouse.md, "The take-down") over a storehouse, whichever way it goes: the click, the
 // computer's take-down (Removal.TakeDown), the capture's sweep, and a lost node. The tables are made up. The castle stands at 15,5 with its flag at
 // 16,6; a row of flags at 18,6, 20,6, and 22,6 is joined by roads east, and the storehouse stands at 21,5 with its flag at 22,6 (slot 3). The values of the
-// original's take-down are in the recordings of src/Adapters.Tests/storehouse-takedowns.txt (StorehouseTakeDownRecordingTests).
+// original's take-down are in the recordings of src/Adapters.Tests/storehouse-takedowns.txt, replayed by ARecordedTakeDownLosesTheStockAndEscapesAndFreesTheSettlersAsTheOriginalDoes.
 [TestClass]
 public sealed class StorehouseTakeDownTests
 {
@@ -80,20 +81,16 @@ public sealed class StorehouseTakeDownTests
     }
 
     [TestMethod]
-    public void ATakenDownStorehouseLosesItsStockAndItsItemAndTheGoldLeavesTheTotal()
+    public void ATakenDownStorehouseLosesItsStockAndItsItem()
     {
         var game = World();
         var (building, item) = Storehouse(game);
         item.Add(Good.Log, 7);
-        item.Add(Good.Gold, 3);
-        item.Add(Good.GoldOre, 2);
-        game.Map.Resource1Total = 50;
 
         game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
 
         game.Storages.OfBuilding(SlotOf(game, building)).Should().BeNull(because: "the item is freed");
         game.Storages.IsUsed(item.Slot).Should().BeFalse();
-        game.Map.Resource1Total.Should().Be(45, because: "the stock's gold and gold ore are lost");
         game.Flags[building.Flag].IsStorage.Should().BeFalse();
     }
 
@@ -115,75 +112,50 @@ public sealed class StorehouseTakeDownTests
         fresh.BuildingSlot.Should().Be(-1);
     }
 
+    const string Recording = "storehouse-takedowns.txt";
+
+    public static IEnumerable<object[]> Recorded =>
+        EmulatorFixture.Load(Recording).Select(scenario => new object[] { scenario.Name });
+
+    static int Number(string text) => int.Parse(text, CultureInfo.InvariantCulture);
+
+    // The count of each job in a line's "jobs=" field (JOB=COUNT+...), 0 for a job it lacks.
+    static int JobCount(string jobs, int job) =>
+        jobs.Split('+').Select(pair => pair.Split('=')).Where(pair => Number(pair[0]) == job).Sum(pair => Number(pair[1]));
+
+    // The take-downs of src/Adapters.Tests/storehouse-takedowns.txt (the emulator verb capture with down@0=3/2 and the setting stores, docs/rules/storehouse.md),
+    // each replayed whole: the stock the line "start down" names, the settlers on the node as their jobs in slot order (the first, the keeper, is the
+    // storehouse's own), the owner's strength and knights, and the total of resource 1 before it. The take-down must free the settlers the line "down" frees
+    // (freed= as slots, counted from the first settler after the keeper), leave the owner's strength and the knights' counts it gives, and move the total of
+    // resource 1 to its res1=. A knight (job 22 to 26) takes 1 shifted left by its level off the strength.
     [TestMethod]
-    public void TheFirstTwelveSettlersInsideEscapeAndTheRestAreFreedAndAFreedKnightLowersTheStrength()
+    [DynamicData(nameof(Recorded))]
+    public void ARecordedTakeDownLosesTheStockAndEscapesAndFreesTheSettlersAsTheOriginalDoes(string scenario)
     {
+        var lines = EmulatorFixture.Load(Recording).Single(candidate => candidate.Name == scenario).Lines;
+        var start = lines.Single(line => line.ContainsKey("start") && line.ContainsKey("building"));
+        var down = lines.Single(line => line.ContainsKey("freed"));
         var game = World();
         var (_, item) = Storehouse(game);
-        var inside = Enumerable.Range(0, 12).Select(_ => Waits(game, item, new Woodcutter())).ToList();
-        var knight = Waits(game, item, new Knight(0));
-        var veteran = Waits(game, item, new Knight(2));
-        var miner = Waits(game, item, new Jobless());
-        game.Players.Strength[0] = 100;
-        game.Players.KnightsAt[0][0] = 5;
-        game.Players.KnightsAt[0][2] = 3;
-
-        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
-
-        inside
-            .Should()
-            .AllSatisfy(slot =>
-                game.Settlers[slot].Activity.Should().BeOfType<ClaimsHomeNode>(because: "the first twelve leave")
-            );
-        IsFree(game, knight).Should().BeTrue();
-        IsFree(game, veteran).Should().BeTrue();
-        IsFree(game, miner).Should().BeTrue();
-        game.Players.Strength[0].Should().Be(95, because: "a level 0 knight weighs 1 and a level 2 knight 4");
-        game.Players.KnightsAt[0][0].Should().Be(4);
-        game.Players.KnightsAt[0][2].Should().Be(2);
-    }
-
-    // The take-downs of src/Adapters.Tests/storehouse-takedowns.txt (the emulator verb capture with down@0=3/2 and the setting stores, docs/rules/storehouse.md):
-    // the settlers inside as their job numbers in slot order, the first of the line's "start down" without the keeper; the slots the line "down" frees
-    // (freed=) as indexes into that list; the owner's strength before and after. A knight (job 22 to 26) takes 1 shifted left by its level off it.
-    [TestMethod]
-    [DataRow(
-        "down-store-few",
-        new[] { 21, 21, 0, 0, 0, 24 },
-        new int[0],
-        7,
-        7,
-        new[] { 3, 0, 1, 0, 0 },
-        new[] { 3, 0, 1, 0, 0 }
-    )]
-    [DataRow(
-        "down-store-many",
-        new[] { 0, 0, 0, 0, 0, 0, 21, 21, 21, 22, 22, 22, 22, 25, 25 },
-        new[] { 12, 13, 14 },
-        23,
-        6,
-        new[] { 7, 0, 0, 2, 0 },
-        new[] { 6, 0, 0, 0, 0 }
-    )]
-    public void ARecordedTakeDownEscapesAndFreesTheSettlersAsTheOriginalDoes(
-        string scenario,
-        int[] jobs,
-        int[] freed,
-        int before,
-        int after,
-        int[] knightsBefore,
-        int[] knightsAfter
-    )
-    {
-        var game = World();
-        var (_, item) = Storehouse(game);
-        var slots = jobs.Select(code => Waits(game, item, Job.Of(code))).ToList();
-        game.Players.Strength[0] = before;
-        // The counts of the knights' jobs 22 to 26 of the line "start down" (the owner's whole count, the settlers elsewhere included).
-        for (var level = 0; level < knightsBefore.Length; level++)
+        var inside = start["inside"].Split(',').Skip(1).Select(token => token.Split(':', '.')).ToList();
+        var firstSlot = Number(inside[0][0]);
+        var slots = inside.Select(token => Waits(game, item, Job.Of(Number(token[1])))).ToList();
+        if (start["store"] != "-")
         {
-            game.Players.KnightsAt[0][level] = knightsBefore[level];
+            foreach (var pair in start["store"].Split('+').Select(entry => entry.Split('=')))
+            {
+                item.Add(TestCatalog.GoodOf(Number(pair[0]) + 1), Number(pair[1]));
+            }
         }
+
+        game.Map.Resource1Total = Number(start["res1"]);
+        game.Players.Strength[0] = Number(start["p0"]["str=".Length..]);
+        for (var level = 0; level < 5; level++)
+        {
+            game.Players.KnightsAt[0][level] = JobCount(start["jobs"], 22 + level);
+        }
+
+        var freed = down["freed"] == "-" ? [] : down["freed"].Split(',').Select(token => Number(token.Split(':')[0]) - firstSlot).ToList();
 
         game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
 
@@ -198,13 +170,15 @@ public sealed class StorehouseTakeDownTests
             }
         }
 
-        game.Players.Strength[0].Should().Be(after, because: $"{scenario}: the strength after the take-down");
-        for (var level = 0; level < knightsAfter.Length; level++)
+        game.Storages.IsUsed(item.Slot).Should().BeFalse(because: $"{scenario}: the item is freed with its stock");
+        game.Map.Resource1Total.Should().Be(Number(down["res1"]), because: $"{scenario}: the total of resource 1 after the take-down");
+        game.Players.Strength[0].Should().Be(Number(down["p0"]["str=".Length..]), because: $"{scenario}: the strength after the take-down");
+        for (var level = 0; level < 5; level++)
         {
             game.Players.KnightsAt[0][level]
                 .Should()
                 .Be(
-                    knightsAfter[level],
+                    JobCount(down["jobs"], 22 + level),
                     because: $"{scenario}: the count of the level {level} knights after the take-down"
                 );
         }
