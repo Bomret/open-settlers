@@ -166,7 +166,7 @@ public sealed class StorehouseTests
         walker.Y = flag.Y;
         walker.Activity = new Walks
         {
-            Errand = new ToBuilding { At = building.Flag },
+            Errand = new ToStorage { Target = building.Flag },
             Heading = new Heading { Value = 0 },
         };
         walker.Timer = 0;
@@ -182,10 +182,6 @@ public sealed class StorehouseTests
         building.Worker.Should().NotBe(slot, because: "the settler is no worker of the storehouse");
         building.WorkerOnTheWay.Should().BeTrue(because: "the keeper is still on his way");
         game.Settlers[keeperSlot].Activity.GoingTo.Should().BeOfType<ToBuilding>();
-
-        // The walker holds the door node (its start routine does nothing for him); he stands elsewhere now, and the storehouse's tail frees the node.
-        walker.X = SiteX + 4;
-        walker.Activity = new WaitsInCastle { Storage = 0 };
 
         RunUntil(game, () => game.Flags[building.Flag].IsStorage);
 
