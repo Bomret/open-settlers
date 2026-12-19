@@ -244,7 +244,23 @@ static class GameBench
                     survey ?? (_ => { }),
                     new Census(players, buildings, settlers, storages, tables.Catalog),
                     new SitePruning(map, tables, players),
-                    review: new BuildingReview(players, buildings, map, () => game!.Sink),
+                    review: new BuildingReview(
+                        players,
+                        buildings,
+                        map,
+                        () => game!.Sink,
+                        new StorehouseReview(
+                            players,
+                            buildings,
+                            map,
+                            storages,
+                            flags,
+                            goods,
+                            network,
+                            tables.Catalog,
+                            OpponentNumbering.Original
+                        )
+                    ),
                     settings: new SettingsTask(
                         players,
                         buildings,

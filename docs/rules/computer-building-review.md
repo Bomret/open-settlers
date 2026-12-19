@@ -22,7 +22,7 @@ column and the row of the building's node into `Building_Remove`, `0x4617fd`) an
 
 ## The handlers
 
-**Status:** confirmed, emulated for the fisher, the woodcutter, the stonecutter, the four mines, the forester, the farm, and the storehouse's price.
+**Status:** confirmed, emulated for the fisher, the woodcutter, the stonecutter, the four mines, the forester, the farm, and the storehouse.
 
 Each search reads the spiral table's entries from 1 on round the building's node (the node itself is not read), so the entry count is the radius.
 The Type column is the original's type number, the index of the jump table. The engine picks the handler by the building's stable type (woodcutter, stonecutter, fisher,
@@ -49,15 +49,41 @@ engine keeps.
 lowers at `0x461da0`) is above that number. The run goes on after the take-down and the count has fallen, so the handler takes farms down until the count no longer exceeds the
 fed number: only the surplus goes. The recordings (`farm-surplus`, `farm-rich`, `farm-removal-continues`) show the farm the emulator's hook lowers the word for, as `Building_Remove` does, for a finished farm of the reviewed player only. The hook skips the routine itself. The recordings `fisher-water-triangle` (an object byte of the water mark alone, which counts as an object), `forester-lower-not-lowland`, and `forester-upper-not-lowland` (terrain bytes `0x50` and `0x05`, one nibble not lowland) pin the clauses of those two tests.
 
-**The storehouse** (`0x46b231`). A storehouse whose worker is inside (bit 6 of byte 5) is handled. Any other returns at once. The handler searches the 258 spiral
-entries from the 7th for a military building of the player (the types 0xb, 0x15, 0x16, 0x18) that is occupied. It reads the sum of a set of the storehouse's storage words and its word `+0x40`, picks
-thresholds by the building's byte 5 bits 0 and 1 (the table at `0x46b681`, four rows of four words), and sets or clears bits 0 to 3 of byte 1 of the storage item
-and bit 7 of the bytes `+0x42` and `+0x44` of the storehouse's flag, in places after a search for a storage flag (`Flag_StorageSearch`, `0x45d3ea`, and `Storage_Pick`, `0x45d09b`,
-which spends 100 of the budget each time). On the player block's `+0x1b2` it adds `0x2328` or `0xbb8` below `0x2710`. Each exit takes 10 off the budget.
-**Departure:** the engine's storehouse holds no storage item and its flag no such bits, and the goods and settlers' searches do not read them. The engine places no
-storehouse (`BuildingPlacement.cs` excludes `BuildingType.Storehouse`), so the handler never runs on a placed one. For a storehouse the engine would hold, it takes the price of 10 for
-a worker inside and sets no bit and no `+0x1b2`. The recording shows the price only, and the effect on the bits and on `+0x1b2` is **inferred** from the engine's empty stock. A storehouse
-that stocks goods needs a port of its storage and these bits first.
+**The storehouse** (`Review_Storehouse`, `0x46b231`). **Status:** confirmed, emulated (`src/Application.Tests/computer-review-storehouse.txt`, the verb
+`storereview`, with the flag search and the pick recorded and skipped). A storehouse whose worker is inside (bit 6 of byte 5) is handled. Any other returns
+at once with no price. The handler sets the two switches of the storehouse's storage item and its flag ([The switches](storehouse.md#the-switches)) from what
+the storehouse holds, in four steps:
+
+1. **The post.** It searches the spiral entries 7 to 264 (258 entries, the 7th on) round the storehouse's node for the first node whose object is a building
+   (the codes 2 to 4) whose link names a finished building of the player, of one of the military types (the guard hut, the watchtower, the large castle, the
+   castle), with its occupied bit (bit 4 of byte 5) set. Nothing found ends the handler with no change: only the exit's price. The enemy distance of that
+   building (bits 0 and 1 of its byte 5) picks a row of the table `0x46b681` (four words each):
+
+   | Enemy distance | Goods emptied out from | Goods refused from | Settlers searched from | Settlers accepted below |
+   |---|---|---|---|---|
+   | 0 | 15000 | 10000 | 200 | 100 |
+   | 1 | 4000 | 3000 | 200 | 100 |
+   | 2 | 1000 | 600 | 200 | 100 |
+   | 3 | 500 | 0 | 0 | 0 |
+
+2. **The sum of the goods.** The words of the item's stock for the goods numbered 9 to 26 (the boat, the stone, the ores and metals, coal, gold, the nine tools,
+   the sword, and the shield; the logs, the planks, and the food count for nothing) are added, each times a weight: 4 for the numbers 9 and 10, 8 for 11 to
+   13, 16 for 16 to 24, 32 for 14, 25, and 26, and 64 for 15 (the routine doubles the first word it takes before it adds the others). A sum that leaves 16 bits is `0xffff`.
+3. **The goods switch.** A sum below the refuse threshold accepts (the item's byte 1 bits 0 and 1 clear, bit 7 of the flag's `+0x44` set). From the refuse
+   threshold to below the empty threshold it refuses (bit 0 set, bit 1 clear, the flag bit clear). From the empty threshold on the handler takes 100 off the
+   budget and runs `Flag_StorageSearch` (`0x45d3ea`) from the storehouse's own flag: no other storage found accepts. Another storage found empties out (bits 0
+   and 1 set, the flag bit clear), and where the switch is not already emptying it adds `0x2328` to the player's word `+0x1b2` first, but where that word is
+   `0x2710` or more the switch refuses instead. A storehouse already emptying keeps emptying with no add (and goes on emptying at any value of the word).
+4. **The settlers switch.** The same with the item's word `+0x40` (the settlers without a job) against the last two columns, the byte 1 bits 2 and 3 and bit 7
+   of the flag's `+0x42`: below the accept threshold accepts, from there to below the search threshold refuses (bit 2), and from the search threshold on the
+   handler takes 100 off the budget and runs `Storage_Pick` (`0x45d09b`) from its flag: no storage accepts, another storage empties out (bits 2 and 3) and adds
+   `0xbb8` to `+0x1b2` where the switch was not emptying and the word is below `0x2710` (refuse at or above it). The row of enemy distance 3 searches from 0, so a
+   storehouse there searches for any number of jobless settlers.
+
+Each exit takes 10 off the budget. The searches find the storehouse's own flag first where it is marked: `Flag_StorageSearch` answers none at once for a marked
+start flag, and `Storage_Pick` answers the flag itself. A storehouse that accepts therefore keeps accepting where it holds more than the empty threshold, and the
+review can empty it out only after a lower sum has made it refuse. The review sets the bits only: it runs neither `0x4311e6` nor `0x4310bd`, the releases that the
+panel's refusing and emptying buttons run.
 
 ## In the engine
 
@@ -68,5 +94,5 @@ task. A person's buildings are never reviewed (the owner check), and the sink re
 **Departures:** the farm count is derived from the table (finished, standing farms of the player) in place of the original's word, which the engine does not
 hold. This is **inferred** from `Building_Remove` (`0x4617fd`), which keeps two counts by type: the sites at `+0x30 + 2 * type` (the branch of a building site, `0x4617fd` near its
 `+0x30` decrement) and the finished buildings at `+0x2 + 2 * type` (its other branch, which for the farm, type 12, is `+0x1a`). The engine's sink marks a farm demolishing at once, so the count of
-standing, finished farms falls with each take-down. No increment of `+0x1a` at the end of a construction is recovered. The storehouse is as above.
+standing, finished farms falls with each take-down. No increment of `+0x1a` at the end of a construction is recovered. The storehouse's handler is `StorehouseReview` (`src/Application/StorehouseReview.cs`), which `BuildingReview` calls for a storage that is no castle (`BuildingEntry.IsStorage`, INV-0014); it sets the item's `GoodsSwitch` and `SettlersSwitch` and the flag's `AcceptsGoods` and `AcceptsSettlers`, and adds to `ComputerCountdowns.Second` (the word `+0x1b2`). The post is a military type by `OpponentNumbering.IsMilitary`, and the spiral table to entry 264 is `Spiral.ReviewOffsets`.
 The handler of each type is picked by the stable type, so the review reads no original code (INV-0014 and its allow-list need no entry for it).

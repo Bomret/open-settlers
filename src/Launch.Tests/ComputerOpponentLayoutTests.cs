@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Domain;
 using OpenSettlers.Import.ContentSet;
 using OpenSettlers.Launch;
 using OpenSettlers.Simulation;
@@ -29,6 +30,9 @@ public sealed class ComputerOpponentLayoutTests
     // weights became the project's own invented values: the weight counter the digest mixes and the threshold decay it feeds changed. Re-pinned when a waiting
     // settler's storage became the slot of its storage item: player 1's castle takes the slot 1. Re-pinned when the basic set gained a storehouse: the computer's survey scores the goal of the type, as it does on the History Edition's catalog, so its draws move.
     const ulong BasicDigest = 0x26a1a300e3391cf2UL;
+
+    // The run's end for the storehouse: the computer player places one at 26450 (the build task's goal 10), it is finished at 29639, and its keeper is inside at 29753.
+    const int StorehouseBound = 30000;
 
     // The nodes player 0's castle and guard hut stand on, which the computer player attacks.
     const int HutX = 12;
@@ -146,6 +150,26 @@ public sealed class ComputerOpponentLayoutTests
         game.Buildings.Single(b => b.X == HutX && b.Y == HutY)
             .Player.Should()
             .Be(1, because: "the attack on player 0's hut captured it");
+    }
+
+    [TestMethod]
+    public void TheComputerPlayerPlacesAndBuildsAStorehouseOnTheBasicSet()
+    {
+        var game = Started(Basic());
+        for (var tick = 0; tick < StorehouseBound; tick++)
+        {
+            game.Tick();
+        }
+
+        var storehouse = game.Buildings.Single(b => b.Player == 1 && !b.IsFree && b.Type == BuildingType.Storehouse);
+        storehouse.Constructing.Should().BeFalse(because: "the computer player's storehouse is finished");
+        storehouse.WorkerInside.Should().BeTrue(because: "its keeper stands inside");
+        var item = game.Storages.OfBuilding(game.Buildings.ToList().IndexOf(storehouse));
+        item.Should().NotBeNull(because: "the finished storehouse holds a storage item");
+        item!.Player.Should().Be(1);
+        game.Flags[item.FlagSlot]
+            .IsStorage.Should()
+            .BeTrue(because: "its flag marks it as a storage the searches reach");
     }
 
     [TestMethod]

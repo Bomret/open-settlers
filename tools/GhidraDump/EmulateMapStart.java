@@ -271,6 +271,8 @@
 //                            the survey and the tasks recorded and skipped; prints state, count, and what ran for each turn
 //   census:BUILDINGS:SETTLERS:STORAGES:OWED   the census task 0x474265; see the method census
 //   review:CURSOR:BUILDINGS:NODES:WORDS   the building review 0x46aaca; see the method review
+//   storereview:CURSOR:BUILDINGS:NODES:WORDS:STORE   the same review with the storehouse's item, its flag, and the player's word +0x1b2 set and printed;
+//                            the storage searches 0x45d3ea and 0x45d09b recorded and skipped; see the method review
 //   aiattack:RNG:WORDS:STOCK:LISTS:BUILDINGS:NODES:SETTLERS:COUNTED   the attack task 0x46c262; see the method aiattack
 //   decay:ELAPSED:BLOCKS     the threshold decay 0x42a74a and 0x42a7ac; see the method decay (a block's optional fifth part is the word +0x1b8; b0= to b3= print it)
 //   needs:ADDRS:SETS         the build task's need routines (0x470b74 to 0x473504) run alone on words of player 1's block; see the method needs
@@ -567,7 +569,8 @@ public class EmulateMapStart extends GhidraScript {
                     case "character" -> character(rest);
                     case "executor" -> executor(rest);
                     case "census" -> census(rest);
-                    case "review" -> review(rest);
+                    case "review" -> review(rest, false);
+                    case "storereview" -> review(rest, true);
                     case "aiattack" -> aiattack(rest);
                     case "decay" -> decay(rest);
                     case "needs" -> needs(rest);
@@ -3251,8 +3254,13 @@ public class EmulateMapStart extends GhidraScript {
      * of the node's record A and the first two of its record B). WORDS are FARMS,S0,...,S5 (the word +0x1a of the block and the stock words
      * +0x39c to +0x3a6). A storehouse's storage item (the pointer at 14 of its item) is a zeroed item of the storage table. The take-down
      * 0x4617fd is recorded and skipped; a farm's take-down lowers the word +0x1a as Building_Remove does, so the count falls as in a game. It prints the cursor after the run (cursor=), the budget left (left=), and the take-downs as X,Y (rm=).
+     * The verb storereview takes a fifth part, STORE = STOCK/BYTE1/JOBLESS/FLAG/FOUND/COUNT, for the first storehouse of BUILDINGS: STOCK are OFFSET=VALUE
+     * entries separated by + (the words of its storage item at the byte offsets, hexadecimal), BYTE1 the item's byte 1, JOBLESS its word +0x40, FLAG the bytes +0x42 and +0x44
+     * of its flag (flag slot 1), FOUND two characters, - or + for whether the flag search 0x45d3ea and the pick 0x45d09b (both recorded and skipped, the sign flag
+     * set for -) find another storage, and COUNT the word +0x1b2 of player 1's block. It prints b1= (the item's byte 1), f42= and f44= (the flag's bytes), c= (the word +0x1b2),
+     * and calls= (fs for each flag search and sp for each pick, with the flag slot they are given).
      */
-    private void review(String rest) throws Exception {
+    private void review(String rest, boolean stores) throws Exception {
         String[] f = rest.split(":", -1);
         miniWorld("");
         zero(MINI_BITMAPS, 0x1000);
@@ -3293,8 +3301,42 @@ public class EmulateMapStart extends GhidraScript {
         standMiniStores();
         putInt(REGISTERS + 0x30, block);
         java.util.List<String> removed = new java.util.ArrayList<>();
+        java.util.List<String> searches = new java.util.ArrayList<>();
+        long storeItem = 0;
+        String foundBits = "--";
+        if (stores) {
+            String[] g = (f.length > 4 ? f[4] : "").split("/", -1);
+            for (String item : f[1].split(";")) {
+                int slot = Integer.parseInt(item.split("=")[0], 16);
+                if (storeItem == 0 && ((emu.readMemory(toAddr(MINI_BUILDINGS + 0x12L * slot + 4), 1)[0] >> 2) & 0x1f) == 10) {
+                    storeItem = MINI_STORAGES + 0x78L * (8 + slot);
+                }
+            }
+            if (!g[0].isEmpty()) {
+                for (String stock : g[0].split("\\+")) {
+                    String[] pair = stock.split("=");
+                    putWord(storeItem + Long.parseLong(pair[0], 16), Integer.parseInt(pair[1], 16));
+                }
+            }
+            emu.writeMemory(toAddr(storeItem + 1), new byte[] {(byte) Integer.parseInt(g[1], 16)});
+            putWord(storeItem + 0x40, Integer.parseInt(g[2], 16));
+            String[] bytes = g[3].split(",");
+            long flagItem = MINI_FLAGS + 0x46L;
+            emu.writeMemory(toAddr(flagItem + 0x42), new byte[] {(byte) Integer.parseInt(bytes[0], 16)});
+            emu.writeMemory(toAddr(flagItem + 0x44), new byte[] {(byte) Integer.parseInt(bytes[1], 16)});
+            foundBits = g[4];
+            putWord(block + 0x1b2, Integer.parseInt(g[5], 16));
+        }
+        final String found = foundBits;
         runHooked(0x46aaca, pc -> {
             try {
+                if (pc == 0x45d3ea || pc == 0x45d09b) {
+                    // The flag search and the pick are given the flag item's pointer at +0x24; the answer's sign flag is the scenario's.
+                    searches.add((pc == 0x45d3ea ? "fs" : "sp") + (getInt(REGISTERS + 0x24) - MINI_FLAGS) / 0x46);
+                    emu.writeRegister("SF", found.charAt(pc == 0x45d3ea ? 0 : 1) == '-' ? 1 : 0);
+
+                    return;
+                }
                 int x = getWord(REGISTERS);
                 int y = getWord(REGISTERS + 4);
                 removed.add(x + "," + y);
@@ -3314,9 +3356,13 @@ public class EmulateMapStart extends GhidraScript {
             } catch (Exception e) {
                 throw new IllegalStateException(e);
             }
-        }, 0x4617fd);
-        println("EMU review in=" + rest.toUpperCase() + " cursor=" + Integer.toHexString(getWord(block + 0x19a)) + " left="
-                + Integer.toHexString(getWord(REGISTERS + 0x1c)) + " rm=" + (removed.isEmpty() ? "-" : String.join(";", removed)));
+        }, 0x4617fd, 0x45d3ea, 0x45d09b);
+        println("EMU " + (stores ? "storereview" : "review") + " in=" + rest.toUpperCase() + " cursor=" + Integer.toHexString(getWord(block + 0x19a)) + " left="
+                + Integer.toHexString(getWord(REGISTERS + 0x1c)) + " rm=" + (removed.isEmpty() ? "-" : String.join(";", removed))
+                + (stores
+                        ? " b1=" + hex(storeItem + 1, 1) + " f42=" + hex(MINI_FLAGS + 0x46L + 0x42, 1) + " f44=" + hex(MINI_FLAGS + 0x46L + 0x44, 1) + " c="
+                                + Integer.toHexString(getWord(block + 0x1b2)) + " calls=" + (searches.isEmpty() ? "-" : String.join(",", searches))
+                        : ""));
     }
 
     /**

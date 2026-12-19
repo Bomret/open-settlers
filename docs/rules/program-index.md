@@ -557,7 +557,9 @@ entries per phase (see "Item tables").
 | `0x46d5ff` | — | Data: 17 rows of four occupations by military level, from the front line back. | confirmed | game | [Computer settings](computer-settings.md#the-military-half). |
 | `0x46d643` | — | Data: the knights of a guard hut, a watchtower, and a large castle at occupation 0 to 4. | confirmed | game | [Computer settings](computer-settings.md#the-military-half). |
 | `0x46aaca` | — | The building review, slot 3 of the rotation: walks the computer player's finished buildings from the cursor `+0x19a` with a budget of 500 and calls the handler of each type through the table at `0x46ac33`. Ported (`BuildingReview`; [Computer building review](computer-building-review.md)). | confirmed | game | Slot 3 of `0x46997a`. |
-| `0x46ac33` | — | Data: the review's jump table, one 8-byte `JMP` for each building type 0 to 24 (the handlers `0x46ad7c` fisher, `0x46ae21` woodcutter, `0x46aeb9` stonecutter, `0x46af50` to `0x46b0f7` the four mines, `0x46b184` forester, `0x46b231` storehouse, `0x46b910` farm; the other types go to a `RET`). | confirmed | game | Read by `0x46aaca`. |
+| `0x46ac33` | — | Data: the review's jump table, one 8-byte `JMP` for each building type 0 to 24 (the handlers `0x46ad7c` fisher, `0x46ae21` woodcutter, `0x46aeb9` stonecutter, `0x46af50` to `0x46b0f7` the four mines, `0x46b184` forester, `0x46b231` storehouse (a row of its own below), `0x46b910` farm; the other types go to a `RET`). | confirmed | game | Read by `0x46aaca`. |
+| `0x46b231` | `Review_Storehouse` | The storehouse's handler of the building review: finds the first occupied military building of the player in the spiral entries 7 to 264 round the storehouse, picks a row of the table `0x46b681` by its enemy distance, weighs the stock of goods 9 to 26, and sets the goods and settlers switches of the storage item and its flag, adding to the player's word `+0x1b2` where it empties out. Ported (`StorehouseReview`; [Computer building review](computer-building-review.md#the-storehouse)). | confirmed | game | Called through `0x46ac33`. |
+| `0x46b681` | — | Data: the thresholds of the storehouse's review, four rows of four words (goods emptied out from, goods refused from, settlers searched from, settlers accepted below), indexed by the enemy distance times 8 bytes. | confirmed | game | Read by `0x46b231`. |
 | `0x46ba4b` | — | The review's take-down: turns the building's node offset into the column and the row and calls `Building_Remove` (`0x4617fd`). | confirmed | game | Called by the handlers of `0x46aaca`. |
 | `0x469db4` | `Ai_RoadsAndFlagsTask` | Slots 7 and 15 of the rotation, the roads-and-flags task: takes up to eight entries of the captured list at `+0x1bc`, finds the nearest own flag within 16 rings of each, runs the road search from the entry (`0x46e00b`) or first puts a flag near the middle to a far one (`Flag_Place`, `0x4422c5`) and connects it (`0x46a599`); where no entry got that far it sweeps the map from `+0x1a0` for own flags and gives each to `0x46a599`, or runs the survey (`0x474da3`) where too few settlers wait ([Computer flag roads](computer-flag-roads.md)). | confirmed | game | Slots 7 and 15 of `0x46997a`; calls `0x44b6e6`, `0x4422c5`, `0x46e00b`, `0x46a599`. Emulator verb `roadtask`. |
 | `0x430b9b` | — | A tail of the capture (`Knight_CaptureBuilding`) of a building of another player: where byte 2 bit 7 of the conqueror's block is set (a computer player) it takes the flag's position into the first free entry of the list at `+0x1bc` (a full list drops it) ([Computer flag roads](computer-flag-roads.md#the-captured-list)). | confirmed | game | Reached by the capture after `Territory_Update`. |
@@ -1837,6 +1839,8 @@ Built from the topic tables by `tools/GhidraDump/program_index.py`; do not edit 
 | `0x46a599` | `Ai_SearchFlagRoad` | confirmed | Simulation |
 | `0x46aaca` | — | confirmed | Simulation |
 | `0x46ac33` | — | confirmed | Simulation |
+| `0x46b231` | `Review_Storehouse` | confirmed | Simulation |
+| `0x46b681` | — | confirmed | Simulation |
 | `0x46ba4b` | — | confirmed | Simulation |
 | `0x46bab8` | — | confirmed | Simulation |
 | `0x46bb9a` | — | confirmed | Simulation |
@@ -1945,7 +1949,7 @@ band, after `CreateMissingFunctions` and the index entries (`tools/GhidraDump/RE
 reached only through a computed jump can still be missing, so 471 is a lower bound.
 
 <!-- coverage:start -->
-Coverage: the index names 599 routines of the 513 functions in the dump's game code band and lists 57 more without a name: 570 confirmed, 73 inferred, 13 unknown.
+Coverage: the index names 600 routines of the 513 functions in the dump's game code band and lists 58 more without a name: 572 confirmed, 73 inferred, 13 unknown.
 <!-- coverage:end -->
 
 Open anchors:

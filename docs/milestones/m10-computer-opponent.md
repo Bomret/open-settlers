@@ -32,4 +32,3 @@ Open work, each stated by its rule note and the [program index](../rules/program
 
 - Where the attack task's target holds no finished military building, the original's scan jumps into the next goal's list and can take the map's first words as its entry, a defect. The engine starts the scan again from the goal's list, a stand-in under ADR 0026, and writes no map byte ([Computer attack](../rules/computer-attack.md#the-target)).
 - The free-site road mode of the road search is not ported ([Computer roads](../rules/computer-roads.md#the-commit)).
-- The storehouse's building review is not ported, so the engine places no storehouse ([Computer building review](../rules/computer-building-review.md)).
