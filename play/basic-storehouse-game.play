@@ -1,0 +1,70 @@
+# A game with a storehouse on the basic content set, with no install (docs/rules/storehouse.md, ADR 0018), on layouts/storehouse-game.jsonc: the same play as
+# play/storehouse-game.play up to the take-down. A person builds a storehouse at 6,10 over a road to the castle's flag, the digger levels the ground and the builder builds it,
+# and settlers the supply makes wait in it as in the castle. The castle's goods switch set to empty out sends the castle's goods along the road and the storehouse takes them in
+# (its stock shows in `store.stock:<good>`, the settlers waiting in it in `store.waiting`); the storehouse's settlers switch set to empty out makes its waiting settlers leave, and its goods
+# switch set to refuse keeps its stock where it is. The Remove button razes the storehouse and its stock is gone with it. The basic set cannot take the second party's castle: its
+# castle states no attack rule (content/basic/rules/buildings.jsonc), so no attack window offers a knight against it (its thing lists no `attackable` field, as the second party's castle does on the History Edition), so the script ends with both castles standing. The
+# digest at the end pins the run (the same layout and commands give one digest, INV-0002), pinned from this run. Run it with no install:
+#   sh tools/play-run.sh basic-storehouse-game --layout layouts/storehouse-game.jsonc --content content/basic --fps 10
+wait 0.3
+fast-forward until ticks >= 3000 max 20000
+wait 0.3
+name castle 10 10 castle
+expect castle.stock:plank = 8
+expect castle.stock:stone = 6
+button Storehouse
+click-tile 6 10
+button Storehouse
+fast-forward until ticks >= 3010 max 20000
+wait 0.3
+expect-at 6 10 storehouse
+button Road
+click-tile 11 11
+click-tile 10 11
+click-tile 9 11
+click-tile 8 11
+click-tile 7 11
+button Road
+fast-forward until ticks >= 3020 max 20000
+wait 0.3
+fast-forward until ticks >= 15000 max 40000
+wait 0.3
+name store 6 10 storehouse
+expect store.constructing = false
+expect store.stock:plank = 0
+expect store.waiting >= 1
+set-switch 10 10 goods empty-out
+fast-forward until ticks >= 17000 max 40000
+set-switch 10 10 goods accept
+fast-forward until ticks >= 20000 max 40000
+wait 0.3
+list a
+expect store.stock:plank = 4
+expect store.stock:stone = 4
+expect castle.stock:plank = 0
+expect castle.stock:stone = 0
+expect store.waiting >= 1
+shot stocked 6 10 6 2
+set-switch 6 10 settlers empty-out
+set-switch 6 10 goods refuse
+fast-forward until ticks >= 22000 max 40000
+wait 0.3
+expect-event store switch-set
+expect store.waiting = 0
+expect castle.waiting >= 42
+expect store.stock:plank = 4
+button Remove
+click-tile 6 10
+button Remove
+fast-forward until count storehouse = 1 max 20000
+wait 0.3
+expect-gone store
+expect castle.stock:plank = 0
+expect castle.stock:stone = 0
+shot razed 6 10 6 2
+fast-forward until ticks >= 26000 max 40000
+wait 0.3
+name target 24 12 castle
+expect-count castle = 2
+# The digest of the game at tick 26000 after the storehouse's build, its switches, and its take-down.
+expect digest = 109d08a720dbb859

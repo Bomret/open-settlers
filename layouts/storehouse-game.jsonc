@@ -1,0 +1,93 @@
+// A game with a storehouse (play/storehouse-game.play, play/basic-storehouse-game.play). Player 0's castle at 10,10 holds 8 planks and 6 stones, a digger, a builder,
+// carriers, four settlers without a job, and three knights; a person builds a storehouse at 6,10 over a road along row 11 from the castle's flag at 11,11 to its flag at
+// 7,11. Player 0's watchtower at 16,12 holds three more knights. The second party's castle at 24,12 holds no knight, so an attack that reaches its flag meets no
+// defender and captures the castle on the History Edition (the basic set's castle states no attack rule). Its storehouse at 28,12 (flag 29,13, joined to the
+// castle's flag by a road) and its guard hut at 30,16 (one knight) hold the land that stands once the castle's land is lost.
+{
+  "size": 1,
+  "seed": "1234567812345678",
+  "height": [
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111",
+    "11111111111111111111111111111111"
+  ],
+  "terrain": [
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg",
+    "gggggggggggggggggggggggggggggggg"
+  ],
+  "castle": [
+    {
+      "x": 10,
+      "y": 10,
+      "stock": {"plank": 8, "stone": 6},
+      "settlers": {"carrier": 4, "digger": 1, "builder": 1, "jobless": 4, "knight-level-0": 3}
+    },
+    {"x": 24, "y": 12, "player": 1, "stock": {"plank": 4, "stone": 4}, "settlers": {"carrier": 3, "knight-level-0": 1}}
+  ],
+  "flags": [{"x": 29, "y": 13, "player": 1}],
+  "roads": [{"x": 25, "y": 13, "directions": [0, 0, 0, 0], "player": 1}],
+  "buildings": [
+    {"type": "watchtower", "x": 16, "y": 12, "knights": {"knight-level-0": 3}},
+    {"type": "storehouse", "x": 28, "y": 12, "player": 1},
+    {"type": "guard-hut", "x": 30, "y": 16, "player": 1, "knights": {"knight-level-0": 1}}
+  ]
+}
