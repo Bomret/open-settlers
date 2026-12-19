@@ -120,6 +120,37 @@ public sealed class StorehouseSupplyRecordingTests
             game.PlaceFinishedBuilding(BuildingType.Storehouse, store.X - 1, store.Y - 1).Should().BeTrue();
         }
 
+        // The part HUTS (fx,fy,T,o;...): finished buildings north-west of their flags, occupied where the entry ends in o.
+        var huts = parts.Length > 8 ? parts[8].Split(';') : [];
+        foreach (var hut in huts)
+        {
+            var fields = hut.Split(',');
+            var flag = (
+                X: int.Parse(fields[0], CultureInfo.InvariantCulture),
+                Y: int.Parse(fields[1], CultureInfo.InvariantCulture)
+            );
+            Command(game, CommandKind.PlaceFlag, flag.X, flag.Y);
+            var type = new BuildingType
+            {
+                Name = game
+                    .Tables.Catalog.Buildings.Single(entry =>
+                        entry.OriginalCode == int.Parse(fields[2], CultureInfo.InvariantCulture)
+                    )
+                    .Name,
+            };
+            game.PlaceFinishedBuilding(type, flag.X - 1, flag.Y - 1).Should().BeTrue();
+            game.Buildings.Single(building => building.X == flag.X - 1 && building.Y == flag.Y - 1).Occupied =
+                fields.Length > 3;
+        }
+
+        // The scenario setting down (PASS@X,Y): the castle is taken down by the capture's routine before the pass.
+        var fall = scenario
+            .Command.Split('#')
+            .SingleOrDefault(part => part.StartsWith("down=", StringComparison.Ordinal));
+        var fallPass = fall is null
+            ? -1
+            : int.Parse(fall["down=".Length..].Split('@')[0], CultureInfo.InvariantCulture);
+
         foreach (var good in parts[7].Split(';').Select(text => text.Split(',').Select(int.Parse).ToArray()))
         {
             var kind = new Good
@@ -137,6 +168,11 @@ public sealed class StorehouseSupplyRecordingTests
         var known = new HashSet<Settler>(game.Settlers);
         for (var pass = 0; pass < int.Parse(parts[6], CultureInfo.InvariantCulture); pass++)
         {
+            if (pass == fallPass)
+            {
+                game.TakeCastleDown(0).Should().BeTrue(because: $"{name}: the castle stands");
+            }
+
             game.Tick();
             // A storehouse's item stands after its first turn: it takes the setting's stock, settlers, and bar at once, before the first settler.
             for (; given < stores.Count && game.Storages.IsUsed(given + 1); given++)
@@ -159,6 +195,16 @@ public sealed class StorehouseSupplyRecordingTests
             if (!lines.TryGetValue(pass, out var line))
             {
                 fresh.Should().BeEmpty(because: $"{name}: no settler is made at pass {pass}");
+                continue;
+            }
+
+            if (!line.Keys.Any(key => key.Length > 1 && key[0] == 's' && char.IsDigit(key[1])))
+            {
+                // The pass of the fall: no settler, the castle's item gone from the table.
+                fresh.Should().BeEmpty(because: $"{name}: no settler is made at pass {pass}");
+                Words(game.Storages)
+                    .Should()
+                    .Be(line["st"], because: $"{name}: the words of the items after pass {pass}");
                 continue;
             }
 

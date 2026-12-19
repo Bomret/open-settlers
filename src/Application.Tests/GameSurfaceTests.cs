@@ -38,6 +38,7 @@ public sealed class GameSurfaceTests
             "StandKnightsInBuilding",
             "StandWorkerInFinishedHut",
             "SupplyStateOf",
+            "TakeCastleDown",
             "Tick",
         ];
 

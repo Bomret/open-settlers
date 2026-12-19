@@ -107,8 +107,8 @@ words by a fixed displacement.
   ([Computer settings](computer-settings.md#the-distribution-half)).
 - The digest mixes each applied setting command, and each setting whose word differs from the content set's default, so a game that changes
   no setting keeps the digest it had. The history records the change as a `setting-set` event of the castle, with the setting's name and
-  its new word. A setting changed before the castle stands is applied and digested but leaves no event, since the history has no building
-  to hold it. The play script's `set-setting`, `expect setting:<name>`, and `expect flag-rank:<column>,<row>` and the game view's Settings
+  its new word. A setting changed before the castle stands, or after it fell, is applied and digested but leaves no event, since the history has no
+  castle to hold it. The play script's `set-setting`, `expect setting:<name>`, and `expect flag-rank:<column>,<row>` and the game view's Settings
   list ([Controls](../controls.md#settings)) name the settings.
 - **Stand-in:** the command takes the step of the bar, not the word. The panels' clicks are the original's only writes, and they write
   multiples of 1310.

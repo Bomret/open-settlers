@@ -204,6 +204,34 @@ public sealed class EmergencyProgramTests
         }
     }
 
+    // The word +0x108 keeps naming the slot of a castle that fell, and the free of the slot clears only its bit (0x42abed reads the item on): the check
+    // sees the planks and stones the castle held, and sees a storehouse's once that item takes the slot.
+    [TestMethod]
+    public void TheCheckOfAFallenCastleReadsTheItemItLeftInItsSlotUntilAnotherTakesTheSlot()
+    {
+        var (players, _) = Blocks("40");
+        var storages = new StorageTable(TestCatalog.Default);
+        var castle = storages.Allocate(0);
+        castle.Add(Good.Plank, 5);
+        castle.Add(Good.Stone, 5);
+        var storehouse = storages.Allocate(0);
+        BuildingTable buildings = [];
+        players.Emergency(0).Over = false;
+        players.FreedCastleItem[0] = castle;
+        storages.Free(castle.Slot);
+
+        new EmergencyCheck(players, storages, buildings).Run();
+
+        players.Emergency(0).PlankShortage.Should().BeFalse("the freed castle's item still holds the planks");
+
+        var taken = storages.Allocate(0);
+        taken.Slot.Should().Be(castle.Slot, "the allocator gives the freed slot out first");
+        new EmergencyCheck(players, storages, buildings).Run();
+
+        players.Emergency(0).PlankShortage.Should().BeTrue("the item that took the slot holds none");
+        storehouse.Slot.Should().NotBe(castle.Slot);
+    }
+
     // The recording writes each byte with two digits and each count without padding: both sides compare as numbers.
     static string Normal(string text) =>
         string.Join(

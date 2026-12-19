@@ -226,7 +226,8 @@ Every verb that builds a game takes them: the world verbs (`capture`, `supply`, 
 The lines of the removal family (`remove`, `construct`, `mine`, and the like) list the storage items of the slots 1 to 7 as `st1=` to `st7=` (the 120 bytes
 of the item) where they changed, beside `st=` for the castle's item at slot 0, so the stock of a storehouse that the setting stood is recorded.
 
-The setting `down=PASS@X,Y;...` (the verb `home` only) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.
+The setting `down=PASS@X,Y;...` (the verbs `home` and `supply`) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.
+The verb `supply` takes a last part HUTS, `fx,fy,T[,o];...` after the stock part: finished buildings of the type T north-west of the flags fx,fy, which the flag button puts first (a flag the button refuses leaves the hut with no flag). The entry's fourth field o sets bit 4 of byte 5 of the building, Occupied, so a military building claims its land (`docs/rules/territory.md`). The click `x@X,Y[,1]` of the verb `remove` takes the building at the node down with `0x4617fd` and no click handler, as the capture of a castle does; with 1 bit 6 of byte 5, the worker inside, is set first, so the castle-only steps of the take-down run. The word `+0x16e` of the verb's castle names no settler.
 
 The verb `worker` takes its SETs as the field after PUTS (`PASSES:WARM:LATE:LATEAT:PUTS:SETS`, ';' apart): `lw@PASS,JOB,VALUE` writes the list word of the job (the word at `+0x42 + 2 * JOB` of
 the castle's storage item, decimal) before the pass PASS, and `0` makes a castle that holds no waiting settler of the job. The command stays independent of any launch (INV-0018).
@@ -244,7 +245,8 @@ own item once allocated) and `sl=` (the table's words `+0x266` and `+0x264`).
 simulation after the passes until the burning building's slot is free. With either, the command prints `start down` (the stock, the
 settlers on the node as `slot:job.state`, and the owner's strength, castle bit, and job counts), `down` (`freed=` the settlers the loop
 `0x461b22` to `0x461c3e` frees with the weight each takes off the strength, `escaped=` those that leave), and `burned` (the passes to the end of the
-burn and each settler's state). The building reported is the one the first `down@` names, else the capture's target.
+burn and each settler's state). With the option `rng` the command also prints `down rng=` after the `down` line: the random generator's three words and the clock at the take-down, and `knights=`, each knight of the table (jobs 22 to 26) as `slot:player.job.timer.stamp.state` (timer and stamp as words, the state as a byte, all hex): the words a promotion draw of a knight waiting in a castle reads. With the option `ground` it prints two lines after the `down` line: `down heights=` (the height of each node of the 17 by 17 nodes around the building, one base-32 digit a node, the rows from north to south separated by `/`) and `down objects=` (the object code, bits 0 to 6 of the node's byte 3, two hex digits a node, the same layout): the ground the settlers that leave the building walk on and search over. The building reported is the one the first `down@` names, else the capture's target. The verb points the
+state's word `+0xdc` at `Building_Weights` (`0x41e615`), so a capture (`0x4305c8`) and a take-down (`0x4617fd`) move the weight counters `w=`.
 
 ### The mission verb
 

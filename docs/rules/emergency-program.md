@@ -52,8 +52,9 @@ where bit 0 is set. Otherwise, in order:
 The castle is the item whose slot the player block's word `+0x108` holds (the mini world of the harness writes the player's number there; `Castle_Place` writes
 the castle's slot). The check reads that item alone, so the planks and stones of a storehouse count for nothing, and the owed goods go back to the castle's item
 (**emulated**: `warn-storehouse-planks-not-counted` and `warn-storehouse-pay-back-to-castle` in `src/Application.Tests/emergency-program.txt`). The engine reads the player's
-first item, the castle's while the castle stands. **Departure:** once the castle's item is freed and a storehouse remains, the first item is the
-storehouse's, where the original still reads the item the word `+0x108` names (the freed castle is the slice of the castle's fall).
+first item, the castle's while the castle stands. Once the castle fell the original goes on reading the item the word `+0x108` names: `Table120_Free` clears only the slot's
+bit, so the freed item's bytes stay until the allocator gives the slot to another item, and the engine reads the freed item (`PlayerBlocks.FreedCastleItem`) the same way, then whatever item
+takes the slot (`EmergencyProgramTests`, the check of a fallen castle).
 
 1. Where bit 1 is clear and the castle's planks are 0: set bit 1. Where bit 2 is clear set bit 6 (and post message
    10). The timer becomes 2.

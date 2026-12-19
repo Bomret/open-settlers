@@ -149,6 +149,33 @@ public sealed class PlayerBlocksTests
         one.Should().Be(0x2800);
     }
 
+    // The share 0x421cdc multiplies counts the players whose start byte is set (byte 2 bit 6), so a player a replay leaves out of the game adds nothing.
+    [TestMethod]
+    public void APlayerOutOfTheGameAddsNothingToTheNumberInTheGameAndTheShare()
+    {
+        var one = new PlayerBlocks(
+            new Dictionary<MilitarySetting, int>(),
+            new GameStart
+            {
+                Players = [new PlayerSetup { Player = 0, OutOfGame = true }, new PlayerSetup { Player = 1 }],
+            }
+        );
+        var none = new PlayerBlocks(
+            new Dictionary<MilitarySetting, int>(),
+            new GameStart
+            {
+                Players =
+                [
+                    new PlayerSetup { Player = 0, OutOfGame = true },
+                    new PlayerSetup { Player = 1, OutOfGame = true },
+                ],
+            }
+        );
+
+        (one.InGame, one.Share).Should().Be((1, 0x2800));
+        (none.InGame, none.Share).Should().Be((0, 0));
+    }
+
     // 0x428a75 acts only on a block whose byte 2 bit 6 is set (docs/rules/new-settlers.md), so a player out of the game, which still
     // gives commands, gets no countdown step.
     [TestMethod]

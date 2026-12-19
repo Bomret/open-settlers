@@ -31,7 +31,9 @@ public static class GameFactory
     /// placement starts, as the original runs it for a player in the game (byte 2 bit 6). A setup that marks a player
     /// <see cref="PlayerSetup.OutOfGame"/> (<see cref="GameStart.Replay"/>) leaves the bit clear, as the emulator verbs that run without the
     /// settler supply do: that player still gives commands, but its placement starts no program and the player check
-    /// <c>0x42abed</c> skips it. The worlds that replay such a recording say so; a game of play never does.
+    /// <c>0x42abed</c> skips it. The worlds that replay such a recording say so; a game of play never does. With <paramref name="draws"/> the
+    /// game draws its random words from that port; a game of play gives none and draws from the generator the map's generation left
+    /// (<see cref="GeneratorDraws"/>). A test that replays a recording sets the generator it reads at a pass with it.
     /// </summary>
     public static Game Create(
         RuleTables tables,
@@ -43,7 +45,8 @@ public static class GameFactory
         bool settlerSupply = false,
         int settlerRate = 0,
         IReadOnlyCollection<Type>? withoutModulesOf = null,
-        GameStart? setup = null
+        GameStart? setup = null,
+        IRandomDraws? draws = null
     )
     {
         ArgumentOutOfRangeException.ThrowIfNegative(stockLevel);
@@ -105,7 +108,7 @@ public static class GameFactory
         var buildings = new BuildingTable();
         var settlers = new SettlerTable { Capacity = SettlerTable.SizeOf(map.Size) };
         var behaviours = new ActivityRegistry();
-        var draws = new GeneratorDraws(map.Generator);
+        draws ??= new GeneratorDraws(map.Generator);
         // The history reads the tick count of the game, which exists once the parts are wired.
         Game? game = null;
         var history = new GameHistory(

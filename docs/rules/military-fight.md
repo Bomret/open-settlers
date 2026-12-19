@@ -164,8 +164,35 @@ it steps in (frame `0x28` plus the height difference, state 4, mode `0xff`, the 
    (`0x4304f6`). `Msg_Post` sets bit 3 of the player's byte 2 and writes the code and position into one of 64 slots of the player (codes at
    `+0x1df4`, positions at `+0x1e34`). The recordings read `msg0=3:<flag>` and `msg1=2:<building>` and bit 3 of both players' byte 2 set.
 2. **A castle** (`0x60`): the attacker's timer becomes 0, the conqueror's `+0x15e` rises by 1 (the morale adjustment, [Military
-   gold](military-gold.md#the-morale-step)), and `Building_Remove` (`0x4617fd`) takes the castle down. The castle burns and the attacker goes
-   home (`capture-castle`). Where the owner's byte 5 bit 6 is set `Building_Remove` lowers the owner's `+0x15e` again; the recording had it clear.
+   gold](military-gold.md#the-morale-step)), and `Building_Remove` (`0x4617fd`) takes the castle down. The attacker stays in state `0x34` with
+   timer 0; at its next turn the castle burns, so it takes the walk home of the building of its own player or of a node with no building
+   (state `0x19`, mode 0). `Building_Remove` runs the territory update for a castle always (a hut type runs it only with knights inside), takes the
+   storage branch (the castle's item freed, [Storehouse](storehouse.md#the-take-down)), and leaves byte 5 bit 4 set. It takes the worker branch only
+   where byte 5 bit 6 is set: bit 3 of the owner's byte 3 (set at the castle's placement, read by no routine of the dump) is cleared, the owner's
+   `+0x15e` falls by 1, the building's word `+10` becomes `0x1fff` (the burn then counts down from it), and the settler the owner's word `+0x16e`
+   names (the castle's first settler, job 4, written at `0x442fd4`; 0 names none) loses its job bits and takes state `0x19` where it holds its node,
+   else `0x1c`. `capture-castle` stood the castle with bit 6 clear (the owner's `+0x15e` stays 0) and `capture-castle-worker` with it set (`+0x15e` -1,
+   morale `0001`, a burn of 356 passes). The conqueror's castle (building 1) is a site in both recordings (byte 4 `0xE0`, bit 7 under construction, progress word `+0xc` 0), and its first
+   settler (job 4, slot 0) builds it during the burn: its stamps in `set=` (`0x16B0`, `0x1838`) less the units the word rose by (`0x5800` and `0x11C00` shifted right 7)
+   give 5632 in both, 32 units after the clock of the capture (`down rng=`, `clock=5600`). The word ends at `0x5800` with byte 4 `0xE0` in `capture-castle` (the castle is still a
+   site, so its handler sums no gold) and wraps to `0x1C00` with byte 4 `0x60` in `capture-castle-worker` (the castle stands, its handler sums the 2 gold, `g=0.0.2`, `gt=2`). Both replay in `CaptureEmulatorTests`, which stands
+   the castle as the engine's placement gives it (a site) and runs the burn as the recording does: the engine's capture comes at another pass than the recording's, so the castle's settler (job 4), the conqueror's knights,
+   and the escaping settlers stand dormant until the burn's first pass, the attacker and the owner's castle settler (the recording's second party has none) stand dormant for good (the recording's attacker has walked home alone for 695 passes and stands away from the
+   castle), and at the burn's first pass the engine takes the recording's clock (`clock=5600` of `down rng=`), phase (700 passes from phase 0 leave 700 mod 33 = 7, and the burn's last pass runs phase 0), generator (`down rng=`: `3C8D,FEC4,AAC3`),
+   the heights and objects of the 17 by 17 nodes around the castle (`down heights=` and `down objects=`, which decide the escapers' walk and the search for a node to walk to), and the second party's settlers in the slots of the recording (32 on). It compares: the freed and
+   the escaping settlers, both players' strength and knight counts at the burn's last pass (the promotion of one of the conqueror's knights in `capture-castle-worker`, 3 to 4 strength and `3.0.0.0.0` to `2.1.0.0.0`, is a draw of
+   `CastleRoster.KnightIdle` that the replay reproduces: the generator moves at the same 28 passes as the original's, 0 to 355), both adjustments, both
+   morale words, the castle bit, the castle's item, the castle's occupied bit, its flag's storage mark (read from the recording's `flag=` line), the change of the
+   game's gold total, both players' weight counters (`w=`: the owner's falls by the castle's 20, 29 to 9; the harness points the state's word `+0xdc` at
+   `Building_Weights`), both players' gold sums and gold total, the conqueror's castle (byte 4 and the high byte of its progress, `burned` passes after its settler stands by), the morale words (the engine's share `+0x5a` is 0 where the players' setup is left out,
+   as the recordings' `m=` shows), both players'
+   owned nodes, and every building's owner, burn mark, byte 8, enemy distance, and gold. **Not replayed:** the line `burned` and the bytes of `set=` (the escaped settlers' states at the end are not compared),
+   `world=` (the engine holds no node bytes), `tc=` (0.0.0 at the start and the end of both recordings), `b2=` and the lines `msg0=` and `msg1=` (bit 3 of
+   the player's byte 2 is `Msg_Post`'s, and the engine posts no message, `FightBehavior.CaptureCastle`), byte 0 of the conqueror's flag 1 (`00>0C`, `00>84`: a
+   field of the flag item that the engine does not hold, [Item tables](item-tables.md)), and the flag bytes `0x34`, `0x36`, and `0x37` of the castle's flag
+   (the goods of its request words, which the engine does not hold). The castle's own settler sent
+   home (`+0x16e`) is in no recording (the owner's word names no job-4 settler); `CastleFallsTests` pins it in a made-up world. The owner's land is lost with the castle: a storehouse of the
+   owner stands on only where an occupied military building of the owner still claims its nodes ([Territory](territory.md)).
 3. **Any other type:** the flag's goods are released (`Flag_ReleaseGoods`, `0x4312ed`); each owner's `+0x116` and `+0x112` move by the
    building's weight (the table byte at `0x41e615`, `0x4305c8` to `0x430661`, [The weight counter](computer-executor.md#the-weight-counter)) and 7, and each owner's count of that type moves by 1 (the old owner's falls to 65535 where it held 0, as
    the mission's placement does not count its huts); every building on the second ring, 12 nodes, is taken down with `Building_Remove`
@@ -265,8 +292,8 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
   of two, the roads, the flag's owner, which becomes the conqueror's player as "the flag's owner bits change" does (`0x430985` neighborhood), and
   the flag's roads), and `Territory.HandOver` (the seven nodes and the blind counts, then `Territory.Update` and
   `ScanEnemyDistance`). The building's owner is `Building.Player`, which is writable. The attacker goes in through `Door { IntoBuilding: true }` (state 4,
-  mode `0xff`), as a defender that won steps back in. `src/Adapters.Tests/CaptureEmulatorTests.cs` replays fourteen recordings (hut, tower, large
-  castle, own, own with a full list, burning, spare attackers, lost land, ring, home razed, home kept, second attacker, gold, gold with the worker) and
+  mode `0xff`), as a defender that won steps back in. `src/Adapters.Tests/CaptureEmulatorTests.cs` replays sixteen recordings (hut, tower, large
+  castle, own, own with a full list, burning, spare attackers, lost land, ring, home razed, home kept, second attacker, gold, gold with the worker, castle, castle with the worker) and
   compares each building's owner, burn mark, occupied bit, enemy distance, gold and byte 8, both players' owned nodes, which attackers end inside, and,
   for the two gold recordings, the game's gold total of both players after the passes of the whole simulation. The staging places the second party's
   buildings in the list's order with their knights, clears the object the generated map holds on a node (the mission start does not judge the node), and
@@ -274,8 +301,8 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
   request for knights, and the first entry of a reinforcement in made-up worlds, and in a world of two parties the capture by player 1 of
   player 0's hut (the building, its flag, and its land read player 1; the geologist test
   `AGeologistPlayer1SendsToTheCapturedHutsFlagLeavesPlayer1sCastle` fails with the flag left at player 0), the attacker of player 1 that
-  goes home at player 0's castle with no defender, the attacker that calls out the castle's first defender, and the defender that wins and
-  stands in the castle again. Not replayed: the castle (`capture-castle`, recorded to the end of its burn) and the castle's defence, which no recording reaches.
+  takes player 0's castle with no defender down (the conqueror's adjustment rises), the attacker that calls out the castle's first defender, and the defender that wins and
+  stands in the castle again. The castle (`capture-castle`, `capture-castle-worker`, recorded to the end of its burn) replays in `CaptureEmulatorTests` and `CastleFallsTests`; the castle's defence is replayed by no recording.
 - **Events and readouts:** `Captured` is recorded on the building after the hand-over, naming the old and the new owner; the building's readout
   names `player` live, and the digest mixes the owner, the occupied bit, and byte 8.
 - **The arrival** of a knight at the flag clears its timer (`0x43858f`), so the attacker acts at its next turn; the first port left the timer of the last
@@ -284,8 +311,7 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
   castle, `Calls` lowers `PlayerBlocks.Defenders` in place of the building's count of knights on the way, `FightBehavior.Finish` leaves the
   castle's counts alone when the attacker wins, and `KnightRules.EnterCastle` takes a defender that won back as a castle defender and raises
   `PlayerBlocks.Defenders`.
-- **Not ported:** the messages (`Msg_Post`), the castle's take-down (the engine's castle branch of `Building_Remove` is not ported, so an attacker at
-  a castle with no defender goes home, and the conqueror's adjustment (`+0x15e`) stays 0), the owner's type count word and the owned nodes' adjustment of 7 (`+0x112`;
+- **Not ported:** the messages (`Msg_Post`), the owner's type count word and the owned nodes' adjustment of 7 (`+0x112`;
   the engine derives the node count; the weight `+0x116` moves, [The weight counter](computer-executor.md#the-weight-counter)). The state-2 knight branch is ported in part: the look ends on a knight of another player in a `Walks` activity (slice 06, part B).
 - `Building.Occupied` is a stored flag, set at the first knight's entry (`KnightRules.Start`), at a layout's or a roster's placement of knights
   (`Garrison`, `CastleRoster`), and at a capture, and cleared by the take-down, as the original's bit 4 of byte 5. A defender out in a fight and an
