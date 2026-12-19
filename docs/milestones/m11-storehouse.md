@@ -6,8 +6,8 @@ their addresses and the program index.
 
 The game plays a storehouse on both content sets: `play/storehouse-game.play` (History Edition) and
 `play/basic-storehouse-game.play` (basic set) run on `layouts/storehouse-game.jsonc`. Each builds a storehouse,
-sets its switches, checks its stock and its waiting settlers, takes it down, and pins the digest of the run. The
-History Edition script also takes the second party's castle. `src/Launch.Tests/StorehouseGameLayoutTests.cs` runs the
+sets its switches in its panel, checks its stock and its waiting settlers, takes it down, and pins the digest of the run.
+Both scripts also take the second party's castle, and the second party's storehouse burns with the castle's land. `src/Launch.Tests/StorehouseGameLayoutTests.cs` runs the
 layout twice to one digest.
 
 ## Open
