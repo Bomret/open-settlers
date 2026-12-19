@@ -103,7 +103,9 @@ at `+0xe`), and its flag's request bytes `+0x42` and `+0x44` are cleared.
   another job takes none.
 - The player's strength falls by the sum and the counts of the jobs fall by one for each freed settler. The castle bit (byte 2
   bit 0) of the player is set before and after the burn: the take-down does not clear it.
-- The burning building's slot is free after the countdown has run out; most escaped settlers are still in state `0x1c` when it frees (`capture-castle`, `down-store-many`).
+- The burning building's slot is free after the countdown has run out; the burned lines show the escaped settlers
+  in several states when it frees: in `capture-castle` all but one are still in `0x1c` (one in `0x35`); in `down-store-many` the first eight are in `0x10` and the last five in
+  `0x1c`; in `down-store-few` six are in `0x10` and one in `0x35`; in `capture-castle-worker` most are in `0x35`.
 
 ## The searches
 

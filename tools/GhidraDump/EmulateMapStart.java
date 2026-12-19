@@ -4436,7 +4436,6 @@ public class EmulateMapStart extends GhidraScript {
      */
     private void standMiniStores() throws Exception {
         flagStoresApplied = true;
-        nodeStoresApplied = true;
         if (storesSetting.isEmpty()) {
             return;
         }
@@ -4444,7 +4443,10 @@ public class EmulateMapStart extends GhidraScript {
         int n = 0;
         for (String entry : storesSetting.split(";")) {
             String[] fields = (entry + "///").split("/", -1);
-            String[] head = (fields[0].startsWith("@") ? fields[0].substring(1) : fields[0]).split(",");
+            if (fields[0].startsWith("@")) {
+                throw new IllegalArgumentException("the verb does not apply the stores entry " + entry);
+            }
+            String[] head = fields[0].split(",");
             int slot = 26 + n++;
             long at = MINI_STORAGES + 0x78L * slot;
             emu.writeMemory(toAddr(at), new byte[0x78]);
