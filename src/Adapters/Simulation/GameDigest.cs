@@ -267,20 +267,14 @@ public sealed class GameDigest : IGameDigest
         }
     }
 
-    // Every storage item past a player's first (its stock, waiting settlers, and counts of leaving and jobless settlers, in slot order), and
-    // the jobless count of a first item where it is not 0 (the first items' other parts are mixed elsewhere). A game with one storage a
-    // player and no jobless settlers leaves the digest as it is.
+    // Every storage item past a player's first: its stock, waiting settlers, and counts of leaving and jobless settlers, in slot order (the
+    // first items' parts are mixed elsewhere). A game with one storage a player leaves the digest as it is.
     static void MixStorages(Game game, ref ulong hash)
     {
         foreach (var item in game.Storages.All)
         {
             if (item == game.Storages.Of(item.Player))
             {
-                if (item.JoblessCount != 0)
-                {
-                    hash = Mix(Mix(hash, item.Slot), item.JoblessCount);
-                }
-
                 continue;
             }
 

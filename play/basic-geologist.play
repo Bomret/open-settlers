@@ -51,4 +51,4 @@ dump world
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move, and with them the nodes the geologist signs (the small type 3
 # deposit lay at 26,12 before). With the stock back at 3 the earlier pin and the earlier sign hold.
-expect digest = 72c0ba4e7de958e7
+expect digest = 98a821228b3925be

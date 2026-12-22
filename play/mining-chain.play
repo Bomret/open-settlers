@@ -222,4 +222,4 @@ expect knights = 71
 expect swords = 126
 expect shields = 126
 dump chain-done
-expect digest = 223bac819552e741
+expect digest = 3700bad2d0d19683

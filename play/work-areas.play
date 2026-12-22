@@ -16,10 +16,10 @@ expect-at 28 18 building
 
 # The ticks hold from the fast-forward until the next shot, so the digest before and after the press is of one tick.
 fast-forward until ticks >= 40 max 100
-expect digest = 2a99d6f2c94291ed
+expect digest = 1ba0711906d5e234
 button Work areas
 wait 0.3
-expect digest = 2a99d6f2c94291ed
+expect digest = 1ba0711906d5e234
 shot tint 28 18 7 1
 
 # Off again: the tint is gone.

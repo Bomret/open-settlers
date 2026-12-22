@@ -41,4 +41,4 @@ wait 0.3
 expect-at 21 10 woodcutter-hut
 shot placed 14 10 12 2
 list placed
-expect digest = c56a7901a561a4d5
+expect digest = db7ca14ef6809af1

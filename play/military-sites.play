@@ -40,4 +40,4 @@ click-tile 22 5
 button Guard hut
 wait 0.3
 expect-count building = 4
-expect digest = 7afaa455a927e915
+expect digest = 04b17f8c6931dea4

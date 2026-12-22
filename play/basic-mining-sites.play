@@ -65,4 +65,4 @@ list sites
 dump sites
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
-expect digest = 24720eb7379d93bc
+expect digest = dc07f3e022b3dc6d

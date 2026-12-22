@@ -50,4 +50,4 @@ expect-at 26 11 sign-type-1-small
 shot signs 27 11 4 3
 list world
 dump world
-expect digest = cf423aa2ae3342e3
+expect digest = dc4f87611350f856

@@ -49,4 +49,5 @@ name castle 24 3 castle
 expect-event castle switch-set
 expect stones < 3
 # The digest of the game after the four switch commands and the refused one, pinned from this run: the switch states of the three storages are part of it.
-expect digest = c37da1c2ed1d6b9a
+# The digest mixes every storage past a player's first (stock, waiting settlers, counts of leaving and jobless settlers), so this pin moves with a storehouse's holdings.
+expect digest = 182477e006d1d70a
