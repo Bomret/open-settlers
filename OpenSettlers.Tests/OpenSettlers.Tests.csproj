@@ -29,7 +29,7 @@
   <ItemGroup>
     <None Include="map-digests.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="windows-run.txt" CopyToOutputDirectory="PreserveNewest" />
-    <!-- The file lives in OpenSettlers.Adapters.Tests/, which checks it; EmulatorLaunchTests compares launches
+    <!-- The file lives in src/Adapters.Tests/Settlers/, whose tests check it; EmulatorLaunchTests compares launches
          with it. -->
     <None
       Include="../src/Adapters.Tests/Settlers/settler-supply.txt"
