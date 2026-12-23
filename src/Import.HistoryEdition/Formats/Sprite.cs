@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace OpenSettlers.Formats;
+namespace OpenSettlers.Import.HistoryEdition.Formats;
 
 /// <summary>
 /// A transparent sprite (<c>docs/rules/graphics-images.md</c>): a <see cref="GraphicHeader"/> and a

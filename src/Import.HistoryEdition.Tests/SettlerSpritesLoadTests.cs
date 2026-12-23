@@ -37,7 +37,7 @@ public sealed class SettlerSpritesLoadTests
         };
 
         var failure = FluentActions
-            .Invoking(() => SettlerSprites.Fill(overlay, OpenSettlers.Formats.PaletteFile.Read(new byte[768]), colour))
+            .Invoking(() => SettlerSprites.Fill(overlay, PaletteFile.Read(new byte[768]), colour))
             .Should()
             .ThrowExactly<ArgumentOutOfRangeException>()
             .Which;

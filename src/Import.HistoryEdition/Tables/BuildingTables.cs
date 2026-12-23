@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Tables;
 
 /// <summary>
 /// The original's building types as the History Edition importer knows them (ADR 0020, INV-0008): the 23 types with their codes, the

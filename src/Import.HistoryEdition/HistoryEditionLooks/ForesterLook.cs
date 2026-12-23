@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.HistoryEditionLooks;
 
 /// <summary>
 /// The forester's look (<c>0x43fd88</c>, the waiting and planting frames included): the work's constant for a figure byte from 0x80

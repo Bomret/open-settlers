@@ -1,8 +1,7 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Tests;
+namespace OpenSettlers.Tests.Formats;
 
 [TestClass]
 public sealed class IndexedImageTests

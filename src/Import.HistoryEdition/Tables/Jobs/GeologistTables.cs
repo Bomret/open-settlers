@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
 
 /// <summary>
 /// The geologist's tables: his figure adds from the immediates of his handler (<c>0x4403f5</c>), where the stub of job 20 must jump to it

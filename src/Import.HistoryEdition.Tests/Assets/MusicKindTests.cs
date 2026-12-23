@@ -2,7 +2,7 @@ using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace OpenSettlers.Tests;
+namespace OpenSettlers.Tests.Assets;
 
 [TestClass]
 public sealed class MusicKindTests

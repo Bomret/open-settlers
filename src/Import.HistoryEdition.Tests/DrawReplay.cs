@@ -18,7 +18,7 @@ static class DrawReplay
     // The header bytes 0 and 1 of each figure entry that reads: the shift of its second figure (0x4066d2, 0x4066e4).
     static Dictionary<int, (int X, int Y)> Shifts(Install install)
     {
-        var archive = Formats.ArchiveFile.Read(install.ReadAll(TerrainGraphics.ArchiveFile));
+        var archive = ArchiveFile.Read(install.ReadAll(TerrainGraphics.ArchiveFile));
         var shifts = new Dictionary<int, (int X, int Y)>();
         for (
             var entry = SettlerFigureTables.FigureBase;
@@ -26,14 +26,14 @@ static class DrawReplay
             entry++
         )
         {
-            if (archive[entry].State == Formats.EntryState.Absent)
+            if (archive[entry].State == EntryState.Absent)
             {
                 continue;
             }
 
             try
             {
-                var header = Formats.SpriteFile.Read(archive.Data(archive[entry])).Header;
+                var header = SpriteFile.Read(archive.Data(archive[entry])).Header;
                 shifts[entry] = (header.First, header.Second);
             }
             catch (InvalidDataException)
@@ -67,7 +67,7 @@ static class DrawReplay
         }
 
         var tables = TestProgram.Tables();
-        var archive = Formats.ArchiveFile.Read(install.ReadAll(TerrainGraphics.ArchiveFile));
+        var archive = ArchiveFile.Read(install.ReadAll(TerrainGraphics.ArchiveFile));
         var sequences = archive.Data(archive[2]).ToArray();
         var figureTables = SettlerFigureTables.From(tables, sequences);
         var steps = new StepOffsets(sequences);

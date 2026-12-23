@@ -14,7 +14,7 @@ namespace OpenSettlers.Tests;
 public sealed class JobRulesGeneratorTests
 {
     const string Framework = """
-        namespace OpenSettlers.Domain
+        namespace OpenSettlers.Domain.Jobs
         {
             public abstract record Job;
             public sealed record Alpha : Job;
@@ -24,7 +24,7 @@ public sealed class JobRulesGeneratorTests
         {
             public sealed class JobParts;
             public abstract class JobRules { }
-            public abstract class JobRules<TJob> : JobRules where TJob : OpenSettlers.Domain.Job
+            public abstract class JobRules<TJob> : JobRules where TJob : OpenSettlers.Domain.Jobs.Job
             {
                 protected JobRules(JobParts parts) { }
             }
@@ -57,11 +57,11 @@ public sealed class JobRulesGeneratorTests
         Framework,
         """
             namespace OpenSettlers.Application.Jobs;
-            public sealed class BetaRules(JobParts parts) : JobRules<OpenSettlers.Domain.Beta>(parts);
+            public sealed class BetaRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Beta>(parts);
             """,
         """
             namespace OpenSettlers.Application.Jobs;
-            public sealed class AlphaRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
+            public sealed class AlphaRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Alpha>(parts);
             """,
     ];
 
@@ -106,7 +106,7 @@ public sealed class JobRulesGeneratorTests
             Framework,
             """
             namespace OpenSettlers.Application.Jobs;
-            public sealed class LoneRules : JobRules<OpenSettlers.Domain.Alpha>
+            public sealed class LoneRules : JobRules<OpenSettlers.Domain.Jobs.Alpha>
             {
                 public LoneRules() : base(new JobParts()) { }
             }
@@ -126,8 +126,8 @@ public sealed class JobRulesGeneratorTests
             Framework,
             """
             namespace OpenSettlers.Application.Jobs;
-            public sealed class FirstRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
-            public sealed class SecondRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
+            public sealed class FirstRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Alpha>(parts);
+            public sealed class SecondRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Alpha>(parts);
             """
         );
 
@@ -145,7 +145,7 @@ public sealed class JobRulesGeneratorTests
             Framework,
             """
             namespace OpenSettlers.Application.Jobs;
-            public sealed class GenericRules<T>(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
+            public sealed class GenericRules<T>(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Alpha>(parts);
             """
         );
 
@@ -166,7 +166,7 @@ public sealed class JobRulesGeneratorTests
             namespace OpenSettlers.Application.Jobs;
             public class Holder
             {
-                {{access}} sealed class HiddenRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
+                {{access}} sealed class HiddenRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Alpha>(parts);
             }
             """
         );
@@ -191,7 +191,7 @@ public sealed class JobRulesGeneratorTests
             {
                 {{outer}} class Mid
                 {
-                    {{inner}} sealed class DeepRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
+                    {{inner}} sealed class DeepRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Alpha>(parts);
                 }
             }
             """
@@ -211,7 +211,7 @@ public sealed class JobRulesGeneratorTests
             namespace OpenSettlers.Application.Jobs;
             public class Holder
             {
-                private protected sealed class HiddenRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
+                private protected sealed class HiddenRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Alpha>(parts);
             }
             """
         );
@@ -229,7 +229,7 @@ public sealed class JobRulesGeneratorTests
             namespace OpenSettlers.Application.Jobs;
             public class Outer<T>
             {
-                public sealed class InnerRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
+                public sealed class InnerRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Alpha>(parts);
             }
             """
         );
@@ -247,8 +247,8 @@ public sealed class JobRulesGeneratorTests
             namespace OpenSettlers.Application.Jobs;
             public class Holder
             {
-                internal sealed class InnerRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
-                public sealed class OuterRules(JobParts parts) : JobRules<OpenSettlers.Domain.Beta>(parts);
+                internal sealed class InnerRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Alpha>(parts);
+                public sealed class OuterRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Beta>(parts);
             }
             """
         );
@@ -269,7 +269,7 @@ public sealed class JobRulesGeneratorTests
             Framework,
             """
             namespace OpenSettlers.Application.Jobs;
-            public abstract class BaseRules<T> : JobRules<T> where T : OpenSettlers.Domain.Job
+            public abstract class BaseRules<T> : JobRules<T> where T : OpenSettlers.Domain.Jobs.Job
             {
                 protected BaseRules() : base(null!) { }
             }

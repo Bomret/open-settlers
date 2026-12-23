@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace OpenSettlers.Tests;
+namespace OpenSettlers.Tests.Tables;
 
 // The tables are found by address through the section headers of the executable. The synthetic executables are
 // built here (INV-0001). The digests of the real tables are those of the emulator harness (ADR 0008):

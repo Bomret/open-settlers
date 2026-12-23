@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Formats;
 using static OpenSettlers.Testing.GraphicEntries;
 using static OpenSettlers.Tests.ObjectPayloads;
 

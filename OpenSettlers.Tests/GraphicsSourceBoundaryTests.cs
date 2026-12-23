@@ -159,7 +159,7 @@ public sealed class GraphicsSourceBoundaryTests
                 "HistoryEditionAssets",
                 "JobTableNames",
                 "Import.HistoryEdition",
-                "OpenSettlers.Formats",
+                "OpenSettlers.Import.HistoryEdition.Formats",
                 "StepOffsets",
                 "FigureAdds",
                 "FigureHandler",

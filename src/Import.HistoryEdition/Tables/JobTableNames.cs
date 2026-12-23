@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Tables;
 
 /// <summary>
 /// The state names the jobs' tables modules state, as the name table of the adapters reads them: the registry itself stays

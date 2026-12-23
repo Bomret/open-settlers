@@ -31,6 +31,7 @@
     <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />
     <Using Include="OpenSettlers.Import.HistoryEdition" />
+    <Using Include="OpenSettlers.Import.HistoryEdition.Tables" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Testing/OpenSettlers.Testing.csproj" />
@@ -81,7 +82,7 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <None
-      Include="..\Import.HistoryEdition.Tests\computer-characters.txt"
+      Include="..\Import.HistoryEdition.Tests\Tables\computer-characters.txt"
       Link="computer-characters.txt"
       CopyToOutputDirectory="PreserveNewest"
     />

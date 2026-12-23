@@ -1,7 +1,6 @@
 using System;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Assets;
 
 /// <summary>
 /// The entries that no routine of the program is shown to reach: every routine that finds an entry in the archive

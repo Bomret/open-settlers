@@ -35,7 +35,7 @@ cover. Four rules matter here:
 character 1 to 11, from the tables at `0x420c41`, `0x420c57`, `0x420c6d`, `0x420c83`, `0x420c99`, and `0x420caf`, to
 `+0x18e`, `+0x190`, `+0x192`, `+0x194`, `+0x196`, and `+0x198`. The words cap the computer player's military level,
 weigh its attacks, mask the attack targets it may choose, and cap its drive to expand. The notes of the routines that
-read them name each word. `src/Import.HistoryEdition.Tests/computer-characters.txt` holds the words the routine stores
+read them name each word. `src/Import.HistoryEdition.Tests/Tables/computer-characters.txt` holds the words the routine stores
 for each character, as the emulator verb `character` printed them, and the install test of the importer compares the
 tables with them.
 

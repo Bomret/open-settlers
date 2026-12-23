@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
 
 /// <summary>
 /// The knights' tables: for each level (the jobs 22 to 26) the figure adds from the immediates of the level's figure handler

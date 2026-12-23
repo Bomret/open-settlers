@@ -3,7 +3,7 @@
 This note records the attack task of the computer opponent (`Ai_AttackTask`, `0x46c262`, slots 4 and 12 of the executor's rotation,
 [Computer executor](computer-executor.md#the-rotation)). Evidence: the program index rows of `0x46c262`, `0x46c240`, `0x4709c6`, `0x444780`, `0x44ad82`, and
 `0x478f2b`, read from the instructions of the program, and the emulator verb `aiattack` (`tools/GhidraDump/README.md`). The recordings are
-`src/Application.Tests/Computer/computer-attack.txt` (106 runs of the task) and `src/Import.HistoryEdition.Tests/attack-chances.txt` (the table). The task is a rule of
+`src/Application.Tests/Computer/computer-attack.txt` (106 runs of the task) and `src/Import.HistoryEdition.Tests/Tables/attack-chances.txt` (the table). The task is a rule of
 computer players alone (INV-0019): only the executor of a player whose block marks it a computer player calls it. It acts through the player's `Attack`
 command only ([Computer executor](computer-executor.md#the-command-sink)), which the launch of [The attack](military-attack.md#the-launch) applies as it applies a person's.
 

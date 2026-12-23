@@ -2,10 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Formats;
 using static OpenSettlers.Testing.GraphicEntries;
 
-namespace OpenSettlers.Tests;
+namespace OpenSettlers.Tests.Formats;
 
 [TestClass]
 public sealed class GraphicFileTests

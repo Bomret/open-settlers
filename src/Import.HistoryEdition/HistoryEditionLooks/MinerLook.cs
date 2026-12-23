@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.HistoryEditionLooks;
 
 /// <summary>
 /// The miner's look (<c>0x43fdf5</c>): the work's constant for a figure byte from 0x80; below it the constant of the good of a dig where he

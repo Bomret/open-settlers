@@ -6,7 +6,7 @@ using OpenSettlers.Import.HistoryEdition;
 // no code of the original; NameTableTests checks the list against them, the generator against the modules (TAB006).
 [assembly: CoreStateCodes(1, 2, 3, 4, 5, 6, 7, 0xf, 0x10, 0x19, 0x1c, 0x42, 0x4a)]
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Tables;
 
 /// <summary>
 /// What the importer and the name table ask of a <see cref="JobTables{TJob}"/> module without knowing its job type. The generated

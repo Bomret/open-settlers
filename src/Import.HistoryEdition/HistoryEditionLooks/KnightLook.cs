@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.HistoryEditionLooks;
 
 /// <summary>
 /// The knight's look (<c>0x4404ab</c> for the first level, <c>0x4404de</c> and the next three for the others): for a figure byte from 0xc0 the

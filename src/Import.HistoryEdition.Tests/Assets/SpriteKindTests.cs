@@ -2,9 +2,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Tests;
+namespace OpenSettlers.Tests.Assets;
 
 [TestClass]
 public sealed class SpriteKindTests

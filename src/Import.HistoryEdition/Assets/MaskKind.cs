@@ -1,7 +1,6 @@
 using System;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Assets;
 
 /// <summary>
 /// The entries the program draws as masks, the graphics that hold only runs of skipped and covered pixels

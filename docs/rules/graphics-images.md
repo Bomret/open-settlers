@@ -272,7 +272,7 @@ terrain; the texture entries show as raw images. All previews use the game's pal
 
 **Status:** confirmed routines (`0x427642`, `0x4278be`, `0x427a25`), tables read from `Siedler1.exe`; the screen layout is
 **inferred** from the masks. The engine's `TerrainRules` holds the tables, and only the History Edition graphics source
-(`src/MapView/HistoryEditionSource.cs`) reads them: the shared builders give a draw term for every triangle, and the source
+(`src/Import.HistoryEdition/HistoryEditionSource.cs`) reads them: the shared builders give a draw term for every triangle, and the source
 draws nothing for a triangle with no mask.
 
 A tile has an upper triangle (apex the tile's node, base the nodes south and south-east of it) and a lower one (apex the

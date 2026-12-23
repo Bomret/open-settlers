@@ -63,9 +63,9 @@ with a byte-wise, case-sensitive comparison, and answers with no value when the 
 ## In the engine
 
 The engine reads a text file as bytes in and keys with values out, plus the lines the program would
-skip, with their numbers and reasons (`src/Formats/TextFile.cs`). The asset check reports such a line
+skip, with their numbers and reasons (`src/Import.HistoryEdition/Formats/TextFile.cs`). The asset check reports such a line
 as a failure of its file, because a line the program skips in a shipped file is a defect there. A blank
 line counts, though the program skips it without harm. The browser shows one table of all keys, one
-value column per language, with an empty cell where a language lacks the key (`src/Assets/TextKind.cs`).
+value column per language, with an empty cell where a language lacks the key (`src/Import.HistoryEdition/Assets/TextKind.cs`).
 The reader goes on after a too-long line. The table therefore shows the keys of such a file, though the
 program loads none of them.

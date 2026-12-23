@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.HistoryEditionLooks;
 
 /// <summary>
 /// The sawmiller's look (<c>0x43fc21</c>): the saw's constant for a figure byte from 0x80, the plank's for the step that takes it

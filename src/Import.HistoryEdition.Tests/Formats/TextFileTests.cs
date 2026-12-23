@@ -1,9 +1,8 @@
 using System.Linq;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Tests;
+namespace OpenSettlers.Tests.Formats;
 
 [TestClass]
 public sealed class TextFileTests

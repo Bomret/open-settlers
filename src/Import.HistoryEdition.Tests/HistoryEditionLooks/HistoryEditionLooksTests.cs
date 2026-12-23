@@ -2,7 +2,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Tests;
+namespace OpenSettlers.Tests.HistoryEditionLooks;
 
 // The branches of the History Edition looks (the figure handlers at 0x43f8ae to 0x43fed8, docs/rules/settlers.md): each look
 // adds one constant of the job's table by the figure byte (from 0x80 is the work) and the activity. The tables are made up with a

@@ -1,5 +1,3 @@
-using OpenSettlers.Formats;
-
 namespace OpenSettlers.Import.HistoryEdition;
 
 /// <summary>

@@ -2,9 +2,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Tests;
+namespace OpenSettlers.Tests.Assets;
 
 /// <summary>The entries the other kinds leave: rule data, the sprites drawn over color 8, and the entries no routine reads.</summary>
 [TestClass]
