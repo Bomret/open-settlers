@@ -39,7 +39,7 @@ A click is a press and release of the left mouse button, or a tap on a touchpad,
 press that moves the view by more than a few pixels is a drag and places nothing. A click goes to the node whose
 point is nearest to it. A click on a flag's picture goes to that flag's node. Where two flag pictures overlap, the click goes to the southern flag. If both flags are in one row, it goes to the eastern one.
 
-The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons, the button of each building type the content set adds, and the Remove, Geologist, and Attack buttons are on/off buttons. At most one is on: pressing one turns the others
+The game view's buttons stand in one column right of the map, top to bottom in the order named here, but for the building buttons (Woodcutter to the last added type), which fill two columns of a grid, row by row. The Flag, Road, Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, Granite mine, Coal mine, Iron mine, Gold mine, Iron smelter, Gold smelter, Toolmaker, and Weaponsmith buttons, the button of each building type the content set adds, and the Remove, Geologist, and Attack buttons are on/off buttons. At most one is on: pressing one turns the others
 off. The Remove and Geologist buttons share a row, and the Attack button shares the next with the Knights count. The Build help, Work areas, and Settings buttons are on/off buttons apart from them (below). The Speed button stands last (below).
 
 ### No button on
@@ -54,7 +54,7 @@ off. The Remove and Geologist buttons share a row, and the Attack button shares 
 A click puts a flag on the node. The node must lie in the castle's territory and allow a flag: for example, a flag
 does not go next to another flag, or on a tree or a stone. A flag on a node of a road splits the road into two roads
 that meet at the new flag. The carrier of the old road keeps one half, and the other half waits for a carrier
-to come from the castle.
+to come from a storage.
 
 ### Road
 
@@ -80,32 +80,33 @@ the new road at the flag.
 Escape, a right click, a click on the Road button, another button, or a new map drops a road that is not finished.
 Nothing of it is left on the map. Escape also turns the Road button off.
 
-### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, and the mining buttons
+### Woodcutter, Forester, Stonecutter, Sawmill, Fisher, Farm, Pig farm, Butcher, Mill, Baker, Guard hut, Watchtower, Large castle, Storehouse, and the mining buttons
 
 These buttons are the stand-in for the original's build panel. A click puts a building site of the button's type on the
 node and its flag on the node south-east of it. Where a flag with no building stands there already, the site takes that flag.
 Where a road runs through the node south-east of the site, the flag splits that road like the Flag button does. The node must
 be a site for the type's size. The woodcutter, the forester, the stonecutter, the fisher, the mill, and the guard hut are small buildings.
-They need a site for a small or a large building. The sawmill, the farm, the pig farm, the butcher, the baker, the watchtower, and the large castle are large
+They need a site for a small or a large building. The sawmill, the farm, the pig farm, the butcher, the baker, the watchtower, the large castle, and the storehouse are large
 buildings. They need a site for a large building. Such a site has, for example, no tree or stone on it,
 and nothing on or around the node south-east of it but such a flag. Connect the site's flag to the castle with a road. A
-building site has no worker. A finished guard hut, watchtower, or large castle asks the castle for knights. The first knight
+building site has no worker. A finished guard hut, watchtower, or large castle asks your storages for knights. The first knight
 that arrives occupies it, and its territory grows ([Military buildings](rules/military-buildings.md#the-knights-arrival)). An occupied building
-then asks the castle for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
+then asks your storages for gold up to the room of its type and keeps what arrives ([Gold and morale](rules/military-gold.md)). The list of the things names each
 military building's `gold` and `gold-coming`, and the game's dump ends with the player's `morale`, `gold-total`, and `strength`, then `phases` (33, or 49 in a game with a computer player) and a `computer-N` line for each computer player with its character, intelligence, and executor state. The guard hut is refused on mountain land, which only a mine fits. The site shows as the original draws a site that has not started.
 
-The History Edition set has the 21 building buttons above, in that order. A content set that adds building types has one more
+The History Edition set has the 22 building buttons above, in that order. A content set that adds building types has one more
 button for each. The added buttons follow Weaponsmith, sorted among themselves by stable name. A button's text is the stable
 name with its hyphens as spaces and its first letter capital. The Charcoal burner button is an example. A play script presses
 a button by that text. The button puts a site of its type by the rules of the type's size above. The game view still fits the
-window. The original's 21 labels set the panel's width. A longer added label is trimmed with an ellipsis and shows whole as
+window. The original's 22 labels set the panel's width. A longer added label is trimmed with an ellipsis and shows whole as
 the button's tooltip, so an added type leaves the map's width as it is.
 
 The mine buttons put a mine on a mountain site. The build help marks such a site as a mine. A mine button refuses any other node.
 A mine site needs no digger.
 
 The smelter, Toolmaker, and Weaponsmith buttons put a large building on a site for a large building. They refuse a mountain site.
-A finished mine, smelter, toolmaker, or weaponsmith asks the castle for its worker ([Mining buildings](rules/mining-buildings.md)).
+A finished mine, smelter, toolmaker, or weaponsmith asks your storages for its worker ([Mining buildings](rules/mining-buildings.md)).
+A finished storehouse asks your storages for a carrier, who becomes its keeper ([Storehouse](rules/storehouse.md#the-keeper)).
 A miner eats the food the mine is sent and digs its deposit ([Mining](rules/mining.md)). The smelter workers make iron or gold from coal and ore
 ([Smelting](rules/smelting.md)). The toolmaker makes a tool from a plank and iron ([Toolmaking](rules/toolmaking.md)). The weaponsmith makes swords and shields from coal and iron
 ([Weaponsmithing](rules/weaponsmithing.md)).
@@ -118,23 +119,24 @@ the burn frees its node.
 
 ### Attack
 
-The Attack button stands below Remove and Geologist, with a Knights count beside it. A click on a military building of another player
+The Attack button stands below Remove and Geologist, with a Knights count beside it. A click on a military building or the castle of another player
 sends your knights against it ([The attack](rules/military-attack.md)).
 
 The target must be finished and occupied. It must stand at the enemy distance 3. Its catalog entry must state an attack.
 
 The knights are those of your buildings within the reach of that entry that stand above each line's kept minimum. The reach is 32 rings in
-the History Edition and 16 in the basic set. The Attackers setting picks the lowest levels or the highest.
+the History Edition and 16 in the basic set, where an attack on a castle reaches 9. The Attackers setting picks the lowest levels or the highest.
 
 The count is the Knights number. Where it is 0, the count is the number the window opens with: the knights found, at most the entry's
-offer. The offer is 3, 6, 12, or 20 in the History Edition and 2, 5, or 10 in the basic set, by the target's type. A count above the
+offer. The offer is 3, 6, 12, or 20 in the History Edition and 2, 5, 10, or 12 in the basic set, by the target's type. A count above the
 knights available sends all of them.
 
 A click sends nobody and changes nothing where the node holds no such building, where no knight stands above a kept minimum, and with
 any other click. The Attack button never places a castle, a flag, or a building.
 
 The knights step out, walk to the target's flag, and call out the defenders there. Each fight ends with the death of the loser. The last
-attacker takes a building left without defenders. The attackers that remain walk on or home ([The fight](rules/military-fight.md)).
+attacker takes a building left without defenders. A castle left without defenders burns down, and its owner plays on with its
+storehouses. The attackers that remain walk on or home ([The fight](rules/military-fight.md)).
 
 A cross stands over an attackable building. The History Edition set shows the flag mark of the enemy distance 3, which the original draws
 on a military building there. The basic set draws a cross of its own.
@@ -142,7 +144,7 @@ on a military building there. The basic set draws a cross of its own.
 ### Geologist
 
 The Geologist button stands below Remove. A click on a flag of yours sends a geologist to it ([The geologist](rules/geologist.md)).
-The castle's waiting geologist goes first. Otherwise a settler without a job and a hammer becomes one.
+A geologist who waits in a storage goes first. Otherwise a settler without a job and a hammer becomes one.
 
 The geologist tests the mountain nodes around the flag and puts a sign on each. The sign's color shows the deposit's type.
 A tall sign shows a large amount and a short sign a small one. A blank sign shows that he found nothing.
@@ -152,7 +154,7 @@ A flag or a building takes the node over a sign. The event history of the settle
 A click sends nobody and changes nothing in these cases:
 
 - The node holds no flag of yours.
-- No road joins the flag to the castle.
+- No road joins the flag to a storage.
 - No geologist waits, and no settler without a job and a hammer is there.
 
 ### Build help
