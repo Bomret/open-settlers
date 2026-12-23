@@ -4,6 +4,7 @@
     <InternalsVisibleTo Include="OpenSettlers.Launch.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.Application" />
     <Using Include="OpenSettlers.Domain" />
     <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using OpenSettlers.Domain;
 using OpenSettlers.Domain.Testing;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Application.Testing;
 

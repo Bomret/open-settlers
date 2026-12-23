@@ -3,7 +3,7 @@
 This note records the settings task of the computer opponent (`0x47378a`, slot 0 of the executor's rotation): its military half (`0x46cf43`), its
 distribution half (`0x473795`), and the recruiting routine (`0x447770`) the military half calls. Evidence: the program index rows of those
 routines, the tables at `0x46d5ff` and `0x46d643`, and the emulator verbs `distribute`, `settings`, and `recruit` (`tools/GhidraDump/README.md`).
-The recordings are `src/Application.Tests/computer-settings.txt`. The task acts through the computer player's commands only
+The recordings are `src/Application.Tests/Computer/computer-settings.txt`. The task acts through the computer player's commands only
 ([Computer executor](computer-executor.md#the-command-sink)). The settings it writes are the ones a person's panels write
 ([Military settings](military-settings.md), [Distribution](distribution.md)).
 

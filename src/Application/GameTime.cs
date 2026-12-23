@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Application;
 
 /// <summary>
 /// A moment or span of game time: a whole count of ticks of 80 milliseconds from the start of the game (<c>CONTEXT.md</c>,

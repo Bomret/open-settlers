@@ -6,9 +6,8 @@ Target audience: LLMs working in this repo. The folder layout is in `README.md` 
 
 `OpenSettlers.<Folder>`, one namespace per folder of `src/`. For example, `OpenSettlers.Formats`. Tests use
 `OpenSettlers.Tests`, in every test project. A feature folder adds its name to the namespace of its project
-([Feature folders](#feature-folders)). The layers are the exception: `src/Domain/` is `OpenSettlers.Domain`, and both
-`src/Application/` and `src/Adapters/Simulation/` are `OpenSettlers.Simulation`. Two source folders are exceptions
-too (ADR 0017): `src/Import.HistoryEdition/Formats/` is `OpenSettlers.Formats`, and `src/Import.OpenSettlers/` is
+([Feature folders](#feature-folders)). The adapters are the exception: `src/Adapters/Simulation/` is
+`OpenSettlers.Simulation`. Two source folders are exceptions too (ADR 0017): `src/Import.HistoryEdition/Formats/` is `OpenSettlers.Formats`, and `src/Import.OpenSettlers/` is
 `OpenSettlers.Import.ContentSet`, because `OpenSettlers.Import.OpenSettlers` would shadow the root namespace inside
 `OpenSettlers.Import`.
 
@@ -18,7 +17,7 @@ The simulation is three class-library assemblies under `src/` that depend only i
 
 - `Domain/` (`OpenSettlers.Domain`): the typed model. The map, flag table, road network, building and settler
   tables, `Job`, `Activity`, `RuleTables`, and the value types they use. It references no other project.
-- `Application/` (`OpenSettlers.Simulation`): `Game`, the coordinator, the `ICommandHandler` of each command, the
+- `Application/` (`OpenSettlers.Application`): `Game`, the coordinator, the `ICommandHandler` of each command, the
   `CommandQueue`, the history, and the rules as behaviors (`CarrierBehavior`, `GoodsTransport`, `Removal`,
   `WalkHomeBehavior`, `HutWork`, `SettlerMovement`). It references the domain. A behavior takes its parts
   through its constructor. `GameParts` holds them wired, and `GameFactory` in the adapters builds them.
@@ -38,9 +37,9 @@ domain, and a conversion from or to the original's bytes goes in the adapters.
 
 ## Feature folders
 
-`src/Domain/` and `src/Domain.Tests/` are sorted into feature folders. The namespace of a file is the root namespace
-of its project followed by the folder path (ADR 0028), such as `OpenSettlers.Domain.Transport` and
-`OpenSettlers.Tests.Transport`.
+`src/Domain/`, `src/Application/`, and their test projects are sorted into feature folders. The namespace of a file is
+the root namespace of its project followed by the folder path (ADR 0028), such as `OpenSettlers.Domain.Transport`,
+`OpenSettlers.Application.Transport`, and `OpenSettlers.Tests.Transport`.
 
 - A source file goes to the feature whose rules it states, even when other features use it. Every job module and job
   type goes to `Jobs`. A file that belongs to no single feature stays in the project root.
@@ -83,7 +82,7 @@ files, layer by layer:
    program whose tables module leaves one unread, so a job's data is never a silent default, and a test builds the same
    data with `TestProgram.MadeJobData()`. `Job.Of(int)` finds the job of a number and is generated from the sealed job
    types.
-2. Application, a file of `src/Application/`: `public sealed class XRules(JobParts parts) : JobRules<X>(parts)`. Override
+2. Application, a file of `src/Application/Jobs/`: `public sealed class XRules(JobParts parts) : JobRules<X>(parts)`. Override
    the hooks the job needs (`CanStandInHut`, `Cause`, `Search`, `SiteWorker`, `Register`, `Start`, `Arrive`, `WalkTurn`, `Pass`,
    `Turn`); a hook left alone keeps the shared default. A gatherer declares its range and target test once in `Search`
    (INV-0017), and its search loop draws and tests through it. `SiteWorker` names the request a building site makes for the

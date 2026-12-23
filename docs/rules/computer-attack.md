@@ -3,7 +3,7 @@
 This note records the attack task of the computer opponent (`Ai_AttackTask`, `0x46c262`, slots 4 and 12 of the executor's rotation,
 [Computer executor](computer-executor.md#the-rotation)). Evidence: the program index rows of `0x46c262`, `0x46c240`, `0x4709c6`, `0x444780`, `0x44ad82`, and
 `0x478f2b`, read from the instructions of the program, and the emulator verb `aiattack` (`tools/GhidraDump/README.md`). The recordings are
-`src/Application.Tests/computer-attack.txt` (106 runs of the task) and `src/Import.HistoryEdition.Tests/attack-chances.txt` (the table). The task is a rule of
+`src/Application.Tests/Computer/computer-attack.txt` (106 runs of the task) and `src/Import.HistoryEdition.Tests/attack-chances.txt` (the table). The task is a rule of
 computer players alone (INV-0019): only the executor of a player whose block marks it a computer player calls it. It acts through the player's `Attack`
 command only ([Computer executor](computer-executor.md#the-command-sink)), which the launch of [The attack](military-attack.md#the-launch) applies as it applies a person's.
 
@@ -109,14 +109,14 @@ bits, which faults where a quotient passes a word. No game reaches it, so the en
 
 ## In the engine
 
-- `AttackTask` (`src/Application/`) runs the task as `OpponentTask` "attack" in the slots 4 and 12 (`ComputerExecutor.Of`, the parameter `attack`); `AttackPlan` holds the
+- `AttackTask` (`src/Application/Computer/`) runs the task as `OpponentTask` "attack" in the slots 4 and 12 (`ComputerExecutor.Of`, the parameter `attack`); `AttackPlan` holds the
   arithmetic. The count of knights comes from `AttackLaunch.OfferAt`. The command is `Attack` with the count as its value and the cause "attack".
 - `RuleTables.AttackChances` (`AttackChanceTable`): the History Edition source reads the table at `0x46c240` after checking the load at `0x46c2b6`. The basic set
   states its own 17 words (`attackChances` in `world.jsonc`: 450 plus 800 for each level, **stand-in**; none is a word of the original's table). A game with a computer player on tables with none is refused.
 - `ComputerAttackInGameTests` (`src/Adapters.Tests/`) runs a game `GameFactory` makes, with a computer player and a person's guard hut, and checks that the
   rotation runs the task and its `Attack` launches knights with the cause "attack".
 - The task writes no state of its own and no map byte: it clears marks of the goal lists and refills the counters, which the digest mixes already.
-- `ComputerAttackTests` (`src/Application.Tests/`) replays every `aiattack` recording but the defect's (`jump-*`, `window-two-greater-*`, `stray-*`), and pins
+- `ComputerAttackTests` (`src/Application.Tests/Computer/`) replays every `aiattack` recording but the defect's (`jump-*`, `window-two-greater-*`, `stray-*`), and pins
   the stand-in of step 2 on the engine.
 - Replays of the original's runs that start without the settler supply leave player 0 out of the game in the original. The recordings of `aiattack` do not use the
   game's players, so they need no such setup.

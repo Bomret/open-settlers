@@ -9,6 +9,16 @@
     <Using Include="OpenSettlers.Import.HistoryEdition.Testing" />
     <Using Include="OpenSettlers.Application.Testing" />
     <Using Include="OpenSettlers.Adapters.Testing" />
+    <Using Include="OpenSettlers.Application" />
+    <Using Include="OpenSettlers.Application.Buildings" />
+    <Using Include="OpenSettlers.Application.Commands" />
+    <Using Include="OpenSettlers.Application.Computer" />
+    <Using Include="OpenSettlers.Application.History" />
+    <Using Include="OpenSettlers.Application.Jobs" />
+    <Using Include="OpenSettlers.Application.Military" />
+    <Using Include="OpenSettlers.Application.Settlers" />
+    <Using Include="OpenSettlers.Application.Storage" />
+    <Using Include="OpenSettlers.Application.Transport" />
     <Using Include="OpenSettlers.Domain" />
     <Using Include="OpenSettlers.Domain.Buildings" />
     <Using Include="OpenSettlers.Domain.Computer" />
@@ -38,7 +48,7 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <None
-      Include="../Application.Tests/computer-placement.txt"
+      Include="../Application.Tests/Computer/computer-placement.txt"
       Link="computer-placement.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
@@ -56,12 +66,12 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <None
-      Include="..\Application.Tests\computer-phases.txt"
+      Include="..\Application.Tests\Computer\computer-phases.txt"
       Link="computer-phases.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
     <None
-      Include="..\Application.Tests\emergency-program.txt"
+      Include="..\Application.Tests\Computer\emergency-program.txt"
       Link="emergency-program.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
@@ -71,12 +81,12 @@
       CopyToOutputDirectory="PreserveNewest"
     />
     <None
-      Include="..\Application.Tests\goal-choice.txt"
+      Include="..\Application.Tests\Computer\goal-choice.txt"
       Link="goal-choice.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
     <None
-      Include="..\Application.Tests\ring-searches.txt"
+      Include="..\Application.Tests\Computer\ring-searches.txt"
       Link="ring-searches.txt"
       CopyToOutputDirectory="PreserveNewest"
     />

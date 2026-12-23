@@ -346,10 +346,10 @@ public sealed record ExpectEventStep : PlayStep
     /// <summary>The alias of the thing.</summary>
     public required string Alias { get; init; }
 
-    /// <summary>One of <see cref="Simulation.EventType.All"/>.</summary>
+    /// <summary>One of <see cref="EventType.All"/>.</summary>
     public required string Type { get; init; }
 
-    /// <summary>One of <see cref="Simulation.Cause.Kinds"/>; null for any cause.</summary>
+    /// <summary>One of <see cref="Cause.Kinds"/>; null for any cause.</summary>
     public string? Cause { get; init; }
 }
 
@@ -1267,9 +1267,9 @@ public sealed class PlayScript
             return (null, $"unknown alias '{args[0]}'");
         }
 
-        if (!Simulation.EventType.All.Contains(args[1]))
+        if (!EventType.All.Contains(args[1]))
         {
-            return (null, $"unknown event type '{args[1]}', use one of {string.Join(", ", Simulation.EventType.All)}");
+            return (null, $"unknown event type '{args[1]}', use one of {string.Join(", ", EventType.All)}");
         }
 
         if (args.Length == 4 && args[2] != "cause")
@@ -1277,9 +1277,9 @@ public sealed class PlayScript
             return (null, $"'{args[2]}' is not 'cause'");
         }
 
-        if (args.Length == 4 && !Simulation.Cause.Kinds.Contains(args[3]))
+        if (args.Length == 4 && !Cause.Kinds.Contains(args[3]))
         {
-            return (null, $"unknown cause '{args[3]}', use one of {string.Join(", ", Simulation.Cause.Kinds)}");
+            return (null, $"unknown cause '{args[3]}', use one of {string.Join(", ", Cause.Kinds)}");
         }
 
         return (

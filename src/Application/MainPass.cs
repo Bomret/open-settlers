@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Application;
 
 /// <summary>
 /// One pass of the original's main loop for the item tables (ADR 0005): the clock step, the scan that clears the retry bits

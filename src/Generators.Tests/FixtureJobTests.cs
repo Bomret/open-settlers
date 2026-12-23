@@ -39,7 +39,7 @@ public sealed class FixtureJobTests
         """;
 
     const string ApplicationEngine = """
-        namespace OpenSettlers.Simulation
+        namespace OpenSettlers.Application.Jobs
         {
             using OpenSettlers.Domain;
             using OpenSettlers.Domain.Jobs;
@@ -119,7 +119,7 @@ public sealed class FixtureJobTests
         """;
 
     const string FixtureApplication = """
-        namespace OpenSettlers.Simulation;
+        namespace OpenSettlers.Application.Jobs;
         public sealed class FixtureRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Fixture>(parts);
         """;
 
@@ -233,7 +233,7 @@ public sealed class FixtureJobTests
             .Contain("12 => new global::OpenSettlers.Domain.Jobs.Fixture()", because: "the Domain's Job.Of");
         application
             .Text.Should()
-            .Contain("new global::OpenSettlers.Simulation.FixtureRules(parts)", because: "the rules registry");
+            .Contain("new global::OpenSettlers.Application.Jobs.FixtureRules(parts)", because: "the rules registry");
         adapters
             .Text.Should()
             .Contain("new global::OpenSettlers.Import.HistoryEdition.FixtureTables()", because: "the tables registry");

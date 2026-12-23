@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Application;
 
 /// <summary>
 /// One player of the game as its setup names it (the original's player setup, <c>0x42055e</c>).

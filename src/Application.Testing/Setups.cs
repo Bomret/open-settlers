@@ -1,5 +1,3 @@
-using OpenSettlers.Simulation;
-
 namespace OpenSettlers.Application.Testing;
 
 // The game setups the tests of the second party start from.

@@ -115,7 +115,7 @@ bit in the recordings.
 
 ## In the engine
 
-The search is `ComputerRoads` in `src/Application/ComputerRoads.cs`, over the typed map. Its interface keeps the shape of the
+The search is `ComputerRoads` in `src/Application/Computer/ComputerRoads.cs`, over the typed map. Its interface keeps the shape of the
 original's code: `Candidates(player, x, y, settings)` lists the targets of one search, `Run(...)` takes the cheapest under the
 threshold and the limit and hands each accepted road to a callback that sends it as `PlaceFlag` and `BuildRoad`, and
 `ConnectFlag(...)` is the flag search. The plan for this slice named one call, `ComputerRoads.Find(player, from, to)`, that

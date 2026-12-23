@@ -1,4 +1,4 @@
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Application;
 
 /// <summary>
 /// The port that fingerprints a game: the encoding of the state is the adapter's (ADR 0013), the game only asks for the

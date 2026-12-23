@@ -272,11 +272,11 @@ and the gold total. `src/Domain.Tests/Military/morale-formula.txt` holds its run
 
 `phase:P:COUNT:S0,S1,S2:B0;B1;B2;B3` runs the routine of phases 33 to 48 that the phase table gives phase P (hexadecimal) on four player blocks written as
 `FLAGS/THRESHOLD` (byte 2 and the word `+0x1ae`, hexadecimal), stopping at the executor's entry `0x46986d`. It prints the phase left, the player whose
-executor entry was called, and the generator's words. `src/Application.Tests/computer-phases.txt` holds its games, and `docs/rules/computer-player.md`
+executor entry was called, and the generator's words. `src/Application.Tests/Computer/computer-phases.txt` holds its games, and `docs/rules/computer-player.md`
 the rules they check. `character:C` runs `0x420ba0` for the character C (1 to 11) and prints the six words it stores; `src/Import.HistoryEdition.Tests/computer-characters.txt`
 holds its runs.
 
-The executor's verbs (`docs/rules/computer-executor.md`) print one `EMU` line per run, and the recordings are in `src/Application.Tests/`:
+The executor's verbs (`docs/rules/computer-executor.md`) print one `EMU` line per run, and the recordings are in `src/Application.Tests/Computer/`:
 `executor:STATE:COUNT:TURNS[:THRESHOLD]` runs the entry `0x46986d` for player 1 and prints state, count, and what ran per turn, and with a threshold (the word `+0x1b8`) also prints it as `thr=` (`computer-executor.txt`).
 `cycle:N:S0,S1,S2:RNG:PASSES:PHASE:COMPUTERS` runs whole passes of a game with computer players on an empty world and prints the phase, the generator,
 and each executor after each pass (`computer-executor.txt`); `census:BUILDINGS:SETTLERS:STORAGES:OWED` runs `0x474265` on items it writes
@@ -297,7 +297,7 @@ and byte 3, and the goal lists left (`computer-placement.txt`). The header of `E
 
 `warn`, `sitepass`, `toolmaker`, `granite`, `mineempty`, and `makesettlers` run the routines of the emergency program and the computer-only
 rules of the game's pass (`docs/rules/emergency-program.md`) on player blocks written `BYTE2/FLAGS/OWED/SLOTS/TIMER/STOCK/SET/COUNT`,
-every word in hexadecimal. The header of `EmulateMapStart.java` gives the arguments of each. `src/Application.Tests/emergency-program.txt` holds
+every word in hexadecimal. The header of `EmulateMapStart.java` gives the arguments of each. `src/Application.Tests/Computer/emergency-program.txt` holds
 their runs. `mineempty` also prints how the miner's stretch ended and the miner's 16 bytes (the take-down call is skipped). `disasm:ADDRESS:COUNT`
 prints the instructions from an address (hexadecimal) without running game code, to place an address of a rule note.
 

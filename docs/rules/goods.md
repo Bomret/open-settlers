@@ -288,7 +288,7 @@ picks, with its overlay and a second figure, in every recorded pass. The engine'
 
 ## In the engine
 
-`src/Application/GoodsTransport.cs`: `Turn`, `Destine`, `StorageSearch`, and `Direct` port the above. `StorageSearch` reads the storage mark of the flags (`Flag.IsStorage`:
+`src/Application/Transport/GoodsTransport.cs`: `Turn`, `Destine`, `StorageSearch`, and `Direct` port the above. `StorageSearch` reads the storage mark of the flags (`Flag.IsStorage`:
 the castle's placement sets it for the castle's flag and a storehouse's keeper for its flag), so it finds the nearest storage of either kind. `Destine` calls
 `FlagRequestSearch.Find`, which holds the request search. `LayGood` is the put. `Turn` carries the start of the road choice,
 `roadStart`, from place to place: `Destine` and `Direct` return it, and `CarrierRoadFrom` is the choice. After a found request
@@ -296,7 +296,7 @@ the start is the found flag's slot plus one. After a push-out it is the arriving
 (`RuleTables.PushOutResidue`), which every good's entry states: `ProgramTablesImporter` sets it to the low three bits of the
 good's code. The basic set has no original numbering and states 0 for every good, a **stand-in**. `Exchange` and `WaitForRoad`
 are the carrier's exchange at a flag, and `TransportPriority` reads a good's rank from `RuleTables.TransportPriority`.
-`src/Application/CarrierBehavior.cs` holds `Fetch` and `Claim`, and `Deliver` and `Handover` (state 0xe). `StorageItem.Add` is
+`src/Application/Transport/CarrierBehavior.cs` holds `Fetch` and `Claim`, and `Deliver` and `Handover` (state 0xe). `StorageItem.Add` is
 the castle's count of a good, in the place of its catalog entry, and `StorageItem.Logs` reads the log's (the planks' and stones'
 counts are in [Materials for a building site](construction-materials.md)). `Game.Goods` returns the `GoodsTransport`, which a
 test builds on a hand-made flag table. A carrier's good and destination are the `Load` of its `WalksRoad` or `HandsOver`

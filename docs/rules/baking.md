@@ -91,6 +91,6 @@ content set draws him as a tan figure (`settler/baker/*`); the bread has the loa
 
 ## In the engine
 
-`src/Application/BakerRules.cs` is the rules module of the baker (`JobRules<Baker>`): `Start`, `Work` (state `0x24`), and `Turn` (the handler's rank). It stands the baker in a layout (`CanStandInHut`, [Settlers and goods in a layout](layouts.md)).
+`src/Application/Jobs/BakerRules.cs` is the rules module of the baker (`JobRules<Baker>`): `Start`, `Work` (state `0x24`), and `Turn` (the handler's rank). It stands the baker in a layout (`CanStandInHut`, [Settlers and goods in a layout](layouts.md)).
 The activity is `Bakes` (with the stretch in `Phase`). The step out and the put are `HutWork.StepOutWithGood` and `HutWork.PutDownGood`, shared with the sawmiller and the miller. `Building.AtWork` is status bit 4, which the baker's state routine `0x433694` sets in his pause (`0x4337d1`) and clears with the bread (`0x43383e`); the miller's sets it too ([Milling](milling.md)).
 `layouts/baker.jsonc` with `play/baker.play` shows a bakery working.

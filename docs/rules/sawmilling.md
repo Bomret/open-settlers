@@ -106,7 +106,7 @@ A sawmill is taken down as every finished building is ([Removal](removal.md)), a
 
 ## In the engine
 
-The file `src/Application/SawmillerRules.cs` holds these routines. `SawmillerRules` is the rules module of the sawmiller (`JobRules<Sawmiller>`):
+The file `src/Application/Jobs/SawmillerRules.cs` holds these routines. `SawmillerRules` is the rules module of the sawmiller (`JobRules<Sawmiller>`):
 
 - `Start` is the module's start routine for job 6. `GameFactory` registers every module of the generated `JobModules` registry with `HutWork.RegisterModule`, not only this one.
 - `Work` is state `0x18`.

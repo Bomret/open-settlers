@@ -95,6 +95,6 @@ node held, on the step out with the meat, on the put, and at the door. The `basi
 
 ## In the engine
 
-`src/Application/ButcherRules.cs` is the rules module of the butcher (`JobRules<Butcher>`): `Start`, `Work` (state `0x26`), and `Turn` (the handler's rank). It stands the butcher in a layout
+`src/Application/Jobs/ButcherRules.cs` is the rules module of the butcher (`JobRules<Butcher>`): `Start`, `Work` (state `0x26`), and `Turn` (the handler's rank). It stands the butcher in a layout
 (`CanStandInHut`, [Settlers and goods in a layout](layouts.md)), with the knife from the castle's stock. The activity is `Butchers` (with `Working`). The step out and the put are
 `HutWork.StepOutWithGood` and `HutWork.PutDownGood`, shared with the sawmiller and the miller. `layouts/butcher.jsonc` with `play/butcher.play` shows a shop working.
