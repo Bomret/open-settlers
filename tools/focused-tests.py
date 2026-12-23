@@ -81,18 +81,23 @@ def folders(suffix):
     return sorted(found)
 
 
+def cs_files(project):
+    """The .cs files of a test or helper project at any depth, as repository paths in name order."""
+    found = []
+    for root, _, names in os.walk(project):
+        found += [os.path.join(root, name).replace(os.sep, "/") for name in names if name.endswith(".cs")]
+    return sorted(found)
+
+
 def test_files():
-    """Each top-level .cs file of a test project or a helper project: (repository path, text, test classes as
+    """Each .cs file of a test project or a helper project: (repository path, text, test classes as
     (project folder, full name) pairs, which only a test project has)."""
     files = []
     tests = folders(TEST_SUFFIX)
     shared = ["src/Testing"] if os.path.isdir("src/Testing") else []
     for project in tests + folders(HELPER_SUFFIX) + shared:
         tested = project in tests
-        for name in sorted(os.listdir(project)):
-            if not name.endswith(".cs"):
-                continue
-            path = project + "/" + name
+        for path in cs_files(project):
             text = code(read(path))
             namespace = NAMESPACE.search(text)
             prefix = namespace.group(1) + "." if namespace else ""

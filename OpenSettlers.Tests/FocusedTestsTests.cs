@@ -185,6 +185,15 @@ public sealed class FocusedTestsTests
     }
 
     [TestMethod]
+    public void AChangedRecordingInASubfolderSelectsTheClassesNamingItsBareFileName()
+    {
+        Write("src/Domain.Tests/Huts/Walks/hut-walks.txt", "# walk\n");
+        Test("WalkTests", "Load(\"hut-walks.txt\");", "src/Domain.Tests/Huts/Walks");
+
+        List("src/Domain.Tests/Huts/Walks/hut-walks.txt").Should().Equal(Classes("WalkTests"));
+    }
+
+    [TestMethod]
     public void ClassesWithAProjectNameOnlyTheClassesOfThatProject()
     {
         Test("ElsewhereTests", "new Hut();", "OpenSettlers.Tests");
