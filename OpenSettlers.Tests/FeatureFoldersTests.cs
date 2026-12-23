@@ -112,6 +112,21 @@ public sealed class FeatureFoldersTests
             .Equal("src/Import.HistoryEdition.Tests/Goods: no folder of src/Import.HistoryEdition");
     }
 
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("## Feature folders\n### Game features\n- Goods: goods\n### View folders\n- `Input`: clicks")]
+    [DataRow("## Feature folders\n### Game features\n- `Goods`: goods")]
+    [DataRow("## Feature folders\n## Other\n### Game features\n- `Goods`: goods\n### View folders\n- `Input`: clicks")]
+    public void AGuideWithoutAReadableFeatureListFailsWithAMessageOfItsOwn(string guide)
+    {
+        FluentActions
+            .Invoking(() => Offences(guide.Split('\n'), SortedFiles))
+            .Should()
+            .ThrowExactly<AssertFailedException>()
+            .Which.Message.Should()
+            .Contain("docs/agents/CODING_PATTERNS.md holds no list");
+    }
+
     // One line per folder that lies in a project whose list does not name it, per name of a list that no project of that
     // list holds, and per folder of the History Edition tests that their library lacks.
     static string[] Offences(string[] guide, IReadOnlyCollection<string> tracked) =>
@@ -153,7 +168,9 @@ public sealed class FeatureFoldersTests
             .Distinct();
 
     // The names of one list under "## Feature folders", each an item "- `Name`: ...".
-    static string[] ListedFolders(string[] guide, string list) =>
+    static string[] ListedFolders(string[] guide, string list)
+    {
+        string[] names =
         [
             .. guide
                 .SkipWhile(line => line != "## Feature folders")
@@ -166,4 +183,15 @@ public sealed class FeatureFoldersTests
                 .Where(match => match.Success)
                 .Select(match => match.Groups[1].Value),
         ];
+
+        if (names.Length == 0)
+        {
+            Assert.Fail(
+                $"docs/agents/CODING_PATTERNS.md holds no list to read: no \"- `Name`:\" item under \"### {list}\" of "
+                    + "\"## Feature folders\""
+            );
+        }
+
+        return names;
+    }
 }
