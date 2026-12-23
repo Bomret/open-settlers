@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
+using static OpenSettlers.Tests.BasicSet;
 
 namespace OpenSettlers.Tests;
 
@@ -18,22 +19,6 @@ public sealed partial class OpenSettlersRuleTablesTests
     const string Goods = OpenSettlersRuleTables.GoodsFile;
     const string Buildings = OpenSettlersRuleTables.BuildingsFile;
     const string Jobs = OpenSettlersRuleTables.JobsFile;
-
-    static string RepositoryRoot()
-    {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "OpenSettlers.csproj")))
-        {
-            folder = folder.Parent;
-        }
-
-        return folder?.FullName
-            ?? throw new InvalidOperationException("OpenSettlers.csproj not found above the test output");
-    }
-
-    static string BasicFolder() => Path.Combine(RepositoryRoot(), "content", "basic");
-
-    static RuleTables Checked() => new OpenSettlersRuleTables(BasicFolder()).Read();
 
     // A copy of the checked-in rule files in the temp folder; a test edits one file's text and reads.
     sealed class RuleFolder : IDisposable

@@ -171,8 +171,9 @@ The repository holds no bytes from an install (INV-0001). Build every fixture in
 
 ## Common pitfalls
 
-- Do not split a large class into `partial` files to manage its size. Extract cohesive
-  responsibilities into separate collaborator types instead. A class that derives from a Godot type
-  is `partial` because the Godot source generator requires it. `Layout` is the one other `partial` class:
-  `Layout.cs` parses a layout file and `Layout.Placement.cs` builds its entries in a game.
+- Use `partial` only for a type that code generation completes: a Godot view, a class with a
+  `[GeneratedRegex]` method, and the `Job` record that the job generators extend. A hand-written type lies in one
+  file, nested types included, and `OneFilePerTypeTests` fails for a type that is declared in several files. Do not
+  split a large class into files to manage its size. Compose it instead: extract cohesive responsibilities into
+  separate collaborator types.
 - Do not hard-code a value that the install defines.

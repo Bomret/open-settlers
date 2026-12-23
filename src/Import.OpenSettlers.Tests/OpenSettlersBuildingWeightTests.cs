@@ -2,12 +2,14 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 using OpenSettlers.Domain.Testing;
+using static OpenSettlers.Tests.BasicSet;
 
 namespace OpenSettlers.Tests;
 
 // The weights of the basic set's building types are the project's own (INV-0001, ADR 0018): none of them is the weight the History Edition
 // holds for the same type (HistoryEditionBuildingWeights, the table at 0x41e615 the importer's test pins). The basic set never reads it.
-public sealed partial class OpenSettlersRuleTablesTests
+[TestClass]
+public sealed class OpenSettlersBuildingWeightTests
 {
     [TestMethod]
     public void NoBuildingTypeOfTheBasicSetWeighsWhatTheHistoryEditionHoldsForTheSameType()
