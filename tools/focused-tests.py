@@ -70,21 +70,28 @@ def read(path):
         return handle.read()
 
 
+def searched(folder):
+    """Whether a scan enters a folder of this name: not a hidden folder, bin, or obj."""
+    return not folder.startswith(".") and folder not in ("bin", "obj")
+
+
 @functools.cache
 def folders(suffix):
     """The folders named `*<suffix>` at any depth, as repository paths in name order. Hidden folders, bin, and obj are
     not searched."""
     found = []
     for root, names, _ in os.walk("."):
-        names[:] = [name for name in names if not name.startswith(".") and name not in ("bin", "obj")]
+        names[:] = [name for name in names if searched(name)]
         found += [os.path.relpath(os.path.join(root, name)).replace(os.sep, "/") for name in names if name.endswith(suffix)]
     return sorted(found)
 
 
 def cs_files(project):
-    """The .cs files of a test or helper project at any depth, as repository paths in name order."""
+    """The .cs files of a test or helper project at any depth, as repository paths in name order. Hidden folders, bin,
+    and obj are not searched."""
     found = []
-    for root, _, names in os.walk(project):
+    for root, folder_names, names in os.walk(project):
+        folder_names[:] = [name for name in folder_names if searched(name)]
         found += [os.path.join(root, name).replace(os.sep, "/") for name in names if name.endswith(".cs")]
     return sorted(found)
 

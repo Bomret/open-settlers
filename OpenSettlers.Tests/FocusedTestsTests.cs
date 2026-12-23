@@ -194,6 +194,21 @@ public sealed class FocusedTestsTests
     }
 
     [TestMethod]
+    public void ClassesListsAClassTwoFoldersDeepAndNothingFromBuildOrHiddenFolders()
+    {
+        Test("DeepTests", "new Hut();", "OpenSettlers.Tests/Huts/Walks");
+        foreach (var folder in new[] { "bin/Debug", "obj", "Huts/obj", ".hidden" })
+        {
+            Test("BuiltTests", "new Hut();", $"OpenSettlers.Tests/{folder}");
+        }
+
+        var run = Run("--classes", "OpenSettlers.Tests");
+
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Should().Be("OpenSettlers.Tests.DeepTests\n");
+    }
+
+    [TestMethod]
     public void ClassesWithAProjectNameOnlyTheClassesOfThatProject()
     {
         Test("ElsewhereTests", "new Hut();", "OpenSettlers.Tests");
