@@ -75,6 +75,8 @@ Generate the `.uid` file of a new script or shader with `mise exec -- <godot> --
 
 The root `.editorconfig` turns the rules in this table into build errors. Each has its own `dotnet_diagnostic.<ID>.severity = warning` line. `Directory.Build.props` sets `EnforceCodeStyleInBuild` and `TreatWarningsAsErrors`. A violation of a table rule fails the build of every project, the test projects included. The error names the file, line, and rule ID.
 
+Two places are exempt from IDE0130, and from that rule alone, each through its own section of the root `.editorconfig`: the Godot views in `src/Viewer/`, which compile in the root project, and `src/Generators/IsExternalInit.cs`, whose namespace the compiler fixes.
+
 | Rule | ID |
 |------|----|
 | Access modifiers: no default modifier | IDE0040 |
@@ -84,13 +86,15 @@ The root `.editorconfig` turns the rules in this table into build errors. Each h
 | Naming: the table under "Naming" | IDE1006 |
 | A collection expression of the same type in place of an array creation, a collection initializer, or a trailing `ToArray`/`ToList` call | IDE0028, IDE0300–IDE0305 |
 | Classes: a primary constructor where the constructor only assigns its parameters | IDE0290 |
+| Namespaces: the project's root namespace followed by the folder path | IDE0130 |
 
 The documentation rule ("Document") is not in the table. The compiler's doc-comment diagnostics enforce it, and only for the source projects.
 
 `CodeStyleBuildTests` reads the rule IDs of this table and the diagnostics of "Document". It fails in these cases:
 
 - The root `.editorconfig` drops a rule's severity line or an option that a rule reads.
-- An `.editorconfig` sets one of the rules to another value.
+- An `.editorconfig` sets one of the rules to another value. The two sections that exempt a place from IDE0130 are the one exception.
+- A section of an exempt place holds any other setting.
 - An MSBuild file switches off `EnforceCodeStyleInBuild`, `TreatWarningsAsErrors`, or `GenerateDocumentationFile`.
 - A `NoWarn` names one of the IDs.
 

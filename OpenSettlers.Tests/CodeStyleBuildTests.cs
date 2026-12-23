@@ -20,6 +20,7 @@ public sealed class CodeStyleBuildTests
     {
         ["dotnet_style_require_accessibility_modifiers"] = "omit_if_default",
         ["dotnet_style_prefer_collection_expression"] = "when_types_exactly_match",
+        ["dotnet_style_namespace_match_folder"] = "true",
     };
 
     const string NamespaceRule = "dotnet_diagnostic.IDE0130.severity";
@@ -71,6 +72,7 @@ public sealed class CodeStyleBuildTests
                 "IDE0304",
                 "IDE0305",
                 "IDE0290",
+                "IDE0130",
             }
         )
             .Should()
@@ -201,16 +203,34 @@ public sealed class CodeStyleBuildTests
         var root = RootOf();
         var pins = EditorConfigPins();
         var overrides = ConfigFiles(root, file => Path.GetFileName(file) == ".editorconfig")
-            .SelectMany(relative =>
-                File.ReadAllLines(Path.Combine(root, relative))
-                    .Select(line => line.Split('=', 2))
-                    .Where(pair => pair.Length == 2 && pins.ContainsKey(pair[0].Trim()))
-                    .Where(pair => pair[1].Trim() != pins[pair[0].Trim()])
-                    .Select(pair => $"{relative}: {pair[0].Trim()} = {pair[1].Trim()}")
-            )
+            .SelectMany(relative => Overrides(relative, File.ReadAllLines(Path.Combine(root, relative)), pins))
             .ToList();
 
         overrides.Should().BeEmpty(because: string.Join(Environment.NewLine, overrides));
+    }
+
+    [TestMethod]
+    public void OnlyTheTwoExemptPlacesMaySwitchTheNamespaceRuleOff()
+    {
+        var off = $"{NamespaceRule} = none";
+        string[] lines =
+        [
+            "[src/Viewer/**.cs]",
+            off,
+            "dotnet_diagnostic.IDE0040.severity = none",
+            "[src/Domain/**.cs]",
+            off,
+        ];
+
+        Overrides(".editorconfig", lines, EditorConfigPins())
+            .Should()
+            .Equal(
+                ".editorconfig [src/Viewer/**.cs]: dotnet_diagnostic.IDE0040.severity = none",
+                $".editorconfig [src/Domain/**.cs]: {off}"
+            );
+        Overrides("src/Domain/.editorconfig", ["[src/Viewer/**.cs]", off], EditorConfigPins())
+            .Should()
+            .Equal($"src/Domain/.editorconfig [src/Viewer/**.cs]: {off}");
     }
 
     [TestMethod]
@@ -234,6 +254,27 @@ public sealed class CodeStyleBuildTests
             .ToList();
 
         overrides.Should().BeEmpty(because: string.Join(Environment.NewLine, overrides));
+    }
+
+    // One line per pinned setting that an .editorconfig sets to another value. The root file may switch the namespace
+    // rule off for the two exempt places.
+    static IEnumerable<string> Overrides(string file, IEnumerable<string> lines, Dictionary<string, string> pins)
+    {
+        foreach (var (section, line) in Settings(lines))
+        {
+            var pair = line.Split('=', 2, StringSplitOptions.TrimEntries);
+            if (pair.Length != 2 || !pins.TryGetValue(pair[0], out var pinned) || pair[1] == pinned)
+            {
+                continue;
+            }
+
+            var exempt =
+                file == ".editorconfig" && NamespaceExemptions.Contains(section) && pair is [NamespaceRule, "none"];
+            if (!exempt)
+            {
+                yield return $"{file} {section}: {pair[0]} = {pair[1]}";
+            }
+        }
     }
 
     // Each rule ID of the table under "What the build enforces" at warning severity, beside the option pins.
