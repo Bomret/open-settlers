@@ -22,6 +22,12 @@ public sealed class CodeStyleBuildTests
         ["dotnet_style_prefer_collection_expression"] = "when_types_exactly_match",
     };
 
+    const string NamespaceRule = "dotnet_diagnostic.IDE0130.severity";
+
+    // The places whose namespace cannot follow their folder: the Godot views, which compile in the root project, and the
+    // init marker of the generators, whose namespace the compiler fixes.
+    static readonly string[] NamespaceExemptions = ["[src/Viewer/**.cs]", "[src/Generators/IsExternalInit.cs]"];
+
     static readonly string[] GeneratedFolders = ["bin", "obj", ".godot", ".git", ".superdev", "node_modules"];
 
     [TestMethod]
@@ -31,6 +37,17 @@ public sealed class CodeStyleBuildTests
         var pins = EditorConfigPins().Select(pin => $"{pin.Key} = {pin.Value}").ToList();
 
         pins.Except(settings).Should().BeEmpty(because: string.Join(Environment.NewLine, pins.Except(settings)));
+    }
+
+    [TestMethod]
+    public void TheViewsAndTheInitMarkerAreExemptFromTheNamespaceRuleAlone()
+    {
+        var settings = Settings(File.ReadAllLines(Path.Combine(RootOf(), ".editorconfig"))).ToList();
+
+        foreach (var place in NamespaceExemptions)
+        {
+            settings.Where(s => s.Section == place).Select(s => s.Line).Should().Equal([$"{NamespaceRule} = none"]);
+        }
     }
 
     // The pins come from the table, so a row deleted together with its severity line would switch its rule off unseen.
@@ -257,14 +274,24 @@ public sealed class CodeStyleBuildTests
             .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'));
 
     static string[] CSharpSection(string[] lines) =>
-        [
-            .. lines
-                .SkipWhile(line => line.Trim() != "[*.cs]")
-                .Skip(1)
-                .TakeWhile(line => !line.TrimStart().StartsWith('['))
-                .Select(line => line.Trim())
-                .Where(line => line.Length > 0 && !line.StartsWith('#') && !line.StartsWith(';')),
-        ];
+        [.. Settings(lines).Where(setting => setting.Section == "[*.cs]").Select(setting => setting.Line)];
+
+    // Each setting of an .editorconfig beside the section header above it, empty before the first one.
+    static IEnumerable<(string Section, string Line)> Settings(IEnumerable<string> lines)
+    {
+        var section = "";
+        foreach (var line in lines.Select(line => line.Trim()))
+        {
+            if (line.StartsWith('['))
+            {
+                section = line;
+            }
+            else if (line.Length > 0 && !line.StartsWith('#') && !line.StartsWith(';'))
+            {
+                yield return (section, line);
+            }
+        }
+    }
 
     static string RootOf()
     {
