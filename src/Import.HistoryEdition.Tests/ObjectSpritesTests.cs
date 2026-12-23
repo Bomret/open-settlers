@@ -79,7 +79,7 @@ public sealed class ObjectSpritesTests
     [TestMethod]
     public void EachFoodGoodOnAFlagTakesTheEntryOf320PlusItsNumber()
     {
-        var entries = OpenSettlers.Domain.Good.Foods.Select(ObjectSprites.GoodEntry).ToArray();
+        var entries = OpenSettlers.Domain.Goods.Good.Foods.Select(ObjectSprites.GoodEntry).ToArray();
 
         entries.Should().Equal([321, 322, 323, 324, 325, 326]);
     }

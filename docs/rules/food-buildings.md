@@ -172,7 +172,7 @@ at `0x44fcfe` the scaffold's: 186, 177, 184, 177, 187, and 183. A good on a flag
 
 ## In the engine
 
-- `src/Domain/BuildingType.cs` (`Fisher`, `Farm`, `Butcher`, `PigFarm`, `Mill`, `Baker`) and `src/Domain/Good.cs` (`Fish`, `Pig`, `Meat`,
+- `src/Domain/Buildings/BuildingType.cs` (`Fisher`, `Farm`, `Butcher`, `PigFarm`, `Mill`, `Baker`) and `src/Domain/Goods/Good.cs` (`Fish`, `Pig`, `Meat`,
   `Grain`, `Flour`, `Bread`, `Foods`). `BuildingPlacement.Types` lists the original's placeable types. A type of the original goes into
   `BuildingPlacement.Types`. It also goes into the History Edition lists `ProgramTablesImporter.WorkerRequestAddresses` and
   `ObjectSprites.Objects`, and into `SiteStages.ScaffoldIsLarge` (`src/Import`). The History Edition source draws each type's scaffold

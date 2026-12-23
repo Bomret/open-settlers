@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The weaponsmith, the worker of the weaponsmith's building; he needs a hammer and pliers (`docs/rules/mining-buildings.md`).</summary>
 [JobName(

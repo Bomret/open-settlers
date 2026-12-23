@@ -137,7 +137,7 @@ public sealed class ConstructionRemovalTests
 
     // The settler's 16 bytes as the builder's fixture reads them, and the site's flag the builder's walk home keeps in the word at 12 (it
     // leaves the site with the word the work held, which numbers the flag one higher than the engine's table).
-    static string Settler(OpenSettlers.Domain.Settler settler, int width)
+    static string Settler(OpenSettlers.Domain.Settlers.Settler settler, int width)
     {
         var bytes = Convert.FromHexString(WorkerBytes.BuilderHex(settler, width));
         if (settler.Job == new Builder() && bytes[10] is 0x19 or 0x1c)

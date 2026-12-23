@@ -185,7 +185,7 @@ public sealed class PlayerBlocks
     /// <summary>
     /// The adjustment of the morale (the word <c>+0x15e</c>): the capture of a castle raises the conqueror's by 1 (<c>0x43058d</c>), and the
     /// take-down of a castle whose worker is inside lowers its owner's by 1 (<c>0x4617fd</c>). The morale step moves the morale by it
-    /// (<see cref="Domain.Morale.Of"/>).
+    /// (<see cref="Domain.Military.Morale.Of"/>).
     /// </summary>
     public short[] MoraleAdjustment { get; } = new short[Territory.Players];
 
@@ -369,14 +369,14 @@ public sealed class PlayerBlocks
         for (var player = 0; player < Territory.Players; player++)
         {
             var held = (long)GoldInBuildings[player] + CastleGold[player];
-            GoldTotal[player] = Domain.Morale.GoldTotal(GoldInBuildings[player], CastleGold[player]);
-            var morale = Domain.Morale.Of(held, totalGold, Share, MoraleAdjustment[player]);
+            GoldTotal[player] = Domain.Military.Morale.GoldTotal(GoldInBuildings[player], CastleGold[player]);
+            var morale = Domain.Military.Morale.Of(held, totalGold, Share, MoraleAdjustment[player]);
             Morale[player] = morale;
             var others = Enumerable
                 .Range(0, Territory.Players)
                 .Where(other => other != player)
                 .Sum(other => (long)Strength[other]);
-            StrengthRatio[player] = Domain.Morale.StrengthOf(Strength[player], morale, others);
+            StrengthRatio[player] = Domain.Military.Morale.StrengthOf(Strength[player], morale, others);
             GoldInBuildings[player] = 0;
             GoldRoom[player] = 0;
             CastleGold[player] = 0;

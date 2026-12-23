@@ -10,6 +10,14 @@
     <Using Include="OpenSettlers.Application.Testing" />
     <Using Include="OpenSettlers.Adapters.Testing" />
     <Using Include="OpenSettlers.Domain" />
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Computer" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
+    <Using Include="OpenSettlers.Domain.Military" />
+    <Using Include="OpenSettlers.Domain.Settlers" />
+    <Using Include="OpenSettlers.Domain.Transport" />
+    <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />
     <Using Include="OpenSettlers.Import.HistoryEdition" />
   </ItemGroup>
@@ -43,7 +51,7 @@
     <None Include="military-fight.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="military-gold.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
-      Include="..\Domain.Tests\morale-formula.txt"
+      Include="..\Domain.Tests\Military\morale-formula.txt"
       Link="morale-formula.txt"
       CopyToOutputDirectory="PreserveNewest"
     />

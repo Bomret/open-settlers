@@ -244,8 +244,8 @@ part of what the generator words after each pass check.
 
 The map generator, `src/Adapters/Simulation/MapGenerator.cs` with `MapLayers.cs`, `MapLayer.cs`, and `MapPass.cs`,
 writes the layers above byte for byte. `MapImporter.cs` turns them into the typed map of
-`src/Domain/Map.cs` (`Node.cs`, `Owner.cs`, `Terrain.cs`, `MapObject.cs`, `RoadSet.cs`, `ResourceDeposit.cs`,
-`MapSize.cs`), and `MapLayerExporter.cs` turns a typed map back into the layers for the digest. A caller reads a node
+`src/Domain/World/Map.cs` (with `Node.cs`, `Terrain.cs`, `MapObject.cs`, `ResourceDeposit.cs`, and `MapSize.cs`
+beside it, `src/Domain/Owner.cs`, and `src/Domain/Transport/RoadSet.cs`), and `MapLayerExporter.cs` turns a typed map back into the layers for the digest. A caller reads a node
 through `Map.At`, the objects through `Map.Objects` (a column, a row, and an object for each node that holds one),
 and the deposits through `Map.Deposits`. The typed map keeps every bit of a layer as a named field or a raw value (an
 object code with no name, a terrain code, a deposit type), so the layers come back exactly. The lake detail and the

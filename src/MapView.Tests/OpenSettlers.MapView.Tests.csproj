@@ -11,6 +11,14 @@
     <Using Include="OpenSettlers.Adapters.Testing" />
     <Using Include="OpenSettlers.MapView.Testing" />
     <Using Include="OpenSettlers.Domain" />
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Computer" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
+    <Using Include="OpenSettlers.Domain.Military" />
+    <Using Include="OpenSettlers.Domain.Settlers" />
+    <Using Include="OpenSettlers.Domain.Transport" />
+    <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />
   </ItemGroup>
   <ItemGroup>

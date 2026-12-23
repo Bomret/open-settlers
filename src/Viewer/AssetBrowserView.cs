@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using OpenSettlers.Assets;
 using OpenSettlers.Domain;
+using OpenSettlers.Domain.World;
 using OpenSettlers.Import.ContentSet;
 using OpenSettlers.Import.HistoryEdition;
 using OpenSettlers.Launch;

@@ -74,5 +74,5 @@ sealed class StateNameAttribute(int code, string name, string evidence) : Attrib
 static class TableEvidence
 {
     /// <summary>The evidence of a state whose name rests on the code of the Activity record alone.</summary>
-    public const string State = "the code of the Activity record (src/Domain/Activity.cs)";
+    public const string State = "the code of the Activity record (src/Domain/Settlers/Activity.cs)";
 }

@@ -625,14 +625,18 @@ static class ProgramTablesImporter
 
     // The tables of the blows (0x4321ff): the program holds them as data between the routines of the fight states. A table of another
     // shape refuses the program.
-    internal static Domain.FightBlows FightBlowsTable(byte[] exe)
+    internal static Domain.Military.FightBlows FightBlowsTable(byte[] exe)
     {
         try
         {
-            return new Domain.FightBlows(
-                Slice(exe, FightSequenceAddress, Domain.FightBlows.Sequences * Domain.FightBlows.RowSize),
-                Slice(exe, FightChoiceAddress, Domain.FightBlows.Values),
-                Slice(exe, FightPoseAddress, Domain.FightBlows.Values * Domain.FightBlows.RowSize)
+            return new Domain.Military.FightBlows(
+                Slice(
+                    exe,
+                    FightSequenceAddress,
+                    Domain.Military.FightBlows.Sequences * Domain.Military.FightBlows.RowSize
+                ),
+                Slice(exe, FightChoiceAddress, Domain.Military.FightBlows.Values),
+                Slice(exe, FightPoseAddress, Domain.Military.FightBlows.Values * Domain.Military.FightBlows.RowSize)
             );
         }
         catch (ArgumentException problem)
@@ -1150,7 +1154,7 @@ static class ProgramTablesImporter
     // node itself and each of the 49 groups of six the six rotations of its seed (the engine's Spiral rule, which the seeds of the first 43
     // groups follow; the seeds after them are the program's own and lie far out). A word below 0 closes a group. A table of another shape
     // refuses the program.
-    internal static Domain.EnemyScan EnemyScanTable(byte[] exe)
+    internal static Domain.Military.EnemyScan EnemyScanTable(byte[] exe)
     {
         var words = Words(Slice(exe, EnemyScanAddress, 2 * EnemyScanWords));
         var entries = new List<(int Dx, int Dy)> { (0, 0) };
@@ -1189,21 +1193,24 @@ static class ProgramTablesImporter
                 groups.Add([]);
             }
 
-            if (groups.Count > Domain.EnemyScan.Groups)
+            if (groups.Count > Domain.Military.EnemyScan.Groups)
             {
                 break;
             }
         }
 
         // The word that closes the third group leaves a fourth, empty group behind.
-        if (groups.Count != Domain.EnemyScan.Groups + 1 || groups.Take(Domain.EnemyScan.Groups).Any(g => g.Count == 0))
+        if (
+            groups.Count != Domain.Military.EnemyScan.Groups + 1
+            || groups.Take(Domain.Military.EnemyScan.Groups).Any(g => g.Count == 0)
+        )
         {
             throw new InvalidDataException(
                 $"Siedler1.exe holds no figure routine as expected: the scan of the enemy distance at 0x{EnemyScanAddress:x} holds no three groups."
             );
         }
 
-        return new Domain.EnemyScan(groups.Take(Domain.EnemyScan.Groups));
+        return new Domain.Military.EnemyScan(groups.Take(Domain.Military.EnemyScan.Groups));
     }
 
     // The words of the pig growth table (0x433684), where the pig farmer's work ends at the address.

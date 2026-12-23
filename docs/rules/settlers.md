@@ -446,12 +446,12 @@ reaches them: the scenarios find a node in the first ring), the ring masks of th
 ## In the engine
 
 `Game.Buildings` (a `BuildingTable` of `Building`s, each with a `BuildingType`) and `Game.Settlers` (a `SettlerTable` of
-`Settler`s) hold the items (`src/Domain/Building.cs`, `Settler.cs`). A `Settler` is one object for its whole life. It has an
+`Settler`s) hold the items (`src/Domain/Buildings/Building.cs`, `src/Domain/Settlers/Settler.cs`). A `Settler` is one object for its whole life. It has an
 identity and body (node, player, timer, stamp, frame). It has a `Job` that can change: a settler without a job becomes a carrier
 when a road takes it, and stays the same settler with the same thing ID. It has one `Activity` record that holds only that
-activity's data (`src/Domain/Activity.cs`).
+activity's data (`src/Domain/Settlers/Activity.cs`).
 
-Each activity type keeps the code of the original's state it stands for (`Activity.Code`). `src/Domain/Activity.cs` lists the
+Each activity type keeps the code of the original's state it stands for (`Activity.Code`). `src/Domain/Settlers/Activity.cs` lists the
 types and their codes. A state code with no activity type is kept as it is in `RawState`, whose turn changes nothing. The
 original's branch for mode `0xfd` to state `0x49` is `Wanders`, which an emptying settlers switch writes ([Storehouse](storehouse.md#the-switches)). The builder's states 9 and
 `0x4a` are the activities `Builds` and `LeavesSite`.

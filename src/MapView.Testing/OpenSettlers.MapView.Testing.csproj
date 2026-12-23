@@ -5,6 +5,10 @@
     <OutputType>Library</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.World" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../MapView/OpenSettlers.MapView.csproj" />
     <ProjectReference Include="../Adapters.Testing/OpenSettlers.Adapters.Testing.csproj" />
   </ItemGroup>

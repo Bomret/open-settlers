@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The smelter worker, the worker of both smelters (`docs/rules/mining-buildings.md`).</summary>
 [JobName(

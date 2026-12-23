@@ -88,7 +88,9 @@ and the layout of the test projects. Every other test goes in a library's test p
   project.
 - **Internals.** A test sees the internals of its own library only. A type that another library or its tests use is
   public (INV-0012, INV-0013).
-- **Namespace.** Every test class has the namespace `OpenSettlers.Tests`, whichever project holds it.
+- **Namespace.** A test class has the namespace `OpenSettlers.Tests`, whichever project holds it, followed by its
+  folder path in that project. [Coding patterns](CODING_PATTERNS.md#feature-folders) says which folder a test or a
+  recording goes to.
 - **A new library** gets its test project at once. `TestPairTests` fails on a library with no sibling `.Tests`
   project and on a project that reaches beyond its allowed references.
 
@@ -115,8 +117,8 @@ of `tools/GhidraDump/EmulateMapStart.java` and that no scenario is empty. A reco
 ## Run one test class
 
 Every test project has its own folder (`src/<Name>.Tests/`, and `OpenSettlers.Tests/` for the repository's own tests), and
-every test class has the namespace `OpenSettlers.Tests`. `--project <folder>` with
-`--filter 'ClassName=OpenSettlers.Tests.<Class>'` runs exactly one test class of one project:
+a test class has the namespace `OpenSettlers.Tests` followed by its folder path. `--project <folder>` with
+`--filter 'ClassName=<Namespace>.<Class>'` runs exactly one test class of one project:
 
 ```sh
 mise exec -- dotnet test --project src/MapView.Tests --filter 'ClassName=OpenSettlers.Tests.ShotCropTests'
