@@ -355,9 +355,7 @@ public sealed class PlayerBlocksTests
                     },
                 ],
             },
-            characters: new CharacterTable([
-                .. Enumerable.Range(0, 11).Select(_ => new ushort[CharacterTable.Words]),
-            ])
+            characters: new CharacterTable([.. Enumerable.Range(0, 11).Select(_ => new ushort[CharacterTable.Words])])
         );
         foreach (var player in new[] { 0, 1 })
         {
