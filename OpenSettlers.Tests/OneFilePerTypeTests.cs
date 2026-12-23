@@ -19,10 +19,7 @@ public sealed class OneFilePerTypeTests
     {
         var root = PythonTool.RepoRoot();
         var tracked = RepositoryContentTests.TrackedFiles(root);
-        var files = tracked
-            .Where(file => file.EndsWith(".cs", StringComparison.Ordinal))
-            .Select(file => (File: file, Source: File.ReadAllText(Path.Combine(root, file))))
-            .ToList();
+        var files = Sources(root, tracked);
         var projects = tracked.Where(file => file.EndsWith(".csproj", StringComparison.Ordinal)).ToList();
 
         // The scan reaches the source and the test projects.
@@ -33,6 +30,18 @@ public sealed class OneFilePerTypeTests
         var spread = SpreadTypes(projects, files);
 
         spread.Should().BeEmpty(because: string.Join(Environment.NewLine, spread));
+    }
+
+    // git ls-files still lists a tracked file that is deleted or moved on disk and not staged.
+    [TestMethod]
+    public void ATrackedFileThatIsGoneFromDiskIsNotRead()
+    {
+        string[] tracked = ["OpenSettlers.Tests/OneFilePerTypeTests.cs", "OpenSettlers.Tests/Gone.cs"];
+
+        Sources(PythonTool.RepoRoot(), tracked)
+            .Select(file => file.File)
+            .Should()
+            .Equal("OpenSettlers.Tests/OneFilePerTypeTests.cs");
     }
 
     [TestMethod]
@@ -63,6 +72,14 @@ public sealed class OneFilePerTypeTests
 
         SpreadTypes(["src/A/A.csproj", "src/B/B.csproj"], files).Should().BeEmpty();
     }
+
+    // The tracked C# files that exist on disk, with their text.
+    static List<(string File, string Source)> Sources(string root, IEnumerable<string> tracked) =>
+        [
+            .. tracked
+                .Where(file => file.EndsWith(".cs", StringComparison.Ordinal) && File.Exists(Path.Combine(root, file)))
+                .Select(file => (File: file, Source: File.ReadAllText(Path.Combine(root, file)))),
+        ];
 
     // One line per type that lies in more than one file: its name and those files. A type is one within its project, the
     // folder of the nearest project file above a source file.
