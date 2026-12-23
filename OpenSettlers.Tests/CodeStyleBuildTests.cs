@@ -186,6 +186,13 @@ public sealed class CodeStyleBuildTests
         suppressions.Should().BeEmpty(because: string.Join(Environment.NewLine, suppressions));
     }
 
+    [TestMethod]
+    public void AnMsBuildPropertyIsNamedInAnyCase()
+    {
+        IsProperty(new XElement("Nowarn"), "NoWarn").Should().BeTrue();
+        IsProperty(new XElement("NoWarnings"), "NoWarn").Should().BeFalse();
+    }
+
     // The guide must list the doc-comment diagnostics, or the NoWarn check would miss them.
     [TestMethod]
     public void TheCodingGuideListsTheDocCommentDiagnostics()
