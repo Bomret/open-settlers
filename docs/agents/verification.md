@@ -431,13 +431,13 @@ script alone. Add a layout only where none of them holds the situation.
   watchtower, and the large castle placed as sites and built from the castle's stock, each with a pinned digest. The sites use seed
   `1234567812345678`, the builds seed `1234567812345634`. The run line is in each script's header.
 - `layouts/storehouse-game.jsonc` with `play/storehouse-game.play` (the install) and `play/basic-storehouse-game.play` (`--content content/basic`, no install):
-  a storehouse built, its switches set in its panel, its stock and waiting settlers checked, the storehouse taken down, and the second party's castle
-  taken. Each script ends on a pinned digest.
+  a storehouse built, its switches set in its panel, and its stock and waiting settlers checked. Then the storehouse is taken down and the second
+  party's castle is taken. Each script ends on a pinned digest.
 - `layouts/storehouse-goods.jsonc` with `play/storehouse-goods.play` (goods go to and come from the nearest storage) and `play/storehouse-takedown.play`
   (the Remove button razes a storehouse and refuses the castle), both with `--content content/basic` and no install.
 - `play/basic-storehouse.play`, `play/basic-storehouse-split.play`, `play/basic-storehouse-switches.play` (with a pinned digest), and
-  `play/basic-storage-panel.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: a storehouse built from a
-  fresh game, the new settlers over two storages, the switch commands, and the storage panel.
+  `play/basic-storage-panel.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1. They cover a storehouse built
+  from a fresh game, the new settlers over two storages, the switch commands, and the storage panel.
 - `layouts/castle-falls.jsonc` with `play/castle-falls.play` (the install): a castle falls and its owner plays on with a storehouse.
 - `play/basic-computer-storehouse.play` on `layouts/computer-opponent.jsonc` with `--content content/basic`: the computer opponent builds a storehouse.
 - `play/geologist.play` on the game view with the install, seed `1234567812345634`, with a pinned digest. It builds a road to a flag on the mountain,
@@ -541,8 +541,9 @@ The entries follow, and the game applies them in the file's order:
   ([The layout rules](../rules/layouts.md#the-castles-goods)).
 - `flags`.
 - `roads`: `{"x","y","directions"}`, the start flag and one direction for each step.
-- `buildings`: finished-building entries `{"type","x","y"}` of woodcutter, stonecutter, forester, sawmill, fisher, farm, baker, mill, pig-farm, or butcher (a
-  woodcutter's, stonecutter's, forester's, mill's, fisher's, farm's, butcher's, baker's, or pig farm's with its worker inside).
+- `buildings`: finished-building entries `{"type","x","y"}`. The type is the stable name of a building type the content set can place,
+  such as `woodcutter-hut` or `storehouse`. [The layout rules](../rules/layouts.md#finished-buildings) state which buildings
+  stand with their worker inside.
 - `settlers`: a carrier waiting on a road.
 - `goods`: `{"x","y","place","good"}` on a flag.
 

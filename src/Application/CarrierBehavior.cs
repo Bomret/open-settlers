@@ -5,8 +5,8 @@ using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
 
-// The carriers: the roads' state in the flag sides, the flag table's pass that asks the storages for a carrier for a road
-// without one, and the carrier's walk from a storage to its road and along it (docs/rules/carriers.md).
+// The carriers: the roads' state in the flag sides and the flag table's pass. That pass asks the storages for a carrier for a road without one.
+// They also cover the carrier's walk from a storage to its road and along it (docs/rules/carriers.md).
 
 /// <summary>
 /// The behaviour of the carriers: the flag table's pass with the carrier requests, the carrier's walk into its road and along
@@ -220,10 +220,12 @@ public sealed class CarrierBehavior(
         }
     }
 
-    // 0x42b455: the road asks the storages for a carrier. The search runs over the land roads from both ends of the road (the flag first, then the flag
-    // at the far end) and marks each flag it reaches with the end it came from. The first storage whose list holds a settler of job 0 sends him; where
-    // none lies within the generations the search goes on for, the first storage that holds a settler of job 21 makes a carrier of him (no tool; he
-    // stays the same settler). The carrier walks to the end of the road the storage's flag was reached from. **Not ported:** the water roads'
+    // 0x42b455: the road asks the storages for a carrier. The search runs over the land roads from both ends of the road (the flag first, then the
+    // flag
+    // at the far end). It marks each flag it reaches with the end it came from. The first storage whose list holds a settler of job 0 sends him.
+    // The search goes on for some generations. Where none lies within them, the first storage that holds a settler of job 21 makes him a carrier
+    // (no tool).
+    // He stays the same settler. The carrier walks to the end of the road the storage's flag was reached from. **Not ported:** the water roads'
     // boatmen (job 1, 0x42b4bc).
     bool RequestCarrier(int slot, int direction, Road road)
     {
@@ -262,13 +264,17 @@ public sealed class CarrierBehavior(
     }
 
     /// <summary>
-    /// Entry state <c>waiting-on-road</c> of the carrier: the settler a storage sends for the road (<c>0x42b455</c>: the
-    /// waiting settler of job 0, else a waiting settler of job 21 made a carrier) has walked its road and waits on the
-    /// node next to the flag at the road's far end, the end the storage's flag is not reached from first (<c>0x43bc52</c>:
-    /// state <c>0x42</c>, timer <c>0x3f</c>, frame <c>0x6e</c> plus the direction, the node's settler word cleared). Both ends
-    /// of the road count the carrier (<c>0x4398ea</c>). Refused for a flag or direction with no land road, a road that has
-    /// a carrier or one on the way, a road no land road joins to a storage, and a search that finds no storage holding such a settler. It returns
-    /// why it refused, or null.
+    /// Entry state <c>waiting-on-road</c> of the carrier: the settler a storage sends for the road (<c>0x42b455</c>) has walked its road. That
+    /// settler
+    /// is the waiting settler of job 0, else a waiting settler of job 21 made a carrier. He waits on the node next to the flag at the road's far
+    /// end.
+    /// That is the end the storage's flag is not reached from first (<c>0x43bc52</c>: state <c>0x42</c>, timer <c>0x3f</c>, frame <c>0x6e</c> plus
+    /// the
+    /// direction, the node's settler word cleared). Both ends of the road count the carrier (<c>0x4398ea</c>). The entry is refused for a flag or
+    /// direction with no land road. It is refused for a road that has a carrier or one on the way. It is also refused for a road no land road joins
+    /// to a
+    /// storage,
+    /// and where the search finds no storage holding such a settler. It returns why it refused, or null.
     /// </summary>
     public string? PlaceCarrierOnRoad(int x, int y, int direction)
     {
@@ -542,11 +548,12 @@ public sealed class CarrierBehavior(
         }
     }
 
-    // State 0xe (0x43c4ea) when its timer has run out. The first time the good goes into the building: its byte 8 or 9 (the
-    // handover counter of the good's entry, RuleTables.HandoverCounterOf) gains 0x0f, and where that carries out of the byte the
+    // State 0xe (0x43c4ea) when its timer has run out. The first time the good goes into the building. Its byte 8 or 9 (the
+    // handover counter of the good's entry, RuleTables.HandoverCounterOf) gains 0x0f. Where that carries out of the byte, the
     // word of both bytes becomes 0xffff and the good is counted in the building's storage, up to 50000. The bytes of a storage's building
-    // are 0xffff (the castle's from its placement, a storehouse's from its first turn), so each good delivered to it counts. The carrier then turns the frame round, takes the other half of the step's
-    // time, and the second time goes on in state 3 at the flag, where the exchange runs again.
+    // are 0xffff (the castle's from its placement, a storehouse's from its first turn), so each good delivered to it counts. The carrier then turns
+    // the frame round and takes the other half of the step's time. The second time it goes on in state 3 at the flag, where the exchange runs
+    // again.
     void Handover(int slot, Settler settler)
     {
         while (true)

@@ -53,7 +53,7 @@ public sealed class Game(GameParts parts)
     public DistributionSettings SettingsOf(int player) => _parts.Players.Distribution[Territory.CheckPlayer(player)];
 
     /// <summary>
-    /// The storage items of the game in the order of their slots (<c>CONTEXT.md</c>, ADR 0027): the castles and the storehouses of every
+    /// The storage items of the game in the order of their slots (<c>CONTEXT.md</c>, ADR 0027). They are the castles and the storehouses of every
     /// player, each with its goods, its waiting settlers, and its counts of leaving and jobless settlers.
     /// </summary>
     public StorageTable Storages => _parts.Storages;
@@ -210,8 +210,8 @@ public sealed class Game(GameParts parts)
     }
 
     /// <summary>
-    /// Takes the player's castle down as the capture of a castle does (<see cref="Removal.TakeDown"/>, <c>0x4617fd</c>), with no attacker: the seam
-    /// of a scenario that starts after a castle fell. Tells whether the player had a castle standing.
+    /// Takes the player's castle down as the capture of a castle does (<see cref="Removal.TakeDown"/>, <c>0x4617fd</c>), with no attacker. It is
+    /// the seam of a scenario that starts after a castle fell. Tells whether the player had a castle standing.
     /// </summary>
     public bool TakeCastleDown(int player)
     {

@@ -18,21 +18,21 @@ public static class GameFactory
     /// the heights, and the territory into the map. With <paramref name="everyPassTurns"/> each pass gives the settlers in
     /// motion one more turn (<see cref="MainPass.EveryPassTurns"/>). <paramref name="digest"/> is the game's digest port,
     /// <see cref="GameDigest"/> by default. With <paramref name="handsOutGoods"/> the pass of the last phase of each cycle runs the
-    /// original's phase routine, which draws once from the generator and hands the storages' goods out to the requests of building
-    /// sites (<see cref="StorageDistribution"/>); the scenarios that compare a game with an emulator verb that skips the phase routine
+    /// original's phase routine. That routine draws once from the generator and hands the storages' goods out to the requests of building
+    /// sites (<see cref="StorageDistribution"/>). The scenarios that compare a game with an emulator verb that skips the phase routine
     /// leave it off. With <paramref name="settlerSupply"/> the player's storages gain new settlers and knights over time at the settler rate
-    /// <paramref name="settlerRate"/>, 0 to 40 (<see cref="SettlerSupply"/>); a rate outside that range is refused. Without the supply
+    /// <paramref name="settlerRate"/>, 0 to 40 (<see cref="SettlerSupply"/>). A rate outside that range is refused. Without the supply
     /// the rate is not read. The games that
     /// replay a recording made without the supply leave it off. <paramref name="withoutModulesOf"/> names job types whose rules module the
-    /// game leaves out, which the tests of the converter worker use to play an original converter without its own module (ADR 0022); a
+    /// game leaves out. The tests of the converter worker use it to play an original converter without its own module (ADR 0022), and a
     /// game of play never gives it. The <paramref name="setup"/> names the players in the game and any second party, which is
-    /// not in the game, as the original's player setup (<c>0x42055e</c>) fixes them at the start; without it the game has player 0 alone
+    /// not in the game, as the original's player setup (<c>0x42055e</c>) fixes them at the start. Without it the game has player 0 alone
     /// (<see cref="GameStart.Default"/>). Every game runs the player's emergency program (<see cref="EmergencyState"/>), which the castle's
-    /// placement starts, as the original runs it for a player in the game (byte 2 bit 6). A setup that marks a player
-    /// <see cref="PlayerSetup.OutOfGame"/> (<see cref="GameStart.Replay"/>) leaves the bit clear, as the emulator verbs that run without the
-    /// settler supply do: that player still gives commands, but its placement starts no program and the player check
-    /// <c>0x42abed</c> skips it. The worlds that replay such a recording say so; a game of play never does. With <paramref name="draws"/> the
-    /// game draws its random words from that port; a game of play gives none and draws from the generator the map's generation left
+    /// placement starts, as the original runs it for a player in the game (byte 2 bit 6). A setup can mark a player
+    /// <see cref="PlayerSetup.OutOfGame"/> (<see cref="GameStart.Replay"/>), which leaves the bit clear, as the emulator verbs that run without the
+    /// settler supply do. That player still gives commands, but its placement starts no program and the player check
+    /// <c>0x42abed</c> skips it. The worlds that replay such a recording say so, and a game of play never does. With <paramref name="draws"/> the
+    /// game draws its random words from that port. A game of play gives none and draws from the generator the map's generation left
     /// (<see cref="GeneratorDraws"/>). A test that replays a recording sets the generator it reads at a pass with it.
     /// </summary>
     public static Game Create(

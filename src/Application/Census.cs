@@ -157,7 +157,8 @@ public sealed class Census(
     }
 
     // 0x474a71: the stock of each entry of every storage item of the player, the table walked in slot order (entry e is the good with the code
-    // e + 1), a count that carries out of the word staying 0xffff; and the oddity that adds the planks and stones set aside to two words past the arrays.
+    // e + 1). A count that carries out of the word stays 0xffff. It includes the oddity that adds the planks and stones set aside to two words past
+    // the arrays.
     void CountStock(int player, OpponentFields fields)
     {
         Array.Clear(fields.Stock);

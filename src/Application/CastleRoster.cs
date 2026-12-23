@@ -5,9 +5,9 @@ using System.Linq;
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// The settlers of the storages: the castle's 20 first settlers, the turns of settlers while they wait in a storage, stand by while the
-/// castle is built, and leave a storage by its door, the lists of waiting settlers a request takes its worker from, and the building turn that
-/// asks the storages for a worker (docs/rules/castle.md, docs/rules/settlers.md).
+/// The settlers of the storages: the castle's 20 first settlers and the turns of settlers while they wait in a storage. It also covers the
+/// settler that stands by while the castle is built, and the settler that leaves a storage by its door. It holds the lists of waiting settlers
+/// a request takes its worker from, and the building turn that asks the storages for a worker (docs/rules/castle.md, docs/rules/settlers.md).
 /// </summary>
 public sealed class CastleRoster(
     SettlerMovement movement,
@@ -87,8 +87,8 @@ public sealed class CastleRoster(
     internal void ClearWaiting(int player, Job job) => storages.Of(player).ClearWaiting(job);
 
     /// <summary>
-    /// The settler the lists of the player's storages name for a job (the dispatch takes that one, 0x42be63, 0x42b455), else the first
-    /// of the player's settlers of the job that waits in a storage (state 1), or -1. The first storage that has one is the one asked.
+    /// The settler the lists of the player's storages name for a job (the dispatch takes that one, 0x42be63, 0x42b455). Where they name none, it
+    /// is the first of the player's settlers of the job that waits in a storage (state 1), or -1. The first storage that has one is the one asked.
     /// </summary>
     public int CastleSettler(int player, Job job)
     {
@@ -135,8 +135,8 @@ public sealed class CastleRoster(
             : storages.OfPlayer(player).FirstOrDefault(item => item.Waiting(job) == slot);
 
     /// <summary>
-    /// The lists of waiting settlers no longer name the settler in the slot for the job (the dispatch clears the entry), and a
-    /// settler without a job that is taken lowers the count of the storage he waits in (word <c>+0x40</c>).
+    /// The lists of waiting settlers no longer name the settler in the slot for the job (the dispatch clears the entry). Taking a settler without
+    /// a job lowers the count of the storage he waits in (word <c>+0x40</c>).
     /// </summary>
     public void Take(int player, Job job, int slot)
     {
@@ -177,7 +177,8 @@ public sealed class CastleRoster(
         return -1;
     }
 
-    /// <summary>The stock of the storage the settler in the slot waits in gives up the tool of a request that made him into its worker (0x42be63).</summary>
+    /// <summary>The settler in the slot was made into a worker by a request (0x42be63). The stock of the storage he waits in gives up the request's
+    /// tool.</summary>
     public void TakeTool(int slot, Good tool)
     {
         if (settlers[slot].Activity is WaitsInCastle waits)
@@ -243,7 +244,7 @@ public sealed class CastleRoster(
 
             if (job is Jobless)
             {
-                // 0x44333d counts each settler it creates in the item's word +0x40; a settler that takes a job takes it off again.
+                // 0x44333d counts each settler it creates in the item's word +0x40. A settler that takes a job takes it off again.
                 storages.Of(player).JoblessCount++;
             }
 
@@ -293,9 +294,9 @@ public sealed class CastleRoster(
     public static WorkerRequest KeeperRequest { get; } = new() { Job = new Carrier(), Tool = Good.None };
 
     // The handler of a storehouse (entry 0xa of 0x42cd1d, 0x42ecc7, docs/rules/storehouse.md). The first turn takes the building's item from
-    // the table, which a full table refuses: the building asks again at each turn and no keeper is asked for. The item holds the building and
-    // its flag, and the building's fill counter reads full, so that each good handed in is stocked; that turn ends there (0x42ed8d). The turns after ask for
-    // the keeper while no worker is inside or on the way, and end in the tail the castle's handler shares (Tail).
+    // the table. A full table refuses that: the building asks again at each turn, and no keeper is asked for. The item holds the building and
+    // its flag. The building's fill counter reads full, so that each good handed in is stocked. That turn ends there (0x42ed8d). The turns after
+    // ask for the keeper while no worker is inside or on the way. They end in the tail the castle's handler shares (Tail).
     void HandleStorehouse(Building building)
     {
         if (!building.AtWork)
@@ -322,11 +323,13 @@ public sealed class CastleRoster(
         Tail(building);
     }
 
-    // The tail both storage handlers share (0x42edb9). Where a worker is inside, the item holds no settler without a job (the word +0x40) and neither
-    // switch empties the storage out (the mask 0x0a of the item's byte 1, 0x42ede2), the owner's countdown (+0x160) falls and, where it was 0, starts again at 5 and asks for a settler of
-    // job 21 (RequestJobless): the search of that request takes a settler from another storage that holds more than 4. The owner's sum of castle gold takes the
-    // gold the item holds (+0x22 of the item, +0x180 of the player's block). The link of the building's node is cleared where it names a settler
-    // that stands elsewhere. The countdown +0x174 of the castle's handler is its own, before the tail.
+    // The tail both storage handlers share (0x42edb9). It asks for a settler where three things hold. A worker is inside, the item holds no settler
+    // without a job (the word +0x40), and no switch empties the storage out (the mask 0x0a of the item's byte 1, 0x42ede2). Then the owner's
+    // countdown (+0x160) falls. Where it was 0, it starts again at 5 and asks for a settler of job 21 (RequestJobless). The search of that request
+    // takes a settler from another storage that holds more than 4. The owner's sum of castle gold takes the gold the item holds (+0x22 of the item,
+    // +0x180 of the player's block). The link of the building's node is cleared where it names a settler that stands elsewhere. The countdown
+    // +0x174
+    // of the castle's handler is its own, before the tail.
     void Tail(Building building)
     {
         if (storages.OfBuilding(buildings.SlotOf(building)) is not { } item)
@@ -635,11 +638,13 @@ public sealed class CastleRoster(
 
     /// <summary>
     /// 0x42be63 with the job -1: a military building asks the storages for a knight and tells whether it got one. The search runs over the
-    /// roads from the building's flag (<see cref="StorageSearch"/>): the first storage that holds a waiting knight gives its knight of the
-    /// highest level (its list from level 4 down to 0); with none within the generations the search goes on for, the first storage where a
-    /// settler without a job waits and the stock holds a sword and a shield makes one a knight of level 0 and gives both up. The knight leaves
-    /// as a worker does (state 15, the walk to the building's flag), and the building counts it on the way. **Not ported:** the player's
-    /// counters of settlers and knights.
+    /// roads from the building's flag (<see cref="StorageSearch"/>). The first storage that holds a waiting knight gives its knight of the
+    /// highest level (its list from level 4 down to 0). Where none lies within the generations the search goes on for, another storage makes one.
+    /// It is the first storage where a settler without a job waits and the stock holds a sword and a shield. That settler becomes a knight of level
+    /// 0,
+    /// and the stock gives both up. The knight leaves as a worker does (state 15, the walk to the building's flag), and the building counts it on
+    /// the
+    /// way. **Not ported:** the player's counters of settlers and knights.
     /// </summary>
     public bool RequestKnight(Building building)
     {
@@ -709,9 +714,9 @@ public sealed class CastleRoster(
 
     /// <summary>
     /// 0x42be63: the building asks the storages for a worker, and tells whether it got one. The search runs over the roads from the
-    /// building's flag (<see cref="StorageSearch"/>) and takes the first storage that holds a settler of the job in its list of waiting
-    /// settlers. Where none lies within the generations the search goes on for after the first storage that can make one, that storage
-    /// makes it (the second way, <c>docs/rules/construction.md</c>): a settler without a job that waits there takes the job and the
+    /// building's flag (<see cref="StorageSearch"/>). It takes the first storage that holds a settler of the job in its list of waiting
+    /// settlers. The search goes on for some generations after the first storage that can make one. Where no holder lies within them, that storage
+    /// makes the worker (the second way, <c>docs/rules/construction.md</c>). A settler without a job that waits there takes the job and the
     /// tool of the request from its stock, where the stock holds it (two tools: both). A request that finds neither returns false and
     /// changes nothing. **Not ported:** the player's counts per job.
     /// </summary>
@@ -748,10 +753,10 @@ public sealed class CastleRoster(
     }
 
     /// <summary>
-    /// The request of a storage for a settler without a job (the job-21 request of the tail, <c>0x42be63</c> with the job 21): the search
+    /// The request of a storage for a settler without a job (the job-21 request of the tail, <c>0x42be63</c> with the job 21). The search
     /// from the storage's flag takes the first storage whose list holds one and whose count of settlers without a job is above 4. That
-    /// storage gives him up and counts one fewer; he leaves it and walks to the requesting storage's flag, which he enters (no worker of any
-    /// building: the building takes no bit). Returns whether a settler was sent.
+    /// storage gives him up and counts one fewer. He leaves it and walks to the requesting storage's flag, which he enters. He is no worker of any
+    /// building, so the building takes no bit. Returns whether a settler was sent.
     /// </summary>
     public bool RequestJobless(Building storage)
     {
@@ -787,12 +792,12 @@ public sealed class CastleRoster(
     const int MovableJoblessCount = 4;
 
     /// <summary>
-    /// The geologist request of a click on a flag (<c>0x42bdab</c> into the worker request at <c>0x42be14</c>, <c>docs/rules/geologist.md</c>): the
-    /// search runs over the roads from the flag (a storage's own flag is the first it examines) and takes the settler of the request's job from
+    /// The geologist request of a click on a flag (<c>0x42bdab</c> into the worker request at <c>0x42be14</c>, <c>docs/rules/geologist.md</c>).
+    /// The search runs over the roads from the flag (a storage's own flag is the first it examines). It takes the settler of the request's job from
     /// the first storage whose list holds one, or makes one of a jobless settler and the tool, as <see cref="RequestWorker"/> does. The settler
     /// leaves the storage with the errand of the flag, which the original marks with the mode 6 (<c>0x42c8c4</c>). Returns the slot of the
-    /// settler, or -1 where the request finds none: no road reaches a storage, or no settler of the job waits and no jobless settler and tool
-    /// can make one. A refused request changes nothing. **Not ported:** the player's counts per job.
+    /// settler, or -1 where the request finds none. That is so where no road reaches a storage. It is also so where no settler of the job waits and
+    /// none can be made of a jobless settler and tool. A refused request changes nothing. **Not ported:** the player's counts per job.
     /// </summary>
     public int RequestGeologist(int flag, WorkerRequest request)
     {
@@ -809,8 +814,9 @@ public sealed class CastleRoster(
         return slot;
     }
 
-    // The settler a worker request takes (0x42be63): the search from the flag gives the storage, which gives the one its list names for the job, else
-    // makes one of a settler without a job that takes the job and the tools of the request from its stock. 0 for none, which changes nothing.
+    // The settler a worker request takes (0x42be63). The search from the flag gives the storage, which gives the one its list names for the job.
+    // Else it makes one of a settler without a job that takes the job and the tools of the request from its stock. 0 for none, which changes
+    // nothing.
     int TakeWorker(int flag, WorkerRequest request, out StorageItem? storage)
     {
         var job = request.Job;
@@ -836,12 +842,12 @@ public sealed class CastleRoster(
         return slot;
     }
 
-    // The settler a road's request takes (0x42b455, docs/rules/carriers.md, "The request"): the search starts at both ends of the road and takes
+    // The settler a road's request takes (0x42b455, docs/rules/carriers.md, "The request"). The search starts at both ends of the road and takes
     // the first storage whose list holds a settler of job 0, else makes a carrier of one of job 21 (no tool). The end is the start the storage's
     // flag was reached from, 0 or 1. The storage counts the settler as sent out where the request sends him.
     (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout)
     {
-        // A request reads the lists of waiting settlers; a layout stands the carrier before the castle's settlers took their first turn.
+        // A request reads the lists of waiting settlers, and a layout stands the carrier before the castle's settlers took their first turn.
         int Held(StorageItem item, Job job) =>
             layout ? CastleSettler(item, job)
             : item.Waiting(job) is var listed and not 0 ? listed
@@ -905,8 +911,10 @@ public sealed class CastleRoster(
     // A storage whose settlers switch empties it out lets a settler leave while fewer than this many are leaving it (0x438f34).
     const int MaxLeavingToEmptyOut = 3;
 
-    // A settler a storage empties out (0x438f2d to 0x438f78), before the turn's job branch: its entry in the storage's list goes where the list names
-    // it, the storage counts it as leaving, and it leaves by the door (state 15) with the mode 0xfd, which sends it wandering (ToWander) when it has
+    // A settler a storage empties out (0x438f2d to 0x438f78), before the turn's job branch. Its entry in the storage's list goes where the list
+    // names
+    // it, and the storage counts it as leaving. It leaves by the door (state 15) with the mode 0xfd, which sends it wandering (ToWander) when it
+    // has
     // stepped out. A smelter worker and a knight leave as any settler does.
     void EmptyOutOf(int slot, Settler settler, StorageItem storage)
     {
@@ -922,8 +930,8 @@ public sealed class CastleRoster(
     }
 
     // A knight waiting in a storage (0x43910b and its three siblings). When its timer has run out it draws until a draw is
-    // below its level's limit, which promotes it (job plus one, timer 6000, and its entry in the storage's list moves to
-    // the new job), adding 6000 to the timer for each draw above it until that wraps. The last level only waits.
+    // below its level's limit. That draw promotes it: job plus one, timer 6000, and its entry in the storage's list moves to
+    // the new job. Each draw above the limit adds 6000 to the timer until that wraps. The last level only waits.
     void KnightIdle(int slot, Settler settler, Knight knight, StorageItem storage)
     {
         var level = knight.Level;
@@ -968,8 +976,9 @@ public sealed class CastleRoster(
     {
         var delta = ClockUnits.Since(clock.Now, settler.Stamp);
         settler.Stamp = clock.Now;
-        // The castle's building is the one the player's word +0x104 names, which keeps naming it where the castle fell (0x4617fd frees only the
-        // storage's bit): the freed item's building. The program goes on writing into the slot's bytes there, which no routine reads; the engine
+        // The castle's building is the one the player's word +0x104 names. The word keeps naming it where the castle fell (0x4617fd frees only the
+        // storage's bit), so it is the freed item's building. The program goes on writing into the slot's bytes there, which no routine reads. The
+        // engine
         // stands by with nothing to build once the slot is free.
         var castleSlot =
             players.FreedCastleItem[settler.Player]?.BuildingSlot ?? storages.Of(settler.Player).BuildingSlot;
@@ -1003,8 +1012,8 @@ public sealed class CastleRoster(
         );
     }
 
-    // State 15, a settler that leaves a storage by its door onto the storage's flag (0x43dd4a): it steps south-east
-    // when that node and the node of the building it walks to are free, takes the time of the step times the door's
+    // State 15, a settler that leaves a storage by its door onto the storage's flag (0x43dd4a). It steps south-east
+    // when that node and the node of the building it walks to are free. It takes the time of the step times the door's
     // speed, and waits it out in state 5. A busy node keeps it in state 15.
     void Leave(int slot, Settler settler)
     {

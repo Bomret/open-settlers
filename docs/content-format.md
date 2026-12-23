@@ -81,9 +81,9 @@ comment beside it.
 - `rules/goods.jsonc`: the goods, their counting and priorities, requests, the distribution orders, the start stock, and
   the request ranks.
 - `rules/buildings.jsonc`: each building type's size, needs, door speeds, the builder's materials and blows, and the
-  workers. A military building states its `attack` (the reach of the attack window and the most knights it offers); the
-  castle, which holds no `knightRoom`, takes an optional `attack` too, and a set whose castle states none has no castle an
-  attack can capture.
+  workers. A military building states its `attack` (the reach of the attack window and the most knights it offers). The
+  castle holds no `knightRoom` and takes an optional `attack` too. In a set whose castle states none, no attack can
+  capture a castle.
 - `rules/jobs.jsonc`: the data of the builder, the digger, the geologist, and the pig farmer.
 - `rules/walk-steps.jsonc`: the dx and dy of each step of each frame of a walking settler, as named sequences of 16
   offsets, and the frames that each sequence serves.

@@ -451,7 +451,7 @@ _Avoid_: border distance, threat level, danger
 
 **Morale**
 A player's fighting spirit, which weighs in its knights' attacks. The gold the player holds in its storages and its
-military buildings sets it, as a share of all the gold in the game, and taking or losing a castle moves it. It changes no
+military buildings sets it, as a share of all the gold in the game. Taking or losing a castle also moves it. It changes no
 knight's level.
 _Avoid_: motivation, moral, fighting strength, gold bonus
 

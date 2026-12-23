@@ -103,8 +103,9 @@ public sealed class WalkBehavior(
             else
             {
                 var errand = walks.Errand;
-                // The flag the walk goes to: the walk home picks the nearest storage once, at its first flag (StorageFlag), and keeps the pick as its
-                // target (0x45d09b); a walk to a given storage and any other errand go to their own flag.
+                // The flag the walk goes to. The walk home picks the nearest storage once, at its first flag (StorageFlag), and keeps the pick as
+                // its
+                // target (0x45d09b). A walk to a given storage and any other errand go to their own flag.
                 var target = errand is ToStorage { Target: null }
                     ? walkHome.StorageFlag(map.At(here).LinkedSlot)
                     : errand.Flag;
@@ -198,7 +199,7 @@ public sealed class WalkBehavior(
         }
 
         var coming = building.WorkerOnTheWay;
-        // A settler that walks into a storage without being the one it asked for is no worker of it: a storehouse that waits for its keeper
+        // A settler that walks into a storage without being the one it asked for is no worker of it. A storehouse that waits for its keeper
         // keeps asking for him, and its keeper stays on the way (docs/rules/storehouse.md).
         if (!tables.IsStorage(building.Type) || (coming && building.Asked == slot))
         {
@@ -237,17 +238,17 @@ public sealed class WalkBehavior(
     }
 
     /// <summary>
-    /// The worker a finished building of a job whose settler stands in the hut (the woodcutter's, stonecutter's, forester's, miller's, fisher's, farmer's, butcher's, baker's, or pig farmer's building) stands
-    /// with (docs/rules/layouts.md, ADR 0009, INV-0005), as the
-    /// mission start (<c>0x41f2d2</c>) creates a building's settlers inside it: a storage's woodcutter (or stonecutter, or a
-    /// settler without a job that becomes the forester, no storage holding one) has
-    /// walked from the storage to the hut and stepped through its door (state 4, <c>0x4398ea</c> with the building's status bit
-    /// 6 set and bit 7 cleared, then the door's step: timer, frame, target, and stamp). The request that sent him
-    /// (<c>0x42be63</c>) is made as the original makes it: the storage's list of waiting woodcutters loses him, the hut is
-    /// marked as served so it asks for no second worker. The storage's counter of settlers sent out rises with the request and
-    /// falls again where he leaves it (<c>0x43dd4a</c>), so it is the same as before. Refused for a node that is no
-    /// finished woodcutter's, stonecutter's, forester's, miller's, fisher's, farmer's, butcher's, baker's, or pig farmer's building, a hut that has its worker or has one on the way, a hut whose door node
-    /// is taken, and storages that hold no worker of the job. Returns why it refused, or null.
+    /// Stands the worker of a finished building of a job whose settler stands in the hut. These are the buildings of the woodcutter, stonecutter,
+    /// forester, miller, fisher, farmer, butcher, baker, and pig farmer (docs/rules/layouts.md, ADR 0009, INV-0005).
+    /// The mission start (<c>0x41f2d2</c>) creates a building's settlers inside it. Here a storage's woodcutter (or stonecutter) has
+    /// walked from the storage to the hut and stepped through its door. Where no storage holds a forester, a settler without a job becomes one and
+    /// walks the same way. The door step is state 4, <c>0x4398ea</c> with the building's status bit 6 set and bit 7 cleared, then timer, frame,
+    /// target,
+    /// and stamp. The request that sent him (<c>0x42be63</c>) is made as the original makes it. The storage's list of waiting woodcutters loses him,
+    /// and the hut is marked as served, so it asks for no second worker. The storage's counter of settlers sent out rises with the request and
+    /// falls where he leaves it (<c>0x43dd4a</c>). So it is the same as before. The call is refused for a node that is no finished building of
+    /// those jobs. It is refused for a hut that has its worker or has one on the way. It is also refused where the hut's door node is taken or no
+    /// storage holds a worker of the job. Returns why it refused, or null.
     /// </summary>
     public string? StandWorkerInHut(int x, int y)
     {
@@ -266,9 +267,9 @@ public sealed class WalkBehavior(
         var request = movement.Tables.WorkerOf(hut.Type) ?? CastleRoster.KeeperRequest;
         var asked = request.Job;
         var slot = roster.CastleSettler(hut.Player, asked);
-        // No storage holds one of the job: the request's second way (0x42be63) makes one of a settler without a job where the
-        // request names no tool (the forester's, docs/rules/forestry.md), or its tool is in the stock of the storage he waits in (the farmer's
-        // scythe, docs/rules/farming.md), which that storage then gives up.
+        // No storage holds one of the job, so the request's second way (0x42be63) makes one of a settler without a job. That needs a request that
+        // names no tool (the forester's, docs/rules/forestry.md), or its tool in the stock of the storage he waits in (the farmer's
+        // scythe, docs/rules/farming.md). That storage then gives the tool up.
         var made = false;
         if (slot < 0 && roster.JoblessWithTools(hut.Player, request.Tool, request.SecondTool) is >= 0 and var jobless)
         {
@@ -326,7 +327,8 @@ public sealed class WalkBehavior(
         System.Text.RegularExpressions.Regex.Replace(rules.JobType.Name, "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant();
 
     // The refusal for a node with no building that stands a worker. It names the jobs whose modules let their settler stand in the hut:
-    // "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, or baker's building stands on the node" for nine, "a's or b's" for two, "a's" for
+    // "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, or baker's building stands on
+    // the node" for nine, "a's or b's" for two, "a's" for
     // one, and no job for none. The names are in descending ordinal order, so three names read woodcutter, stonecutter, forester.
     internal static string NoHutRefusal(IEnumerable<JobRules> modules)
     {

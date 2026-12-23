@@ -46,8 +46,8 @@ that holds the bit, so the attackers start weak. The importer reads the stored v
 
 ## The castle's handler
 
-**Status:** confirmed for the routine's reads and writes and for the three cases, emulated for the sequences. The routine's countdown and
-tail are **not ported**.
+**Status:** confirmed for the routine's reads and writes and for the three cases, emulated for the sequences. The routine's countdown is
+**not ported**. Its tail is ported (`CastleRoster.Tail`, [Storehouse](storehouse.md#in-the-engine)).
 
 The first castle's handler (`Building_HandleCastle`, `0x42e7e0`) runs at each pass of the building table for a finished castle. It compares
 the wanted count (`+0x18a`) with the count standing (`+0x18c`) and takes one case:
@@ -55,7 +55,7 @@ the wanted count (`+0x18a`) with the count standing (`+0x18c`) and takes one cas
 - **Equal:** it exchanges the levels of two knights where that makes the defence stronger. The defender of the highest level in the castle's
   list (the newest of equal levels) takes the job of the lowest waiting knight, and that knight takes the defender's, where the defender's level is at
   least two above it.
-- **Fewer wanted than standing:** it sends the newest defender back: the settler leaves the building's list, waits in the castle again, and the
+- **Fewer wanted than standing:** it sends the newest defender back. The settler leaves the building's list and waits in the castle again, and the
   standing count falls by 1.
 - **More wanted than standing:** it posts the waiting knight of the highest level as a defender. Where none waits, it makes a waiting
   jobless settler a knight of the first level where the stock holds a sword and a shield, as the knights' request does
@@ -65,8 +65,9 @@ the wanted count (`+0x18a`) with the count standing (`+0x18c`) and takes one cas
 A defender in the state `0x4b` keeps the castle: its timer wraps draw from the generator like the knights inside a building, with the limit table
 read at twice the knight's level.
 
-The routine has a countdown (`+0x174`) that repeats the request for a knight from other storages, and a tail that asks for a jobless
-settler and sums the gold the castle holds (`+0x180`). A game of one storage never meets the first. The sum is read by the morale step
+The routine has a countdown (`+0x174`) that repeats the request for a knight from other storages. A game of one storage never
+meets it. The routine ends in the tail that both storage handlers share (`0x42edb9`). The tail asks for a jobless settler and adds
+the storage's gold to the player's sum (`+0x180`). The morale step reads that sum
 ([Gold and morale](military-gold.md#the-morale-step)).
 
 **Emulated:** `src/Adapters.Tests/castle-defenders.txt` records a guard hut and the castle in five scenarios: 3 defenders from the start

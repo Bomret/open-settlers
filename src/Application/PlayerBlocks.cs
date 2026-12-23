@@ -158,7 +158,7 @@ public sealed partial class PlayerBlocks
     /// <summary>The room for gold of the buildings that added their gold to <see cref="GoldInBuildings"/> (the dword <c>+0x178</c>).</summary>
     public int[] GoldRoom { get; } = new int[Territory.Players];
 
-    /// <summary>The gold the player's castle holds, summed by its handler since the last morale step (the dword <c>+0x180</c>).</summary>
+    /// <summary>The gold the player's storages hold, summed by their handlers since the last morale step (the dword <c>+0x180</c>).</summary>
     public int[] CastleGold { get; } = new int[Territory.Players];
 
     /// <summary>

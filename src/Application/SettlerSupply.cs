@@ -4,8 +4,8 @@ using System.Linq;
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// The player's settler supply (<c>docs/rules/new-settlers.md</c>): from the castle's placement on, a timer makes one settler without a
-/// job in one of the player's storages for each period that passes, and every few settlers it owes a knight, which it makes where that storage holds a
+/// The player's settler supply (<c>docs/rules/new-settlers.md</c>). From the castle's placement on, a timer makes one settler without a
+/// job in one of the player's storages for each period that passes. Every few settlers it owes a knight, which it makes where that storage holds a
 /// sword and a shield (<c>Player_MakeSettlers</c>, <c>0x428a75</c>, with <c>Settler_CreateInStorage</c>, <c>0x44333d</c>). The storage is
 /// the player's own, and the settlers it makes are the player's. All of its arithmetic is 16-bit, as the original's.
 /// </summary>
@@ -150,10 +150,12 @@ public sealed class SettlerSupply
         } while (!carried);
     }
 
-    // One try (Settler_CreateInStorage, 0x44333d, with its caller 0x428a75): a settler without a job waits in the storage the pick names, on the node of
-    // that storage's building, stamped with the clock. With a knight owed and a sword and a shield in that storage it is made a knight at once and
-    // the storage gives up one of each. Where the cap bars it, the table is full, or the player has no storage that qualifies, the try makes nothing
-    // and the knight stays owed.
+    // One try (Settler_CreateInStorage, 0x44333d, with its caller 0x428a75). A settler without a job waits in the storage the pick names, on the
+    // node of
+    // that storage's building, stamped with the clock. With a knight owed and a sword and a shield in that storage, it is made a knight at once.
+    // The storage gives up one of each. The try makes nothing where the cap bars it, the table is full, or the player has no storage that
+    // qualifies.
+    // The knight then stays owed.
     void MakeSettler()
     {
         if (!MayMake || _settlers.IsFull)
@@ -195,7 +197,8 @@ public sealed class SettlerSupply
 
     static bool HoldsWeapons(StorageItem item) => item.Count(Good.Sword) > 0 && item.Count(Good.Shield) > 0;
 
-    // The storage of the player in slot order whose new-settler bar is clear (and, in a knight try, that holds a sword and a shield): the first
+    // The storage of the player in slot order whose new-settler bar is clear (and, in a knight try, that holds a sword and a shield). It is the
+    // first
     // with no settler without a job, else the one with the fewest, the first of equals (0x443465 to 0x4434d6). The count is a 16-bit word.
     StorageItem? Pick(bool knightTry)
     {

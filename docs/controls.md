@@ -233,12 +233,13 @@ Pressing Settings leaves the other buttons as they are. Settings changes nothing
 
 ### The storage panel
 
-A click with no button on, on your castle or on your storehouse whose keeper has arrived, opens the storage panel over the top of the map. It
+With no button on, a click on your castle opens the storage panel over the top of the map. So does a click on your
+storehouse whose keeper has arrived. It
 shows the storage's type and node, the goods it holds with their counts (`empty` for none), and the two switches of the storage
 ([The storage switches](rules/storehouse.md)). Each switch has a row with its word (`Goods: Accept`, `Settlers: Refuse`) and three buttons:
 `Goods accept`, `Goods refuse`, `Goods empty out`, and `Settlers accept`, `Settlers refuse`, `Settlers empty out`. A press queues the command
 that sets that switch of that storage. The panel shows the new word after the command applies at the next tick. A "Close storage" button
-closes the panel. Only the buttons take a click; a click on the rest of the panel's box reaches the map under it. The panel closes by itself when its storage burns, is captured, or is gone, and when a new game starts. A click on another player's
+closes the panel. Only the buttons take a click. A click on the rest of the panel's box reaches the map under it. The panel closes by itself when its storage burns, is captured, or is gone. It also closes when a new game starts. A click on another player's
 storage, on a site, or with any button on (Flag, Road, a building, Remove, Geologist, Attack) opens no panel. The panel is a stand-in for the
 original's storage window. The map view has no storage panel. In the play script the `button` step presses the six switch buttons and
 Close storage by these labels while the panel is open.

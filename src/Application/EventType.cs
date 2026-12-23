@@ -18,7 +18,7 @@ public static class EventType
     public const string SettingSet = "setting-set";
 
     /// <summary>
-    /// A storage's switch change (<see cref="CommandKind.SetSwitch"/>), recorded on the storage's building; the other thing is the switch and its
+    /// A storage's switch change (<see cref="CommandKind.SetSwitch"/>), recorded on the storage's building. The other thing is the switch and its
     /// new setting, <c>goods=refuse</c> or <c>settlers=empty-out</c>.
     /// </summary>
     public const string SwitchSet = "switch-set";
@@ -113,7 +113,7 @@ public static class EventType
     /// <summary>A settler on its way home enters the storage.</summary>
     public const string EnteredStorage = "entered-storage";
 
-    /// <summary>A building asks the storages for a worker and a waiting settler is sent out; the other thing is the one at the other end.</summary>
+    /// <summary>A building asks the storages for a worker and a waiting settler is sent out. The other thing is the one at the other end.</summary>
     public const string WorkerRequested = "worker-requested";
 
     /// <summary>A building's handler finds no worker and marks the request to be made again.</summary>

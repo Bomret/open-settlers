@@ -3,8 +3,8 @@ using OpenSettlers.Domain;
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// Sends a geologist to the flag on the node (<see cref="CommandKind.SendGeologist"/>): the request to the storages for a worker of the job, with the
-/// flag as the place he goes to (<c>docs/rules/geologist.md</c>).
+/// Sends a geologist to the flag on the node (<see cref="CommandKind.SendGeologist"/>). It is the request to the storages for a worker of the job,
+/// with the flag as the place he goes to (<c>docs/rules/geologist.md</c>).
 /// </summary>
 public sealed class SendGeologistHandler(
     RuleTables tables,

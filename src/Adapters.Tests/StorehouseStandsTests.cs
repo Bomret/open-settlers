@@ -8,7 +8,8 @@ using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 
-// The lines of storehouse-stands.txt are the output of the emulator verb goods (tools/GhidraDump/emulate.py, ADR 0008): a finished storehouse
+// The lines of storehouse-stands.txt are the output of the emulator verb goods (tools/GhidraDump/emulate.py, ADR 0008). A finished storehouse
+// stands
 // at the flag 15,9 on a game started as the original's game start leaves its tables, run for 400 passes. The scenario site-keeper keeps the
 // building's 18 bytes (b=), the storehouse's own item (sh=) from its allocation, and the keeper's 16 bytes (s3=). The scenario
 // site-table-full runs the same game with the table's limit at 1 and keeps the table's counts (sl=) alone: the building never changes. The
@@ -25,7 +26,8 @@ public sealed class StorehouseStandsTests
         EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == name);
 
     // The building's first 14 bytes with its two fill bytes, which the shared hex of the walk tests leaves out. The last four bytes of the
-    // recording's 18 are the building's pointer to its item (the word at +0xe), a memory address of the original that the engine has no byte for.
+    // recording's 18 are the building's pointer to its item (the word at +0xe). It is a memory address of the original, which the engine has no
+    // byte for.
     static string BuildingHex(Building building, int width)
     {
         var hex = WorkerBytes.Hex(building, width);

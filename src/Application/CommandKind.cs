@@ -92,19 +92,22 @@ public static class CommandKind
 
     /// <summary>
     /// Make knights of the player's waiting jobless settlers, as the panel's buttons of 1, 5, 20, and 100 knights do (<c>0x4476ff</c> to
-    /// <c>0x447722</c> into the routine <c>0x447770</c>, <c>docs/rules/computer-settings.md</c>); <see cref="Command.Value"/> is the count,
-    /// 1 to 65535. Each knight takes a sword and a shield from the storage its settler waits in; the count stops where a settler, a sword, or a shield
+    /// <c>0x447722</c> into the routine <c>0x447770</c>, <c>docs/rules/computer-settings.md</c>). <see cref="Command.Value"/> is the count,
+    /// 1 to 65535. Each knight takes a sword and a shield from the storage its settler waits in. The count stops where a settler, a sword, or a
+    /// shield
     /// runs out. It aims at no node: <see cref="Command.X"/> and <see cref="Command.Y"/> are 0. Refused, with no change, for a count outside
     /// 1 to 65535 or no count, and where no knight can be made.
     /// </summary>
     public const int Recruit = 11;
 
     /// <summary>
-    /// Set a switch of the storage whose building stands on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>): <see cref="Command.Switch"/>
-    /// names the switch (goods or settlers) and <see cref="Command.Mode"/> its new setting (accept, refuse, or empty out), as the buttons of the
-    /// storage's panel do (<c>0x447956</c> to <c>0x447bf5</c>, <c>docs/rules/storehouse.md</c>, "The switches"). Refused, with no change, for a node that holds
-    /// no storage of the commanding player's with its item (another player's storage, a building that is no storage, a site or a storehouse whose
-    /// handler has not run yet, which holds no item), and for a command that names no switch or no setting.
+    /// Set a switch of the storage whose building stands on the node (<see cref="Command.X"/>, <see cref="Command.Y"/>). <see
+    /// cref="Command.Switch"/>
+    /// names the switch (goods or settlers) and <see cref="Command.Mode"/> its new setting (accept, refuse, or empty out). The buttons of the
+    /// storage's panel do the same (<c>0x447956</c> to <c>0x447bf5</c>, <c>docs/rules/storehouse.md</c>, "The switches"). Refused, with no change,
+    /// for
+    /// a node that holds no storage of the commanding player's with its item. Such a node holds another player's storage, a building that is no
+    /// storage, or a site or storehouse whose handler has not run yet. A command that names no switch or no setting is refused too.
     /// </summary>
     public const int SetSwitch = 12;
 

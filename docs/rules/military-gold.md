@@ -82,8 +82,8 @@ knight. The castle's take-down is ported (`Removal.TakeDown`, `FightBehavior.Cap
 
 The phase routine (`0x42965c`, at the last phase of each cycle, before the settler cap and the hand-out) calls `0x42b18d`, which calls the
 player routine `0x42b1ce` for each of the four player blocks. The routine reads two sums that the handlers wrote since the last step: the
-gold the military buildings hold (`+0x17c`) and the gold the castle holds (`+0x180`, the handler of the first castle adds the stock's gold word
-`+0x22`, `0x42e7e0`). It writes three words and clears the sums and the room (`+0x178`):
+gold the military buildings hold (`+0x17c`) and the gold the storages hold (`+0x180`). The tail of
+every storage's handler (`0x42edb9`) adds the item's gold word `+0x22`, for the castle (`0x42e7e0`) and a storehouse (`0x42ecc7`). The routine writes three words and clears the sums and the room (`+0x178`):
 
 - **The gold total** (`+0x188`): the two sums added, capped at `0xffff`. Gold on its way to a building is in neither sum, so it counts for
   nothing until it is inside.

@@ -4,10 +4,14 @@ using System.Linq;
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it): the
-/// tick, the commands applied, the castle and its stock, the flags, the total of resource 1, the buildings and settlers as
-/// the original's items hold them, the goods, the random generator, every map layer (the owners with them), the owned-node counts where they differ from the map, the distribution settings that differ from the defaults, every storage past a player's first (stock, waiting settlers, counts of leaving and jobless settlers), the settler supply where the game runs
-/// it, and the state of each player's emergency program where it differs from the setup's. A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
+/// The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it). It covers the tick, the
+/// commands applied, the castle and its stock, the flags, and the total of resource 1.
+/// It covers the buildings and settlers as the original's items hold them, the goods, the random generator, and every map layer (the owners with
+/// them).
+/// It covers the owned-node counts where they differ from the map, and the distribution settings that differ from the defaults.
+/// It covers every storage past a player's first, with its stock, waiting settlers, and counts of leaving and jobless settlers.
+/// It covers the settler supply where the game runs it, and the state of each player's emergency program where it differs from the setup's.
+/// A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
 /// original's encoding (ADR 0013), so the digest does not change with the typed representation.
 /// </summary>
 public sealed class GameDigest : IGameDigest
@@ -285,8 +289,8 @@ public sealed class GameDigest : IGameDigest
         }
     }
 
-    // A storage's stock: the count of each good with an original code, in the order of the codes (the storage item's words), then, in
-    // the catalog's order of stable names, the hash of the name and the count of each good with no code that the storage holds some of.
+    // A storage's stock is the count of each good with an original code, in the order of the codes (the storage item's words). Then come the goods
+    // with no code that the storage holds some of, in the catalog's order of stable names. Each adds the hash of its name and its count.
     // A good with no code and a count of 0 leaves the digest as it is.
     static void MixStock(StorageItem stock, ref ulong hash)
     {
@@ -334,8 +338,9 @@ public sealed class GameDigest : IGameDigest
     // The number of jobs the original's list of waiting settlers has an entry for (0x42 + 2 times the job, up to 0x82).
     const int WaitingJobCount = 32;
 
-    // A storage's list of waiting settlers in the original's order: the slot that waits for each job number, then, in the catalog's order
-    // of stable names, the hash of the name and the slot of each job with no code that has one waiting. A job with no code and no waiting
+    // A storage's list of waiting settlers is in the original's order: the slot that waits for each job number. Then come the jobs with no code
+    // that have a settler waiting, in the catalog's order of stable names. Each adds the hash of its name and the slot. A job with no code and no
+    // waiting
     // settler leaves the digest as it is.
     internal static void MixWaiting(Game game, ref ulong hash) => MixWaiting(game, game.Storages.Of(0), ref hash);
 
