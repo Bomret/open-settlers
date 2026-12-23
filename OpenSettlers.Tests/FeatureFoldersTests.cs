@@ -58,10 +58,7 @@ public sealed class FeatureFoldersTests
             tracked.Should().Contain(file => file.StartsWith(project + "/", StringComparison.Ordinal));
         }
 
-        var offences = Offences(
-            File.ReadAllLines(Path.Combine(root, "docs", "agents", "CODING_PATTERNS.md")),
-            tracked
-        );
+        var offences = Offences(File.ReadAllLines(Path.Combine(root, "docs", "agents", "CODING_PATTERNS.md")), tracked);
 
         offences.Should().BeEmpty(because: string.Join(Environment.NewLine, offences));
     }
@@ -85,24 +82,66 @@ public sealed class FeatureFoldersTests
             );
     }
 
-    // One line per folder that lies in a project whose list does not name it.
-    static string[] Offences(string[] guide, IReadOnlyCollection<string> tracked) =>
+    [TestMethod]
+    public void AListedFolderThatNoProjectHoldsIsNamed()
+    {
+        string[] guide =
         [
-            .. Unlisted("Game features", ListedFolders(guide, "Game features"), SimulationProjects, tracked),
-            .. Unlisted("View folders", ListedFolders(guide, "View folders"), ViewProjects, tracked),
+            "## Feature folders",
+            "### Game features",
+            "- `Goods`: goods",
+            "- `Planted`: planted",
+            "### View folders",
+            "- `Input`: clicks",
+            "- `Goods`: a view folder that only the simulation holds",
         ];
 
-    static IEnumerable<string> Unlisted(
+        Offences(guide, SortedFiles)
+            .Should()
+            .Equal(
+                "Planted: in the list \"Game features\", in no project",
+                "Goods: in the list \"View folders\", in no project"
+            );
+    }
+
+    [TestMethod]
+    public void AHistoryEditionTestFolderItsLibraryLacksIsNamed()
+    {
+        Offences(Guide, [.. SortedFiles, "src/Import.HistoryEdition.Tests/Goods/GoodTests.cs"])
+            .Should()
+            .Equal("src/Import.HistoryEdition.Tests/Goods: no folder of src/Import.HistoryEdition");
+    }
+
+    // One line per folder that lies in a project whose list does not name it, per name of a list that no project of that
+    // list holds, and per folder of the History Edition tests that their library lacks.
+    static string[] Offences(string[] guide, IReadOnlyCollection<string> tracked) =>
+        [
+            .. Offences("Game features", ListedFolders(guide, "Game features"), SimulationProjects, tracked),
+            .. Offences("View folders", ListedFolders(guide, "View folders"), ViewProjects, tracked),
+            .. Folders(ImportSourceTests, tracked)
+                .Except(Folders(ImportSource, tracked))
+                .Select(folder => $"{ImportSourceTests}/{folder}: no folder of {ImportSource}"),
+        ];
+
+    static IEnumerable<string> Offences(
         string list,
         string[] listed,
         string[] projects,
         IReadOnlyCollection<string> tracked
-    ) =>
-        projects.SelectMany(project =>
-            Folders(project, tracked)
-                .Except(listed)
-                .Select(folder => $"{project}/{folder}: not in the list \"{list}\"")
-        );
+    )
+    {
+        var held = projects
+            .SelectMany(project => Folders(project, tracked).Select(folder => (Project: project, Folder: folder)))
+            .ToList();
+
+        return held.Where(entry => !listed.Contains(entry.Folder))
+            .Select(entry => $"{entry.Project}/{entry.Folder}: not in the list \"{list}\"")
+            .Concat(
+                listed
+                    .Except(held.Select(entry => entry.Folder))
+                    .Select(folder => $"{folder}: in the list \"{list}\", in no project")
+            );
+    }
 
     // The top-level folders of a project that hold a tracked file.
     static IEnumerable<string> Folders(string project, IReadOnlyCollection<string> tracked) =>
