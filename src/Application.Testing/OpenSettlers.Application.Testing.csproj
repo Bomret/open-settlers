@@ -5,6 +5,12 @@
     <OutputType>Library</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.Application.History" />
+    <Using Include="OpenSettlers.Application.Jobs" />
+    <Using Include="OpenSettlers.Application.Military" />
+    <Using Include="OpenSettlers.Application.Settlers" />
+    <Using Include="OpenSettlers.Application.Storage" />
+    <Using Include="OpenSettlers.Application.Transport" />
     <Using Include="OpenSettlers.Domain.Buildings" />
     <Using Include="OpenSettlers.Domain.Goods" />
     <Using Include="OpenSettlers.Domain.Jobs" />

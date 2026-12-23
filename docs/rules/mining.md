@@ -82,7 +82,7 @@ takes the mine down (`0x4617fd`) before it posts the message, and the engine doe
 has gone up first (`0x43463d`), then the word shifts, the frame becomes `0x80`, and `0x180` is added to the timer. Where the sum does not carry the
 original's loop goes on with the stretch the mode byte names (`0x434345`), and the turn ends where it carries. A mine of any other player stays.
 The emulator shows the word, the take-down and message calls, the frame, the timer, and the mode byte of the stretch for a computer player's mine of
-each of the four types, and for a person's mine and a carry of the timer for type 5 (`mine-*` in `src/Application.Tests/emergency-program.txt`; the verb `mineempty`
+each of the four types, and for a person's mine and a carry of the timer for type 5 (`mine-*` in `src/Application.Tests/Computer/emergency-program.txt`; the verb `mineempty`
 skips the take-down call, so it does not show what the take-down does to the worker). **Stand-in:** after a take-down the engine ends the turn at
 once, where the original's loop would take the next stretch if the take-down left the mode byte as the stretch wrote it; what the take-down leaves
 there is not recorded. The shift that follows makes the word 0, so the report is
@@ -91,7 +91,7 @@ good keeps the word it was placed with. The engine records the report as the eve
 not ported: nothing reads or clears it).
 
 The emulator shows the report once: the scenario `mine-granite-empties` (`src/Adapters.Tests/mine-work.txt`) has it in the pass 11816 as `empty=1`,
-and the scenarios `mine-empty-type-5-computer` to `-type-8-computer` (`src/Application.Tests/emergency-program.txt`) show the message call `msg=`
+and the scenarios `mine-empty-type-5-computer` to `-type-8-computer` (`src/Application.Tests/Computer/emergency-program.txt`) show the message call `msg=`
 for each type. The recordings hold no player bytes: bit 3 of byte 2 and bit 5 of `+0x163` come from the routines `0x431c31` and `0x43dae0`.
 
 ## The count of gold
@@ -110,7 +110,7 @@ given back), the goods on their way to the mine's flag are taken back (`ReleaseG
 
 ## In the engine
 
-- `MinerRules` (`src/Application/MinerRules.cs`) holds the start, the handler (`Turn`), the cycle (the activity `Mines`), the search
+- `MinerRules` (`src/Application/Jobs/MinerRules.cs`) holds the start, the handler (`Turn`), the cycle (the activity `Mines`), the search
   (`JobSearch`: entries 0 to 31, a node with a unit of a deposit and an object of 0 or at least 5, INV-0017; a try adds the mine's deposit type
   to that test) and the empty report. The deposit type and the
   good are the catalog's (`MineDigging`).

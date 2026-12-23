@@ -193,7 +193,7 @@ _Avoid_: log entry, change, history item
 
 **Game history**
 The part of a game that holds the thing IDs, the causes, and the event store (`Game.History`,
-`src/Application/GameHistory.cs`). It sits beside the game state, takes no part in the digest, and no rule
+`src/Application/History/GameHistory.cs`). It sits beside the game state, takes no part in the digest, and no rule
 reads it. It asks the snapshot exporter for a thing's state when a rule records an event.
 _Avoid_: event log, journal
 

@@ -468,7 +468,7 @@ cases (`road-strips.txt`, the cases of the seed its `# <name> <command>` line na
 ## In the engine
 
 `CommandKind.BuildRoad` takes the start flag in `Command.X` and `Command.Y` and the step of each direction in
-`Command.Directions`. `RoadBuilding.Walk` (`src/Application/RoadBuilding.cs`) draws the road into the map as the
+`Command.Directions`. `RoadBuilding.Walk` (`src/Application/Transport/RoadBuilding.cs`) draws the road into the map as the
 original does and takes it back unless the road is accepted. `RoadPlanner.Check` (`Game.RoadPlanner`) asks the same without changing the game,
 and `Game.Network.Roads` lists the built roads (`Road`: the slots and directions of the two ends, the steps, and whether it is
 a water road). The digest holds the roads. A refused command, and a road that does not end on a flag, changes nothing.
@@ -516,7 +516,7 @@ road's own earlier node and for a road across another. The other road, the flags
 (`RoadOnRoadTests`). The branch of `0x44426c` that puts a flag on the node and splits that road is not built: no control
 sets the bit.
 
-`Game.PlaceFlag` on a road node (node state 4) splits the road (`Removal.SplitRoad`, `src/Application/Removal.cs`): `Game.Network.Roads` holds the two
+`Game.PlaceFlag` on a road node (node state 4) splits the road (`Removal.SplitRoad`, `src/Application/Buildings/Removal.cs`): `Game.Network.Roads` holds the two
 halves in place of the old road, the water kind goes to both, the settlers on the road are gathered as the take-down of a flag
 gathers them (`JoinRoads` is the inverse), and the half without a carrier asks for one at the next flag pass. The events are
 `split-roads`, with the cause of the flag's placement. `RoadSplitTests` replays the `split-*` runs of `road-splits.txt`.

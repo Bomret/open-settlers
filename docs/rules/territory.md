@@ -97,7 +97,7 @@ The nodes round the first building of the mission are given to the party before 
 
 ## In the engine
 
-- `Territory` (`src/Application/Territory.cs`) is the update, with `Update(x, y)` and `OwnedNodes(player)`. The weights are the type's
+- `Territory` (`src/Application/Military/Territory.cs`) is the update, with `Update(x, y)` and `OwnedNodes(player)`. The weights are the type's
   `BuildingEntry.Claim` (`TerritoryClaim`). `ProgramTablesImporter` reads the three rows and checks the mask. The basic set states them in
   `content/basic/rules/buildings.jsonc` as a stand-in, with smaller radii for the guard hut and the watchtower. Its reader refuses a `claim`
   on a type other than the castle without a `knightRoom`, and a `knightRoom` without a `claim`.

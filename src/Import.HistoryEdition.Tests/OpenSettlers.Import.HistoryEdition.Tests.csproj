@@ -38,7 +38,7 @@
     <None Include="computer-characters.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="attack-chances.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
-      Include="..\Application.Tests\ring-searches.txt"
+      Include="..\Application.Tests\Computer\ring-searches.txt"
       Link="ring-searches.txt"
       CopyToOutputDirectory="PreserveNewest"
     />

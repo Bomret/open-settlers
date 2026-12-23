@@ -1,4 +1,4 @@
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Application;
 
 /// <summary>
 /// The game clock in clock units (16 bits, 8 for each tick): the settlers' timers and stamps count in it (ADR 0005). The main

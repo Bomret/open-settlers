@@ -1,4 +1,4 @@
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Application;
 
 /// <summary>
 /// The port to the game's random generator: each draw is the first word of the generator after one more step, which

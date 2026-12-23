@@ -65,7 +65,7 @@ The engine does as the original does.
 
 ## In the engine
 
-The task is `FlagRoads` in `src/Application/FlagRoads.cs`, built in `GameFactory` and handed to `ComputerExecutor.Of`. It sends
+The task is `FlagRoads` in `src/Application/Transport/FlagRoads.cs`, built in `GameFactory` and handed to `ComputerExecutor.Of`. It sends
 `PlaceFlag` and `BuildRoad` through the game's command sink (ADR 0024) and runs `ComputerRoads` for the searches. The captured list is
 `CapturedFlags`, a field of `OpponentFields` with the sweep's cursor (held as the index of the node, as the engine holds no byte offset),
 and `FightBehavior.Capture` fills it for a computer player. `GameDigest` mixes both.

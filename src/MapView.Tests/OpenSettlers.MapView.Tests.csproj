@@ -10,6 +10,14 @@
     <Using Include="OpenSettlers.Application.Testing" />
     <Using Include="OpenSettlers.Adapters.Testing" />
     <Using Include="OpenSettlers.MapView.Testing" />
+    <Using Include="OpenSettlers.Application" />
+    <Using Include="OpenSettlers.Application.Buildings" />
+    <Using Include="OpenSettlers.Application.Commands" />
+    <Using Include="OpenSettlers.Application.Computer" />
+    <Using Include="OpenSettlers.Application.History" />
+    <Using Include="OpenSettlers.Application.Military" />
+    <Using Include="OpenSettlers.Application.Storage" />
+    <Using Include="OpenSettlers.Application.Transport" />
     <Using Include="OpenSettlers.Domain" />
     <Using Include="OpenSettlers.Domain.Buildings" />
     <Using Include="OpenSettlers.Domain.Computer" />

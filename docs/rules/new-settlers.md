@@ -170,7 +170,7 @@ The three dwords `+0x112`, `+0x116`, and `+0x11a` go back to 0 when they reach `
 
 ## In the engine
 
-`SettlerSupply` (`src/Application/SettlerSupply.cs`) holds a player's supply as typed state: the rate, the period, the
+`SettlerSupply` (`src/Application/Settlers/SettlerSupply.cs`) holds a player's supply as typed state: the rate, the period, the
 countdown, the clock of its last turn, the knight accumulator, and the knights owed. It names the original's constants with
 their addresses. `SettlerSupplies` holds one supply for each of the four players, all at one rate. A game runs them where
 `GameFactory.Create` is given `settlerSupply` and a settler rate from 0 to 40, and refuses any other rate. A game without them

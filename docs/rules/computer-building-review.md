@@ -2,7 +2,7 @@
 
 This note records the computer opponent's building review (`0x46aaca`, slot 3 of the executor's rotation, [Computer executor](computer-executor.md#the-rotation)):
 the task that walks the player's buildings and takes down the ones that have nothing left to work on. Evidence: the program index rows of `0x46aaca`, `0x46ac33`, and
-`0x46ba4b`, and the emulator verb `review` (`tools/GhidraDump/README.md`), whose recording is `src/Application.Tests/computer-review.txt`.
+`0x46ba4b`, and the emulator verb `review` (`tools/GhidraDump/README.md`), whose recording is `src/Application.Tests/Computer/computer-review.txt`.
 
 ## The walk
 
@@ -49,7 +49,7 @@ engine keeps.
 lowers at `0x461da0`) is above that number. The run goes on after the take-down and the count has fallen, so the handler takes farms down until the count no longer exceeds the
 fed number: only the surplus goes. The recordings (`farm-surplus`, `farm-rich`, `farm-removal-continues`) show the farm the emulator's hook lowers the word for, as `Building_Remove` does, for a finished farm of the reviewed player only. The hook skips the routine itself. The recordings `fisher-water-triangle` (an object byte of the water mark alone, which counts as an object), `forester-lower-not-lowland`, and `forester-upper-not-lowland` (terrain bytes `0x50` and `0x05`, one nibble not lowland) pin the clauses of those two tests.
 
-**The storehouse** (`Review_Storehouse`, `0x46b231`). **Status:** confirmed, emulated (`src/Application.Tests/computer-review-storehouse.txt`, the verb
+**The storehouse** (`Review_Storehouse`, `0x46b231`). **Status:** confirmed, emulated (`src/Application.Tests/Computer/computer-review-storehouse.txt`, the verb
 `storereview`, with the flag search and the pick recorded and skipped). A storehouse whose worker is inside (bit 6 of byte 5) is handled. Any other returns
 at once with no price. The handler sets the two switches of the storehouse's storage item and its flag ([The switches](storehouse.md#the-switches)) from what
 the storehouse holds, in four steps:
@@ -87,12 +87,12 @@ panel's refusing and emptying buttons run.
 
 ## In the engine
 
-`BuildingReview` (`src/Application/BuildingReview.cs`) is slot 3's task in `ComputerExecutor.Of`; `GameFactory` and the test bench build it with the game's sink.
+`BuildingReview` (`src/Application/Computer/BuildingReview.cs`) is slot 3's task in `ComputerExecutor.Of`; `GameFactory` and the test bench build it with the game's sink.
 It sends `CommandKind.RemoveBuilding` through `Game.Sink` with the cause `building-review`, so a take-down passes the person's raze rule and the history names the
 task. A person's buildings are never reviewed (the owner check), and the sink refuses a player that is no computer player. The cursor is
 `OpponentFields.ReviewCursor` and is in the digest of a computer player.
 **Departures:** the farm count is derived from the table (finished, standing farms of the player) in place of the original's word, which the engine does not
 hold. This is **inferred** from `Building_Remove` (`0x4617fd`), which keeps two counts by type: the sites at `+0x30 + 2 * type` (the branch of a building site, `0x4617fd` near its
 `+0x30` decrement) and the finished buildings at `+0x2 + 2 * type` (its other branch, which for the farm, type 12, is `+0x1a`). The engine's sink marks a farm demolishing at once, so the count of
-standing, finished farms falls with each take-down. No increment of `+0x1a` at the end of a construction is recovered. The storehouse's handler is `StorehouseReview` (`src/Application/StorehouseReview.cs`), which `BuildingReview` calls for a storage that is no castle (`BuildingEntry.IsStorage`, INV-0014); it sets the item's `GoodsSwitch` and `SettlersSwitch` and the flag's `AcceptsGoods` and `AcceptsSettlers`, and adds to `ComputerCountdowns.Second` (the word `+0x1b2`). The post is a military type by `OpponentNumbering.IsMilitary`, and the spiral table to entry 264 is `Spiral.ReviewOffsets`.
+standing, finished farms falls with each take-down. No increment of `+0x1a` at the end of a construction is recovered. The storehouse's handler is `StorehouseReview` (`src/Application/Computer/StorehouseReview.cs`), which `BuildingReview` calls for a storage that is no castle (`BuildingEntry.IsStorage`, INV-0014); it sets the item's `GoodsSwitch` and `SettlersSwitch` and the flag's `AcceptsGoods` and `AcceptsSettlers`, and adds to `ComputerCountdowns.Second` (the word `+0x1b2`). The post is a military type by `OpponentNumbering.IsMilitary`, and the spiral table to entry 264 is `Spiral.ReviewOffsets`.
 The handler of each type is picked by the stable type, so the review reads no original code (INV-0014 and its allow-list need no entry for it).

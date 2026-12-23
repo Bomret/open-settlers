@@ -95,5 +95,5 @@ with no sound. The engine reads them through `RuleTables.Get<FoodHutFigureAdds>(
 
 ## In the engine
 
-`src/Application/MillerRules.cs` is the rules module of the miller (`JobRules<Miller>`): `Start`, `Work` (state `0x23`), and `Turn` (the handler's rank). It stands the miller in a layout (`CanStandInHut`, [Settlers and goods in a layout](layouts.md)).
+`src/Application/Jobs/MillerRules.cs` is the rules module of the miller (`JobRules<Miller>`): `Start`, `Work` (state `0x23`), and `Turn` (the handler's rank). It stands the miller in a layout (`CanStandInHut`, [Settlers and goods in a layout](layouts.md)).
 The activity is `Grinds` (with the stretch in `Phase`). The step out and the put are `HutWork.StepOutWithGood` and `HutWork.PutDownGood`, shared with the sawmiller. `Building.AtWork` is status bit 4 (the miller's state routine `0x43386b` sets it at `0x4338d0` and clears it at `0x433a0d`; the baker's sets it too, [Baking](baking.md)). `layouts/mill.jsonc` with `play/mill.play` shows a mill working.

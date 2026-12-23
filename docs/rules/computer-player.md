@@ -65,7 +65,7 @@ leads to `0x474bf4`. The per-player update of the phases 0 to 31 (`Ai_PhaseUpdat
 `Ai_UpdatePlayer` (`0x474da3`) for the player `phase & 3` where that player is a computer player.
 
 The emulator verb `phase` runs the four routines on player blocks it writes and stops at the executor's entry.
-`src/Application.Tests/computer-phases.txt` holds 80 of its runs: 16 phases for each of five sets of blocks, with
+`src/Application.Tests/Computer/computer-phases.txt` holds 80 of its runs: 16 phases for each of five sets of blocks, with
 intelligences 0, 20, and 40 (the thresholds 13535, 39535, and 65535), two computer players, a block with bit 7 alone,
 and a call at phase 48 that leaves the phase there. **Oddity:** a computer player draws again each time the routines go
 round, so a cycle's draws depend on the phase it starts from.
@@ -81,7 +81,7 @@ round, so a cycle's draws depend on the phase it starts from.
 - `PlayerBlocks` marks the player a computer player from the setup (`PlayerSetup.Computer`): `IsComputer`, `ComputerOf`, `Threshold`,
   `WordsOf`, `ExecutorState`, and `PhaseCount` (33 or 49). A layout names a computer player on its castle entry
   ([Players](layouts.md#players)). Only players 1 to 3 can be computer players: player 0 is played by a person.
-- `ComputerPhases` (`src/Application/ComputerPhases.cs`) runs the routines of phases 33 to 48. `MainPass` runs them where the game has a
+- `ComputerPhases` (`src/Application/Computer/ComputerPhases.cs`) runs the routines of phases 33 to 48. `MainPass` runs them where the game has a
   computer player and calls the survey entry in the per-player update of phases 0 to 31 (`MainPass.Survey`) and the executor entry
   (`MainPass.Executor`); `GameFactory` sets the survey to `ComputerOpponent.Survey` and the executor to `ComputerExecutor` ([Computer executor](computer-executor.md)).
 - **Departures:** the original skips the per-player update of phases 0 to 31 while the clock step is 0 or `Table70_Count` is

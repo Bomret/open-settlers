@@ -20,7 +20,7 @@ public sealed class JobRulesGeneratorTests
             public sealed record Alpha : Job;
             public sealed record Beta : Job;
         }
-        namespace OpenSettlers.Simulation
+        namespace OpenSettlers.Application.Jobs
         {
             public sealed class JobParts;
             public abstract class JobRules { }
@@ -56,11 +56,11 @@ public sealed class JobRulesGeneratorTests
     [
         Framework,
         """
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public sealed class BetaRules(JobParts parts) : JobRules<OpenSettlers.Domain.Beta>(parts);
             """,
         """
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public sealed class AlphaRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
             """,
     ];
@@ -76,7 +76,7 @@ public sealed class JobRulesGeneratorTests
             .Count(d => d.Severity == DiagnosticSeverity.Error)
             .Should()
             .Be(0, because: string.Join("; ", output.GetDiagnostics()));
-        text.Should().Contain("new global::OpenSettlers.Simulation.AlphaRules(parts)");
+        text.Should().Contain("new global::OpenSettlers.Application.Jobs.AlphaRules(parts)");
     }
 
     [TestMethod]
@@ -105,7 +105,7 @@ public sealed class JobRulesGeneratorTests
         var (diagnostics, text, _) = Run(
             Framework,
             """
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public sealed class LoneRules : JobRules<OpenSettlers.Domain.Alpha>
             {
                 public LoneRules() : base(new JobParts()) { }
@@ -125,7 +125,7 @@ public sealed class JobRulesGeneratorTests
         var (diagnostics, _, _) = Run(
             Framework,
             """
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public sealed class FirstRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
             public sealed class SecondRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
             """
@@ -144,7 +144,7 @@ public sealed class JobRulesGeneratorTests
         var (diagnostics, text, _) = Run(
             Framework,
             """
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public sealed class GenericRules<T>(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
             """
         );
@@ -163,7 +163,7 @@ public sealed class JobRulesGeneratorTests
         var (diagnostics, text, _) = Run(
             Framework,
             $$"""
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public class Holder
             {
                 {{access}} sealed class HiddenRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
@@ -186,7 +186,7 @@ public sealed class JobRulesGeneratorTests
         var (diagnostics, text, _) = Run(
             Framework,
             $$"""
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public class Holder
             {
                 {{outer}} class Mid
@@ -208,7 +208,7 @@ public sealed class JobRulesGeneratorTests
         var (diagnostics, text, _) = Run(
             Framework,
             """
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public class Holder
             {
                 private protected sealed class HiddenRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
@@ -226,7 +226,7 @@ public sealed class JobRulesGeneratorTests
         var (diagnostics, text, _) = Run(
             Framework,
             """
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public class Outer<T>
             {
                 public sealed class InnerRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
@@ -244,7 +244,7 @@ public sealed class JobRulesGeneratorTests
         var (diagnostics, text, output) = Run(
             Framework,
             """
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public class Holder
             {
                 internal sealed class InnerRules(JobParts parts) : JobRules<OpenSettlers.Domain.Alpha>(parts);
@@ -254,7 +254,7 @@ public sealed class JobRulesGeneratorTests
         );
 
         diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
-        text.Should().Contain("new global::OpenSettlers.Simulation.Holder.InnerRules(parts)");
+        text.Should().Contain("new global::OpenSettlers.Application.Jobs.Holder.InnerRules(parts)");
         output
             .GetDiagnostics()
             .Count(d => d.Severity == DiagnosticSeverity.Error)
@@ -268,7 +268,7 @@ public sealed class JobRulesGeneratorTests
         var (diagnostics, text, _) = Run(
             Framework,
             """
-            namespace OpenSettlers.Simulation;
+            namespace OpenSettlers.Application.Jobs;
             public abstract class BaseRules<T> : JobRules<T> where T : OpenSettlers.Domain.Job
             {
                 protected BaseRules() : base(null!) { }
