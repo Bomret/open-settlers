@@ -5,7 +5,7 @@ namespace OpenSettlers.Simulation;
 
 /// <summary>
 /// The player's settler supply (<c>docs/rules/new-settlers.md</c>): from the castle's placement on, a timer makes one settler without a
-/// job in the castle for each period that passes, and every few settlers it owes a knight, which it makes where the castle holds a
+/// job in one of the player's storages for each period that passes, and every few settlers it owes a knight, which it makes where that storage holds a
 /// sword and a shield (<c>Player_MakeSettlers</c>, <c>0x428a75</c>, with <c>Settler_CreateInStorage</c>, <c>0x44333d</c>). The storage is
 /// the player's own, and the settlers it makes are the player's. All of its arithmetic is 16-bit, as the original's.
 /// </summary>

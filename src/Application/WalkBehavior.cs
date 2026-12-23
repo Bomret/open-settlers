@@ -239,15 +239,15 @@ public sealed class WalkBehavior(
     /// <summary>
     /// The worker a finished building of a job whose settler stands in the hut (the woodcutter's, stonecutter's, forester's, miller's, fisher's, farmer's, butcher's, baker's, or pig farmer's building) stands
     /// with (docs/rules/layouts.md, ADR 0009, INV-0005), as the
-    /// mission start (<c>0x41f2d2</c>) creates a building's settlers inside it: the castle's woodcutter (or stonecutter, or a
-    /// settler without a job that becomes the forester, the castle holding none) has
-    /// walked from the castle to the hut and stepped through its door (state 4, <c>0x4398ea</c> with the building's status bit
+    /// mission start (<c>0x41f2d2</c>) creates a building's settlers inside it: a storage's woodcutter (or stonecutter, or a
+    /// settler without a job that becomes the forester, no storage holding one) has
+    /// walked from the storage to the hut and stepped through its door (state 4, <c>0x4398ea</c> with the building's status bit
     /// 6 set and bit 7 cleared, then the door's step: timer, frame, target, and stamp). The request that sent him
-    /// (<c>0x42be63</c>) is made as the original makes it: the castle's list of waiting woodcutters loses him, the hut is
-    /// marked as served so it asks for no second worker. The castle's counter of settlers sent out rises with the request and
-    /// falls again where he leaves the castle (<c>0x43dd4a</c>), so it is the same as before. Refused for a node that is no
+    /// (<c>0x42be63</c>) is made as the original makes it: the storage's list of waiting woodcutters loses him, the hut is
+    /// marked as served so it asks for no second worker. The storage's counter of settlers sent out rises with the request and
+    /// falls again where he leaves it (<c>0x43dd4a</c>), so it is the same as before. Refused for a node that is no
     /// finished woodcutter's, stonecutter's, forester's, miller's, fisher's, farmer's, butcher's, baker's, or pig farmer's building, a hut that has its worker or has one on the way, a hut whose door node
-    /// is taken, and a castle that holds no worker of the job. Returns why it refused, or null.
+    /// is taken, and storages that hold no worker of the job. Returns why it refused, or null.
     /// </summary>
     public string? StandWorkerInHut(int x, int y)
     {
@@ -266,7 +266,7 @@ public sealed class WalkBehavior(
         var request = movement.Tables.WorkerOf(hut.Type) ?? CastleRoster.KeeperRequest;
         var asked = request.Job;
         var slot = roster.CastleSettler(hut.Player, asked);
-        // The castle holds none of the job: the request's second way (0x42be63) makes one of a settler without a job where the
+        // No storage holds one of the job: the request's second way (0x42be63) makes one of a settler without a job where the
         // request names no tool (the forester's, docs/rules/forestry.md), or its tool is in the stock of the storage he waits in (the farmer's
         // scythe, docs/rules/farming.md), which that storage then gives up.
         var made = false;

@@ -166,7 +166,7 @@ public sealed class StorehouseStandsTests
                     );
             }
 
-            // The keeper's turns in state 12 (the timer counting down) are not ported by this slice: the lines compare up to his start.
+            // The keeper's turns in state 12 (the timer counting down) are not compared: the lines compare up to his start.
             if (line.TryGetValue("s3", out var keeper) && !started)
             {
                 started = keeper[20..22] == "0C";

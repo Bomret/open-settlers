@@ -5,9 +5,9 @@ using System.Linq;
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// The castle's settlers: the 20 first settlers and their turns while they wait in the castle, stand by while it is built, and
-/// leave it by its door, the list of waiting settlers a request takes its worker from, and the building turn that asks the
-/// castle for a worker (docs/rules/castle.md, docs/rules/settlers.md).
+/// The settlers of the storages: the castle's 20 first settlers, the turns of settlers while they wait in a storage, stand by while the
+/// castle is built, and leave a storage by its door, the lists of waiting settlers a request takes its worker from, and the building turn that
+/// asks the storages for a worker (docs/rules/castle.md, docs/rules/settlers.md).
 /// </summary>
 public sealed class CastleRoster(
     SettlerMovement movement,
@@ -879,7 +879,7 @@ public sealed class CastleRoster(
 
     bool ICastleRoster.ReachesStorage(int start, int far) => _search.Reaches([start, far], landOnly: true);
 
-    // State 1, a settler waiting in the castle (0x438eeb): it enters its slot in the castle's list of waiting settlers
+    // State 1, a settler waiting in a storage (0x438eeb): it enters its slot in the storage's list of waiting settlers
     // each turn. The smelter worker, job 10, takes the branch that returns at once (0x43910a), so no list names him
     // (docs/rules/mining-buildings.md); the knights, the jobs 22 to 26, also draw (docs/rules/woodcutting.md, "The random generator").
     void Idle(int slot, Settler settler, WaitsInCastle waits)
@@ -921,8 +921,8 @@ public sealed class CastleRoster(
         history.RecordSettler(slot, EventType.Left, causes.Rule);
     }
 
-    // A knight waiting in the castle (0x43910b and its three siblings). When its timer has run out it draws until a draw is
-    // below its level's limit, which promotes it (job plus one, timer 6000, and its entry in the castle's list moves to
+    // A knight waiting in a storage (0x43910b and its three siblings). When its timer has run out it draws until a draw is
+    // below its level's limit, which promotes it (job plus one, timer 6000, and its entry in the storage's list moves to
     // the new job), adding 6000 to the timer for each draw above it until that wraps. The last level only waits.
     void KnightIdle(int slot, Settler settler, Knight knight, StorageItem storage)
     {
@@ -1003,7 +1003,7 @@ public sealed class CastleRoster(
         );
     }
 
-    // State 15, a settler that leaves the castle by its door onto the castle's flag (0x43dd4a): it steps south-east
+    // State 15, a settler that leaves a storage by its door onto the storage's flag (0x43dd4a): it steps south-east
     // when that node and the node of the building it walks to are free, takes the time of the step times the door's
     // speed, and waits it out in state 5. A busy node keeps it in state 15.
     void Leave(int slot, Settler settler)

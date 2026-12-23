@@ -285,8 +285,8 @@ public sealed class GameDigest : IGameDigest
         }
     }
 
-    // The castle's stock: the count of each good with an original code, in the order of the codes (the storage item's words), then, in
-    // the catalog's order of stable names, the hash of the name and the count of each good with no code that the castle holds some of.
+    // A storage's stock: the count of each good with an original code, in the order of the codes (the storage item's words), then, in
+    // the catalog's order of stable names, the hash of the name and the count of each good with no code that the storage holds some of.
     // A good with no code and a count of 0 leaves the digest as it is.
     static void MixStock(StorageItem stock, ref ulong hash)
     {

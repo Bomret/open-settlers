@@ -18,9 +18,9 @@ public static class GameFactory
     /// the heights, and the territory into the map. With <paramref name="everyPassTurns"/> each pass gives the settlers in
     /// motion one more turn (<see cref="MainPass.EveryPassTurns"/>). <paramref name="digest"/> is the game's digest port,
     /// <see cref="GameDigest"/> by default. With <paramref name="handsOutGoods"/> the pass of the last phase of each cycle runs the
-    /// original's phase routine, which draws once from the generator and hands the castle's goods out to the requests of building
+    /// original's phase routine, which draws once from the generator and hands the storages' goods out to the requests of building
     /// sites (<see cref="StorageDistribution"/>); the scenarios that compare a game with an emulator verb that skips the phase routine
-    /// leave it off. With <paramref name="settlerSupply"/> the castle gains new settlers and knights over time at the settler rate
+    /// leave it off. With <paramref name="settlerSupply"/> the player's storages gain new settlers and knights over time at the settler rate
     /// <paramref name="settlerRate"/>, 0 to 40 (<see cref="SettlerSupply"/>); a rate outside that range is refused. Without the supply
     /// the rate is not read. The games that
     /// replay a recording made without the supply leave it off. <paramref name="withoutModulesOf"/> names job types whose rules module the

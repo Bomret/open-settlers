@@ -7,8 +7,8 @@ namespace OpenSettlers.Simulation;
 // The walk home of a settler whose work was taken away, as the teardown of a building sends it (0x461b77 sets state 0x1c;
 // docs/rules/settlers.md, "Walking home"): the claim of the node it stands on (state 0x1c), the search for the nearest
 // flag of its player that a road leaves (state 0x19), the free walk to it (state 0x10, the woodcutter behaviour's), and the
-// arrival (0x4385ab), which starts the walk along the roads to a storage (state 2 with the mode 0xfe), and the entry into the
-// castle (EnterStorage). **Not ported:** the boatman's own state 0x1a (water roads are not ported), the arrival of the jobs whose
+// arrival (0x4385ab), which starts the walk along the roads to a storage (state 2 with the mode 0xfe), and the entry into a
+// storage (EnterStorage). **Not ported:** the boatman's own state 0x1a (water roads are not ported), the arrival of the jobs whose
 // branch of 0x437ddd is not the generic one (see Job.ArrivesHomeGenerically), and the entry of the jobs 4 and 21 into a storage.
 
 /// <summary>

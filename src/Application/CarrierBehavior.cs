@@ -5,8 +5,8 @@ using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
 
-// The carriers: the roads' state in the flag sides, the flag table's pass that asks the castle for a carrier for a road
-// without one, and the carrier's walk from the castle to its road and along it (docs/rules/carriers.md).
+// The carriers: the roads' state in the flag sides, the flag table's pass that asks the storages for a carrier for a road
+// without one, and the carrier's walk from a storage to its road and along it (docs/rules/carriers.md).
 
 /// <summary>
 /// The behaviour of the carriers: the flag table's pass with the carrier requests, the carrier's walk into its road and along
@@ -262,9 +262,9 @@ public sealed class CarrierBehavior(
     }
 
     /// <summary>
-    /// Entry state <c>waiting-on-road</c> of the carrier: the settler the castle sends for the road (<c>0x42b455</c>: the
+    /// Entry state <c>waiting-on-road</c> of the carrier: the settler a storage sends for the road (<c>0x42b455</c>: the
     /// waiting settler of job 0, else a waiting settler of job 21 made a carrier) has walked its road and waits on the
-    /// node next to the flag at the road's far end, the end the castle's flag is not reached from first (<c>0x43bc52</c>:
+    /// node next to the flag at the road's far end, the end the storage's flag is not reached from first (<c>0x43bc52</c>:
     /// state <c>0x42</c>, timer <c>0x3f</c>, frame <c>0x6e</c> plus the direction, the node's settler word cleared). Both ends
     /// of the road count the carrier (<c>0x4398ea</c>). Refused for a flag or direction with no land road, a road that has
     /// a carrier or one on the way, a road no land road joins to a storage, and a search that finds no storage holding such a settler. It returns
@@ -293,7 +293,7 @@ public sealed class CarrierBehavior(
                 : "no land road leads from the road to a storage";
         }
 
-        // The carrier enters the road at the end the castle is reached from and waits at the other.
+        // The carrier enters the road at the end the storage is reached from and waits at the other.
         var (waitFlag, waitDirection) = end == 0 ? (far, farDirection) : (start, direction);
         var (dx, dy) = Direction.Steps[waitDirection];
         var settler = settlers[slot];

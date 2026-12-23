@@ -161,7 +161,7 @@ public sealed class Game(GameParts parts)
     /// <summary>The pass of the main loop: the phase, the scan cursor, and whether every pass gives the settlers a turn.</summary>
     internal MainPass Pass => _parts.Pass;
 
-    /// <summary>The castle's settlers and the list of those that wait.</summary>
+    /// <summary>The settlers of the storages and the lists of those that wait.</summary>
     internal CastleRoster Roster => _parts.Roster;
 
     /// <summary>The carriers: the flag table's pass, the carrier requests, and the walk along the roads.</summary>

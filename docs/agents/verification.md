@@ -321,7 +321,7 @@ to one of these paths, run every play script of that content set that pins a dig
 
   `src/Import.OpenSettlers/OpenSettlersWalkSteps.cs` only places a walking settler on screen. It moves no digest.
 - The engine code that runs for the set: `src/Domain/`, `src/Application/`, and `src/Adapters/Simulation/`. A ported
-  job counts too, because `GameDigest.MixWaiting` mixes the castle's waiting list by job. A ported job whose catalog
+  job counts too, because `GameDigest.MixWaiting` mixes the waiting list of each storage by job. A ported job whose catalog
   entry carries an original code keeps its numbered slot. A ported job whose entry carries none, as in the basic set,
   moves to a slot by name, and the digest changes.
 - The code from a click or a button press to `Game.Enqueue`, in both sets. It decides the applied commands, and the
@@ -348,7 +348,7 @@ two runs until you can name the part of the game state that moved and the change
 do not justify a re-pin. `Game.Digest()` also covers this state, which no dump shows:
 
 - the random generator and the settler supply;
-- the castle's waiting list and the stock of goods outside the list of the dump;
+- the waiting lists of the storages, the stock of goods outside the list of the dump, and the storages' switches;
 - the request words of the flags and the applied commands.
 
 To name the part, add a temporary probe to `GameDigest.Of` that writes each part. Apply the same probe in both trees,
@@ -430,6 +430,16 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/military-sites.play`, `play/military-build.play`, and `play/military-large-castle.play` on the game view with the install: the guard hut, the
   watchtower, and the large castle placed as sites and built from the castle's stock, each with a pinned digest. The sites use seed
   `1234567812345678`, the builds seed `1234567812345634`. The run line is in each script's header.
+- `layouts/storehouse-game.jsonc` with `play/storehouse-game.play` (the install) and `play/basic-storehouse-game.play` (`--content content/basic`, no install):
+  a storehouse built, its switches set in its panel, its stock and waiting settlers checked, the storehouse taken down, and the second party's castle
+  taken. Each script ends on a pinned digest.
+- `layouts/storehouse-goods.jsonc` with `play/storehouse-goods.play` (goods go to and come from the nearest storage) and `play/storehouse-takedown.play`
+  (the Remove button razes a storehouse and refuses the castle), both with `--content content/basic` and no install.
+- `play/basic-storehouse.play`, `play/basic-storehouse-split.play`, `play/basic-storehouse-switches.play` (with a pinned digest), and
+  `play/basic-storage-panel.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: a storehouse built from a
+  fresh game, the new settlers over two storages, the switch commands, and the storage panel.
+- `layouts/castle-falls.jsonc` with `play/castle-falls.play` (the install): a castle falls and its owner plays on with a storehouse.
+- `play/basic-computer-storehouse.play` on `layouts/computer-opponent.jsonc` with `--content content/basic`: the computer opponent builds a storehouse.
 - `play/geologist.play` on the game view with the install, seed `1234567812345634`, with a pinned digest. It builds a road to a flag on the mountain,
   presses the Geologist button, and shows the signs of type 1 that the geologist puts around the flag.
   `play/basic-geologist.play` does the same on `--content content/basic` with no install.

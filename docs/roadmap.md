@@ -208,7 +208,7 @@ M11 adds the storehouse, a storage beside the castle.
   the storehouses. A storehouse's switches for goods and for settlers accept, refuse, or empty it out. A
   storehouse that burns or is captured loses its stock. Checking the game needs an install.
 - **Depends on:** M10.
-- **Investigate:** the storehouse's building type, the storage branches that only the castle takes today,
+- **Investigate:** the storehouse's building type, the storage branches that the castle and the storehouse share,
   the choice of a storage for goods and settlers, the split of new settlers, the storehouse's switches for
   goods and settlers, and whether the computer opponent builds storehouses. Scope:
   [M11 scope](milestones/m11-storehouse.md).

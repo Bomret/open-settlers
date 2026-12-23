@@ -12,7 +12,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="players">The player blocks: the opponent state and the goods the castle's placement set aside.</param>
 /// <param name="buildings">The building table.</param>
 /// <param name="settlers">The settler table.</param>
-/// <param name="storages">The storages: the player's castle holds the stock.</param>
+/// <param name="storages">The storages: the stock sums over every storage of the player.</param>
 /// <param name="catalog">The content catalog: the goods the stock sums over.</param>
 /// <param name="numbering">The numbers the statistics count by; the game's own where null.</param>
 public sealed class Census(
