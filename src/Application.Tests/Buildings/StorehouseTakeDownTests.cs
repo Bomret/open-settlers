@@ -4,7 +4,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Tests.Storage;
+namespace OpenSettlers.Tests.Buildings;
 
 // The storage branch of Building_Remove (0x4617fd, docs/rules/storehouse.md, "The take-down") over a storehouse, whichever way it goes: the click, the
 // computer's take-down (Removal.TakeDown), the capture's sweep, and a lost node. The tables are made up. The castle stands at 15,5 with its flag at
