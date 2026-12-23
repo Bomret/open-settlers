@@ -6,7 +6,7 @@ start are in [Mining buildings](mining-buildings.md); the settings that rank the
 [Distribution settings](distribution.md). Addresses and routine names are in the [Program index](program-index.md#simulation).
 
 **Emulated.** The harness verb `mine:` (`tools/GhidraDump/emulate.py`, the verb `construct:` with the player's messages and flag bytes
-listed, and a `d@PASS,X,Y,BYTE` entry in its SETS field that lays a deposit by hand) ran each scenario of `src/Adapters.Tests/mine-work.txt`
+listed, and a `d@PASS,X,Y,BYTE` entry in its SETS field that lays a deposit by hand) ran each scenario of `src/Adapters.Tests/Jobs/mine-work.txt`
 and the engine matches it: the miner's 16 bytes, the mine's first 14 bytes, the request bytes of its flag, every deposit byte that changed, and
 the generator, at each pass the fixture lists (`MineWorkTests`, category `Install`). The scenarios are a fed granite mine, one with no food that
 waits at the food check until food arrives, one that is left with no deposit and reports itself empty, and the coal, iron, and gold mines.
@@ -74,7 +74,7 @@ same stretch 8 follows the third try where none hit, with byte 13 still 0.
 
 **Status:** confirmed; **emulated**.
 
-The mine's word at 12 is a history of its cycles, held as the building's `MineHistory` (`src/Domain/MineHistory.cs`). A finished mine starts its history at its first recorded cycle. It starts from the word at 12 that its build left, which is 1 for a second party's finished building. A digging rule in its content entry makes no difference. The stretch 9 reads it before it shifts it: where it is exactly `0x8000`, the mine has made
+The mine's word at 12 is a history of its cycles, held as the building's `MineHistory` (`src/Domain/Jobs/MineHistory.cs`). A finished mine starts its history at its first recorded cycle. It starts from the word at 12 that its build left, which is 1 for a second party's finished building. A digging rule in its content entry makes no difference. The stretch 9 reads it before it shifts it: where it is exactly `0x8000`, the mine has made
 15 cycles with no good since the cycle that last brought one, and the original calls `Msg_Post` (`0x431c31`) with the message `4` for the
 granite mine (the type less 5, times 32, plus 4), the node of the mine, and the player. `Msg_Post` writes it into the first free of the
 player's 64 message slots and sets bit 3 of the player's byte 2. In the same case, for a player with bit 7 of byte 2 set (the test is of that bit alone, `0x4346ef`, so a computer player), the original also
@@ -82,7 +82,7 @@ takes the mine down (`0x4617fd`) before it posts the message, and the engine doe
 has gone up first (`0x43463d`), then the word shifts, the frame becomes `0x80`, and `0x180` is added to the timer. Where the sum does not carry the
 original's loop goes on with the stretch the mode byte names (`0x434345`), and the turn ends where it carries. A mine of any other player stays.
 The emulator shows the word, the take-down and message calls, the frame, the timer, and the mode byte of the stretch for a computer player's mine of
-each of the four types, and for a person's mine and a carry of the timer for type 5 (`mine-*` in `src/Application.Tests/emergency-program.txt`; the verb `mineempty`
+each of the four types, and for a person's mine and a carry of the timer for type 5 (`mine-*` in `src/Application.Tests/Computer/emergency-program.txt`; the verb `mineempty`
 skips the take-down call, so it does not show what the take-down does to the worker). **Stand-in:** after a take-down the engine ends the turn at
 once, where the original's loop would take the next stretch if the take-down left the mode byte as the stretch wrote it; what the take-down leaves
 there is not recorded. The shift that follows makes the word 0, so the report is
@@ -90,8 +90,8 @@ made once for each time the word reaches `0x8000`: a mine that digs again and th
 good keeps the word it was placed with. The engine records the report as the event `mine-empty` on the mine (the slot list of the messages is
 not ported: nothing reads or clears it).
 
-The emulator shows the report once: the scenario `mine-granite-empties` (`src/Adapters.Tests/mine-work.txt`) has it in the pass 11816 as `empty=1`,
-and the scenarios `mine-empty-type-5-computer` to `-type-8-computer` (`src/Application.Tests/emergency-program.txt`) show the message call `msg=`
+The emulator shows the report once: the scenario `mine-granite-empties` (`src/Adapters.Tests/Jobs/mine-work.txt`) has it in the pass 11816 as `empty=1`,
+and the scenarios `mine-empty-type-5-computer` to `-type-8-computer` (`src/Application.Tests/Computer/emergency-program.txt`) show the message call `msg=`
 for each type. The recordings hold no player bytes: bit 3 of byte 2 and bit 5 of `+0x163` come from the routines `0x431c31` and `0x43dae0`.
 
 ## The count of gold
@@ -110,7 +110,7 @@ given back), the goods on their way to the mine's flag are taken back (`ReleaseG
 
 ## In the engine
 
-- `MinerRules` (`src/Application/MinerRules.cs`) holds the start, the handler (`Turn`), the cycle (the activity `Mines`), the search
+- `MinerRules` (`src/Application/Jobs/MinerRules.cs`) holds the start, the handler (`Turn`), the cycle (the activity `Mines`), the search
   (`JobSearch`: entries 0 to 31, a node with a unit of a deposit and an object of 0 or at least 5, INV-0017; a try adds the mine's deposit type
   to that test) and the empty report. The deposit type and the
   good are the catalog's (`MineDigging`).

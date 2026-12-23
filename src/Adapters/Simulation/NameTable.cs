@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// Open Settlers' names for the original's bare codes: map object codes and settler states (ADR 0010, INV-0006). The goods, building

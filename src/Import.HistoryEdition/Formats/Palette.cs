@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace OpenSettlers.Formats;
+namespace OpenSettlers.Import.HistoryEdition.Formats;
 
 /// <summary>One palette color with each component at 6 bits (0 to 63), as the program holds it.</summary>
 readonly record struct Rgb

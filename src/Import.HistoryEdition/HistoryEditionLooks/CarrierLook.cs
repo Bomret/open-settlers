@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.HistoryEditionLooks;
 
 /// <summary>
 /// The carrier's look (<c>0x43f8ae</c>): on its road or handing a good over (the states 3 and 0xe) it adds the word of the good it

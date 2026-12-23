@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.HistoryEditionLooks;
 
 /// <summary>
 /// The woodcutter's look (<c>0x43fb6b</c>): the felling's constant from 0x80, below it the way back's with a load (byte 13 0x80,

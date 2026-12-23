@@ -4,7 +4,6 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Import.ContentSet;
 using OpenSettlers.Launch;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 
@@ -94,7 +93,7 @@ public sealed class CheckedInLayoutsTests
     {
         var path = Path.Combine(Path.GetDirectoryName(LayoutFiles.Folder())!, "play", "forester.play");
 
-        var script = OpenSettlers.MapView.PlayScript.Parse(File.ReadAllText(path), "play/forester.play");
+        var script = OpenSettlers.MapView.PlayRuns.PlayScript.Parse(File.ReadAllText(path), "play/forester.play");
 
         string.Join("\n", script.Problems).Should().Be("");
     }
@@ -104,7 +103,7 @@ public sealed class CheckedInLayoutsTests
     {
         var path = Path.Combine(Path.GetDirectoryName(LayoutFiles.Folder())!, "play", "farm.play");
 
-        var script = OpenSettlers.MapView.PlayScript.Parse(File.ReadAllText(path), "play/farm.play");
+        var script = OpenSettlers.MapView.PlayRuns.PlayScript.Parse(File.ReadAllText(path), "play/farm.play");
 
         string.Join("\n", script.Problems).Should().Be("");
     }

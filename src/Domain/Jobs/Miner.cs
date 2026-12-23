@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The miner, the worker of the four mines (`docs/rules/mining-buildings.md`).</summary>
 [JobName(

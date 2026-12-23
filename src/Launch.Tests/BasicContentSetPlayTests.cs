@@ -6,7 +6,6 @@ using System.Text.RegularExpressions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 using OpenSettlers.Import.ContentSet;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 

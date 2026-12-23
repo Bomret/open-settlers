@@ -4,7 +4,7 @@ This note covers how the forester works. It states which building and which job 
 
 **Emulated.** The harness verb `goods:` (`tools/GhidraDump/emulate.py`) starts a game as the woodcutter's scenarios do. The game has a finished building of type 9 at a flag. The verb runs the original's own routines for each pass.
 
-The engine runs the same commands. It matches these values in two games (`src/Adapters.Tests/forester-walks.txt`):
+The engine runs the same commands. It matches these values in two games (`src/Adapters.Tests/Jobs/forester-walks.txt`):
 
 - the forester's item after every change of his state;
 - every object byte that changes;
@@ -130,7 +130,7 @@ A worker out at his goal is sent home where he stands. He takes state `0x19`, se
 
 ## In the engine
 
-The file `src/Application/ForesterRules.cs` holds `ForesterRules`, the rules module of the forester (`JobRules<Forester>`). It holds `Search`, `Start`, `SearchSpot`, `Arrive`, and `Plant`. `HutWork.ObjectPass` calls `GrowSapling` as the object pass's handler.
+The file `src/Application/Jobs/ForesterRules.cs` holds `ForesterRules`, the rules module of the forester (`JobRules<Forester>`). It holds `Search`, `Start`, `SearchSpot`, `Arrive`, and `Plant`. `HutWork.ObjectPass` calls `GrowSapling` as the object pass's handler.
 
 The activities are `LooksForSpot` (state `0x13`) and `Plants`. `Plants` is state `0x14`, with the way back, whether the sapling is down, and the walk's memory. The walk to the node is a `WalksFree` whose purpose is `ToSpot`.
 

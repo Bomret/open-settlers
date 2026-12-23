@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
 
 /// <summary>
 /// The pig farmer's tables: his figure adds from the immediates of his handler (<c>0x43ff56</c>), where the stub of job 12 must jump to it,

@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 

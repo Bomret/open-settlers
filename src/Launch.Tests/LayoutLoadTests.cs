@@ -1,6 +1,5 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Launch;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 

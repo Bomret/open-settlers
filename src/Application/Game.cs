@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Application;
 
 /// <summary>
 /// A game: a <see cref="Map"/> and a queue of <see cref="Command"/>s, advanced one tick (ADR 0005) at a time, the commands due

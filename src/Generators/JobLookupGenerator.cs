@@ -11,7 +11,7 @@ namespace OpenSettlers.Generators;
 
 /// <summary>
 /// Writes <c>Job.Of</c>, the number-to-job lookup of the domain (ADR 0016), from the sealed job types of the compilation that
-/// declares <c>OpenSettlers.Domain.Job</c>. A job type declares its number as <c>public const int Number</c>; a job that spans
+/// declares <c>OpenSettlers.Domain.Jobs.Job</c>. A job type declares its number as <c>public const int Number</c>; a job that spans
 /// several numbers also declares <c>public const int LastNumber</c> and takes the offset from <c>Number</c> as its one
 /// constructor argument. <c>UnportedJob</c> takes every other number. A job type that is not sealed, two jobs with one number,
 /// a number that is not a constant, and a <c>LastNumber</c> below the <c>Number</c> are build errors. A job type that declares neither
@@ -20,7 +20,7 @@ namespace OpenSettlers.Generators;
 [Generator]
 public sealed class JobLookupGenerator : IIncrementalGenerator
 {
-    const string JobMetadataName = "OpenSettlers.Domain.Job";
+    const string JobMetadataName = "OpenSettlers.Domain.Jobs.Job";
     const string FallbackName = "UnportedJob";
 
     static readonly DiagnosticDescriptor NotSealed = new(

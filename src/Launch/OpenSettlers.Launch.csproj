@@ -4,7 +4,11 @@
     <InternalsVisibleTo Include="OpenSettlers.Launch.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.MapView.PlayRuns" />
+    <Using Include="OpenSettlers.Adapters.Simulation" />
+    <Using Include="OpenSettlers.Application" />
     <Using Include="OpenSettlers.Domain" />
+    <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />
     <Using Include="OpenSettlers.Import.HistoryEdition" />
     <Using Include="OpenSettlers.Import.ContentSet" />

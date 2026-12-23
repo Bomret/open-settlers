@@ -4,7 +4,7 @@ This note records the computer opponent's executor (`Ai_ExecutorEntry`, `0x46986
 tasks their turns, the rotation of the tasks, the census and the site-list pruning tasks, the threshold decay of the goal timers, and the command
 sink the engine gives the tasks. Evidence: the program index rows of `0x46986d`, `0x474bb8`, `0x474bf4`, `0x474265`, `0x46bab8`, `0x46bb9a`,
 `0x46bd68`, `0x46c19c`, `0x46997a`, `0x46c262`, `0x47378a`, `0x46cf43`, `0x42a74a`, and `0x42a7ac`, and the emulator verbs `executor`, `cycle`, `census`, `decay`, and `prune`
-(`tools/GhidraDump/README.md`). The recordings are `src/Application.Tests/computer-executor.txt`, `computer-census.txt`, `computer-decay.txt`, and
+(`tools/GhidraDump/README.md`). The recordings are `src/Application.Tests/Computer/computer-executor.txt`, `computer-census.txt`, `computer-decay.txt`, and
 `computer-prune.txt`.
 
 ## The executor
@@ -91,7 +91,7 @@ The map wraps at its edges. The classes are the object class byte of the rule ta
 
 ## The threshold decay
 
-**Status:** confirmed for the goal timers, the fall of the word `+0x1b8`, and its refill from `+0x112` and `+0x116` (`src/Application.Tests/computer-decay.txt`, `decay-*` and `decay-refill-*`).
+**Status:** confirmed for the goal timers, the fall of the word `+0x1b8`, and its refill from `+0x112` and `+0x116` (`src/Application.Tests/Computer/computer-decay.txt`, `decay-*` and `decay-refill-*`).
 
 At phase 32 while the clock runs, after the settler caps and before the warnings, `0x42a74a` copies the clock units elapsed since its last call
 (`+0x288`, the passes times 8) into `+0x28a`, resets them, and calls `0x42a7ac` for each player block. For a block with bits 7 and 6 of byte 2 set (a
@@ -144,7 +144,7 @@ counter for a computer player. `OpponentFields` and the digest follow ADR 0024.
 
 The word `+0x1b8` is the build task's (`0x469a7a`, slots 2, 6, 10, 11, and 14, [Computer build task](computer-build.md)): that task reads it at `0x469d3f` and
 raises it at `0x46def0` and `0x46df00`. The decay above lowers it and the end of state 1 (`0x474bb8`) resets it to 0
-(`src/Application.Tests/computer-executor.txt`, `executor-threshold-*`). The counter `+0x116` is moved as [The weight counter](#the-weight-counter) states.
+(`src/Application.Tests/Computer/computer-executor.txt`, `executor-threshold-*`). The counter `+0x116` is moved as [The weight counter](#the-weight-counter) states.
 
 ## The command sink
 

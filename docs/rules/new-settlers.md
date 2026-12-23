@@ -8,7 +8,7 @@ routine names are in the [Program index](program-index.md#simulation); the first
 settlers from it are in [Settlers](settlers.md#the-request) and [Carriers](carriers.md#the-request).
 
 **Emulated.** The harness verb `supply` (`tools/GhidraDump/README.md`, "Emulator harness") runs `Player_MakeSettlers`
-in a castle game with one storage, the castle. `src/Adapters.Tests/settler-supply.txt` holds its games at rate 0 and
+in a castle game with one storage, the castle. `src/Adapters.Tests/Settlers/settler-supply.txt` holds its games at rate 0 and
 rate 40, each with a stock that holds swords and shields and one that holds none. The recording shows the period, the
 knights, and the knights owed below. It does not show the pick among several storages or the cap at work, because one
 player with one storage never reaches the cap.
@@ -85,7 +85,7 @@ fewest settlers without a job, bit 2 set, got none). The settlers switch's refus
 ([Storehouse](storehouse.md#the-switches)).
 
 **Emulated.** The harness verb `supply` with the scenario setting `stores` stands a castle game with two finished storehouses
-(`tools/GhidraDump/README.md`, "The scenario settings"). `src/Adapters.Tests/storehouse-supply.txt` holds four games at rate 40, whose
+(`tools/GhidraDump/README.md`, "The scenario settings"). `src/Adapters.Tests/Settlers/storehouse-supply.txt` holds four games at rate 40, whose
 lines list each settler made (its storage in byte 14, its node the storage building's) and the words `+0x36`, `+0x38`, and `+0x40` of every item:
 the first item with no settler without a job (`split-empty-first`), else the fewest (`split-fewest`, the castle's 5 first settlers count), a barred
 storehouse skipped (`split-barred`), and the knights made only in the storage that holds both goods, the settler made without a job where none
@@ -170,7 +170,7 @@ The three dwords `+0x112`, `+0x116`, and `+0x11a` go back to 0 when they reach `
 
 ## In the engine
 
-`SettlerSupply` (`src/Application/SettlerSupply.cs`) holds a player's supply as typed state: the rate, the period, the
+`SettlerSupply` (`src/Application/Settlers/SettlerSupply.cs`) holds a player's supply as typed state: the rate, the period, the
 countdown, the clock of its last turn, the knight accumulator, and the knights owed. It names the original's constants with
 their addresses. `SettlerSupplies` holds one supply for each of the four players, all at one rate. A game runs them where
 `GameFactory.Create` is given `settlerSupply` and a settler rate from 0 to 40, and refuses any other rate. A game without them

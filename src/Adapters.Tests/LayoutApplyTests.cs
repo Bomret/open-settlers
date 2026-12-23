@@ -1,6 +1,5 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 
@@ -14,7 +13,7 @@ public sealed class LayoutApplyTests
     const string Road = """ "roads": [{"x": 11, "y": 11, "directions": [0, 0, 0]}], """;
     const string Hut = """ "buildings": [{"type": "woodcutter-hut", "x": 13, "y": 10}] """;
 
-    // The reasons the game gives for a refused entry (Layout.Refusal).
+    // The reasons the game gives for a refused entry (LayoutBuilder.Refusal).
     const string CastleRefusal = "the node is no castle site, the original refuses it there";
     const string FlagRefusal =
         "the original's flag button does not allow a flag on the node: the castle must stand, and the node must hold no flag, "
@@ -328,6 +327,18 @@ public sealed class LayoutApplyTests
         var layout = Read(Castle + flags);
 
         layout.Apply(NewGame(layout)).Should().Be("test.jsonc: flags[1]: " + FlagRefusal);
+    }
+
+    [TestMethod]
+    public void ARefusedEntryLeavesTheEarlierEntriesInTheGameAndBuildsNoLaterOne()
+    {
+        var flags = """ "flags": [{"x": 14, "y": 11}, {"x": 11, "y": 11}, {"x": 17, "y": 11}] """;
+        var layout = Read(Castle + flags);
+        var game = NewGame(layout);
+
+        layout.Apply(game).Should().Be("test.jsonc: flags[1]: " + FlagRefusal);
+        game.Players.HasCastle(0).Should().BeTrue();
+        game.Flags.Select(flag => (flag.X, flag.Y)).Should().Equal((11, 11), (14, 11));
     }
 
     [TestMethod]

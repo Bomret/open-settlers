@@ -11,7 +11,7 @@ and the goods are **inferred** ([Food buildings](food-buildings.md#the-evidence-
 small (object code 2), and its item holds the pointer to its flag at `+0xe` that a built site leaves (`0x43ef82`), which the handler reads. The verb also runs
 `0x44579c` with the player setup, so the rank starts from the original's word. The engine matches the miller after every change of his node, state, or stretch,
 the building's bytes, the flag's goods and request words, the castle's grain and flour counts, and the generator's words in three games
-(`src/Adapters.Tests/mill-walks.txt`): one grain, eight grains laid at once with a ninth later (the mill takes seven, the eighth and ninth go to the castle),
+(`src/Adapters.Tests/Jobs/mill-walks.txt`): one grain, eight grains laid at once with a ninth later (the mill takes seven, the eighth and ninth go to the castle),
 and a full flag. The full flag game runs to the pass 1800: eight stones on the mill's flag make its road to the castle busy, so the road gets a second
 carrier ([Carriers](carriers.md#a-busy-road)), and the miller steps out with his flour at the pass 1685. The removal matches in six games (`mill-removals.txt`), the
 first hand-out in one (`mill-materials.txt`, verb `construct:`), and the draw in one recording (`settler-draws.txt`, `miller`).
@@ -95,5 +95,5 @@ with no sound. The engine reads them through `RuleTables.Get<FoodHutFigureAdds>(
 
 ## In the engine
 
-`src/Application/MillerRules.cs` is the rules module of the miller (`JobRules<Miller>`): `Start`, `Work` (state `0x23`), and `Turn` (the handler's rank). It stands the miller in a layout (`CanStandInHut`, [Settlers and goods in a layout](layouts.md)).
+`src/Application/Jobs/MillerRules.cs` is the rules module of the miller (`JobRules<Miller>`): `Start`, `Work` (state `0x23`), and `Turn` (the handler's rank). It stands the miller in a layout (`CanStandInHut`, [Settlers and goods in a layout](layouts.md)).
 The activity is `Grinds` (with the stretch in `Phase`). The step out and the put are `HutWork.StepOutWithGood` and `HutWork.PutDownGood`, shared with the sawmiller. `Building.AtWork` is status bit 4 (the miller's state routine `0x43386b` sets it at `0x4338d0` and clears it at `0x433a0d`; the baker's sets it too, [Baking](baking.md)). `layouts/mill.jsonc` with `play/mill.play` shows a mill working.

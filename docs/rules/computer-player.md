@@ -35,7 +35,7 @@ cover. Four rules matter here:
 character 1 to 11, from the tables at `0x420c41`, `0x420c57`, `0x420c6d`, `0x420c83`, `0x420c99`, and `0x420caf`, to
 `+0x18e`, `+0x190`, `+0x192`, `+0x194`, `+0x196`, and `+0x198`. The words cap the computer player's military level,
 weigh its attacks, mask the attack targets it may choose, and cap its drive to expand. The notes of the routines that
-read them name each word. `src/Import.HistoryEdition.Tests/computer-characters.txt` holds the words the routine stores
+read them name each word. `src/Import.HistoryEdition.Tests/Tables/computer-characters.txt` holds the words the routine stores
 for each character, as the emulator verb `character` printed them, and the install test of the importer compares the
 tables with them.
 
@@ -65,15 +65,15 @@ leads to `0x474bf4`. The per-player update of the phases 0 to 31 (`Ai_PhaseUpdat
 `Ai_UpdatePlayer` (`0x474da3`) for the player `phase & 3` where that player is a computer player.
 
 The emulator verb `phase` runs the four routines on player blocks it writes and stops at the executor's entry.
-`src/Application.Tests/computer-phases.txt` holds 80 of its runs: 16 phases for each of five sets of blocks, with
+`src/Application.Tests/Computer/computer-phases.txt` holds 80 of its runs: 16 phases for each of five sets of blocks, with
 intelligences 0, 20, and 40 (the thresholds 13535, 39535, and 65535), two computer players, a block with bit 7 alone,
 and a call at phase 48 that leaves the phase there. **Oddity:** a computer player draws again each time the routines go
 round, so a cycle's draws depend on the phase it starts from.
 
 ## In the engine
 
-- `Character`, `Intelligence`, and `ComputerPlayer` in `src/Domain/ComputerPlayer.cs` hold the three values; `Intelligence.Threshold`
-  is the word of `+0x1ae`. `CharacterTable` (`src/Domain/CharacterTable.cs`) holds the six words of each character, and
+- `Character`, `Intelligence`, and `ComputerPlayer` in `src/Domain/Computer/ComputerPlayer.cs` hold the three values; `Intelligence.Threshold`
+  is the word of `+0x1ae`. `CharacterTable` (`src/Domain/Computer/CharacterTable.cs`) holds the six words of each character, and
   `RuleTables.Characters` hands them over. The History Edition source reads the six tables from the program
   (`ProgramTablesImporter.CharacterWords`, which refuses a routine of another shape). The basic set states its own invented values in
   `content/basic/rules/world.jsonc` (**stand-in**), and a set with no such table is refused: the rule files at load, and a game with a
@@ -81,7 +81,7 @@ round, so a cycle's draws depend on the phase it starts from.
 - `PlayerBlocks` marks the player a computer player from the setup (`PlayerSetup.Computer`): `IsComputer`, `ComputerOf`, `Threshold`,
   `WordsOf`, `ExecutorState`, and `PhaseCount` (33 or 49). A layout names a computer player on its castle entry
   ([Players](layouts.md#players)). Only players 1 to 3 can be computer players: player 0 is played by a person.
-- `ComputerPhases` (`src/Application/ComputerPhases.cs`) runs the routines of phases 33 to 48. `MainPass` runs them where the game has a
+- `ComputerPhases` (`src/Application/Computer/ComputerPhases.cs`) runs the routines of phases 33 to 48. `MainPass` runs them where the game has a
   computer player and calls the survey entry in the per-player update of phases 0 to 31 (`MainPass.Survey`) and the executor entry
   (`MainPass.Executor`); `GameFactory` sets the survey to `ComputerOpponent.Survey` and the executor to `ComputerExecutor` ([Computer executor](computer-executor.md)).
 - **Departures:** the original skips the per-player update of phases 0 to 31 while the clock step is 0 or `Table70_Count` is

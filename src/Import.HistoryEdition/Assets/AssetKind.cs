@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Assets;
 
 /// <summary>
 /// One kind of asset. A kind is a class with a parameterless constructor in its own file; <see cref="Discover"/>

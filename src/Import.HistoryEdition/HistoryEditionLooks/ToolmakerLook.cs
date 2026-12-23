@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.HistoryEditionLooks;
 
 /// <summary>
 /// The toolmaker's look (<c>0x4401e1</c>): the work's constant for a figure byte from 0x80 and the walk's below it. The handler has no add

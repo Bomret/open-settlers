@@ -1,7 +1,6 @@
 using System;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Assets;
 
 /// <summary>
 /// The rule data of the game: entry 2, which the program reads at start-up (<c>0x41e8e0</c> through

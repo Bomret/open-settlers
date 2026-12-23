@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
 
 /// <summary>
 /// The miller's tables: his figure adds from the immediates of his handler (<c>0x4400d3</c>), where the stub of job 15 must jump to it,

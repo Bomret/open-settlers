@@ -6,7 +6,6 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 
@@ -37,7 +36,7 @@ public sealed class ImportPortBoundaryTests
         TypesNamed(typeof(NameTable).Assembly, HistoryEdition)
             .ToList()
             .Should()
-            .Equal([$"{HistoryEdition}.JobTableNames"]);
+            .Equal([$"{HistoryEdition}.Tables.JobTableNames"]);
     }
 
     // The positive control: the scan finds the History Edition types an assembly does name, such as the use of Install by the

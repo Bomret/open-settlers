@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Assets;
 
 /// <summary>
 /// The sound files <c>snd/01.SND</c> to <c>snd/99.SND</c>, the numbers the program tries in turn

@@ -7,7 +7,7 @@ flags are set the building pass, the digger's request, the toolmaker, and the mi
 the game's own pass run for computer players alone. Evidence: the program index rows of `0x42abed`, `0x42abac`,
 `0x42d55f`, `0x442704`, `0x449a63`, `0x462ad5`, `0x43dae0`, `0x428a75`, and the emulator verbs `warn`,
 `sitepass`, `toolmaker`, `granite`, `mineempty`, and `makesettlers` (`tools/GhidraDump/README.md`), whose
-recording is `src/Application.Tests/emergency-program.txt`.
+recording is `src/Application.Tests/Computer/emergency-program.txt`.
 
 ## The fields
 
@@ -51,7 +51,7 @@ where bit 0 is set. Otherwise, in order:
 
 The castle is the item whose slot the player block's word `+0x108` holds (the mini world of the harness writes the player's number there; `Castle_Place` writes
 the castle's slot). The check reads that item alone, so the planks and stones of a storehouse count for nothing, and the owed goods go back to the castle's item
-(**emulated**: `warn-storehouse-planks-not-counted` and `warn-storehouse-pay-back-to-castle` in `src/Application.Tests/emergency-program.txt`). The engine reads the player's
+(**emulated**: `warn-storehouse-planks-not-counted` and `warn-storehouse-pay-back-to-castle` in `src/Application.Tests/Computer/emergency-program.txt`). The engine reads the player's
 first item, the castle's while the castle stands. Once the castle fell the original goes on reading the item the word `+0x108` names: `Table120_Free` clears only the slot's
 bit, so the freed item's bytes stay until the allocator gives the slot to another item, and the engine reads the freed item (`PlayerBlocks.FreedCastleItem`) the same way, then whatever item
 takes the slot (`EmergencyProgramTests`, the check of a fallen castle).
@@ -110,7 +110,7 @@ Each of these tests bit 7 of the player block's byte 2, the mark the player setu
 
 ## In the engine
 
-`EmergencyState` and `EmergencyCheck` (`src/Application/`) hold the flags and the player check; `PlayerBlocks`
+`EmergencyState` and `EmergencyCheck` (`src/Application/Computer/`) hold the flags and the player check; `PlayerBlocks`
 holds one state and one `ComputerCountdowns` for each player. `PlaceCastleHandler` starts the program,
 `BuildingPlacement` and `Removal` keep the first slots, and `SitePass`, `ToolmakerRules`, and `MinerRules` read the
 flags. **Not ported:** the messages 10 and 11, the effect of the `+0x170` bit 5 on the worker search

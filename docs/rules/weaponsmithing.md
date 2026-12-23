@@ -7,8 +7,8 @@ size, materials, and the worker's request are in [Mining buildings](mining-build
 names are in the [Program index](program-index.md#simulation). The structure is the smelters' ([Smelting](smelting.md)).
 
 **Emulated.** The weaponsmith was run in the emulator (`tools/GhidraDump/emulate.py`, the verbs `goods` and `remove`, with the building of type
-`0x14` taken as a large building with a flag pointer) and compared with the engine: `src/Adapters.Tests/weaponsmith-walks.txt`
-(`WeaponsmithWalkTests`) and `src/Adapters.Tests/weaponsmith-removals.txt` (`WeaponsmithRemovalTests`). The walk scenarios lay two coals and two
+`0x14` taken as a large building with a flag pointer) and compared with the engine: `src/Adapters.Tests/Jobs/weaponsmith-walks.txt`
+(`WeaponsmithWalkTests`) and `src/Adapters.Tests/Buildings/weaponsmith-removals.txt` (`WeaponsmithRemovalTests`). The walk scenarios lay two coals and two
 irons, one coal, and one iron on the castle's flag. The removal scenarios take the building down with the worker waiting, with a coal or an iron
 on its way, with a coal held, at work, out with the sword, and at the shield. The tests that need no install are in `WeaponsmithTests`.
 

@@ -327,7 +327,7 @@ recovered.
 
 The harness verbs: `remove` with the clicks `p@x,y` (the flag button) and `b@x,y` (the building placement `0x449a63`)
 and `road` with the fourth field `2` (bit 3 held), in `tools/GhidraDump/EmulateMapStart.java`. `road-splits.txt`
-(`src/Adapters.Tests/`) holds the lines of 19 runs: the split with the carrier in each state, with a good, on the
+(`src/Adapters.Tests/Transport/`) holds the lines of 19 runs: the split with the carrier in each state, with a good, on the
 west road, with no free settler, the refused nodes, the building with node state 6, and the three road clicks. The lines
 are expected values for the engine's split; `RoadSplitTests` replays the `split-*` runs.
 
@@ -468,18 +468,18 @@ cases (`road-strips.txt`, the cases of the seed its `# <name> <command>` line na
 ## In the engine
 
 `CommandKind.BuildRoad` takes the start flag in `Command.X` and `Command.Y` and the step of each direction in
-`Command.Directions`. `RoadBuilding.Walk` (`src/Application/RoadBuilding.cs`) draws the road into the map as the
+`Command.Directions`. `RoadBuilding.Walk` (`src/Application/Transport/RoadBuilding.cs`) draws the road into the map as the
 original does and takes it back unless the road is accepted. `RoadPlanner.Check` (`Game.RoadPlanner`) asks the same without changing the game,
 and `Game.Network.Roads` lists the built roads (`Road`: the slots and directions of the two ends, the steps, and whether it is
 a water road). The digest holds the roads. A refused command, and a road that does not end on a flag, changes nothing.
-The stand-in road button (`src/Viewer/MapViewControl.cs` with `src/MapView/RoadDrawing.cs`) draws a road outside the
+The stand-in road button (`src/Viewer/MapViewControl.cs` with `src/MapView/Input/RoadDrawing.cs`) draws a road outside the
 game, a node at a time, and sends one command where the road reaches a flag; Escape, a right click, or the button
 again cancels. `RoadDraws` gives a draw term for each strip (direction, height difference, slope, ground), the History Edition
 source answers it through `RoadRules` and `RoadGraphics` (no image where the difference is over 4), and the control draws
 the strips over the terrain in every copy of the map;
 the road being drawn is a white line. `RoadPlanner.Verdicts` gives the road cursor's verdict of each direction at the road's end. It uses
 `RoadBuilding.Verdicts` and the same `Allowed` the click uses, with the road's bits in the map and taken back after.
-`RoadMarkerDraws` (`src/MapView/RoadMarkerDraws.cs`) turns the verdicts into the road markers. It makes the end mark.
+`RoadMarkerDraws` (`src/MapView/Drawing/RoadMarkerDraws.cs`) turns the verdicts into the road markers. It makes the end mark.
 It makes a `RoadMarker` term for each neighbor: blocked, way back, or the slope of the height difference. Each stands
 at the unwrapped node raised by its height. The control draws the markers above the build markers and the white line
 in every copy of the map. It draws them again after each click and each change of the game it draws. The History
@@ -488,7 +488,7 @@ images for the end, blocked, and way-back marks and the slopes from -4 to 4. The
 change of the game, where the original waits for the next click. `RoadPlanner.Verdicts` walks the whole road again from
 its start flag. So a change of the game can refuse an earlier step. An inner node passing to another owner is an
 example, and it shows the blocked mark on all six neighbors. `Road_UpdateCursor` judges only the neighbors of the end.
-The border posts ([How a border is drawn](#how-a-border-is-drawn)) come from `BorderDraws` (`src/MapView/BorderDraws.cs`):
+The border posts ([How a border is drawn](#how-a-border-is-drawn)) come from `BorderDraws` (`src/MapView/Drawing/BorderDraws.cs`):
 a `BorderPost` term per edge east, south-east, and south of a node whose owner differs from the neighbor's and where the
 node holds no road bit of that direction, with the slope sum and ground of the road strip of that edge
 (`RoadDraws.SlopeAndGround`). `TerrainQuads.Edges` builds the road pass of the map view and the game view alike, each edge the
@@ -516,7 +516,7 @@ road's own earlier node and for a road across another. The other road, the flags
 (`RoadOnRoadTests`). The branch of `0x44426c` that puts a flag on the node and splits that road is not built: no control
 sets the bit.
 
-`Game.PlaceFlag` on a road node (node state 4) splits the road (`Removal.SplitRoad`, `src/Application/Removal.cs`): `Game.Network.Roads` holds the two
+`Game.PlaceFlag` on a road node (node state 4) splits the road (`Removal.SplitRoad`, `src/Application/Buildings/Removal.cs`): `Game.Network.Roads` holds the two
 halves in place of the old road, the water kind goes to both, the settlers on the road are gathered as the take-down of a flag
 gathers them (`JoinRoads` is the inverse), and the half without a carrier asks for one at the next flag pass. The events are
 `split-roads`, with the cause of the flag's placement. `RoadSplitTests` replays the `split-*` runs of `road-splits.txt`.

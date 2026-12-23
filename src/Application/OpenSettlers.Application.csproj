@@ -4,8 +4,25 @@
     <InternalsVisibleTo Include="OpenSettlers.Application.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.Application.Buildings" />
+    <Using Include="OpenSettlers.Application.Commands" />
+    <Using Include="OpenSettlers.Application.Computer" />
+    <Using Include="OpenSettlers.Application.History" />
+    <Using Include="OpenSettlers.Application.Jobs" />
+    <Using Include="OpenSettlers.Application.Military" />
+    <Using Include="OpenSettlers.Application.Settlers" />
+    <Using Include="OpenSettlers.Application.Storage" />
+    <Using Include="OpenSettlers.Application.Transport" />
     <Using Include="OpenSettlers.Domain" />
-    <Using Include="OpenSettlers.Domain.RoadNetwork" Static="true" />
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Computer" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
+    <Using Include="OpenSettlers.Domain.Military" />
+    <Using Include="OpenSettlers.Domain.Settlers" />
+    <Using Include="OpenSettlers.Domain.Transport" />
+    <Using Include="OpenSettlers.Domain.World" />
+    <Using Include="OpenSettlers.Domain.Transport.RoadNetwork" Static="true" />
   </ItemGroup>
   <ItemGroup>
     <!-- The generator runs in the compiler and is no run-time dependency (ADR 0016). -->

@@ -6,29 +6,71 @@
     <Using Include="OpenSettlers.Testing" />
     <Using Include="OpenSettlers.Domain.Testing" />
     <Using Include="OpenSettlers.Application.Testing" />
+    <Using Include="OpenSettlers.Application" />
+    <Using Include="OpenSettlers.Application.Buildings" />
+    <Using Include="OpenSettlers.Application.Commands" />
+    <Using Include="OpenSettlers.Application.Computer" />
+    <Using Include="OpenSettlers.Application.History" />
+    <Using Include="OpenSettlers.Application.Jobs" />
+    <Using Include="OpenSettlers.Application.Military" />
+    <Using Include="OpenSettlers.Application.Settlers" />
+    <Using Include="OpenSettlers.Application.Storage" />
+    <Using Include="OpenSettlers.Application.Transport" />
     <Using Include="OpenSettlers.Domain" />
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Computer" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
+    <Using Include="OpenSettlers.Domain.Military" />
+    <Using Include="OpenSettlers.Domain.Settlers" />
+    <Using Include="OpenSettlers.Domain.Transport" />
+    <Using Include="OpenSettlers.Domain.World" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="computer-phases.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-executor.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-census.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-decay.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-prune.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-review.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-review-storehouse.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-attack.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-settings.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-needs.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-canbuild.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-placement.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-entry.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="emergency-program.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="goal-choice.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-survey.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="ring-searches.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="attack-scorers.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Computer/computer-phases.txt" Link="computer-phases.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
-      Include="../Adapters.Tests/storehouse-takedowns.txt"
+      Include="Computer/computer-executor.txt"
+      Link="computer-executor.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Computer/computer-census.txt" Link="computer-census.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Computer/computer-decay.txt" Link="computer-decay.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Computer/computer-prune.txt" Link="computer-prune.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Computer/computer-review.txt" Link="computer-review.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Computer/computer-review-storehouse.txt"
+      Link="computer-review-storehouse.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Computer/computer-attack.txt" Link="computer-attack.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Computer/computer-settings.txt"
+      Link="computer-settings.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Computer/computer-needs.txt" Link="computer-needs.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Computer/computer-canbuild.txt"
+      Link="computer-canbuild.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="Computer/computer-placement.txt"
+      Link="computer-placement.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Computer/computer-entry.txt" Link="computer-entry.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Computer/emergency-program.txt"
+      Link="emergency-program.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Computer/goal-choice.txt" Link="goal-choice.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Computer/computer-survey.txt" Link="computer-survey.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Computer/ring-searches.txt" Link="ring-searches.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Computer/attack-scorers.txt" Link="attack-scorers.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="../Adapters.Tests/Buildings/storehouse-takedowns.txt"
       Link="storehouse-takedowns.txt"
       CopyToOutputDirectory="PreserveNewest"
     />

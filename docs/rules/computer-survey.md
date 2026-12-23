@@ -181,21 +181,21 @@ holds the goods of the game's level, so goal 24 can weigh another level than the
 
 ## In the engine
 
-- `ObjectCounterTable` (`src/Domain/`) and `RuleTables.ObjectCounters`: the History Edition source reads the table (`ProgramTablesImporter.ObjectCounters`,
+- `ObjectCounterTable` (`src/Domain/World/`) and `RuleTables.ObjectCounters`: the History Edition source reads the table (`ProgramTablesImporter.ObjectCounters`,
   which refuses a program whose search routine loads another address). The basic set states it in `content/basic/rules/world.jsonc`.
-- `OpponentCounters` and `RingSearches` (`src/Application/`) hold the arrays and run the searches over the map and the building table. A building's type
+- `OpponentCounters` and `RingSearches` (`src/Application/Computer/`) hold the arrays and run the searches over the map and the building table. A building's type
   is the low five bits of the number the original gives its stable type (`OpponentNumbering`, so the counters read no original code of the catalog and the basic
   set plays the same). A building of a type the original lacks counts nothing, since the original has no such type (**departure**). The original's table holds even offsets only, and the engine's counters are words, so an odd offset is not ported.
-- `src/Application.Tests/ring-searches.txt` holds the emulator's runs and `RingSearchesTests` replays them.
-- `GoalLists` (`src/Application/`) holds the 35 lists of a computer player (`PlayerBlocks.GoalsOf`) and records as `Ai_RecordGoal` does. The goals the survey scores are
+- `src/Application.Tests/Computer/ring-searches.txt` holds the emulator's runs and `RingSearchesTests` replays them.
+- `GoalLists` (`src/Application/Computer/`) holds the 35 lists of a computer player (`PlayerBlocks.GoalsOf`) and records as `Ai_RecordGoal` does. The goals the survey scores are
   the flag, the geologist, and the building goals 1 to 24 for which the content set has the stable type that the goal's number names (`ComputerOpponent`'s goal set, `OpponentNumbering`). A goal
   no type names is no goal, so no list ever holds an entry for a type the original lacks (**departure**: the original has all 24 types). The opponent selects by stable types on both
   content sets: a catalog entry's original code plays no part. The goal lists enter the game digest of a game with a computer player only.
-- `AttackScorers.Run` (`src/Application/`) runs the nine scorers for a node; `src/Application.Tests/attack-scorers.txt` holds the emulator's runs and
+- `AttackScorers.Run` (`src/Application/Computer/`) runs the nine scorers for a node; `src/Application.Tests/Computer/attack-scorers.txt` holds the emulator's runs and
   `AttackScorersTests` replays them.
-- `GoalChoice.Run` (`src/Application/`) runs the goal conditions for the goals of a mask and records through `GoalLists.Record`. Each condition is
+- `GoalChoice.Run` (`src/Application/Computer/`) runs the goal conditions for the goals of a mask and records through `GoalLists.Record`. Each condition is
   a method of `GoalConditions` that carries the address of each factor. A goal number is the original's. `OpponentFields` (`PlayerBlocks.FieldsOf`) holds the three
-  block fields the conditions read. `src/Application.Tests/goal-choice.txt` holds the emulator's runs (the counters and the lists) and `GoalChoiceTests`
+  block fields the conditions read. `src/Application.Tests/Computer/goal-choice.txt` holds the emulator's runs (the counters and the lists) and `GoalChoiceTests`
   replays them.
 
 ## The survey
@@ -239,9 +239,9 @@ player's land a road).
 
 ## The survey in the engine
 
-`ComputerOpponent.Survey(player)` (`src/Application/`) is the survey; `GameFactory` sets it as `MainPass.Survey` for a game with a computer player. It returns the
+`ComputerOpponent.Survey(player)` (`src/Application/Computer/`) is the survey; `GameFactory` sets it as `MainPass.Survey` for a game with a computer player. It returns the
 node it scored round, or null. `OpponentFields` holds the counters (`Counters`) and byte 3 (`SiteBits`). Both enter the game digest of a computer player.
-`src/Application.Tests/computer-survey.txt` holds the emulator's runs and `ComputerSurveyTests` replays them: the nodes, the generator words after every call,
+`src/Application.Tests/Computer/computer-survey.txt` holds the emulator's runs and `ComputerSurveyTests` replays them: the nodes, the generator words after every call,
 byte 3, the counters, and the goal lists 0 to 34 match. `GameFactory` refuses a game with a computer player whose rule tables hold no object counter table
 (`RuleTables.ObjectCounters`), as it refuses one with no character tables. No recording holds a whole game, so `ComputerSurveyInGameTests` compares the survey of a seeded
 game made by the factory (its draws after each pass, its counters and its goal lists after the first cycle of 32 passes) with `ComputerOpponent.Survey` run on the same world from the

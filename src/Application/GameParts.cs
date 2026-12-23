@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Application;
 
 /// <summary>
 /// The parts a <see cref="Game"/> is made of, built and wired by hand (<c>GameFactory</c> in the adapters): the game takes them

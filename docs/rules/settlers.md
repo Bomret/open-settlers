@@ -9,7 +9,7 @@ roads are in [Flags](flags.md) and [Roads](roads.md); the castle's first settler
 (castle, flags, roads), places a finished building on the node north-west of a flag, and runs the program's own
 routines for each pass: `0x428728`, the phase step, `0x46414d`, `0x42cb2d`, and `0x42f3d9`. The engine runs the same
 commands and matches the bytes of the worker's item and of the hut's item after every pass until the worker's first turn in
-state 4, in three games (`src/Adapters.Tests/worker-walks.txt`): a hut one road from the castle, a hut three
+state 4, in three games (`src/Adapters.Tests/Settlers/worker-walks.txt`): a hut one road from the castle, a hut three
 flags away over four roads, and a hut that gets a road only at pass 100. The flag pass sends a carrier to each road
 ([Carriers](carriers.md)), so the worker walks among carriers and waits where one stands on its way.
 
@@ -225,7 +225,7 @@ to `0x43fb6b`, or whose handler has no `add word [edi+8], imm16` at the three ad
 Screenshot evidence (`play/woodcutter-figures.play` on `layouts/woodcutter.jsonc`): the woodcutter walks out, steps through his
 door, fells, and walks back with a hat, an axe, and a log.
 
-**In the engine** (`SettlerFigures`, `StepOffsets`, `SettlerFigureTables`, `SettlerSprites`, `src/MapView`): a settler of the job 0,
+**In the engine** (`SettlerFigures` in `src/MapView/Drawing`, and `StepOffsets`, `SettlerFigureTables`, and `SettlerSprites` in `src/Import.HistoryEdition`): a settler of the job 0,
 5, or 11 in state 2, 3, 4, 5, 0xe, 0x10, 0x11, or 0x19 is drawn. `SettlerFigures` places it and orders it under every graphics
 source. It emits three draw terms for it: the figure, the overlay, and the second figure.
 `ObjectQuads.Runs` paints the settlers of a row after that row's objects and before the objects of the rows below it, as
@@ -357,7 +357,7 @@ stubs lie at `0x42fca1` plus 8 times the state, so `0x1c` is `0x434946` and `0x1
 **Emulated.** The harness verb `home:` runs the passes of `wood:` and, before one pass, sends a chosen castle settler home
 (optionally moved to another node first, or put into another state and mode byte); the engine matches the settler's 16 bytes
 and the generator's words after every pass, and the word of its job in the castle's list of waiting settlers, until the
-settler waits in the castle in state 1, in six games (`src/Adapters.Tests/home-walks.txt`): settlers of the jobs 7, 2, and
+settler waits in the castle in state 1, in six games (`src/Adapters.Tests/Settlers/home-walks.txt`): settlers of the jobs 7, 2, and
 5 (the woodcutter) from the castle, a settler 11 nodes away whose search finds no flag and walks by random nodes (about 700
 passes), a settler in state `0x19` with mode 1 that meets the road's carrier and passes it, and a settler on a flag no road
 leads from to the castle, which takes state `0x19` with mode 1. The game takes the building table's dummy first, as a real
@@ -391,7 +391,7 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   `0xfe`). The walk is the walk of a worker to its hut: it steps along the route, at the castle's flag enters the castle
   (`0x43c7c2`), and takes state 4. Each player has its own storage, its castle. A settler of a player with no castle, such as
   a second party's knight sent home, finds no storage flag, so its pick fails and it keeps searching; it never enters another
-  player's castle. **Emulated** (`home-no-storage-left` of `src/Adapters.Tests/settler-searches.txt`, the castle taken down before the walk): the pick finds no flag and the settler
+  player's castle. **Emulated** (`home-no-storage-left` of `src/Adapters.Tests/Storage/settler-searches.txt`, the castle taken down before the walk): the pick finds no flag and the settler
   goes on in the states `0x10`, `0x19`, and 2 to the end of the run. `WalkHomeBehaviorTests` pins the missing fallback and `RemovalTests` the game running on.
 - **Passing (`0x43a6c1`).** A step east, south-east, or south onto a node that a walking settler (state 2 or 3) holds, and
   that settler is blocked on the node of this one (its byte 14 is the opposite direction less 6), swaps the two: each takes
@@ -446,12 +446,12 @@ reaches them: the scenarios find a node in the first ring), the ring masks of th
 ## In the engine
 
 `Game.Buildings` (a `BuildingTable` of `Building`s, each with a `BuildingType`) and `Game.Settlers` (a `SettlerTable` of
-`Settler`s) hold the items (`src/Domain/Building.cs`, `Settler.cs`). A `Settler` is one object for its whole life. It has an
+`Settler`s) hold the items (`src/Domain/Buildings/Building.cs`, `src/Domain/Settlers/Settler.cs`). A `Settler` is one object for its whole life. It has an
 identity and body (node, player, timer, stamp, frame). It has a `Job` that can change: a settler without a job becomes a carrier
 when a road takes it, and stays the same settler with the same thing ID. It has one `Activity` record that holds only that
-activity's data (`src/Domain/Activity.cs`).
+activity's data (`src/Domain/Settlers/Activity.cs`).
 
-Each activity type keeps the code of the original's state it stands for (`Activity.Code`). `src/Domain/Activity.cs` lists the
+Each activity type keeps the code of the original's state it stands for (`Activity.Code`). `src/Domain/Settlers/Activity.cs` lists the
 types and their codes. A state code with no activity type is kept as it is in `RawState`, whose turn changes nothing. The
 original's branch for mode `0xfd` to state `0x49` is `Wanders`, which an emptying settlers switch writes ([Storehouse](storehouse.md#the-switches)). The builder's states 9 and
 `0x4a` are the activities `Builds` and `LeavesSite`.
@@ -468,7 +468,7 @@ original's item from the typed settler. The digest, the event snapshots, and the
 original's encoding as read-only display, and no rule reads it. `BuildingEncoder` does the same for the building's status,
 worker, fill, and type index.
 
-The table pass is `TablePass` (`src/Application`). It runs the flag, building, and settler slices of a phase in the original's
+The table pass is `TablePass` (`src/Application/Computer`). It runs the flag, building, and settler slices of a phase in the original's
 order and hands each settler to the behavior registered for its activity type in `ActivityRegistry`. `GameFactory` registers
 the behaviors (`Game.Behaviours`), one for each activity type. The pass is `MainPass` (`src/Application/MainPass.cs`). The
 castle's settlers and the request for a worker are `CastleRoster`. The walk to an errand is `WalkBehavior` with the step in
@@ -477,7 +477,7 @@ scan windows from the install's program at run time (`StepTimes`, `DoorSpeeds`, 
 the adapters) holds the buildings, the settlers, the clock, the phase, the scan cursor, the castle's waiting list, and the
 settlers' places.
 
-The carriers' part is in `src/Application/CarrierBehavior.cs` ([Carriers](carriers.md#in-the-engine)). The huts' shared
-states and the map's object pass are in `src/Application/HutWork.cs`, and the woodcutter's part is in `src/Application/WoodcutterRules.cs`
+The carriers' part is in `src/Application/Transport/CarrierBehavior.cs` ([Carriers](carriers.md#in-the-engine)). The huts' shared
+states and the map's object pass are in `src/Application/Jobs/HutWork.cs`, and the woodcutter's part is in `src/Application/Jobs/WoodcutterRules.cs`
 ([Woodcutting](woodcutting.md#in-the-engine)). The walk home
-is in `src/Application/WalkHomeBehavior.cs`. Both build on `SettlerMovement` (the settlers' nodes, the step, and the timer).
+is in `src/Application/Settlers/WalkHomeBehavior.cs`. Both build on `SettlerMovement` (the settlers' nodes, the step, and the timer).

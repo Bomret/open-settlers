@@ -5,6 +5,16 @@
     <OutputType>Library</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.Adapters.Simulation" />
+    <Using Include="OpenSettlers.Application" />
+    <Using Include="OpenSettlers.Application.Commands" />
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
+    <Using Include="OpenSettlers.Domain.Settlers" />
+    <Using Include="OpenSettlers.Domain.World" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Adapters/OpenSettlers.Adapters.csproj" />
     <ProjectReference Include="../Application.Testing/OpenSettlers.Application.Testing.csproj" />
     <ProjectReference Include="../Import.HistoryEdition.Testing/OpenSettlers.Import.HistoryEdition.Testing.csproj" />

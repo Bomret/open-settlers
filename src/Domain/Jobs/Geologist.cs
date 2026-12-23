@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The geologist, who searches the mountains for deposits (`docs/rules/mining-buildings.md`).</summary>
 [JobName(

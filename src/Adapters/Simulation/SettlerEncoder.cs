@@ -1,4 +1,4 @@
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>The fields of the original's settler item that the typed settler does not hold as they are (bytes 10 to 15, and the stamp).</summary>
 public readonly record struct SettlerFields

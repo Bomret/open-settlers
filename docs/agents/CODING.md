@@ -75,6 +75,20 @@ Generate the `.uid` file of a new script or shader with `mise exec -- <godot> --
 
 The root `.editorconfig` turns the rules in this table into build errors. Each has its own `dotnet_diagnostic.<ID>.severity = warning` line. `Directory.Build.props` sets `EnforceCodeStyleInBuild` and `TreatWarningsAsErrors`. A violation of a table rule fails the build of every project, the test projects included. The error names the file, line, and rule ID.
 
+Some places are exempt from IDE0130, and from that rule alone. Each has its own section of the root `.editorconfig`. The places are these:
+
+- The Godot views in `src/Viewer/`, which compile in the root project.
+- `src/Generators/IsExternalInit.cs`, whose namespace the compiler fixes.
+
+IDE0130 judges only some namespaces. It skips these cases:
+
+- A file with no namespace declaration.
+- A file under a folder whose name is no C# identifier.
+- Nested namespace declarations.
+- A namespace that declares a partial type with more than one declaration, a generated declaration included.
+
+The build accepts these cases, and `NamespaceFolderTests` fails the unit tests for them. It compares the namespace of every type in every tracked C# file with the folder. The expected namespace is the project's root namespace followed by the folder path. The same exemptions apply. A file that declares no type, such as a file of global usings, needs no namespace.
+
 | Rule | ID |
 |------|----|
 | Access modifiers: no default modifier | IDE0040 |
@@ -84,13 +98,15 @@ The root `.editorconfig` turns the rules in this table into build errors. Each h
 | Naming: the table under "Naming" | IDE1006 |
 | A collection expression of the same type in place of an array creation, a collection initializer, or a trailing `ToArray`/`ToList` call | IDE0028, IDE0300–IDE0305 |
 | Classes: a primary constructor where the constructor only assigns its parameters | IDE0290 |
+| Namespaces: the project's root namespace followed by the folder path | IDE0130 |
 
 The documentation rule ("Document") is not in the table. The compiler's doc-comment diagnostics enforce it, and only for the source projects.
 
 `CodeStyleBuildTests` reads the rule IDs of this table and the diagnostics of "Document". It fails in these cases:
 
 - The root `.editorconfig` drops a rule's severity line or an option that a rule reads.
-- An `.editorconfig` sets one of the rules to another value.
+- An `.editorconfig` sets one of the rules to another value. The sections that exempt a place from IDE0130 are the exception.
+- A section of an exempt place holds any other setting.
 - An MSBuild file switches off `EnforceCodeStyleInBuild`, `TreatWarningsAsErrors`, or `GenerateDocumentationFile`.
 - A `NoWarn` names one of the IDs.
 
@@ -107,7 +123,7 @@ Order by visibility first (`public` → `protected` → `private`), then within 
 
 ### Access modifiers
 
-Omit every access modifier that is the default where it stands: `private` on every member and nested type (fields, methods, properties, constructors, events, nested classes and records), and `internal` on every top-level type, one inside a block-scoped namespace included. These modifiers are not the default and stay: `private protected`, an accessor's own modifier (`{ get; private set; }`), `file`, `internal` on a member, and `internal` on a nested type. Both parts of a partial type follow the rule together. A partial method with a return type, such as a `[GeneratedRegex]` method, keeps its `private`, because the compiler requires an explicit modifier there.
+Omit every access modifier that is the default where it stands: `private` on every member and nested type (fields, methods, properties, constructors, events, nested classes and records), and `internal` on every top-level type, one inside a block-scoped namespace included. These modifiers are not the default and stay: `private protected`, an accessor's own modifier (`{ get; private set; }`), `file`, `internal` on a member, and `internal` on a nested type. A partial method with a return type, such as a `[GeneratedRegex]` method, keeps its `private`, because the compiler requires an explicit modifier there.
 
 The build enforces the rule. `.editorconfig` sets IDE0040 to `omit_if_default` at warning severity. `Directory.Build.props` sets `EnforceCodeStyleInBuild` with `TreatWarningsAsErrors`, so a default modifier fails the build.
 

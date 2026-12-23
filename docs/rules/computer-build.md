@@ -3,7 +3,7 @@
 The build task of a computer player is the entry `0x469a7a`, slots 2, 6, 10, 11, and 14 of the executor's rotation
 ([Computer executor](computer-executor.md)). It weighs 25 needs, picks the largest, and places the goal's best site.
 
-**Status:** the 25 need routines are **confirmed** against emulator recordings (`src/Application.Tests/computer-needs.txt`, 330
+**Status:** the 25 need routines are **confirmed** against emulator recordings (`src/Application.Tests/Computer/computer-needs.txt`, 330
 vectors, `needs` verb of `tools/GhidraDump/EmulateMapStart.java`), the can-build check against `computer-canbuild.txt` (100 vectors), the entry against
 `computer-entry.txt` (160 vectors, `entry` verb), and the placement against `computer-placement.txt` (112 runs, `place` verb) with the calls into the
 game recorded and skipped. The follow-up of a placed flag, `0x4655d4`, is not recovered and the engine's road search leaves out the free-site mode

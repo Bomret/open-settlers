@@ -8,7 +8,7 @@ request (a hammer and a saw) are in [Mining buildings](mining-buildings.md). The
 routine names are in the [Program index](program-index.md#simulation). The two-input request is the smelters' too ([Smelting](smelting.md)).
 
 **Emulated.** The toolmaker was run in the emulator (`tools/GhidraDump/emulate.py`, the verbs `goods` and `remove`) and compared with the engine:
-`src/Adapters.Tests/toolmaker-walks.txt` (`ToolmakerWalkTests`) and `src/Adapters.Tests/toolmaker-removals.txt` (`ToolmakerRemovalTests`). The
+`src/Adapters.Tests/Jobs/toolmaker-walks.txt` (`ToolmakerWalkTests`) and `src/Adapters.Tests/Buildings/toolmaker-removals.txt` (`ToolmakerRemovalTests`). The
 walk scenarios run four planks and four irons through the toolmaker with the default weights, with the saw's weight alone above 0, and with
 every weight 0. The removal scenarios take the building down with the worker waiting, with a plank or an iron on its way or on site, in the
 first and the last stroke of the work, stepping out with the tool, and laying it down. The tests that need no install are in `ToolmakerTests`.
@@ -32,7 +32,7 @@ A toolmaker's flag asks for two goods at once, one in each of its two request wo
   the two ranks through the flag pointer at `+0xe` of the building (`0x42e588`). A turn whose request found no worker keeps both ranks as well: the
   request's search for a flag counts the generation word at `[edi]` down (`0x42c01d`, `sub word [edi],1` at `0x42c720`), the exhausted search
   wraps it from 0 to `0xffff` and fails through `0x42c75d`, and nothing after writes it, so the bit-6 test at `0x42e588` reads a set bit
-  (emulated: `toolmaker-asks-fails*` in `src/Application.Tests/emergency-program.txt`). **Not ported:** the exit of the per-generation limit
+  (emulated: `toolmaker-asks-fails*` in `src/Application.Tests/Computer/emergency-program.txt`). **Not ported:** the exit of the per-generation limit
   (`0x42c71e`), which leaves the remaining count in `[edi]`, and the read of bit 6 after a successful request. The engine keeps the ranks on
   the turns the mill's rule does (`FoodHutRequest.KeepsRank`). For each good the rank is the high byte of the player word shifted right by
   the goods held in that good's fill byte (both nibbles), and 0 at 8 or more. The planks read the word at `+0x14c` (`0x42e5ec`) and the iron the

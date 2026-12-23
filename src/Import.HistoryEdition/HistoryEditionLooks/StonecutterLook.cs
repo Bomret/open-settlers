@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.HistoryEditionLooks;
 
 /// <summary>
 /// The stonecutter's look (<c>0x43fcd8</c>): the stroke's constant from 0x80, below it the way back's with the stone, also for the

@@ -51,25 +51,30 @@ public sealed class OriginalCodeBoundaryTests
         public override string ToString() => $"{FileRegex} {LineRegex}";
     }
 
+    // The job types' files. The jobs folder also holds the job's base type, its catalog entry and attribute, and the mine's
+    // records, which no exemption of the job types covers.
+    const string JobTypeFiles =
+        @"^src/Domain/Jobs/(?!(Job|JobEntry|JobNameAttribute|MineDigging|MineHistory)\.cs$)\w+\.cs$";
+
     static readonly Allowed[] AllowList =
     [
         new(
-            @"^src/Domain/(Good|Building|Job)Entry\.cs$",
+            @"^src/Domain/(Goods/Good|Buildings/Building|Jobs/Job)Entry\.cs$",
             @"^public int\? OriginalCode \{ get; init; \}$",
             "the catalog entry record declares the field the importer fills and the exporters read"
         ),
         new(
-            @"^src/Domain/Job\.cs$",
+            @"^src/Domain/Jobs/Job\.cs$",
             @"^public abstract int\? OriginalCode \{ get; \}$",
             "the job type declares the number the original gives it"
         ),
         new(
-            @"^src/Domain/Jobs/\w+\.cs$",
+            JobTypeFiles,
             @"^public override int\? OriginalCode => (Number|Raw|Number \+ Level|null);$",
             "each job type declares its own number, or none where the engine's own job has none (the converter worker); UnportedJob declares its raw field"
         ),
         new(
-            @"^src/Domain/Jobs/\w+\.cs$",
+            JobTypeFiles,
             @"^public const int (Number|LastNumber) = \d+;$",
             "each job type declares the number or the numbers the lookup maps to it; the job lookup generator reads them"
         ),
@@ -84,47 +89,47 @@ public sealed class OriginalCodeBoundaryTests
             "a stand-in for a job with no catalog entry and no stable name, where the number is all there is to go by; it pins the table at 0x437dfb and retires when the job is ported (INV-0014, Statement)"
         ),
         new(
-            @"^src/Domain/Terrain\.cs$",
+            @"^src/Domain/World/Terrain\.cs$",
             @"^public static Terrain Higher\(Terrain a, Terrain b\) => a\.Code >= b\.Code \? a : b;$",
             "a terrain code is no original code of the catalog"
         ),
         new(
-            @"^src/Application/RingSearches\.cs$",
+            @"^src/Application/Computer/RingSearches\.cs$",
             @"^static int (OwnerBits|TerrainByte|ObjectByte)\(in Node node\) => .*$",
             "the ring searches test the owner, terrain, and object bytes of a node by bit, as the original's counters do; they are no original codes of the catalog"
         ),
         new(
-            @"^src/Application/BuildSite\.cs$",
+            @"^src/Application/Buildings/BuildSite\.cs$",
             @"^military = nodes\[i\]\.Object\.Code is >= 2 and < 5 && IsMilitary\(buildings, nodes\[i\]\.LinkedSlot\);$",
             "the evaluator's scan of the second ring (0x44bf01) takes the object codes 2 to 4 for a building, as the original's does; the codes are the map's, no original code of the catalog (slice 02 of the computer opponent)"
         ),
         new(
-            @"^src/Application/Census\.cs$",
+            @"^src/Application/Computer/Census\.cs$",
             @"^&& settler\.Job\.OriginalCode is \{ \} code$",
             "the census counts the waiting settlers by the original's job number, the index of its statistics array (0x474979, slice 03 of the computer opponent, ADR 0024)"
         ),
         new(
-            @"^src/Application/SitePruning\.cs$",
+            @"^src/Application/Computer/SitePruning\.cs$",
             @"^return node\.Owner\.Code >= 4 && node\.Owner != own && tables\.ClassOf\(node\.Object\)\.Value >= EnemyClass;$",
             "the enemy site list keeps a node whose owner bits mark another player's land (0x46c19c); that is the owner byte of the node, no original code of the catalog (slice 03 of the computer opponent, ADR 0024)"
         ),
         new(
-            @"^src/Application/ComputerOpponent\.cs$",
+            @"^src/Application/Computer/ComputerOpponent\.cs$",
             @"^node\.Owner\.Code >= 4$",
             "the target test of the survey and of the attack task (0x46c94f) reads the owner bits of a node as the original does; they are no original code of the catalog"
         ),
         new(
-            @"^src/Application/ComputerOpponent\.cs$",
+            @"^src/Application/Computer/ComputerOpponent\.cs$",
             @"^&& node\.Object\.Code is >= 2 and < 5$",
             "the target test of the survey and of the attack task (0x46c94f) reads the building object codes 2 to 4 of a node as the original does; they are no original codes of the catalog"
         ),
         new(
-            @"^src/Application/AttackTask\.cs$",
+            @"^src/Application/Computer/AttackTask\.cs$",
             @"^if \(node\.Owner == own \|\| node\.Owner\.Code < 4 \|\| node\.Object\.Code is < 2 or >= 5\)$",
             "the attack task's target test (0x46c94f) reads the owner bits and the building object codes 2 to 4 of a node as the original does; they are no original codes of the catalog"
         ),
         new(
-            @"^src/(Domain/(RuleTables|MapObject|Fnv1a)|Application/(HutWork|StonecutterRules|FarmerRules))\.cs$",
+            @"^src/(Domain/(RuleTables|World/MapObject|Fnv1a)|Application/Jobs/(HutWork|StonecutterRules|FarmerRules))\.cs$",
             @"(^|\W)(mapObject|sapling|Object)\s*\.\s*Code$",
             "a map object code is no original code of the catalog",
             onAccess: true
@@ -135,7 +140,7 @@ public sealed class OriginalCodeBoundaryTests
             "UnportedJob compares its own raw field for value equality"
         ),
         new(
-            @"^src/Domain/Job\.cs$",
+            @"^src/Domain/Jobs/Job\.cs$",
             @"^Name\.Length > 0 \? Name : OriginalCode\?\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\) \?\? """";$",
             "ToString shows the number of a job that has no stable name; it is a display, no rule reads it"
         ),
@@ -439,10 +444,13 @@ public sealed class OriginalCodeBoundaryTests
     [TestMethod]
     public void AnEntryCodeIsReportedWhereAMapObjectCodeIsAllowed()
     {
-        var (entry, _) = Classify(Violations("src/Application/HutWork.cs", "var c = entry.Code;"), AllowList);
-        var (heap, used) = Classify(Violations("src/Application/HutWork.cs", "var c = heap.Object.Code;"), AllowList);
+        var (entry, _) = Classify(Violations("src/Application/Jobs/HutWork.cs", "var c = entry.Code;"), AllowList);
+        var (heap, used) = Classify(
+            Violations("src/Application/Jobs/HutWork.cs", "var c = heap.Object.Code;"),
+            AllowList
+        );
 
-        entry.Should().Equal(["src/Application/HutWork.cs:1: Code read"]);
+        entry.Should().Equal(["src/Application/Jobs/HutWork.cs:1: Code read"]);
         heap.Should().BeEmpty();
         used.Should().HaveCount(1);
     }
@@ -452,11 +460,11 @@ public sealed class OriginalCodeBoundaryTests
     public void AConditionalMapObjectCodeReadIsReportedBecauseNoEntryMatchesTheBareToken()
     {
         var (reported, used) = Classify(
-            Violations("src/Application/HutWork.cs", "var c = mapObject?.Code;"),
+            Violations("src/Application/Jobs/HutWork.cs", "var c = mapObject?.Code;"),
             AllowList
         );
 
-        reported.Should().Equal(["src/Application/HutWork.cs:1: Code read"]);
+        reported.Should().Equal(["src/Application/Jobs/HutWork.cs:1: Code read"]);
         used.Should().BeEmpty();
     }
 
@@ -464,11 +472,11 @@ public sealed class OriginalCodeBoundaryTests
     public void AnAllowedMapObjectCodeDoesNotHideAnEntryCodeOnTheSameLine()
     {
         var (reported, used) = Classify(
-            Violations("src/Application/HutWork.cs", "var same = at.Object.Code == entry.Code;"),
+            Violations("src/Application/Jobs/HutWork.cs", "var same = at.Object.Code == entry.Code;"),
             AllowList
         );
 
-        reported.Should().Equal(["src/Application/HutWork.cs:1: Code read"]);
+        reported.Should().Equal(["src/Application/Jobs/HutWork.cs:1: Code read"]);
         used.Should().HaveCount(1);
     }
 }

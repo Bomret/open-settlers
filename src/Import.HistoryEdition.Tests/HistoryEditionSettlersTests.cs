@@ -23,7 +23,7 @@ public sealed class HistoryEditionSettlersTests
     {
         var install = TestProgram.OpenInstall();
         var tables = TestProgram.Tables();
-        var archive = Formats.ArchiveFile.Read(install.ReadAll(TerrainGraphics.ArchiveFile));
+        var archive = ArchiveFile.Read(install.ReadAll(TerrainGraphics.ArchiveFile));
         var sequences = archive.Data(archive[2]).ToArray();
 
         return new Kit
@@ -298,9 +298,9 @@ public sealed class HistoryEditionSettlersTests
     public void TheSecondFigureOfAWalkingWoodcutterIsAnchoredByTheHeaderOfItsFigure()
     {
         var kit = Load();
-        var archive = Formats.ArchiveFile.Read(TestProgram.OpenInstall().ReadAll(TerrainGraphics.ArchiveFile));
-        var figure = Formats.SpriteFile.Read(archive.Data(archive[1905]));
-        var secondSprite = Formats.SpriteFile.Read(archive.Data(archive[3204]));
+        var archive = ArchiveFile.Read(TestProgram.OpenInstall().ReadAll(TerrainGraphics.ArchiveFile));
+        var figure = SpriteFile.Read(archive.Data(archive[1905]));
+        var secondSprite = SpriteFile.Read(archive.Data(archive[3204]));
         var terms = Terms(kit, [Woodcutter(4, 0, Walking)]);
 
         var second = kit.Source.Draw(terms[2])!.Image!;
@@ -326,7 +326,7 @@ public sealed class HistoryEditionSettlersTests
         bytes[3 * 0x40 + 1] = 68;
         bytes[3 * 0x40 + 2] = 72;
 
-        var filled = SettlerSprites.Fill(overlay, OpenSettlers.Formats.PaletteFile.Read(bytes), 0x40);
+        var filled = SettlerSprites.Fill(overlay, PaletteFile.Read(bytes), 0x40);
 
         filled.Rgba.Should().Equal([64, 68, 72, 255, 0, 0, 0, 0]);
     }

@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// The map in the canonical form of <c>docs/rules/map-form.md</c>: the layers of <see cref="MapLayer"/>, one byte for

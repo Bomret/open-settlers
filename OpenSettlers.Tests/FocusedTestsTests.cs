@@ -99,6 +99,27 @@ public sealed class FocusedTestsTests
     public void ASharedFileSelectsTheWholeSuite(string path) => List("docs/notes.md", path).Should().Equal(["all"]);
 
     [TestMethod]
+    public void AChangedTestFileInASubfolderSelectsItsOwnClass()
+    {
+        Test("DeepTests", "new Hut();", "src/Domain.Tests/Huts/Walks");
+
+        List("src/Domain.Tests/Huts/Walks/DeepTests.cs").Should().Equal(Classes("DeepTests"));
+    }
+
+    [TestMethod]
+    public void AHelperFileInASubfolderOfATestProjectSelectsTheWholeSuite()
+    {
+        Write("src/Domain.Tests/Huts/Walks/Paces.cs", "namespace OpenSettlers.Tests;\nstatic class Paces { }\n");
+        Test("PaceTests", "Paces.A;");
+
+        List("src/Domain.Tests/Huts/Walks/Paces.cs").Should().Equal(["all"]);
+
+        Directory.Delete(Path.Combine(_folder, "src", "Domain.Tests", "Huts"), true);
+
+        List("src/Domain.Tests/Huts/Walks/Paces.cs").Should().Equal(["all"]);
+    }
+
+    [TestMethod]
     [DataRow("src/Domain/Mill.cs")]
     [DataRow("./src/Domain/Mill.cs")]
     public void ASourceFileNoTestNamesSelectsTheWholeSuite(string path) => List(path).Should().Equal(["all"]);
@@ -175,13 +196,69 @@ public sealed class FocusedTestsTests
     }
 
     [TestMethod]
-    public void AHelperProjectFileNamingATypeSelectsTheClassesNamingTheHelper()
+    [DataRow("src/Testing/Rigs.cs")]
+    [DataRow("src/Testing/Huts/Rigs.cs")]
+    public void AHelperProjectFileNamingATypeSelectsTheClassesNamingTheHelper(string helper)
     {
         Write("src/Testing/OpenSettlers.Testing.csproj", "<Project />");
-        Write("src/Testing/Rigs.cs", "namespace OpenSettlers.Testing;\npublic static class Rigs { Hut A; }\n");
+        Write(helper, "namespace OpenSettlers.Testing;\npublic static class Rigs { Hut A; }\n");
         Test("RigTests", "Rigs.A;");
 
         List("src/Domain/Hut.cs").Should().Equal(Classes("HelperTests", "HutTests", "RigTests"));
+    }
+
+    [TestMethod]
+    public void AChangedRecordingInASubfolderSelectsTheClassesNamingItsBareFileName()
+    {
+        Write("src/Domain.Tests/Huts/Walks/hut-walks.txt", "# walk\n");
+        Test("WalkTests", "Load(\"hut-walks.txt\");", "src/Domain.Tests/Huts/Walks");
+
+        List("src/Domain.Tests/Huts/Walks/hut-walks.txt").Should().Equal(Classes("WalkTests"));
+    }
+
+    [TestMethod]
+    public void ClassesListsAClassTwoFoldersDeepAndNothingFromBuildOrHiddenFolders()
+    {
+        Test("DeepTests", "new Hut();", "OpenSettlers.Tests/Huts/Walks");
+        foreach (var folder in new[] { "bin/Debug", "obj", "Huts/obj", ".hidden" })
+        {
+            Test("BuiltTests", "new Hut();", $"OpenSettlers.Tests/{folder}");
+        }
+
+        var run = Run("--classes", "OpenSettlers.Tests");
+
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Should().Be("OpenSettlers.Tests.DeepTests\n");
+    }
+
+    [TestMethod]
+    [DataRow("src/Domain.Tests/Huts/Inner.Tests")]
+    [DataRow("src/Domain.Tests/Huts/Inner.Testing")]
+    [DataRow("src/Domain.Tests/Huts/Tool")]
+    public void AProjectNestedInATestProjectKeepsItsFilesToItself(string nested)
+    {
+        Write($"{nested}/Inner.csproj", "<Project />");
+        Test("InnerTests", "new Hut();", nested);
+        var run = Run("--classes");
+
+        run.Exit.Should().Be(0, because: run.Stderr);
+        var listed = run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        listed
+            .Count(name => name == "OpenSettlers.Tests.InnerTests")
+            .Should()
+            .Be(nested.EndsWith(".Tests", StringComparison.Ordinal) ? 1 : 0);
+        Run("--classes", "src/Domain.Tests").Stdout.Should().NotContain("InnerTests");
+    }
+
+    // The nested helper project owns the file, so the test project around it does not count it as shared.
+    [TestMethod]
+    public void AHelperFileOfANestedHelperProjectSelectsByItsNames()
+    {
+        var helper = "src/Domain.Tests/Huts/Inner.Testing/Rigs.cs";
+        Write(helper, "namespace OpenSettlers.Testing;\npublic static class Rigs { }\n");
+        Test("RigTests", "Rigs.A;");
+
+        List(helper).Should().Equal(Classes("RigTests"));
     }
 
     [TestMethod]

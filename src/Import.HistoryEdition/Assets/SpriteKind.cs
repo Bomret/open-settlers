@@ -1,7 +1,6 @@
 using System;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Assets;
 
 /// <summary>
 /// The entries the program draws as transparent sprites: the stream that <c>0x405590</c> reads (called from

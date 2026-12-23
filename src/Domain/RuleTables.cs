@@ -363,13 +363,13 @@ public sealed class RuleTables
     public IReadOnlyDictionary<MilitarySetting, int> MilitaryDefaults { get; private set; }
 
     /// <summary>
-    /// The groups of nodes a military building scans for another player's land (<see cref="OpenSettlers.Domain.EnemyScan"/>): the original's scan
+    /// The groups of nodes a military building scans for another player's land (<see cref="OpenSettlers.Domain.Military.EnemyScan"/>): the original's scan
     /// (<c>0x45f402</c>) reads them from its table, and the basic set states its own (stand-ins).
     /// </summary>
     public EnemyScan EnemyScan { get; }
 
     /// <summary>
-    /// The tables that shape the blows of a fight (<see cref="OpenSettlers.Domain.FightBlows"/>): the original's (<c>0x43217f</c>, <c>0x432745</c>,
+    /// The tables that shape the blows of a fight (<see cref="OpenSettlers.Domain.Military.FightBlows"/>): the original's (<c>0x43217f</c>, <c>0x432745</c>,
     /// <c>0x43274a</c>), and the basic set states stand-ins.
     /// </summary>
     public FightBlows FightBlows { get; }
@@ -382,7 +382,7 @@ public sealed class RuleTables
     public CharacterTable? Characters { get; }
 
     /// <summary>
-    /// The costs the computer player's road search adds around its farms and foresters (<see cref="OpenSettlers.Domain.RoadAvoidance"/>,
+    /// The costs the computer player's road search adds around its farms and foresters (<see cref="OpenSettlers.Domain.Transport.RoadAvoidance"/>,
     /// <c>0x46f6f1</c> and <c>0x46f722</c>): the History Edition source reads the original's, and the basic set states its own. Null where a set
     /// states none; the road search is refused then, and no hidden default plays in its place.
     /// </summary>

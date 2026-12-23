@@ -21,7 +21,7 @@ public sealed class FixtureJobTests
     const string DomainEngine = """
         using System;
         using System.Collections.Generic;
-        namespace OpenSettlers.Domain
+        namespace OpenSettlers.Domain.Jobs
         {
             public abstract partial record Job
             {
@@ -31,14 +31,18 @@ public sealed class FixtureJobTests
             public sealed record UnportedJob(int Code) : Job { public override int Code { get; } = Code; }
             [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
             public sealed class JobNameAttribute(string name, string evidence) : Attribute { public int Level { get; init; } = -1; }
+        }
+        namespace OpenSettlers.Domain
+        {
             public sealed class RuleTables;
         }
         """;
 
     const string ApplicationEngine = """
-        namespace OpenSettlers.Simulation
+        namespace OpenSettlers.Application.Jobs
         {
             using OpenSettlers.Domain;
+            using OpenSettlers.Domain.Jobs;
             public sealed class JobParts;
             public abstract class JobRules { }
             public abstract class JobRules<TJob> : JobRules where TJob : Job
@@ -51,10 +55,11 @@ public sealed class FixtureJobTests
     const string AdaptersEngine = """
         using System;
         using System.Collections.Generic;
-        [assembly: OpenSettlers.Import.HistoryEdition.CoreStateCodes(2, 3)]
-        namespace OpenSettlers.Import.HistoryEdition
+        [assembly: OpenSettlers.Import.HistoryEdition.Tables.CoreStateCodes(2, 3)]
+        namespace OpenSettlers.Import.HistoryEdition.Tables
         {
             using OpenSettlers.Domain;
+            using OpenSettlers.Domain.Jobs;
             internal interface IJobTables
             {
                 Job Job { get; }
@@ -78,12 +83,14 @@ public sealed class FixtureJobTests
         namespace OpenSettlers.Import.HistoryEdition
         {
             using OpenSettlers.Domain;
+            using OpenSettlers.Domain.Jobs;
             public abstract class HistoryEditionLook { }
             public abstract class HistoryEditionLook<TJob> : HistoryEditionLook where TJob : Job { }
         }
         namespace OpenSettlers.Import.ContentSet
         {
             using OpenSettlers.Domain;
+            using OpenSettlers.Domain.Jobs;
             public abstract class OpenSettlersLook { }
             public abstract class OpenSettlersLook<TJob> : OpenSettlersLook where TJob : Job
             {
@@ -97,7 +104,7 @@ public sealed class FixtureJobTests
     const string FixtureDomain = """
         using System;
         using System.Collections.Generic;
-        namespace OpenSettlers.Domain;
+        namespace OpenSettlers.Domain.Jobs;
         public readonly record struct FixtureAdds
         {
             public required ushort Walk { get; init; }
@@ -112,14 +119,15 @@ public sealed class FixtureJobTests
         """;
 
     const string FixtureApplication = """
-        namespace OpenSettlers.Simulation;
-        public sealed class FixtureRules(JobParts parts) : JobRules<OpenSettlers.Domain.Fixture>(parts);
+        namespace OpenSettlers.Application.Jobs;
+        public sealed class FixtureRules(JobParts parts) : JobRules<OpenSettlers.Domain.Jobs.Fixture>(parts);
         """;
 
     const string FixtureAdapters = """
         using System.Collections.Generic;
         using OpenSettlers.Domain;
-        namespace OpenSettlers.Import.HistoryEdition;
+        using OpenSettlers.Domain.Jobs;
+        namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
         [StateName(0x30, "fixes", "a made-up state")]
         public sealed class FixtureTables : JobTables<Fixture>
         {
@@ -131,6 +139,7 @@ public sealed class FixtureJobTests
     const string FixtureMapView = """
         namespace OpenSettlers.MapView;
         using OpenSettlers.Domain;
+        using OpenSettlers.Domain.Jobs;
         public sealed class FixtureLook(RuleTables tables) : HistoryEditionLook<Fixture>;
         public sealed class FixtureKey() : OpenSettlersLook<Fixture>("fixture");
         """;
@@ -219,17 +228,24 @@ public sealed class FixtureJobTests
                 .Be(0, because: string.Join("; ", layer.Output.GetDiagnostics()));
         }
 
-        domain.Text.Should().Contain("12 => new global::OpenSettlers.Domain.Fixture()", because: "the Domain's Job.Of");
-        application
-            .Text.Should()
-            .Contain("new global::OpenSettlers.Simulation.FixtureRules(parts)", because: "the rules registry");
-        adapters
-            .Text.Should()
-            .Contain("new global::OpenSettlers.Import.HistoryEdition.FixtureTables()", because: "the tables registry");
         domain
             .Text.Should()
-            .Contain("global::OpenSettlers.Domain.Fixture => \"fixture\"", because: "the Domain's Job.Name");
-        domain.Text.Should().Contain("\"fixture\" => new global::OpenSettlers.Domain.Fixture()", because: "Job.Named");
+            .Contain("12 => new global::OpenSettlers.Domain.Jobs.Fixture()", because: "the Domain's Job.Of");
+        application
+            .Text.Should()
+            .Contain("new global::OpenSettlers.Application.Jobs.FixtureRules(parts)", because: "the rules registry");
+        adapters
+            .Text.Should()
+            .Contain(
+                "new global::OpenSettlers.Import.HistoryEdition.Tables.Jobs.FixtureTables()",
+                because: "the tables registry"
+            );
+        domain
+            .Text.Should()
+            .Contain("global::OpenSettlers.Domain.Jobs.Fixture => \"fixture\"", because: "the Domain's Job.Name");
+        domain
+            .Text.Should()
+            .Contain("\"fixture\" => new global::OpenSettlers.Domain.Jobs.Fixture()", because: "Job.Named");
         adapters.Text.Should().Contain("(48, \"fixes\", \"a made-up state\")", because: "the name table's states");
         mapView
             .Text.Should()
@@ -260,7 +276,7 @@ public sealed class FixtureJobTests
         domain.Output.Emit(image).Success.Should().BeTrue();
 
         var assembly = Assembly.Load(image.ToArray());
-        var job = assembly.GetType("OpenSettlers.Domain.Job")!.GetMethod("Of")!.Invoke(null, [12])!;
+        var job = assembly.GetType("OpenSettlers.Domain.Jobs.Job")!.GetMethod("Of")!.Invoke(null, [12])!;
         var data = (IReadOnlyList<Type>)job.GetType().GetProperty("Data")!.GetValue(job)!;
 
         job.GetType().Name.Should().Be("Fixture");

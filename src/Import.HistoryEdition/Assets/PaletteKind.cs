@@ -1,8 +1,7 @@
 using System;
 using System.Linq;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Assets;
 
 /// <summary>
 /// The palette entries of the graphics archives (<c>docs/rules/graphics-images.md</c>): entry 3, the palette the

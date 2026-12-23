@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>A knight, whose level is the offset of its number from the first knight's: the jobs 22 to 26.</summary>
 /// <param name="Level">The level: 0 for the first knight.</param>

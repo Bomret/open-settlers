@@ -5,8 +5,8 @@ a player's morale, gold total, and strength from them. Addresses and routine nam
 The buildings that ask for knights are in [Military buildings](military-buildings.md). The castle's own handler is in
 [Military settings](military-settings.md).
 
-**Emulated.** The gold request, its capacity, the knights' counts, and the morale words were emulated (`src/Adapters.Tests/military-gold.txt`,
-the verb `gold:`; `src/Domain.Tests/morale-formula.txt`, the verb `morale:` of `tools/GhidraDump/emulate.py`, ADR 0008). The verb `gold:`
+**Emulated.** The gold request, its capacity, the knights' counts, and the morale words were emulated (`src/Adapters.Tests/Military/military-gold.txt`,
+the verb `gold:`; `src/Domain.Tests/Military/morale-formula.txt`, the verb `morale:` of `tools/GhidraDump/emulate.py`, ADR 0008). The verb `gold:`
 runs the original's passes over a castle and a military building and lists the words of the players' blocks. The verb `morale:` runs the
 routine `0x42b1ce` alone on words it writes into a player's block. The verb `knights:` is `gold:` without the phase routine, so only the
 knights' own routines draw from the generator: it records a promotion's effect on the strength and the counts (`knights-promotion` of
@@ -101,12 +101,13 @@ The state's share word is set once at the game's start (`0x421cdc`): `0x2800` fo
 (`+0x1d6`, `+0x1da`, `+0x1de`, `+0x1e2`), the start bytes of the four players. It counts only the players in the game: a mission's second
 party is not one, because the record of training mission 6 gives player 1 a start byte of 0 ([New settlers](new-settlers.md#the-cap)).
 So a game of player 0 and mission 6's second party has the share `0x2800`, confirmed (the engine's `PlayerBlocks.Share`). The verb's
-setup lacks the word and the scenarios write it (the click `z@`).
+setup lacks the word and the scenarios write it (the click `z@`). A world that replays such a scenario states the same word in its setup
+(`GameStart.MoraleShare`). Its player is out of the game ([The emergency program](emergency-program.md)) and counts in no share.
 
 **Edges.** The emulated cases are: castle gold only, gold in buildings, no gold, no castle (the second party, whose block holds no gold and a
 morale of `0x400`), a total of 0, and the morale after a building holding gold burns. A knight count alone makes strength.
 
-**In the engine:** `Morale` (`src/Domain/Morale.cs`) holds the arithmetic, `PlayerBlocks.StepMorale` runs it for the four players at the phase
+**In the engine:** `Morale` (`src/Domain/Military/Morale.cs`) holds the arithmetic, `PlayerBlocks.StepMorale` runs it for the four players at the phase
 `MainPass` calls the routine, and the readouts (`morale`, `gold-total`, and `strength` of the game view, each building's `gold` and
 `gold-coming`) name the words. The engine's morale adjustment (the word `+0x15e`, `PlayerBlocks.MoraleAdjustment`) is 0 until a castle falls: the capture of a castle
 raises the conqueror's by 1 and the take-down lowers the owner's by 1 where the castle's byte 5 bit 6 is set ([The capture](military-fight.md#the-capture)), both ported.

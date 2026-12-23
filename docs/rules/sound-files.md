@@ -43,5 +43,5 @@ holds no sound for that number. The engine reports an empty sound file as unread
 
 ## In the engine
 
-The engine reads a sound file as bytes in and samples plus the rate 8403 out (`src/Formats/SoundFile.cs`).
+The engine reads a sound file as bytes in and samples plus the rate 8403 out (`src/Import.HistoryEdition/Formats/SoundFile.cs`).
 Godot's 8-bit stream format is signed, so the preview flips the sign bit of every sample before playback.

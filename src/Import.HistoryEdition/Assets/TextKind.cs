@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Assets;
 
 /// <summary>
 /// The text files <c>loca/eng.txt</c>, <c>loca/ger.txt</c>, <c>loca/fre.txt</c> (<c>docs/rules/text-files.md</c>).

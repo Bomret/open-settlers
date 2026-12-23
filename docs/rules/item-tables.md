@@ -63,7 +63,7 @@ cycle, a `Table16` slot two, and a cycle is 33 or 49 passes long.
 
 ## In the engine
 
-`OpenSettlers.Simulation.Game` runs the tick (ADR 0005). It holds the flags, roads, buildings, and settlers
+`OpenSettlers.Application.Game` runs the tick (ADR 0005). It holds the flags, roads, buildings, and settlers
 as lists whose index is the slot, and the storage items as the storage table (`StorageTable`, ADR 0027): one table for the
 castles and the storehouses of every player, in which a new item takes the first free slot and a freed slot is used again, as the
 allocator does. The table holds no slot limit yet. An item holds its player, its goods, its list of waiting settlers, and its counts of

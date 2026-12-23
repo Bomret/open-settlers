@@ -4,7 +4,7 @@ This note covers how the fisher works. It states which building and which job he
 
 **Emulated.** The harness verb `goods:` (`tools/GhidraDump/emulate.py`) starts a game as the woodcutter's scenarios do. The game has a finished building of type 1 at a flag, on a map with a lake east of the castle. The verb runs the original's own routines for each pass. The verb's `ld=` field lists the lake details (byte 0 of record B) that change in a pass.
 
-The engine runs the same commands. It matches these values in two games (`src/Adapters.Tests/fish-walks.txt`):
+The engine runs the same commands. It matches these values in two games (`src/Adapters.Tests/Jobs/fish-walks.txt`):
 
 - the fisher's item after every change of his state, his node, his timers, and his counters;
 - every object byte and every lake detail that changes;
@@ -123,7 +123,7 @@ The bytes other than `0x80`, `0x87`, `0x88`, and `0x8f` also ask for a sound (`0
 
 ## In the engine
 
-`src/Application/FisherRules.cs`, the rules module of the fisher (`JobRules<Fisher>`), holds `Search`, `Start`, `SearchWater`, `Arrive`, and `Fish`. The shared states are `HutWork`'s: the door, the step out, the free walk, and the entry into the building. `HutWork.ObjectPass` moves the lake details.
+`src/Application/Jobs/FisherRules.cs`, the rules module of the fisher (`JobRules<Fisher>`), holds `Search`, `Start`, `SearchWater`, `Arrive`, and `Fish`. The shared states are `HutWork`'s: the door, the step out, the free walk, and the entry into the building. `HutWork.ObjectPass` moves the lake details.
 
 The fisher's work is the activities `LooksForWater`, `StepsOntoFlag`, `WalksFree`, `Fishes`, `EntersBuilding`, and `Door`. A free walk out to the node has the purpose `ToWater`, and the way back has `BackToHut`, whose `Carrying` is the catch. The events are `search-water` and `fish`, with the cause `fishing`. The lake detail is the `LakeDetail` of the node.
 

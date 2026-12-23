@@ -8,7 +8,7 @@ with the first worker is in [Settlers](settlers.md); the roads are in [Roads](ro
 **Emulated.** The harness verb `carrier:` (`tools/GhidraDump/emulate.py`) starts a game as the `road` verb does (castle,
 flags, roads) and runs the program's own routines for each pass: `0x428728`, the phase step, `0x46414d`, `0x42cb2d`, and
 `0x42f3d9`. The engine runs the same commands and matches the bytes of the castle's settlers 1 to 5 and the status and road
-bytes of the flag items after every pass (`src/Adapters.Tests/carrier-walks.txt`), in three games: two roads built at
+bytes of the flag items after every pass (`src/Adapters.Tests/Transport/carrier-walks.txt`), in three games: two roads built at
 the same tick, a second road built from the end of the first after 400 passes, and three roads built at the same tick whose
 carriers meet on the way. The `worker` verb runs `0x46414d` too, so `worker-walks.txt` holds the first worker's walk with
 the carriers on the roads.
@@ -215,7 +215,7 @@ node is the middle of the road.
 
 ## In the engine
 
-`src/Application/CarrierBehavior.cs` (`Game.Carriers`): `FlagPass`, `VisitFlag`, `RequestCarrier`, `EnterRoad`, `WalkRoad`, and
+`src/Application/Transport/CarrierBehavior.cs` (`Game.Carriers`): `FlagPass`, `VisitFlag`, `RequestCarrier`, `EnterRoad`, `WalkRoad`, and
 `Wait` port the above. `GoodsTransport.Turn` hands `VisitFlag` a `GoodsLoad`: `Busy`, the directions three or more goods head,
 and `Crowded`, a count of 7 or more goods on a turn that routed them. A water road asks for no carrier, busy or not, since its
 boatman is not ported.
@@ -227,7 +227,7 @@ that leaves it in direction `Direction`. A carrier on its road is `WalksRoad` wi
 has `Marked` set (byte 15 = 0xff). `Game.Digest` holds the flags' status and road bytes (through `FlagEncoder`) and the flag
 scan's cursor.
 
-`src/MapView/SettlerFigures.cs` places a waiting carrier as the tile pass does, and the History Edition source
+`src/MapView/Drawing/SettlerFigures.cs` places a waiting carrier as the tile pass does, and the History Edition source
 (`SettlerFigureTables`) picks its figure and offset from the tables `ProgramTablesImporter` reads
 (`IdlePhases`, `IdleFigures`, `IdleOffsets`). The term holds the node's column, lake mark, and roads. The engine keeps no mark byte: a carrier of job 0 in states 0x42 to 0x45 stands
 for the mark, since the carrier enters those states only from 0x42 and leaves them only by taking its node. **Stand-in:** the

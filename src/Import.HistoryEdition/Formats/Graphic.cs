@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace OpenSettlers.Formats;
+namespace OpenSettlers.Import.HistoryEdition.Formats;
 
 /// <summary>
 /// The 10-byte header every graphics entry starts with (<c>docs/rules/graphics-images.md</c>): two signed bytes

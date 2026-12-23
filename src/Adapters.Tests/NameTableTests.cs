@@ -1,6 +1,5 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 
@@ -144,7 +143,7 @@ public sealed class NameTableTests
         NameTable
             .Entries.Single(entry => entry.Kind == NameTable.CodeKind.State && entry.Code == 0x11)
             .Evidence.Should()
-            .Be("the code of the Activity record (src/Domain/Activity.cs)");
+            .Be("the code of the Activity record (src/Domain/Settlers/Activity.cs)");
     }
 
     [TestMethod]

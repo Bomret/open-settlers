@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// Writes the typed state of the flags as the bytes of the original's flag item (ADR 0013): the status byte, the road

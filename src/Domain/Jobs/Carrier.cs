@@ -1,4 +1,4 @@
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The carrier, who takes a road and waits on it (<c>docs/rules/carriers.md</c>).</summary>
 [JobName("carrier", "Carrier; docs/rules/carriers.md")]

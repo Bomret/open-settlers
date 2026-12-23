@@ -7,7 +7,6 @@ using OpenSettlers.Application.Testing;
 using OpenSettlers.Domain;
 using OpenSettlers.Domain.Testing;
 using OpenSettlers.Import.HistoryEdition.Testing;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Adapters.Testing;
 
@@ -38,7 +37,7 @@ public static class RemovalGame
             // The emulator verbs run without the settler supply leave player 0 out of the game, so the original's player check never runs.
             setup: setup is null
                 ? GameStart.Replay
-                : new GameStart
+                : setup with
                 {
                     Players =
                     [

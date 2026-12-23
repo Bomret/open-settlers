@@ -61,7 +61,7 @@ timer 0, state `0x19`, and the mode 0 (the boatman, job 1, takes `0x1a`: not por
 **Emulated:** the games `road-with-log` (a carrier that waits next to the flag, at the pass 785 of the chain game; it goes home
 through the states `0x44`, `0x19`, `0x10`, and 2 with the mode `0xfe`) and `road-waiting` match the settlers' 16 bytes, the flag
 items, and the map bytes after the click and after every pass until the carriers reach the castle's flag
-(`src/Adapters.Tests/removals.txt`). **Not run (inferred):** a carrier on the road that carries a good at the click (the
+(`src/Adapters.Tests/Buildings/removals.txt`). **Not run (inferred):** a carrier on the road that carries a good at the click (the
 code that counts it lost is read, and the counting back is shared with the other routines below, whose cases the games reach);
 the settler in state 2 with the mode `0xff` or a road direction (a worker or carrier on its way to the road).
 
@@ -239,7 +239,7 @@ What the routine does to the parts of a site:
 
 ## Taking a military building down
 
-**Status:** confirmed, emulated for the guard hut, the watchtower, and the large castle (`src/Adapters.Tests/military-removals.txt`).
+**Status:** confirmed, emulated for the guard hut, the watchtower, and the large castle (`src/Adapters.Tests/Buildings/military-removals.txt`).
 
 A building of the types 0xb, 0x15, and 0x16 takes a branch of `Building_Remove` (`0x4617fd`). The type byte with its two player bits dropped is `0x2c`, `0x54`, or `0x58`.
 A site has bit 7 and is no military building yet. The branch runs after the routine has marked the building (bit 5 of its status
@@ -325,10 +325,10 @@ the castle, the hut's flag, and a flag as a road, a node of no road, and a node 
 
 ## In the engine
 
-- `Removal` (`src/Application/Removal.cs`), a behavior of the application layer: the click class (`ClickClass`), the take-downs (`RemoveFlagAt`, `RemoveBuildingAt`, `RemoveRoadAt`, `TakeFlagDown`), the burn of a building, and the split of a road by a flag (`SplitRoad`). A military building's take-down runs `Territory.Update` and sends its knights home (`SendKnightHome`); `Removal.TakeDownLostNode` is `0x45ed5f`, which `Territory.TakeDownLost` calls for each node the update takes from its owner. A knight's walk home runs as the free walk (`KnightWalks` in `HutWork`). `Removal.CommandAt` is the command a click means. `CommandKind.RemoveFlag` (5), `RemoveBuilding` (6), and `RemoveRoad` (7) run through `RemoveFlagHandler`, `RemoveBuildingHandler`, and `RemoveRoadHandler` (`src/Application/`).
+- `Removal` (`src/Application/Buildings/Removal.cs`), a behavior of the application layer: the click class (`ClickClass`), the take-downs (`RemoveFlagAt`, `RemoveBuildingAt`, `RemoveRoadAt`, `TakeFlagDown`), the burn of a building, and the split of a road by a flag (`SplitRoad`). A military building's take-down runs `Territory.Update` and sends its knights home (`SendKnightHome`); `Removal.TakeDownLostNode` is `0x45ed5f`, which `Territory.TakeDownLost` calls for each node the update takes from its owner. A knight's walk home runs as the free walk (`KnightWalks` in `HutWork`). `Removal.CommandAt` is the command a click means. `CommandKind.RemoveFlag` (5), `RemoveBuilding` (6), and `RemoveRoad` (7) run through `RemoveFlagHandler` (`src/Application/Transport/`), `RemoveBuildingHandler` (`src/Application/Buildings/`), and `RemoveRoadHandler` (`src/Application/Transport/`).
 - The table slots: a flag's or building's slot freed is `Flag.Free` or `Building.Free()`; the next flag or building takes the first free slot (`0x45d7ad`, `0x45da8f`).
 - `RuleTables.FillCounterOf` (`0x462d6d`) and `RuleTables.RoadCapacity` (`0x462acd`).
-- The states `0x44` and `0x45` (`Dismissed`, `Rejoined`) and the carrier's end-of-road counting (`Wait` in `src/Application/CarrierBehavior.cs`).
+- The states `0x44` and `0x45` (`Dismissed`, `Rejoined`) and the carrier's end-of-road counting (`Wait` in `src/Application/Transport/CarrierBehavior.cs`).
 - Departures: the engine's flag table has no dummy, so a flag can hold slot 0, and a settler's target 0 would match it; the original's test of a waiting settler's target (state 1) is left out, and so is the match of a walk to a storage (`ToStorage`), which names no flag ([Goods at a flag](goods.md) states the dummy); a carrier that waits has the
   flag's slot in the target where the original keeps a pointer, so the bytes of a settler in state `0x19` that was one are masked in the test.
 - The drawing: the stand-in button "Remove" in `MapViewControl`. A building that burns is drawn with its flames over it until its

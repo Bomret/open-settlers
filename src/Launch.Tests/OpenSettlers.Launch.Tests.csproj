@@ -3,14 +3,32 @@
     <RootNamespace>OpenSettlers.Tests</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.MapView.Drawing" />
+    <Using Include="OpenSettlers.MapView.Panels" />
+    <Using Include="OpenSettlers.MapView.PlayRuns" />
     <Using Include="OpenSettlers.Testing" />
     <Using Include="OpenSettlers.Domain.Testing" />
     <Using Include="OpenSettlers.Import.Testing" />
     <Using Include="OpenSettlers.Import.HistoryEdition.Testing" />
     <Using Include="OpenSettlers.Application.Testing" />
+    <Using Include="OpenSettlers.Adapters.Simulation" />
     <Using Include="OpenSettlers.Adapters.Testing" />
     <Using Include="OpenSettlers.MapView.Testing" />
+    <Using Include="OpenSettlers.Application" />
+    <Using Include="OpenSettlers.Application.Buildings" />
+    <Using Include="OpenSettlers.Application.Commands" />
+    <Using Include="OpenSettlers.Application.Computer" />
+    <Using Include="OpenSettlers.Application.History" />
+    <Using Include="OpenSettlers.Application.Jobs" />
+    <Using Include="OpenSettlers.Application.Settlers" />
+    <Using Include="OpenSettlers.Application.Storage" />
     <Using Include="OpenSettlers.Domain" />
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
+    <Using Include="OpenSettlers.Domain.Settlers" />
+    <Using Include="OpenSettlers.Domain.Transport" />
+    <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />
     <Using Include="OpenSettlers.Import.HistoryEdition" />
     <Using Include="OpenSettlers.Import.ContentSet" />

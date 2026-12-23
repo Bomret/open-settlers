@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The sawmiller, who saws the logs the sawmill holds into planks and carries each plank out to the flag (<c>docs/rules/sawmilling.md</c>).</summary>
 [JobName(

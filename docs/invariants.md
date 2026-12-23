@@ -104,7 +104,7 @@ Check: `TestPairTests` in `OpenSettlers.Tests` reads every project folder under 
 - A test project whose assembly name is not `OpenSettlers.<Name>.Tests`, such as another library's test assembly.
 - Any other project, a helper project or a project outside `src/`, that builds a library's test assembly name.
 - An `AssemblyName` set in a `.props` or `.targets` file.
-Paths: src/**, OpenSettlers.Tests/**
+Paths: src/**, OpenSettlers.Tests/**, **/*.csproj, **/*.props, **/*.targets
 
 ### INV-0013
 
@@ -139,7 +139,7 @@ Statement: No rule of the domain or the application reads or branches on an orig
 Breaks: silently
 Check: `OriginalCodeBoundaryTests` (`OpenSettlers.Tests/OriginalCodeBoundaryTests.cs`) parses `src/Domain` and `src/Application` for reads of an original code (the code members, the job lookup, and the job number names), with planted violations as positive controls. Reviewers check that a new fact of an original entry is read from its table into the entry, not derived from its code.
 Symbols: GoodEntry.OriginalCode, BuildingEntry.OriginalCode, JobEntry.OriginalCode, Job.Of
-Paths: src/Domain/**, src/Application/**
+Paths: src/Domain/**, src/Application/**, src/Adapters/**, src/Import.HistoryEdition/**, src/MapView/**
 
 ### INV-0015
 
@@ -148,7 +148,7 @@ Concepts: Building site, Castle under construction, Graphics source
 Statement: The view draws a building site and the castle under construction from the building's type and its progress word alone. It keeps no timer, counter, or animation state of its own for the growth, so the drawing always shows the simulation's state.
 Breaks: silently
 Check: `SiteStagesTests` and `SiteDrawTests` derive each drawing from a type and a progress word, with no clock and no earlier frame.
-Paths: src/Import/SiteStages.cs, src/MapView/ObjectDraws.cs, src/MapView/ObjectLayerWatch.cs
+Paths: src/Import/SiteStages.cs, src/MapView/Drawing/ObjectDraws.cs, src/MapView/Drawing/ObjectLayerWatch.cs, src/Viewer/MapViewControl.cs, src/Import.HistoryEdition/HistoryEditionSource.cs, src/Import.HistoryEdition/ObjectSprites.cs, src/Import.OpenSettlers/OpenSettlersSource.cs
 
 ### INV-0016
 
@@ -157,7 +157,7 @@ Concepts: Draw term, Simulation
 Statement: The map view reads the game and never writes it. A value the view shows that the original's draw routines write back into the game state, such as the countdown of a burning building, is derived anew for each frame and never stored. A game drawn on screen and the same game not drawn give the same digest.
 Breaks: silently
 Check: `ObjectDrawsTests` builds the draw list of a game with a burning building and compares `Game.Digest()` before and after.
-Paths: src/MapView/**
+Paths: src/MapView/**, src/Viewer/**
 
 ### INV-0017
 
@@ -166,7 +166,7 @@ Concepts: Job search, Work area, Work-area overlay
 Statement: A gatherer's search range and target test exist once, in its job rules' job search. The worker's search draws from that range and tests with that test, and the work-area overlay reads the same declaration. No view keeps its own range, offset list, or target test of a job.
 Breaks: silently
 Check: `JobSearchTests` pins each gatherer's range against the draw mask of its loop. It pins its target test against the nodes its worker accepts. `GoldenTests` and the gatherer tests (`WoodcuttingTests`, `StonecuttingTests`, `ForestryTests`, `FisherTests`, `FarmerTests`) keep the searches' outcomes. `WorkAreaDrawsTests` checks that the overlay's marks equal the job search's spiral entries around each building. It also checks that no file under `src/MapView/` or `src/Viewer/` names the spiral. Reviewers check that no such file names a spiral entry bound or a target condition.
-Paths: src/Application/*Rules.cs, src/MapView/**
+Paths: src/Application/Jobs/*Rules.cs, src/Application/Jobs/JobSearch.cs, src/MapView/**, src/Viewer/**
 
 ### INV-0018
 
@@ -193,7 +193,7 @@ Concepts: Player, Command
 Statement: A player changes the game only through commands. Each command kind applies for every player in the game by the same rule, so a source of commands for players 1 to 3, such as a computer opponent, adds no other way into the simulation.
 Breaks: silently
 Check: a test applies each command kind for players 0 to 3 on mirrored ground and compares what changed. Reviewers check that no type outside the command handlers and the game's own passes writes a player's state.
-Paths: src/Application/**
+Paths: src/Application/**, src/Adapters/Simulation/**, src/MapView/**, src/Viewer/**
 
 ### INV-0021
 
@@ -202,7 +202,7 @@ Concepts: Simulation, Tick, Settler, Activity, Emulator recording
 Statement: The simulation does not depend on the view. Whether a settler takes the extra turn of a pass depends only on the settler's own job and activity, never on what a camera shows. A game run without the extra turns gives each settler its turns in its slice alone. The original's passes without a view do the same. A rule change that touches only the extra turns leaves such a run unchanged.
 Breaks: silently
 Check: the replays of the emulator recordings, `GeologistWalkTests` among them, run without the extra turns and compare the engine with the original pass by pass. Reviewers check that `Activity.TakesEveryPassTurn` and `Settler.TakesEveryPassTurn` read only the settler's own state, and that `MainPass` reads no camera or view.
-Paths: src/Domain/Activity.cs, src/Domain/Settler.cs, src/Application/MainPass.cs
+Paths: src/Domain/Settlers/Activity.cs, src/Domain/Settlers/Settler.cs, src/Domain/Military/FightActivities.cs, src/Application/MainPass.cs
 
 ### INV-0022
 
@@ -211,4 +211,4 @@ Concepts: Content set, Content descriptor, Content format
 Statement: A run opens exactly the content set its `--content` folder marks. The History Edition source opens a folder only on `Siedler1.exe`. The Open Settlers source opens a folder only on a content descriptor whose content format and format version it reads. A folder with no marker, with both markers, or with a format version the engine does not read opens no set. The launch never falls back to another set or to an install named elsewhere (ADR 0025).
 Breaks: silently
 Check: the launch tests open a folder of each kind. They refuse a folder with no marker, with both, and with an unknown format version, each with exit 2. Reviewers check that the launch reads no environment variable for content and that no source opens a folder through another source's marker.
-Paths: src/Launch/LaunchArgs.cs, src/Launch/LaunchInstall.cs, src/Import.HistoryEdition/Install.cs, src/Import.OpenSettlers/
+Paths: src/Launch/LaunchArgs.cs, src/Launch/LaunchInstall.cs, src/Launch/ContentSet.cs, src/Launch/MapLaunch.cs, src/Viewer/AssetBrowserView.cs, src/Import.HistoryEdition/Install.cs, src/Import.OpenSettlers/

@@ -9,8 +9,8 @@ The placement, the materials, and the builder are in [Build sites](build-sites.m
 [Construction](construction.md).
 
 **Emulated.** The sites of the eight types and the requests of the finished buildings for their workers were run in the emulator
-(`tools/GhidraDump/emulate.py`, the verb `construct`) and compared with the engine: `src/Adapters.Tests/construction-mining.txt` and
-`src/Adapters.Tests/worker-tools.txt`, replayed by `ConstructionBuilderTests`.
+(`tools/GhidraDump/emulate.py`, the verb `construct`) and compared with the engine: `src/Adapters.Tests/Buildings/construction-mining.txt` and
+`src/Adapters.Tests/Buildings/worker-tools.txt`, replayed by `ConstructionBuilderTests`.
 
 - The four mines stand on the mountain node 13,5 of the map of the seed `1234,5678,9ABC` (flag 14,6). The site takes the object code 2 and the
   progress word 1, no digger is asked for, and the builder takes the planks and the stone in the order of the type's table with the blows of

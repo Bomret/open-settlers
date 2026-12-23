@@ -4,12 +4,11 @@ Target audience: LLMs working in this repo. The folder layout is in `README.md` 
 
 ## Namespace
 
-`OpenSettlers.<Folder>`, one namespace per folder of `src/`. For example, `OpenSettlers.Formats`. Tests use
-`OpenSettlers.Tests`, in every test project. The layers are the exception: `src/Domain/` is `OpenSettlers.Domain`, and both
-`src/Application/` and `src/Adapters/Simulation/` are `OpenSettlers.Simulation`. Two source folders are exceptions
-too (ADR 0017): `src/Import.HistoryEdition/Formats/` is `OpenSettlers.Formats`, and `src/Import.OpenSettlers/` is
-`OpenSettlers.Import.ContentSet`, because `OpenSettlers.Import.OpenSettlers` would shadow the root namespace inside
-`OpenSettlers.Import`.
+`OpenSettlers.<Folder>`, one namespace per folder of `src/`. For example, `OpenSettlers.Import.HistoryEdition`. A folder
+below it adds its name, so `src/Import.HistoryEdition/Formats/` is `OpenSettlers.Import.HistoryEdition.Formats`
+([Feature folders](#feature-folders)). Tests use `OpenSettlers.Tests`, in every test project, followed by the folder
+path. `src/Import.OpenSettlers/` is `OpenSettlers.Import.ContentSet`, which its project file states as the root
+namespace, because `OpenSettlers.Import.OpenSettlers` would shadow the root namespace inside `OpenSettlers.Import`.
 
 ## Simulation layers
 
@@ -17,11 +16,11 @@ The simulation is three class-library assemblies under `src/` that depend only i
 
 - `Domain/` (`OpenSettlers.Domain`): the typed model. The map, flag table, road network, building and settler
   tables, `Job`, `Activity`, `RuleTables`, and the value types they use. It references no other project.
-- `Application/` (`OpenSettlers.Simulation`): `Game`, the coordinator, the `ICommandHandler` of each command, the
+- `Application/` (`OpenSettlers.Application`): `Game`, the coordinator, the `ICommandHandler` of each command, the
   `CommandQueue`, the history, and the rules as behaviors (`CarrierBehavior`, `GoodsTransport`, `Removal`,
   `WalkHomeBehavior`, `HutWork`, `SettlerMovement`). It references the domain. A behavior takes its parts
   through its constructor. `GameParts` holds them wired, and `GameFactory` in the adapters builds them.
-- `Adapters/Simulation/` (`OpenSettlers.Simulation`): the edge. Importers (`MapImporter`, `MapGenerator`, `Layout`),
+- `Adapters/Simulation/` (`OpenSettlers.Adapters.Simulation`): the edge. Importers (`MapImporter`, `MapGenerator`, `Layout`),
   exporters (`GameDigest`, `SnapshotExporter`, `FlagEncoder`, `SettlerEncoder`, `BuildingEncoder`,
   `MapLayerExporter`), and `GameFactory`. It references the domain, the application, and the History Edition source,
   of which it names only `JobTableNames`, for the state names (INV-0011). `ProgramTablesImporter` is internal to the
@@ -34,6 +33,69 @@ code (INV-0014). The adapters take only the state names from the History Edition
 
 Place new code by what it does: a rule goes in the application, a type that states what a rule reads goes in the
 domain, and a conversion from or to the original's bytes goes in the adapters.
+
+## Feature folders
+
+`src/Domain/`, `src/Application/`, `src/MapView/`, their test projects, and `src/Adapters.Tests/` are sorted into
+feature folders. A feature folder is part of the namespace (ADR 0028), such as `OpenSettlers.Domain.Transport`,
+`OpenSettlers.MapView.Drawing`, and `OpenSettlers.Tests.Transport`. The map view and its tests use the
+[view folders](#view-folders) in place of the game features.
+
+The build refuses a namespace that does not follow its folder (IDE0130), and `NamespaceFolderTests` covers the cases
+that the build accepts ([`CODING.md`](CODING.md), "What the build enforces"). `FeatureFoldersTests` compares the two
+lists below with the tracked top-level folders of the sorted projects. A new feature folder therefore gets its item in a
+list. The test fails and names each offending folder. These are:
+
+- A folder that its project's list does not hold.
+- A listed folder that no project holds.
+- A folder of the History Edition tests that their library lacks.
+
+These rules place a file in a folder of the sorted projects:
+
+- A source file goes to the feature whose rules it states, even when other features use it. Every job module and job
+  type goes to `Jobs`. A file that belongs to no single feature stays in the project root.
+- A test goes to the feature whose behavior it checks. A test over several features stays in the root, and so does a
+  helper that several features use. The removal of a building is behavior of `Buildings`, whatever the building: every
+  removal test and every recording of a removal goes there.
+- A recording goes to the feature whose behavior it records, inside the test project that holds it. Its project item
+  has a `Link` with the bare file name, and every test opens it by that name.
+
+The two import source libraries are sorted by their parts: `Assets`, `Formats`, `HistoryEditionLooks`, `Tables`, and
+`Tables/Jobs` in `src/Import.HistoryEdition/`, and `OpenSettlersLooks` in `src/Import.OpenSettlers/`. The tests of the
+History Edition source mirror the folders of their library:
+
+- A test goes to the folder of the class it tests, and so does a helper of that folder's tests alone.
+- A test of a class in the library's root, and a test over the whole source, stay in the root of the test project.
+- A recording goes to the folder of the test that reads it, with the same `Link`.
+
+Each project imports the feature namespaces it needs with `<Using>` items in its project file. The Godot root
+project has no such item for `OpenSettlers.Domain.World`, because `Node` clashes with `Godot.Node`. A view imports
+or aliases that namespace in its own file. A folder never has the name of a type that its project imports.
+
+### Game features
+
+- `Military`: fights, attacks, knights, morale, military settings, and territory
+- `Computer`: the computer player
+- `Buildings`: buildings, their sites, sizes, needs, and worker requests
+- `Transport`: flags, roads, the road network, and the goods that wait and travel on them
+- `Goods`: goods, their classes, recipes, and distribution settings
+- `Storage`: castles, storehouses, and what they hold
+- `Settlers`: settlers, their activities, errands, figures, and walks
+- `Jobs`: every job module and job type, and what only one job holds
+- `World`: the map, its nodes, terrain, objects, and deposits, and the geometry on it
+- `Commands`: the commands of a game and their handlers
+- `History`: the events of a game and their causes.
+
+### View folders
+
+- `Drawing`: what the map view draws, the draw lists, quads, images, and markers
+- `PlayRuns`: play scripts and their runs, the fast forward, the named things and their readouts, and shot crops
+- `Panels`: the panels, their buttons and readouts, the seed bar, and the view's messages
+- `Input`: clicks, gestures, map keys, the picking of nodes, and road drawing.
+
+The camera, the map view state, the tick pacer, and the zoom stay in the project root. A map view test that checks a
+game feature through the view goes to the view folder of the type it exercises. A test that exercises types of several
+view folders, or no map view type, stays in the root.
 
 ## Job modules
 
@@ -52,7 +114,7 @@ files, layer by layer:
    program whose tables module leaves one unread, so a job's data is never a silent default, and a test builds the same
    data with `TestProgram.MadeJobData()`. `Job.Of(int)` finds the job of a number and is generated from the sealed job
    types.
-2. Application, a file of `src/Application/`: `public sealed class XRules(JobParts parts) : JobRules<X>(parts)`. Override
+2. Application, a file of `src/Application/Jobs/`: `public sealed class XRules(JobParts parts) : JobRules<X>(parts)`. Override
    the hooks the job needs (`CanStandInHut`, `Cause`, `Search`, `SiteWorker`, `Register`, `Start`, `Arrive`, `WalkTurn`, `Pass`,
    `Turn`); a hook left alone keeps the shared default. A gatherer declares its range and target test once in `Search`
    (INV-0017), and its search loop draws and tests through it. `SiteWorker` names the request a building site makes for the
@@ -171,8 +233,9 @@ The repository holds no bytes from an install (INV-0001). Build every fixture in
 
 ## Common pitfalls
 
-- Do not split a large class into `partial` files to manage its size. Extract cohesive
-  responsibilities into separate collaborator types instead. A class that derives from a Godot type
-  is `partial` because the Godot source generator requires it. `Layout` is the one other `partial` class:
-  `Layout.cs` parses a layout file and `Layout.Placement.cs` builds its entries in a game.
+- Use `partial` only for a type that code generation completes: a Godot view, a class with a
+  `[GeneratedRegex]` method, and the `Job` record that the job generators extend. A hand-written type lies in one
+  file, nested types included, and `OneFilePerTypeTests` fails for a type that is declared in several files. Do not
+  split a large class into files to manage its size. Compose it instead: extract cohesive responsibilities into
+  separate collaborator types.
 - Do not hard-code a value that the install defines.

@@ -6,7 +6,7 @@ weighs, which player wins a node, and the count of nodes each player owns. Addre
 start territory in [Castle](castle.md), and the military buildings in [Military buildings](military-buildings.md).
 
 **Emulated.** `territory:` of the emulator harness (`tools/GhidraDump/emulate.py`, `EmulateMapStart.java`) runs `Territory_Update`
-(`0x45e375`) on an empty map with the buildings the command writes into the building table. `src/Adapters.Tests/territory-updates.txt` holds
+(`0x45e375`) on an empty map with the buildings the command writes into the building table. `src/Adapters.Tests/Military/territory-updates.txt` holds
 its output for these runs:
 
 - the castle alone, and each military type alone
@@ -88,7 +88,7 @@ So the knights form a list. The start then calls `Territory_Update` for the buil
 
 ## Two parties
 
-**Status:** confirmed, **emulated** (`src/Adapters.Tests/mission-placements.txt`, `territory-updates.txt`).
+**Status:** confirmed, **emulated** (`src/Adapters.Tests/Military/mission-placements.txt`, `territory-updates.txt`).
 
 A second party's occupied military building claims into the plane of its own player. Where the claims of both parties reach a node, the node goes
 to the party of the higher weight and to the lower-numbered player on a tie. The mission's placement runs the update for each building of the
@@ -97,7 +97,7 @@ The nodes round the first building of the mission are given to the party before 
 
 ## In the engine
 
-- `Territory` (`src/Application/Territory.cs`) is the update, with `Update(x, y)` and `OwnedNodes(player)`. The weights are the type's
+- `Territory` (`src/Application/Military/Territory.cs`) is the update, with `Update(x, y)` and `OwnedNodes(player)`. The weights are the type's
   `BuildingEntry.Claim` (`TerritoryClaim`). `ProgramTablesImporter` reads the three rows and checks the mask. The basic set states them in
   `content/basic/rules/buildings.jsonc` as a stand-in, with smaller radii for the guard hut and the watchtower. Its reader refuses a `claim`
   on a type other than the castle without a `knightRoom`, and a `knightRoom` without a `claim`.

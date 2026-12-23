@@ -90,7 +90,7 @@ words by a fixed displacement.
 
 ## In the engine
 
-- `DistributionSetting` (`src/Domain/`) names each of the 23 settings and holds the offset of its word. `DistributionSettings` holds each
+- `DistributionSetting` (`src/Domain/Goods/`) names each of the 23 settings and holds the offset of its word. `DistributionSettings` holds each
   player's words, starting from `RuleTables.DistributionDefaults`, and `Rank` is the high byte. Each player has its own
   (`PlayerBlocks.Distribution`); `Game.SettingsOf` reads a player's and `Game.Settings` player 0's. Each rule below reads the
   words of its building's player.

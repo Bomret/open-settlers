@@ -9,11 +9,11 @@ of storage items in [Item tables](item-tables.md).
 **Emulated.** The harness stands a finished storehouse and runs it (`tools/GhidraDump/README.md`, "The scenario settings").
 The recordings lie in these files:
 
-- `src/Adapters.Tests/storehouse-stands.txt` holds a stood storehouse with its stock, its waiting settlers, and its switch
+- `src/Adapters.Tests/Storage/storehouse-stands.txt` holds a stood storehouse with its stock, its waiting settlers, and its switch
   bytes. It also holds the first turn of a finished site's handler and its keeper's arrival, and the same with a full table.
-- `src/Adapters.Tests/storage-switches.txt` holds the panel's six buttons and the emptying of the castle's goods and settlers.
-- `src/Adapters.Tests/storehouse-takedowns.txt` holds the take-down of a storehouse.
-- The scenario `capture-castle` of `src/Adapters.Tests/military-capture.txt` holds the capture of a castle with settlers in it.
+- `src/Adapters.Tests/Storage/storage-switches.txt` holds the panel's six buttons and the emptying of the castle's goods and settlers.
+- `src/Adapters.Tests/Buildings/storehouse-takedowns.txt` holds the take-down of a storehouse.
+- The scenario `capture-castle` of `src/Adapters.Tests/Military/military-capture.txt` holds the capture of a castle with settlers in it.
 
 Each take-down and capture recording runs to the end of the burn.
 
@@ -133,7 +133,7 @@ clock in the word at `+0xe`), and its flag's request bytes `+0x42` and `+0x44` a
 
 ## The searches
 
-**Status:** confirmed (`0x45d3ea`, `0x42965c`), **emulated** (`src/Adapters.Tests/storage-searches.txt`).
+**Status:** confirmed (`0x45d3ea`, `0x42965c`), **emulated** (`src/Adapters.Tests/Storage/storage-searches.txt`).
 
 The program finds a storage by the mark on its flag, bit 7 of the flag's byte `+0x44`. The castle's placement (`0x442704`)
 writes `+0x42 = 0xc0` and `+0x44 = 0x80` into the castle's flag. The keeper's start (above) writes the same two bytes into a
@@ -180,7 +180,7 @@ site](construction-materials.md#the-castles-hand-out)):
 ## The switches
 
 **Status:** confirmed (`0x447956` to `0x447ba6`, `0x429784`, `0x438eeb`, `0x42ede2`). **Emulated**
-(`src/Adapters.Tests/storage-switches.txt`) for the six handlers. Also emulated (`settler-searches.txt`,
+(`src/Adapters.Tests/Storage/storage-switches.txt`) for the six handlers. Also emulated (`settler-searches.txt`,
 `storage-searches.txt`) for a press while a settler or a good is on its way to the storage.
 
 A storage has two switches, one for goods and one for settlers, each set to accept, refuse, or empty out. The panel of a castle
@@ -316,7 +316,7 @@ large castle), and its site is served and built as any large building's is.
 - The mask of the two emptying switches is [ported](#the-switches). The item's gold goes into the player's sum of castle gold
   (`PlayerBlocks.CastleGold`), so the gold behind the morale counts every storage of the player. The node's settler link is
   cleared where it names a settler that stands elsewhere.
-- **Emulated:** `gold-storehouse` in `src/Adapters.Tests/military-gold.txt` (a castle with 3 gold and a storehouse with 7: the
+- **Emulated:** `gold-storehouse` in `src/Adapters.Tests/Military/military-gold.txt` (a castle with 3 gold and a storehouse with 7: the
   gold total and the morale rise with the 10). The emulator stands the storehouse's first turn at the stand, so its tail runs
   one building turn earlier than the engine's. `MilitaryGoldTests` compares the lines from the pass 97 on.
 - **The keeper** is the start routine of job 0 (`CarrierRules.Start`). The carrier the building asked for (the building's
@@ -430,7 +430,7 @@ storehouse's count of settlers without a job goes from 1 to 0 and its count sent
   second slot into the first where the first names it. The engine's storage lays a handed-out good on its own flag at once,
   so
   it holds no slot.
-- **Emulated:** `down-store-few` and `down-store-many` of `src/Adapters.Tests/storehouse-takedowns.txt`, quoted by
+- **Emulated:** `down-store-few` and `down-store-many` of `src/Adapters.Tests/Buildings/storehouse-takedowns.txt`, quoted by
   `StorehouseTakeDownTests`.
 - A click on an own storehouse gets click class 3 of the check `0x44b6e6`, so the remove tool offers it. The storehouse has
   object code 3 and object class 5. The castle has object class 6, and its node gets click class 0, so its click is refused

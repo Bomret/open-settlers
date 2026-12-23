@@ -10,15 +10,15 @@ namespace OpenSettlers.Generators;
 
 /// <summary>
 /// Writes <c>JobModules</c>, the registry of the job rules modules of the application layer (ADR 0016), from the classes of the
-/// compilation that declare <c>OpenSettlers.Simulation.JobRules&lt;TJob&gt;</c>. The registry builds each module from the
-/// <c>JobParts</c>, in the order of the modules' full type names. A module without a constructor that takes the
+/// compilation that declare <c>OpenSettlers.Application.Jobs.JobRules&lt;TJob&gt;</c>. The registry builds each module
+/// from the <c>JobParts</c>, in the order of the modules' full type names. A module without a constructor that takes the
 /// <c>JobParts</c>, a second module for one job, a generic module, and a module the registry cannot reach are build errors.
 /// </summary>
 [Generator]
 public sealed class JobRulesGenerator : IIncrementalGenerator
 {
-    const string RulesMetadataName = "OpenSettlers.Simulation.JobRules`1";
-    const string PartsMetadataName = "OpenSettlers.Simulation.JobParts";
+    const string RulesMetadataName = "OpenSettlers.Application.Jobs.JobRules`1";
+    const string PartsMetadataName = "OpenSettlers.Application.Jobs.JobParts";
 
     static readonly DiagnosticDescriptor NoConstructor = new(
         "RUL001",

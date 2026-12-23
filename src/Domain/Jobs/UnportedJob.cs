@@ -1,6 +1,6 @@
 using System;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>
 /// A job the engine does not port yet, which has no stable name: the original's raw number is all it holds. Two unported jobs are

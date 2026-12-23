@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Application;
 
 /// <summary>
 /// The values the original keeps in a player's block that a rule reads for that player (<c>docs/rules/program-index.md</c>, "Player
@@ -13,7 +13,7 @@ namespace OpenSettlers.Simulation;
 /// and the morale they set (<see cref="Morale"/>, <c>docs/rules/military-gold.md</c>), its military settings (<see cref="Military"/>),
 /// and its count of knights defending the castle.
 /// </summary>
-public sealed partial class PlayerBlocks
+public sealed class PlayerBlocks
 {
     // The player of the person who plays: a mission's second party is a computer player, never this one (the mission start, 0x41eeeb).
     const int HumanPlayer = 0;
@@ -26,6 +26,9 @@ public sealed partial class PlayerBlocks
     readonly GoalLists?[] _goals = new GoalLists?[Territory.Players];
     readonly OpponentFields?[] _fields = new OpponentFields?[Territory.Players];
     readonly CharacterTable? _characters;
+    readonly int? _setupShare;
+    readonly PlayerCastles _castles = new();
+    readonly PlayerEmergencyCountdowns _emergencyCountdowns = new();
 
     // The phases of a cycle: 33 where no player is a computer player, and 49 where one is (the player setup, 0x42055e).
     internal const int PhasesOfAGame = 33;
@@ -49,6 +52,7 @@ public sealed partial class PlayerBlocks
     )
     {
         _characters = characters;
+        _setupShare = setup?.MoraleShare;
         Military = [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
         var distribution = distributionDefaults ?? new Dictionary<DistributionSetting, ushort>();
         Distribution = [.. Enumerable.Range(0, Territory.Players).Select(_ => new DistributionSettings(distribution))];
@@ -183,7 +187,7 @@ public sealed partial class PlayerBlocks
     /// <summary>
     /// The adjustment of the morale (the word <c>+0x15e</c>): the capture of a castle raises the conqueror's by 1 (<c>0x43058d</c>), and the
     /// take-down of a castle whose worker is inside lowers its owner's by 1 (<c>0x4617fd</c>). The morale step moves the morale by it
-    /// (<see cref="Domain.Morale.Of"/>).
+    /// (<see cref="Domain.Military.Morale.Of"/>).
     /// </summary>
     public short[] MoraleAdjustment { get; } = new short[Territory.Players];
 
@@ -312,8 +316,38 @@ public sealed partial class PlayerBlocks
     /// </summary>
     public bool IsSecondParty(int player) => Valid(player) && _secondParty[player];
 
-    /// <summary>The state's word <c>+0x5a</c>: the share each player's gold is scaled by (<c>0x421cdc</c>, the players in the game times <c>0x2800</c>).</summary>
-    public int Share => InGame * ShareOfOnePlayer;
+    /// <summary>
+    /// The state's word <c>+0x5a</c>: the share each player's gold is scaled by (<c>0x421cdc</c>, the players in the game times <c>0x2800</c>), or
+    /// the word the setup states (<see cref="GameStart.MoraleShare"/>).
+    /// </summary>
+    public int Share => _setupShare ?? InGame * ShareOfOnePlayer;
+
+    /// <summary>
+    /// Whether the player's castle bit is set (bit 0 of byte 2 of its block, <c>docs/rules/castle.md</c>): the player's castle was placed.
+    /// The bit is state of the player and stays set where the castle's storage item is gone. Throws <see cref="System.ArgumentOutOfRangeException"/>
+    /// for a player outside 0 to 3, naming it.
+    /// </summary>
+    public bool HasCastle(int player) => _castles.HasCastle(player);
+
+    /// <summary>The node of the player's castle, or null while the castle bit is clear. It stays with the player beside the bit.</summary>
+    public Castle? CastleOf(int player) => _castles.CastleOf(player);
+
+    /// <summary>The player's castle stands on <paramref name="castle"/>: the castle bit is set.</summary>
+    public void PlaceCastle(int player, Castle castle) => _castles.PlaceCastle(player, castle);
+
+    /// <summary>The emergency program of the player (the bytes <c>+0x163</c> to <c>+0x16c</c> of its block).</summary>
+    public EmergencyState Emergency(int player) => _emergencyCountdowns.Emergency(player);
+
+    /// <summary>The countdowns of the player the settler pass runs down (the words <c>+0x1b0</c>, <c>+0x1b2</c>, and <c>+0x170</c>).</summary>
+    public ComputerCountdowns Countdowns(int player) => _emergencyCountdowns.Countdowns(player);
+
+    /// <summary>
+    /// The countdowns of <c>Player_MakeSettlers</c> (<c>0x428a75</c>) for each player in the game, in player order: where the player's byte 2
+    /// has bit 7 (the computer player's test, <see cref="IsComputer"/>) the words <c>+0x1b2</c> and <c>+0x1b0</c> count down to 0; where it has
+    /// bit 2 (<see cref="ComputerCountdowns.SurgeRuns"/>) the word <c>+0x170</c> counts down by one, and the bits that name its stretch change at
+    /// 0 and at <c>0x3ff</c>.
+    /// </summary>
+    public void StepCountdowns() => _emergencyCountdowns.StepCountdowns(HasGameBit, IsComputer);
 
     /// <summary>A knight of a level is made (<c>0x44333d</c> and <c>0x41f2d2</c>): its count and the player's strength rise.</summary>
     public void KnightMade(int player, int level = 0)
@@ -340,14 +374,14 @@ public sealed partial class PlayerBlocks
         for (var player = 0; player < Territory.Players; player++)
         {
             var held = (long)GoldInBuildings[player] + CastleGold[player];
-            GoldTotal[player] = Domain.Morale.GoldTotal(GoldInBuildings[player], CastleGold[player]);
-            var morale = Domain.Morale.Of(held, totalGold, Share, MoraleAdjustment[player]);
+            GoldTotal[player] = Domain.Military.Morale.GoldTotal(GoldInBuildings[player], CastleGold[player]);
+            var morale = Domain.Military.Morale.Of(held, totalGold, Share, MoraleAdjustment[player]);
             Morale[player] = morale;
             var others = Enumerable
                 .Range(0, Territory.Players)
                 .Where(other => other != player)
                 .Sum(other => (long)Strength[other]);
-            StrengthRatio[player] = Domain.Morale.StrengthOf(Strength[player], morale, others);
+            StrengthRatio[player] = Domain.Military.Morale.StrengthOf(Strength[player], morale, others);
             GoldInBuildings[player] = 0;
             GoldRoom[player] = 0;
             CastleGold[player] = 0;

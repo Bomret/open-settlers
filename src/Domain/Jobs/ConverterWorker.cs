@@ -1,4 +1,4 @@
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>
 /// The converter worker, who works in every converter a content set adds (ADR 0022): he takes the inputs of the building's recipe from its

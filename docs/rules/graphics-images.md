@@ -209,9 +209,9 @@ The preview shows every pixel of the stream, because the surface under it is not
 
 ### Sprites in the engine
 
-`SpriteFile.Read` in `src/Formats` decodes an entry into one index per pixel and a flag for each pixel the
+`SpriteFile.Read` in `src/Import.HistoryEdition/Formats` decodes an entry into one index per pixel and a flag for each pixel the
 program draws; `Sprite.ToRgba` lowers the alpha of the others to 0, or draws every drawn pixel in one color.
-`SpriteKind` in `src/Assets` claims the ranges above, draws in palette 3, and gives the entries of 750 to 853
+`SpriteKind` in `src/Import.HistoryEdition/Assets` claims the ranges above, draws in palette 3, and gives the entries of 750 to 853
 their color and the entries of 2500 to 3040 the first player's color. The offsets only appear in the summary: the preview draws the sprite alone, and the browser scales it to fit its pane.
 
 ## Masks
@@ -272,7 +272,7 @@ terrain; the texture entries show as raw images. All previews use the game's pal
 
 **Status:** confirmed routines (`0x427642`, `0x4278be`, `0x427a25`), tables read from `Siedler1.exe`; the screen layout is
 **inferred** from the masks. The engine's `TerrainRules` holds the tables, and only the History Edition graphics source
-(`src/MapView/HistoryEditionSource.cs`) reads them: the shared builders give a draw term for every triangle, and the source
+(`src/Import.HistoryEdition/HistoryEditionSource.cs`) reads them: the shared builders give a draw term for every triangle, and the source
 draws nothing for a triangle with no mask.
 
 A tile has an upper triangle (apex the tile's node, base the nodes south and south-east of it) and a lower one (apex the
@@ -295,11 +295,11 @@ vertical offset.
 
 The masks 230 to 256 and the textures 300 to 309 are the strips of the roads, not the edges between terrains
 (`0x428008` and after; [Roads](roads.md#how-a-road-is-drawn)). The map view (`src/Viewer/MapViewControl.cs`, with
-`src/MapView/TerrainQuads.cs` planning each band's rectangles) paints the fill masks 60 to 221 and the fill textures
-260 to 292 as the terrain, and the road strips over it (`src/MapView/RoadDraws.cs`), each as one RGBA image the
+`src/MapView/Drawing/TerrainQuads.cs` planning each band's rectangles) paints the fill masks 60 to 221 and the fill textures
+260 to 292 as the terrain, and the road strips over it (`src/MapView/Drawing/RoadDraws.cs`), each as one RGBA image the
 History Edition source bakes from a mask and a texture. The borders of the territories are sprites, not masks: the
 border posts 610 to 619 ([Roads](roads.md#how-a-border-is-drawn)), which the map view draws with the road strips
-(`src/MapView/BorderDraws.cs`).
+(`src/MapView/Drawing/BorderDraws.cs`).
 
 ### Corrupt masks
 
@@ -330,8 +330,8 @@ the other entries stay readable.
 
 ## In the engine
 
-`PaletteFile.Read` and `GraphicFile.Read` and `GraphicFile.ReadRaw` in `src/Formats` read the entries.
+`PaletteFile.Read` and `GraphicFile.Read` and `GraphicFile.ReadRaw` in `src/Import.HistoryEdition/Formats` read the entries.
 `IndexedImage.ToRgba` turns palette indices into RGBA on the CPU, with no Godot type, and the previews of
-`PaletteKind` and `RawImageKind` in `src/Assets` hold the result. `MaskFile.Read` reads a mask; `MaskKind` previews
+`PaletteKind` and `RawImageKind` in `src/Import.HistoryEdition/Assets` hold the result. `MaskFile.Read` reads a mask; `MaskKind` previews
 the masks and `FillTextureKind` the textures of the fill. How the game renders palette graphics is
 decided with the renderer.

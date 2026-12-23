@@ -1,4 +1,4 @@
-# The presses of the Settings list belong to one game (src/MapView/SettingPresses.cs), on the basic content set with no install: a press queues a
+# The presses of the Settings list belong to one game (src/MapView/Panels/SettingPresses.cs), on the basic content set with no install: a press queues a
 # command at the game's tick and moves from the step the last press queued, and a press after a `seed` step moves from the new game's own step,
 # not from the step the old game's press left. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-setting-presses --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10

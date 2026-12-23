@@ -4,7 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>Called after the seeding and after each pass of the generation with the layers and generator as they stand.</summary>
 public delegate void MapPassObserver(MapPass pass, MapLayers layers, RandomGenerator generator);

@@ -15,7 +15,8 @@ test file holds, so the full command, which runs every unit test, is the check b
 `mise run test` runs every unit test with no selection, and `python3 -I tools/focused-tests.py --list <path>...` prints
 the selection without a run. The command runs every selected test project, whatever an earlier one returned, and
 exits with the first non-zero status. It finds test projects (`*.Tests`) and helper projects (`*.Testing`) at any
-depth. The command refuses to run without a path: it prints a usage line and exits 2.
+depth, and reads the files in their subfolders at any depth. The command refuses to run without a path: it prints a
+usage line and exits 2.
 `FocusedTestsTests` pins the selection, and compares the test classes the script knows (`--classes`) with the test
 classes of the root test assembly (`OpenSettlers.Tests/`).
 
@@ -87,7 +88,9 @@ and the layout of the test projects. Every other test goes in a library's test p
   project.
 - **Internals.** A test sees the internals of its own library only. A type that another library or its tests use is
   public (INV-0012, INV-0013).
-- **Namespace.** Every test class has the namespace `OpenSettlers.Tests`, whichever project holds it.
+- **Namespace.** A test class has the namespace `OpenSettlers.Tests`, whichever project holds it, followed by its
+  folder path in that project. [Coding patterns](CODING_PATTERNS.md#feature-folders) says which folder a test or a
+  recording goes to.
 - **A new library** gets its test project at once. `TestPairTests` fails on a library with no sibling `.Tests`
   project and on a project that reaches beyond its allowed references.
 
@@ -114,20 +117,21 @@ of `tools/GhidraDump/EmulateMapStart.java` and that no scenario is empty. A reco
 ## Run one test class
 
 Every test project has its own folder (`src/<Name>.Tests/`, and `OpenSettlers.Tests/` for the repository's own tests), and
-every test class has the namespace `OpenSettlers.Tests`. `--project <folder>` with
-`--filter 'ClassName=OpenSettlers.Tests.<Class>'` runs exactly one test class of one project:
+a test class has the namespace `OpenSettlers.Tests` followed by its folder path. `--project <folder>` with
+`--filter 'ClassName=<Namespace>.<Class>'` runs exactly one test class of one project:
 
 ```sh
-mise exec -- dotnet test --project src/MapView.Tests --filter 'ClassName=OpenSettlers.Tests.ShotCropTests'
+mise exec -- dotnet test --project src/MapView.Tests --filter 'ClassName=OpenSettlers.Tests.PlayRuns.ShotCropTests'
 ```
 
-A class split across two projects has the same full name in each, so run the filter once per project.
+Two projects can each hold a test class of one name, such as `LayoutSettlersTests`. Their full names are equal only
+where their folder paths are equal. Run the filter once per project, with the namespace of the class in that project.
 `mise run test:focused -- <path>...` takes changed paths, not a class name, and runs the test classes those paths can affect.
 `FullyQualifiedName~<Class>` matches by substring: `FullyQualifiedName~GameTests` also selects `RoadSplitGameTests`.
 Without the install, add the category clauses, which run the class's unit tests alone:
 
 ```sh
-mise exec -- dotnet test --project src/MapView.Tests --filter 'ClassName=OpenSettlers.Tests.ShotCropTests&TestCategory!=Install&TestCategory!=Ghidra'
+mise exec -- dotnet test --project src/MapView.Tests --filter 'ClassName=OpenSettlers.Tests.PlayRuns.ShotCropTests&TestCategory!=Install&TestCategory!=Ghidra'
 ```
 
 The test host (MSTest on Microsoft.Testing.Platform) has no `--filter-class`: it exits 5 and lists the test project under
@@ -330,10 +334,10 @@ to one of these paths, run every play script of that content set that pins a dig
 - The code from a click or a button press to `Game.Enqueue`, in both sets. It decides the applied commands, and the
   digest covers them. These paths hold it, for example:
   - `src/Viewer/PlayDriver.cs`, which aims a play script's clicks
-  - `src/MapView/MapPicking.cs`, which aims a click and picks its node
-  - the flag box `FlagGeometry` in `src/MapView/ObjectDraws.cs`
-  - `src/MapView/ClickDecision.cs`, which chooses the command from the pressed buttons
-  - `src/MapView/SettingPresses.cs`, which builds the commands of the setting buttons
+  - `src/MapView/Input/MapPicking.cs`, which aims a click and picks its node
+  - the flag box `FlagGeometry` in `src/MapView/Drawing/ObjectDraws.cs`
+  - `src/MapView/Input/ClickDecision.cs`, which chooses the command from the pressed buttons
+  - `src/MapView/Panels/SettingPresses.cs`, which builds the commands of the setting buttons
   - `src/Viewer/MapViewControl.cs`, which enqueues the commands
 - The layouts that the run lines load, `layouts/*.jsonc`. A change to a layout counts for every script that loads it.
 

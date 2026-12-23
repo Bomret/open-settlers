@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
 
 /// <summary>
 /// The miner's tables: his figure adds from the immediates of his handler (<c>0x43fdf5</c>), where the stub of job 9 must jump to it

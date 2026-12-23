@@ -1,10 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The namespace names the content set, so it differs from the project's name. -->
+    <RootNamespace>OpenSettlers.Import.ContentSet</RootNamespace>
+  </PropertyGroup>
   <ItemGroup>
     <!-- The tests read the internal members of the source, such as the registry of the job looks. -->
     <InternalsVisibleTo Include="OpenSettlers.Import.OpenSettlers.Tests" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="OpenSettlers.Domain" />
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Computer" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
+    <Using Include="OpenSettlers.Domain.Military" />
+    <Using Include="OpenSettlers.Domain.Settlers" />
+    <Using Include="OpenSettlers.Domain.Transport" />
+    <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />
   </ItemGroup>
   <ItemGroup>

@@ -8,9 +8,11 @@
   <ItemGroup>
     <Using Include="OpenSettlers.Testing" />
     <Using Include="OpenSettlers.Import.ContentSet" />
+    <Using Include="OpenSettlers.Application.Jobs" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
   </ItemGroup>
   <ItemGroup>
-    <!-- InstallInitializerTests and PositionalRecordTests parse sources with it. -->
+    <!-- For the repository tests that parse C# sources. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
@@ -27,10 +29,10 @@
   <ItemGroup>
     <None Include="map-digests.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="windows-run.txt" CopyToOutputDirectory="PreserveNewest" />
-    <!-- The file lives in OpenSettlers.Adapters.Tests/, which checks it; EmulatorLaunchTests compares launches
+    <!-- The file lives in src/Adapters.Tests/Settlers/, whose tests check it; EmulatorLaunchTests compares launches
          with it. -->
     <None
-      Include="../src/Adapters.Tests/settler-supply.txt"
+      Include="../src/Adapters.Tests/Settlers/settler-supply.txt"
       Link="settler-supply.txt"
       CopyToOutputDirectory="PreserveNewest"
     />

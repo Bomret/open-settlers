@@ -1,6 +1,5 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Simulation;
 using static OpenSettlers.Testing.LayoutText;
 
 namespace OpenSettlers.Tests;
@@ -281,7 +280,7 @@ public sealed class LayoutTests
     [TestMethod]
     public void TheGamesRandomGeneratorStartsWhereTheMapGeneratorLeavesItForTheSeed()
     {
-        OpenSettlers.Simulation.Seed.TryParse(LayoutText.Seed, out var seed, out _);
+        OpenSettlers.Adapters.Simulation.Seed.TryParse(LayoutText.Seed, out var seed, out _);
         var words = seed.ToMapSeed();
 
         var game = GameFactory.Create(MadeProgram.Made(), Built(Text()));

@@ -5,7 +5,7 @@ and the flag search that starts it. Addresses and routine names are in the
 [Program index](program-index.md#simulation). The executor that calls the searches is in
 [Computer player](computer-player.md). The person's road rule is in [Roads](roads.md). Evidence: the program index rows
 of `0x46e00b`, `0x470032`, `0x46f7cb`, `0x46a599`, `0x46fe00`, and `0x46fe6d`, and the emulator verb `airoad`
-(`tools/GhidraDump/README.md`), whose recording `src/Adapters.Tests/computer-roads.txt` the tests of `ComputerRoads` replay.
+(`tools/GhidraDump/README.md`), whose recording `src/Adapters.Tests/Computer/computer-roads.txt` the tests of `ComputerRoads` replay.
 
 ## The road search
 
@@ -115,7 +115,7 @@ bit in the recordings.
 
 ## In the engine
 
-The search is `ComputerRoads` in `src/Application/ComputerRoads.cs`, over the typed map. Its interface keeps the shape of the
+The search is `ComputerRoads` in `src/Application/Computer/ComputerRoads.cs`, over the typed map. Its interface keeps the shape of the
 original's code: `Candidates(player, x, y, settings)` lists the targets of one search, `Run(...)` takes the cheapest under the
 threshold and the limit and hands each accepted road to a callback that sends it as `PlaceFlag` and `BuildRoad`, and
 `ConnectFlag(...)` is the flag search. The plan for this slice named one call, `ComputerRoads.Find(player, from, to)`, that

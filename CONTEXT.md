@@ -193,7 +193,7 @@ _Avoid_: log entry, change, history item
 
 **Game history**
 The part of a game that holds the thing IDs, the causes, and the event store (`Game.History`,
-`src/Application/GameHistory.cs`). It sits beside the game state, takes no part in the digest, and no rule
+`src/Application/History/GameHistory.cs`). It sits beside the game state, takes no part in the digest, and no rule
 reads it. It asks the snapshot exporter for a thing's state when a rule records an event.
 _Avoid_: event log, journal
 
@@ -482,8 +482,9 @@ takes a road. A number the engine does not port yet is an unported job.
 _Avoid_: role, profession, class
 
 **Job module**
-The code one layer holds for one job, found by that layer without a list: the job and its data in the domain,
-its rules in the application, its tables and names in the adapters, its look in the map view.
+The code one layer holds for one job, found by that layer without a list. The domain holds the job and its data, and
+the application holds its rules. The History Edition source holds its tables and state names. Each import source holds
+its look.
 _Avoid_: plugin, handler, job class
 
 **Converter**

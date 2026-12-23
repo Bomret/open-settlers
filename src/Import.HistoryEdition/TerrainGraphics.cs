@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using OpenSettlers.Formats;
 
 namespace OpenSettlers.Import.HistoryEdition;
 
