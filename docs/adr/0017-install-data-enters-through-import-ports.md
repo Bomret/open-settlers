@@ -2,7 +2,8 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0018](0018-a-content-set-carries-its-own-rules-and-one-flag-picks-it.md)
+**Amended by:** [ADR 0018](0018-a-content-set-carries-its-own-rules-and-one-flag-picks-it.md),
+[ADR 0028](0028-files-lie-in-feature-folders-and-a-namespace-follows-its-folder.md)
 
 Amends [ADR 0013](0013-the-simulation-is-typed-and-the-original-s-bytes-stay-at-its-edge.md),
 [ADR 0014](0014-the-map-view-draws-through-a-graphics-source.md), and
