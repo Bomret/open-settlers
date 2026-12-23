@@ -22,14 +22,14 @@ mise run play -- <stem> --content <folder> [--layout layouts/<file>.jsonc | --ga
 `content/basic` for the basic set, `"$SIEDLER_DIR"` for the install; the run line in the script's header names it.
 `--fresh` skips the result cache in
 `play-out/.cache/`, so the run builds and runs the change under test. The wrapper builds `OpenSettlers.csproj`, then
-runs Godot once.
+runs Godot once. A run that has not ended after 1800 seconds is stopped; `--timeout <s>` sets another bound.
 
 Readiness is the wrapper's exit, since a play run ends by itself:
 
 - `0`: the run finished, and every `expect` held.
 - `1`: a failed `expect`, or a problem in the script. Read the output for the step.
 - `2`: bad arguments. `3`: the build failed, and its output is printed. `4`: the window started at a size other
-  than 1280 x 720, and nothing is stored.
+  than 1280 x 720, and nothing is stored. `6`: the run outlasted its timeout and was stopped, and nothing is stored.
 
 A code-style violation fails the build with exit 3 (`docs/agents/verification.md`).
 

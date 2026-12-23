@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs a play script under Movie Maker, from the repository root, and reuses the stored result when its inputs
 # are unchanged (docs/agents/verification.md states the rest):
-#   sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] --fps <n> [--fresh] [--repro]
+#   sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] --fps <n> [--fresh] [--repro] [--timeout <s>]
+# A Godot run that has not ended after --timeout seconds (default 1800) is stopped, and the call exits 6.
 # The input hash does not cover the files of a content folder outside src/, scenes/ and content/, such as an install:
 # after an edit to one, pass --fresh. PLAY_RUN_MISE, PLAY_RUN_GODOT, and PLAY_RUN_DOTNET replace the mise, Godot, and
 # dotnet binaries.
@@ -9,7 +10,7 @@ set -u
 
 usage() {
   echo "play-run.sh: $1" >&2
-  echo "usage: sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] --fps <n> [--fresh] [--repro]" >&2
+  echo "usage: sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <s>] [--size <n>] --fps <n> [--fresh] [--repro] [--timeout <s>]" >&2
   exit 2
 }
 
@@ -28,14 +29,16 @@ repro=
 mode=map
 layout=
 content=
+limit=1800
 while [ $# -gt 0 ]; do
   case "$1" in
-    --seed | --size | --fps | --layout | --content)
+    --seed | --size | --fps | --layout | --content | --timeout)
       [ $# -ge 2 ] || usage "$1 needs a value"
       case "$1" in
         --seed) [ -n "$2" ] || usage "--seed needs a value"; seed=$2 ;;
         --size) [ -n "$2" ] || usage "--size needs a value"; size=$2 ;;
         --fps) fps=$2 ;;
+        --timeout) limit=$2 ;;
         --layout) [ -n "$2" ] || usage "--layout needs a file"; layout=$2 ;;
         --content)
           [ -z "$content" ] || usage "repeated --content"
@@ -67,6 +70,9 @@ case "$fps" in
 esac
 case "$size" in
   0* | *[!0-9]*) usage "--size needs a positive whole number" ;;
+esac
+case "$limit" in
+  "" | 0* | *[!0-9]*) usage "--timeout needs a positive whole number of seconds" ;;
 esac
 if [ -n "$layout" ]; then
   mode=game-view
@@ -179,7 +185,18 @@ unpark() {
     mv "$parked" "$out"
   fi
 }
-trap 'unpark; exit 130' INT TERM HUP
+# Stops the process of pid $1 and every process below it, children first. Without pgrep it stops $1 alone.
+killtree() {
+  for child in $(pgrep -P "$1" 2>/dev/null); do killtree "$child"; done
+  kill -TERM "$1" 2>/dev/null
+}
+# Stops a Godot run and its watchdog that are still live. Godot runs in the background, where a non-interactive shell
+# ignores SIGINT for it, so a signal to this call reaches it only through here.
+stop() {
+  [ -n "${watch:-}" ] && kill -TERM "$watch" 2>/dev/null
+  [ -n "${run:-}" ] && killtree "$run"
+}
+trap 'stop; unpark; exit 130' INT TERM HUP
 echo $$ >"$lock/pid"
 
 export LC_ALL=C
@@ -214,15 +231,39 @@ cache=play-out/.cache
 entry=$cache/$hash
 
 # Runs the play script under Godot with the arguments in $extra after it, writing into $out and the log into $log;
-# sets $status.
+# sets $status. A watchdog stops a run that has not ended after $limit seconds: the status is then 6 and $timedout
+# is set, and the log ends with a line that says so.
 play() {
   set -- --path . --write-movie "$out/frame.png" --fixed-fps "$fps" -- --content "$folder"
   if [ "$mode" = game-view ]; then set -- "$@" --game-view; else set -- "$@" --map; fi
   [ -n "$layout" ] && set -- "$@" --layout "$layout"
   [ -n "$seed" ] && set -- "$@" --seed "$seed"
   [ -n "$size" ] && set -- "$@" --size "$size"
-  godot "$@" --play "$script" $extra >"$log" 2>&1
+  marker=play-out/.timeout-$stem.$$
+  rm -f "$marker"
+  godot "$@" --play "$script" $extra >"$log" 2>&1 &
+  run=$!
+  (
+    trap 'kill "$nap" 2>/dev/null; exit 0' TERM
+    sleep "$limit" &
+    nap=$!
+    wait "$nap"
+    : >"$marker"
+    killtree "$run"
+  ) &
+  watch=$!
+  wait "$run"
   status=$?
+  kill -TERM "$watch" 2>/dev/null
+  wait "$watch" 2>/dev/null
+  run=
+  watch=
+  if [ -e "$marker" ]; then
+    rm -f "$marker"
+    status=6
+    timedout=1
+    echo "play-run.sh: the run did not end within $limit s and was stopped (--timeout)" >>"$log"
+  fi
 }
 
 # Lists the files under folder $1, one relative path per line, in byte order.
@@ -334,6 +375,7 @@ else
   rm -f "$log"
 fi
 
+[ -n "${timedout:-}" ] && how=timeout
 head=$(git rev-parse HEAD 2>/dev/null || echo none)
 if [ -n "$(git status --porcelain)" ]; then dirty=dirty; else dirty=clean; fi
 printf '%s\t%s\t%s\t%s\t%s\tmode=%s\tlayout=%s\tseed=%s\tsize=%s\tfps=%s\tcontent=%s\texit=%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$hash" \

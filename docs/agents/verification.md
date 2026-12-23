@@ -234,7 +234,7 @@ situation and takes named screenshots and dumps, then run it under Movie Maker t
 wrapper, from the repository root:
 
 ```sh
-sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <seed>] [--size <n>] --fps <fps> [--fresh] [--repro]
+sh tools/play-run.sh <stem> --content <folder> [--game-view] [--layout <file>] [--seed <seed>] [--size <n>] --fps <fps> [--fresh] [--repro] [--timeout <s>]
 ```
 
 Without `--game-view` the wrapper runs the map view. `--game-view` runs the game view on `--seed` and `--size`.
@@ -248,6 +248,9 @@ share one result. A missing or empty `--content`, a repeat, and a folder that do
 `OpenSettlers.csproj`, and runs the Godot command `README.md`'s "Run a play script" gives, through
 `mise exec`. Read the dumps and open the screenshots in `play-out/<stem>/`. Exit 0 is a finished run, 1 a
 failed `expect` or a problem in the script.
+A Godot run that has not ended after `--timeout` seconds, 1800 by default, is stopped with its child processes. The
+call then prints that it was stopped, stores nothing, and exits 6. Bad `--timeout` values (empty, 0, not a whole
+number) exit 2.
 
 Every frame and shot of a play run is 1280 x 720. `project.godot` sets that window and frame size under Movie Maker
 (`window/size/window_width_override.movie`, `window_height_override.movie`). A run whose window starts at another
@@ -269,7 +272,7 @@ size, such as on a display that clamps or scales the window, exits 4 and stores 
 - Each call appends one tab-separated line of 13 fields to `play-out/runs.log`. The fields are the UTC time, the
   input hash, `HEAD`, `clean` or `dirty` (an untracked file counts), the stem, `mode=<map|game-view>`,
   `layout=<file>` (empty without a layout), `seed=<s>`, `size=<n>`, `fps=<n>`, `content=<path>` (the content folder's resolved path), `exit=<status>`, and `run`,
-  `reused`, `build` (a failed build), or a `repro-` outcome (Repro mode below). A line proves a run at a tip when its `HEAD` equals the tip and it reads
+  `reused`, `build` (a failed build), `timeout` (a run stopped by `--timeout`), or a `repro-` outcome (Repro mode below). A line proves a run at a tip when its `HEAD` equals the tip and it reads
   `clean`.
 - Calls for one stem run one at a time. A second call waits on the lock directory `play-out/.lock-<stem>`, says so
   once on stderr, then hashes its inputs and reuses what the first stored. Other stems run in parallel.
