@@ -37,15 +37,20 @@ domain, and a conversion from or to the original's bytes goes in the adapters.
 ## Feature folders
 
 `src/Domain/`, `src/Application/`, `src/MapView/`, their test projects, and `src/Adapters.Tests/` are sorted into
-feature folders, and a feature folder is part of the namespace (ADR 0028), such as `OpenSettlers.Domain.Transport`,
+feature folders. A feature folder is part of the namespace (ADR 0028), such as `OpenSettlers.Domain.Transport`,
 `OpenSettlers.MapView.Drawing`, and `OpenSettlers.Tests.Transport`. The map view and its tests use the
 [view folders](#view-folders) in place of the game features.
 
 The build refuses a namespace that does not follow its folder (IDE0130), and `NamespaceFolderTests` covers the cases
-that the build accepts ([`CODING.md`](CODING.md), "What the build enforces"). `FeatureFoldersTests` compares the two lists below with the tracked
-top-level folders of the sorted projects, so a new feature folder gets its item in a list. It fails and names each
-folder its project's list does not hold, each listed folder that no project holds, and each folder of the History
-Edition tests that their library lacks.
+that the build accepts ([`CODING.md`](CODING.md), "What the build enforces"). `FeatureFoldersTests` compares the two
+lists below with the tracked top-level folders of the sorted projects. A new feature folder therefore gets its item in a
+list. The test fails and names each offending folder. These are:
+
+- A folder that its project's list does not hold.
+- A listed folder that no project holds.
+- A folder of the History Edition tests that their library lacks.
+
+These rules place a file in a folder of the sorted projects:
 
 - A source file goes to the feature whose rules it states, even when other features use it. Every job module and job
   type goes to `Jobs`. A file that belongs to no single feature stays in the project root.
@@ -64,7 +69,7 @@ History Edition source mirror the folders of their library:
 - A recording goes to the folder of the test that reads it, with the same `Link`.
 
 Each project imports the feature namespaces it needs with `<Using>` items in its project file. The Godot root
-project has no such item for `OpenSettlers.Domain.World`, because `Node` clashes with `Godot.Node`: a view imports
+project has no such item for `OpenSettlers.Domain.World`, because `Node` clashes with `Godot.Node`. A view imports
 or aliases that namespace in its own file. A folder never has the name of a type that its project imports.
 
 ### Game features
@@ -79,14 +84,14 @@ or aliases that namespace in its own file. A folder never has the name of a type
 - `Jobs`: every job module and job type, and what only one job holds
 - `World`: the map, its nodes, terrain, objects, and deposits, and the geometry on it
 - `Commands`: the commands of a game and their handlers
-- `History`: the events of a game and their causes
+- `History`: the events of a game and their causes.
 
 ### View folders
 
 - `Drawing`: what the map view draws, the draw lists, quads, images, and markers
 - `PlayRuns`: play scripts and their runs, the fast forward, the named things and their readouts, and shot crops
 - `Panels`: the panels, their buttons and readouts, the seed bar, and the view's messages
-- `Input`: clicks, gestures, map keys, the picking of nodes, and road drawing
+- `Input`: clicks, gestures, map keys, the picking of nodes, and road drawing.
 
 The camera, the map view state, the tick pacer, and the zoom stay in the project root. A map view test that checks a
 game feature through the view goes to the view folder of the type it exercises. A test that exercises types of several

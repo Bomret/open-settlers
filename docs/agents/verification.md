@@ -124,7 +124,8 @@ a test class has the namespace `OpenSettlers.Tests` followed by its folder path.
 mise exec -- dotnet test --project src/MapView.Tests --filter 'ClassName=OpenSettlers.Tests.PlayRuns.ShotCropTests'
 ```
 
-A class split across two projects has the same full name in each, so run the filter once per project.
+Two projects can each hold a test class of one name, such as `LayoutSettlersTests`. Their full names are equal only
+where their folder paths are equal. Run the filter once per project, with the namespace of the class in that project.
 `mise run test:focused -- <path>...` takes changed paths, not a class name, and runs the test classes those paths can affect.
 `FullyQualifiedName~<Class>` matches by substring: `FullyQualifiedName~GameTests` also selects `RoadSplitGameTests`.
 Without the install, add the category clauses, which run the class's unit tests alone:

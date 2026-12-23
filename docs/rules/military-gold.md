@@ -102,7 +102,7 @@ The state's share word is set once at the game's start (`0x421cdc`): `0x2800` fo
 party is not one, because the record of training mission 6 gives player 1 a start byte of 0 ([New settlers](new-settlers.md#the-cap)).
 So a game of player 0 and mission 6's second party has the share `0x2800`, confirmed (the engine's `PlayerBlocks.Share`). The verb's
 setup lacks the word and the scenarios write it (the click `z@`). A world that replays such a scenario states the same word in its setup
-(`GameStart.MoraleShare`), because its player is out of the game ([The emergency program](emergency-program.md)) and counts in no share.
+(`GameStart.MoraleShare`). Its player is out of the game ([The emergency program](emergency-program.md)) and counts in no share.
 
 **Edges.** The emulated cases are: castle gold only, gold in buildings, no gold, no castle (the second party, whose block holds no gold and a
 morale of `0x400`), a total of 0, and the morale after a building holding gold burns. A knight count alone makes strength.

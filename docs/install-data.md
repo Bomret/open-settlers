@@ -102,11 +102,14 @@ No preview reaches the simulation or the map view.
 
 ## Where the readers sit
 
-- `Install`, the format readers (`Formats/`), the asset kinds (`Assets/`), the graphics loaders, and
-  `ProgramTablesImporter` with the job tables modules (`Tables/`) are in the History Edition source,
-  `src/Import.HistoryEdition/` (`OpenSettlers.Import.HistoryEdition`,
-  [ADR 0017](adr/0017-install-data-enters-through-import-ports.md)). The Godot project (`OpenSettlers.csproj`)
-  references that assembly and compiles only `src/Viewer/`.
+- The History Edition source, `src/Import.HistoryEdition/` (`OpenSettlers.Import.HistoryEdition`,
+  [ADR 0017](adr/0017-install-data-enters-through-import-ports.md)), holds these parts:
+  - `Install`
+  - the format readers (`Formats/`)
+  - the asset kinds (`Assets/`)
+  - the graphics loaders
+  - `ProgramTablesImporter` with the job tables modules (`Tables/`).
+- The Godot project (`OpenSettlers.csproj`) references the assembly of that source and compiles only `src/Viewer/`.
 - The launch code (`src/Launch/`) and the main scene (`AssetBrowserView`) build the source's ports:
   `HistoryEditionRuleTables` for the rule tables and `HistoryEditionAssets` for the asset kinds.
   `HistoryEditionRuleTables.Read` calls `ProgramTablesImporter.Import`, a static method that takes the bytes of

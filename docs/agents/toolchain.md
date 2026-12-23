@@ -54,5 +54,8 @@
 - A code-style finding prints as `<file>(<line>,<column>): error <rule ID>: <message>`. Fix it by hand, or apply the
   rule's code fix to the whole solution. Run
   `mise exec -- dotnet format style OpenSettlers.slnx --diagnostics <rule ID> --severity warn`, then `mise run format`.
-  IDE1006 (naming) has no solution-wide fix. Rename the symbol in an editor. CS1591 needs a doc comment written by hand.
+  IDE1006 (naming) has no solution-wide fix. Rename the symbol in an editor.
+  `dotnet format` cannot apply the fix for IDE0130 (namespace): it throws `System.NotSupportedException`. Correct the
+  `namespace` line and the `using` lines that name it by hand, or move the file. CS1591 needs a doc comment written by
+  hand.
 - Style prose: `docs/agents/CODING.md` and `docs/agents/CODING_PATTERNS.md`.

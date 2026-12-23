@@ -75,9 +75,19 @@ Generate the `.uid` file of a new script or shader with `mise exec -- <godot> --
 
 The root `.editorconfig` turns the rules in this table into build errors. Each has its own `dotnet_diagnostic.<ID>.severity = warning` line. `Directory.Build.props` sets `EnforceCodeStyleInBuild` and `TreatWarningsAsErrors`. A violation of a table rule fails the build of every project, the test projects included. The error names the file, line, and rule ID.
 
-Two places are exempt from IDE0130, and from that rule alone, each through its own section of the root `.editorconfig`: the Godot views in `src/Viewer/`, which compile in the root project, and `src/Generators/IsExternalInit.cs`, whose namespace the compiler fixes.
+Some places are exempt from IDE0130, and from that rule alone. Each has its own section of the root `.editorconfig`. The places are these:
 
-IDE0130 judges a declared namespace, and it skips some of those: a file with no namespace declaration, a file under a folder whose name is no C# identifier, nested namespace declarations, and a namespace that declares a partial type with more than one declaration, a generated declaration included. The build accepts these, and `NamespaceFolderTests` fails the unit tests for them. It compares the namespace of every type in every tracked C# file with the project's root namespace followed by the folder path, with the same two exemptions. A file that declares no type, such as a file of global usings, needs no namespace.
+- The Godot views in `src/Viewer/`, which compile in the root project.
+- `src/Generators/IsExternalInit.cs`, whose namespace the compiler fixes.
+
+IDE0130 judges only some namespaces. It skips these cases:
+
+- A file with no namespace declaration.
+- A file under a folder whose name is no C# identifier.
+- Nested namespace declarations.
+- A namespace that declares a partial type with more than one declaration, a generated declaration included.
+
+The build accepts these cases, and `NamespaceFolderTests` fails the unit tests for them. It compares the namespace of every type in every tracked C# file with the folder. The expected namespace is the project's root namespace followed by the folder path. The same exemptions apply. A file that declares no type, such as a file of global usings, needs no namespace.
 
 | Rule | ID |
 |------|----|
@@ -95,7 +105,7 @@ The documentation rule ("Document") is not in the table. The compiler's doc-comm
 `CodeStyleBuildTests` reads the rule IDs of this table and the diagnostics of "Document". It fails in these cases:
 
 - The root `.editorconfig` drops a rule's severity line or an option that a rule reads.
-- An `.editorconfig` sets one of the rules to another value. The two sections that exempt a place from IDE0130 are the one exception.
+- An `.editorconfig` sets one of the rules to another value. The sections that exempt a place from IDE0130 are the exception.
 - A section of an exempt place holds any other setting.
 - An MSBuild file switches off `EnforceCodeStyleInBuild`, `TreatWarningsAsErrors`, or `GenerateDocumentationFile`.
 - A `NoWarn` names one of the IDs.

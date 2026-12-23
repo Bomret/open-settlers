@@ -225,7 +225,7 @@ to `0x43fb6b`, or whose handler has no `add word [edi+8], imm16` at the three ad
 Screenshot evidence (`play/woodcutter-figures.play` on `layouts/woodcutter.jsonc`): the woodcutter walks out, steps through his
 door, fells, and walks back with a hat, an axe, and a log.
 
-**In the engine** (`SettlerFigures` in `src/MapView/Drawing`; `StepOffsets`, `SettlerFigureTables`, and `SettlerSprites` in `src/Import.HistoryEdition`): a settler of the job 0,
+**In the engine** (`SettlerFigures` in `src/MapView/Drawing`, and `StepOffsets`, `SettlerFigureTables`, and `SettlerSprites` in `src/Import.HistoryEdition`): a settler of the job 0,
 5, or 11 in state 2, 3, 4, 5, 0xe, 0x10, 0x11, or 0x19 is drawn. `SettlerFigures` places it and orders it under every graphics
 source. It emits three draw terms for it: the figure, the overlay, and the second figure.
 `ObjectQuads.Runs` paints the settlers of a row after that row's objects and before the objects of the rows below it, as
