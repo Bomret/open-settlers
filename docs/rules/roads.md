@@ -472,14 +472,14 @@ cases (`road-strips.txt`, the cases of the seed its `# <name> <command>` line na
 original does and takes it back unless the road is accepted. `RoadPlanner.Check` (`Game.RoadPlanner`) asks the same without changing the game,
 and `Game.Network.Roads` lists the built roads (`Road`: the slots and directions of the two ends, the steps, and whether it is
 a water road). The digest holds the roads. A refused command, and a road that does not end on a flag, changes nothing.
-The stand-in road button (`src/Viewer/MapViewControl.cs` with `src/MapView/RoadDrawing.cs`) draws a road outside the
+The stand-in road button (`src/Viewer/MapViewControl.cs` with `src/MapView/Input/RoadDrawing.cs`) draws a road outside the
 game, a node at a time, and sends one command where the road reaches a flag; Escape, a right click, or the button
 again cancels. `RoadDraws` gives a draw term for each strip (direction, height difference, slope, ground), the History Edition
 source answers it through `RoadRules` and `RoadGraphics` (no image where the difference is over 4), and the control draws
 the strips over the terrain in every copy of the map;
 the road being drawn is a white line. `RoadPlanner.Verdicts` gives the road cursor's verdict of each direction at the road's end. It uses
 `RoadBuilding.Verdicts` and the same `Allowed` the click uses, with the road's bits in the map and taken back after.
-`RoadMarkerDraws` (`src/MapView/RoadMarkerDraws.cs`) turns the verdicts into the road markers. It makes the end mark.
+`RoadMarkerDraws` (`src/MapView/Drawing/RoadMarkerDraws.cs`) turns the verdicts into the road markers. It makes the end mark.
 It makes a `RoadMarker` term for each neighbor: blocked, way back, or the slope of the height difference. Each stands
 at the unwrapped node raised by its height. The control draws the markers above the build markers and the white line
 in every copy of the map. It draws them again after each click and each change of the game it draws. The History
@@ -488,7 +488,7 @@ images for the end, blocked, and way-back marks and the slopes from -4 to 4. The
 change of the game, where the original waits for the next click. `RoadPlanner.Verdicts` walks the whole road again from
 its start flag. So a change of the game can refuse an earlier step. An inner node passing to another owner is an
 example, and it shows the blocked mark on all six neighbors. `Road_UpdateCursor` judges only the neighbors of the end.
-The border posts ([How a border is drawn](#how-a-border-is-drawn)) come from `BorderDraws` (`src/MapView/BorderDraws.cs`):
+The border posts ([How a border is drawn](#how-a-border-is-drawn)) come from `BorderDraws` (`src/MapView/Drawing/BorderDraws.cs`):
 a `BorderPost` term per edge east, south-east, and south of a node whose owner differs from the neighbor's and where the
 node holds no road bit of that direction, with the slope sum and ground of the road strip of that edge
 (`RoadDraws.SlopeAndGround`). `TerrainQuads.Edges` builds the road pass of the map view and the game view alike, each edge the

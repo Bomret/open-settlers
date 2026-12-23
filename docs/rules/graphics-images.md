@@ -295,11 +295,11 @@ vertical offset.
 
 The masks 230 to 256 and the textures 300 to 309 are the strips of the roads, not the edges between terrains
 (`0x428008` and after; [Roads](roads.md#how-a-road-is-drawn)). The map view (`src/Viewer/MapViewControl.cs`, with
-`src/MapView/TerrainQuads.cs` planning each band's rectangles) paints the fill masks 60 to 221 and the fill textures
-260 to 292 as the terrain, and the road strips over it (`src/MapView/RoadDraws.cs`), each as one RGBA image the
+`src/MapView/Drawing/TerrainQuads.cs` planning each band's rectangles) paints the fill masks 60 to 221 and the fill textures
+260 to 292 as the terrain, and the road strips over it (`src/MapView/Drawing/RoadDraws.cs`), each as one RGBA image the
 History Edition source bakes from a mask and a texture. The borders of the territories are sprites, not masks: the
 border posts 610 to 619 ([Roads](roads.md#how-a-border-is-drawn)), which the map view draws with the road strips
-(`src/MapView/BorderDraws.cs`).
+(`src/MapView/Drawing/BorderDraws.cs`).
 
 ### Corrupt masks
 
