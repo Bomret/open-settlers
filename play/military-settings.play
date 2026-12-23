@@ -1,4 +1,4 @@
-# The military settings of the Settings list (src/MapView/SettingControls.cs, docs/rules/military-settings.md), with the install, from a fresh game. A guard
+# The military settings of the Settings list (src/MapView/Panels/SettingControls.cs, docs/rules/military-settings.md), with the install, from a fresh game. A guard
 # hut and a watchtower site are built beside the castle. Each setting starts at the program's value (the player setup 0x42055e), a press moves it by one,
 # the attackers toggle, and a press that the kept minimum refuses changes nothing. The settings change what the game does: the settler supply makes knights
 # the castle holds, so raising the castle's wanted defenders from 3 to 5 posts two more in state 0x4b (the knights that wait fall by 2), lowering it to 1 sends

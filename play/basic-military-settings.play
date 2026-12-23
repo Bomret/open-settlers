@@ -1,4 +1,4 @@
-# The military settings of the Settings list (src/MapView/SettingControls.cs, docs/rules/military-settings.md), on the basic content set with no
+# The military settings of the Settings list (src/MapView/Panels/SettingControls.cs, docs/rules/military-settings.md), on the basic content set with no
 # install: each starts at the basic set's own value (buildings.jsonc, "military"), a press moves it by one, the attackers toggle between weak
 # and strong, and a press the setting refuses (an occupation below its kept minimum of 2) changes nothing. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-military-settings --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10

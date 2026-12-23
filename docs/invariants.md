@@ -148,7 +148,7 @@ Concepts: Building site, Castle under construction, Graphics source
 Statement: The view draws a building site and the castle under construction from the building's type and its progress word alone. It keeps no timer, counter, or animation state of its own for the growth, so the drawing always shows the simulation's state.
 Breaks: silently
 Check: `SiteStagesTests` and `SiteDrawTests` derive each drawing from a type and a progress word, with no clock and no earlier frame.
-Paths: src/Import/SiteStages.cs, src/MapView/ObjectDraws.cs, src/MapView/ObjectLayerWatch.cs
+Paths: src/Import/SiteStages.cs, src/MapView/Drawing/ObjectDraws.cs, src/MapView/Drawing/ObjectLayerWatch.cs
 
 ### INV-0016
 

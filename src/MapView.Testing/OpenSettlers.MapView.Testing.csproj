@@ -5,6 +5,7 @@
     <OutputType>Library</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.MapView.Drawing" />
     <Using Include="OpenSettlers.Domain.Buildings" />
     <Using Include="OpenSettlers.Domain.World" />
   </ItemGroup>

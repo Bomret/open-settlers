@@ -96,7 +96,7 @@ pixel of index 0 shows color 0 of the palette.
 
 ## In the engine
 
-`src/MapView/ObjectDraws.cs` (the draw terms of `ObjectTerms.cs`: the tile, the position, and the order),
+`src/MapView/Drawing/ObjectDraws.cs` (the draw terms of `ObjectTerms.cs`: the tile, the position, and the order),
 `ObjectImage.cs` (RGBA pixels), `ObjectQuads.cs` (the quads of the images a graphics source answers, in runs of objects
 and settlers in row order, each ending at its band of 16 rows), and, inside the History Edition source, `ObjectSprites.cs` (code to entry, the phase folding) and
 `ObjectGraphics.cs` (the install's sprites and shadow masks by entry). `src/Viewer/MapViewControl.cs` and

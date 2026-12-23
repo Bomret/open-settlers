@@ -227,7 +227,7 @@ that leaves it in direction `Direction`. A carrier on its road is `WalksRoad` wi
 has `Marked` set (byte 15 = 0xff). `Game.Digest` holds the flags' status and road bytes (through `FlagEncoder`) and the flag
 scan's cursor.
 
-`src/MapView/SettlerFigures.cs` places a waiting carrier as the tile pass does, and the History Edition source
+`src/MapView/Drawing/SettlerFigures.cs` places a waiting carrier as the tile pass does, and the History Edition source
 (`SettlerFigureTables`) picks its figure and offset from the tables `ProgramTablesImporter` reads
 (`IdlePhases`, `IdleFigures`, `IdleOffsets`). The term holds the node's column, lake mark, and roads. The engine keeps no mark byte: a carrier of job 0 in states 0x42 to 0x45 stands
 for the mark, since the carrier enters those states only from 0x42 and leaves them only by taking its node. **Stand-in:** the

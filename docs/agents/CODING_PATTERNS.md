@@ -38,9 +38,10 @@ domain, and a conversion from or to the original's bytes goes in the adapters.
 
 ## Feature folders
 
-`src/Domain/`, `src/Application/`, their test projects, and `src/Adapters.Tests/` are sorted into feature folders. The
-namespace of a file is the root namespace of its project followed by the folder path (ADR 0028), such as
-`OpenSettlers.Domain.Transport`, `OpenSettlers.Application.Transport`, and `OpenSettlers.Tests.Transport`.
+`src/Domain/`, `src/Application/`, `src/MapView/`, their test projects, and `src/Adapters.Tests/` are sorted into
+feature folders. The namespace of a file is the root namespace of its project followed by the folder path (ADR 0028),
+such as `OpenSettlers.Domain.Transport`, `OpenSettlers.MapView.Drawing`, and `OpenSettlers.Tests.Transport`. The map
+view and its tests use the [view folders](#view-folders) in place of the game features.
 
 - A source file goes to the feature whose rules it states, even when other features use it. Every job module and job
   type goes to `Jobs`. A file that belongs to no single feature stays in the project root.
@@ -67,6 +68,17 @@ or aliases that namespace in its own file. A folder never has the name of a type
 - `World`: the map, its nodes, terrain, objects, and deposits, and the geometry on it
 - `Commands`: the commands of a game and their handlers
 - `History`: the events of a game and their causes
+
+### View folders
+
+- `Drawing`: what the map view draws, the draw lists, quads, images, and markers
+- `PlayRuns`: play scripts and their runs, the fast forward, the named things and their readouts, and shot crops
+- `Panels`: the panels, their buttons and readouts, the seed bar, and the view's messages
+- `Input`: clicks, gestures, map keys, the picking of nodes, and road drawing
+
+The camera, the map view state, the tick pacer, and the zoom stay in the project root. A map view test that checks a
+game feature through the view goes to the view folder of the type it exercises. A test that exercises types of several
+view folders, or no map view type, stays in the root.
 
 ## Job modules
 

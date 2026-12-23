@@ -121,7 +121,7 @@ a test class has the namespace `OpenSettlers.Tests` followed by its folder path.
 `--filter 'ClassName=<Namespace>.<Class>'` runs exactly one test class of one project:
 
 ```sh
-mise exec -- dotnet test --project src/MapView.Tests --filter 'ClassName=OpenSettlers.Tests.ShotCropTests'
+mise exec -- dotnet test --project src/MapView.Tests --filter 'ClassName=OpenSettlers.Tests.PlayRuns.ShotCropTests'
 ```
 
 A class split across two projects has the same full name in each, so run the filter once per project.
@@ -130,7 +130,7 @@ A class split across two projects has the same full name in each, so run the fil
 Without the install, add the category clauses, which run the class's unit tests alone:
 
 ```sh
-mise exec -- dotnet test --project src/MapView.Tests --filter 'ClassName=OpenSettlers.Tests.ShotCropTests&TestCategory!=Install&TestCategory!=Ghidra'
+mise exec -- dotnet test --project src/MapView.Tests --filter 'ClassName=OpenSettlers.Tests.PlayRuns.ShotCropTests&TestCategory!=Install&TestCategory!=Ghidra'
 ```
 
 The test host (MSTest on Microsoft.Testing.Platform) has no `--filter-class`: it exits 5 and lists the test project under
@@ -333,10 +333,10 @@ to one of these paths, run every play script of that content set that pins a dig
 - The code from a click or a button press to `Game.Enqueue`, in both sets. It decides the applied commands, and the
   digest covers them. These paths hold it, for example:
   - `src/Viewer/PlayDriver.cs`, which aims a play script's clicks
-  - `src/MapView/MapPicking.cs`, which aims a click and picks its node
-  - the flag box `FlagGeometry` in `src/MapView/ObjectDraws.cs`
-  - `src/MapView/ClickDecision.cs`, which chooses the command from the pressed buttons
-  - `src/MapView/SettingPresses.cs`, which builds the commands of the setting buttons
+  - `src/MapView/Input/MapPicking.cs`, which aims a click and picks its node
+  - the flag box `FlagGeometry` in `src/MapView/Drawing/ObjectDraws.cs`
+  - `src/MapView/Input/ClickDecision.cs`, which chooses the command from the pressed buttons
+  - `src/MapView/Panels/SettingPresses.cs`, which builds the commands of the setting buttons
   - `src/Viewer/MapViewControl.cs`, which enqueues the commands
 - The layouts that the run lines load, `layouts/*.jsonc`. A change to a layout counts for every script that loads it.
 
