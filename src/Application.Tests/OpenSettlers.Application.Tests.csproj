@@ -27,7 +27,11 @@
     <None Include="computer-survey.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="ring-searches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="attack-scorers.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Adapters.Tests\storehouse-takedowns.txt" Link="storehouse-takedowns.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="../Adapters.Tests/storehouse-takedowns.txt"
+      Link="storehouse-takedowns.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Testing/OpenSettlers.Testing.csproj" />
