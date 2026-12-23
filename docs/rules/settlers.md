@@ -225,7 +225,7 @@ to `0x43fb6b`, or whose handler has no `add word [edi+8], imm16` at the three ad
 Screenshot evidence (`play/woodcutter-figures.play` on `layouts/woodcutter.jsonc`): the woodcutter walks out, steps through his
 door, fells, and walks back with a hat, an axe, and a log.
 
-**In the engine** (`SettlerFigures`, `StepOffsets`, `SettlerFigureTables`, `SettlerSprites`, `src/MapView`): a settler of the job 0,
+**In the engine** (`SettlerFigures` in `src/MapView/Drawing`; `StepOffsets`, `SettlerFigureTables`, and `SettlerSprites` in `src/Import.HistoryEdition`): a settler of the job 0,
 5, or 11 in state 2, 3, 4, 5, 0xe, 0x10, 0x11, or 0x19 is drawn. `SettlerFigures` places it and orders it under every graphics
 source. It emits three draw terms for it: the figure, the overlay, and the second figure.
 `ObjectQuads.Runs` paints the settlers of a row after that row's objects and before the objects of the rows below it, as
@@ -468,7 +468,7 @@ original's item from the typed settler. The digest, the event snapshots, and the
 original's encoding as read-only display, and no rule reads it. `BuildingEncoder` does the same for the building's status,
 worker, fill, and type index.
 
-The table pass is `TablePass` (`src/Application`). It runs the flag, building, and settler slices of a phase in the original's
+The table pass is `TablePass` (`src/Application/Computer`). It runs the flag, building, and settler slices of a phase in the original's
 order and hands each settler to the behavior registered for its activity type in `ActivityRegistry`. `GameFactory` registers
 the behaviors (`Game.Behaviours`), one for each activity type. The pass is `MainPass` (`src/Application/MainPass.cs`). The
 castle's settlers and the request for a worker are `CastleRoster`. The walk to an errand is `WalkBehavior` with the step in

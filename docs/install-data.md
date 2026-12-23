@@ -13,10 +13,10 @@ path segment without regard to letter case.
 
 | Source in the install | Read by | Typed result | Used by |
 |---|---|---|---|
-| `Siedler1.exe`, data tables and instruction immediates | `ProgramTablesImporter` and the job tables modules (`src/Adapters/Simulation/`) | `RuleTables` (`src/Domain/RuleTables.cs`) | Simulation, map generator, seed info, History Edition graphics source |
-| `loca/SPAD.PA`, palette, masks, textures, sprites | `TerrainGraphics`, `RoadGraphics`, `ObjectGraphics`, `SettlerSprites` (`src/MapView/`) | GPU layers and `ObjectImage` | `HistoryEditionSource` (`IGraphicsSource`) |
-| `loca/SPAD.PA`, entry 2 (walk sequences) | `StepOffsets` (`src/MapView/`) | `StepOffsets`, and the raw bytes for `SettlerFigureTables` | Game view on the History Edition set |
-| `loca/SPAD.PA`, `SPAE.PA`, `SPAF.PA`, every entry | `ArchiveEntryKind` and its subclasses (`src/Assets/`) | Previews | Asset browser and asset check |
+| `Siedler1.exe`, data tables and instruction immediates | `ProgramTablesImporter` and the job tables modules (`src/Import.HistoryEdition/Tables/`) | `RuleTables` (`src/Domain/RuleTables.cs`) | Simulation, map generator, seed info, History Edition graphics source |
+| `loca/SPAD.PA`, palette, masks, textures, sprites | `TerrainGraphics`, `RoadGraphics`, `ObjectGraphics`, `SettlerSprites` (`src/Import.HistoryEdition/`) | GPU layers and `ObjectImage` | `HistoryEditionSource` (`IGraphicsSource`) |
+| `loca/SPAD.PA`, entry 2 (walk sequences) | `StepOffsets` (`src/Import.HistoryEdition/`) | `StepOffsets`, and the raw bytes for `SettlerFigureTables` | Game view on the History Edition set |
+| `loca/SPAD.PA`, `SPAE.PA`, `SPAF.PA`, every entry | `ArchiveEntryKind` and its subclasses (`src/Import.HistoryEdition/Assets/`) | Previews | Asset browser and asset check |
 | `loca/eng.txt`, `ger.txt`, `fre.txt` | `TextKind` | Previews | Asset browser |
 | `snd/01.SND` to `snd/99.SND` | `SoundKind` | Previews | Asset browser |
 | `snd/music_1.midi` | `MusicKind` | Previews | Asset browser |
@@ -53,7 +53,7 @@ The importer reads these tables:
 | Idle phases, idle figures, idle offsets of the waiting carriers | `IdlePhases`, `IdleFigures`, `IdleOffsets` | `short[]`, `sbyte[]` | `SettlerFigureTables` |
 | Job data: figure adds of each job, and the site's requests for a builder and a digger | `Get<T>` per job | `FigureAdds`, `WorkerRequest` | History Edition looks, construction |
 
-The job data comes from one tables module per job (`src/Adapters/Simulation/Jobs/*Tables.cs`, found by the
+The job data comes from one tables module per job (`src/Import.HistoryEdition/Tables/Jobs/*Tables.cs`, found by the
 source generator, [ADR 0016](adr/0016-jobs-are-types-and-each-layer-finds-its-job-modules.md)). A module reads
 the immediates of its job's figure handler. The import fails when a job declares data that no module read.
 
@@ -67,7 +67,7 @@ data apart from the object classes.
 
 The map view and the game view read the German archive only (`TerrainGraphics.ArchiveFile`). The three
 archives hold the same graphics ([Graphics archives](rules/graphics-archives.md)). Each loader reads the
-archive with `ArchiveFile.Read` and the entries with the readers in `src/Formats/`
+archive with `ArchiveFile.Read` and the entries with the readers in `src/Import.HistoryEdition/Formats/`
 ([Graphics images](rules/graphics-images.md)).
 
 | Entries | Content | Loader | Result |
@@ -95,17 +95,21 @@ settlers' steps.
 ## Asset browser and asset check
 
 The asset browser (the launch without a mode flag) and the asset check (`--check`) read every file of ADR 0006 to show and check
-it. Each kind in `src/Assets/` (`AssetKind`, `ArchiveEntryKind` and its subclasses, `TextKind`, `SoundKind`,
-`MusicKind`) reads the raw format with the reader in `src/Formats/` and turns it into a preview. The formats are
+it. Each kind in `src/Import.HistoryEdition/Assets/` (`AssetKind`, `ArchiveEntryKind` and its subclasses, `TextKind`, `SoundKind`,
+`MusicKind`) reads the raw format with the reader in `src/Import.HistoryEdition/Formats/` and turns it into a preview. The formats are
 in [Text files](rules/text-files.md), [Sound files](rules/sound-files.md), and [Music file](rules/music-file.md).
 No preview reaches the simulation or the map view.
 
 ## Where the readers sit
 
-- `Install`, `src/Formats/`, `src/Assets/`, and `src/MapView/` are part of the Godot project
-  (`OpenSettlers.csproj`). `ProgramTablesImporter` and the job tables modules are in the adapters assembly
-  (`OpenSettlers.Adapters`, [ADR 0013](adr/0013-the-simulation-is-typed-and-the-original-s-bytes-stay-at-its-edge.md)).
-- `ProgramTablesImporter.Import` is a static method that takes the bytes of the program. `MapViewControl` and
-  `AssetBrowserView` (seed info) call it with `Install.ReadAll(Install.Program)`.
+- `Install`, the format readers (`Formats/`), the asset kinds (`Assets/`), the graphics loaders, and
+  `ProgramTablesImporter` with the job tables modules (`Tables/`) are in the History Edition source,
+  `src/Import.HistoryEdition/` (`OpenSettlers.Import.HistoryEdition`,
+  [ADR 0017](adr/0017-install-data-enters-through-import-ports.md)). The Godot project (`OpenSettlers.csproj`)
+  references that assembly and compiles only `src/Viewer/`.
+- The launch code (`src/Launch/`) and the main scene (`AssetBrowserView`) build the source's ports:
+  `HistoryEditionRuleTables` for the rule tables and `HistoryEditionAssets` for the asset kinds.
+  `HistoryEditionRuleTables.Read` calls `ProgramTablesImporter.Import`, a static method that takes the bytes of
+  the program, with `Install.ReadAll(Install.Program)`.
 - The graphics loaders take an `Install` and read `loca/SPAD.PA` themselves. `IGraphicsSource` is the interface
   that the map view draws through. The loaders behind it have no interface of their own.

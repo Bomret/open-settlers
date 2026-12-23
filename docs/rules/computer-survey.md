@@ -181,7 +181,7 @@ holds the goods of the game's level, so goal 24 can weigh another level than the
 
 ## In the engine
 
-- `ObjectCounterTable` (`src/Domain/`) and `RuleTables.ObjectCounters`: the History Edition source reads the table (`ProgramTablesImporter.ObjectCounters`,
+- `ObjectCounterTable` (`src/Domain/World/`) and `RuleTables.ObjectCounters`: the History Edition source reads the table (`ProgramTablesImporter.ObjectCounters`,
   which refuses a program whose search routine loads another address). The basic set states it in `content/basic/rules/world.jsonc`.
 - `OpponentCounters` and `RingSearches` (`src/Application/Computer/`) hold the arrays and run the searches over the map and the building table. A building's type
   is the low five bits of the number the original gives its stable type (`OpponentNumbering`, so the counters read no original code of the catalog and the basic
@@ -191,7 +191,7 @@ holds the goods of the game's level, so goal 24 can weigh another level than the
   the flag, the geologist, and the building goals 1 to 24 for which the content set has the stable type that the goal's number names (`ComputerOpponent`'s goal set, `OpponentNumbering`). A goal
   no type names is no goal, so no list ever holds an entry for a type the original lacks (**departure**: the original has all 24 types). The opponent selects by stable types on both
   content sets: a catalog entry's original code plays no part. The goal lists enter the game digest of a game with a computer player only.
-- `AttackScorers.Run` (`src/Application/`) runs the nine scorers for a node; `src/Application.Tests/Computer/attack-scorers.txt` holds the emulator's runs and
+- `AttackScorers.Run` (`src/Application/Computer/`) runs the nine scorers for a node; `src/Application.Tests/Computer/attack-scorers.txt` holds the emulator's runs and
   `AttackScorersTests` replays them.
 - `GoalChoice.Run` (`src/Application/Computer/`) runs the goal conditions for the goals of a mask and records through `GoalLists.Record`. Each condition is
   a method of `GoalConditions` that carries the address of each factor. A goal number is the original's. `OpponentFields` (`PlayerBlocks.FieldsOf`) holds the three
