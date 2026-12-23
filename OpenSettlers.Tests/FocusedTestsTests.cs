@@ -241,7 +241,8 @@ public sealed class FocusedTestsTests
 
         run.Exit.Should().Be(0, because: run.Stderr);
         var listed = run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        listed.Count(name => name == "OpenSettlers.Tests.InnerTests")
+        listed
+            .Count(name => name == "OpenSettlers.Tests.InnerTests")
             .Should()
             .Be(nested.EndsWith(".Tests", StringComparison.Ordinal) ? 1 : 0);
         Run("--classes", "src/Domain.Tests").Stdout.Should().NotContain("InnerTests");
