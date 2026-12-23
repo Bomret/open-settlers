@@ -10,11 +10,12 @@ using OpenSettlers.Simulation;
 namespace OpenSettlers.Tests;
 
 // The lines of storage-searches.txt are the output of the emulator verbs goods and construct (tools/GhidraDump/emulate.py, ADR 0008) in a game with
-// the castle and a finished storehouse at the flag 19,4, whose keeper's mark stands on its flag from the first pass (docs/rules/storehouse.md, "The
+// the castle and a finished storehouse at the setting's flag, whose keeper's mark stands on its flag from the first pass (docs/rules/storehouse.md, "The
 // searches"). The engine stands the storehouse as the setting does: an item of the storage table with its stock, anchored at the flag, and the flag
 // marked. It then runs the same passes and must hold the same fields. The scenario surplus-storehouse checks where a good with no request goes
-// (the nearest storage's flag, none from a storage's own flag); site-tie and site-storehouse check which storage serves a building site. The rules on
-// made-up tables are in GoodsTransportTests and StorageDistributionTests.
+// (the nearest storage's flag, none from a storage's own flag); the surplus-nearer-storehouse scenarios stand the storehouse at 15,9, and the refused
+// ones press its "refuse goods" button (the setting switch) while a good is on its way to it; site-tie and site-storehouse check which storage serves
+// a building site. The rules on made-up tables are in GoodsTransportTests and StorageDistributionTests.
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class StorageSearchTests
@@ -53,15 +54,29 @@ public sealed class StorageSearchTests
     }
 
     [TestMethod]
-    public void AGoodWithNoRequestGoesToTheNearestStorageAndFromAStoragesOwnFlagFindsAnotherAsTheOriginalDoes()
+    [DataRow("surplus-storehouse")]
+    [DataRow("surplus-nearer-storehouse")]
+    [DataRow("surplus-nearer-storehouse-refused")]
+    [DataRow("surplus-nearer-storehouse-refused-carried")]
+    public void AGoodWithNoRequestGoesToTheNearestStorageAndFromAStoragesOwnFlagFindsAnotherAsTheOriginalDoes(
+        string name
+    )
     {
-        var scenario = Scenario("surplus-storehouse");
+        var scenario = Scenario(name);
         var settings = scenario.Command.Split('#');
         // goods:N:SEED:L:cx,cy:FLAGS:ROADS:fx,fy,T:PASSES[:WARM[:LATEROADS:AT[:PUTS]]]
         var parts = settings[0].Split(':');
         var map = RemovalGame.MapOf(parts);
         var game = RemovalGame.Started(parts, map);
-        StandStorehouse(game, settings[1]);
+        var storehouse = StandStorehouse(game, settings[1]);
+        if (settings.Length > 2)
+        {
+            // A press of a panel button names the storage by its building's node, so the storehouse's building stands too.
+            var head = game.Flags[storehouse.FlagSlot];
+            Huts.Place(game, head.X - 1, head.Y - 1, BuildingType.Storehouse).Should().BeTrue();
+            storehouse.Anchor(game.Buildings.Count - 1, storehouse.FlagSlot);
+        }
+
         var passes = int.Parse(parts[8], CultureInfo.InvariantCulture);
         // Each put is PASS,PLACE,GOOD,SLOT, the slot in the emulator's numbering.
         var puts = parts[12]
@@ -79,6 +94,7 @@ public sealed class StorageSearchTests
                 game.LayGood(put.Flag, put.Place, TestCatalog.GoodOf(put.Good));
             }
 
+            StorageSwitchRecordingTests.PressRecorded(game, scenario.Command, pass);
             game.Tick();
             if (lines.TryGetValue(pass, out var line))
             {

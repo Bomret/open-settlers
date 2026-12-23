@@ -125,6 +125,23 @@ public sealed class StorageSwitchRecordingTests
         );
     }
 
+    // The setting switch=PASS@X,Y,A;... of a recorded command: presses the button A on the storage at the node X,Y before the pass PASS.
+    internal static void PressRecorded(Game game, string command, int pass)
+    {
+        foreach (var setting in command.Split('#').Where(part => part.StartsWith("switch=", StringComparison.Ordinal)))
+        {
+            foreach (var press in setting["switch=".Length..].Split(';').Select(text => text.Split('@', ',')))
+            {
+                var numbers = press.Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToArray();
+                if (numbers[0] == pass)
+                {
+                    var (which, mode) = Button(numbers[3]);
+                    Click(game, numbers[1], numbers[2], which, mode);
+                }
+            }
+        }
+    }
+
     static void Click(Game game, int x, int y, StorageSwitch which, SwitchMode mode)
     {
         game.Enqueue(

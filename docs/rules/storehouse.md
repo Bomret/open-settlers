@@ -138,7 +138,8 @@ yet has an unmarked flag, so no search reaches it.
 
 ## The switches
 
-**Status:** confirmed (`0x447956` to `0x447ba6`, `0x429784`, `0x438eeb`, `0x42ede2`), **emulated** (`src/Adapters.Tests/storage-switches.txt`) for the six handlers.
+**Status:** confirmed (`0x447956` to `0x447ba6`, `0x429784`, `0x438eeb`, `0x42ede2`), **emulated** (`src/Adapters.Tests/storage-switches.txt`) for the six handlers,
+and (`settler-searches.txt`, `storage-searches.txt`) for a press while a settler or a good is on its way to the storage.
 
 A storage has two switches, one for goods and one for settlers, each set to accept, refuse, or empty out. The panel of a castle and of a storehouse (screen `0x26`)
 has six buttons, the panel actions 195 to 200 of the table at `0x44668c`, whose handlers lie in the cluster `0x447956` to `0x447c37`. Each resolves the player's
@@ -159,6 +160,9 @@ settlers switch both bar it. `0x4310bd` is the settlers part of `Flag_ReleaseGoo
 state 2, 1, or `0xf` (or 5 or 7 with next state 2), takes mode `0xfe` and target 0 and picks a storage again. `0x4311e6` is the carriers' goods part: the load of a carrier in state 3 or `0xd` (or 5 or `0xb` with next state `0xd`) whose destination is the flag loses it, and so does each good on a
 place of any flag (the shared tail `0x43144f`); a good with a direction keeps none and its flag gets its turn again, as the take-down's release does
 ([Removal](removal.md#taking-a-building-down)). A good with no destination looks for a storage again at its flag's next turn, and a refusing storage is no pick.
+**Emulated:** a settler walking home to a storehouse changes its way at a refuse or an empty-out press on the settlers switch and keeps it at a refuse press on the goods switch
+(`settler-searches.txt`, `home-settlers-switch-refused`, `home-settlers-switch-emptied`, `home-goods-switch-refused`). A good lying on a flag or carried toward the storehouse
+ends at the castle after a refuse press on the goods switch (`storage-searches.txt`, `surplus-nearer-storehouse-refused` and `-refused-carried`).
 
 What the switches change:
 
@@ -247,7 +251,7 @@ large building's is.
   request (bit 5 of the second player byte) are not ported. A request for job 21 (`RequestJobless`) takes the listed settler of a storage whose count `+0x40`
   is above 4, sends it in state `0xf`, mode `0xfe` to the requesting storage's flag (`Errand.ToStorage.Target`), and counts it in the source's `+0x4a`. Each item keeps
   its count of settlers without a job in `StorageItem.JoblessCount`, which the entry, the making, and the move maintain.
-- **The recordings** `settler-searches.txt` (`SettlerSearchRecordingTests`, the emulator verbs `worker`, `remove`, and `home` with the scenario settings `stores` and, for `home`, `down`)
+- **The recordings** `settler-searches.txt` (`SettlerSearchRecordingTests`, the emulator verbs `worker`, `remove`, and `home` with the scenario settings `stores` and, for `home`, `down` and `switch`)
   hold the requests of a hut for a worker (woodcutter, forester), a knight, and a carrier, the geologist's click, the move of a settler without a job, and
   the walk home, each with the nearer storehouse holding the settler, holding none, and cut off from the roads. The engine holds what the recording holds from
   the pass 16 on (the waiting settlers enter their lists at their first turn). `home-storehouse-taken-down-on-the-way` takes the picked storehouse down (`down=100@14,8`) while the settler walks:

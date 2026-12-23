@@ -13,7 +13,8 @@ namespace OpenSettlers.Tests;
 // the entry names). The engine builds the same game, stands the same storages at once (an item, its flag's storage mark, a keeper inside, the
 // waiting settlers), runs the same passes, and must hold what the recording holds: the settlers the requests of a hut (the worker, the
 // knight, the carrier) and of the tail (the move of a settler without a job) sent, with the bytes of each, and the counts and lists of every
-// storage item. The home scenarios send a settler of the castle home and compare its bytes and the list words of the storages.
+// storage item. The home scenarios send a settler of the castle home and compare its bytes and the list words of the storages;
+// the home-*-switch-* ones press a storehouse's panel button while the settler walks to it (the setting switch).
 // The recording lists the list words as the original writes them from the first pass; a settler that waits in a storage enters its list at
 // its first turn, which the engine takes within the first 16 passes, so the lists are compared from the pass 16 on. The original's
 // storage item of a keeper (job 4) is a list the engine does not keep (0x43ceea is not ported), so the lists leave the job out.
@@ -470,6 +471,7 @@ public sealed class SettlerSearchRecordingTests
             }
 
             TakeDown(game, settings, pass);
+            StorageSwitchRecordingTests.PressRecorded(game, settings, pass);
             game.Tick();
             foreach (var (_, fields) in scenario.Lines.Where(line => line.Pass == pass))
             {

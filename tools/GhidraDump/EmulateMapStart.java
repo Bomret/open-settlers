@@ -421,6 +421,8 @@
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
 //   #down=PASS@X,Y;...       (the verbs home and supply) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
 //                            settler of the verb was sent home at its pass AT where PASS is AT
+//   #switch=PASS@X,Y,A;...   (the verbs home, worker, wood, and goods) presses the storage panel's button A (195 to 200, as the click u@x,y,A of remove) on the
+//                            storage whose building stands on the node X,Y before the pass PASS
 //   #stores=ENTRY;ENTRY...   storages. ENTRY is HEAD/STOCK/WAITING/SWITCHES: HEAD X,Y[,PLAYER] a new finished storehouse with its flag at X,Y (the
 //                            flag button of player 0 puts it where none stands), whose handler's first turn (0x42ecc7) and keeper's start (0x43cbac)
 //                            run, or @X,Y the finished building at that node, which takes a storage item with no keeper; STOCK ENTRY=COUNT+... (the word
@@ -696,6 +698,8 @@ public class EmulateMapStart extends GhidraScript {
         nodeStoresApplied = false;
         slotsApplied = false;
         downSetting = "";
+        switchSetting = "";
+        switchApplied = false;
         settingsText = "";
         watches.clear();
     }
@@ -713,6 +717,12 @@ public class EmulateMapStart extends GhidraScript {
 
     /** The scenario setting "down" of the verb home: PASS@X,Y;... takes the building at the node X,Y down (0x4617fd) before that pass. */
     private String downSetting = "";
+
+    /** The scenario setting "switch": PASS@X,Y,A;... presses the storage panel's button A on the storage at the node X,Y before that pass. */
+    private String switchSetting = "";
+
+    /** Whether the verb of the command runs the setting "switch" (a setting no verb applies is an error). */
+    private boolean switchApplied;
 
     /** The text of the settings after the "#" of the command, for the header line a recording verb prints. */
     private String settingsText = "";
@@ -732,6 +742,7 @@ public class EmulateMapStart extends GhidraScript {
                 case "stores" -> storesSetting = pair[1];
                 case "slots" -> slotsSetting = Integer.parseInt(pair[1]);
                 case "down" -> downSetting = pair[1];
+                case "switch" -> switchSetting = pair[1];
                 default -> throw new IllegalArgumentException("unknown setting " + setting);
             }
         }
@@ -746,6 +757,9 @@ public class EmulateMapStart extends GhidraScript {
         }
         if (slotsSetting >= 0 && !slotsApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting slots=" + slotsSetting);
+        }
+        if (!switchSetting.isEmpty() && !switchApplied) {
+            throw new IllegalArgumentException("the verb does not apply the setting switch=" + switchSetting);
         }
     }
 
@@ -2302,6 +2316,7 @@ public class EmulateMapStart extends GhidraScript {
                 putWord(target + 0x14 + 2 * place, 0);
                 emu.writeMemory(toAddr(target + 4), new byte[] {(byte) (emu.readMemory(toAddr(target + 4), 1)[0] | 0x80)});
             }
+            switchSetting(pass);
             clock += 8;
             int phase = simulationPass(clock);
             afterPass(pass, clock);
@@ -4844,18 +4859,9 @@ public class EmulateMapStart extends GhidraScript {
                         continue;
                     }
                     if (kind.equals("u")) {
-                        // u@x,y,A runs the storage panel's button A (195 to 200, the entries of the table at 0x44668c that reach 0x447956,
-                        // 0x4479a3, 0x447a35, 0x447ac7, 0x447b14, and 0x447ba6: accept goods, refuse goods, empty goods out, accept settlers, refuse
-                        // settlers, empty settlers out) on the storage whose building stands on the node x,y, with the view's second pointer button
-                        // held (bit 3 of the view's byte 1) for the buttons that test it (docs/rules/storehouse.md, "The switches"). The line lists
-                        // the item's byte 1 and the flag's bytes +0x42 and +0x44 after the click.
-                        int button = Integer.parseInt(xy[2]);
-                        long[] entries = {0x447956L, 0x4479a3L, 0x447a35L, 0x447ac7L, 0x447b14L, 0x447ba6L};
-                        putWord(player + 0xfc, x);
-                        putWord(player + 0xfe, y);
-                        int held = button == 196 || button == 197 || button == 199 || button == 200 ? 8 : 0;
-                        emu.writeMemory(toAddr(RECORD + 1), new byte[] {(byte) held});
-                        int sound = runClick(entries[button - 195]);
+                        // u@x,y,A runs the storage panel's button A on the storage whose building stands on the node x,y (pressSwitch). The
+                        // line lists the item's byte 1 and the flag's bytes +0x42 and +0x44 after the click.
+                        int sound = pressSwitch(player, x, y, Integer.parseInt(xy[2]));
                         long clickNode = (((long) y << bits) + x) * 4;
                         long clickBuilding = TABLES + 0x20000 + 0x12L * getWord(layerA + layerB + clickNode);
                         long clickItem = getInt(clickBuilding + 0xe);
@@ -5075,6 +5081,7 @@ public class EmulateMapStart extends GhidraScript {
                     call(0x4617fd);
                 }
             }
+            switchSetting(pass);
             clock += 8;
             int phase = simulationPass(clock);
             afterPass(pass, clock);
@@ -5195,6 +5202,36 @@ public class EmulateMapStart extends GhidraScript {
                         + hex4(getWord(STATE + RNG_2)));
             }
         }
+    }
+
+    /** The setting switch (PASS@X,Y,A;...): presses the storage panel's button A on the storage at the node before the pass PASS. */
+    private void switchSetting(int pass) throws Exception {
+        switchApplied = true;
+        for (String press : switchSetting.isEmpty() ? new String[0] : switchSetting.split(";")) {
+            String[] when = press.split("@");
+            if (pass == Integer.parseInt(when[0])) {
+                String[] args = when[1].split(",");
+                long player = PLAYERS + 0x1000;
+                putInt(RECORD + 0x82, player);
+                putInt(REGISTERS + 0x20, RECORD);
+                pressSwitch(player, Integer.parseInt(args[0]), Integer.parseInt(args[1]), Integer.parseInt(args[2]));
+            }
+        }
+    }
+
+    /**
+     * Runs the storage panel's button (195 to 200, the entries of the table at 0x44668c that reach 0x447956, 0x4479a3, 0x447a35,
+     * 0x447ac7, 0x447b14, and 0x447ba6: accept goods, refuse goods, empty goods out, accept settlers, refuse settlers, empty
+     * settlers out) on the storage whose building stands on the node x,y, with the view's second pointer button held (bit 3 of the
+     * view's byte 1) for the buttons that test it (docs/rules/storehouse.md, "The switches"). Returns the sound the click asked for.
+     */
+    private int pressSwitch(long player, int x, int y, int button) throws Exception {
+        long[] entries = {0x447956L, 0x4479a3L, 0x447a35L, 0x447ac7L, 0x447b14L, 0x447ba6L};
+        putWord(player + 0xfc, x);
+        putWord(player + 0xfe, y);
+        int held = button == 196 || button == 197 || button == 199 || button == 200 ? 8 : 0;
+        emu.writeMemory(toAddr(RECORD + 1), new byte[] {(byte) held});
+        return runClick(entries[button - 195]);
     }
 
     /** The setting down (PASS@X,Y;...): takes the building at the node down with Building_Remove (0x4617fd) before the pass PASS. */
