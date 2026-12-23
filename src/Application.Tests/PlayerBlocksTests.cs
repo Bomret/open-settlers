@@ -175,6 +175,21 @@ public sealed class PlayerBlocksTests
         (none.InGame, none.Share).Should().Be((0, 0));
     }
 
+    // The emulator verb gold writes the word +0x5a itself (the click z@), because it runs no 0x421cdc.
+    [TestMethod]
+    public void ASetupThatStatesTheShareHasItWhoeverIsInTheGame()
+    {
+        var blocks = new PlayerBlocks(
+            new Dictionary<MilitarySetting, int>(),
+            GameStart.Replay with
+            {
+                MoraleShare = 0x2800,
+            }
+        );
+
+        (blocks.InGame, blocks.Share).Should().Be((0, 0x2800));
+    }
+
     // 0x428a75 acts only on a block whose byte 2 bit 6 is set (docs/rules/new-settlers.md), so a player out of the game, which still
     // gives commands, gets no countdown step.
     [TestMethod]

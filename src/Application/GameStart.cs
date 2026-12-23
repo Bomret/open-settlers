@@ -56,4 +56,11 @@ public sealed record GameStart
 
     /// <summary>The players the setup names, each once: the economy players in the game and any second party.</summary>
     public required IReadOnlyList<PlayerSetup> Players { get; init; }
+
+    /// <summary>
+    /// The state's word <c>+0x5a</c> where a replayed emulator recording writes it itself (the click <c>z@</c> of the verb <c>gold</c>, which runs no
+    /// <c>0x421cdc</c>): the share is this word, whoever is in the game. Null, as in every game of play: the players in the game set the share
+    /// (<see cref="PlayerBlocks.Share"/>).
+    /// </summary>
+    public int? MoraleShare { get; init; }
 }

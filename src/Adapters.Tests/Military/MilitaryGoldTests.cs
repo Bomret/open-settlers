@@ -96,7 +96,13 @@ public sealed class MilitaryGoldTests
             .ToList();
         // A scenario that clicks a second party's building in names a second party in its setup.
         var hasSecondParty = parts[10].Split(';').Any(click => click.Split('=', 2) is [_, ['e', ..]]);
-        var game = Started(parts, MapOf(parts), setup: hasSecondParty ? Setups.WithSecondParty() : null);
+        // The click z@ writes the share of the morale, which the players of a replay, all out of the game, do not set.
+        var share = parts[10].Split(';').Single(click => click.Contains("=z@", StringComparison.Ordinal));
+        var setup = (hasSecondParty ? Setups.WithSecondParty() : GameStart.Replay) with
+        {
+            MoraleShare = int.Parse(share.Split('@', ',')[1], CultureInfo.InvariantCulture),
+        };
+        var game = Started(parts, MapOf(parts), setup: setup);
         // A storehouse of the setting stands finished at the flag the entry names; its item takes the stock once its first turn has allocated it.
         foreach (var entry in stores)
         {

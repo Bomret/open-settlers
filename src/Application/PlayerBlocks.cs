@@ -26,6 +26,7 @@ public sealed class PlayerBlocks
     readonly GoalLists?[] _goals = new GoalLists?[Territory.Players];
     readonly OpponentFields?[] _fields = new OpponentFields?[Territory.Players];
     readonly CharacterTable? _characters;
+    readonly int? _setupShare;
     readonly PlayerCastles _castles = new();
     readonly PlayerEmergencyCountdowns _emergencyCountdowns = new();
 
@@ -51,6 +52,7 @@ public sealed class PlayerBlocks
     )
     {
         _characters = characters;
+        _setupShare = setup?.MoraleShare;
         Military = [.. Enumerable.Range(0, Territory.Players).Select(_ => new MilitarySettings(militaryDefaults))];
         var distribution = distributionDefaults ?? new Dictionary<DistributionSetting, ushort>();
         Distribution = [.. Enumerable.Range(0, Territory.Players).Select(_ => new DistributionSettings(distribution))];
@@ -314,8 +316,11 @@ public sealed class PlayerBlocks
     /// </summary>
     public bool IsSecondParty(int player) => Valid(player) && _secondParty[player];
 
-    /// <summary>The state's word <c>+0x5a</c>: the share each player's gold is scaled by (<c>0x421cdc</c>, the players in the game times <c>0x2800</c>).</summary>
-    public int Share => InGame * ShareOfOnePlayer;
+    /// <summary>
+    /// The state's word <c>+0x5a</c>: the share each player's gold is scaled by (<c>0x421cdc</c>, the players in the game times <c>0x2800</c>), or
+    /// the word the setup states (<see cref="GameStart.MoraleShare"/>).
+    /// </summary>
+    public int Share => _setupShare ?? InGame * ShareOfOnePlayer;
 
     /// <summary>
     /// Whether the player's castle bit is set (bit 0 of byte 2 of its block, <c>docs/rules/castle.md</c>): the player's castle was placed.
