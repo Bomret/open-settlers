@@ -14,6 +14,9 @@
     <Using Include="OpenSettlers.Domain.Transport" />
     <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />
+    <Using Include="OpenSettlers.Import.HistoryEdition.Assets" />
+    <Using Include="OpenSettlers.Import.HistoryEdition.Formats" />
+    <Using Include="OpenSettlers.Import.HistoryEdition.Tables" />
   </ItemGroup>
   <ItemGroup>
     <!-- The generator writes the registry of the job looks; it runs in the compiler and is no run-time dependency (ADR 0016). -->

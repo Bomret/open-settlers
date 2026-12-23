@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.HistoryEditionLooks;
 
 /// <summary>
 /// The farmer's look (<c>0x44002b</c>): the sowing's constant for a figure byte from 0x80 while he sows, the harvest's while he

@@ -1274,7 +1274,7 @@ public sealed class HistoryEditionSourceTests
     {
         using var fake = SettlerFake();
         var source = OpenWithSettlers(fake);
-        var palette = Formats.PaletteFile.Read(Payloads()[3]);
+        var palette = PaletteFile.Read(Payloads()[3]);
 
         var first = source.Draw(Term(SettlerPart.Overlay))!;
         var second = source.Draw(Term(SettlerPart.Overlay, player: 1))!;

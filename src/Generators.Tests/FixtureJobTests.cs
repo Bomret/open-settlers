@@ -55,8 +55,8 @@ public sealed class FixtureJobTests
     const string AdaptersEngine = """
         using System;
         using System.Collections.Generic;
-        [assembly: OpenSettlers.Import.HistoryEdition.CoreStateCodes(2, 3)]
-        namespace OpenSettlers.Import.HistoryEdition
+        [assembly: OpenSettlers.Import.HistoryEdition.Tables.CoreStateCodes(2, 3)]
+        namespace OpenSettlers.Import.HistoryEdition.Tables
         {
             using OpenSettlers.Domain;
             using OpenSettlers.Domain.Jobs;
@@ -127,7 +127,7 @@ public sealed class FixtureJobTests
         using System.Collections.Generic;
         using OpenSettlers.Domain;
         using OpenSettlers.Domain.Jobs;
-        namespace OpenSettlers.Import.HistoryEdition;
+        namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
         [StateName(0x30, "fixes", "a made-up state")]
         public sealed class FixtureTables : JobTables<Fixture>
         {
@@ -236,7 +236,10 @@ public sealed class FixtureJobTests
             .Contain("new global::OpenSettlers.Application.Jobs.FixtureRules(parts)", because: "the rules registry");
         adapters
             .Text.Should()
-            .Contain("new global::OpenSettlers.Import.HistoryEdition.FixtureTables()", because: "the tables registry");
+            .Contain(
+                "new global::OpenSettlers.Import.HistoryEdition.Tables.Jobs.FixtureTables()",
+                because: "the tables registry"
+            );
         domain
             .Text.Should()
             .Contain("global::OpenSettlers.Domain.Jobs.Fixture => \"fixture\"", because: "the Domain's Job.Name");

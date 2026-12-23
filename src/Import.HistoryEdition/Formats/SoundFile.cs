@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace OpenSettlers.Formats;
+namespace OpenSettlers.Import.HistoryEdition.Formats;
 
 /// <summary>A sound: unsigned 8-bit mono PCM samples and the rate at which the program plays them.</summary>
 sealed class Sound

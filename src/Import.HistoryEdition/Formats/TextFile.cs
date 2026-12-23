@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace OpenSettlers.Formats;
+namespace OpenSettlers.Import.HistoryEdition.Formats;
 
 /// <summary>One key of a text file and its value.</summary>
 sealed record TextEntry

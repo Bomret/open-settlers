@@ -168,8 +168,8 @@ offset, and the other entries stay readable.
 
 ## In the engine
 
-`ArchiveFile.Read` in `src/Formats/Archive.cs` reads bytes in and gives entries out, as present, alias, or
-absent. `ArchiveEntryKind` in `src/Assets` lists the entries of the three archives and is the base of every
+`ArchiveFile.Read` in `src/Import.HistoryEdition/Formats/Archive.cs` reads bytes in and gives entries out, as present, alias, or
+absent. `ArchiveEntryKind` in `src/Import.HistoryEdition/Assets` lists the entries of the three archives and is the base of every
 kind that reads an entry. Row 0 is the header and no entry: asking for it throws. A kind claims entries by their number, the same in all three
 files. `UnrecoveredEntryKind` stands for a present entry that no kind claims: the check fails it with the file, the
 entry, and the reason, so a new install or a gap in the map shows. Every such kind lists a missing or corrupt

@@ -22,7 +22,7 @@ public sealed class JobTablesGeneratorTests
             public sealed record Alpha : Job { public const int Number = 1; public override int Code => Number; }
             public sealed record Beta : Job { public const int Number = 2; public override int Code => Number; }
         }
-        namespace OpenSettlers.Import.HistoryEdition
+        namespace OpenSettlers.Import.HistoryEdition.Tables
         {
             using OpenSettlers.Domain;
             internal interface IJobTables
@@ -43,7 +43,7 @@ public sealed class JobTablesGeneratorTests
         """;
 
     // The assembly that holds the core states 2 and 3 of the made-up name table.
-    const string Core = "[assembly: OpenSettlers.Import.HistoryEdition.CoreStateCodes(2, 3)]";
+    const string Core = "[assembly: OpenSettlers.Import.HistoryEdition.Tables.CoreStateCodes(2, 3)]";
 
     static readonly MetadataReference[] References =
     [
@@ -77,7 +77,7 @@ public sealed class JobTablesGeneratorTests
 
     static string Module(string name, string job, string attributes = "", string body = "") =>
         $$"""
-            namespace OpenSettlers.Import.HistoryEdition;
+            namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
             {{attributes}}
             public sealed class {{name}} : JobTables<OpenSettlers.Domain.{{job}}> { {{body}} }
             """;
@@ -99,8 +99,8 @@ public sealed class JobTablesGeneratorTests
             .Count(d => d.Severity == DiagnosticSeverity.Error)
             .Should()
             .Be(0, because: string.Join("; ", output.GetDiagnostics()));
-        text.Should().Contain("new global::OpenSettlers.Import.HistoryEdition.AlphaTables()");
-        text.Should().Contain("new global::OpenSettlers.Import.HistoryEdition.BetaTables()");
+        text.Should().Contain("new global::OpenSettlers.Import.HistoryEdition.Tables.Jobs.AlphaTables()");
+        text.Should().Contain("new global::OpenSettlers.Import.HistoryEdition.Tables.Jobs.BetaTables()");
         text.Contains("JobNames").Should().BeFalse(because: "the registry lists no job names: the job types hold them");
         text.Should().Contain("(17, \"acts\", \"why acts\")");
         text.Should().Contain("(18, \"rests\", \"why rests\")");
@@ -200,7 +200,7 @@ public sealed class JobTablesGeneratorTests
     {
         var (diagnostics, text, _) = Run(
             """
-            namespace OpenSettlers.Import.HistoryEdition;
+            namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
             public sealed class GenericTables<T> : JobTables<OpenSettlers.Domain.Alpha> { }
             """
         );
@@ -220,7 +220,7 @@ public sealed class JobTablesGeneratorTests
     {
         var (diagnostics, text, output) = Run(
             $$"""
-            namespace OpenSettlers.Import.HistoryEdition;
+            namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
             public class Holder
             {
                 {{outer}} class Mid
@@ -281,7 +281,7 @@ public sealed class JobTablesGeneratorTests
     {
         var (diagnostics, text, _) = Run(
             """
-            namespace OpenSettlers.Import.HistoryEdition;
+            namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
             public abstract class BaseTables<T> : JobTables<OpenSettlers.Domain.Alpha> where T : class { }
             """
         );
@@ -295,7 +295,7 @@ public sealed class JobTablesGeneratorTests
     {
         var (diagnostics, text, _) = Run(
             """
-            namespace OpenSettlers.Import.HistoryEdition;
+            namespace OpenSettlers.Import.HistoryEdition.Tables.Jobs;
             public class Outer<T>
             {
                 public sealed class InnerTables : JobTables<OpenSettlers.Domain.Alpha> { }

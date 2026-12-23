@@ -25,6 +25,7 @@
     <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />
     <Using Include="OpenSettlers.Import.HistoryEdition" />
+    <Using Include="OpenSettlers.Import.HistoryEdition.Tables" />
     <Using Include="OpenSettlers.Domain.Transport.RoadNetwork" Static="true" />
   </ItemGroup>
   <ItemGroup>

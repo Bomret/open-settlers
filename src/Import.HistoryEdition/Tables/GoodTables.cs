@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Tables;
 
 /// <summary>
 /// The original's goods as the History Edition importer knows them (ADR 0020, INV-0008): the 26 goods with their codes, the stable names

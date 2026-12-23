@@ -1,7 +1,6 @@
 using System;
-using OpenSettlers.Formats;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.Assets;
 
 /// <summary>
 /// The entries the program draws as raw images: the routine at <c>0x405730</c>, reached from

@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace OpenSettlers.Tests;
+namespace OpenSettlers.Tests.Assets;
 
 [TestClass]
 public sealed class TextKindTests

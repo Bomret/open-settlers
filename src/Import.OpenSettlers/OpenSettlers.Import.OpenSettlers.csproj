@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The namespace names the content set, so it differs from the project's name. -->
+    <RootNamespace>OpenSettlers.Import.ContentSet</RootNamespace>
+  </PropertyGroup>
   <ItemGroup>
     <!-- The tests read the internal members of the source, such as the registry of the job looks. -->
     <InternalsVisibleTo Include="OpenSettlers.Import.OpenSettlers.Tests" />

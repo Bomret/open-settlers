@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace OpenSettlers.Formats;
+namespace OpenSettlers.Import.HistoryEdition.Formats;
 
 /// <summary>
 /// A mask: a graphic that holds only runs of skipped and covered pixels and no pixel colors

@@ -33,6 +33,7 @@
     <Using Include="OpenSettlers.Domain.Transport" />
     <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />
+    <Using Include="OpenSettlers.Import.HistoryEdition.Formats" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Testing/OpenSettlers.Testing.csproj" />

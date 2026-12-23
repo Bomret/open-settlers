@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Import.HistoryEdition;
+namespace OpenSettlers.Import.HistoryEdition.HistoryEditionLooks;
 
 /// <summary>
 /// The look of the fisher (<c>0x43fed8</c>): for a figure byte from 0x80 (the cast) by whether he has caught a fish (byte 14), and

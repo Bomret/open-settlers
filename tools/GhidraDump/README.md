@@ -273,7 +273,7 @@ and the gold total. `src/Domain.Tests/Military/morale-formula.txt` holds its run
 `phase:P:COUNT:S0,S1,S2:B0;B1;B2;B3` runs the routine of phases 33 to 48 that the phase table gives phase P (hexadecimal) on four player blocks written as
 `FLAGS/THRESHOLD` (byte 2 and the word `+0x1ae`, hexadecimal), stopping at the executor's entry `0x46986d`. It prints the phase left, the player whose
 executor entry was called, and the generator's words. `src/Application.Tests/Computer/computer-phases.txt` holds its games, and `docs/rules/computer-player.md`
-the rules they check. `character:C` runs `0x420ba0` for the character C (1 to 11) and prints the six words it stores; `src/Import.HistoryEdition.Tests/computer-characters.txt`
+the rules they check. `character:C` runs `0x420ba0` for the character C (1 to 11) and prints the six words it stores; `src/Import.HistoryEdition.Tests/Tables/computer-characters.txt`
 holds its runs.
 
 The executor's verbs (`docs/rules/computer-executor.md`) print one `EMU` line per run, and the recordings are in `src/Application.Tests/Computer/`:

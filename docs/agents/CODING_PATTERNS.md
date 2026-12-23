@@ -4,13 +4,11 @@ Target audience: LLMs working in this repo. The folder layout is in `README.md` 
 
 ## Namespace
 
-`OpenSettlers.<Folder>`, one namespace per folder of `src/`. For example, `OpenSettlers.Formats`. Tests use
-`OpenSettlers.Tests`, in every test project. A feature folder adds its name to the namespace of its project
-([Feature folders](#feature-folders)). The adapters' one folder does the same: `src/Adapters/Simulation/` is
-`OpenSettlers.Adapters.Simulation`. Two source folders are exceptions (ADR 0017):
-`src/Import.HistoryEdition/Formats/` is `OpenSettlers.Formats`, and `src/Import.OpenSettlers/` is
-`OpenSettlers.Import.ContentSet`, because `OpenSettlers.Import.OpenSettlers` would shadow the root namespace inside
-`OpenSettlers.Import`.
+`OpenSettlers.<Folder>`, one namespace per folder of `src/`. For example, `OpenSettlers.Import.HistoryEdition`. A folder
+below it adds its name, so `src/Import.HistoryEdition/Formats/` is `OpenSettlers.Import.HistoryEdition.Formats`
+([Feature folders](#feature-folders)). Tests use `OpenSettlers.Tests`, in every test project, followed by the folder
+path. `src/Import.OpenSettlers/` is `OpenSettlers.Import.ContentSet`, which its project file states as the root
+namespace, because `OpenSettlers.Import.OpenSettlers` would shadow the root namespace inside `OpenSettlers.Import`.
 
 ## Simulation layers
 
@@ -50,6 +48,14 @@ view and its tests use the [view folders](#view-folders) in place of the game fe
   removal test and every recording of a removal goes there.
 - A recording goes to the feature whose behavior it records, inside the test project that holds it. Its project item
   has a `Link` with the bare file name, and every test opens it by that name.
+
+The two import source libraries are sorted by their parts: `Assets`, `Formats`, `HistoryEditionLooks`, `Tables`, and
+`Tables/Jobs` in `src/Import.HistoryEdition/`, and `OpenSettlersLooks` in `src/Import.OpenSettlers/`. The tests of the
+History Edition source mirror the folders of their library:
+
+- A test goes to the folder of the class it tests, and so does a helper of that folder's tests alone.
+- A test of a class in the library's root, and a test over the whole source, stay in the root of the test project.
+- A recording goes to the folder of the test that reads it, with the same `Link`.
 
 Each project imports the feature namespaces it needs with `<Using>` items in its project file. The Godot root
 project has no such item for `OpenSettlers.Domain.World`, because `Node` clashes with `Godot.Node`: a view imports

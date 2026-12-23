@@ -1,7 +1,7 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace OpenSettlers.Tests;
+namespace OpenSettlers.Tests.Tables;
 
 // The History Edition source's half of this class: the core state codes it declares for the generator. The adapters' name
 // table is checked against the same codes in src/Adapters.Tests, in the test of this name.

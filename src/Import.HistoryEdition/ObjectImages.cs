@@ -1,5 +1,4 @@
 using System;
-using OpenSettlers.Formats;
 using OpenSettlers.Import;
 
 namespace OpenSettlers.Import.HistoryEdition;

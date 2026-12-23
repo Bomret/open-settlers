@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace OpenSettlers.Formats;
+namespace OpenSettlers.Import.HistoryEdition.Formats;
 
 /// <summary>How the program sees one archive slot (<c>docs/rules/graphics-archives.md</c>).</summary>
 enum EntryState
