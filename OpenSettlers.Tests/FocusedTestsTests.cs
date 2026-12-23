@@ -196,10 +196,12 @@ public sealed class FocusedTestsTests
     }
 
     [TestMethod]
-    public void AHelperProjectFileNamingATypeSelectsTheClassesNamingTheHelper()
+    [DataRow("src/Testing/Rigs.cs")]
+    [DataRow("src/Testing/Huts/Rigs.cs")]
+    public void AHelperProjectFileNamingATypeSelectsTheClassesNamingTheHelper(string helper)
     {
         Write("src/Testing/OpenSettlers.Testing.csproj", "<Project />");
-        Write("src/Testing/Rigs.cs", "namespace OpenSettlers.Testing;\npublic static class Rigs { Hut A; }\n");
+        Write(helper, "namespace OpenSettlers.Testing;\npublic static class Rigs { Hut A; }\n");
         Test("RigTests", "Rigs.A;");
 
         List("src/Domain/Hut.cs").Should().Equal(Classes("HelperTests", "HutTests", "RigTests"));
@@ -246,6 +248,17 @@ public sealed class FocusedTestsTests
             .Should()
             .Be(nested.EndsWith(".Tests", StringComparison.Ordinal) ? 1 : 0);
         Run("--classes", "src/Domain.Tests").Stdout.Should().NotContain("InnerTests");
+    }
+
+    // The nested helper project owns the file, so the test project around it does not count it as shared.
+    [TestMethod]
+    public void AHelperFileOfANestedHelperProjectSelectsByItsNames()
+    {
+        var helper = "src/Domain.Tests/Huts/Inner.Testing/Rigs.cs";
+        Write(helper, "namespace OpenSettlers.Testing;\npublic static class Rigs { }\n");
+        Test("RigTests", "Rigs.A;");
+
+        List(helper).Should().Equal(Classes("RigTests"));
     }
 
     [TestMethod]
