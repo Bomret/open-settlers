@@ -4,9 +4,6 @@ An external knowledge base for durable, human-facing docs (file-format specifica
 published to the wiki of `Bomret/open-settlers` on GitHub. In-repo docs
 (`docs/agents/documentation.md`) remain the source of truth; the wiki is a published view.
 
-The ADR and INV numbers in this file (for example ADR 0168 and INV-0188) name decisions and invariants of the
-superdev plugin, not of `docs/adr/` or `docs/invariants.md`. `scripts/publish-kb.js` is a script of that plugin.
-
 ## Configuration
 
 - **Backend:** GitHub repo Wiki, reached as the git repository
@@ -16,11 +13,11 @@ superdev plugin, not of `docs/adr/` or `docs/invariants.md`. `scripts/publish-kb
   `gh auth git-credential` as its credential helper and runs with `GIT_TERMINAL_PROMPT=0`, so no command
   waits on a password prompt. No token environment variable is read. No `gh`, or a `gh` with no login for
   `github.com`, stops the step: each template below answers exit 2, "could not answer", and
-  `/superdev:publish-kb` leaves the page staged.
+  the publishing step leaves the page staged.
 - **What to publish:** file-format specifications, design overviews, player guides, and the
   changelog — durable, reader-facing docs only, not every `AGENTS.md`.
 - **Hierarchy:** links. A GitHub wiki nests no pages. Each child page links from a list item in its
-  parent's body, and `/superdev:publish-kb` writes that link (ADR 0168).
+  parent's body, and the publishing step writes that link.
 - **Decisions:** stay in the repository's ADRs. The knowledge base carries no ADR digest and no ADR
   summaries.
 
@@ -34,10 +31,10 @@ The wiki is **human-consumption first**.
 
 ## Outline
 
-A living skeleton. `/superdev:document` extends it.
+A living skeleton. The documentation pass extends it.
 
 - **`Home`.** The root page, with no parent. Hand-written. Its section `Pages` holds the link list to the
-  audience pages, which `/superdev:publish-kb` maintains.
+  audience pages, which the publishing step maintains.
 - **Audience pages** (`Players`, `Modders`, `Developers`). One page per audience. Each holds a section
   `Pages` with the link list to its own pages. Parent: `Home`, section `Pages`.
 - **Player guides** (`Getting started`, `Controls`, `Known limitations`). One task, control scheme, or limitation per page. Parent:
@@ -53,23 +50,23 @@ A living skeleton. `/superdev:document` extends it.
 - **`Changelog`.** `(aggregate)`: one `## <feature>` section per shipped feature, never deeper and never
   `#`. Parent: `Developers`, section `Pages`.
 
-**Every outline entry names a topic page** (ADR 0229, INV-0188). An entry gives one page's exact title,
+**Every outline entry names a topic page**. An entry gives one page's exact title,
 and the page holds one subject a reader looks up, such as `Architecture` or `Configuration`. An entry holding a placeholder (`<...>`)
-names no page, and the doc pass writes no page under it. `/superdev:document`'s doc pass extends the topic page a change touches. Only when no topic fits does it
-add one explicit entry here, in the scope's doc commit, with its reason. A page per feature is no entry.
+names no page, and the documentation pass writes no page under it. That pass extends the topic page a change touches. Only when no topic fits does it
+add one explicit entry here, in that change's documentation commit, with its reason. A page per feature is no entry.
 
 **Create the root page first.** A child published before its root lands, but stays staged as not linked,
 because its parent has no page to carry the link yet.
 
 **`(aggregate)` marks a page many scopes contribute to.** Such a page is staged one section at a time
 (`action: patch`) and merged into the live page by that section's heading. Every other page is staged
-whole (ADR 0027).
+whole.
 
 **Links.** A parent's link line has the form `- [<title>](https://github.com/Bomret/open-settlers/wiki/{sub_url}): <one line>`.
-`<title>` is the child's full title. `{sub_url}` is written literally. The doc-writer writes the whole line,
-placeholder included, and `/superdev:publish-kb` replaces `{sub_url}` with the value the find call returns
+`<title>` is the child's full title. `{sub_url}` is written literally. The documentation pass writes the whole line,
+placeholder included, and the publishing step replaces `{sub_url}` with the value the find call returns
 for the child once the child has landed. That value is not the title slugged by hand (see Wiki git
-conventions). `/superdev:publish-kb` then places the line after the last top-level list item of the named
+conventions). The publishing step then places the line after the last top-level list item of the named
 section's own content, or below the heading as its first list item when that content holds none yet.
 
 **Page names.** A page is the file `<name>.md` at the wiki repository's root. `<name>` is the title with
@@ -79,13 +76,9 @@ title that holds a `-` shows with a space there.
 
 ## Staging
 
-This is a **remote** backend, so nothing but `/superdev:publish-kb` calls it (ADR 0023).
-The doc pass writes each page as a **staged page**: `/superdev:document` runs it, and on the `lite` tier
-`/superdev:implement` runs it inline first. Each page is staged under `.superdev/kb-pending/<scope>/` in the
-main working tree, resolved by `scope.js staging <scope>` (ADR 0119). Each carries YAML frontmatter with
-the page `title` and an `action` of `upsert`, `patch`, or `delete`, and the page body below. A page reaches
-the wiki when a human runs `/superdev:publish-kb`, after the feature has reached the readers this wiki is
-written for.
+This is a **remote** backend. Pages reach it through the publishing step alone. The documentation pass of the
+automated workflow stages each page and writes nothing to the wiki. A person starts the publishing step once
+the feature has reached the readers this wiki is written for.
 
 ## Wiki git conventions
 
@@ -103,22 +96,23 @@ written for.
 - **Only `.md` pages count.** A page GitHub renders from another extension, such as `.markdown`,
   `.asciidoc`, or `.rst`, reads as absent, and `create` adds a `.md` page beside it.
 - **The page is absent** only when a clone succeeds and holds no file for the title. That is the only
-  outcome `/superdev:publish-kb` §4 treats as positive absence (ADR 0027). A failed clone could not answer.
+  outcome the publishing step treats as positive absence. A failed clone could not answer.
 - **The wiki repository exists only once the wiki holds a page.** GitHub creates it when the first page is
   saved in the web editor. Until then every clone fails and every command answers exit 2.
 - **A write that changes nothing lands nothing.** `create` and `update` answer exit 0 without a commit when
   the new tree equals the cloned one.
-- If `gh` is missing or not logged in, or the wiki cannot be cloned, `/superdev:publish-kb` **leaves every
+- If `gh` is missing or not logged in, or the wiki cannot be cloned, the publishing step **leaves every
   page staged**, reports why, and deletes nothing. A later run retries exactly the pages that did not land.
 
 ## Commands
 
-The **backend command contract** (ADR 0069) `scripts/publish-kb.js` runs. Each command runs as
+Only the automated workflow runs these commands: its documentation pass reads pages through them, and its
+publishing step writes. This is the **backend command contract**. Each command runs as
 `sh -c <template> sh <path>`: `$1` names a JSON file holding `title`, `bodyFile` (`create` and `update`),
 the `find` result's fields under `found` (`read`, `update`, and `delete`), and the `knowledge-base`
-section of `.superdev/info.json` under `operator` (ADR 0207). Every command reads its values from that
-file with `jq`. `find` emits the page's `sub_url`, and `/superdev:publish-kb` fills a `parent-link`
-target's `{sub_url}` from it (`sub_url` is the contract's optional named `find` key, ADR 0168). `find`
+section of the local operator configuration under `operator`. Every command reads its values from that
+file with `jq`. `find` emits the page's `sub_url`, and the publishing step fills a `parent-link`
+target's `{sub_url}` from it (`sub_url` is the contract's optional named `find` key). `find`
 answers exit 3 only when the clone succeeded and holds no file for the title; any other failure answers
 exit 2, "could not answer," so a page never gets created from a clone that failed. Every failure exit
 writes its cause to stderr.
@@ -128,20 +122,20 @@ the wiki without a checkout into a temporary directory that is removed on exit, 
 each one stands alone under the bound below. The templates use POSIX `sh` and options every platform's
 tools accept.
 
-Every command below runs under a **30-second bound** (ADR 0130), or whatever
-`knowledge-base.timeoutMs` of `.superdev/info.json` names. `scripts/publish-kb.js` applies it at the spawn.
+Every command below runs under a **30-second bound**, or whatever
+`knowledge-base.timeoutMs` of the local operator configuration names. The publishing step applies it at the spawn.
 A command killed at the bound leaves its page staged and **stops the run**: the remaining pages are
 reported untried and stay staged for the next one.
 
 ### find
 
 ```sh
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "superdev: gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
-dir=$(mktemp -d) || { echo "superdev: cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
-title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "superdev: the values file holds no title" >&2; exit 2; }
-case "$title" in */*) echo "superdev: the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
+dir=$(mktemp -d) || { echo "cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
+title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "the values file holds no title" >&2; exit 2; }
+case "$title" in */*) echo "the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
 file="$(printf '%s' "$title" | tr ' ' '-').md"
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/open-settlers.wiki.git "$dir/w" 2>"$dir/err" || { echo "superdev: cannot clone https://github.com/Bomret/open-settlers.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/open-settlers.wiki.git "$dir/w" 2>"$dir/err" || { echo "cannot clone https://github.com/Bomret/open-settlers.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
 git -C "$dir/w" cat-file -e "HEAD:$file" 2>/dev/null || exit 3
 jq -cn --arg s "${file%.md}" '{sub_url: $s}'
 ```
@@ -149,84 +143,81 @@ jq -cn --arg s "${file%.md}" '{sub_url: $s}'
 ### read
 
 ```sh
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "superdev: gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
-dir=$(mktemp -d) || { echo "superdev: cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
-title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "superdev: the values file holds no title" >&2; exit 2; }
-case "$title" in */*) echo "superdev: the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
+dir=$(mktemp -d) || { echo "cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
+title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "the values file holds no title" >&2; exit 2; }
+case "$title" in */*) echo "the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
 file="$(printf '%s' "$title" | tr ' ' '-').md"
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/open-settlers.wiki.git "$dir/w" 2>"$dir/err" || { echo "superdev: cannot clone https://github.com/Bomret/open-settlers.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
-git -C "$dir/w" cat-file blob "HEAD:$file" 2>"$dir/err" || { echo "superdev: cannot read the wiki file $file: $(cat "$dir/err")" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/open-settlers.wiki.git "$dir/w" 2>"$dir/err" || { echo "cannot clone https://github.com/Bomret/open-settlers.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
+git -C "$dir/w" cat-file blob "HEAD:$file" 2>"$dir/err" || { echo "cannot read the wiki file $file: $(cat "$dir/err")" >&2; exit 1; }
 ```
 
 ### create
 
 ```sh
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "superdev: gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
-dir=$(mktemp -d) || { echo "superdev: cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
-title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "superdev: the values file holds no title" >&2; exit 2; }
-case "$title" in */*) echo "superdev: the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
+dir=$(mktemp -d) || { echo "cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
+title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "the values file holds no title" >&2; exit 2; }
+case "$title" in */*) echo "the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
 file="$(printf '%s' "$title" | tr ' ' '-').md"
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/open-settlers.wiki.git "$dir/w" 2>"$dir/err" || { echo "superdev: cannot clone https://github.com/Bomret/open-settlers.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
-body=$(jq -er '.bodyFile' "$1") || { echo "superdev: the values file holds no bodyFile" >&2; exit 1; }
-blob=$(git -C "$dir/w" hash-object -w -- "$body" 2>"$dir/err") || { echo "superdev: cannot store $body: $(cat "$dir/err")" >&2; exit 1; }
-git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "superdev: cannot list the wiki tree" >&2; exit 1; }
-tree=$({ tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }'; printf '100644 blob %s\t%s\n' "$blob" "$file"; } | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "superdev: cannot build the wiki tree for $file" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/open-settlers.wiki.git "$dir/w" 2>"$dir/err" || { echo "cannot clone https://github.com/Bomret/open-settlers.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
+body=$(jq -er '.bodyFile' "$1") || { echo "the values file holds no bodyFile" >&2; exit 1; }
+blob=$(git -C "$dir/w" hash-object -w -- "$body" 2>"$dir/err") || { echo "cannot store $body: $(cat "$dir/err")" >&2; exit 1; }
+git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "cannot list the wiki tree" >&2; exit 1; }
+tree=$({ tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }'; printf '100644 blob %s\t%s\n' "$blob" "$file"; } | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "cannot build the wiki tree for $file" >&2; exit 1; }
 [ "$tree" = "$(git -C "$dir/w" rev-parse 'HEAD^{tree}')" ] && exit 0
-login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "superdev: cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
-commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "superdev: publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "superdev: git commit failed: $(cat "$dir/err")" >&2; exit 1; }
-GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "superdev: git push failed: $(cat "$dir/err")" >&2; exit 1; }
+login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
+commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "git commit failed: $(cat "$dir/err")" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "git push failed: $(cat "$dir/err")" >&2; exit 1; }
 ```
 
 ### update
 
 ```sh
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "superdev: gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
-dir=$(mktemp -d) || { echo "superdev: cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
-title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "superdev: the values file holds no title" >&2; exit 2; }
-case "$title" in */*) echo "superdev: the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
+dir=$(mktemp -d) || { echo "cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
+title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "the values file holds no title" >&2; exit 2; }
+case "$title" in */*) echo "the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
 file="$(printf '%s' "$title" | tr ' ' '-').md"
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/open-settlers.wiki.git "$dir/w" 2>"$dir/err" || { echo "superdev: cannot clone https://github.com/Bomret/open-settlers.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
-git -C "$dir/w" cat-file -e "HEAD:$file" 2>/dev/null || { echo "superdev: the wiki holds no file $file to update" >&2; exit 1; }
-body=$(jq -er '.bodyFile' "$1") || { echo "superdev: the values file holds no bodyFile" >&2; exit 1; }
-blob=$(git -C "$dir/w" hash-object -w -- "$body" 2>"$dir/err") || { echo "superdev: cannot store $body: $(cat "$dir/err")" >&2; exit 1; }
-git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "superdev: cannot list the wiki tree" >&2; exit 1; }
-tree=$({ tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }'; printf '100644 blob %s\t%s\n' "$blob" "$file"; } | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "superdev: cannot build the wiki tree for $file" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/open-settlers.wiki.git "$dir/w" 2>"$dir/err" || { echo "cannot clone https://github.com/Bomret/open-settlers.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
+git -C "$dir/w" cat-file -e "HEAD:$file" 2>/dev/null || { echo "the wiki holds no file $file to update" >&2; exit 1; }
+body=$(jq -er '.bodyFile' "$1") || { echo "the values file holds no bodyFile" >&2; exit 1; }
+blob=$(git -C "$dir/w" hash-object -w -- "$body" 2>"$dir/err") || { echo "cannot store $body: $(cat "$dir/err")" >&2; exit 1; }
+git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "cannot list the wiki tree" >&2; exit 1; }
+tree=$({ tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }'; printf '100644 blob %s\t%s\n' "$blob" "$file"; } | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "cannot build the wiki tree for $file" >&2; exit 1; }
 [ "$tree" = "$(git -C "$dir/w" rev-parse 'HEAD^{tree}')" ] && exit 0
-login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "superdev: cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
-commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "superdev: publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "superdev: git commit failed: $(cat "$dir/err")" >&2; exit 1; }
-GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "superdev: git push failed: $(cat "$dir/err")" >&2; exit 1; }
+login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
+commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "git commit failed: $(cat "$dir/err")" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "git push failed: $(cat "$dir/err")" >&2; exit 1; }
 ```
 
 ### delete
 
 ```sh
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "superdev: gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
-dir=$(mktemp -d) || { echo "superdev: cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
-title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "superdev: the values file holds no title" >&2; exit 2; }
-case "$title" in */*) echo "superdev: the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
+dir=$(mktemp -d) || { echo "cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
+title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "the values file holds no title" >&2; exit 2; }
+case "$title" in */*) echo "the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
 file="$(printf '%s' "$title" | tr ' ' '-').md"
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/open-settlers.wiki.git "$dir/w" 2>"$dir/err" || { echo "superdev: cannot clone https://github.com/Bomret/open-settlers.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
-git -C "$dir/w" cat-file -e "HEAD:$file" 2>/dev/null || { echo "superdev: the wiki holds no file $file to delete" >&2; exit 1; }
-git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "superdev: cannot list the wiki tree" >&2; exit 1; }
-tree=$(tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }' | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "superdev: cannot remove $file from the wiki tree" >&2; exit 1; }
-login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "superdev: cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
-commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "superdev: publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "superdev: git commit failed: $(cat "$dir/err")" >&2; exit 1; }
-GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "superdev: git push failed: $(cat "$dir/err")" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/open-settlers.wiki.git "$dir/w" 2>"$dir/err" || { echo "cannot clone https://github.com/Bomret/open-settlers.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
+git -C "$dir/w" cat-file -e "HEAD:$file" 2>/dev/null || { echo "the wiki holds no file $file to delete" >&2; exit 1; }
+git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "cannot list the wiki tree" >&2; exit 1; }
+tree=$(tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }' | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "cannot remove $file from the wiki tree" >&2; exit 1; }
+login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
+commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "git commit failed: $(cat "$dir/err")" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "git push failed: $(cat "$dir/err")" >&2; exit 1; }
 ```
 
 Human-consumption first: shape pages around the audience, write in the language above, follow the outline.
 
-## superdev usage
+## Usage
 
-- `/superdev:document` reconciles and extends the wiki's topic pages through its doc-writer, and stages
-  the pages it changed.
-- `/superdev:implement` runs the same doc pass inline first on the `lite` tier, and stages the pages it
-  changed; `/superdev:document`'s doc-writer then extends them.
-- `/superdev:publish-kb` — sends the staged pages to the wiki. The only command that calls it.
+- The documentation pass reconciles and extends the wiki's topic pages, and stages the pages it changed.
+- The publishing step sends the staged pages to the wiki. Nothing else calls it.
 
 ## Degrade / switching
 
-No `gh`, no `gh` login for `github.com`, or a wiki that cannot be cloned →
-`/superdev:publish-kb` leaves every page staged, reports why, and deletes nothing; a later run retries
-exactly the pages that did not land. The in-repo docs are the record meanwhile. To move to a different
-knowledge base later, re-run `/superdev:setup`.
+No `gh`, no `gh` login for `github.com`, or a wiki that cannot be cloned → the publishing step leaves every
+page staged, reports why, and deletes nothing; a later run retries exactly the pages that did not land. The
+in-repo docs are the record meanwhile. To move to a different knowledge base later, choose the knowledge base
+again and replace this document with one for the new choice.
