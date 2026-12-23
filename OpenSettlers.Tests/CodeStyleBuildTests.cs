@@ -176,7 +176,7 @@ public sealed class CodeStyleBuildTests
                 XDocument
                     .Load(Path.Combine(root, relative))
                     .Descendants()
-                    .Where(e => e.Name.LocalName == "NoWarn")
+                    .Where(e => IsProperty(e, "NoWarn"))
                     .SelectMany(e => e.Value.Split(';', ',').Select(id => id.Trim()))
                     .Where(guarded.Contains)
                     .Select(id => $"{relative}: NoWarn {id}")
@@ -233,6 +233,15 @@ public sealed class CodeStyleBuildTests
             .Equal($"src/Domain/.editorconfig [src/Viewer/**.cs]: {off}");
     }
 
+    // The compiler reads a key in any case, and a colon as well as an equals sign.
+    [TestMethod]
+    [DataRow("dotnet_diagnostic.ide0130.severity = none")]
+    [DataRow("dotnet_diagnostic.IDE0130.severity: none")]
+    public void AnOverrideIsNamedHoweverItIsSpelled(string line)
+    {
+        Overrides(".editorconfig", ["[*.cs]", line], EditorConfigPins()).Should().ContainSingle();
+    }
+
     [TestMethod]
     public void NoMsBuildFileSwitchesCodeStyleEnforcementOff()
     {
@@ -243,10 +252,9 @@ public sealed class CodeStyleBuildTests
                     .Load(Path.Combine(root, relative))
                     .Descendants()
                     .Where(e =>
-                        e.Name.LocalName
-                            is "EnforceCodeStyleInBuild"
-                                or "TreatWarningsAsErrors"
-                                or "GenerateDocumentationFile"
+                        IsProperty(e, "EnforceCodeStyleInBuild")
+                        || IsProperty(e, "TreatWarningsAsErrors")
+                        || IsProperty(e, "GenerateDocumentationFile")
                     )
                     .Where(e => e.Value.Trim() != "true")
                     .Select(e => $"{relative}: {e.Name.LocalName} = {e.Value.Trim()}")
@@ -256,13 +264,17 @@ public sealed class CodeStyleBuildTests
         overrides.Should().BeEmpty(because: string.Join(Environment.NewLine, overrides));
     }
 
+    // MSBuild reads a property name in any case.
+    static bool IsProperty(XElement element, string name) =>
+        element.Name.LocalName.Equals(name, StringComparison.OrdinalIgnoreCase);
+
     // One line per pinned setting that an .editorconfig sets to another value. The root file may switch the namespace
     // rule off for the two exempt places.
     static IEnumerable<string> Overrides(string file, IEnumerable<string> lines, Dictionary<string, string> pins)
     {
         foreach (var (section, line) in Settings(lines))
         {
-            var pair = line.Split('=', 2, StringSplitOptions.TrimEntries);
+            var pair = line.Split(['=', ':'], 2, StringSplitOptions.TrimEntries);
             if (pair.Length != 2 || !pins.TryGetValue(pair[0], out var pinned) || pair[1] == pinned)
             {
                 continue;
@@ -282,7 +294,7 @@ public sealed class CodeStyleBuildTests
         BuildEnforcedRuleIds()
             .Select(id => new KeyValuePair<string, string>($"dotnet_diagnostic.{id}.severity", "warning"))
             .Concat(OptionPins)
-            .ToDictionary(pin => pin.Key, pin => pin.Value);
+            .ToDictionary(pin => pin.Key, pin => pin.Value, StringComparer.OrdinalIgnoreCase);
 
     // The rule IDs of the table, a range such as IDE0300–IDE0305 expanded to each ID in it.
     static string[] BuildEnforcedRuleIds() =>
