@@ -47,6 +47,7 @@ import sys
 
 TEST_SUFFIX = ".Tests"
 HELPER_SUFFIX = ".Testing"
+SHARED_HELPERS = "src/Testing"
 SOLUTION = "OpenSettlers.slnx"
 CATEGORIES = "TestCategory!=Install&TestCategory!=Ghidra"
 SHARED_FILES = {"Directory.Build.props", "Directory.Build.targets", "global.json", "mise.toml", ".editorconfig"}
@@ -86,13 +87,21 @@ def folders(suffix):
     return sorted(found)
 
 
+def is_project(folder):
+    """Whether a folder is a project of its own: a test or helper project by its name, or one that holds a .csproj."""
+    if folder.endswith((TEST_SUFFIX, HELPER_SUFFIX)) or folder == SHARED_HELPERS:
+        return True
+    return os.path.isdir(folder) and any(name.endswith(".csproj") for name in os.listdir(folder))
+
+
 def cs_files(project):
     """The .cs files of a test or helper project at any depth, as repository paths in name order. Hidden folders, bin,
-    and obj are not searched."""
+    obj, and the folders of a project nested inside are not searched."""
     found = []
     for root, folder_names, names in os.walk(project):
-        folder_names[:] = [name for name in folder_names if searched(name)]
-        found += [os.path.join(root, name).replace(os.sep, "/") for name in names if name.endswith(".cs")]
+        root = root.replace(os.sep, "/")
+        folder_names[:] = [name for name in folder_names if searched(name) and not is_project(root + "/" + name)]
+        found += [root + "/" + name for name in names if name.endswith(".cs")]
     return sorted(found)
 
 
@@ -101,7 +110,7 @@ def test_files():
     (project folder, full name) pairs, which only a test project has)."""
     files = []
     tests = folders(TEST_SUFFIX)
-    shared = ["src/Testing"] if os.path.isdir("src/Testing") else []
+    shared = [SHARED_HELPERS] if os.path.isdir(SHARED_HELPERS) else []
     for project in tests + folders(HELPER_SUFFIX) + shared:
         tested = project in tests
         for path in cs_files(project):

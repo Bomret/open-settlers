@@ -209,6 +209,24 @@ public sealed class FocusedTestsTests
     }
 
     [TestMethod]
+    [DataRow("src/Domain.Tests/Huts/Inner.Tests")]
+    [DataRow("src/Domain.Tests/Huts/Inner.Testing")]
+    [DataRow("src/Domain.Tests/Huts/Tool")]
+    public void AProjectNestedInATestProjectKeepsItsFilesToItself(string nested)
+    {
+        Write($"{nested}/Inner.csproj", "<Project />");
+        Test("InnerTests", "new Hut();", nested);
+        var run = Run("--classes");
+
+        run.Exit.Should().Be(0, because: run.Stderr);
+        var listed = run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        listed.Count(name => name == "OpenSettlers.Tests.InnerTests")
+            .Should()
+            .Be(nested.EndsWith(".Tests", StringComparison.Ordinal) ? 1 : 0);
+        Run("--classes", "src/Domain.Tests").Stdout.Should().NotContain("InnerTests");
+    }
+
+    [TestMethod]
     public void ClassesWithAProjectNameOnlyTheClassesOfThatProject()
     {
         Test("ElsewhereTests", "new Hut();", "OpenSettlers.Tests");
