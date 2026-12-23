@@ -4,6 +4,7 @@
     <InternalsVisibleTo Include="OpenSettlers.MapView.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.Adapters.Simulation" />
     <Using Include="OpenSettlers.Application" />
     <Using Include="OpenSettlers.Application.Buildings" />
     <Using Include="OpenSettlers.Application.Commands" />

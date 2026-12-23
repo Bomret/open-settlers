@@ -1,6 +1,6 @@
 using OpenSettlers.Domain;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// Builds the typed <see cref="Map"/> from the layers of the original's encoding (<c>docs/rules/map-form.md</c>): the

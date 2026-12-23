@@ -1,4 +1,4 @@
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// The exporter of the typed building: it writes the original's status byte, worker word, fill word, and type index (the

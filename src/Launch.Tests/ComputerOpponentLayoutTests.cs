@@ -4,7 +4,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
 using OpenSettlers.Import.ContentSet;
 using OpenSettlers.Launch;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 

@@ -61,7 +61,7 @@ timer 0, state `0x19`, and the mode 0 (the boatman, job 1, takes `0x1a`: not por
 **Emulated:** the games `road-with-log` (a carrier that waits next to the flag, at the pass 785 of the chain game; it goes home
 through the states `0x44`, `0x19`, `0x10`, and 2 with the mode `0xfe`) and `road-waiting` match the settlers' 16 bytes, the flag
 items, and the map bytes after the click and after every pass until the carriers reach the castle's flag
-(`src/Adapters.Tests/removals.txt`). **Not run (inferred):** a carrier on the road that carries a good at the click (the
+(`src/Adapters.Tests/Buildings/removals.txt`). **Not run (inferred):** a carrier on the road that carries a good at the click (the
 code that counts it lost is read, and the counting back is shared with the other routines below, whose cases the games reach);
 the settler in state 2 with the mode `0xff` or a road direction (a worker or carrier on its way to the road).
 
@@ -239,7 +239,7 @@ What the routine does to the parts of a site:
 
 ## Taking a military building down
 
-**Status:** confirmed, emulated for the guard hut, the watchtower, and the large castle (`src/Adapters.Tests/military-removals.txt`).
+**Status:** confirmed, emulated for the guard hut, the watchtower, and the large castle (`src/Adapters.Tests/Buildings/military-removals.txt`).
 
 A building of the types 0xb, 0x15, and 0x16 takes a branch of `Building_Remove` (`0x4617fd`). The type byte with its two player bits dropped is `0x2c`, `0x54`, or `0x58`.
 A site has bit 7 and is no military building yet. The branch runs after the routine has marked the building (bit 5 of its status

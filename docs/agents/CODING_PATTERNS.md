@@ -6,8 +6,9 @@ Target audience: LLMs working in this repo. The folder layout is in `README.md` 
 
 `OpenSettlers.<Folder>`, one namespace per folder of `src/`. For example, `OpenSettlers.Formats`. Tests use
 `OpenSettlers.Tests`, in every test project. A feature folder adds its name to the namespace of its project
-([Feature folders](#feature-folders)). The adapters are the exception: `src/Adapters/Simulation/` is
-`OpenSettlers.Simulation`. Two source folders are exceptions too (ADR 0017): `src/Import.HistoryEdition/Formats/` is `OpenSettlers.Formats`, and `src/Import.OpenSettlers/` is
+([Feature folders](#feature-folders)). The adapters' one folder does the same: `src/Adapters/Simulation/` is
+`OpenSettlers.Adapters.Simulation`. Two source folders are exceptions (ADR 0017):
+`src/Import.HistoryEdition/Formats/` is `OpenSettlers.Formats`, and `src/Import.OpenSettlers/` is
 `OpenSettlers.Import.ContentSet`, because `OpenSettlers.Import.OpenSettlers` would shadow the root namespace inside
 `OpenSettlers.Import`.
 
@@ -21,7 +22,7 @@ The simulation is three class-library assemblies under `src/` that depend only i
   `CommandQueue`, the history, and the rules as behaviors (`CarrierBehavior`, `GoodsTransport`, `Removal`,
   `WalkHomeBehavior`, `HutWork`, `SettlerMovement`). It references the domain. A behavior takes its parts
   through its constructor. `GameParts` holds them wired, and `GameFactory` in the adapters builds them.
-- `Adapters/Simulation/` (`OpenSettlers.Simulation`): the edge. Importers (`MapImporter`, `MapGenerator`, `Layout`),
+- `Adapters/Simulation/` (`OpenSettlers.Adapters.Simulation`): the edge. Importers (`MapImporter`, `MapGenerator`, `Layout`),
   exporters (`GameDigest`, `SnapshotExporter`, `FlagEncoder`, `SettlerEncoder`, `BuildingEncoder`,
   `MapLayerExporter`), and `GameFactory`. It references the domain, the application, and the History Edition source,
   of which it names only `JobTableNames`, for the state names (INV-0011). `ProgramTablesImporter` is internal to the
@@ -37,13 +38,15 @@ domain, and a conversion from or to the original's bytes goes in the adapters.
 
 ## Feature folders
 
-`src/Domain/`, `src/Application/`, and their test projects are sorted into feature folders. The namespace of a file is
-the root namespace of its project followed by the folder path (ADR 0028), such as `OpenSettlers.Domain.Transport`,
-`OpenSettlers.Application.Transport`, and `OpenSettlers.Tests.Transport`.
+`src/Domain/`, `src/Application/`, their test projects, and `src/Adapters.Tests/` are sorted into feature folders. The
+namespace of a file is the root namespace of its project followed by the folder path (ADR 0028), such as
+`OpenSettlers.Domain.Transport`, `OpenSettlers.Application.Transport`, and `OpenSettlers.Tests.Transport`.
 
 - A source file goes to the feature whose rules it states, even when other features use it. Every job module and job
   type goes to `Jobs`. A file that belongs to no single feature stays in the project root.
-- A test goes to the feature whose behavior it checks. A test over several features stays in the root.
+- A test goes to the feature whose behavior it checks. A test over several features stays in the root, and so does a
+  helper that several features use. The removal of a building is behavior of `Buildings`, whatever the building: every
+  removal test and every recording of a removal goes there.
 - A recording goes to the feature whose behavior it records, inside the test project that holds it. Its project item
   has a `Link` with the bare file name, and every test opens it by that name.
 

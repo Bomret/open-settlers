@@ -2,7 +2,6 @@ using System.Linq;
 using OpenSettlers.Application.Testing;
 using OpenSettlers.Domain;
 using OpenSettlers.Domain.Testing;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Adapters.Testing;
 

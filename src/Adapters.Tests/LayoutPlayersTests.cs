@@ -1,6 +1,5 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using OpenSettlers.Simulation;
 using OpenSettlers.Testing;
 
 namespace OpenSettlers.Tests;

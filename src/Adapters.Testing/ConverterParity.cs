@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using OpenSettlers.Domain;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Adapters.Testing;
 

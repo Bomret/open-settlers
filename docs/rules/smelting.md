@@ -7,7 +7,7 @@ request are in [Mining buildings](mining-buildings.md). The ranks' words are in 
 classes are in [Food buildings](food-buildings.md#the-goods). Addresses and routine names are in the [Program index](program-index.md#simulation).
 
 **Emulated.** The smelters were run in the emulator (`tools/GhidraDump/emulate.py`, the verbs `goods` and `remove`) and compared with the engine:
-`src/Adapters.Tests/smelter-walks.txt` (`SmelterWalkTests`) and `src/Adapters.Tests/smelter-removals.txt` (`SmelterRemovalTests`). The
+`src/Adapters.Tests/Jobs/smelter-walks.txt` (`SmelterWalkTests`) and `src/Adapters.Tests/Buildings/smelter-removals.txt` (`SmelterRemovalTests`). The
 scenarios are an iron smelter with a coal and an iron ore, with the coal alone, and with the ore alone, a gold smelter with a coal and a gold
 ore, and an iron smelter with two coals and three ores. The tests that need no install are in `SmelterTests`.
 

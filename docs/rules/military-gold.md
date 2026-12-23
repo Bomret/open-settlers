@@ -5,7 +5,7 @@ a player's morale, gold total, and strength from them. Addresses and routine nam
 The buildings that ask for knights are in [Military buildings](military-buildings.md). The castle's own handler is in
 [Military settings](military-settings.md).
 
-**Emulated.** The gold request, its capacity, the knights' counts, and the morale words were emulated (`src/Adapters.Tests/military-gold.txt`,
+**Emulated.** The gold request, its capacity, the knights' counts, and the morale words were emulated (`src/Adapters.Tests/Military/military-gold.txt`,
 the verb `gold:`; `src/Domain.Tests/Military/morale-formula.txt`, the verb `morale:` of `tools/GhidraDump/emulate.py`, ADR 0008). The verb `gold:`
 runs the original's passes over a castle and a military building and lists the words of the players' blocks. The verb `morale:` runs the
 routine `0x42b1ce` alone on words it writes into a player's block. The verb `knights:` is `gold:` without the phase routine, so only the

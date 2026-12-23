@@ -7,7 +7,6 @@ using OpenSettlers.Application.Testing;
 using OpenSettlers.Domain;
 using OpenSettlers.Domain.Testing;
 using OpenSettlers.Import.HistoryEdition.Testing;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Adapters.Testing;
 

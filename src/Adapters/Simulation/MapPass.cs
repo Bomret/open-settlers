@@ -1,4 +1,4 @@
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// A step of <c>MapGen_Generate</c> after which the generation reports the map and the generator

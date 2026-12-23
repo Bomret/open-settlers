@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 // Reads the placed entries of a layout file: castle, flags, roads, buildings, settlers, and goods, each a step that
 // LayoutBuilder puts in a game. Its problems go into the file reader's list.

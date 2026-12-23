@@ -1,5 +1,3 @@
-using OpenSettlers.Simulation;
-
 namespace OpenSettlers.MapView;
 
 /// <summary>

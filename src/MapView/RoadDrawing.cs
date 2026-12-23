@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.MapView;
 

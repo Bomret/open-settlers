@@ -4,7 +4,6 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NSubstitute;
 using OpenSettlers.MapView;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 

@@ -5,7 +5,7 @@ and the flag search that starts it. Addresses and routine names are in the
 [Program index](program-index.md#simulation). The executor that calls the searches is in
 [Computer player](computer-player.md). The person's road rule is in [Roads](roads.md). Evidence: the program index rows
 of `0x46e00b`, `0x470032`, `0x46f7cb`, `0x46a599`, `0x46fe00`, and `0x46fe6d`, and the emulator verb `airoad`
-(`tools/GhidraDump/README.md`), whose recording `src/Adapters.Tests/computer-roads.txt` the tests of `ComputerRoads` replay.
+(`tools/GhidraDump/README.md`), whose recording `src/Adapters.Tests/Computer/computer-roads.txt` the tests of `ComputerRoads` replay.
 
 ## The road search
 

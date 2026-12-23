@@ -10,7 +10,7 @@ The placement, the materials, and the builder are in [Build sites](build-sites.m
 **Emulated.** The table values of the first sections were not emulated. A peek of the tables with the emulator
 (`tools/GhidraDump/emulate.py`) would give the same bytes the importer reads from `Siedler1.exe` at run time. The tests that read the
 install pin them (`ProgramTablesTests`). The request, the arrival, and the knights inside were emulated
-(`src/Adapters.Tests/knight-walks.txt`, below).
+(`src/Adapters.Tests/Military/knight-walks.txt`, below).
 
 ## Terms of the building's bytes
 
@@ -143,9 +143,9 @@ building. They are the building's two bits, and the flag item is not touched. Th
 
 The engine keeps the two bits as `Building.EnemyDistance`. `Territory.ScanEnemyDistance` runs the scan over the offsets the importer reads from `0x45f565` (`EnemyScan`),
 when a building is finished, placed finished by a layout, or captured. `Territory.Update` rescans every castle and military building in reach (territory.md).
-**Emulated:** `src/Adapters.Tests/enemy-distances.txt` (the `mission` verb with `dist`: the buildings of a second party after each placement, and the castle where no other
-owner stands near), `src/Adapters.Tests/castle-placement-distances.txt` (the `mission` verb with `distfirst`: the castle at its placement with another party's land in the first,
-second, and third group), and `src/Adapters.Tests/construction-scan.txt` (the `construct` verb with the click `e@`: the status bits of a site's building when its construction ends,
+**Emulated:** `src/Adapters.Tests/Military/enemy-distances.txt` (the `mission` verb with `dist`: the buildings of a second party after each placement, and the castle where no other
+owner stands near), `src/Adapters.Tests/Military/castle-placement-distances.txt` (the `mission` verb with `distfirst`: the castle at its placement with another party's land in the first,
+second, and third group), and `src/Adapters.Tests/Military/construction-scan.txt` (the `construct` verb with the click `e@`: the status bits of a site's building when its construction ends,
 with another party's land in the first group). The importer test compares the 60, 12, and 18 offsets with the emulator's. The recordings put another
 party's land in the first, second, and third group of the castle and in the first group of a finished site's building. No recording holds a finished site's building with
 no other owner in reach or with the other party's land in the second or third group: the scan is the same over the same offsets as the castle's.
@@ -207,9 +207,9 @@ Where more knights stand inside than the building wants, the tail sends the knig
 (state 7, byte 11 `0xfe`, byte 8 less `0x10`), where the node of the building's flag (the south-east neighbor) holds no settler. It picks the lowest job byte (`& 0x7c`),
 the newest of the list first, with a strict compare. The knight leaves the list, takes mode `0xfe` and the next state 2, and walks home as a worker does. The tail tests
 no road, no storage, and no player: the same code runs for each building.
-**Emulated:** the scenario `watchtower-surplus-lowest` of `src/Adapters.Tests/military-tail.txt` (a road to the castle); the scenario `watchtower-no-road` of
-`src/Adapters.Tests/knight-no-road.txt` (the road is taken down after the three knights stand inside: the knight steps out in state 7, and its next states are 5 with mode
-`0xfe` again, where the knight with a road walks on in state 2); the scenario `second-party-surplus` of `src/Adapters.Tests/second-party-passes.txt` (a second party's
+**Emulated:** the scenario `watchtower-surplus-lowest` of `src/Adapters.Tests/Military/military-tail.txt` (a road to the castle); the scenario `watchtower-no-road` of
+`src/Adapters.Tests/Military/knight-no-road.txt` (the road is taken down after the three knights stand inside: the knight steps out in state 7, and its next states are 5 with mode
+`0xfe` again, where the knight with a road walks on in state 2); the scenario `second-party-surplus` of `src/Adapters.Tests/Military/second-party-passes.txt` (a second party's
 guard hut, which has no road at all: the knight steps out in state 7 and is then in state 5). The engine's `CastleRoster.SendKnightOut` sends the knight the same way in each case.
 
 The second party's occupation bytes decide whether its building sends anyone out. The mission start writes `0x44444444` for player 1: occupation 4 on every line, so the
@@ -228,7 +228,7 @@ In both cases the building's byte 8 gains 1 (a knight on the way) and bit 7 of i
 does ([Settlers](settlers.md#walking-home), the walk to a hut). It takes state 15, then steps, then state 2 along the roads, then the step into the building at its flag
 (`0x43c7c2`), and then state 4.
 
-**Emulated:** `src/Adapters.Tests/knight-walks.txt` records the scenarios. They hold the three castle knights, the building's bytes, the nodes the player owns, and the castle storage's words.
+**Emulated:** `src/Adapters.Tests/Military/knight-walks.txt` records the scenarios. They hold the three castle knights, the building's bytes, the nodes the player owns, and the castle storage's words.
 The storage's words are the swords, the shields, the counter at `0x4a`, the jobless word, and the knight words at `0x6e` to `0x76`. They also hold the generator's words, over 2400 passes.
 The knight's states on the way are those of every worker.
 
@@ -253,7 +253,7 @@ The engine runs the update for the first knight. It ports none of the messages, 
 
 ## The knights inside
 
-**Status:** confirmed, **emulated** (`src/Adapters.Tests/knight-walks.txt`). The file holds the knights' bytes and the generator's words through 2400 passes inside, past many timer wraps.
+**Status:** confirmed, **emulated** (`src/Adapters.Tests/Military/knight-walks.txt`). The file holds the knights' bytes and the generator's words through 2400 passes inside, past many timer wraps.
 
 The states `0x46`, `0x47`, `0x48`, and `0x4b` (`0x43949a`, `0x4394cd`, `0x439500`, `0x439533`) read the job's level and take a limit
 from the dwords at `0x439569` (4000, 2000, 1000, 500, 250, 125, 62, 31, 0). They then jump through the entries of `0x43958d`: five routines, `0x439635` to
@@ -269,7 +269,7 @@ sequence moves with the knights inside, as the original's does.
 
 ## A second party's buildings
 
-**Status:** confirmed, **emulated** (`src/Adapters.Tests/mission-placements.txt`, the verb `mission:` of the emulator harness).
+**Status:** confirmed, **emulated** (`src/Adapters.Tests/Military/mission-placements.txt`, the verb `mission:` of the emulator harness).
 
 The start of the training mission 6 (`Game_PlacePlayers`, `0x41eeeb`) sets up an enemy as a second party, player 1, with no castle. Before
 its first building it gives the node `(0x14, 0x1a)` and its six neighbors to player 1, which sets their owner bits. It sets the castle bit of

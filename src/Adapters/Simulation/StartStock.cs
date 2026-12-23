@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// The goods a castle holds when it is placed (<c>docs/rules/castle.md</c>): 26 counts, interpolated by the

@@ -1,6 +1,6 @@
 using System;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// The exporter of the typed build-site verdict: it writes the numbers the original's evaluator leaves at <c>+0x100</c> (the node

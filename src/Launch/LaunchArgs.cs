@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
 using OpenSettlers.Domain;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Launch;
 
@@ -269,7 +268,7 @@ public sealed class LaunchArgs
                 else if (flag == SeedFlag)
                 {
                     seedGiven = true;
-                    if (Simulation.Seed.TryParse(value, out var parsed, out var reason))
+                    if (Adapters.Simulation.Seed.TryParse(value, out var parsed, out var reason))
                     {
                         seed = parsed;
                         seedText = value;

@@ -8,7 +8,6 @@ using OpenSettlers.Import.ContentSet;
 using OpenSettlers.Import.HistoryEdition;
 using OpenSettlers.Launch;
 using OpenSettlers.MapView;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Viewer;
 

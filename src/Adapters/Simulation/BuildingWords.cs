@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// How the exporters write a building type (ADR 0020, INV-0008, INV-0014): the original's code where the type's entry has one, and for an

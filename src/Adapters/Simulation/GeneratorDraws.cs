@@ -1,4 +1,4 @@
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// The game's random generator behind the <see cref="IRandomDraws"/> port: it continues from the generator the map's

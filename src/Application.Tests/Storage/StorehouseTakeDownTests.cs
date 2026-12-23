@@ -9,7 +9,7 @@ namespace OpenSettlers.Tests.Storage;
 // The storage branch of Building_Remove (0x4617fd, docs/rules/storehouse.md, "The take-down") over a storehouse, whichever way it goes: the click, the
 // computer's take-down (Removal.TakeDown), the capture's sweep, and a lost node. The tables are made up. The castle stands at 15,5 with its flag at
 // 16,6; a row of flags at 18,6, 20,6, and 22,6 is joined by roads east, and the storehouse stands at 21,5 with its flag at 22,6 (slot 3). The values of the
-// original's take-down are in the recordings of src/Adapters.Tests/storehouse-takedowns.txt, replayed by ARecordedTakeDownLosesTheStockAndEscapesAndFreesTheSettlersAsTheOriginalDoes.
+// original's take-down are in the recordings of src/Adapters.Tests/Buildings/storehouse-takedowns.txt, replayed by ARecordedTakeDownLosesTheStockAndEscapesAndFreesTheSettlersAsTheOriginalDoes.
 [TestClass]
 public sealed class StorehouseTakeDownTests
 {
@@ -125,7 +125,7 @@ public sealed class StorehouseTakeDownTests
             .Where(pair => Number(pair[0]) == job)
             .Sum(pair => Number(pair[1]));
 
-    // The take-downs of src/Adapters.Tests/storehouse-takedowns.txt (the emulator verb capture with down@0=3/2 and the setting stores, docs/rules/storehouse.md),
+    // The take-downs of src/Adapters.Tests/Buildings/storehouse-takedowns.txt (the emulator verb capture with down@0=3/2 and the setting stores, docs/rules/storehouse.md),
     // each replayed whole: the stock the line "start down" names, the settlers on the node as their jobs in slot order (the first, the keeper, is the
     // storehouse's own), the owner's strength and knights, and the total of resource 1 before it. The take-down must free the settlers the line "down" frees
     // (freed= as slots, counted from the first settler after the keeper), leave the owner's strength and the knights' counts it gives, and move the total of

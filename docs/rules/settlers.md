@@ -9,7 +9,7 @@ roads are in [Flags](flags.md) and [Roads](roads.md); the castle's first settler
 (castle, flags, roads), places a finished building on the node north-west of a flag, and runs the program's own
 routines for each pass: `0x428728`, the phase step, `0x46414d`, `0x42cb2d`, and `0x42f3d9`. The engine runs the same
 commands and matches the bytes of the worker's item and of the hut's item after every pass until the worker's first turn in
-state 4, in three games (`src/Adapters.Tests/worker-walks.txt`): a hut one road from the castle, a hut three
+state 4, in three games (`src/Adapters.Tests/Settlers/worker-walks.txt`): a hut one road from the castle, a hut three
 flags away over four roads, and a hut that gets a road only at pass 100. The flag pass sends a carrier to each road
 ([Carriers](carriers.md)), so the worker walks among carriers and waits where one stands on its way.
 
@@ -357,7 +357,7 @@ stubs lie at `0x42fca1` plus 8 times the state, so `0x1c` is `0x434946` and `0x1
 **Emulated.** The harness verb `home:` runs the passes of `wood:` and, before one pass, sends a chosen castle settler home
 (optionally moved to another node first, or put into another state and mode byte); the engine matches the settler's 16 bytes
 and the generator's words after every pass, and the word of its job in the castle's list of waiting settlers, until the
-settler waits in the castle in state 1, in six games (`src/Adapters.Tests/home-walks.txt`): settlers of the jobs 7, 2, and
+settler waits in the castle in state 1, in six games (`src/Adapters.Tests/Settlers/home-walks.txt`): settlers of the jobs 7, 2, and
 5 (the woodcutter) from the castle, a settler 11 nodes away whose search finds no flag and walks by random nodes (about 700
 passes), a settler in state `0x19` with mode 1 that meets the road's carrier and passes it, and a settler on a flag no road
 leads from to the castle, which takes state `0x19` with mode 1. The game takes the building table's dummy first, as a real
@@ -391,7 +391,7 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   `0xfe`). The walk is the walk of a worker to its hut: it steps along the route, at the castle's flag enters the castle
   (`0x43c7c2`), and takes state 4. Each player has its own storage, its castle. A settler of a player with no castle, such as
   a second party's knight sent home, finds no storage flag, so its pick fails and it keeps searching; it never enters another
-  player's castle. **Emulated** (`home-no-storage-left` of `src/Adapters.Tests/settler-searches.txt`, the castle taken down before the walk): the pick finds no flag and the settler
+  player's castle. **Emulated** (`home-no-storage-left` of `src/Adapters.Tests/Storage/settler-searches.txt`, the castle taken down before the walk): the pick finds no flag and the settler
   goes on in the states `0x10`, `0x19`, and 2 to the end of the run. `WalkHomeBehaviorTests` pins the missing fallback and `RemovalTests` the game running on.
 - **Passing (`0x43a6c1`).** A step east, south-east, or south onto a node that a walking settler (state 2 or 3) holds, and
   that settler is blocked on the node of this one (its byte 14 is the opposite direction less 6), swaps the two: each takes

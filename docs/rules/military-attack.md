@@ -11,7 +11,7 @@ take goes home on state `0x19` (`GoHome` in `FightBehavior`), which takes the wa
 **Emulated.** Part of the rules below were run in the emulator (ADR 0008) with the verb `attack:` of
 `tools/GhidraDump/EmulateMapStart.java`. It builds a castle, a second party's building as the target, and the player's own military buildings
 with chosen knight levels, clicks the target's node, presses a button of the window, and runs the passes after the launch. The recordings are
-`src/Adapters.Tests/attack-launches.txt`, and `AttackEmulatorTests` replays the engine against them (INV-0018). Each section's status names what
+`src/Adapters.Tests/Military/attack-launches.txt`, and `AttackEmulatorTests` replays the engine against them (INV-0018). Each section's status names what
 the recordings hold. A rule the recordings do not reach is marked **not emulated**: it was read from the program's instructions, and the
 expected values of the engine's tests for it come from that reading, not from a run.
 

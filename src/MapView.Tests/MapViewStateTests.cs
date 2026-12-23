@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.MapView;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 
@@ -143,7 +142,7 @@ public sealed class MapViewStateTests
     [TestMethod]
     public void TheNoLandScreenSeedGivesTheMapSeedZero()
     {
-        Simulation.Seed.TryParse(NoLandSeed, out var seed, out _).Should().BeTrue();
+        Adapters.Simulation.Seed.TryParse(NoLandSeed, out var seed, out _).Should().BeTrue();
         seed.ToMapSeed()
             .Should()
             .Be(

@@ -70,7 +70,7 @@
     <None Include="Computer/ring-searches.txt" Link="ring-searches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Computer/attack-scorers.txt" Link="attack-scorers.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
-      Include="../Adapters.Tests/storehouse-takedowns.txt"
+      Include="../Adapters.Tests/Buildings/storehouse-takedowns.txt"
       Link="storehouse-takedowns.txt"
       CopyToOutputDirectory="PreserveNewest"
     />

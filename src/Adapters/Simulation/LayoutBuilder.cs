@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 // Puts the steps of a layout in a game. A refusal names the file and the entry and stops the build.
 static class LayoutBuilder

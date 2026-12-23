@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
-using OpenSettlers.Simulation;
+using OpenSettlers.Tests.Military;
 
 namespace OpenSettlers.Tests;
 
