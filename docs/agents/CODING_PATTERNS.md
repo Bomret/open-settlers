@@ -37,12 +37,12 @@ domain, and a conversion from or to the original's bytes goes in the adapters.
 ## Feature folders
 
 `src/Domain/`, `src/Application/`, `src/MapView/`, their test projects, and `src/Adapters.Tests/` are sorted into
-feature folders. The namespace of a file is the root namespace of its project followed by the folder path (ADR 0028),
-such as `OpenSettlers.Domain.Transport`, `OpenSettlers.MapView.Drawing`, and `OpenSettlers.Tests.Transport`. The map
-view and its tests use the [view folders](#view-folders) in place of the game features.
+feature folders, and a feature folder is part of the namespace (ADR 0028), such as `OpenSettlers.Domain.Transport`,
+`OpenSettlers.MapView.Drawing`, and `OpenSettlers.Tests.Transport`. The map view and its tests use the
+[view folders](#view-folders) in place of the game features.
 
-The build refuses a namespace that does not follow its folder (IDE0130). [`CODING.md`](CODING.md), "What the build
-enforces", names the cases that stay with review. `FeatureFoldersTests` compares the two lists below with the tracked
+The build refuses a namespace that does not follow its folder (IDE0130), and `NamespaceFolderTests` covers the cases
+that the build accepts ([`CODING.md`](CODING.md), "What the build enforces"). `FeatureFoldersTests` compares the two lists below with the tracked
 top-level folders of the sorted projects, so a new feature folder gets its item in a list. It fails and names each
 folder its project's list does not hold, each listed folder that no project holds, and each folder of the History
 Edition tests that their library lacks.

@@ -19,8 +19,8 @@ public sealed class OneFilePerTypeTests
     {
         var root = PythonTool.RepoRoot();
         var tracked = RepositoryContentTests.TrackedFiles(root);
-        var files = Sources(root, tracked);
-        var projects = tracked.Where(file => file.EndsWith(".csproj", StringComparison.Ordinal)).ToList();
+        var files = SourceTree.Sources(root, tracked);
+        var projects = SourceTree.Projects(tracked);
 
         // The scan reaches the source and the test projects.
         files.Should().Contain(file => file.File.StartsWith("src/Domain/", StringComparison.Ordinal));
@@ -38,7 +38,8 @@ public sealed class OneFilePerTypeTests
     {
         string[] tracked = ["OpenSettlers.Tests/OneFilePerTypeTests.cs", "OpenSettlers.Tests/Gone.cs"];
 
-        Sources(PythonTool.RepoRoot(), tracked)
+        SourceTree
+            .Sources(PythonTool.RepoRoot(), tracked)
             .Select(file => file.File)
             .Should()
             .Equal("OpenSettlers.Tests/OneFilePerTypeTests.cs");
@@ -73,37 +74,20 @@ public sealed class OneFilePerTypeTests
         SpreadTypes(["src/A/A.csproj", "src/B/B.csproj"], files).Should().BeEmpty();
     }
 
-    // The tracked C# files that exist on disk, with their text.
-    static List<(string File, string Source)> Sources(string root, IEnumerable<string> tracked) =>
-        [
-            .. tracked
-                .Where(file => file.EndsWith(".cs", StringComparison.Ordinal) && File.Exists(Path.Combine(root, file)))
-                .Select(file => (File: file, Source: File.ReadAllText(Path.Combine(root, file)))),
-        ];
-
     // One line per type that lies in more than one file: its name and those files. A type is one within its project, the
     // folder of the nearest project file above a source file.
     static string[] SpreadTypes(IEnumerable<string> projects, IEnumerable<(string File, string Source)> files)
     {
-        var folders = projects.Select(FolderOf).ToHashSet(StringComparer.Ordinal);
-
-        string ProjectOf(string file)
-        {
-            var folder = FolderOf(file);
-            while (folder.Length > 0 && !folders.Contains(folder))
-            {
-                folder = FolderOf(folder);
-            }
-
-            return folder;
-        }
+        var folders = projects.Select(SourceTree.FolderOf).ToHashSet(StringComparer.Ordinal);
 
         return
         [
             .. files
                 .SelectMany(file =>
                     TypeNames(file.Source)
-                        .Select(name => (Type: (Project: ProjectOf(file.File), Name: name), file.File))
+                        .Select(name =>
+                            (Type: (Project: SourceTree.ProjectFolderOf(folders, file.File), Name: name), file.File)
+                        )
                 )
                 .GroupBy(declaration => declaration.Type, declaration => declaration.File)
                 .Select(type => (type.Key.Name, Files: type.Distinct().Order(StringComparer.Ordinal).ToList()))
@@ -112,9 +96,6 @@ public sealed class OneFilePerTypeTests
                 .Order(StringComparer.Ordinal),
         ];
     }
-
-    // The folder of a repository-relative path, empty at the root.
-    static string FolderOf(string path) => path[..Math.Max(path.LastIndexOf('/'), 0)];
 
     // The full names of the types a source declares, with their nesting and number of type parameters. A file-local type,
     // and a type nested in one, is its file's own and is left out.

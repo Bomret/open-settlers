@@ -77,7 +77,7 @@ The root `.editorconfig` turns the rules in this table into build errors. Each h
 
 Two places are exempt from IDE0130, and from that rule alone, each through its own section of the root `.editorconfig`: the Godot views in `src/Viewer/`, which compile in the root project, and `src/Generators/IsExternalInit.cs`, whose namespace the compiler fixes.
 
-IDE0130 judges a declared namespace, and it skips some of those. These cases stay with review: a file with no namespace declaration, a file under a folder whose name is no C# identifier, nested namespace declarations, and a namespace that declares a partial type with more than one declaration, a generated declaration included.
+IDE0130 judges a declared namespace, and it skips some of those: a file with no namespace declaration, a file under a folder whose name is no C# identifier, nested namespace declarations, and a namespace that declares a partial type with more than one declaration, a generated declaration included. The build accepts these, and `NamespaceFolderTests` fails the unit tests for them. It compares the namespace of every type in every tracked C# file with the project's root namespace followed by the folder path, with the same two exemptions. A file that declares no type, such as a file of global usings, needs no namespace.
 
 | Rule | ID |
 |------|----|
