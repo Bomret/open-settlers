@@ -482,8 +482,9 @@ takes a road. A number the engine does not port yet is an unported job.
 _Avoid_: role, profession, class
 
 **Job module**
-The code one layer holds for one job, found by that layer without a list: the job and its data in the domain,
-its rules in the application, its tables and names in the adapters, its look in the map view.
+The code one layer holds for one job, found by that layer without a list. The domain holds the job and its data, and
+the application holds its rules. The History Edition source holds its tables and state names. Each import source holds
+its look.
 _Avoid_: plugin, handler, job class
 
 **Converter**
