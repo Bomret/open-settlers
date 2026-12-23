@@ -28,5 +28,5 @@ source keeps the root namespace `OpenSettlers.Import.ContentSet`, for the reason
 - Two exemptions stand. The Godot views compile in the root project, and the compiler fixes the namespace of the init
   marker of the generators.
 - IDE0130 does not judge every file. [`CODING.md`](../agents/CODING.md), "What the build enforces", names the cases that
-  stay with review.
+  the build accepts and the unit tests cover.
 - The generators find types by their full name, so a move of such a type changes its generator with it.

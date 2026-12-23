@@ -12,8 +12,7 @@
     <Using Include="OpenSettlers.Domain.Jobs" />
   </ItemGroup>
   <ItemGroup>
-    <!-- InstallInitializerTests, OneFilePerTypeTests, OriginalCodeBoundaryTests, PlayerLiteralBoundaryTests, and
-         PositionalRecordTests parse sources with it. -->
+    <!-- For the repository tests that parse C# sources. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
