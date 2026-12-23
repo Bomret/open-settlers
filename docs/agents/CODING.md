@@ -77,6 +77,8 @@ The root `.editorconfig` turns the rules in this table into build errors. Each h
 
 Two places are exempt from IDE0130, and from that rule alone, each through its own section of the root `.editorconfig`: the Godot views in `src/Viewer/`, which compile in the root project, and `src/Generators/IsExternalInit.cs`, whose namespace the compiler fixes.
 
+IDE0130 judges a declared namespace. A file with no namespace declaration, and a file under a folder whose name is no C# identifier, stay with review.
+
 | Rule | ID |
 |------|----|
 | Access modifiers: no default modifier | IDE0040 |
