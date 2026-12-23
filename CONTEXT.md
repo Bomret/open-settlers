@@ -450,7 +450,7 @@ line, second line, front line) is its enemy distance, and the player's occupatio
 _Avoid_: border distance, threat level, danger
 
 **Morale**
-A player's fighting spirit, which weighs in its knights' attacks. The gold the player holds in its castle and its
+A player's fighting spirit, which weighs in its knights' attacks. The gold the player holds in its storages and its
 military buildings sets it, as a share of all the gold in the game, and taking or losing a castle moves it. It changes no
 knight's level.
 _Avoid_: motivation, moral, fighting strength, gold bonus
@@ -502,7 +502,7 @@ The one job that works in every added converter, its rules reading the recipe of
 _Avoid_: generic worker, converter job
 
 **Activity**
-What a settler does at one moment, with exactly the data that doing it needs: waiting in the castle, walking
+What a settler does at one moment, with exactly the data that doing it needs: waiting in a storage, walking
 along a road, searching for a tree, walking home. A settler has one activity at a time and leaves it for the
 next. Each activity keeps the code of the original's settler state it stands for; the converter worker's work
 stands for the state its recipe names, and a recipe of an added converter names none.
