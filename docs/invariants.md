@@ -139,7 +139,7 @@ Statement: No rule of the domain or the application reads or branches on an orig
 Breaks: silently
 Check: `OriginalCodeBoundaryTests` (`OpenSettlers.Tests/OriginalCodeBoundaryTests.cs`) parses `src/Domain` and `src/Application` for reads of an original code (the code members, the job lookup, and the job number names), with planted violations as positive controls. Reviewers check that a new fact of an original entry is read from its table into the entry, not derived from its code.
 Symbols: GoodEntry.OriginalCode, BuildingEntry.OriginalCode, JobEntry.OriginalCode, Job.Of
-Paths: src/Domain/**, src/Application/**
+Paths: src/Domain/**, src/Application/**, src/Adapters/**, src/Import.HistoryEdition/**, src/MapView/**
 
 ### INV-0015
 
@@ -193,7 +193,7 @@ Concepts: Player, Command
 Statement: A player changes the game only through commands. Each command kind applies for every player in the game by the same rule, so a source of commands for players 1 to 3, such as a computer opponent, adds no other way into the simulation.
 Breaks: silently
 Check: a test applies each command kind for players 0 to 3 on mirrored ground and compares what changed. Reviewers check that no type outside the command handlers and the game's own passes writes a player's state.
-Paths: src/Application/**
+Paths: src/Application/**, src/Adapters/Simulation/**, src/MapView/**, src/Viewer/**
 
 ### INV-0021
 
