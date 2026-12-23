@@ -290,4 +290,86 @@ public sealed class PlayerBlocksTests
         blocks.GoldInBuildings[0].Should().Be(0);
         blocks.GoldInBuildings[2].Should().Be(0);
     }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(Territory.Players)]
+    public void TheCastleEmergencyAndCountdownMembersRefuseAPlayerOutside0To3NamingIt(int player)
+    {
+        var blocks = NewBlocks();
+        Action[] calls =
+        [
+            () => blocks.HasCastle(player),
+            () => blocks.CastleOf(player),
+            () => blocks.PlaceCastle(player, default),
+            () => blocks.Emergency(player),
+            () => blocks.Countdowns(player),
+        ];
+
+        foreach (var call in calls)
+        {
+            call.Should().Throw<ArgumentOutOfRangeException>().WithMessage($"player {player} is outside 0 to 3*");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(Territory.Players)]
+    public void TheOtherMembersAnswerFalseOrNullOrThrowAsTheyDoForAPlayerOutside0To3(int player)
+    {
+        var blocks = NewBlocks();
+
+        blocks.IsInGame(player).Should().BeFalse();
+        blocks.HasGameBit(player).Should().BeFalse();
+        blocks.IsSecondParty(player).Should().BeFalse();
+        blocks.IsComputer(player).Should().BeFalse();
+        blocks.ComputerOf(player).Should().BeNull();
+        blocks.GoalsOf(player).Should().BeNull();
+        blocks.FieldsOf(player).Should().BeNull();
+        FluentActions.Invoking(() => blocks.Threshold(player)).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => blocks.WordsOf(player)).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => blocks.KnightMade(player)).Should().Throw<IndexOutOfRangeException>();
+        FluentActions.Invoking(() => blocks.KnightPromoted(player, 0)).Should().Throw<IndexOutOfRangeException>();
+        FluentActions.Invoking(() => blocks.SetExecutorState(player, 1)).Should().Throw<IndexOutOfRangeException>();
+    }
+
+    // 0x428a75 counts the words +0x1b0 and +0x1b2 down only where byte 2 has bit 7, and the surge word wherever its own bit is set.
+    [TestMethod]
+    public void TheCountdownStepCountsTheTwoWordsForAComputerPlayerAloneAndTheSurgeForEveryPlayer()
+    {
+        var blocks = new PlayerBlocks(
+            new Dictionary<MilitarySetting, int>(),
+            new GameStart
+            {
+                Players =
+                [
+                    new PlayerSetup { Player = 0 },
+                    new PlayerSetup
+                    {
+                        Player = 1,
+                        Computer = new ComputerPlayer
+                        {
+                            Character = new Character { Value = 1 },
+                            Intelligence = new Intelligence { Value = 0 },
+                        },
+                    },
+                ],
+            },
+            characters: new CharacterTable([
+                .. Enumerable.Range(0, 11).Select(_ => new ushort[CharacterTable.Words]),
+            ])
+        );
+        foreach (var player in new[] { 0, 1 })
+        {
+            var countdowns = blocks.Countdowns(player);
+            (countdowns.First, countdowns.Second, countdowns.Surge, countdowns.SurgeRuns) = (5, 7, 9, true);
+        }
+
+        blocks.StepCountdowns();
+
+        var human = blocks.Countdowns(0);
+        var computer = blocks.Countdowns(1);
+        (human.First, human.Second, human.Surge).Should().Be((5, 7, 8));
+        (computer.First, computer.Second, computer.Surge).Should().Be((4, 6, 8));
+    }
 }
