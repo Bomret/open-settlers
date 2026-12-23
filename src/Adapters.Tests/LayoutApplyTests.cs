@@ -14,7 +14,7 @@ public sealed class LayoutApplyTests
     const string Road = """ "roads": [{"x": 11, "y": 11, "directions": [0, 0, 0]}], """;
     const string Hut = """ "buildings": [{"type": "woodcutter-hut", "x": 13, "y": 10}] """;
 
-    // The reasons the game gives for a refused entry (Layout.Refusal).
+    // The reasons the game gives for a refused entry (LayoutBuilder.Refusal).
     const string CastleRefusal = "the node is no castle site, the original refuses it there";
     const string FlagRefusal =
         "the original's flag button does not allow a flag on the node: the castle must stand, and the node must hold no flag, "

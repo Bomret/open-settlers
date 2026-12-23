@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 
 namespace OpenSettlers.Simulation;
 
@@ -49,7 +48,7 @@ public sealed record LayoutResult
 /// flag at the node.</item>
 /// </list>
 /// </summary>
-public sealed partial class Layout
+public sealed class Layout
 {
     /// <summary>
     /// The terrain letters, in the order of the terrain codes 0 to 15 (<c>docs/rules/map-form.md</c>): the letter at
@@ -63,21 +62,15 @@ public sealed partial class Layout
     /// <summary>The characters of the <c>lakes</c> grid: <c>.</c> leaves Flags bit 6 clear, <c>L</c> sets it.</summary>
     public const string LakeCharacters = ".L";
 
-    static readonly JsonDocumentOptions Options = new()
-    {
-        CommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-    };
-
     readonly string[] _height;
     readonly string[] _terrain;
     readonly string[] _terrainLower;
     readonly string[]? _lakes;
     readonly IReadOnlyList<PlacedObject> _objects;
-    readonly IReadOnlyList<Step> _steps;
+    readonly IReadOnlyList<LayoutStep> _steps;
     readonly string _file;
 
-    Layout(
+    internal Layout(
         string file,
         MapSize size,
         Seed seed,
@@ -86,7 +79,7 @@ public sealed partial class Layout
         string[] terrainLower,
         string[]? lakes,
         IReadOnlyList<PlacedObject> objects,
-        IReadOnlyList<Step> steps
+        IReadOnlyList<LayoutStep> steps
     )
     {
         _file = file;
@@ -113,7 +106,7 @@ public sealed partial class Layout
     /// </summary>
     public static LayoutResult Read(string jsonc, string file = "layout")
     {
-        var reader = new Reader(file);
+        var reader = new LayoutReader(file);
         var layout = reader.Read(jsonc);
 
         return layout is not null && reader.Problems.Count == 0
@@ -144,6 +137,50 @@ public sealed partial class Layout
 
         return Read(text, path);
     }
+
+    /// <summary>
+    /// The setup of the game this layout plays on, read from the whole file before any entry applies: player 0, and each other player
+    /// a castle, flag, road, or building entry names. A player with building entries and no castle entry is a second party; every other
+    /// player has an economy. A game made without it refuses the entries of the players it lacks.
+    /// </summary>
+    public GameStart Setup =>
+        new()
+        {
+            Players =
+            [
+                new PlayerSetup { Player = 0 },
+                .. _steps
+                    .Select(step => step.Command.Player)
+                    .Where(player => player != 0)
+                    .Distinct()
+                    .Order()
+                    .Select(player => new PlayerSetup
+                    {
+                        Player = player,
+                        SecondParty =
+                            _steps.Any(step =>
+                                step.Command.Kind == CommandKind.PlaceBuilding && step.Command.Player == player
+                            )
+                            && !_steps.Any(step =>
+                                step.Command.Kind == CommandKind.PlaceCastle && step.Command.Player == player
+                            ),
+                        Computer = _steps
+                            .FirstOrDefault(step =>
+                                step.Command.Kind == CommandKind.PlaceCastle && step.Command.Player == player
+                            )
+                            ?.Computer,
+                    }),
+            ],
+        };
+
+    /// <summary>
+    /// Builds the castle, flags, roads, and buildings of the layout in the game, one entry at a time in the order the
+    /// file lists them (key by key, entry by entry), as <see cref="Game.Enqueue"/> takes them at the game's tick: the
+    /// effect of each entry is known before the next is queued. Returns null when every entry was built, or the
+    /// problem <c>file: entry: reason</c> of the first entry the game refused, which stops the build. A refusal leaves
+    /// the earlier entries in the game, so the caller shows nothing of it and starts no play on that game.
+    /// </summary>
+    public string? Apply(Game game) => LayoutBuilder.Apply(game, _steps, _file);
 
     /// <summary>
     /// Builds the map the layout draws, with the random generator at the state the map generator leaves it in for
@@ -248,274 +285,6 @@ public sealed partial class Layout
                     flags[tile] |= 0x40;
                 }
             }
-        }
-    }
-
-    // Reads one file's text and collects every problem it can find; entries that depend on a bad entry are skipped.
-    sealed partial class Reader(string file)
-    {
-        readonly List<string> _problems = [];
-
-        public IReadOnlyList<string> Problems => _problems;
-
-        public Layout? Read(string jsonc)
-        {
-            JsonDocument document;
-            try
-            {
-                document = JsonDocument.Parse(jsonc, Options);
-            }
-            catch (JsonException e)
-            {
-                Fail("syntax", e.Message);
-
-                return null;
-            }
-
-            using (document)
-            {
-                var root = document.RootElement;
-                if (root.ValueKind != JsonValueKind.Object)
-                {
-                    Fail("layout", "the file must hold one object");
-
-                    return null;
-                }
-
-                var entries = new Dictionary<string, JsonElement>();
-                foreach (var property in root.EnumerateObject())
-                {
-                    if (!entries.TryAdd(property.Name, property.Value))
-                    {
-                        Fail(property.Name, "given twice");
-                    }
-                    else if (
-                        property.Name
-                        is not (
-                            "size"
-                            or "seed"
-                            or "height"
-                            or "terrain"
-                            or "terrainLower"
-                            or "lakes"
-                            or "objects"
-                            or "castle"
-                            or "flags"
-                            or "roads"
-                            or "buildings"
-                            or "settlers"
-                            or "goods"
-                        )
-                    )
-                    {
-                        Fail(property.Name, "unknown entry");
-                    }
-                }
-
-                foreach (
-                    var name in new[] { "size", "seed", "height", "terrain" }.Where(name => !entries.ContainsKey(name))
-                )
-                {
-                    Fail(name, "missing");
-                }
-
-                var size = entries.TryGetValue("size", out var sizeEntry) ? ReadSize(sizeEntry) : null;
-                var seed = entries.TryGetValue("seed", out var seedEntry) ? ReadSeed(seedEntry) : null;
-                var height = entries.TryGetValue("height", out var heightEntry)
-                    ? ReadGrid("height", heightEntry, size, HeightCharacters, "a height character, 0-9 or a-v")
-                    : null;
-                var terrain = ReadTerrain("terrain");
-                var lower = entries.ContainsKey("terrainLower") ? ReadTerrain("terrainLower") : terrain;
-                var lakes = entries.TryGetValue("lakes", out var lakesEntry)
-                    ? ReadGrid("lakes", lakesEntry, size, LakeCharacters, "a lake character, . or L")
-                    : null;
-                var objects = entries.TryGetValue("objects", out var objectsEntry)
-                    ? ReadObjects(objectsEntry, size)
-                    : [];
-                var steps = ReadSteps(root, size);
-
-                return
-                    size is null
-                    || seed is null
-                    || height is null
-                    || terrain is null
-                    || lower is null
-                    || (lakes is null && entries.ContainsKey("lakes"))
-                    || objects is null
-                    || steps is null
-                    ? null
-                    : new Layout(file, size, seed.Value, height, terrain, lower, lakes, objects, steps);
-
-                string[]? ReadTerrain(string name) =>
-                    entries.TryGetValue(name, out var entry)
-                        ? ReadGrid(name, entry, size, TerrainLetters, $"a terrain letter, one of {TerrainLetters}")
-                        : null;
-            }
-        }
-
-        void Fail(string entry, string reason) => _problems.Add($"{file}: {entry}: {reason}");
-
-        MapSize? ReadSize(JsonElement entry)
-        {
-            if (entry.ValueKind != JsonValueKind.Number || !entry.TryGetInt32(out var value))
-            {
-                Fail("size", "must be a whole number, 1, 2, or 3");
-
-                return null;
-            }
-
-            if (!MapSize.TryFromValue(value, out var size, out var problem))
-            {
-                Fail("size", problem);
-            }
-
-            return size;
-        }
-
-        Seed? ReadSeed(JsonElement entry)
-        {
-            var text = entry.ValueKind == JsonValueKind.String ? entry.GetString() : null;
-            if (text is null)
-            {
-                Fail("seed", "must be a string of 16 digits from 1 to 8");
-
-                return null;
-            }
-
-            if (!Simulation.Seed.TryParse(text, out var seed, out var problem))
-            {
-                Fail("seed", problem);
-
-                return null;
-            }
-
-            return seed;
-        }
-
-        // A grid of one string for each row; the shape is checked against the size where the size is good.
-        string[]? ReadGrid(string name, JsonElement entry, MapSize? size, string alphabet, string expected)
-        {
-            if (
-                entry.ValueKind != JsonValueKind.Array
-                || entry.EnumerateArray().Any(r => r.ValueKind != JsonValueKind.String)
-            )
-            {
-                Fail(name, "must be a list of strings, one for each row");
-
-                return null;
-            }
-
-            var rows = entry.EnumerateArray().Select(row => row.GetString()!).ToArray();
-            var good = true;
-            if (size is not null && rows.Length != size.Height)
-            {
-                Fail(name, $"has {rows.Length} rows, the map has {size.Height}");
-                good = false;
-            }
-
-            for (var y = 0; y < rows.Length; y++)
-            {
-                if (size is not null && rows[y].Length != size.Width)
-                {
-                    Fail($"{name}[{y}]", $"has {rows[y].Length} characters, the map is {size.Width} wide");
-                    good = false;
-                }
-                else if (rows[y].AsSpan().IndexOfAnyExcept(alphabet.AsSpan()) is var column and >= 0)
-                {
-                    Fail($"{name}[{y}]", $"column {column}: '{rows[y][column]}' is not {expected}");
-                    good = false;
-                }
-            }
-
-            return good ? rows : null;
-        }
-
-        List<PlacedObject>? ReadObjects(JsonElement entry, MapSize? size)
-        {
-            if (entry.ValueKind != JsonValueKind.Array)
-            {
-                Fail("objects", "must be a list of {\"x\", \"y\", \"code\"}");
-
-                return null;
-            }
-
-            var objects = new List<PlacedObject>();
-            var good = true;
-            var index = -1;
-            foreach (var drawn in entry.EnumerateArray())
-            {
-                index++;
-                var name = $"objects[{index}]";
-                if (drawn.ValueKind != JsonValueKind.Object)
-                {
-                    Fail(name, "must be {\"x\", \"y\", \"code\"}");
-                    good = false;
-
-                    continue;
-                }
-
-                var unknown = drawn
-                    .EnumerateObject()
-                    .Select(p => p.Name)
-                    .FirstOrDefault(n => n is not ("x" or "y" or "code"));
-                if (unknown is not null)
-                {
-                    Fail(name, $"unknown key {unknown}, an object has x, y, and code");
-                    good = false;
-
-                    continue;
-                }
-
-                if (
-                    !Whole(drawn, "x", out var x)
-                    || !Whole(drawn, "y", out var y)
-                    || !Whole(drawn, "code", out var code)
-                )
-                {
-                    Fail(name, "x, y, and code must each be a whole number");
-                    good = false;
-
-                    continue;
-                }
-
-                if (code is < 1 or > 127)
-                {
-                    Fail(name, $"the object code {code} is not from 1 to 127");
-                    good = false;
-                }
-                else if (size is not null && (x < 0 || x >= size.Width || y < 0 || y >= size.Height))
-                {
-                    Fail(name, $"the tile {x},{y} lies outside the {size.Width} by {size.Height} map");
-                    good = false;
-                }
-                else if (objects.Any(o => o.X == x && o.Y == y))
-                {
-                    Fail(name, $"the tile {x},{y} already holds an object");
-                    good = false;
-                }
-                else
-                {
-                    objects.Add(
-                        new PlacedObject
-                        {
-                            X = x,
-                            Y = y,
-                            Object = new MapObject { Code = (byte)code },
-                        }
-                    );
-                }
-            }
-
-            return good ? objects : null;
-        }
-
-        static bool Whole(JsonElement drawn, string key, out int value)
-        {
-            value = 0;
-
-            return drawn.TryGetProperty(key, out var element)
-                && element.ValueKind == JsonValueKind.Number
-                && element.TryGetInt32(out value);
         }
     }
 }

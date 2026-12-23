@@ -6,7 +6,7 @@ namespace OpenSettlers.Tests;
 
 // The refusals of the layout readers (sweep #244 F70-F75). Each fixture holds exactly one fault, because the readers check
 // in a fixed order and report one reason. The expected reasons are the wording the readers' documentation states
-// (Layout, Layout.Placement): "whole number" means a JSON number System.Text.Json reads as an int.
+// (LayoutReader, LayoutEntryReader): "whole number" means a JSON number System.Text.Json reads as an int.
 [TestClass]
 public sealed class LayoutRefusalTests
 {

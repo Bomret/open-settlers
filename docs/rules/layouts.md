@@ -257,7 +257,7 @@ Some settlers have no entry state here. These are every other state of a settler
 
 ## In the engine
 
-`Layout.Placement.cs` reads the castle entry's `computer` key into `Layout.Setup` (`PlayerSetup.Computer`), which the game start carries to `PlayerBlocks`. `Layout.Placement.cs` reads the `buildings`, `settlers`, and `goods` keys. It reads the castle entry's `stock` and `settlers` too. They travel on the castle's command (`Command.Stock` and `Command.Settlers`) to `PlaceCastleHandler` and `CastleRoster.CreateCastleSettlers`. `Game.PlaceFinishedBuilding` stands the finished building
+`LayoutEntryReader.cs` reads the castle entry's `computer` key into `Layout.Setup` (`PlayerSetup.Computer`), which the game start carries to `PlayerBlocks`. `LayoutEntryReader.cs` reads the `buildings`, `settlers`, and `goods` keys. It reads the castle entry's `stock` and `settlers` too. They travel on the castle's command (`Command.Stock` and `Command.Settlers`) to `PlaceCastleHandler` and `CastleRoster.CreateCastleSettlers`. `Game.PlaceFinishedBuilding` stands the finished building
 (`BuildingPlacement.PlaceFinished`). For a building of a job whose rules module declares `CanStandInHut` (a woodcutter, a stonecutter, a forester, a miller, a fisher, a farmer, a butcher, a baker, or a pig farmer; `WalkBehavior.StandsWorker`) the entry then calls `WalkBehavior.StandWorkerInHut` (`Game.Walks`), the entry state of
 the settler in his hut.
 `CarrierBehavior.PlaceCarrierOnRoad` and `GoodsTransport.PlaceGood` are the carrier's and the good's. A settler for a road that the layout has not built before it fails the
