@@ -12,7 +12,8 @@
     <Using Include="OpenSettlers.Domain.Jobs" />
   </ItemGroup>
   <ItemGroup>
-    <!-- InstallInitializerTests and PositionalRecordTests parse sources with it. -->
+    <!-- InstallInitializerTests, OneFilePerTypeTests, OriginalCodeBoundaryTests, PlayerLiteralBoundaryTests, and
+         PositionalRecordTests parse sources with it. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
   <ItemGroup>
