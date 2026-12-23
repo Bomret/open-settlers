@@ -14,7 +14,7 @@ namespace OpenSettlers.Tests;
 public sealed class JobGeneratorTests
 {
     const string Domain = """
-        namespace OpenSettlers.Domain;
+        namespace OpenSettlers.Domain.Jobs;
         public abstract partial record Job { public abstract int Code { get; } }
         public sealed record UnportedJob(int Code) : Job { public override int Code { get; } = Code; }
         [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]
@@ -45,7 +45,7 @@ public sealed class JobGeneratorTests
 
     static string JobSource(string declaration, string name, string number) =>
         $$"""
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             [JobName("{{name.ToLowerInvariant()}}", "made-up evidence")]
             {{declaration}} {{name}} : Job { {{number}} public override int Code => Number; }
             """;
@@ -56,7 +56,7 @@ public sealed class JobGeneratorTests
         JobSource("public sealed record", "Alpha", "public const int Number = 1;"),
         JobSource("public sealed record", "Beta", "public const int Number = 2;"),
         """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             [JobName("range-0", "made-up evidence", Level = 0)]
             [JobName("range-1", "made-up evidence", Level = 1)]
             [JobName("range-2", "made-up evidence", Level = 2)]
@@ -80,8 +80,8 @@ public sealed class JobGeneratorTests
             .Count(d => d.Severity == DiagnosticSeverity.Error)
             .Should()
             .Be(0, because: string.Join("; ", output.GetDiagnostics()));
-        text.Should().Contain("Domain.Alpha()");
-        text.Should().Contain("Domain.Range(code - 10)");
+        text.Should().Contain("Domain.Jobs.Alpha()");
+        text.Should().Contain("Domain.Jobs.Range(code - 10)");
         text.Should().Contain("new UnportedJob(code)");
     }
 
@@ -151,7 +151,7 @@ public sealed class JobGeneratorTests
         var (diagnostics, text, _) = Run(
             Domain,
             """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             [JobName("split", "made-up evidence")]
             public sealed partial record Split : Job { public const int Number = 9; public override int Code => Number; }
             public sealed partial record Split : Job;
@@ -159,7 +159,7 @@ public sealed class JobGeneratorTests
         );
 
         diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
-        text.Should().Contain("9 => new global::OpenSettlers.Domain.Split()");
+        text.Should().Contain("9 => new global::OpenSettlers.Domain.Jobs.Split()");
     }
 
     [TestMethod]
@@ -169,7 +169,7 @@ public sealed class JobGeneratorTests
             Domain,
             JobSource("public sealed record", "Alpha", "public const int Number = 1;"),
             """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             [JobName("codeless", "made-up evidence")]
             public sealed record Codeless : Job { public override int Code => 0; }
             """
@@ -177,9 +177,9 @@ public sealed class JobGeneratorTests
 
         diagnostics.Length.Should().Be(0, because: string.Join("; ", diagnostics));
         output.GetDiagnostics().Count(d => d.Severity == DiagnosticSeverity.Error).Should().Be(0);
-        text.Should().Contain("\"codeless\" => new global::OpenSettlers.Domain.Codeless()");
-        text.Should().Contain("global::OpenSettlers.Domain.Codeless => \"codeless\"");
-        text.Contains("1 => new global::OpenSettlers.Domain.Codeless()").Should().BeFalse();
+        text.Should().Contain("\"codeless\" => new global::OpenSettlers.Domain.Jobs.Codeless()");
+        text.Should().Contain("global::OpenSettlers.Domain.Jobs.Codeless => \"codeless\"");
+        text.Contains("1 => new global::OpenSettlers.Domain.Jobs.Codeless()").Should().BeFalse();
         text.Should().Contain("code is 1;");
     }
 
@@ -198,7 +198,7 @@ public sealed class JobGeneratorTests
         var (diagnostics, _, _) = Run(
             Domain,
             """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             public sealed record Fickle(int Level) : Job
             {
                 public const int Number = 3;
@@ -219,7 +219,7 @@ public sealed class JobGeneratorTests
         var (diagnostics, text, output) = Run(
             Domain,
             """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             public sealed record Backward(int Level) : Job
             {
                 public const int Number = 7;
@@ -298,7 +298,7 @@ public sealed class JobGeneratorTests
         var (diagnostics, text, _) = Run(
             Domain,
             """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             public abstract record Middle : Job;
             """
         );
@@ -313,7 +313,7 @@ public sealed class JobGeneratorTests
         // This UnportedJob is not sealed, has no number and no name, so a generator that took it for a job would report it.
         var (diagnostics, _, _) = Run(
             """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             public abstract partial record Job { public abstract int Code { get; } }
             public record UnportedJob(int Code) : Job { public override int Code { get; } = Code; }
             """
@@ -345,7 +345,7 @@ public sealed class JobGeneratorTests
             Domain,
             JobSource("public sealed record", "Alpha", "public const int Number = 1;"),
             """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             [JobName("alpha", "made-up evidence")]
             public sealed record Twin : Job { public const int Number = 2; public override int Code => Number; }
             """
@@ -364,7 +364,7 @@ public sealed class JobGeneratorTests
         var (diagnostics, _, _) = Run(
             Domain,
             """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             [JobName("same", "made-up evidence", Level = 0)]
             [JobName("same", "made-up evidence", Level = 1)]
             public sealed record Pair(int Level) : Job
@@ -385,7 +385,7 @@ public sealed class JobGeneratorTests
         var (diagnostics, _, _) = Run(
             Domain,
             """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             public sealed record Nameless : Job { public const int Number = 5; public override int Code => Number; }
             """
         );
@@ -401,7 +401,7 @@ public sealed class JobGeneratorTests
         var (diagnostics, _, _) = Run(
             Domain,
             """
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             [JobName("short-0", "made-up evidence", Level = 0)]
             public sealed record Short(int Level) : Job
             {
@@ -426,7 +426,7 @@ public sealed class JobGeneratorTests
         var (diagnostics, _, _) = Run(
             Domain,
             $$"""
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             [JobName("{{name}}", "made-up evidence")]
             public sealed record Odd : Job { public const int Number = 5; public override int Code => Number; }
             """
@@ -448,7 +448,7 @@ public sealed class JobGeneratorTests
         var (diagnostics, _, _) = Run(
             Domain,
             $$"""
-            namespace OpenSettlers.Domain;
+            namespace OpenSettlers.Domain.Jobs;
             {{names}}
             public sealed record Short(int Level) : Job
             {

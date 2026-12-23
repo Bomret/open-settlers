@@ -194,18 +194,21 @@ public partial class PlayDriver : Node
             case ButtonStep button:
                 return ClickButton(button);
             case SetSettingStep setting:
-                return OpenSettlers.Domain.MilitarySetting.Named(setting.Name) is { } militarySet
+                return OpenSettlers.Domain.Military.MilitarySetting.Named(setting.Name) is { } militarySet
                     ? _view.SetSetting(militarySet, setting.Step)
                     : _view.SetSetting(
-                        OpenSettlers.Domain.DistributionSetting.Named(setting.Name)!.Value,
+                        OpenSettlers.Domain.Goods.DistributionSetting.Named(setting.Name)!.Value,
                         setting.Step
                     );
             case SetSwitchStep storageSwitch:
                 return _view.SetSwitch(storageSwitch);
             case PressSettingStep press:
-                return OpenSettlers.Domain.MilitarySetting.Named(press.Name) is { } militaryPress
+                return OpenSettlers.Domain.Military.MilitarySetting.Named(press.Name) is { } militaryPress
                     ? _view.PressSetting(militaryPress, press.Delta)
-                    : _view.PressSetting(OpenSettlers.Domain.DistributionSetting.Named(press.Name)!.Value, press.Delta);
+                    : _view.PressSetting(
+                        OpenSettlers.Domain.Goods.DistributionSetting.Named(press.Name)!.Value,
+                        press.Delta
+                    );
             case SeedStep seed:
                 _view.EnterSeed(seed.Text);
 

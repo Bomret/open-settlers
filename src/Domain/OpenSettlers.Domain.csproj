@@ -1,5 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Computer" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
+    <Using Include="OpenSettlers.Domain.Military" />
+    <Using Include="OpenSettlers.Domain.Settlers" />
+    <Using Include="OpenSettlers.Domain.Transport" />
+    <Using Include="OpenSettlers.Domain.World" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- The generator writes Job.Of; it runs in the compiler and is no run-time dependency. -->
     <ProjectReference
       Include="../Generators/OpenSettlers.Generators.csproj"

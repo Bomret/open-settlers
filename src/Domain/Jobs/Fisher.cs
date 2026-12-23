@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>
 /// The fisher, the settler of the type 1 building (job 11): he walks to a node by the water, casts for fish at the lake details, and

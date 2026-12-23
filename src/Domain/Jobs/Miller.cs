@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The miller, who grinds the grain the mill holds into flour and carries each sack of flour out to the flag (<c>docs/rules/milling.md</c>).</summary>
 [JobName(

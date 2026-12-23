@@ -82,7 +82,7 @@ public sealed class TerrainQuadsTests
             Column = 0,
             Row = row,
             Upper = true,
-            Terrain = new Domain.Terrain { Code = code },
+            Terrain = new Domain.World.Terrain { Code = code },
             Apex = 5,
             Left = 5,
             Right = 5,

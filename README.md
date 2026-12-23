@@ -252,7 +252,7 @@ To run Godot by hand, use `mise exec -- <godot>`, where `<godot>` is the name in
 - `OpenSettlers.csproj`, `project.godot`: the Godot project.
 - `mise.toml`: the pinned development tools and the tasks.
 - `src/`: the engine code, in these folders:
-  - `Domain/` holds the typed model and the random generator.
+  - `Domain/` holds the typed model and the random generator, in feature folders ([Feature folders](docs/agents/CODING_PATTERNS.md#feature-folders)).
   - `Application/` holds the game with its commands, roads, settlers, carriers, goods, and removal. It also holds the job rules: woodcutting, stonecutting, forestry, sawmilling, fishing, farming, milling, baking, pig farming, butchering, and the construction rules of `BuilderRules.cs`, `DiggerRules.cs`, and `ForesterRules.cs`.
   - `Adapters/Simulation/` holds the importers and exporters of the original's bytes, the seed, and the map generator. Domain, Application, and Adapters are three assemblies ([ADR 0013](docs/adr/0013-the-simulation-is-typed-and-the-original-s-bytes-stay-at-its-edge.md)).
   - `Generators/` holds the source generators that find the job modules ([ADR 0016](docs/adr/0016-jobs-are-types-and-each-layer-finds-its-job-modules.md)).

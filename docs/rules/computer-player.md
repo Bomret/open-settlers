@@ -72,8 +72,8 @@ round, so a cycle's draws depend on the phase it starts from.
 
 ## In the engine
 
-- `Character`, `Intelligence`, and `ComputerPlayer` in `src/Domain/ComputerPlayer.cs` hold the three values; `Intelligence.Threshold`
-  is the word of `+0x1ae`. `CharacterTable` (`src/Domain/CharacterTable.cs`) holds the six words of each character, and
+- `Character`, `Intelligence`, and `ComputerPlayer` in `src/Domain/Computer/ComputerPlayer.cs` hold the three values; `Intelligence.Threshold`
+  is the word of `+0x1ae`. `CharacterTable` (`src/Domain/Computer/CharacterTable.cs`) holds the six words of each character, and
   `RuleTables.Characters` hands them over. The History Edition source reads the six tables from the program
   (`ProgramTablesImporter.CharacterWords`, which refuses a routine of another shape). The basic set states its own invented values in
   `content/basic/rules/world.jsonc` (**stand-in**), and a set with no such table is refused: the rule files at load, and a game with a

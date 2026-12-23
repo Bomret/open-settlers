@@ -5,6 +5,7 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="OpenSettlers.Domain" />
+    <Using Include="OpenSettlers.Domain.World" />
     <Using Include="OpenSettlers.Import" />
     <Using Include="OpenSettlers.Import.HistoryEdition" />
     <Using Include="OpenSettlers.Import.ContentSet" />

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The digger, who levels the ground of a large building site before its builder starts (<c>docs/rules/digging.md</c>).</summary>
 [JobName(

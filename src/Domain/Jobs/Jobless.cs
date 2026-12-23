@@ -1,4 +1,4 @@
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>A settler without a job yet.</summary>
 [JobName("jobless", "Jobless: 21 is a settler without a job yet")]

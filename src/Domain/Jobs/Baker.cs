@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The baker, who bakes the flour the bakery holds into bread and carries each loaf out to the flag (<c>docs/rules/baking.md</c>).</summary>
 [JobName(

@@ -279,8 +279,8 @@ walk to the flag through the call of the defender, the blows, the dying figure, 
 
 ## In the engine
 
-`src/Application/FightBehavior.cs` holds the fight's handlers, `src/Domain/FightActivities.cs` the typed states (each cites its states and
-addresses), and `src/Domain/FightBlows.cs` the blow tables. The importer reads the three tables into `RuleTables.FightBlows`
+`src/Application/FightBehavior.cs` holds the fight's handlers, `src/Domain/Military/FightActivities.cs` the typed states (each cites its states and
+addresses), and `src/Domain/Military/FightBlows.cs` the blow tables. The importer reads the three tables into `RuleTables.FightBlows`
 (`ProgramTablesImporter`); the basic set gives a marked **stand-in**. `src/Adapters.Tests/FightEmulatorTests.cs` replays the 64 scenarios of the
 recordings and compares the winner, the bytes of both knights and the draws at each pass, and the counts. The engine takes the original's
 draws in the original's order (INV-0002) and applies the loser's weight and count at the resolution to `PlayerBlocks.Strength` and

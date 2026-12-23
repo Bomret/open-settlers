@@ -94,14 +94,14 @@ public sealed record FastForwardJobStep : FastForwardStep
     public int? State { get; init; }
 
     /// <summary>
-    /// The job with the stable name <paramref name="name"/> (<see cref="Domain.Job.Named"/>); null for a name no job has. Both content sets
+    /// The job with the stable name <paramref name="name"/> (<see cref="Domain.Jobs.Job.Named"/>); null for a name no job has. Both content sets
     /// play the jobs of the engine, so a script finds a job by the same name under either (ADR 0010).
     /// </summary>
-    public static Job? Named(string name) => Domain.Job.Named(name);
+    public static Job? Named(string name) => Domain.Jobs.Job.Named(name);
 
     /// <summary>The stable names of the jobs, in ordinal order.</summary>
     public static IEnumerable<string> Names() =>
-        Domain.Job.Ported.Select(job => job.Name).OrderBy(name => name, StringComparer.Ordinal);
+        Domain.Jobs.Job.Ported.Select(job => job.Name).OrderBy(name => name, StringComparer.Ordinal);
 
     /// <summary>Whether some settler of the job meets the condition; reads the game alone and builds no state.</summary>
     public override bool Holds(Game game, Func<bool, PlayState> state)

@@ -266,7 +266,7 @@ A line per building lists the knights, the item bytes, the owned-node counts, an
 words of the players' blocks that the gold of the military buildings, the knights' counts, and the morale step write. The click `z@V,0`
 writes the state's share word, `k@X,V` sets the castle's stock of gold. `src/Adapters.Tests/military-gold.txt` holds its games.
 `morale:G,C,T,K,A,W,O1,O2,O3` runs the player routine `0x42b1ce` alone on hexadecimal words and prints the morale, the strength ratio,
-and the gold total. `src/Domain.Tests/morale-formula.txt` holds its runs. `docs/rules/military-gold.md` holds the rules they check.
+and the gold total. `src/Domain.Tests/Military/morale-formula.txt` holds its runs. `docs/rules/military-gold.md` holds the rules they check.
 
 ### The computer player verbs
 

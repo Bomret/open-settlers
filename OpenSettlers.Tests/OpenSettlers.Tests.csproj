@@ -8,6 +8,7 @@
   <ItemGroup>
     <Using Include="OpenSettlers.Testing" />
     <Using Include="OpenSettlers.Import.ContentSet" />
+    <Using Include="OpenSettlers.Domain.Jobs" />
   </ItemGroup>
   <ItemGroup>
     <!-- InstallInitializerTests and PositionalRecordTests parse sources with it. -->

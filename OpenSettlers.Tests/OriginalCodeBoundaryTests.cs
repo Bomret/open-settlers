@@ -51,25 +51,30 @@ public sealed class OriginalCodeBoundaryTests
         public override string ToString() => $"{FileRegex} {LineRegex}";
     }
 
+    // The job types' files. The jobs folder also holds the job's base type, its catalog entry and attribute, and the mine's
+    // records, which no exemption of the job types covers.
+    const string JobTypeFiles =
+        @"^src/Domain/Jobs/(?!(Job|JobEntry|JobNameAttribute|MineDigging|MineHistory)\.cs$)\w+\.cs$";
+
     static readonly Allowed[] AllowList =
     [
         new(
-            @"^src/Domain/(Good|Building|Job)Entry\.cs$",
+            @"^src/Domain/(Goods/Good|Buildings/Building|Jobs/Job)Entry\.cs$",
             @"^public int\? OriginalCode \{ get; init; \}$",
             "the catalog entry record declares the field the importer fills and the exporters read"
         ),
         new(
-            @"^src/Domain/Job\.cs$",
+            @"^src/Domain/Jobs/Job\.cs$",
             @"^public abstract int\? OriginalCode \{ get; \}$",
             "the job type declares the number the original gives it"
         ),
         new(
-            @"^src/Domain/Jobs/\w+\.cs$",
+            JobTypeFiles,
             @"^public override int\? OriginalCode => (Number|Raw|Number \+ Level|null);$",
             "each job type declares its own number, or none where the engine's own job has none (the converter worker); UnportedJob declares its raw field"
         ),
         new(
-            @"^src/Domain/Jobs/\w+\.cs$",
+            JobTypeFiles,
             @"^public const int (Number|LastNumber) = \d+;$",
             "each job type declares the number or the numbers the lookup maps to it; the job lookup generator reads them"
         ),
@@ -84,7 +89,7 @@ public sealed class OriginalCodeBoundaryTests
             "a stand-in for a job with no catalog entry and no stable name, where the number is all there is to go by; it pins the table at 0x437dfb and retires when the job is ported (INV-0014, Statement)"
         ),
         new(
-            @"^src/Domain/Terrain\.cs$",
+            @"^src/Domain/World/Terrain\.cs$",
             @"^public static Terrain Higher\(Terrain a, Terrain b\) => a\.Code >= b\.Code \? a : b;$",
             "a terrain code is no original code of the catalog"
         ),
@@ -124,7 +129,7 @@ public sealed class OriginalCodeBoundaryTests
             "the attack task's target test (0x46c94f) reads the owner bits and the building object codes 2 to 4 of a node as the original does; they are no original codes of the catalog"
         ),
         new(
-            @"^src/(Domain/(RuleTables|MapObject|Fnv1a)|Application/(HutWork|StonecutterRules|FarmerRules))\.cs$",
+            @"^src/(Domain/(RuleTables|World/MapObject|Fnv1a)|Application/(HutWork|StonecutterRules|FarmerRules))\.cs$",
             @"(^|\W)(mapObject|sapling|Object)\s*\.\s*Code$",
             "a map object code is no original code of the catalog",
             onAccess: true
@@ -135,7 +140,7 @@ public sealed class OriginalCodeBoundaryTests
             "UnportedJob compares its own raw field for value equality"
         ),
         new(
-            @"^src/Domain/Job\.cs$",
+            @"^src/Domain/Jobs/Job\.cs$",
             @"^Name\.Length > 0 \? Name : OriginalCode\?\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\) \?\? """";$",
             "ToString shows the number of a job that has no stable name; it is a display, no rule reads it"
         ),

@@ -5,7 +5,8 @@ Target audience: LLMs working in this repo. The folder layout is in `README.md` 
 ## Namespace
 
 `OpenSettlers.<Folder>`, one namespace per folder of `src/`. For example, `OpenSettlers.Formats`. Tests use
-`OpenSettlers.Tests`, in every test project. The layers are the exception: `src/Domain/` is `OpenSettlers.Domain`, and both
+`OpenSettlers.Tests`, in every test project. A feature folder adds its name to the namespace of its project
+([Feature folders](#feature-folders)). The layers are the exception: `src/Domain/` is `OpenSettlers.Domain`, and both
 `src/Application/` and `src/Adapters/Simulation/` are `OpenSettlers.Simulation`. Two source folders are exceptions
 too (ADR 0017): `src/Import.HistoryEdition/Formats/` is `OpenSettlers.Formats`, and `src/Import.OpenSettlers/` is
 `OpenSettlers.Import.ContentSet`, because `OpenSettlers.Import.OpenSettlers` would shadow the root namespace inside
@@ -34,6 +35,36 @@ code (INV-0014). The adapters take only the state names from the History Edition
 
 Place new code by what it does: a rule goes in the application, a type that states what a rule reads goes in the
 domain, and a conversion from or to the original's bytes goes in the adapters.
+
+## Feature folders
+
+`src/Domain/` and `src/Domain.Tests/` are sorted into feature folders. The namespace of a file is the root namespace
+of its project followed by the folder path (ADR 0028), such as `OpenSettlers.Domain.Transport` and
+`OpenSettlers.Tests.Transport`.
+
+- A source file goes to the feature whose rules it states, even when other features use it. Every job module and job
+  type goes to `Jobs`. A file that belongs to no single feature stays in the project root.
+- A test goes to the feature whose behavior it checks. A test over several features stays in the root.
+- A recording goes to the feature whose behavior it records, inside the test project that holds it. Its project item
+  has a `Link` with the bare file name, and every test opens it by that name.
+
+Each project imports the feature namespaces it needs with `<Using>` items in its project file. The Godot root
+project has no such item for `OpenSettlers.Domain.World`, because `Node` clashes with `Godot.Node`: a view imports
+or aliases that namespace in its own file. A folder never has the name of a type that its project imports.
+
+### Game features
+
+- `Military`: fights, attacks, knights, morale, military settings, and territory
+- `Computer`: the computer player
+- `Buildings`: buildings, their sites, sizes, needs, and worker requests
+- `Transport`: flags, roads, the road network, and the goods that wait and travel on them
+- `Goods`: goods, their classes, recipes, and distribution settings
+- `Storage`: castles, storehouses, and what they hold
+- `Settlers`: settlers, their activities, errands, figures, and walks
+- `Jobs`: every job module and job type, and what only one job holds
+- `World`: the map, its nodes, terrain, objects, and deposits, and the geometry on it
+- `Commands`: the commands of a game and their handlers
+- `History`: the events of a game and their causes
 
 ## Job modules
 

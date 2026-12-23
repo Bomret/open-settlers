@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The butcher, who turns each pig the butcher's shop holds into meat and carries it out to the flag (<c>docs/rules/butchering.md</c>).</summary>
 [JobName(

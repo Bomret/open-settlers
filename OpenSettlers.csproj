@@ -10,6 +10,9 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="OpenSettlers.Import" />
+    <Using Include="OpenSettlers.Domain.Buildings" />
+    <Using Include="OpenSettlers.Domain.Goods" />
+    <Using Include="OpenSettlers.Domain.Military" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="src/Domain/OpenSettlers.Domain.csproj" />

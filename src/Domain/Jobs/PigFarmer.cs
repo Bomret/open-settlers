@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>
 /// The pig farmer, who raises pigs on the grain the pig farm holds and carries each pig out to the flag (<c>docs/rules/pig-farming.md</c>).

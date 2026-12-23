@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Domain;
+namespace OpenSettlers.Domain.Jobs;
 
 /// <summary>The builder, who walks out to a building site and builds it from the planks and stones on site (<c>docs/rules/construction.md</c>).</summary>
 [JobName(
