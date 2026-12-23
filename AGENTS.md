@@ -69,26 +69,40 @@ Its folder on the local machine is in `CLAUDE.local.md`. Cite an image by file n
 
 ## Agent skills
 
+The project's rules for everyone who works in this repository, coding agents included. Each section names the document
+its rules come from. An automated workflow with its own steps follows the linked documents where the two differ.
+
 ### Slice store
-GitHub Issues on `Bomret/open-settlers`, through `gh api` with `GITHUB_TOKEN`. See `docs/agents/issue-tracker.md`.
+Tickets are GitHub Issues on `Bomret/open-settlers`, through `gh api` with `GITHUB_TOKEN`. To file one, open a plain
+issue with a title and a description. Add no label and set no status, because those mark planned work. See `docs/agents/issue-tracker.md`.
 
 ### Code host
-GitHub (`Bomret/open-settlers`) through `gh`; scopes open as ready pull requests into `main`. See `docs/agents/code-management.md`.
+GitHub (`Bomret/open-settlers`, remote `origin`) through `gh`. Cut each branch from `main`, and open a ready pull
+request into `main`. See `docs/agents/code-management.md`.
 
 ### Documentation
 In-repo `AGENTS.md` hierarchy, controlled writing standard, American English. See `docs/agents/documentation.md`.
 
 ### Knowledge base
-GitHub wiki of `Bomret/open-settlers`, staged locally and sent by `/superdev:publish-kb` through git. See `docs/agents/knowledge-base.md`.
+GitHub wiki of `Bomret/open-settlers`, staged locally and sent by a publishing step that a person starts. See `docs/agents/knowledge-base.md`.
 
 ### Coding
 C# style rules in `docs/agents/CODING.md`; the patterns this repo uses in `docs/agents/CODING_PATTERNS.md`.
 
 ### Toolchain
-.NET SDK 11 (net11.0) and Godot 4.7.2 .NET, pinned in `mise.toml`; CSharpier 1.3.0, pinned in `dotnet-tools.json`. See `docs/agents/toolchain.md`.
+.NET SDK 11 (net11.0) and Godot 4.7.2 .NET, pinned in `mise.toml`; CSharpier 1.3.0, pinned in `dotnet-tools.json`.
+Run each command through its mise task: `mise run build` builds, and `mise run format` formats. See `docs/agents/toolchain.md`.
 
 ### Verification
-Full: format check, unit tests, and build; focused: unit tests; map view behavior: a play run. CI runs the full command on Linux, macOS, and Windows. See `docs/agents/verification.md`.
+Prepare a fresh checkout with `mise run restore`. The full command, `mise run check`, runs the format check, the unit
+tests, and the build: run it before a merge. The focused command, `mise run test:focused -- <path>...`, runs the unit
+tests the changed paths can affect: run it while you work. Map view behavior: a play run. CI runs the full command on Linux, macOS, and Windows. See `docs/agents/verification.md`.
 
 ### Deployment
-Posture `manual`, no targets yet. See `docs/agents/deployment.md`.
+Posture `manual`, no targets yet: a person deploys by hand. Run a deploy command only when a person asks for it. See
+`docs/agents/deployment.md`.
+
+### Commit messages
+Conventional Commits: a header `type(scope): subject`, the scope the feature's slug where there is a feature, the
+subject in the imperative, and a body where the change needs one. Example:
+`test(busy-roads): cover the second carrier on a busy road`. See `docs/agents/code-management.md`.
