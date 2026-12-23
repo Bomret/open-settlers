@@ -15,7 +15,8 @@ test file holds, so the full command, which runs every unit test, is the check b
 `mise run test` runs every unit test with no selection, and `python3 -I tools/focused-tests.py --list <path>...` prints
 the selection without a run. The command runs every selected test project, whatever an earlier one returned, and
 exits with the first non-zero status. It finds test projects (`*.Tests`) and helper projects (`*.Testing`) at any
-depth. The command refuses to run without a path: it prints a usage line and exits 2.
+depth, and reads the files in their subfolders at any depth. The command refuses to run without a path: it prints a
+usage line and exits 2.
 `FocusedTestsTests` pins the selection, and compares the test classes the script knows (`--classes`) with the test
 classes of the root test assembly (`OpenSettlers.Tests/`).
 
