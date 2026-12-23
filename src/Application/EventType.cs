@@ -17,6 +17,12 @@ public static class EventType
     /// </summary>
     public const string SettingSet = "setting-set";
 
+    /// <summary>
+    /// A storage's switch change (<see cref="CommandKind.SetSwitch"/>), recorded on the storage's building. The other thing is the switch and its
+    /// new setting, <c>goods=refuse</c> or <c>settlers=empty-out</c>.
+    /// </summary>
+    public const string SwitchSet = "switch-set";
+
     /// <summary>A flag's placement.</summary>
     public const string PlaceFlag = "place-flag";
 
@@ -26,7 +32,7 @@ public static class EventType
     /// <summary>A building's placement.</summary>
     public const string PlaceBuilding = "place-building";
 
-    /// <summary>The layout entry that puts the castle's woodcutter in his hut.</summary>
+    /// <summary>The layout entry that puts a woodcutter of a storage in his hut.</summary>
     public const string LayoutInHut = "layout-in-hut";
 
     /// <summary>The layout entry that puts a carrier on its road.</summary>
@@ -107,7 +113,7 @@ public static class EventType
     /// <summary>A settler on its way home enters the storage.</summary>
     public const string EnteredStorage = "entered-storage";
 
-    /// <summary>A building asks the castle for a worker and a waiting settler is sent out; the other thing is the one at the other end.</summary>
+    /// <summary>A building asks the storages for a worker and a waiting settler is sent out. The other thing is the one at the other end.</summary>
     public const string WorkerRequested = "worker-requested";
 
     /// <summary>A building's handler finds no worker and marks the request to be made again.</summary>
@@ -119,7 +125,7 @@ public static class EventType
     /// <summary>A settler's turn that only waits out or counts down its timer.</summary>
     public const string Visited = "visited";
 
-    /// <summary>A knight's turn in the castle: its timer and the draws for a promotion.</summary>
+    /// <summary>A knight's turn in a storage: its timer and the draws for a promotion.</summary>
     public const string KnightIdled = "knight-idled";
 
     /// <summary>A military building's request for a knight (<c>0x42f0d5</c> calling <c>0x42be63</c> with the job -1); the other thing is the knight.</summary>
@@ -131,7 +137,7 @@ public static class EventType
     /// <summary>The castle posts a knight as a defender, into state <c>0x4b</c> (<c>0x42e7e0</c>); the other thing is the castle or the knight.</summary>
     public const string DefenderPosted = "defender-posted";
 
-    /// <summary>A jobless settler becomes a knight of level 0 by the recruit command (<c>0x447770</c>); the other thing is the castle.</summary>
+    /// <summary>A jobless settler becomes a knight of level 0 by the recruit command (<c>0x447770</c>).</summary>
     public const string KnightRecruited = "knight-recruited";
 
     /// <summary>The castle sends a defender back to wait in its storage (<c>0x42e7e0</c>); the other thing is the castle or the knight.</summary>
@@ -174,7 +180,7 @@ public static class EventType
     /// <summary>The first knight's entry sets the building occupied and runs the territory update (<c>0x43d6e9</c>).</summary>
     public const string Occupied = "occupied";
 
-    /// <summary>The settler supply makes a settler without a job, or a knight, in the castle.</summary>
+    /// <summary>The settler supply makes a settler without a job, or a knight, in a storage.</summary>
     public const string SettlerMade = "settler-made";
 
     /// <summary>The settler that stands by while the castle is built adds to the castle's progress.</summary>
@@ -234,7 +240,7 @@ public static class EventType
     /// <summary>The builder of a finished building waits at its door for the node of the flag, or steps onto the flag.</summary>
     public const string LeavesSite = "leaves-site";
 
-    /// <summary>A settler leaves the castle by its door, or waits for a busy node.</summary>
+    /// <summary>A settler leaves a storage by its door, or waits for a busy node.</summary>
     public const string Left = "left";
 
     /// <summary>A settler on the road chooses its way, or turns away from a flag no road leads on from.</summary>
@@ -300,7 +306,7 @@ public static class EventType
     /// <summary>A flag's slot is freed: the event that ends the flag (removal).</summary>
     public const string FreeFlagSlot = "free-flag-slot";
 
-    /// <summary>A road asks the castle for a carrier: the settler sent, and the status and road bytes of the road's flags.</summary>
+    /// <summary>A road asks the storages for a carrier: the settler sent, and the status and road bytes of the road's flags.</summary>
     public const string CarrierRequested = "carrier-requested";
 
     /// <summary>A flag's turn changes the status bits of its roads.</summary>
@@ -333,7 +339,7 @@ public static class EventType
     /// <summary>A carrier gives a good to a building, and the building's storage gains it.</summary>
     public const string Handover = "handover";
 
-    /// <summary>The castle hands a good of its stock out to a request: the good lies on the castle's flag, bound for the request's flag.</summary>
+    /// <summary>A storage hands a good of its stock out to a request: the good lies on the storage's flag, bound for the request's flag.</summary>
     public const string Handout = "handout";
 
     /// <summary>Every type, for a check of a name.</summary>
@@ -342,6 +348,7 @@ public static class EventType
         PlaceCastle,
         PlaceFlag,
         SettingSet,
+        SwitchSet,
         BuildRoad,
         PlaceBuilding,
         LayoutInHut,

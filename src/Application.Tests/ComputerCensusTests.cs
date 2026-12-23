@@ -102,33 +102,21 @@ public sealed class ComputerCensusTests
         }
 
         var storages = new StorageTable(catalog);
-        var stock = new Dictionary<int, int[]>();
         if (arguments[3] != "-")
         {
+            // Each recorded item is an item of the table: the census adds the words of every item of the player.
             foreach (var item in arguments[3].Split(';'))
             {
                 var parts = item.Split('=')[1].Split('-');
-                var player = Hex(parts[0]);
-                var words = parts[1].Split(',').Select(Hex).ToArray();
-                stock[player] = stock.TryGetValue(player, out var sum) ? [.. sum.Zip(words, (a, b) => a + b)] : words;
+                storages
+                    .Allocate(Hex(parts[0]))
+                    .Place(
+                        parts[1]
+                            .Split(',')
+                            .Select((word, entry) => (Good: new Good { Name = $"good-{entry + 1}" }, Count: Hex(word)))
+                            .ToDictionary(pair => pair.Good, pair => pair.Count)
+                    );
             }
-        }
-
-        foreach (var (player, words) in stock)
-        {
-            storages
-                .Of(player)
-                .Place(
-                    new Castle
-                    {
-                        X = 3,
-                        Y = 3,
-                        Height = 1,
-                    },
-                    words
-                        .Select((count, entry) => (Good: new Good { Name = $"good-{entry + 1}" }, count))
-                        .ToDictionary(pair => pair.Good, pair => pair.count)
-                );
         }
 
         var owed = arguments[4].Split(',').Select(Hex).ToArray();

@@ -18,7 +18,7 @@ expected values of the engine's tests for it come from that reading, not from a 
 ## The click on an enemy building
 
 **Status:** confirmed. **Emulated:** a guard hut, a watchtower, and a large castle as the target open the window. A building at a distance
-beyond the enemy distance 3 and a node with no building leave it shut. **Not emulated:** a castle as the target, an unoccupied target, and
+beyond the enemy distance 3 and a node with no building leave it shut. **Not emulated:** a castle as the target (the engine takes it as a target where its status bit 4 is set, which `AttackLaunch.RuleOf` reads as its occupied bit), an unoccupied target, and
 the click on the player's own building (the verb opens the window there, because the ownership test lies before `0x443cf0`).
 
 A click on a node that holds a building (inside the click handler `0x440c24`, the branch at `0x443cf0`) opens the attack window where the
@@ -34,7 +34,7 @@ castle. The recordings show the cap of 3 (a total of 6 opens the window with 3) 
 **not emulated**: they are read from the instruction that loads each (`0x443e92`, `0x443ea5`, `0x443eb8`, `0x443ec4`). The engine holds the
 four caps and the reach below as a fact of the target type's catalog entry (`BuildingEntry.Attack`, INV-0014): the History Edition's importer
 reads each cap from those instructions and the reach from the compare that ends the count (`0x4448ed`). The basic set states `attack` with its
-own reach and offer for each type with a `knightRoom`, both **stand-ins**, and refuses the key on any other type.
+own reach and offer for each type with a `knightRoom` and for the castle, both **stand-ins**, and refuses the key on any other type.
 
 ## The count of knights
 

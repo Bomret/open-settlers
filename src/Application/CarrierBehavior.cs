@@ -5,8 +5,8 @@ using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
 
-// The carriers: the roads' state in the flag sides, the flag table's pass that asks the castle for a carrier for a road
-// without one, and the carrier's walk from the castle to its road and along it (docs/rules/carriers.md).
+// The carriers: the roads' state in the flag sides and the flag table's pass. That pass asks the storages for a carrier for a road without one.
+// They also cover the carrier's walk from a storage to its road and along it (docs/rules/carriers.md).
 
 /// <summary>
 /// The behaviour of the carriers: the flag table's pass with the carrier requests, the carrier's walk into its road and along
@@ -19,12 +19,11 @@ namespace OpenSettlers.Simulation;
 /// <param name="buildings">The building table: the building a good is handed into.</param>
 /// <param name="flags">The flag table.</param>
 /// <param name="roads">The roads between the flags.</param>
-/// <param name="storages">The storages: a road's carrier request searches for the flag of its player's storage.</param>
 /// <param name="history">The history the behaviour records its changes in (no rule reads it).</param>
 /// <param name="goods">The goods on the flags: the goods turn and the exchange.</param>
 /// <param name="roster">The list of waiting settlers of a player's storage, which a carrier request takes a settler from.</param>
 /// <param name="step">The shared walk's step along a road: true where the settler goes on within its turn.</param>
-/// <param name="addToStock">A good was handed into the castle of the player: that player's storage counts it.</param>
+/// <param name="addToStock">A good was handed into the storage in the slot of the building table: that storage counts it.</param>
 /// <param name="inLayout">Whether a layout is being built: its rules record their events with the cause layout.</param>
 public sealed class CarrierBehavior(
     SettlerMovement movement,
@@ -32,7 +31,6 @@ public sealed class CarrierBehavior(
     BuildingTable buildings,
     FlagTable flags,
     RoadNetwork roads,
-    StorageTable storages,
     GameHistory history,
     GoodsTransport goods,
     ICastleRoster roster,
@@ -222,25 +220,22 @@ public sealed class CarrierBehavior(
         }
     }
 
-    // 0x42b455: the road asks the castle for a carrier. The search runs over the land roads from both ends of the road
-    // (the flag first, then the flag at the far end) and marks each flag it reaches with the end it came from; the castle's
-    // flag is the one of the road's player's storage. The castle sends the settler of job 0 that waits there, or else makes a carrier of a settler
-    // of job 21 that waits there (no tool): a settler without a job becomes a carrier, and stays the same settler. The carrier
-    // walks to the end of the road the search came from. **Not ported:** the water roads' boatmen (job 1, 0x42b4bc).
+    // 0x42b455: the road asks the storages for a carrier. The search runs over the land roads from both ends of the road (the flag first, then the
+    // flag
+    // at the far end). It marks each flag it reaches with the end it came from. The first storage whose list holds a settler of job 0 sends him.
+    // The search goes on for some generations. Where none lies within them, the first storage that holds a settler of job 21 makes him a carrier
+    // (no tool).
+    // He stays the same settler. The carrier walks to the end of the road the storage's flag was reached from. **Not ported:** the water roads'
+    // boatmen (job 1, 0x42b4bc).
     bool RequestCarrier(int slot, int direction, Road road)
     {
         var (far, farDirection) = RoadNetwork.FarEnd(road, slot, direction);
-        var player = flags[slot].Player;
-        var end = StorageEnd(slot, far, storages.Of(player).FlagSlot);
-        Job job = roster.Waiting(player, new Carrier()) != 0 ? new Carrier() : new Jobless();
-        if (end < 0 || roster.Waiting(player, job) == 0)
+        if (roster.TakeCarrier(slot, far, layout: false) is not var (carrier, end))
         {
             return false;
         }
 
-        var carrier = roster.Waiting(player, job);
         var settler = settlers[carrier];
-        roster.Take(player, job, carrier);
         settler.TakeUp(new Carrier());
         var (flag, flagDirection) = end == 0 ? (slot, direction) : (far, farDirection);
         movement.Become(
@@ -250,7 +245,6 @@ public sealed class CarrierBehavior(
                 Errand = new ToRoad { At = flag, Direction = flagDirection },
             }
         );
-        roster.WorkerSent(player);
         flags[slot].Side(direction).ExpectCarrier();
         flags[far].Side(farDirection).ExpectCarrier();
         var id = history.SettlerId(carrier);
@@ -269,54 +263,18 @@ public sealed class CarrierBehavior(
         return true;
     }
 
-    // The end of the road from which the search reaches the castle's flag first: 0 the flag the request comes from, 1 the
-    // flag at the far end, or -1 where no land road leads to it. The two ends are queued in that order, then each flag
-    // queues the flags its roads lead to, directions from north to east, and keeps the first mark that reaches a flag.
-    int StorageEnd(int start, int far, int castle)
-    {
-        if (castle < 0)
-        {
-            return -1;
-        }
-
-        var marks = new int[flags.Count];
-        Array.Fill(marks, -1);
-        marks[start] = 0;
-        marks[far] = 1;
-        var queue = new Queue<int>([start, far]);
-        while (queue.Count > 0)
-        {
-            var flag = queue.Dequeue();
-            if (flag == castle)
-            {
-                return marks[flag];
-            }
-
-            for (var direction = 5; direction >= 0; direction--)
-            {
-                if (
-                    roads.RoadAt(flag, direction) is { Water: false } road
-                    && RoadNetwork.FarEnd(road, flag, direction).Flag is var next
-                    && marks[next] < 0
-                )
-                {
-                    marks[next] = marks[flag];
-                    queue.Enqueue(next);
-                }
-            }
-        }
-
-        return -1;
-    }
-
     /// <summary>
-    /// Entry state <c>waiting-on-road</c> of the carrier: the settler the castle sends for the road (<c>0x42b455</c>: the
-    /// waiting settler of job 0, else a waiting settler of job 21 made a carrier) has walked its road and waits on the
-    /// node next to the flag at the road's far end, the end the castle's flag is not reached from first (<c>0x43bc52</c>:
-    /// state <c>0x42</c>, timer <c>0x3f</c>, frame <c>0x6e</c> plus the direction, the node's settler word cleared). Both ends
-    /// of the road count the carrier (<c>0x4398ea</c>). Refused for a flag or direction with no land road, a road that has
-    /// a carrier or one on the way, a road no land road joins to the castle, and a castle that holds no such settler. It returns
-    /// why it refused, or null.
+    /// Entry state <c>waiting-on-road</c> of the carrier: the settler a storage sends for the road (<c>0x42b455</c>) has walked its road. That
+    /// settler
+    /// is the waiting settler of job 0, else a waiting settler of job 21 made a carrier. He waits on the node next to the flag at the road's far
+    /// end.
+    /// That is the end the storage's flag is not reached from first (<c>0x43bc52</c>: state <c>0x42</c>, timer <c>0x3f</c>, frame <c>0x6e</c> plus
+    /// the
+    /// direction, the node's settler word cleared). Both ends of the road count the carrier (<c>0x4398ea</c>). The entry is refused for a flag or
+    /// direction with no land road. It is refused for a road that has a carrier or one on the way. It is also refused for a road no land road joins
+    /// to a
+    /// storage,
+    /// and where the search finds no storage holding such a settler. It returns why it refused, or null.
     /// </summary>
     public string? PlaceCarrierOnRoad(int x, int y, int direction)
     {
@@ -334,25 +292,17 @@ public sealed class CarrierBehavior(
             return "the road has its carrier already";
         }
 
-        var player = flags[start].Player;
-        var end = StorageEnd(start, far, storages.Of(player).FlagSlot);
-        if (end < 0)
+        if (roster.TakeCarrier(start, far, layout: true) is not var (slot, end))
         {
-            return "no land road leads from the road to the castle";
+            return roster.ReachesStorage(start, far)
+                ? "no storage holds a carrier or a settler without a job"
+                : "no land road leads from the road to a storage";
         }
 
-        Job job = roster.CastleSettler(player, new Carrier()) >= 0 ? new Carrier() : new Jobless();
-        var slot = roster.CastleSettler(player, job);
-        if (slot < 0)
-        {
-            return "the castle holds no carrier";
-        }
-
-        // The carrier enters the road at the end the castle is reached from and waits at the other.
+        // The carrier enters the road at the end the storage is reached from and waits at the other.
         var (waitFlag, waitDirection) = end == 0 ? (far, farDirection) : (start, direction);
         var (dx, dy) = Direction.Steps[waitDirection];
         var settler = settlers[slot];
-        roster.Take(player, job, slot);
         settler.TakeUp(new Carrier());
         settler.X = (flags[waitFlag].X + dx) & (Map.Size.Width - 1);
         settler.Y = (flags[waitFlag].Y + dy) & (Map.Size.Height - 1);
@@ -598,11 +548,12 @@ public sealed class CarrierBehavior(
         }
     }
 
-    // State 0xe (0x43c4ea) when its timer has run out. The first time the good goes into the building: its byte 8 or 9 (the
-    // handover counter of the good's entry, RuleTables.HandoverCounterOf) gains 0x0f, and where that carries out of the byte the
-    // word of both bytes becomes 0xffff and the good is counted in the building's storage, up to 50000. The castle's bytes are
-    // 0xffff, so each good delivered to it counts. The carrier then turns the frame round, takes the other half of the step's
-    // time, and the second time goes on in state 3 at the flag, where the exchange runs again.
+    // State 0xe (0x43c4ea) when its timer has run out. The first time the good goes into the building. Its byte 8 or 9 (the
+    // handover counter of the good's entry, RuleTables.HandoverCounterOf) gains 0x0f. Where that carries out of the byte, the
+    // word of both bytes becomes 0xffff and the good is counted in the building's storage, up to 50000. The bytes of a storage's building
+    // are 0xffff (the castle's from its placement, a storehouse's from its first turn), so each good delivered to it counts. The carrier then turns
+    // the frame round and takes the other half of the step's time. The second time it goes on in state 3 at the flag, where the exchange runs
+    // again.
     void Handover(int slot, Settler settler)
     {
         while (true)
@@ -633,9 +584,9 @@ public sealed class CarrierBehavior(
                     {
                         building.FillLow = 0xff;
                         building.FillHigh = 0xff;
-                        if (building.Type == BuildingType.Castle)
+                        if (movement.Tables.IsStorage(building.Type))
                         {
-                            addToStock(building.Player, good);
+                            addToStock(buildings.SlotOf(building), good);
                         }
                     }
 

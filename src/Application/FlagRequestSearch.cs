@@ -14,52 +14,74 @@ namespace OpenSettlers.Simulation;
 static class FlagRequestSearch
 {
     /// <summary>Finds the flag; -1 where no flag asks for the class with a rank above <paramref name="floor"/>.</summary>
-    public static int Find(FlagTable flags, RoadNetwork roads, int start, GoodClass goodClass, int floor)
+    public static int Find(FlagTable flags, RoadNetwork roads, int start, GoodClass goodClass, int floor) =>
+        Race(flags, roads, [start], goodClass, floor)[0];
+
+    /// <summary>
+    /// The searches of several starts running side by side (<c>0x4299a5</c> to <c>0x42a0ad</c>): each flag reached belongs to the start
+    /// whose search reached it first, within a level the earlier start's flags first. Returns the flag each start found (-1 for none).
+    /// A start whose best rank has reached 255 searches no further.
+    /// </summary>
+    public static int[] Race(FlagTable flags, RoadNetwork roads, List<int> starts, GoodClass goodClass, int floor)
     {
-        var marked = new bool[flags.Count];
-        marked[start] = true;
-        var level = new List<int> { start };
-        var best = 0;
-        var found = -1;
-        while (best != 0xff)
+        var best = new int[starts.Count];
+        var found = new int[starts.Count];
+        System.Array.Fill(found, -1);
+        var origin = new int[flags.Count];
+        System.Array.Fill(origin, -1);
+        var level = new List<int>();
+        for (var index = 0; index < starts.Count; index++)
+        {
+            origin[starts[index]] = index;
+            level.Add(starts[index]);
+        }
+
+        while (true)
         {
             var next = new List<int>();
             foreach (var current in level)
             {
+                var owner = origin[current];
+                if (best[owner] == 0xff)
+                {
+                    continue;
+                }
+
                 for (var direction = 5; direction >= 0; direction--)
                 {
                     if (
                         !flags[current].Side(direction).HoldsCarrier
                         || roads.FlagNeighbour(current, direction) is not (>= 0 and var other)
-                        || marked[other]
+                        || origin[other] >= 0
                     )
                     {
                         continue;
                     }
 
-                    marked[other] = true;
+                    origin[other] = owner;
                     next.Add(other);
                     var request = flags[other].RequestOf(goodClass.Word);
-                    if (request.Asks == goodClass && request.Rank > floor && best < request.Rank)
+                    if (request.Asks == goodClass && request.Rank > floor && best[owner] < request.Rank)
                     {
-                        best = request.Rank;
-                        found = other;
+                        best[owner] = request.Rank;
+                        found[owner] = other;
                     }
                 }
             }
 
             if (next.Count == 0)
             {
-                break;
+                return found;
             }
 
             level = next;
-            if (best != 0)
+            for (var index = 0; index < best.Length; index++)
             {
-                best = System.Math.Min(best + (best >> 2) + 1, 0xff);
+                if (best[index] != 0)
+                {
+                    best[index] = System.Math.Min(best[index] + (best[index] >> 2) + 1, 0xff);
+                }
             }
         }
-
-        return found;
     }
 }

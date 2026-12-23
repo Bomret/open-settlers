@@ -15,11 +15,13 @@ namespace OpenSettlers.Simulation;
 /// <param name="buildings">The building table.</param>
 /// <param name="map">The map the handlers search round a building.</param>
 /// <param name="sink">The game's command sink, which exists once the game is built.</param>
+/// <param name="storehouse">The handler of a storehouse (<see cref="StorehouseReview"/>).</param>
 public sealed class BuildingReview(
     PlayerBlocks players,
     IReadOnlyList<Building> buildings,
     Map map,
-    Func<CommandSink> sink
+    Func<CommandSink> sink,
+    StorehouseReview storehouse
 )
 {
     /// <summary>The name the take-downs carry as their cause in the history.</summary>
@@ -30,7 +32,6 @@ public sealed class BuildingReview(
     const int CutterCost = 0x14;
     const int FisherCost = 0xa;
     const int MineCost = 5;
-    const int StorehouseCost = 0xa;
     const int FarmFloor = 500;
     const int FarmLevels = 8;
     const int FisherEntries = 64;
@@ -65,7 +66,7 @@ public sealed class BuildingReview(
                 && building.Player == player
             )
             {
-                Review(player, building, ref budget);
+                Review(player, building, slot, ref budget);
             }
 
             slot++;
@@ -89,7 +90,7 @@ public sealed class BuildingReview(
     }
 
     // The handler of the building's type: the original's jump table (0x46ac33) indexes by the type's number, and each type has its stable name here.
-    void Review(int player, Building building, ref int budget)
+    void Review(int player, Building building, int slot, ref int budget)
     {
         var type = building.Type;
         if (type == BuildingType.Woodcutter)
@@ -143,13 +144,10 @@ public sealed class BuildingReview(
         {
             ReviewFarm(player, building);
         }
-        else if (type == BuildingType.Storehouse)
+        else if (storehouse.Handles(type))
         {
-            // 0x46b231: a storehouse with its worker inside costs a search's price (see the rule note: its storage bits are not ported).
-            if (building.WorkerInside)
-            {
-                budget -= StorehouseCost;
-            }
+            // 0x46b231: a storehouse with its worker inside sets its switches and costs the handler's price.
+            budget -= storehouse.Run(player, building, slot);
         }
         else if (type == BuildingType.Forester)
         {

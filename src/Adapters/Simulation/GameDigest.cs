@@ -4,10 +4,14 @@ using System.Linq;
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it): the
-/// tick, the commands applied, the castle and its stock, the flags, the total of resource 1, the buildings and settlers as
-/// the original's items hold them, the goods, the random generator, every map layer (the owners with them), the owned-node counts where they differ from the map, the distribution settings that differ from the defaults, the settler supply where the game runs
-/// it, and the state of each player's emergency program where it differs from the setup's. A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
+/// The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it). It covers the tick, the
+/// commands applied, the castle and its stock, the flags, and the total of resource 1.
+/// It covers the buildings and settlers as the original's items hold them, the goods, the random generator, and every map layer (the owners with
+/// them).
+/// It covers the owned-node counts where they differ from the map, and the distribution settings that differ from the defaults.
+/// It covers every storage past a player's first, with its stock, waiting settlers, and counts of leaving and jobless settlers.
+/// It covers the settler supply where the game runs it, and the state of each player's emergency program where it differs from the setup's.
+/// A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
 /// original's encoding (ADR 0013), so the digest does not change with the typed representation.
 /// </summary>
 public sealed class GameDigest : IGameDigest
@@ -19,8 +23,10 @@ public sealed class GameDigest : IGameDigest
     public ulong Of(Game game)
     {
         var hash = Mix(Mix(FnvOffset, game.TickCount), (long)Applied(game));
-        hash = Mix(hash, game.CastleStock.Castle is { } castle ? castle.X * 65536L + castle.Y : -1);
-        MixStock(game.CastleStock, ref hash);
+        hash = Mix(hash, game.Players.CastleOf(0) is { } castle ? castle.X * 65536L + castle.Y : -1);
+        MixStock(game.Storages.Of(0), ref hash);
+        MixSwitches(game, ref hash);
+        MixStorages(game, ref hash);
 
         foreach (var item in FlagEncoder.Items(game.Flags))
         {
@@ -246,16 +252,47 @@ public sealed class GameDigest : IGameDigest
                 MixSupply(supply, ref hash);
             }
 
-            var storage = game.StorageOf(player);
-            hash = Mix(hash, storage.Castle is { } castle ? castle.X * 65536L + castle.Y : -1);
-            MixStock(storage, ref hash);
+            hash = Mix(hash, game.Players.CastleOf(player) is { } castle ? castle.X * 65536L + castle.Y : -1);
+            MixStock(game.Storages.Of(player), ref hash);
         }
     }
 
-    // The castle's stock: the count of each good with an original code, in the order of the codes (the storage item's words), then, in
-    // the catalog's order of stable names, the hash of the name and the count of each good with no code that the castle holds some of.
+    // The switches of the storages (byte 1 of the item): the slot and both settings of each storage with a switch off accept, in slot order. A game
+    // whose storages all accept leaves the digest as it is.
+    static void MixSwitches(Game game, ref ulong hash)
+    {
+        foreach (
+            var item in game.Storages.All.Where(i =>
+                i.GoodsSwitch != SwitchMode.Accept || i.SettlersSwitch != SwitchMode.Accept
+            )
+        )
+        {
+            hash = Mix(Mix(Mix(hash, item.Slot), (long)item.GoodsSwitch), (long)item.SettlersSwitch);
+        }
+    }
+
+    // Every storage item past a player's first: its stock, waiting settlers, and counts of leaving and jobless settlers, in slot order (the
+    // first items' parts are mixed elsewhere). A game with one storage a player leaves the digest as it is.
+    static void MixStorages(Game game, ref ulong hash)
+    {
+        foreach (var item in game.Storages.All)
+        {
+            if (item == game.Storages.Of(item.Player))
+            {
+                continue;
+            }
+
+            hash = Mix(Mix(hash, item.Slot), item.Player);
+            MixStock(item, ref hash);
+            MixWaiting(game, item, ref hash);
+            hash = Mix(Mix(hash, item.JoblessCount), item.LeavingCount);
+        }
+    }
+
+    // A storage's stock is the count of each good with an original code, in the order of the codes (the storage item's words). Then come the goods
+    // with no code that the storage holds some of, in the catalog's order of stable names. Each adds the hash of its name and its count.
     // A good with no code and a count of 0 leaves the digest as it is.
-    static void MixStock(CastleStock stock, ref ulong hash)
+    static void MixStock(StorageItem stock, ref ulong hash)
     {
         var entries = stock.Catalog.Goods.Select(
             (entry, place) => (entry, count: stock.Stock.Count > place ? stock.Stock[place] : -1)
@@ -301,10 +338,13 @@ public sealed class GameDigest : IGameDigest
     // The number of jobs the original's list of waiting settlers has an entry for (0x42 + 2 times the job, up to 0x82).
     const int WaitingJobCount = 32;
 
-    // The castle's list of waiting settlers in the original's order: the slot that waits for each job number, then, in the catalog's order
-    // of stable names, the hash of the name and the slot of each job with no code that has one waiting. A job with no code and no waiting
+    // A storage's list of waiting settlers is in the original's order: the slot that waits for each job number. Then come the jobs with no code
+    // that have a settler waiting, in the catalog's order of stable names. Each adds the hash of its name and the slot. A job with no code and no
+    // waiting
     // settler leaves the digest as it is.
-    internal static void MixWaiting(Game game, ref ulong hash)
+    internal static void MixWaiting(Game game, ref ulong hash) => MixWaiting(game, game.Storages.Of(0), ref hash);
+
+    static void MixWaiting(Game game, StorageItem storage, ref ulong hash)
     {
         var catalog = game.Tables.Catalog;
         for (var code = 0; code < WaitingJobCount; code++)
@@ -312,13 +352,13 @@ public sealed class GameDigest : IGameDigest
             var job = Job.Of(code);
             if (job is UnportedJob || catalog.EntryOf(job)?.OriginalCode == code)
             {
-                hash = Mix(hash, game.CastleWaitingSlot(job));
+                hash = Mix(hash, storage.Waiting(job));
             }
         }
 
         foreach (var entry in catalog.Jobs.Where(entry => entry.OriginalCode is null))
         {
-            if (Job.Named(entry.Name) is { } job && game.CastleWaitingSlot(job) is var slot and not 0)
+            if (Job.Named(entry.Name) is { } job && storage.Waiting(job) is var slot and not 0)
             {
                 hash = Mix(Mix(hash, (long)Fnv1a.Of(entry.Name)), slot);
             }
@@ -359,6 +399,11 @@ public sealed class GameDigest : IGameDigest
                 applied = Mix(Mix(applied, (long)Fnv1a.Of(military.Name)), command.Value ?? -1);
             }
 
+            if (command.Switch is { } which)
+            {
+                applied = Mix(Mix(applied, (long)which), (long?)command.Mode ?? -1);
+            }
+
             // The count of an attack or of a recruit is the command's value.
             if (command.Kind == CommandKind.Attack || command.Kind == CommandKind.Recruit)
             {
@@ -393,7 +438,10 @@ public sealed class GameDigest : IGameDigest
 
     static void MixSettlers(Game game, ref ulong hash)
     {
-        hash = Mix(Mix(Mix(Mix(hash, game.Clock.Now), game.PassPhase), game.PassScanCursor), game.CastleLeavingCount);
+        hash = Mix(
+            Mix(Mix(Mix(hash, game.Clock.Now), game.PassPhase), game.PassScanCursor),
+            game.Storages.Of(0).LeavingCount
+        );
         foreach (var building in game.Buildings)
         {
             foreach (

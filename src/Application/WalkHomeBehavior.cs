@@ -4,11 +4,11 @@ using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
 
-// The walk home of a settler whose work was taken away, as the teardown of a building sends it (0x461b77 sets state 0x1c;
-// docs/rules/settlers.md, "Walking home"): the claim of the node it stands on (state 0x1c), the search for the nearest
-// flag of its player that a road leaves (state 0x19), the free walk to it (state 0x10, the woodcutter behaviour's), and the
-// arrival (0x4385ab), which starts the walk along the roads to a storage (state 2 with the mode 0xfe), and the entry into the
-// castle (EnterStorage). **Not ported:** the boatman's own state 0x1a (water roads are not ported), the arrival of the jobs whose
+// The walk home of a settler whose work was taken away, as the teardown of a building sends it (0x461b77 sets state 0x1c,
+// docs/rules/settlers.md, "Walking home"). It starts with the claim of the node it stands on (state 0x1c). Then comes the search for the nearest
+// flag of its player that a road leaves (state 0x19). Then come the free walk to it (state 0x10, the woodcutter behaviour's) and the
+// arrival (0x4385ab), which starts the walk along the roads to a storage (state 2 with the mode 0xfe). Last comes the entry into a
+// storage (EnterStorage). **Not ported:** the boatman's own state 0x1a (water roads are not ported), the arrival of the jobs whose
 // branch of 0x437ddd is not the generic one (see Job.ArrivesHomeGenerically), and the entry of the jobs 4 and 21 into a storage.
 
 /// <summary>
@@ -21,17 +21,18 @@ namespace OpenSettlers.Simulation;
 /// <param name="roads">The roads between the flags.</param>
 /// <param name="history">The history the behaviour records its changes in (no rule reads it).</param>
 /// <param name="draws">The random generator the search draws from where no flag is near.</param>
-/// <param name="route">The first direction of the route between two flags, -1 where no road joins them.</param>
 public sealed class WalkHomeBehavior(
     SettlerMovement movement,
     StorageTable storages,
     FlagTable flags,
     RoadNetwork roads,
     GameHistory history,
-    IRandomDraws draws,
-    Func<int, int, int> route
+    IRandomDraws draws
 )
 {
+    // The pick of the storage the walk home goes to (0x45d09b).
+    readonly StorageSearch _search = new(flags, roads, storages);
+
     // The entries of the spiral table the search reads: 1 to 258, from either end.
     const int SearchEntries = 258;
 
@@ -46,6 +47,7 @@ public sealed class WalkHomeBehavior(
     {
         registry.Register<SearchesHome>((slot, settler, _) => Search(slot, settler));
         registry.Register<ClaimsHomeNode>((slot, settler, _) => Claim(slot, settler));
+        registry.Register<Wanders>((slot, settler, _) => Wander(slot, settler));
     }
 
     /// <summary>Whether the settler in the slot is on the walk home, from the claim of its node to the entry into the storage.</summary>
@@ -76,34 +78,46 @@ public sealed class WalkHomeBehavior(
     }
 
     /// <summary>
-    /// The storage the walk home goes to (0x45d09b): the nearest by roads of the flags that hold a storage's request bytes
-    /// of the settler's player. A player has one storage, its castle, so it is the castle's flag where that flag is the flag the
-    /// settler stands on or a road leads to it, else -1 (also where the player has no castle).
+    /// The storage the walk home goes to (0x45d09b). It is the flag of the nearest storage by roads from the flag the settler stands on. That is
+    /// the first of the storages the search over the flags takes off its queue (the directions of a flag from north to east, and the flag itself
+    /// where it is a storage's). It is -1 where no road leads to a storage, also for a player who has none.
     /// </summary>
-    public int StorageFlag(int player, int flag)
-    {
-        var castle = storages.Of(player).FlagSlot;
-
-        return castle >= 0 && (flag == castle || route(flag, castle) >= 0) ? castle : -1;
-    }
+    public int StorageFlag(int flag) => _search.Pick(flag);
 
     /// <summary>
-    /// The settler's job takes it into the storage (0x43cd06 for the jobs whose routine of the table at 0x43ca54 begins with the
-    /// test of the mode 0xfe, which is all but the jobs 4 and 21): the node it stands on is free again, and it waits in the
-    /// storage's list (state 1, mode 0, the storage's slot as heading, no target); the turn of state 1 enters it in the list.
-    /// The storage is the castle of the settler's player.
+    /// The settler's job takes it into the storage it stands in the door of. This is 0x43cd06 for every job but 4 and 21. The routines of those
+    /// jobs in the table at 0x43ca54 begin with the test of the mode 0xfe. The node it stands on is free again, and it waits in the
+    /// storage's
+    /// list (state 1, mode 0, the item's slot as heading, no target). The turn of state 1 enters it in the list. A settler without a job (job 21)
+    /// enters through 0x43cc5f, which also counts it in the item's word at +0x40. The item is the one of the building at the node, the walk's
+    /// storage.
+    /// **Not ported:** the entry of job 4.
     /// </summary>
     public void EnterStorage(int slot, int node, Settler settler)
     {
         _walking.Remove(slot);
-        if (settler.Job is CastleSettler or Jobless)
+        if (
+            settler.Job is CastleSettler
+            || movement.BuildingAt(node) is not { } building
+            || storages.OfFlag(building.Flag) is not { } item
+        )
         {
             return;
         }
 
+        if (settler.Job is Jobless)
+        {
+            item.JoblessCount++;
+        }
+
         movement.Release(node);
-        settler.Activity = new WaitsInCastle();
-        history.RecordSettler(slot, EventType.EnteredStorage, Cause.WalkHome, StorageId(settler));
+        settler.Activity = new WaitsInCastle { Storage = item.Slot };
+        history.RecordSettler(
+            slot,
+            EventType.EnteredStorage,
+            Cause.WalkHome,
+            history.BuildingId(item.BuildingSlot).ToString()
+        );
     }
 
     // The history ID of the building of the settler's player's storage, null where the player has none.
@@ -170,6 +184,41 @@ public sealed class WalkHomeBehavior(
         settler.Timer = 0;
         history.RecordSettler(slot, EventType.SearchedHome, Cause.WalkHome);
     }
+
+    /// <summary>
+    /// State 0x49 (0x43584a), the turn after a settler stepped out of a storage that empties its settlers out. The generator's draw gives two
+    /// offsets, its low byte and its high byte each masked with 15 and less 8. A result that is not negative gets 8 added back, and a negative one
+    /// has 7 more taken away (0x4358c9). So each offset lies from 8 to 15 nodes away on either side. The draw is repeated until the node holds no
+    /// object and has a height other than 0. The offsets become the vector of the free walk on the way home as the search's do
+    /// (<see cref="Search"/>): state 0x10 (0x35 for the jobs 22 to 26) with the timer 0.
+    /// </summary>
+    public void Wander(int slot, Settler settler)
+    {
+        var width = Map.Size.Width - 1;
+        var height = Map.Size.Height - 1;
+        int dx;
+        int dy;
+        while (true)
+        {
+            var draw = draws.Draw();
+            dx = Away((draw & 0xff) & 15);
+            dy = Away((draw >> 8 & 0xff) & 15);
+            var index = Map.Index((settler.X + dx) & width, (settler.Y + dy) & height);
+            if (!Map.At(index).Object.Exists && Map.At(index).Height != 0)
+            {
+                break;
+            }
+        }
+
+        var walk = new Trip { Remaining = new Vector((sbyte)dx, (sbyte)dy), Purpose = new Home() };
+        settler.Activity = settler.Job is Knight ? new KnightWalks { Trip = walk } : new WalksFree { Trip = walk };
+        settler.Timer = 0;
+        _walking.Add(slot);
+        history.RecordSettler(slot, EventType.SearchedHome, Cause.WalkHome);
+    }
+
+    // An offset of the draw, 0 to 15, as 0x4358c9 to 0x4358ef turn it: 8 to 15 stay, 0 to 7 become -15 to -8.
+    static int Away(int value) => value >= 8 ? value : value - 15;
 
     // The random choice where no flag is near (0x43560c): the draw of the generator gives two offsets, its low byte and
     // its high byte each masked and less a half, for ten tries around the settler (a mask of 15), then twenty each (masks 31 and

@@ -13,6 +13,8 @@
 //   materials     the order the builder takes materials in, at most 16 of "plank" and "stone".
 //   blows         the builder's blows in the first and in the second half of the work, 1 to 32768 each.
 //   secondFigure  "second-figure" where the site's builder takes a second figure, "one-figure" where he does not.
+//   storage       true where the building is a storage, which keeps the goods and settlers a keeper takes in; default false. A storage asks for
+//                 no worker: its keeper is the carrier it asks for as a storage.
 //   worker        the job the finished building asks for and the tool a jobless settler takes for it ("none" for no tool);
 //                 a building without this key asks for no worker. A worker that needs two tools names the second as "secondTool".
 //   digs          what a mine digs: the "deposit" type of the map it takes down ("gold", "iron-ore", "coal", or "stone") and the good it
@@ -35,7 +37,8 @@
 //                 knightRoom takes none.
 //   attack        what a military building is as the target of an attack: "reach", the rings of nodes around it the attack window counts the
 //                 player's knights in (1 to 32), and "offer", the most knights the window offers against it (1 to its knightRoom). A
-//                 building without a knightRoom takes none.
+//                 building without a knightRoom takes none, except the castle, which holds no knightRoom and takes an optional
+//                 "attack" of its own with an offer of 1 to 15; without it no attack takes the castle.
 //   claim         the territory a building claims: the nodes up to "fullUpTo" steps away held outright, then one weight of
 //                 "weights" (1 to 127) for each step after them, out to 8 steps. The castle claims from its placement; every
 //                 other building claims while knights occupy it, so it holds a claim where it holds a knightRoom and only there.
@@ -51,7 +54,8 @@
     "castle": {
       // The castle only has a door and a rank: its site is not built from needs, and it asks for no worker.
       "door": { "standing": 20, "constructing": 20 }, // A settler passes in five eighths of a step: the longest pass of any building, for the biggest building.
-      "tieRank": 22, // Last, after the gold smelter, as in the History Edition's order.
+      "tieRank": 23, // Last, after the gold smelter, as in the History Edition's order.
+      "attack": { "reach": 9, "offer": 12 }, // A stand-in, the project's own: a shorter reach than the other military types and an offer of the twelve knights its weight stands for. A reach of 16, as the other military types have, breaks the basic computer opponent's draws, its storehouse build, and the BasicDigest pin; 9 keeps them.
       "claim": { "fullUpTo": 1, "weights": [31, 27, 23, 19, 14, 10, 6] }, // Holds its node and the six around it, then a weight that falls with each step out to eight: 217 nodes.
     },
     "woodcutter-hut": {
@@ -106,7 +110,7 @@
       "blows": { "firstHalf": 16, "secondHalf": 16 }, // Eight blows a material, four materials, split evenly.
       "secondFigure": "one-figure", // A small building is built by one builder's figure.
       "worker": { "job": "miller", "tool": "none" }, // A miller grinds without a tool.
-      "tieRank": 13, // After the pig farm, as in the History Edition's order.
+      "tieRank": 14, // After the pig farm, as in the History Edition's order.
       "weight": 1, // A stand-in: a small building weighs 1.
     },
     "sawmill": {
@@ -117,7 +121,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "second-figure", // The saw frame is big enough for a second builder's figure.
       "worker": { "job": "sawmiller", "tool": "saw" }, // A sawmiller saws with a saw.
-      "tieRank": 15, // After the baker, as in the History Edition's order.
+      "tieRank": 16, // After the baker, as in the History Edition's order.
       "weight": 2, // A stand-in: a large building weighs 2.
     },
     "farm": {
@@ -128,7 +132,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The farm is built by one builder's figure.
       "worker": { "job": "farmer", "tool": "scythe" }, // A farmer harvests with a scythe.
-      "tieRank": 10, // After the guard hut, as in the History Edition's order.
+      "tieRank": 11, // After the guard hut, as in the History Edition's order.
       "weight": 2, // A stand-in: a large building weighs 2.
     },
     "pig-farm": {
@@ -139,7 +143,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The farm's twin is built by one builder's figure.
       "worker": { "job": "pig-farmer", "tool": "none" }, // A pig farmer feeds the pigs by hand.
-      "tieRank": 12, // After the butcher, as in the History Edition's order.
+      "tieRank": 13, // After the butcher, as in the History Edition's order.
       "weight": 2, // A stand-in: a large building weighs 2.
     },
     "butcher": {
@@ -150,7 +154,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The slaughter house is built by one builder's figure.
       "worker": { "job": "butcher", "tool": "butcher-knife" }, // A butcher cuts with his knife.
-      "tieRank": 11, // After the farm, as in the History Edition's order.
+      "tieRank": 12, // After the farm, as in the History Edition's order.
       "weight": 2, // A stand-in: a large building weighs 2.
     },
     "baker": {
@@ -161,7 +165,18 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The oven is built by one builder's figure.
       "worker": { "job": "baker", "tool": "none" }, // A baker bakes without a tool.
-      "tieRank": 14, // After the mill, as in the History Edition's order.
+      "tieRank": 15, // After the mill, as in the History Edition's order.
+      "weight": 2, // A stand-in: a large building weighs 2.
+    },
+    "storehouse": {
+      "size": "large", // The store needs a large plot.
+      "needs": { "planks": 4, "stones": 2 }, // A large building: timber for the walls and some stone.
+      "door": { "standing": 16, "constructing": 16 }, // A slower door: half a step.
+      "materials": ["plank", "plank", "stone", "plank", "stone", "plank"], // Planks first, the stones between them.
+      "blows": { "firstHalf": 24, "secondHalf": 24 }, // Eight blows a material, six materials, split evenly.
+      "secondFigure": "second-figure", // The store is big enough for a second builder's figure.
+      "storage": true, // It holds goods and settlers as the castle does: a keeper, a carrier, makes it one when he arrives.
+      "tieRank": 9, // After the forester's hut, as in the History Edition's order.
       "weight": 2, // A stand-in: a large building weighs 2.
     },
     "guard-hut": {
@@ -176,7 +191,7 @@
       "attack": { "reach": 16, "offer": 2 }, // A window counts knights within sixteen rings and offers at most both of the post's room, stand-ins.
       "occupationRoom": [1, 1, 1, 2, 2], // One knight until an enemy is near, then both.
       "claim": { "fullUpTo": 1, "weights": [20, 12, 6, 3, 1] }, // A small post: it reaches six steps.
-      "tieRank": 9, // After the forester's hut, as in the History Edition's order.
+      "tieRank": 10, // After the storehouse, as in the History Edition's order.
       "weight": 2, // A stand-in: a military building weighs the knights it holds, here two.
     },
     "watchtower": {
@@ -191,7 +206,7 @@
       "attack": { "reach": 16, "offer": 5 }, // Sixteen rings, and all five of the tower's room, stand-ins.
       "occupationRoom": [1, 1, 2, 3, 5], // Grows by a knight a step, full at the top.
       "claim": { "fullUpTo": 1, "weights": [24, 16, 10, 6, 3, 1] }, // A tower reaches seven steps.
-      "tieRank": 19, // After the weaponsmith, as in the History Edition's order.
+      "tieRank": 20, // After the weaponsmith, as in the History Edition's order.
       "weight": 5, // A stand-in: a military building weighs the knights it holds, here five.
     },
     "large-castle": {
@@ -206,7 +221,7 @@
       "attack": { "reach": 16, "offer": 10 }, // Sixteen rings, and all ten of the castle's room, stand-ins.
       "occupationRoom": [1, 1, 3, 6, 10], // The most knights of any building, so the widest table.
       "claim": { "fullUpTo": 1, "weights": [31, 27, 23, 19, 14, 10, 6] }, // As the first castle's: eight steps.
-      "tieRank": 20, // After the watchtower, as in the History Edition's order.
+      "tieRank": 21, // After the watchtower, as in the History Edition's order.
       "weight": 10, // A stand-in: a military building weighs the knights it holds, here ten.
     },
     "granite-mine": {
@@ -265,7 +280,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The furnace is built by one builder's figure.
       "worker": { "job": "smelter-worker", "tool": "none" }, // A smelter worker tends the fire with his hands: no tool.
-      "tieRank": 16, // After the sawmill, as in the History Edition's order.
+      "tieRank": 17, // After the sawmill, as in the History Edition's order.
       "weight": 2, // A stand-in: a large building weighs 2.
     },
     "gold-smelter": {
@@ -276,7 +291,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The furnace is built by one builder's figure.
       "worker": { "job": "smelter-worker", "tool": "none" }, // The same worker as the iron smelter's.
-      "tieRank": 21, // After the large castle, as in the History Edition's order.
+      "tieRank": 22, // After the large castle, as in the History Edition's order.
       "weight": 2, // A stand-in: a large building weighs 2.
     },
     "toolmaker": {
@@ -287,7 +302,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The workshop is built by one builder's figure.
       "worker": { "job": "toolmaker", "tool": "hammer", "secondTool": "saw" }, // A toolmaker works with a hammer and a saw.
-      "tieRank": 17, // After the iron smelter, as in the History Edition's order.
+      "tieRank": 18, // After the iron smelter, as in the History Edition's order.
       "weight": 2, // A stand-in: a large building weighs 2.
     },
     "weaponsmith": {
@@ -298,7 +313,7 @@
       "blows": { "firstHalf": 20, "secondHalf": 20 }, // Eight blows a material, five materials, split evenly.
       "secondFigure": "one-figure", // The forge is built by one builder's figure.
       "worker": { "job": "weaponsmith", "tool": "hammer", "secondTool": "pliers" }, // A weaponsmith works with a hammer and pliers.
-      "tieRank": 18, // After the toolmaker, as in the History Edition's order.
+      "tieRank": 19, // After the toolmaker, as in the History Edition's order.
       "weight": 2, // A stand-in: a large building weighs 2.
     },
     "charcoal-burner": {
@@ -315,7 +330,7 @@
         "stretches": [{ "time": 4096, "holdsNode": true, "atWork": true }], // One long burn, with the burner at the door.
         "workFrame": 144, // A work figure of the set's own.
       },
-      "tieRank": 23, // Last, after the castle: the one type this set adds.
+      "tieRank": 24, // Last, after the castle: the one type this set adds.
       "weight": 1, // A stand-in: a small building weighs 1.
     },
   },

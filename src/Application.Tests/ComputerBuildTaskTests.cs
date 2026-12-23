@@ -97,7 +97,7 @@ public sealed class ComputerBuildTaskTests
 
         task.Available(2).Should().BeTrue("a content set with no original codes builds the woodcutter");
         task.Available(4).Should().BeFalse("the catalog holds no stonecutter");
-        task.Available(10).Should().BeFalse("no player places a storehouse");
+        task.Available(10).Should().BeTrue("the catalog holds a storehouse, which a player's placement builds");
         task.Available(3).Should().BeFalse("goal 3 has no engine type");
         task.Available(24).Should().BeTrue();
         task.Available(25).Should().BeTrue();

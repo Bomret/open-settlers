@@ -61,7 +61,7 @@ public sealed class TwoPlayerLayoutTests
         {
             game.Buildings.Where(b => b.Player == player && b.Type.Name == "woodcutter-hut").Should().HaveCount(1);
             game.Buildings.Where(b => b.Player == player && b.Type.Name == "sawmill").Should().HaveCount(1);
-            game.StorageOf(player).Castle.Should().NotBeNull(because: $"player {player} has a castle");
+            game.Players.HasCastle(player).Should().BeTrue(because: $"player {player} has a castle");
         }
     }
 
@@ -85,7 +85,8 @@ public sealed class TwoPlayerLayoutTests
             game.StorageOf(player).Planks.Should().BePositive(because: $"player {player}'s sawmill sawed its logs");
         }
 
-        // Re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); the checks above held unchanged.
-        game.Digest().Should().Be(1686138814188145237UL, because: "the layout and the basic set give one game");
+        // Re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); the checks above held unchanged. Re-pinned
+        // when a waiting settler's storage became the slot of its storage item: player 1's castle takes the slot 1.
+        game.Digest().Should().Be(18090597482845423060UL, because: "the layout and the basic set give one game");
     }
 }

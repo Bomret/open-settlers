@@ -53,4 +53,4 @@ expect-event target captured
 shot captured 12 14 6
 list captured
 dump captured
-expect digest = 1db27b478531477e
+expect digest = 820dbe2c53d2c7ae

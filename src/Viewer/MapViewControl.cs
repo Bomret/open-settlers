@@ -87,6 +87,13 @@ public partial class MapViewControl(
     Button _settingsButton = null!;
     VBoxContainer _settingsPanel = null!;
     PanelContainer _settingsOverlay = null!;
+
+    // The stand-in storage panel (StoragePanel): the storage it shows, its box, the stock text, the switch words, and the six switch buttons.
+    StorageItem? _storage;
+    PanelContainer _storageOverlay = null!;
+    Label _storageStock = null!;
+    readonly System.Collections.Generic.Dictionary<StorageSwitch, Label> _storageWords = [];
+    readonly System.Collections.Generic.List<Button> _storageButtons = [];
     readonly System.Collections.Generic.Dictionary<DistributionSetting, Label> _settingLabels = [];
     readonly System.Collections.Generic.Dictionary<MilitarySetting, Label> _militaryLabels = [];
     readonly System.Collections.Generic.Dictionary<MilitarySetting, Button[]> _militaryButtons = [];
@@ -186,6 +193,7 @@ public partial class MapViewControl(
                 .Append(_buildHelpButton)
                 .Append(_workAreasButton)
                 .Append(_settingsButton)
+                .Concat(_storageButtons)
                 .Where(b => b.IsVisibleInTree()),
         ];
 
@@ -201,6 +209,21 @@ public partial class MapViewControl(
         }
 
         _game.Enqueue(_settingPresses.Set(_game, setting, step));
+
+        return null;
+    }
+
+    /// <summary>
+    /// A play run's <c>set-switch</c> step: queues the command that sets the switch of the storage on the node. Returns the problem where no game runs.
+    /// </summary>
+    public string? SetSwitch(SetSwitchStep step)
+    {
+        if (_game is null || !_gameView)
+        {
+            return "set-switch: no game runs, use --game-view";
+        }
+
+        _game.Enqueue(SettingControls.To(_game, step.Column, step.Row, step.Switch, step.Mode));
 
         return null;
     }
@@ -323,6 +346,7 @@ public partial class MapViewControl(
     /// What a play run observes of the view now; <paramref name="things"/> false leaves <see cref="PlayState.Things"/> null
     /// and lists nothing.
     /// </summary>
+    // The stock fields are the castle's: the first storage of player 0, where the stock bar (CastleReadout.Bar) sums every storage of the player.
     PlayState Snapshot(bool things) =>
         new()
         {
@@ -332,7 +356,7 @@ public partial class MapViewControl(
             Seed = _state.SeedText,
             Size = _state.SizeValue,
             Ticks = _gameView ? _game?.TickCount ?? 0 : null,
-            Logs = _gameView ? _game?.CastleStock.Logs ?? 0 : null,
+            Logs = _gameView ? _game?.Storages.Of(0).Logs ?? 0 : null,
             FlagGoods =
                 !_gameView ? null
                 : _game is null ? []
@@ -341,12 +365,12 @@ public partial class MapViewControl(
                     .ToDictionary(flag => flag.Key, flag => flag.Value.Count(good => !good.IsNone)),
             Things = things ? ListedThings() : null,
             Game = _gameView ? _game : null,
-            Planks = _gameView ? _game?.CastleStock.Planks ?? 0 : null,
-            Stones = _gameView ? _game?.CastleStock.Stones ?? 0 : null,
-            Food = _gameView ? _game?.CastleStock.FoodCounts ?? new int[PlayFields.Food.Length] : null,
+            Planks = _gameView ? _game?.Storages.Of(0).Planks ?? 0 : null,
+            Stones = _gameView ? _game?.Storages.Of(0).Stones ?? 0 : null,
+            Food = _gameView ? _game?.Storages.Of(0).FoodCounts ?? new int[PlayFields.Food.Length] : null,
             Knights = _gameView ? (_game is { } game ? CastleReadout.KnightsIn(game.Settlers) : 0) : null,
-            Swords = _gameView ? _game?.CastleStock.Count(Good.Sword) ?? 0 : null,
-            Shields = _gameView ? _game?.CastleStock.Count(Good.Shield) ?? 0 : null,
+            Swords = _gameView ? _game?.Storages.Of(0).Count(Good.Sword) ?? 0 : null,
+            Shields = _gameView ? _game?.Storages.Of(0).Count(Good.Shield) ?? 0 : null,
         };
 
     // The text of a build panel button, which a play script presses by (`button Sawmill`): the stable name of the type with its hyphens as
@@ -362,20 +386,96 @@ public partial class MapViewControl(
         return char.ToUpperInvariant(words[0]) + words[1..];
     }
 
-    // The castle bar's text: the castle's logs, planks, stones, and each food good, and each added good the castle holds.
-    static string CastleBar(Game game) =>
-        CastleReadout.Text(
-            game.CastleStock.Logs,
-            game.CastleStock.Planks,
-            game.CastleStock.Stones,
-            game.CastleStock.FoodCounts,
-            CastleReadout.AddedGoods(game.CastleStock, game.Tables.StartStock),
-            (
-                CastleReadout.KnightsIn(game.Settlers),
-                game.CastleStock.Count(Good.Sword),
-                game.CastleStock.Count(Good.Shield)
-            )
-        );
+    // A click on an own finished storage opens its panel; the panel shows the storage's stock and the words of its two switches.
+    void OpenStoragePanel(StorageItem item)
+    {
+        _storage = item;
+        _storageOverlay.Visible = true;
+        RefreshStoragePanel();
+    }
+
+    // The panel closes when its storage burns, is captured, or is gone, and otherwise shows what the game holds now. The buttons count as
+    // shown only while it is open.
+    void RefreshStoragePanel()
+    {
+        if (_game is null || _storage is null || !StoragePanel.IsOpen(_game, _storage))
+        {
+            _storage = null;
+            _storageOverlay.Visible = false;
+
+            return;
+        }
+
+        var building = _game.Buildings[_storage.BuildingSlot];
+        var stock = string.Join(", ", StoragePanel.Stock(_storage).Select(good => $"{good.Name} {good.Count}"));
+        _storageStock.Text =
+            $"{building.Type.Name} at {building.X},{building.Y}\n{(stock.Length == 0 ? "empty" : stock)}";
+        _storageWords[StorageSwitch.Goods].Text = $"Goods: {StoragePanel.Word(_storage.GoodsSwitch)}";
+        _storageWords[StorageSwitch.Settlers].Text = $"Settlers: {StoragePanel.Word(_storage.SettlersSwitch)}";
+    }
+
+    // The panel's box over the canvas's top right: the stock text, then a row of three buttons for each switch. A button sends the switch
+    // command of the open storage (the view never writes the game, INV-0016). The labels are unique, so a play run's button step names them.
+    void BuildStoragePanel()
+    {
+        var column = new VBoxContainer();
+        _storageStock = new Label
+        {
+            CustomMinimumSize = new Vector2(360, 0),
+            AutowrapMode = TextServer.AutowrapMode.Word,
+        };
+        column.AddChild(_storageStock);
+        foreach (var which in new[] { StorageSwitch.Goods, StorageSwitch.Settlers })
+        {
+            var row = new HBoxContainer();
+            _storageWords[which] = new Label { CustomMinimumSize = new Vector2(150, 0) };
+            row.AddChild(_storageWords[which]);
+            foreach (var mode in new[] { SwitchMode.Accept, SwitchMode.Refuse, SwitchMode.EmptyOut })
+            {
+                var button = new Button
+                {
+                    Text = $"{which} {StoragePanel.Word(mode).ToLowerInvariant()}",
+                    FocusMode = FocusModeEnum.None,
+                };
+                button.Pressed += () =>
+                {
+                    if (_game is not null && _storage is not null && StoragePanel.IsOpen(_game, _storage))
+                    {
+                        _game.Enqueue(StoragePanel.Switch(_game, _storage, which, mode));
+                    }
+                };
+                _storageButtons.Add(button);
+                row.AddChild(button);
+            }
+
+            column.AddChild(row);
+        }
+
+        var close = new Button { Text = "Close storage", FocusMode = FocusModeEnum.None };
+        close.Pressed += () =>
+        {
+            _storage = null;
+            RefreshStoragePanel();
+        };
+        _storageButtons.Add(close);
+        column.AddChild(close);
+        // Only the buttons take a click: the box, its rows, and its labels pass one on to the canvas, so the panel hides no tile from a click.
+        column.MouseFilter = MouseFilterEnum.Ignore;
+        _storageStock.MouseFilter = MouseFilterEnum.Ignore;
+        foreach (var row in column.GetChildren().OfType<HBoxContainer>())
+        {
+            row.MouseFilter = MouseFilterEnum.Ignore;
+        }
+
+        _storageOverlay = new PanelContainer
+        {
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+            Position = new Vector2(420, 8),
+            ZIndex = (int)RenderingServer.CanvasItemZMax,
+        };
+        _storageOverlay.AddChild(column);
+    }
 
     /// <summary>
     /// A play run's <c>fast-forward</c> step: ticks the game without drawing until the step's condition holds, then draws
@@ -390,8 +490,9 @@ public partial class MapViewControl(
         }
 
         _ticks.Text = SeedBarTime.Of(_game.TickCount);
-        _logs.Text = CastleBar(_game);
+        _logs.Text = CastleReadout.Bar(_game);
         RefreshSettings();
+        RefreshStoragePanel();
         Redraw();
 
         return problem;
@@ -677,6 +778,8 @@ public partial class MapViewControl(
         _world = new Node2D();
         _canvas.AddChild(_world);
         _canvas.AddChild(_settingsOverlay);
+        BuildStoragePanel();
+        _canvas.AddChild(_storageOverlay);
         _preview = new Node2D { ZAsRelative = false, ZIndex = 2 };
         _world.AddChild(_preview);
 
@@ -805,8 +908,9 @@ public partial class MapViewControl(
             }
 
             _ticks.Text = SeedBarTime.Of(_game.TickCount);
-            _logs.Text = CastleBar(_game);
+            _logs.Text = CastleReadout.Bar(_game);
             RefreshSettings();
+            RefreshStoragePanel();
             // Evaluated each frame, so the watch sees every change.
             var objectsChanged = _objectWatch.Changed(_game);
             if (
@@ -984,9 +1088,14 @@ public partial class MapViewControl(
             Flag = _flagButton.ButtonPressed,
             Buildings = _buildButtons.Where(entry => entry.Button.ButtonPressed).Select(entry => entry.Type).ToList(),
         };
-        if (ClickDecision.Decide(mode, _game, _state.Map, _drawing, _game.RemovalCommandAt, x, y) is { } command)
+        var outcome = ClickDecision.Decide(mode, _game, _state.Map, _drawing, _game.RemovalCommandAt, x, y);
+        if (outcome.Command is { } command)
         {
             _game.Enqueue(command);
+        }
+        else if (outcome.Open is { } storage)
+        {
+            OpenStoragePanel(storage);
         }
 
         if (mode.Road && _drawing is not null)
@@ -1343,7 +1452,7 @@ public partial class MapViewControl(
         var runs = ObjectQuads.Runs(
             ObjectDraws.Of(
                 _state.Map,
-                _game?.CastleStock.Castle,
+                _game?.Players.CastleOf(0),
                 _game?.Buildings,
                 _game is null ? null : ObjectDraws.FlagGoodsOf(_game),
                 _frameCounter,

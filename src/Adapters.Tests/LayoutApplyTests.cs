@@ -87,7 +87,7 @@ public sealed class LayoutApplyTests
 
         problem.Should().BeNull();
         game.TickCount.Should().Be(0);
-        (((int, int))((game.CastleStock.Castle!.Value.X, game.CastleStock.Castle.Value.Y))).Should().Be((10, 10));
+        (((int, int))((game.Players.CastleOf(0)!.Value.X, game.Players.CastleOf(0)!.Value.Y))).Should().Be((10, 10));
         game.Flags.Count.Should().Be(2);
         game.Network.Roads.Count.Should().Be(1);
         game.Buildings.Count(building => !building.IsFree).Should().Be(2);
@@ -252,7 +252,6 @@ public sealed class LayoutApplyTests
     }
 
     [TestMethod]
-    [DataRow("storehouse")]
     [DataRow("castle")]
     [DataRow("well")]
     [DataRow("woodcutter")]
@@ -271,7 +270,7 @@ public sealed class LayoutApplyTests
             .Should()
             .Be(
                 $"test.jsonc: buildings[0]: the building type \"{name}\" is no stable name of a building type of this content set, use "
-                    + "baker, butcher, coal-mine, farm, fisher-hut, forester-hut, gold-mine, gold-smelter, granite-mine, guard-hut, iron-mine, iron-smelter, large-castle, mill, pig-farm, sawmill, stonecutter-hut, toolmaker, watchtower, weaponsmith, woodcutter-hut"
+                    + "baker, butcher, coal-mine, farm, fisher-hut, forester-hut, gold-mine, gold-smelter, granite-mine, guard-hut, iron-mine, iron-smelter, large-castle, mill, pig-farm, sawmill, stonecutter-hut, storehouse, toolmaker, watchtower, weaponsmith, woodcutter-hut"
             );
         game.Buildings.Count(building => !building.IsFree && building.Type != BuildingType.Castle).Should().Be(0);
     }
@@ -338,7 +337,7 @@ public sealed class LayoutApplyTests
         var game = NewGame(layout);
 
         layout.Apply(game).Should().Be("test.jsonc: castle: " + CastleRefusal);
-        game.CastleStock.Castle.Should().BeNull();
+        game.Players.HasCastle(0).Should().BeFalse();
     }
 
     [TestMethod]

@@ -1357,6 +1357,13 @@
       -43
     ]
   },
+  "building/storehouse": {
+    "image": "building/storehouse.png",
+    "anchor": [
+      -22,
+      -35
+    ]
+  },
   "building/granite-mine": {
     "image": "building/granite-mine.png",
     "anchor": [

@@ -138,7 +138,7 @@ public sealed class StorageOfPlayerTests
         game.StorageOf(0).Should().BeSameAs(game.CastleStock);
         game.StorageOf(0).BuildingSlot.Should().Be(CastleSlot(game));
         game.StorageOf(0).FlagSlot.Should().Be(game.Buildings[CastleSlot(game)].Flag);
-        game.StorageOf(1).Castle.Should().BeNull(because: "the second party has no castle");
+        game.Players.HasCastle(1).Should().BeFalse(because: "the second party has no castle");
         game.WaitingSlotOf(0, new Carrier()).Should().Be(game.CastleWaitingSlot(new Carrier()));
         game.LeavingCountOf(0).Should().Be(game.CastleLeavingCount);
     }

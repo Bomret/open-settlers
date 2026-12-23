@@ -1,0 +1,122 @@
+# A game with a storehouse on the History Edition's art and rules (docs/rules/storehouse.md), on layouts/storehouse-game.jsonc: a person builds a storehouse at 6,10
+# over a road to the castle's flag, the digger levels the ground and the builder builds it from the castle's 4 planks and 3 stones, and settlers
+# the supply makes wait in it as in the castle. The castle's goods switch set to empty out sends the castle's goods along the road and the storehouse takes them in
+# (a person clicks the storage and presses the buttons of its panel; its stock shows in `store.stock:<good>`, the settlers waiting in it in `store.waiting`); the storehouse's settlers switch set to empty out makes its waiting settlers leave, and its goods
+# switch set to refuse keeps its stock where it is. The Remove button razes the storehouse and its stock is gone with it. The person's knight then takes the second
+# party's castle, which holds no defender, as in play/castle-falls.play; the second party's storehouse stood on the castle's land alone and burns with it, and the game runs on. The play of the basic set is play/basic-storehouse-game.play, the same
+# game with the basic set's stand-in attack on its castle. Run it with the install in SIEDLER_DIR; the digest at the end pins the whole run (the same layout and
+# commands give one digest, INV-0002), pinned from this run:
+#   sh tools/play-run.sh storehouse-game --content "$SIEDLER_DIR" --layout layouts/storehouse-game.jsonc --fps 10
+wait 0.3
+fast-forward until ticks >= 3000 max 20000
+wait 0.3
+name castle 10 10 castle
+expect castle.stock:plank = 8
+expect castle.stock:stone = 6
+button Storehouse
+click-tile 6 10
+button Storehouse
+fast-forward until ticks >= 3010 max 20000
+wait 0.3
+expect-at 6 10 storehouse
+button Road
+click-tile 11 11
+click-tile 10 11
+click-tile 9 11
+click-tile 8 11
+click-tile 7 11
+button Road
+fast-forward until ticks >= 3020 max 20000
+wait 0.3
+fast-forward until ticks >= 15000 max 40000
+wait 0.3
+name store 6 10 storehouse
+expect store.constructing = false
+expect store.stock:plank = 0
+expect store.waiting >= 1
+click-tile 10 10
+wait 0.3
+button Goods empty out
+fast-forward until ticks >= 17000 max 40000
+button Goods accept
+fast-forward until ticks >= 20000 max 40000
+wait 0.3
+list a
+expect store.stock:plank = 4
+expect store.stock:stone = 3
+expect castle.stock:plank = 0
+expect castle.stock:stone = 0
+expect store.waiting >= 1
+shot stocked 6 10 6 2
+click-tile 6 10
+wait 0.3
+button Settlers empty out
+button Goods refuse
+fast-forward until ticks >= 22000 max 40000
+wait 0.3
+expect-event store switch-set
+expect store.waiting = 0
+expect castle.waiting >= 42
+expect store.stock:plank = 4
+expect store.stock:stone > 0
+button Remove
+click-tile 6 10
+button Remove
+fast-forward until count storehouse = 1 max 20000
+wait 0.3
+expect-gone store
+expect castle.stock:plank = 0
+expect castle.stock:stone = 0
+expect flag-goods:7,11 = 0
+shot razed 6 10 6 2
+fast-forward until ticks >= 26000 max 40000
+wait 0.3
+# The razed storehouse's goods went with it: none came back to the castle or lay on its flags at a later tick.
+expect castle.stock:plank = 0
+expect castle.stock:stone = 0
+expect flag-goods:7,11 = 0
+expect flag-goods:11,11 = 0
+name target 24 12 castle
+name enemy-store 28 12 storehouse
+expect-count storehouse = 1
+set-setting hinterland-kept 0
+wait 0.3
+set-setting second-line-kept 0
+wait 0.3
+set-setting third-line-kept 0
+wait 0.3
+set-setting front-line-kept 0
+wait 0.3
+fast-forward until ticks >= 26100 max 40000
+wait 0.5
+name tower 16 12 watchtower
+expect tower.knights = 3
+list target
+expect target.distance = 3
+expect target.attackable = 2
+expect-count castle = 2
+button Attack
+click-tile 24 12
+fast-forward until ticks >= 26130 max 40000
+wait 0.3
+expect target.under-attack = true
+expect-event target attack-launched
+fast-forward until count castle = 1 max 40000
+wait 0.3
+expect-gone target
+expect-count castle = 1
+shot fallen 24 12 10 3
+fast-forward until count storehouse = 0 max 40000
+wait 0.3
+expect-gone enemy-store
+expect-count storehouse = 0
+expect-count castle = 1
+shot lost 28 12 8 3
+fast-forward until ticks >= 40000 max 60000
+wait 0.3
+expect-count storehouse = 0
+expect-count castle = 1
+shot played-on 10 10 8 3
+# The digest of the game at tick 40000 after the storehouse's build, its switches, its take-down, the castle's capture, and the loss of the second party's storehouse with its land: the storage table, the switches, and the capture are part of it.
+expect digest = f9676b962a296d3a
+dump end

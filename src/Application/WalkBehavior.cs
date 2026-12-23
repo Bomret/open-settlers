@@ -103,9 +103,19 @@ public sealed class WalkBehavior(
             else
             {
                 var errand = walks.Errand;
-                // The flag the walk goes to: a storage's is the one of the settler's player (StorageFlag), any other errand's its own.
-                var target =
-                    errand is ToStorage ? walkHome.StorageFlag(settler.Player, map.At(here).LinkedSlot) : errand.Flag;
+                // The flag the walk goes to. The walk home picks the nearest storage once, at its first flag (StorageFlag), and keeps the pick as
+                // its
+                // target (0x45d09b). A walk to a given storage and any other errand go to their own flag.
+                var target = errand is ToStorage { Target: null }
+                    ? walkHome.StorageFlag(map.At(here).LinkedSlot)
+                    : errand.Flag;
+                if (errand is ToStorage { Target: null } && target >= 0)
+                {
+                    errand = new ToStorage { Target = target };
+                    walks = walks with { Errand = errand };
+                    settler.Activity = walks;
+                }
+
                 if (errand is ToStorage && target < 0)
                 {
                     // No storage chosen yet (0x45d09b); none a road leads to sends the settler to look for a flag again,
@@ -188,12 +198,17 @@ public sealed class WalkBehavior(
             return;
         }
 
-        building.WorkerInside = true;
         var coming = building.WorkerOnTheWay;
-        building.WorkerOnTheWay = false;
-        if (coming)
+        // A settler that walks into a storage without being the one it asked for is no worker of it. A storehouse that waits for its keeper
+        // keeps asking for him, and its keeper stays on the way (docs/rules/storehouse.md).
+        if (!tables.IsStorage(building.Type) || (coming && building.Asked == slot))
         {
-            building.Worker = slot;
+            building.WorkerInside = true;
+            building.WorkerOnTheWay = false;
+            if (coming)
+            {
+                building.Worker = slot;
+            }
         }
 
         var buildingId = history.BuildingId(buildings.SlotOf(building));
@@ -223,17 +238,17 @@ public sealed class WalkBehavior(
     }
 
     /// <summary>
-    /// The worker a finished building of a job whose settler stands in the hut (the woodcutter's, stonecutter's, forester's, miller's, fisher's, farmer's, butcher's, baker's, or pig farmer's building) stands
-    /// with (docs/rules/layouts.md, ADR 0009, INV-0005), as the
-    /// mission start (<c>0x41f2d2</c>) creates a building's settlers inside it: the castle's woodcutter (or stonecutter, or a
-    /// settler without a job that becomes the forester, the castle holding none) has
-    /// walked from the castle to the hut and stepped through its door (state 4, <c>0x4398ea</c> with the building's status bit
-    /// 6 set and bit 7 cleared, then the door's step: timer, frame, target, and stamp). The request that sent him
-    /// (<c>0x42be63</c>) is made as the original makes it: the castle's list of waiting woodcutters loses him, the hut is
-    /// marked as served so it asks for no second worker. The castle's counter of settlers sent out rises with the request and
-    /// falls again where he leaves the castle (<c>0x43dd4a</c>), so it is the same as before. Refused for a node that is no
-    /// finished woodcutter's, stonecutter's, forester's, miller's, fisher's, farmer's, butcher's, baker's, or pig farmer's building, a hut that has its worker or has one on the way, a hut whose door node
-    /// is taken, and a castle that holds no worker of the job. Returns why it refused, or null.
+    /// Stands the worker of a finished building of a job whose settler stands in the hut. These are the buildings of the woodcutter, stonecutter,
+    /// forester, miller, fisher, farmer, butcher, baker, and pig farmer (docs/rules/layouts.md, ADR 0009, INV-0005).
+    /// The mission start (<c>0x41f2d2</c>) creates a building's settlers inside it. Here a storage's woodcutter (or stonecutter) has
+    /// walked from the storage to the hut and stepped through its door. Where no storage holds a forester, a settler without a job becomes one and
+    /// walks the same way. The door step is state 4, <c>0x4398ea</c> with the building's status bit 6 set and bit 7 cleared, then timer, frame,
+    /// target,
+    /// and stamp. The request that sent him (<c>0x42be63</c>) is made as the original makes it. The storage's list of waiting woodcutters loses him,
+    /// and the hut is marked as served, so it asks for no second worker. The storage's counter of settlers sent out rises with the request and
+    /// falls where he leaves it (<c>0x43dd4a</c>). So it is the same as before. The call is refused for a node that is no finished building of
+    /// those jobs. It is refused for a hut that has its worker or has one on the way. It is also refused where the hut's door node is taken or no
+    /// storage holds a worker of the job. Returns why it refused, or null.
     /// </summary>
     public string? StandWorkerInHut(int x, int y)
     {
@@ -249,17 +264,17 @@ public sealed class WalkBehavior(
             return "the hut has its worker already";
         }
 
-        var request = movement.Tables.WorkerOf(hut.Type)!;
+        var request = movement.Tables.WorkerOf(hut.Type) ?? CastleRoster.KeeperRequest;
         var asked = request.Job;
         var slot = roster.CastleSettler(hut.Player, asked);
-        // The castle holds none of the job: the request's second way (0x42be63) makes one of a settler without a job where the
-        // request names no tool (the forester's, docs/rules/forestry.md), or its tool is in the castle's stock (the farmer's scythe,
-        // docs/rules/farming.md), which the castle then gives up.
-        var made =
-            slot < 0 && roster.HasTool(hut.Player, request.Tool) && roster.HasTool(hut.Player, request.SecondTool);
-        if (made)
+        // No storage holds one of the job, so the request's second way (0x42be63) makes one of a settler without a job. That needs a request that
+        // names no tool (the forester's, docs/rules/forestry.md), or its tool in the stock of the storage he waits in (the farmer's
+        // scythe, docs/rules/farming.md). That storage then gives the tool up.
+        var made = false;
+        if (slot < 0 && roster.JoblessWithTools(hut.Player, request.Tool, request.SecondTool) is >= 0 and var jobless)
         {
-            slot = roster.CastleSettler(hut.Player, new Jobless());
+            slot = jobless;
+            made = true;
         }
 
         if (slot < 0)
@@ -278,11 +293,12 @@ public sealed class WalkBehavior(
         if (made)
         {
             settler.TakeUp(asked);
-            roster.TakeTool(hut.Player, request.Tool);
-            roster.TakeTool(hut.Player, request.SecondTool);
+            roster.TakeTool(slot, request.Tool);
+            roster.TakeTool(slot, request.SecondTool);
         }
 
         hut.WorkerOnTheWay = true;
+        hut.Asked = slot;
         movement.Become(settler, new Leaving { Errand = new ToBuilding { At = hut.Flag } });
         settler.X = flag.X;
         settler.Y = flag.Y;
@@ -300,7 +316,11 @@ public sealed class WalkBehavior(
     /// </summary>
     public bool StandsWorker(BuildingType type) =>
         movement.Tables.WorkerOf(type) is { } request
-        && modules.Any(rules => rules.JobType == request.Job.GetType() && rules.CanStandInHut);
+            ? modules.Any(rules => rules.JobType == request.Job.GetType() && rules.CanStandInHut)
+            : IsStorehouse(type);
+
+    // A storage but the castle: its keeper, a carrier, stands in it (the castle has none).
+    bool IsStorehouse(BuildingType type) => movement.Tables.IsStorage(type) && type != BuildingType.Castle;
 
     // What a sentence calls a settler of the module's job: the job type's name in lower case, one word per capital ("pig farmer").
     static string NameOf(JobRules rules) =>

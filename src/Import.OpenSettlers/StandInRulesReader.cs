@@ -158,7 +158,7 @@ static class StandInRulesReader
         var buildings = Open(folder, OpenSettlersRuleTables.BuildingsFile).Fields(["buildings", "military"]);
         var jobs = Open(folder, OpenSettlersRuleTables.JobsFile).Fields(["names", "jobs"]);
         var settings = goods["settings"].Fields([.. DistributionSetting.All.Select(entry => entry.Setting.Name)]);
-        var (buildingRules, castleDoor, castleTieRank, castleClaim) = Buildings(buildings["buildings"]);
+        var (buildingRules, castleDoor, castleTieRank, castleClaim, castleAttack) = Buildings(buildings["buildings"]);
         var jobData = jobs["jobs"].Fields(["builder", "digger", "geologist", "pig-farmer"]);
         var pig = jobData["pig-farmer"].Fields(["growth"]);
 
@@ -212,6 +212,7 @@ static class StandInRulesReader
             CastleDoor = castleDoor,
             CastleTieRank = castleTieRank,
             CastleClaim = castleClaim,
+            CastleAttack = castleAttack,
             Military = Military(buildings["military"]),
             BuilderTool = Tool(jobData["builder"].Fields(["tool"])["tool"]),
             DiggerTool = Tool(jobData["digger"].Fields(["tool"])["tool"]),
@@ -506,11 +507,12 @@ static class StandInRulesReader
         IReadOnlyDictionary<BuildingType, StandInBuilding> Rules,
         (byte Standing, byte Constructing) CastleDoor,
         int CastleTieRank,
-        TerritoryClaim CastleClaim
+        TerritoryClaim CastleClaim,
+        AttackRule? CastleAttack
     ) Buildings(RuleNode node)
     {
         var entries = node.Fields(Named().Select(entry => entry.Name));
-        var castle = entries["castle"].Fields(["door", "tieRank", "claim"]);
+        var castle = entries["castle"].Fields(["door", "tieRank", "claim"], ["attack"]);
         var result = new Dictionary<BuildingType, StandInBuilding>();
         foreach (var (type, name) in Named().Where(entry => entry.Type != BuildingType.Castle))
         {
@@ -527,6 +529,7 @@ static class StandInRulesReader
                         "claim",
                         "attack",
                         "weight",
+                        "storage",
                     ]
                 );
             var needs = fields["needs"].Fields(["planks", "stones"]);
@@ -603,6 +606,7 @@ static class StandInRulesReader
                 Recipe = fields.TryGetValue("recipe", out var recipe) ? ReadRecipe(recipe) : null,
                 SecondFigure = fields["secondFigure"].Term(SecondFigureTerms, "second figure"),
                 TieRank = fields["tieRank"].Int(1, 255),
+                IsStorage = fields.TryGetValue("storage", out var storage) && storage.Bool(),
                 KnightRoom = knightRoom,
                 GoldRoom = goldRoom,
                 Weight = fields.TryGetValue("weight", out var weight) ? weight.Int(0, 255) : 0,
@@ -612,7 +616,14 @@ static class StandInRulesReader
             };
         }
 
-        return (result, Door(castle["door"]), castle["tieRank"].Int(1, 255), Claim(castle["claim"]));
+        // The castle holds no knightRoom, so its offer is bounded by the most a military building holds.
+        return (
+            result,
+            Door(castle["door"]),
+            castle["tieRank"].Int(1, 255),
+            Claim(castle["claim"]),
+            castle.TryGetValue("attack", out var castleAttack) ? Attack(castleAttack, 15) : null
+        );
     }
 
     // What a military building is as the target of an attack: the rings its window counts knights in (1 to 32) and the most knights it offers

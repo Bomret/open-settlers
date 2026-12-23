@@ -71,7 +71,7 @@ prints the rows, and `ProgramTablesTests` compares a digest of the rows read wit
 
 The 26 counts start at the word at 6 of the storage item, so the entry e (counted from 0) is the good e + 1; a log, the good 7,
 counts in the entry 6 (the word at `0x12`). The engine keys the castle's stock by the entries of the content catalog, with a place for
-every good of the catalog that starts at 0 (`CastleStock`), and the importer names each count of a row by the stable name of its good.
+every good of the catalog that starts at 0 (`StorageItem`), and the importer names each count of a row by the stable name of its good.
 The placement (`StartStock.At`) then takes from the result what the castle's own construction and the 20 settlers use, by stable
 name: 7 plank (entry 7, good 8), 2 stone (entry 9, good 10), 1 shovel (entry 15), 4 hammer (entry 16), 1 each of fishing-rod and
 hatchet (entries 17 and 20), 2 saw (entry 21), 3 pickaxe (entry 22), and 3 each of sword and shield (entries 24 and 25) (the tools
@@ -104,13 +104,13 @@ outside every function of the dump.
 (`LaunchArgs.Stock`), which stands in for the bar of the free-game screen, or else the level the seed draws
 (`MapViewState.StockLevel`). `CommandKind.PlaceCastle`
 with the node in `Command.X` and `Command.Y` places the castle through `BuildSite.Evaluate` and
-`CastlePlacement.Apply`. `Game.CastleStock` holds the result. A layout's castle can name its goods (`Command.Stock`,
+`CastlePlacement.Apply`. The castle takes the first free item of the storage table (`Game.Storages`), and `PlayerBlocks` holds the castle bit and the castle's node. A layout's castle can name its goods (`Command.Stock`,
 [Layouts](layouts.md#the-castles-goods)). It then holds those in place of the start stock, an engine **stand-in**. The game changes the map's layers it was
 given. The placement also adds the castle in the next free building slot (slot 0 when it comes first, later when a second party's building is listed before it) and the 20 settlers (`Game.Buildings`, `Game.Settlers`). A layout's castle
 can name its settlers (`Command.Settlers`, [Layouts](layouts.md#the-castles-settlers)). It then holds its castle settler and those
 in place of the 20, an engine **stand-in**.
-The digest holds the castle, the stock, the buildings, and the settlers. Departures: the storage item and the
-item tables' other fields, the player's flag bits, and the mission changes are not held.
+The digest holds the castle, the stock, the buildings, and the settlers, and each storage past a player's first ([Storehouse](storehouse.md)); a waiting settler's storage is its item's slot. Departures: the storage item's
+other fields and the item tables' other fields, the player's flag bits, and the mission changes are not held.
 
 **Stand-in:** the map view picks the node of a click as the node whose drawn point (lifted by its height) lies
 nearest to the click (`MapPicking`). The rule of the original's cursor is not recovered, so a click near the edge

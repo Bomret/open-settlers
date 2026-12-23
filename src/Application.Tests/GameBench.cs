@@ -92,10 +92,9 @@ static class GameBench
         Game? game = null;
         var history = new GameHistory(new StateSnapshots(settlers), () => game!.TickCount);
         var movement = new SettlerMovement(map, buildings, tables, () => clock.Now, activity => activity.Residue);
-        int Route(int from, int to) => network.Route(flags.Count, from, to);
 
-        var goods = new GoodsTransport(movement, flags, network, storages, history, buildings);
-        var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws, Route);
+        var goods = new GoodsTransport(movement, flags, network, history, buildings);
+        var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws);
         var causes = new Causes(history, buildings, walkHome);
         var hut = new HutWork(
             movement,
@@ -128,7 +127,6 @@ static class GameBench
             buildings,
             flags,
             network,
-            storages,
             history,
             goods,
             roster,
@@ -138,7 +136,7 @@ static class GameBench
         );
         var territory = new Territory(map, buildings, tables);
         var supplies = settlerSupply
-            ? new SettlerSupplies(settlerRate, clock, storages, settlers, history, players, territory)
+            ? new SettlerSupplies(settlerRate, clock, storages, buildings, settlers, history, players, territory)
             : null;
         var removal = new Removal(
             movement,
@@ -150,11 +148,12 @@ static class GameBench
             carriers,
             goods,
             walkHome.Begin,
-            player => storages.Of(player).Castle is not null,
+            player => players.HasCastle(player),
             id => causes.ForgetPlacement(id),
             territory,
             players,
-            () => causes.Sender
+            () => causes.Sender,
+            storages
         );
         territory.TakeDownLost = removal.TakeDownLostNode;
         var modules = JobModules.Build(
@@ -245,12 +244,28 @@ static class GameBench
                     survey ?? (_ => { }),
                     new Census(players, buildings, settlers, storages, tables.Catalog),
                     new SitePruning(map, tables, players),
-                    review: new BuildingReview(players, buildings, map, () => game!.Sink),
+                    review: new BuildingReview(
+                        players,
+                        buildings,
+                        map,
+                        () => game!.Sink,
+                        new StorehouseReview(
+                            players,
+                            buildings,
+                            map,
+                            storages,
+                            flags,
+                            goods,
+                            network,
+                            tables.Catalog,
+                            OpponentNumbering.Original
+                        )
+                    ),
                     settings: new SettingsTask(
                         players,
                         buildings,
                         settlers,
-                        storages.Of,
+                        storages.OfPlayer,
                         territory.OwnedNodes,
                         passDraws ?? draws,
                         () => game!.Sink
@@ -258,7 +273,7 @@ static class GameBench
                     flagRoads: new FlagRoads(
                         players,
                         map,
-                        player => storages.Of(player).FlagSlot,
+                        slot => flags[slot].IsStorage && storages.OfFlag(slot) is not null,
                         tables,
                         () => new ComputerRoads(tables, map, buildings, network, flags),
                         () => game!.Sink,
@@ -272,7 +287,6 @@ static class GameBench
         var placement = new BuildingPlacement(
             tables,
             map,
-            storages,
             flags,
             buildings,
             history,
@@ -283,9 +297,7 @@ static class GameBench
         );
         RoadPlanner[] planners =
         [
-            .. Enumerable
-                .Range(0, Territory.Players)
-                .Select(player => new RoadPlanner(tables, map, storages.Of(player))),
+            .. Enumerable.Range(0, Territory.Players).Select(player => new RoadPlanner(tables, map, players, player)),
         ];
         // simplicity: the castle's stock is the row 0 of the tables as it stands; StartStock in the adapters also takes away what the
         // castle's construction and first settlers use. A test that needs a stock names it in its castle command (Command.Stock).
@@ -334,19 +346,30 @@ static class GameBench
                         history,
                         causes,
                         territory,
-                        supplies,
-                        players
+                        players,
+                        supplies
                     ),
-                    new PlaceFlagHandler(tables, map, storages, flags, history, causes, removal, buildings),
+                    new PlaceFlagHandler(tables, map, players, flags, history, causes, removal, buildings),
                     new BuildRoadHandler(planners, network, carriers, history, causes),
                     new PlaceBuildingHandler(placement),
                     new RemoveFlagHandler(removal),
                     new RemoveBuildingHandler(removal),
                     new RemoveRoadHandler(removal),
                     new SetSettingHandler(players, storages, history, causes),
-                    new SendGeologistHandler(tables, map, storages, roster, history, causes),
+                    new SendGeologistHandler(tables, map, players, roster, history, causes),
                     new AttackHandler(attacks),
                     new RecruitHandler(settlers, storages, players, history, causes),
+                    new SetSwitchHandler(
+                        movement,
+                        settlers,
+                        buildings,
+                        storages,
+                        flags,
+                        tables,
+                        history,
+                        causes,
+                        removal
+                    ),
                 ],
                 Supplies = supplies,
                 Digest = new NoDigest(),

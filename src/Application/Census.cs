@@ -12,7 +12,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="players">The player blocks: the opponent state and the goods the castle's placement set aside.</param>
 /// <param name="buildings">The building table.</param>
 /// <param name="settlers">The settler table.</param>
-/// <param name="storages">The storages: the player's castle holds the stock.</param>
+/// <param name="storages">The storages: the stock sums over every storage of the player.</param>
 /// <param name="catalog">The content catalog: the goods the stock sums over.</param>
 /// <param name="numbering">The numbers the statistics count by; the game's own where null.</param>
 public sealed class Census(
@@ -156,18 +156,21 @@ public sealed class Census(
         }
     }
 
-    // 0x474a71: the stock of each entry of the player's storage item (entry e is the good with the code e + 1), a count that carries out of the
-    // word staying 0xffff; and the oddity that adds the planks and stones set aside to two words past the arrays.
+    // 0x474a71: the stock of each entry of every storage item of the player, the table walked in slot order (entry e is the good with the code
+    // e + 1). A count that carries out of the word stays 0xffff. It includes the oddity that adds the planks and stones set aside to two words past
+    // the arrays.
     void CountStock(int player, OpponentFields fields)
     {
         Array.Clear(fields.Stock);
-        var storage = storages.Of(player);
-        foreach (var entry in catalog.Goods)
+        foreach (var storage in storages.OfPlayer(player))
         {
-            if (_numbering.OfGood(entry.Name) is { } number && number <= fields.Stock.Length)
+            foreach (var entry in catalog.Goods)
             {
-                var sum = fields.Stock[number - 1] + storage.Count(new Good { Name = entry.Name });
-                fields.Stock[number - 1] = (ushort)Math.Min(sum, ushort.MaxValue);
+                if (_numbering.OfGood(entry.Name) is { } number && number <= fields.Stock.Length)
+                {
+                    var sum = fields.Stock[number - 1] + storage.Count(new Good { Name = entry.Name });
+                    fields.Stock[number - 1] = (ushort)Math.Min(sum, ushort.MaxValue);
+                }
             }
         }
 

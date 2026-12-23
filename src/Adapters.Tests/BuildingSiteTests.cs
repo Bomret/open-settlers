@@ -367,7 +367,7 @@ public sealed class BuildingSiteTests
         var (x, y, _) = Find(game, SiteClass.Large);
 
         Place(game, null, x, y).Should().BeFalse();
-        Place(game, BuildingType.Storehouse, x, y).Should().BeFalse();
+        Place(game, new BuildingType { Name = "well" }, x, y).Should().BeFalse();
         Place(game, BuildingType.Castle, x, y).Should().BeFalse();
         control.Tick();
         control.Tick();

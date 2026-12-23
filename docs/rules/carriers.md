@@ -90,7 +90,7 @@ the item) with its own mark. At the flag of a storage:
 1. A settler of job 0 waits in the storage: the storage clears its entry and sends the settler.
 2. None does, but a settler of job 21 waits: the storage clears that entry, the settler takes job 0, and the storage counts
    one fewer (`+0x40`). The search goes on for a storage with a settler of job 0 for a number of levels that a player's
-   field (`+0x10a`) gives, and then takes this one (the engine has one storage).
+   field (`+0x10a`, 7) gives, and then takes this one (`StorageSearch.Find`, [Storehouse](storehouse.md#in-the-engine)).
 
 A sent settler gets state 15, the direction of the road at the end its storage's flag was marked from as its mode (0 to 5),
 and that end's flag as its target; the storage counts one more settler sent out (`+0x4a`), and bit 7 of the road byte is set at
@@ -204,7 +204,7 @@ node is the middle of the road.
   state 0x42 and 3 with a good, and the castle's handover (state 0xe) are in [Goods at a flag](goods.md). `0x42abed` is no
   storage handover: it is the player block's per-turn warning check (it posts messages 10 and 11 through `Msg_Post` from
   counters at `+0x14` and `+0x18` of a 120-byte item).
-- The boatman of a water road (`0x42b4bc`, job 1, good 9, the boat) and the settlers' search level count (`+0x10a` of the player block).
+- The boatman of a water road (`0x42b4bc`, job 1, good 9, the boat).
 - The passing of two settlers on a road (ported: [Settlers](settlers.md#walking-home)), and a carrier that goes home when its road goes
   away (ported: [Removal](removal.md#taking-a-road-down)).
 - Which flags' carriers a flag pass of a player with a computer opponent sees: the phase count (33) is inferred.

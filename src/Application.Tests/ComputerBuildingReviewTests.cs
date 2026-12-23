@@ -139,7 +139,13 @@ public sealed class ComputerBuildingReviewTests
             }
         );
 
-        var left = new BuildingReview(players, table, map, () => sink).Run(1);
+        var left = new BuildingReview(
+            players,
+            table,
+            map,
+            () => sink,
+            StorehouseReviewTests.Handler(players, table, map)
+        ).Run(1);
 
         var expected = scenario.Lines.Single();
         fields
@@ -195,7 +201,13 @@ public sealed class ComputerBuildingReviewTests
         game.Sink.Send(Of(CommandKind.PlaceFlag, 29, 26), "test").Should().BeTrue();
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, 28, 25, player: 1).Should().BeTrue();
         game.SetLayoutMode(false);
-        review = new BuildingReview(game.Players, game.Buildings, game.Map, () => game.Sink);
+        review = new BuildingReview(
+            game.Players,
+            game.Buildings,
+            game.Map,
+            () => game.Sink,
+            StorehouseReviewTests.Handler(game.Players, game.Buildings, game.Map)
+        );
 
         return game;
     }

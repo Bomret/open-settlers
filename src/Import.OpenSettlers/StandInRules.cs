@@ -64,6 +64,9 @@ sealed record StandInBuilding
     /// <summary>What the converter makes and how, or null for a type that is no converter of the converter worker's.</summary>
     public Recipe? Recipe { get; init; }
 
+    /// <summary>Whether the building is a storage: it keeps goods and settlers once its keeper has arrived.</summary>
+    public bool IsStorage { get; init; }
+
     /// <summary>Whether the builder of the site takes a second figure.</summary>
     public required bool SecondFigure { get; init; }
 
@@ -142,6 +145,9 @@ sealed record StandInRules
     /// <summary>What the castle claims of the territory from its placement.</summary>
     public required TerritoryClaim CastleClaim { get; init; }
 
+    /// <summary>What the castle is as the target of an attack, or none where the set states no attack for it.</summary>
+    public AttackRule? CastleAttack { get; init; }
+
     /// <summary>The six words of each character 1 to 11 (stand-ins), one row for each character.</summary>
     public required IReadOnlyList<ushort[]> Characters { get; init; }
 
@@ -204,6 +210,7 @@ sealed record StandInRules
             IsStorage = true,
             Weight = CastleWeight,
             Claim = CastleClaim,
+            Attack = CastleAttack,
         };
         var buildings = Buildings
             .Select(entry => new BuildingEntry
@@ -228,8 +235,7 @@ sealed record StandInRules
                 EarlyBlowStep = (ushort)((Whole + entry.Value.FirstHalfBlows - 1) / entry.Value.FirstHalfBlows),
                 LateBlowStep = (ushort)((Whole + entry.Value.SecondHalfBlows - 1) / entry.Value.SecondHalfBlows),
                 SecondFigure = entry.Value.SecondFigure,
-                // The castle is the set's one storage: the basic set draws no storehouse.
-                IsStorage = false,
+                IsStorage = entry.Value.IsStorage,
             })
             .Append(castle);
 
@@ -274,6 +280,8 @@ sealed record StandInRules
                         HandoverCounter = good.Handover,
                         CountsAgainstResource1 = good.CountsAgainstResource1,
                         TransportRank = good.Priority,
+                        // Stand-in: the basic set has no order of its own for an emptying storage, so it sends goods out in the transport order.
+                        EvacuationRank = good.Priority,
                         // Stand-in: the basic set has no original numbering to take a push-out residue from.
                         PushOutResidue = 0,
                     }),

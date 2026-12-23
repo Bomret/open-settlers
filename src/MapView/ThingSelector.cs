@@ -74,17 +74,13 @@ public sealed record ThingSelector
 
     /// <summary>
     /// The problem of a selector that names a building type the catalog lacks: no type the placement builds for
-    /// <paramref name="catalog"/> (<see cref="BuildingPlacement.PlaceableOf"/>), and neither the castle nor the storehouse. Null for any
+    /// <paramref name="catalog"/> (<see cref="BuildingPlacement.PlaceableOf"/>), and not the castle. Null for any
     /// other selector, and where no catalog is given (the map view, which lists no building).
     /// </summary>
     public string? Unknown(ContentCatalog? catalog) =>
         NamesBuildingType
         && catalog is not null
-        && !BuildingPlacement
-            .PlaceableOf(catalog)
-            .Append(BuildingType.Castle)
-            .Append(BuildingType.Storehouse)
-            .Any(type => type.Name == Text)
+        && !BuildingPlacement.PlaceableOf(catalog).Append(BuildingType.Castle).Any(type => type.Name == Text)
             ? $"unknown name '{Text}', use a kind ({string.Join(", ", Kinds)}), a name of the name table, the stable name of a building type of the content set, the stable name of a job, or object:0xNN"
             : null;
 

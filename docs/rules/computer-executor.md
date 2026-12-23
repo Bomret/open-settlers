@@ -70,7 +70,7 @@ ratio words `+0x33c` to `+0x365` (21 words), the waiting-settler words `+0x366` 
   **Oddity:** the original divides in 16 bits, which faults where the count exceeds the weight or the weight is 0 with a count above 0. The engine stores
   `0xffff` there (**stand-in**). A table with no building skips the walk and keeps the ratio words.
 - **Waiting settlers.** Each settler of the player waiting in a storage (state 1) adds 1 to the word of its job number.
-- **Stock.** The words of the player's storage item add into `+0x39c`, entry `e` being the good with the number `e + 1` (the engine finds the good by its stable name, `OpponentNumbering`), a sum saturating at `0xffff`.
+- **Stock.** The words of every storage item of the player, the castle's and the storehouses', add into `+0x39c`, entry `e` being the good with the number `e + 1` (the engine finds the good by its stable name, `OpponentNumbering`), a sum saturating at `0xffff`.
   **Oddity:** the planks and stones set aside by the castle's placement (the bytes `+0x164` and `+0x165`) add each run into the words `+0x3de` and `+0x3e2`,
   past the cleared array, with no saturation. The engine holds them as `PlankSum` and `StoneSum`.
 

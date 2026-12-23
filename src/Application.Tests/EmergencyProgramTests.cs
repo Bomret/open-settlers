@@ -85,7 +85,7 @@ public sealed class EmergencyProgramTests
 
     static int[] Pair(string text) => [.. text.Split(',').Select(Hex)];
 
-    static string Format(EmergencyState state, CastleStock castle) =>
+    static string Format(EmergencyState state, StorageItem castle) =>
         string.Join(
             "/",
             $"{(state.Over ? 1 : 0) | (state.PlankShortage ? 2 : 0) | (state.StoneShortage ? 4 : 0) | (state.WoodcutterReady ? 8 : 0) | (state.SawmillReady ? 0x10 : 0) | (state.StonecutterReady ? 0x20 : 0) | (state.Restricted ? 0x40 : 0):x}",
@@ -119,7 +119,8 @@ public sealed class EmergencyProgramTests
     public void ThePlayerCheckLeavesEachBlockAsTheOriginalDoes(string name)
     {
         var scenario = Scenario(name);
-        var arguments = scenario.Command.Split(':');
+        var settings = scenario.Command.Split('#');
+        var arguments = settings[0].Split(':');
         var (players, specs) = Blocks(arguments[1]);
         var storages = new StorageTable(TestCatalog.Default);
         var buildings = new BuildingTable();
@@ -142,18 +143,32 @@ public sealed class EmergencyProgramTests
                 Pair(spec[3])[2]
             );
             state.Timer = Hex(spec[4]);
-            var castle = storages.Of(player);
-            castle.Place(
-                new Castle
-                {
-                    X = 3,
-                    Y = 3,
-                    Height = 1,
-                },
-                new Dictionary<Good, int>()
-            );
+            var castle = storages.Allocate(player);
+            castle.Place(new Dictionary<Good, int>());
             castle.Add(Good.Plank, Pair(spec[5])[0]);
             castle.Add(Good.Stone, Pair(spec[5])[1]);
+        }
+
+        // The scenario setting stores: a storehouse of the player with a stock of planks (entry 7) and stones (entry 9). The check reads the item of the
+        // player's castle (the player block's word +0x108), so what a storehouse holds counts for nothing.
+        foreach (
+            var entry in settings
+                .Skip(1)
+                .Select(setting => setting["stores=".Length..])
+                .SelectMany(text => text.Split(';'))
+        )
+        {
+            var fields = (entry + "///").Split('/');
+            var storehouse = storages.Allocate(int.Parse(fields[0].Split(',')[2], CultureInfo.InvariantCulture));
+            foreach (
+                var stock in fields[1].Split('+', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('='))
+            )
+            {
+                storehouse.Add(
+                    stock[0] == "7" ? Good.Plank : Good.Stone,
+                    int.Parse(stock[1], CultureInfo.InvariantCulture)
+                );
+            }
         }
 
         if (arguments[2] != "-")
@@ -187,6 +202,34 @@ public sealed class EmergencyProgramTests
                 .Should()
                 .Be(Normal(wanted), $"player {player}");
         }
+    }
+
+    // The word +0x108 keeps naming the slot of a castle that fell, and the free of the slot clears only its bit (0x42abed reads the item on): the check
+    // sees the planks and stones the castle held, and sees a storehouse's once that item takes the slot.
+    [TestMethod]
+    public void TheCheckOfAFallenCastleReadsTheItemItLeftInItsSlotUntilAnotherTakesTheSlot()
+    {
+        var (players, _) = Blocks("40");
+        var storages = new StorageTable(TestCatalog.Default);
+        var castle = storages.Allocate(0);
+        castle.Add(Good.Plank, 5);
+        castle.Add(Good.Stone, 5);
+        var storehouse = storages.Allocate(0);
+        BuildingTable buildings = [];
+        players.Emergency(0).Over = false;
+        players.FreedCastleItem[0] = castle;
+        storages.Free(castle.Slot);
+
+        new EmergencyCheck(players, storages, buildings).Run();
+
+        players.Emergency(0).PlankShortage.Should().BeFalse("the freed castle's item still holds the planks");
+
+        var taken = storages.Allocate(0);
+        taken.Slot.Should().Be(castle.Slot, "the allocator gives the freed slot out first");
+        new EmergencyCheck(players, storages, buildings).Run();
+
+        players.Emergency(0).PlankShortage.Should().BeTrue("the item that took the slot holds none");
+        storehouse.Slot.Should().NotBe(castle.Slot);
     }
 
     // The recording writes each byte with two digits and each count without padding: both sides compare as numbers.

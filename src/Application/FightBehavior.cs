@@ -10,8 +10,8 @@ namespace OpenSettlers.Simulation;
 /// (<see cref="IRandomDraws"/>) and the sequence of blows; each blow draws twice more, in the original's order (INV-0002). The loser's weight and
 /// count leave the loser's player at the resolution (<see cref="PlayerBlocks"/>), the loser becomes a dying figure, and the winner goes on.
 /// A building whose list is empty when the attacker stands on its flag is captured (<see cref="Capture"/>). The castle's defenders come out as a
-/// building's knights do, and the player's count of defenders stands in for the castle's byte 8 (0xff). **Not ported:** the capture of a castle
-/// with no defender, and the messages the original posts.
+/// building's knights do, and the player's count of defenders stands in for the castle's byte 8 (0xff). A castle with no defender is captured by taking it down (<see cref="CaptureCastle"/>).
+/// **Not ported:** the messages the original posts.
 /// </summary>
 /// <param name="parts">The shared parts.</param>
 public sealed class FightBehavior(JobParts parts)
@@ -79,9 +79,8 @@ public sealed class FightBehavior(JobParts parts)
     // its own player takes it in as a reinforcement where the building has room (0x43028d), else it goes home. Another player's building with
     // knights in its list makes it take state 0x2c, frame 0xa7, timer 0xbf, and call one out; with an empty list it is captured (0x430469).
     // A castle of its own player has no room, so it sends the attacker home; another player's castle with defenders in its list calls one out.
-    // **Not ported:** the capture of a castle with no defender (the raise of the conqueror's morale adjustment at +0x15e and the castle's
-    // take-down, the castle branch of Building_Remove, 0x4617fd): the attacker goes home there. Nor are the messages the capture posts to both
-    // players and the entry for a computer player's list at +0x1bc.
+    // Another player's castle with no defender is captured by its take-down (CaptureCastle, 0x430515). **Not ported:** the messages the capture
+    // posts to both players.
     void AtFlag(int slot, Settler settler, AtEnemyFlag at)
     {
         if (!Movement.TimerRan(settler))
@@ -97,7 +96,7 @@ public sealed class FightBehavior(JobParts parts)
             || building.IsDemolishing
             || building.Constructing
             || !IsMilitary(building)
-            || (building.Type == BuildingType.Castle && building.Knights.Count == 0)
+            || (building.Type == BuildingType.Castle && building.Player == settler.Player)
         )
         {
             GoHome(settler);
@@ -121,10 +120,32 @@ public sealed class FightBehavior(JobParts parts)
             Movement.Become(settler, new AttackerCalls());
             settler.Stamp = Movement.Clock;
         }
+        else if (building.Type == BuildingType.Castle)
+        {
+            CaptureCastle(settler, building);
+        }
         else
         {
             Capture(slot, settler, building, node);
         }
+    }
+
+    // The castle branch of the capture (0x430515 to 0x430595): the attacker's timer becomes 0, the conqueror's morale adjustment (+0x15e) rises by 1, and
+    // the castle goes through Building_Remove (Removal.TakeDown). The attacker keeps state 0x34; at its next turn it finds the castle burning and
+    // goes home. Not ported: the two messages.
+    void CaptureCastle(Settler settler, Building castle)
+    {
+        settler.Timer = 0;
+        settler.Stamp = Movement.Clock;
+        var players = parts.Players ?? throw new InvalidOperationException("a capture needs the players");
+        players.MoraleAdjustment[settler.Player]++;
+        (parts.Removal ?? throw new InvalidOperationException("a capture needs the removal")).TakeDown(castle);
+        parts.History.RecordBuilding(
+            parts.Buildings.SlotOf(castle),
+            EventType.Captured,
+            Cause.Settlers,
+            $"{castle.Player} {settler.Player}"
+        );
     }
 
     // State 0x19 with mode 0 and timer 0 (0x43044e): the knight walks home.

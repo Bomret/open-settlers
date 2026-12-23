@@ -24,10 +24,8 @@ public sealed class GameSurfaceTests
         [
             "ApplyCommands",
             "AttackOffer",
-            "CastleWaitingSlot",
             "Digest",
             "Enqueue",
-            "LeavingCountOf",
             "OwnedNodes",
             "PlaceCarrierOnRoad",
             "PlaceFinishedBuilding",
@@ -39,10 +37,9 @@ public sealed class GameSurfaceTests
             "StandKnight",
             "StandKnightsInBuilding",
             "StandWorkerInFinishedHut",
-            "StorageOf",
             "SupplyStateOf",
+            "TakeCastleDown",
             "Tick",
-            "WaitingSlotOf",
         ];
 
         methods.ToArray().Should().Equal(expected);
@@ -71,8 +68,6 @@ public sealed class GameSurfaceTests
             "AppliedCommands",
             "Buildings",
             "CarrierFlagCursor",
-            "CastleLeavingCount",
-            "CastleStock",
             "Clock",
             "Flags",
             "History",
@@ -90,6 +85,7 @@ public sealed class GameSurfaceTests
             "SettlerRoom",
             "Settlers",
             "Sink",
+            "Storages",
             "SupplyState",
             "Tables",
             "TickCount",

@@ -93,13 +93,13 @@ It first calls three routines that touch the player's statistics only (`0x42a3f1
 
 A step has three words. The first is the offset of a request word, `0x42` or `0x44`. The second is a class. The third is the offset of a stock word from the first, or -1 for the food step. The good that offset names is `offset / 2 + 1`. The food step covers goods 1, 3, and 6. The first order begins with the planks and the stones. The planks are class 1 of the first word with stock offset 14. The stones are class 4 of the second word with offset 18. The logs are class 5 of the second word with offset 12, and they come fifth.
 
-For each step and each player, the routine lists the storages of the player. A listed storage holds the step's good in its stock, or any of the three food goods for the food step. Its second outstanding slot must be free.
+For each step and each player, from player 3 down to player 0, the routine lists the storages of the player in slot order (the castle and the storehouses). A listed storage holds the step's good in its stock, or any of the three food goods for the food step. Its second outstanding slot must be free.
 
-Then the routine searches from the flags of all listed storages at once. It goes level by level over the roads that hold a carrier. It looks for the flag whose request word asks for the step's class with a rank above 15.
+Then the routine searches from the flags of all listed storages at once. It goes level by level over the roads that hold a carrier. It looks for the flag whose request word asks for the step's class with a rank above 15. A flag the search reaches belongs to the storage whose search reached it first, within a level the earlier listed storage's flags first, so no storage's search steps onto a flag another has reached.
 
 Each storage keeps the best rank it found. After each level that reached a new flag, the best rank of each storage grows by a quarter and one, up to 255. A storage whose best rank is 255 searches no further.
 
-Then each storage with a best rank hands out:
+Then each storage with a best rank hands out, from the last listed storage down to the first ([Storehouse](storehouse.md#the-searches)):
 
 - The flag's rank becomes 0.
 - The flag's building counts one more good on the way.
@@ -114,12 +114,12 @@ The storage's first settler carries the good out. That is the castle's job-4 set
 
 ## Stand-ins and what is not ported
 
-- **Stand-in:** the engine lays the good on the castle's flag at once, on its first empty place, with the destination. It hands nothing out where the flag has no empty place. It keeps no outstanding slots and runs no settler of the castle. So it hands out where the original's slots are still full. `ConstructionMaterialsTests` therefore stops at the passes before the first lay.
+- **Stand-in:** the engine lays the good on the handing storage's own flag at once, on its first empty place, with the destination. It lists no storage whose flag has no empty place. It keeps no outstanding slots and runs no settler of the storage. So it hands out where the original's slots are still full. `ConstructionMaterialsTests` therefore stops at the passes before the first lay.
 - The builder reaches the forester site at pass 211 in the engine, as in the original. A rank with the builder inside is `0xfe`, not `0x3e`. `ConstructionBuilderTests` empties the castle of planks and stones. It adds the goods to the site's fill at the passes the original delivered them ([The builder](construction.md)).
 - The engine runs the phase routine's hand-out of goods only where a game asks for it, with
   `GameFactory.Create(..., handsOutGoods: true)`. The game view passes that value. The settler cap, which the routine works out
   first, runs in every game with the settler supply, with or without the hand-out ([New settlers](new-settlers.md#in-the-engine)). The routine draws from the generator once in every cycle. The emulator verbs other than `construct:` do not draw. So the scenarios that compare a game with those verbs leave the routine off.
-- **Not ported:** the special branch for a storage with bit 1 of its second byte set, the three routines of the statistics, and the storehouse. The castle is the only storage.
+- **Not ported:** the special branch for a storage with bit 1 of its second byte set and the three routines of the statistics. Every storage of the player is listed, the castle and the storehouses.
 
 ## In the engine
 
@@ -127,6 +127,6 @@ The storage's first settler carries the good out. That is the castle's job-4 set
 
 `Flag.RequestOf` and `Request` are the request words. The class a word asks for is a `GoodClass`. A site's placement takes it from the table's rows of the plank and the stone.
 
-`FlagRequestSearch` is the level-by-level search. Both the good's request search and the hand-out run it. `SitePass` is the building pass's turn of a site. `GoodsTransport.Destine` runs the request search and the storage search. `GoodsTransport.ReleaseRequest` releases a request. `StorageDistribution` is the phase routine's hand-out, and `MainPass` runs it at the last phase.
+`FlagRequestSearch` is the level-by-level search. Both the good's request search and the hand-out run it. `SitePass` is the building pass's turn of a site. `GoodsTransport.Destine` runs the request search and the storage search. `GoodsTransport.ReleaseRequest` releases a request. `StorageDistribution` is the phase routine's hand-out over every storage (`FlagRequestSearch.Race` is the search of the listed storages side by side), and `MainPass` runs it at the last phase.
 
-`CastleStock.Count`, `Take`, and `Add` count a good in the place of its catalog entry, found by the good's stable name. The storage word of good g lies at `4 + 2 * g` in the original. `Good.Log`, `Good.Plank`, and `Good.Stone` name the goods. A good the catalog lacks stops the call with an error that names it.
+`StorageItem.Count`, `Take`, and `Add` count a good in the place of its catalog entry, found by the good's stable name. The storage word of good g lies at `4 + 2 * g` in the original. `Good.Log`, `Good.Plank`, and `Good.Stone` name the goods. A good the catalog lacks stops the call with an error that names it.

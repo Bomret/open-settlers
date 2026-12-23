@@ -35,6 +35,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="territory">The territory a military building taken down gives up (null where the game keeps none).</param>
 /// <param name="players">The players' blocks: a building taken down is forgotten as its player's first site (null where the game keeps none).</param>
 /// <param name="sender">The goal or task of the computer opponent whose command is applied now (<see cref="Causes.Sender"/>), recorded in the raze causes; null where the game has none.</param>
+/// <param name="storages">The storage items: a storehouse taken down loses its item and the settlers inside it (null where the game keeps none).</param>
 public sealed class Removal(
     SettlerMovement movement,
     SettlerTable settlers,
@@ -49,7 +50,8 @@ public sealed class Removal(
     Action<ThingId> forgetPlacement,
     Territory? territory = null,
     PlayerBlocks? players = null,
-    Func<string?>? sender = null
+    Func<string?>? sender = null,
+    StorageTable? storages = null
 )
 {
     // The command being applied that takes things down, joins roads, or splits one, for the cause of the events its changes record
@@ -862,11 +864,13 @@ public sealed class Removal(
 
     /// <summary>
     /// Takes the building down as the game's own pass does (a computer player's take-down of a site or of an empty mine), with no click: the
-    /// effects of the click's take-down without its checks.
+    /// effects of the click's take-down without its checks. The capture of a castle takes it down here too (<c>0x430515</c> to <c>0x430595</c> calls
+    /// <c>0x4617fd</c> for the castle): the storage branch frees the castle's item and its settlers, the castle burns, its owner's land is updated,
+    /// and where its worker is inside the castle-only steps run.
     /// </summary>
     public void TakeDown(Building building) => TakeBuildingDown(building);
 
-    // 0x4617fd for a building that is not the castle: the building is marked taken down (it burns for 0x7ff clock units, Burn), its
+    // 0x4617fd (the castle's too, by the capture): the building is marked taken down (it burns for 0x7ff clock units, Burn), its
     // node and its flag lose the marks of the building, its worker walks home, the goods that wait for it lose their destination
     // (ReleaseGoodsFor), and its flag goes where no road leaves it. A military building first gives its territory up where a knight
     // stands inside (the update runs with the building marked, so it claims nothing), and it sends its knights home where its
@@ -889,13 +893,19 @@ public sealed class Removal(
         ref var hutNode = ref Map.At(building.X, building.Y);
         hutNode.Roads = hutNode.Roads.Without(1);
         Map.At(flagNode).Roads = Map.At(flagNode).Roads.Without(4);
-        building.AtWork = false;
+        // Byte 5 bit 4 stays set where the storage branch ran: only the other types' branch clears it (0x4617fd, LAB_00461c7d).
+        building.AtWork = storages?.OfBuilding(buildings.SlotOf(building)) is not null;
+        // The flag's request bytes +0x42 and +0x44 are cleared (0x4617fd, docs/rules/storehouse.md, "The take-down"): the flag is no storage's any more,
+        // so the searches of the settlers pass it by.
+        flag.IsStorage = false;
         building.SecondOfPair = false;
         building.MinerOut = false;
         building.Occupied = false;
         var knights = building.Knights.ToList();
-        if (knights.Count > 0)
+        var isCastle = building.Type == BuildingType.Castle;
+        if (knights.Count > 0 || isCastle)
         {
+            // The castle's branch runs the update whatever it holds (0x4617fd, type 0x60).
             territory?.Update(building.X, building.Y);
         }
 
@@ -935,6 +945,7 @@ public sealed class Removal(
             flag.ClearAsk(word);
         }
 
+        FreeStorage(building);
         var worker = building.Worker;
         building.Worker = 0;
         building.BurnLeft = 0x7ff;
@@ -954,6 +965,12 @@ public sealed class Removal(
                     SendKnightHome(knight);
                 }
             }
+            else if (isCastle)
+            {
+                // The worker branch's own countdown (0x461e51): the burn of a castle with its worker inside runs from 0x1fff.
+                building.BurnLeft = 0x1fff;
+                SendCastleSettlerHome(building.Player);
+            }
             else
             {
                 SendWorkerHome(worker);
@@ -964,6 +981,84 @@ public sealed class Removal(
         if (Map.At(flagNode).Roads.IsEmpty && Map.At(flagNode).Object.Kind == MapObjectKind.Flag)
         {
             TakeFlagDown(flagNode);
+        }
+    }
+
+    // The storage branch of 0x4617fd for a building with a storage item (the castle's is reached by the capture, TakeDown; docs/rules/storehouse.md,
+    // "The take-down"): the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item; the goods in its request slots,
+    // +0x3a to +0x3e, are not held by the engine, whose storage lays a handed-out good at once), the item is freed with its stock, and the
+    // settlers of the building's node in state 1 or 15 go on in slot order: the first twelve leave (state 0x1c), each further one is freed, and a
+    // freed knight takes its weight off the owner's strength and its level's count. The original also lowers the count of every other job; the
+    // engine holds only the knights'. The keeper, no settler of those states, is sent home by the worker branch that follows.
+    void FreeStorage(Building building)
+    {
+        if (storages?.OfBuilding(buildings.SlotOf(building)) is not { } item)
+        {
+            return;
+        }
+
+        foreach (var entry in item.Catalog.Goods.Where(entry => entry.CountsAgainstResource1))
+        {
+            Map.Resource1Total -= item.Count(new Good { Name = entry.Name });
+        }
+
+        if (building.Type == BuildingType.Castle && players is not null)
+        {
+            players.FreedCastleItem[building.Player] = item;
+        }
+
+        storages.Free(item.Slot);
+        var leaving = 12;
+        var inside = Enumerable
+            .Range(0, settlers.Count)
+            .Where(slot =>
+                settlers[slot] is { Activity: WaitsInCastle or Leaving } settler
+                && settler.X == building.X
+                && settler.Y == building.Y
+            )
+            .ToList();
+        foreach (var slot in inside)
+        {
+            var settler = settlers[slot];
+            if (leaving-- > 0)
+            {
+                movement.Become(settler, new ClaimsHomeNode(), movement.ResidueOf(settler.Activity));
+                Touch(slot, EventType.SendWorkerHome);
+                continue;
+            }
+
+            if (settler.Job is Knight knight && players is not null)
+            {
+                players.Strength[building.Player] -= 1 << knight.Level;
+                players.KnightsAt[building.Player][knight.Level]--;
+            }
+
+            settlers.Free(slot);
+        }
+    }
+
+    // The castle-only steps of the worker branch of 0x4617fd (type 0x60, status bit 6 set): the owner's morale adjustment (+0x15e) falls by 1, and the
+    // castle's own settler, the one the word +0x16e names, loses its job and walks home (state 0x19 where it holds its node, else 0x1c). Player byte 3
+    // bit 3, which the castle's placement set and this clears, is read by no routine of the dump, so the engine holds no such bit. The program
+    // writes the settler of the slot blindly; the engine leaves a slot alone that no longer holds the castle's settler of the owner (inferred guard: a freed slot that another player's castle settler took over).
+    void SendCastleSettlerHome(int owner)
+    {
+        if (players is null)
+        {
+            return;
+        }
+
+        players.MoraleAdjustment[owner]--;
+        var slot = players.CastleSettler[owner];
+        if (
+            slot >= 0
+            && slot < settlers.Count
+            && !settlers.IsFree(slot)
+            && settlers[slot].Job is CastleSettler
+            && settlers[slot].Player == owner
+        )
+        {
+            SendWorkerHome(slot);
         }
     }
 
@@ -1098,8 +1193,8 @@ public sealed class Removal(
         }
     }
 
-    // 0x4617fd on a node whose object is a building (the object codes 2 to 4); the castle's branch is not reached (its node holds its
-    // own claim outright).
+    // 0x4617fd on a node whose object is a building (the object codes 2 to 4), a storehouse included (FreeStorage); the castle's branch is not
+    // reached (its node holds its own claim outright).
     void TakeBuildingAt(int index)
     {
         if (
@@ -1138,15 +1233,22 @@ public sealed class Removal(
         Touch(slot, EventType.SendWorkerHome);
     }
 
-    // 0x4312ed: what waits for the building at a flag is released. A settler on its way to the flag (the mode below 0) goes home;
+    // 0x4312ed: what waits for the building at a flag is released. A settler on its way to the flag (the mode below 0: a worker to the building, a settler
+    // that walks to the storage picked at that flag) goes home, and picks a storage again;
     // a carrier that carries a good there loses the destination; a good on any flag that was to go to the flag loses its
-    // destination and its direction, and the flag gets its turn again. **Not ported:** the loop over the storage items.
-    void ReleaseGoodsFor(int flag)
+    // destination and its direction, and the flag gets its turn again. The loop over the storage items clears the two outstanding slots
+    // (+0x3a to +0x3e) of an item whose flag is released: the engine holds none, its storage lays a handed-out good on its own flag at
+    // once, so the loop has no counterpart.
+    void ReleaseGoodsFor(int flag, bool walkersToo = true)
     {
         for (var walker = 0; walker < settlers.Count; walker++)
         {
             var settler = settlers[walker];
-            if (HeadsTo(settler) is ToBuilding errand && errand.Flag == flag)
+            if (
+                walkersToo
+                && HeadsTo(settler) is { } errand and (ToBuilding or ToStorage { Target: not null })
+                && errand.Flag == flag
+            )
             {
                 SendHome(walker, settler);
                 Touch(walker, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());
@@ -1200,6 +1302,23 @@ public sealed class Removal(
             {
                 TouchFlag(holder, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());
             }
+        }
+    }
+
+    /// <summary>
+    /// The goods part of the release (<c>0x4311e6</c>), which a storage's refusing or emptying goods switch runs: a carrier's good and each good on
+    /// a flag that was to go to the flag lose it, and the flags get their turn again. The events take the command's <paramref name="cause"/>.
+    /// </summary>
+    public void ReleaseCarrierGoods(int flag, Cause cause)
+    {
+        _raze = cause;
+        try
+        {
+            ReleaseGoodsFor(flag, walkersToo: false);
+        }
+        finally
+        {
+            _raze = null;
         }
     }
 

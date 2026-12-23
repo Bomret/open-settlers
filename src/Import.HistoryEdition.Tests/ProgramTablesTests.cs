@@ -45,6 +45,11 @@ public sealed class ProgramTablesTests
                 + ProgramTablesImporter.TransportPriorityStep * (good - 1);
             exe[at] = ProgramTablesImporter.MovAlOpcode;
             exe[at + 1] = (byte)(TestCatalog.Names.Length + 1 - good);
+            var orderAt =
+                FileOffset(ProgramTablesImporter.GoodsOrderAddress)
+                + ProgramTablesImporter.TransportPriorityStep * (good - 1);
+            exe[orderAt] = ProgramTablesImporter.MovAlOpcode;
+            exe[orderAt + 1] = (byte)good;
         }
 
         WriteFigureRoutines(exe);
@@ -2637,6 +2642,23 @@ public sealed class ProgramTablesTests
             .ThrowExactly<InvalidDataException>()
             .Which;
         refusal.Message.Should().Contain("transport priority table");
+    }
+
+    [TestMethod]
+    public void AGoodsOrderRoutineWithoutItsInstructionsIsRefusedByItsOwnName()
+    {
+        var exe = Executable(bytes =>
+            bytes[
+                FileOffset(ProgramTablesImporter.GoodsOrderAddress) + ProgramTablesImporter.TransportPriorityStep * 4
+            ] = 0x90
+        );
+
+        var refusal = FluentActions
+            .Invoking(() => ProgramTablesImporter.Import(exe))
+            .Should()
+            .ThrowExactly<InvalidDataException>()
+            .Which;
+        refusal.Message.Should().Contain("goods order table").And.Contain("0x445643");
     }
 
     [TestMethod]

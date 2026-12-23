@@ -8,7 +8,7 @@ namespace OpenSettlers.Simulation;
 /// </summary>
 /// <param name="tables">The rule tables.</param>
 /// <param name="map">The map the castle is written into: the castle, its flag, the heights, and the territory.</param>
-/// <param name="storages">The storages: the castle and the stock of each player.</param>
+/// <param name="storages">The storage table: the castle takes its first free item.</param>
 /// <param name="startStock">The stock the castle holds when it is placed, unless the command names its own (<see cref="Command.Stock"/>).</param>
 /// <param name="flags">The flag table.</param>
 /// <param name="buildings">The building table: the castle takes its next free slot.</param>
@@ -16,11 +16,11 @@ namespace OpenSettlers.Simulation;
 /// <param name="history">The history.</param>
 /// <param name="causes">The causes.</param>
 /// <param name="territory">The territory update, which gives the castle its start territory once the castle stands in the building table.</param>
-/// <param name="supplies">The settler supplies: the placing player's counts from the placement; null in a game without them.</param>
 /// <param name="players">
-/// The players' blocks: the placing player's emergency program starts where its byte 2 bit 6 is set
-/// (<see cref="PlayerBlocks.HasGameBit"/>) and a computer player's executor starts; null in a game without them.
+/// The players' blocks: the castle bit and the castle's node are set, the placing player's emergency program starts where its byte 2
+/// bit 6 is set (<see cref="PlayerBlocks.HasGameBit"/>), and a computer player's executor starts.
 /// </param>
+/// <param name="supplies">The settler supplies: the placing player's counts from the placement; null in a game without them.</param>
 public sealed class PlaceCastleHandler(
     RuleTables tables,
     Map map,
@@ -32,8 +32,8 @@ public sealed class PlaceCastleHandler(
     GameHistory history,
     Causes causes,
     Territory territory,
-    SettlerSupplies? supplies = null,
-    PlayerBlocks? players = null
+    PlayerBlocks players,
+    SettlerSupplies? supplies = null
 ) : ICommandHandler
 {
     // The planks and stones the placement takes off the start stock (0x442704, StartStock).
@@ -48,8 +48,7 @@ public sealed class PlaceCastleHandler(
     public bool Handle(Command command)
     {
         var (x, y) = (command.X, command.Y);
-        var castle = storages.Of(command.Player);
-        if (castle.Castle is not null)
+        if (players.HasCastle(command.Player))
         {
             return false;
         }
@@ -60,14 +59,17 @@ public sealed class PlaceCastleHandler(
             return false;
         }
 
-        castle.Place(
+        // The castle is one item of the storage table (0x45dd1c); the player's castle bit and the castle's node are the player's.
+        var castle = storages.Allocate(command.Player);
+        castle.Place(command.Stock ?? startStock);
+        players.PlaceCastle(
+            command.Player,
             new Castle
             {
                 X = x,
                 Y = y,
                 Height = site.Height,
-            },
-            command.Stock ?? startStock
+            }
         );
         // The castle and its flag take the next free slots of their tables (the first ones, where no other building or flag stands).
         var buildingSlot = buildings.NextSlot;
@@ -75,13 +77,15 @@ public sealed class PlaceCastleHandler(
         CastlePlacement.Apply(map, x, y, site.Height, buildingSlot, flagSlot);
         // The castle's flag stands south-east of it.
         FlagSlots.Add(flags, history, (x + 1) & (map.Size.Width - 1), (y + 1) & (map.Size.Height - 1), command.Player);
+        // The placement (0x442704) writes the storage mark of the castle's flag, bytes +0x42 = 0xc0 and +0x44 = 0x80 (the keeper's start does for a storehouse).
+        flags[flagSlot].IsStorage = true;
         System.Collections.Generic.List<int> castleSettlers = [];
         roster.CreateCastleSettlers(command.Player, x, y, flagSlot, castleSettlers, command.Settlers);
         castle.Anchor(buildingSlot, flagSlot);
         // The placement adds the weight of the castle's catalog entry to the player's weight counter (+0x116): the History Edition's is 20
         // (the immediate at 0x442704, the castle's entry in the table at 0x41e615), and the same entry rules the capture of a castle.
-        players?.Weight[command.Player] += (uint)(tables.Catalog.EntryOf(BuildingType.Castle)?.Weight ?? 0);
-        if (players is not null && players.HasGameBit(command.Player))
+        players.Weight[command.Player] += (uint)(tables.Catalog.EntryOf(BuildingType.Castle)?.Weight ?? 0);
+        if (players.HasGameBit(command.Player))
         {
             // The placement (0x442704) starts the player's emergency program and sets the planks and stones it took off the start stock aside;
             // a command that names its own stock takes none off.
@@ -89,7 +93,7 @@ public sealed class PlaceCastleHandler(
             players.Emergency(command.Player).Arm(takesOff ? CastlePlanks : 0, takesOff ? CastleStones : 0);
         }
 
-        if (players is not null && players.IsComputer(command.Player))
+        if (players.IsComputer(command.Player))
         {
             // The executor's state 0 sites the castle of a computer player and, once it has placed it, sets state 1 and the count 24 (0x474d7e
             // to 0x474d9d, INV-0019: the test of the player is the computer's own).

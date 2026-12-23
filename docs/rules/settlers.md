@@ -385,14 +385,14 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   worker to its hut is one) enters the building north-west of the flag it walks to; the mode `0xfe` has no target yet (word 12
   is 0), so at the first flag the settler picks its storage (`0x45d09b`): a breadth-first search over the flags, six
   directions from north to east, for the nearest flag whose item has bit 7 in byte `0x42` (the castle's flag does from the
-  start of the game); the storage's flag is the building's word at 6. The castle is the only storage, so the pick is the
-  castle's flag where a road leads to it, or where the settler stands on it. A pick that fails sends the settler to state
+  start of the game); the storage's flag is the building's word at 6. Without a storehouse the castle is the only storage, so the pick is the
+  castle's flag where a road leads to it, or where the settler stands on it. With storehouses, the pick is the nearest storage flag, made once at the first flag and kept in word 12 to the end of the walk (the engine's `ToStorage.Target`); a settler whose storage is gone is sent home again by `0x4312ed` (the mode below 0 with that target) and picks again after its search. A pick that fails sends the settler to state
   `0x19` with mode 1 and timer 0, as does a route search that finds no road on (`0x43a24e`: for the modes `0x80` to
   `0xfe`). The walk is the walk of a worker to its hut: it steps along the route, at the castle's flag enters the castle
   (`0x43c7c2`), and takes state 4. Each player has its own storage, its castle. A settler of a player with no castle, such as
   a second party's knight sent home, finds no storage flag, so its pick fails and it keeps searching; it never enters another
-  player's castle. **Stand-in:** the program's pick (`0x45d09b`) for a player with no storage is not recovered.
-  `WalkHomeBehaviorTests` pins the missing fallback and `RemovalTests` the game running on.
+  player's castle. **Emulated** (`home-no-storage-left` of `src/Adapters.Tests/settler-searches.txt`, the castle taken down before the walk): the pick finds no flag and the settler
+  goes on in the states `0x10`, `0x19`, and 2 to the end of the run. `WalkHomeBehaviorTests` pins the missing fallback and `RemovalTests` the game running on.
 - **Passing (`0x43a6c1`).** A step east, south-east, or south onto a node that a walking settler (state 2 or 3) holds, and
   that settler is blocked on the node of this one (its byte 14 is the opposite direction less 6), swaps the two: each takes
   the node of the other, the stepping settler the shape `4 + 9 * (direction + 6) + rise` and the byte 14 `(direction + 3) mod
@@ -453,7 +453,7 @@ activity's data (`src/Domain/Activity.cs`).
 
 Each activity type keeps the code of the original's state it stands for (`Activity.Code`). `src/Domain/Activity.cs` lists the
 types and their codes. A state code with no activity type is kept as it is in `RawState`, whose turn changes nothing. The
-original's branch for mode `0xfd` to state `0x49` is not ported, because no rule writes that state. The builder's states 9 and
+original's branch for mode `0xfd` to state `0x49` is `Wanders`, which an emptying settlers switch writes ([Storehouse](storehouse.md#the-switches)). The builder's states 9 and
 `0x4a` are the activities `Builds` and `LeavesSite`.
 
 The original shares bytes 11 to 15 of the item between its states. An activity names the values it uses: an `Errand` for the

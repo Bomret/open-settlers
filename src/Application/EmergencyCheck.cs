@@ -8,7 +8,9 @@ namespace OpenSettlers.Simulation;
 /// ends the program with that payment once all three are. **Not ported:** the messages 10 and 11 it posts (the engine has no messages).
 /// </summary>
 /// <param name="players">The players' blocks: who is in the game, and the program of each.</param>
-/// <param name="storages">The storages: the planks and stones of each player's castle.</param>
+/// <param name="storages">The storages: the planks and stones of each player's castle. The original reads the item the player block's word <c>+0x108</c>
+/// names, the castle's, and no other (<c>0x42abed</c>), so a storehouse's goods count for nothing; the engine reads the player's first item, the castle's,
+/// and the item the castle held once it fell (<see cref="PlayerBlocks.FreedCastleItem"/>).</param>
 /// <param name="buildings">The building table: the first three sites.</param>
 public sealed class EmergencyCheck(PlayerBlocks players, StorageTable storages, BuildingTable buildings)
 {
@@ -23,12 +25,21 @@ public sealed class EmergencyCheck(PlayerBlocks players, StorageTable storages, 
             // 0x42abed: the check returns for a player that is not in the game (byte 2 bit 6), and where the program is over (bit 0).
             if (players.HasGameBit(player) && !players.Emergency(player).Over)
             {
-                Check(players.Emergency(player), storages.Of(player));
+                Check(players.Emergency(player), CastleOf(player));
             }
         }
     }
 
-    void Check(EmergencyState state, CastleStock castle)
+    // The item the word +0x108 names: the standing castle's, which is the player's first item. Where the castle fell, the freed item (what the slot
+    // held then) until another item takes the slot, then that one.
+    StorageItem CastleOf(int player) =>
+        players.FreedCastleItem[player] is { } freed
+            ? storages.IsUsed(freed.Slot)
+                ? storages[freed.Slot]
+                : freed
+            : storages.Of(player);
+
+    void Check(EmergencyState state, StorageItem castle)
     {
         if (!state.PlankShortage && castle.Planks == 0)
         {
@@ -86,13 +97,13 @@ public sealed class EmergencyCheck(PlayerBlocks players, StorageTable storages, 
         }
     }
 
-    static void PayPlanks(EmergencyState state, CastleStock castle)
+    static void PayPlanks(EmergencyState state, StorageItem castle)
     {
         castle.Add(Good.Plank, state.OwedPlanks);
         state.OwedPlanks = 0;
     }
 
-    static void PayStones(EmergencyState state, CastleStock castle)
+    static void PayStones(EmergencyState state, StorageItem castle)
     {
         castle.Add(Good.Stone, state.OwedStones);
         state.OwedStones = 0;

@@ -50,6 +50,7 @@ public sealed class NamedThings
         "wanted",
         "attackable",
         "under-attack",
+        "waiting",
         .. Enumerable.Range(0, 6).Select(d => $"road{d}"),
         .. Enumerable.Range(0, 8).Select(p => $"good{p}"),
     ];
@@ -57,8 +58,13 @@ public sealed class NamedThings
     readonly Dictionary<string, string> _ids = [];
     readonly Dictionary<string, (long Tick, int Events)> _marks = [];
 
+    /// <summary>The start of a storage building's stock field: <c>stock:&lt;good&gt;</c> is the count of the good the stable name names in its item.</summary>
+    const string StockField = "stock:";
+
     /// <summary>Whether <paramref name="field"/> is one an <c>expect</c> on a named thing knows.</summary>
-    public static bool IsField(string field) => Fields.Contains(field);
+    public static bool IsField(string field) =>
+        Fields.Contains(field)
+        || (field.StartsWith(StockField, StringComparison.Ordinal) && field.Length > StockField.Length);
 
     /// <summary>Whether the field holds a thing ID, which only <c>=</c> compares.</summary>
     public static bool IsLink(string field) => field is "id" or "flag-id" or "worker-id";

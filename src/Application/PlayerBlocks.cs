@@ -129,7 +129,7 @@ public sealed partial class PlayerBlocks
         }
 
         // The setup is fixed when the game starts, so the count is too.
-        InGame = _inGame.Count(inGame => inGame);
+        InGame = Enumerable.Range(0, Territory.Players).Count(HasGameBit);
     }
 
     static bool Valid(int player) => player is >= 0 and < Territory.Players;
@@ -158,8 +158,18 @@ public sealed partial class PlayerBlocks
     /// <summary>The room for gold of the buildings that added their gold to <see cref="GoldInBuildings"/> (the dword <c>+0x178</c>).</summary>
     public int[] GoldRoom { get; } = new int[Territory.Players];
 
-    /// <summary>The gold the player's castle holds, summed by its handler since the last morale step (the dword <c>+0x180</c>).</summary>
+    /// <summary>The gold the player's storages hold, summed by their handlers since the last morale step (the dword <c>+0x180</c>).</summary>
     public int[] CastleGold { get; } = new int[Territory.Players];
+
+    /// <summary>
+    /// The countdown of the storages' request for a settler without a job (the word <c>+0x160</c>, <c>docs/rules/storehouse.md</c>): the tail of a
+    /// storage's handler counts it down, and where it runs out it starts again at 5 and asks (<see cref="JoblessCountdownStart"/>). It is 0 at
+    /// a game's start, so that the first turn of a tail that runs asks at once (the emulator's recordings of settler-searches.txt).
+    /// </summary>
+    public int[] JoblessCountdown { get; } = new int[Territory.Players];
+
+    /// <summary>The value the countdown <see cref="JoblessCountdown"/> starts at and starts again at.</summary>
+    public const int JoblessCountdownStart = 5;
 
     /// <summary>The morale each morale step wrote (the word <c>+0x184</c>); 0 before the first step.</summary>
     public Morale[] Morale { get; } = new Morale[Territory.Players];
@@ -170,6 +180,26 @@ public sealed partial class PlayerBlocks
     /// <summary>The gold total each morale step wrote (the word <c>+0x188</c>).</summary>
     public int[] GoldTotal { get; } = new int[Territory.Players];
 
+    /// <summary>
+    /// The adjustment of the morale (the word <c>+0x15e</c>): the capture of a castle raises the conqueror's by 1 (<c>0x43058d</c>), and the
+    /// take-down of a castle whose worker is inside lowers its owner's by 1 (<c>0x4617fd</c>). The morale step moves the morale by it
+    /// (<see cref="Domain.Morale.Of"/>).
+    /// </summary>
+    public short[] MoraleAdjustment { get; } = new short[Territory.Players];
+
+    /// <summary>
+    /// The slot of the settler the castle's placement made first (the word <c>+0x16e</c>, <c>0x442f0c</c>): the castle's own settler, job 4,
+    /// whom the castle's take-down sends home as a carrier. -1 where no castle was placed.
+    /// </summary>
+    public int[] CastleSettler { get; } = [-1, -1, -1, -1];
+
+    /// <summary>
+    /// The item of the player's castle after the castle fell, per player (null while the castle stands or never did). The original frees only the
+    /// bit of the item's slot (<c>Table120_Free</c>), and the player word <c>+0x108</c>, which names the castle's slot, keeps naming it, so
+    /// <c>Player_CheckWarnings</c> (<c>0x42abed</c>) goes on reading the freed item until the allocator gives the slot to another item.
+    /// </summary>
+    public StorageItem?[] FreedCastleItem { get; } = new StorageItem?[4];
+
     /// <summary>The knights that stand as defenders in the player's castle, state <c>0x4b</c> (the word <c>+0x18c</c>).</summary>
     public int[] Defenders { get; } = new int[Territory.Players];
 
@@ -179,7 +209,11 @@ public sealed partial class PlayerBlocks
     /// <summary>The player's distribution settings (<c>docs/rules/distribution.md</c>): each player's own words, read for the requests of its buildings.</summary>
     public DistributionSettings[] Distribution { get; }
 
-    /// <summary>The number of players in the game: the economy players the setup names, without a second party.</summary>
+    /// <summary>
+    /// The number of players in the game: the economy players the setup names, without a second party and without a player that replays a
+    /// recording out of the game (<see cref="PlayerSetup.OutOfGame"/>): the verbs of such a recording run no player setup, so the players' start
+    /// bytes that <c>0x421cdc</c> counts for the morale share stay 0 (the share <c>+0x5a</c> of the castle recordings is below 356: <c>m=0800</c> with 2 gold of 712).
+    /// </summary>
     public int InGame { get; }
 
     /// <summary>Whether any player in the game is a computer player.</summary>
@@ -307,8 +341,7 @@ public sealed partial class PlayerBlocks
         {
             var held = (long)GoldInBuildings[player] + CastleGold[player];
             GoldTotal[player] = Domain.Morale.GoldTotal(GoldInBuildings[player], CastleGold[player]);
-            // The adjustment of the morale (+0x15e) is 0: no rule of the engine writes it.
-            var morale = Domain.Morale.Of(held, totalGold, Share, 0);
+            var morale = Domain.Morale.Of(held, totalGold, Share, MoraleAdjustment[player]);
             Morale[player] = morale;
             var others = Enumerable
                 .Range(0, Territory.Players)

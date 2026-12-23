@@ -3,7 +3,7 @@
 
 The art is the project's own: a flat color per terrain code, a plain strip per road direction and height difference, and crude shapes for the
 flag, the map objects, the castle, the huts of the woodcutter, the stonecutter, and the forester, the sawmill, the six food
-buildings (fisher, farm, baker, mill, pig farm, butcher), the three military buildings (guard hut, watchtower, large castle), the four mines, the two smelters, the toolmaker, the weaponsmith, the charcoal burner, the building sites that have not started with the scaffolds they grow, the goods, the border posts
+buildings (fisher, farm, baker, mill, pig farm, butcher), the three military buildings (guard hut, watchtower, large castle), the storehouse, the four mines, the two smelters, the toolmaker, the weaponsmith, the charcoal burner, the building sites that have not started with the scaffolds they grow, the goods, the border posts
 (a pole on land and a post in water), one pose per job and kind of activity for the
 settlers, and a flame per size and phase, all drawn here from nothing but numbers. The flames of a small and of a large building that burns,
 and of an early site, stand at places of the project's own choosing, read from nothing (ADR 0021). It holds nothing derived from an install (ADR 0015). A settler's
@@ -512,6 +512,17 @@ def weaponsmith():
     return c, (-22, -35)
 
 
+def storehouse():
+    """The storehouse, a large building: a long plain barn with a wide door and a stack of crates beside it."""
+    c = Canvas(52, 36)
+    c.rect(4, 12, 36, 24, shade(WOOD, 10))
+    c.triangle((22, 2), 18, 12, (140, 110, 80))
+    c.rect(14, 20, 14, 16, INK)
+    c.rect(41, 24, 10, 12, (170, 135, 90))
+    c.outline(INK)
+    return c, (-22, -35)
+
+
 def charcoal_burner():
     """The charcoal burner, a small building: a dark mound of earth and logs with a short chimney and a stack of logs beside it."""
     c = Canvas(34, 30)
@@ -929,6 +940,7 @@ def main():
     add("building/guard-hut", "building/guard-hut.png", guard_hut())
     add("building/watchtower", "building/watchtower.png", watchtower())
     add("building/large-castle", "building/large-castle.png", large_castle())
+    add("building/storehouse", "building/storehouse.png", storehouse())
     for name, ore in (
         ("granite-mine", (165, 165, 170)),
         ("coal-mine", (40, 40, 45)),

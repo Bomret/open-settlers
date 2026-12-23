@@ -40,6 +40,14 @@ public static class FlagEncoder
     public static byte DirectionByte(FlagSide side) =>
         (byte)((side.WaitingPlace is { } place ? 0x80 | place : 0) | (side.FarDirection.Value << 3));
 
+    /// <summary>
+    /// Bytes <c>0x42</c> and <c>0x44</c> of a flag's item that a storage's keeper marks (<c>0x43cbac</c>): <c>0xc0</c> and <c>0x80</c>
+    /// on the flag of a storage whose keeper has started and on the castle's flag from the castle's placement (<c>0x442704</c>), 0 and 0 on any other flag.
+    /// The storage's switches clear bit 7 of either byte (<see cref="Flag.AcceptsSettlers"/>, <see cref="Flag.AcceptsGoods"/>).
+    /// </summary>
+    public static (byte At42, byte At44) StorageMark(Flag flag) =>
+        ((byte)((flag.IsStorage ? 0x40 : 0) | (flag.AcceptsSettlers ? 0x80 : 0)), (byte)(flag.AcceptsGoods ? 0x80 : 0));
+
     /// <summary>Byte 4 of a flag's item: bit 7 while goods on the flag wait for their next turn.</summary>
     public static byte GoodsByte(Flag flag) => (byte)(flag.NeedsGoodsTurn ? 0x80 : 0);
 

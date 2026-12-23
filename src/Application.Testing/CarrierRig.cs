@@ -14,13 +14,24 @@ public sealed class CarrierRoster : ICastleRoster
     /// <summary>The number of workers the roster sent out.</summary>
     public int Sent { get; private set; }
 
-    int ICastleRoster.Waiting(int player, Job job) => Waiting.GetValueOrDefault(job);
+    bool ICastleRoster.ReachesStorage(int start, int far) => true;
 
-    int ICastleRoster.CastleSettler(int player, Job job) => Waiting.GetValueOrDefault(job, -1);
+    // The storage of the rig is flag 0: a road's request reaches it from the end that is flag 0, or else from the far end.
+    (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout)
+    {
+        Job job = Waiting.ContainsKey(new Carrier()) ? new Carrier() : new Jobless();
+        if (!Waiting.Remove(job, out var slot))
+        {
+            return null;
+        }
 
-    void ICastleRoster.Take(int player, Job job, int slot) => Waiting.Remove(job);
+        if (!layout)
+        {
+            Sent++;
+        }
 
-    void ICastleRoster.WorkerSent(int player) => Sent++;
+        return (slot, start == 0 ? 0 : 1);
+    }
 }
 
 /// <summary>
@@ -51,19 +62,22 @@ public sealed class CarrierRig
             Bench.Roads.Add(Road);
         }
 
-        Goods = new GoodsTransport(Bench.Movement, Bench.Flags, Bench.Roads, Bench.Storages, Bench.History);
+        Goods = new GoodsTransport(Bench.Movement, Bench.Flags, Bench.Roads, Bench.History);
         Carriers = new CarrierBehavior(
             Bench.Movement,
             Bench.Settlers,
             Bench.Buildings,
             Bench.Flags,
             Bench.Roads,
-            Bench.Storages,
             Bench.History,
             Goods,
             Roster,
             (_, _, _) => false,
-            (_, good) => Stocked.Add(good),
+            (slot, good) =>
+            {
+                Stocked.Add(good);
+                StockedAt.Add(slot);
+            },
             () => false
         );
         Carriers.Register(Registry);
@@ -89,4 +103,7 @@ public sealed class CarrierRig
 
     /// <summary>The goods the carriers took into storage.</summary>
     public List<Good> Stocked { get; } = [];
+
+    /// <summary>The building slots whose storages took those goods, in the same order.</summary>
+    public List<int> StockedAt { get; } = [];
 }

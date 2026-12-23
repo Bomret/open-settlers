@@ -267,9 +267,19 @@ its random take-down of building sites is a computer player's alone (`0x42d6bc`)
 _Avoid_: crisis mode, plank mode
 
 **Storage**
-A building that holds a player's goods and the settlers who wait in it: the player's castle. Each storage belongs
-to one player, and the player's carriers, deliveries, and requests reach it at its flag.
-_Avoid_: warehouse, depot (a storehouse is one storage type the engine does not place yet)
+A building that holds a player's goods and the settlers who wait in it: the castle or a storehouse. Each storage
+belongs to one player, holds one storage item, and the player's carriers, deliveries, and requests reach it at its
+flag.
+_Avoid_: warehouse, depot
+
+**Storehouse**
+The storage type a player builds beside the castle (building type `0xa`). It becomes a storage once its keeper has
+arrived.
+_Avoid_: warehouse, depot
+
+**Storage switch**
+One of a storage's two three-way settings, one for goods and one for settlers: accept, refuse, or empty out.
+_Avoid_: storage mode, storage flag
 
 **RuleTables**
 The tables of the program data that the rules read, as typed values (`src/Domain/RuleTables.cs`). The importer
@@ -440,8 +450,8 @@ line, second line, front line) is its enemy distance, and the player's occupatio
 _Avoid_: border distance, threat level, danger
 
 **Morale**
-A player's fighting spirit, which weighs in its knights' attacks. The gold the player holds in its castle and its
-military buildings sets it, as a share of all the gold in the game, and taking or losing a castle moves it. It changes no
+A player's fighting spirit, which weighs in its knights' attacks. The gold the player holds in its storages and its
+military buildings sets it, as a share of all the gold in the game. Taking or losing a castle also moves it. It changes no
 knight's level.
 _Avoid_: motivation, moral, fighting strength, gold bonus
 
@@ -492,7 +502,7 @@ The one job that works in every added converter, its rules reading the recipe of
 _Avoid_: generic worker, converter job
 
 **Activity**
-What a settler does at one moment, with exactly the data that doing it needs: waiting in the castle, walking
+What a settler does at one moment, with exactly the data that doing it needs: waiting in a storage, walking
 along a road, searching for a tree, walking home. A settler has one activity at a time and leaves it for the
 next. Each activity keeps the code of the original's settler state it stands for; the converter worker's work
 stands for the state its recipe names, and a recipe of an added converter names none.

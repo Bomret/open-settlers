@@ -12,6 +12,7 @@ namespace OpenSettlers.Simulation;
 /// <param name="rate">The settler rate, 0 to 40; any other rate is refused.</param>
 /// <param name="clock">The game clock.</param>
 /// <param name="storages">The storages: each supply makes settlers in its player's.</param>
+/// <param name="buildings">The building table: a new settler stands on the node of its storage's building.</param>
 /// <param name="settlers">The settler table.</param>
 /// <param name="history">The history the made settlers are recorded in.</param>
 /// <param name="players">The players' blocks: which players are in the game, and the knights made.</param>
@@ -20,6 +21,7 @@ public sealed class SettlerSupplies(
     int rate,
     GameClock clock,
     StorageTable storages,
+    BuildingTable buildings,
     SettlerTable settlers,
     GameHistory history,
     PlayerBlocks players,
@@ -34,7 +36,9 @@ public sealed class SettlerSupplies(
 
     readonly SettlerSupply[] _supplies =
     [
-        .. storages.All.Select(storage => new SettlerSupply(rate, clock, storage, settlers, history, players)),
+        .. Enumerable
+            .Range(0, Territory.Players)
+            .Select(player => new SettlerSupply(rate, clock, storages, buildings, player, settlers, history, players)),
     ];
 
     /// <summary>The supply of the player. Throws <see cref="ArgumentOutOfRangeException"/> for a player outside 0 to 3, naming it.</summary>

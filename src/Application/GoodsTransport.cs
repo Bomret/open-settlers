@@ -3,8 +3,8 @@ using OpenSettlers.Domain;
 
 namespace OpenSettlers.Simulation;
 
-// The goods part of the flag table's pass (0x46414d, docs/rules/goods.md): a good that lies on a flag gets the castle's flag
-// as its destination and then the direction of the first road toward it, and the carrier who waits next to the flag on that
+// The goods part of the flag table's pass (0x46414d, docs/rules/goods.md). A good that lies on a flag gets a storage's flag
+// as its destination and then the direction of the first road toward it. The carrier who waits next to the flag on that
 // road is told to fetch it (state 0x42, 0x42ff81, the carrier behaviour's).
 
 /// <summary>
@@ -27,16 +27,14 @@ public readonly record struct GoodsLoad
 /// goods between a carrier and the flag it stands on.
 /// </summary>
 /// <param name="movement">The settlers' ground: the change of a carrier's activity and the rule tables (the transport priorities).</param>
-/// <param name="flags">The flag table: the places of each flag and the sides of its roads.</param>
+/// <param name="flags">The flag table: the places of each flag and the sides of its roads. The search for a storage reads the storage mark (<see cref="Flag.IsStorage"/>) of the flags.</param>
 /// <param name="roads">The roads between the flags.</param>
-/// <param name="storages">The storages: a good with no request goes to the storage of its flag's player.</param>
 /// <param name="history">The history the behaviour records its changes in (no rule reads it).</param>
 /// <param name="buildings">The building table: the building a request's flag belongs to counts the goods on their way to it.</param>
 public sealed class GoodsTransport(
     SettlerMovement movement,
     FlagTable flags,
     RoadNetwork roads,
-    StorageTable storages,
     GameHistory history,
     BuildingTable? buildings = null
 ) : ITransportPriorities
@@ -159,10 +157,10 @@ public sealed class GoodsTransport(
 
     // The destination of a good with none (0x464364 to 0x46444c, 0x45d3ea). The table at 0x464117 gives a good a class and the
     // request word it is looked for in, or sends it to storage at once. A good with a class looks first for the flag whose request
-    // asks for it (the request search); where none does, the storage search follows: over the roads that hold a carrier, to the
-    // castle's flag, or none. It returns the roadStart the next road choice starts from: the found request's flag word (0x4649e0),
-    // 0 after the request search found none or after a road choice, and the one it was given where a good of no class finds a
-    // storage or no road (the storage search keeps it).
+    // asks for it (the request search). Where none does, the storage search follows: over the roads that hold a carrier, to a
+    // storage's flag, or none. It returns the roadStart the next road choice starts from. That is the found request's flag word (0x4649e0),
+    // or 0 after the request search found none or after a road choice. Where a good of no class finds a storage or no road, it is the one it was
+    // given (the storage search keeps it).
     int Destine(int flag, int place, int roadStart)
     {
         var good = flags[flag].Places[place].Good;
@@ -182,7 +180,7 @@ public sealed class GoodsTransport(
 
         // The request search leaves the register's low bits at 0: the last thing it writes there is a flag's status shifted up by 7.
         roadStart = goodClass is null ? roadStart : 0;
-        var found = StorageSearch(flag);
+        var found = FlagStorageSearch(flag);
         if (found >= 0)
         {
             flags[flag].MarkGoodsTurnDue();
@@ -260,13 +258,15 @@ public sealed class GoodsTransport(
         }
     }
 
-    // 0x45d3ea: the search from a flag over the roads that hold a carrier (from north to east) for
-    // the flag of a storage: the one of the player of the flag the search starts at, its castle's flag. A flag that is a storage itself
-    // finds none.
-    int StorageSearch(int start)
+    // 0x45d3ea: the search from a flag over the roads that hold a carrier (from north to east) for the flag of a storage, level by
+    // level. It answers the first flag whose byte +0x44 has bit 7 set (Flag.AcceptsGoods). The castle's placement and a storehouse's keeper set it,
+    // and a storage's goods switch clears it for a refusing or emptying storage.
+    // It answers none at once where the flag it starts at is itself marked, so a good that lies on a storage's own flag takes the
+    // direction of a road at once (Destine) and looks again at the next flag. The search tests no owner. A road joins the flags of one player
+    // only, so the storage it reaches belongs to the player of the start flag.
+    internal int FlagStorageSearch(int start)
     {
-        var storage = storages.Of(flags[start].Player).FlagSlot;
-        if (storage < 0 || start == storage)
+        if (flags[start].AcceptsGoods)
         {
             return -1;
         }
@@ -288,7 +288,7 @@ public sealed class GoodsTransport(
                     continue;
                 }
 
-                if (next == storage)
+                if (flags[next].AcceptsGoods)
                 {
                     return next;
                 }

@@ -1,0 +1,41 @@
+# New settlers over a castle and a storehouse: the supply's pick gives the storehouse's item settlers too (docs/rules/new-settlers.md), and a settler waits on
+# each storage's node. A storehouse is built from the basic stock, from a fresh game, with no install: the site is built, and after 40000 ticks a settler
+# without a job waits at the storehouse's node and one at the castle's. It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-storehouse-split --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+# On that map the castle stands at 24,3, so its flag is at 25,4, and it holds 6 planks and 5 stones. The storehouse at 25,1 has its flag at
+# 26,2. The rules are the basic set's stand-ins (ADR 0018).
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.3
+expect planks = 6
+expect stones = 5
+expect-count castle-settler = 1
+
+button Storehouse
+click-tile 25 1
+button Storehouse
+wait 0.3
+expect-at 25 1 storehouse
+
+button Road
+click-tile 25 4
+click-tile 25 3
+click-tile 26 3
+click-tile 26 2
+button Road
+wait 0.3
+expect-count road = 4
+
+fast-forward until planks = 2 max 20000
+wait 0.3
+expect planks = 2
+expect stones = 3
+fast-forward until ticks >= 20000 max 40000
+fast-forward until ticks >= 40000 max 60000
+wait 0.3
+expect-at 25 1 jobless
+expect-at 24 3 jobless
+dump split
+list split

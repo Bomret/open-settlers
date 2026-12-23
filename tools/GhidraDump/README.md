@@ -196,6 +196,63 @@ settler supply of the original in a castle game at a settler rate and start stoc
 each pass where a settler was made or the knights or the stock changed: `src/Adapters.Tests/settler-supply.txt`
 holds its games, each run in a launch of its own, and `docs/rules/new-settlers.md` the rules it checks.
 
+### The scenario settings
+
+A command may end in settings, each after a `#`: `capture:...#stores=...#slots=1`. A setting belongs to its command alone and
+resets at the start of the next one (INV-0018), so a command prints the same lines alone and after a command of another verb.
+The verbs that build their world through `startWorld` (`capture`, `supply`, `gold`, `remove`, `goods`, `worker`, `wood`,
+`carrier`, `home`, `mission`, `attack`, `fight`, and the like) take `stores` and `slots`, and the mini-world verbs (`census`, `settings`,
+`recruit`, `review`, `needs`, `distribute`, `warn`) take `stores`. An `@X,Y` entry of `stores` only `capture` applies, and `slots` only the
+world verbs. A command whose verb drops a setting it carries ends with an error and prints no recording, as does a setting without `=`
+and a `SWITCHES` field that is not three hexadecimal parts. A flag entry `X,Y,PLAYER` with a player other than 0 needs a node that
+player owns, as the flag button of player 0 puts the flag there. A command whose verb builds no game (`rng`, `parse`) or builds its world through
+`searchWorld` (`search`, `actions`, `choose`, `update`, `place`), `entry`, or `cycle` takes no `stores` or `slots` setting and ends with an error where one is given.
+
+- `slots=N` sets the slot limit of the storage table (the word `+0x264`, 100 by default). `slots=1` leaves room for the castle only, so
+  a storehouse's handler finds the table full.
+- `stores=ENTRY;ENTRY...` stands storages. An entry is `HEAD/STOCK/WAITING/SWITCHES` (the last three may be empty):
+  - `HEAD` is `X,Y[,PLAYER]` for a new finished storehouse whose flag is at X,Y (the flag button of player 0 puts the flag where none
+    stands; the building stands north-west of it), or `@X,Y` for the finished building at that node (a castle of a second party in
+    `capture`), which takes a storage item with no keeper. In the mini world `HEAD` is `X,Y,PLAYER`, and only the player counts.
+  - `STOCK` is `ENTRY=COUNT+ENTRY=COUNT...`, the word at 6 plus twice the entry of the item.
+  - `WAITING` is `JOB=COUNT+JOB=COUNT...`: each settler enters the item through `Settler_EnterStorage` (`0x43cd06`, or `0x43cc5f` for
+    job 21) and takes its turn in state 1, and the player's count of the job and a knight's weight in its strength follow.
+  - `SWITCHES` is `FLAG42.FLAG44.ITEM1` in hexadecimal: bytes `+0x42` and `+0x44` of the flag and byte 1 of the item.
+
+  The `supply` verb adds ` st=SLOT:SWORDS,SHIELDS,JOBLESS/...` to its lines under the setting: the words `+0x36`, `+0x38`, and `+0x40` of every item in use.
+  The `warn` verb takes the setting too (the mini world's items).
+
+  A new storehouse runs the first turn of its handler (`0x42ecc7`) and its keeper's start (`0x43cbac`), as a finished site does in a
+  game. The line `EMU stores stood=...` lists the building, the item slot (`none` where the table was full), the 120 bytes of the item,
+  the flag, the building's bytes, the keeper, the waiting settlers, and the player's strength. In the mini world the line is `EMU stores
+  mini slot=26 item=...`: the item alone, from slot 26 on, with no settlers, flag, or keeper.
+
+The lines of the removal family (`remove`, `construct`, `mine`, and the like) list the storage items of the slots 1 to 7 as `st1=` to `st7=` (the 120 bytes
+of the item) where they changed, beside `st=` for the castle's item at slot 0, so the stock of a storehouse that the setting stood is recorded.
+
+The setting `down=PASS@X,Y;...` (the verbs `home` and `supply`) takes the building at the node X,Y down with `Building_Remove` (`0x4617fd`) before the pass PASS, after the settler was sent home where PASS is its `AT`.
+The setting `switch=PASS@X,Y,A;...` (the verbs `home`, `worker`, `wood`, and `goods`) presses the storage panel's button A (195 to 200, as the click `u@x,y,A` of `remove`) on the storage whose building stands on the node X,Y before the pass PASS. A command whose verb does not apply it ends with an error.
+The verb `supply` takes a last part HUTS, `fx,fy,T[,o];...` after the stock part: finished buildings of the type T north-west of the flags fx,fy, which the flag button puts first (a flag the button refuses leaves the hut with no flag). The entry's fourth field o sets bit 4 of byte 5 of the building, Occupied, so a military building claims its land (`docs/rules/territory.md`). The click `x@X,Y[,1]` of the verb `remove` takes the building at the node down with `0x4617fd` and no click handler, as the capture of a castle does; with 1 bit 6 of byte 5, the worker inside, is set first, so the castle-only steps of the take-down run. The word `+0x16e` of the verb's castle names no settler.
+
+The verb `worker` takes its SETs as the field after PUTS (`PASSES:WARM:LATE:LATEAT:PUTS:SETS`, ';' apart): `lw@PASS,JOB,VALUE` writes the list word of the job (the word at `+0x42 + 2 * JOB` of
+the castle's storage item, decimal) before the pass PASS, and `0` makes a castle that holds no waiting settler of the job. The command stays independent of any launch (INV-0018).
+`worker-nearer-storehouse-makes-with-hatchet` and `knight-nearer-storehouse-makes` in `src/Adapters.Tests/settler-searches.txt` use it.
+
+The verb `worker` also lists `it<k>=` (the 120 bytes of the storage item in slot k from slot 1 on, a storehouse's, where they changed), lists
+`cd=` (the word `+0x160` of the player's block, the countdown of the storage tail's request for a settler without a job, where it changed), and `home` lists the
+list word of the settler's job in every storage as `w=` (the castle's, then the others', separated by commas).
+
+The verb `goods` (and `worker`) with the building type 10 runs a storehouse from a finished site: its lines add `sh=` (the storehouse's
+own item once allocated) and `sl=` (the table's words `+0x266` and `+0x264`).
+
+`capture` takes the attackers `-` (none) and these options for a take-down of a castle or a storehouse (`docs/rules/storehouse.md`):
+`down@PASS=X/Y` takes the building at the node X,Y down with `Building_Remove` before that pass, and `end` runs passes of the whole
+simulation after the passes until the burning building's slot is free. With either, the command prints `start down` (the stock, the
+settlers on the node as `slot:job.state`, `res1=` the total of resource 1 (`+0x4c`) before the take-down, and the owner's strength, castle bit, and job counts), `down` (`freed=` the settlers the loop
+`0x461b22` to `0x461c3e` frees with the weight each takes off the strength, `escaped=` those that leave, `res1=` the total after the take-down), and `burned` (the passes to the end of the
+burn and each settler's state). With the option `rng` the command also prints `down rng=` after the `down` line: the random generator's three words and the clock at the take-down, and `knights=`, each knight of the table (jobs 22 to 26) as `slot:player.job.timer.stamp.state` (timer and stamp as words, the state as a byte, all hex): the words a promotion draw of a knight waiting in a castle reads; with `end` the line `burned` also ends in `rng=`, the generator's words at the end of the burn. With the option `ground` it prints two lines after the `down` line: `down heights=` (the height of each node of the 17 by 17 nodes around the building, one base-32 digit a node, the rows from north to south separated by `/`) and `down objects=` (the object code, bits 0 to 6 of the node's byte 3, two hex digits a node, the same layout): the ground the settlers that leave the building walk on and search over. The building reported is the one the first `down@` names, else the capture's target. The verb points the
+state's word `+0xdc` at `Building_Weights` (`0x41e615`), so a capture (`0x4305c8`) and a take-down (`0x4617fd`) move the weight counters `w=`.
+
 ### The mission verb
 
 `mission:N:SEED:L:cx,cy:x,y,T;...` runs the placement of a mission enemy's buildings: a game with the castle of player 0 at `cx,cy`, the
@@ -225,7 +282,7 @@ The executor's verbs (`docs/rules/computer-executor.md`) print one `EMU` line pe
 and each executor after each pass (`computer-executor.txt`); `census:BUILDINGS:SETTLERS:STORAGES:OWED` runs `0x474265` on items it writes
 (`computer-census.txt`); `decay:ELAPSED:BLOCKS` runs `0x42a74a` and `0x42a7ac` on player blocks, a block's optional fifth part being the word `+0x1b8`, which the line lists as `b0=` to `b3=` (`computer-decay.txt`).
 `prune:CLASSES:NODES:LISTS` runs `0x46bab8` on a 32 by 32 map and site lists it writes (`computer-prune.txt`).
-`review:CURSOR:BUILDINGS:NODES:WORDS` runs the building review `0x46aaca` and records its take-downs (`computer-review.txt`).
+`review:CURSOR:BUILDINGS:NODES:WORDS` runs the building review `0x46aaca` and records its take-downs (`computer-review.txt`). `storereview:CURSOR:BUILDINGS:NODES:WORDS:STORE` runs the same review over a storehouse with the flag search `0x45d3ea` and the pick `0x45d09b` recorded and skipped, and records the storage item's switches, the flag's bytes, and the player's word `+0x1b2` (`computer-review-storehouse.txt`; the header of `EmulateMapStart.java` states STORE).
 `aiattack:RNG:WORDS:STOCK:LISTS:BUILDINGS:NODES:SETTLERS:COUNTED` runs the attack task `0x46c262` for player 1, with its counting, search, and launch calls recorded and skipped, each node address it forms recorded (`N`), and the map's first 8 bytes after the run (`m=`) and row shift (`s=`) printed (`computer-attack.txt`).
 `distribute:OWNED:FRONT:STOCK` runs `0x473795`, `settings:RNG:BLOCK:BUILDINGS:SETTLERS:STORAGES` runs `0x46cf43` with the recruiting call skipped,
 and `recruit:COUNT:SETTLERS:STORAGES` runs `0x447770` (`computer-settings.txt`). The header of `EmulateMapStart.java`

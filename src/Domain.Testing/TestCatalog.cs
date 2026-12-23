@@ -11,6 +11,9 @@ namespace OpenSettlers.Domain.Testing;
 /// </summary>
 public static class TestCatalog
 {
+    // The most knights the window offers against a castle (0x443ec4).
+    const int CastleOffer = 20;
+
     /// <summary>The length of an array of a fact by code: the codes 0 to 31, as the made-up class and kind tables hold them.</summary>
     public const int Slots = 32;
 
@@ -226,7 +229,10 @@ public static class TestCatalog
                 KnightRoom = RoomOf(entry.Type),
                 GoldRoom = GoldRoomOf(entry.Type),
                 Weight = WeightOf(entry.Code),
-                Attack = RoomOf(entry.Type) is var room and > 0 ? new AttackRule { Reach = 32, Offer = room } : null,
+                Attack =
+                    entry.Type == BuildingType.Castle ? new AttackRule { Reach = 32, Offer = CastleOffer }
+                    : RoomOf(entry.Type) is var room and > 0 ? new AttackRule { Reach = 32, Offer = room }
+                    : null,
                 OccupationRoom = RoomTableOf(entry.Type),
                 Claim = ClaimOf(entry.Type),
                 Digs = DigOf(entry.Type),
@@ -321,6 +327,7 @@ public static class TestCatalog
             HandoverCounter = code == 7 || (code >= 9 && code != 13) ? FillCounter.High : FillCounter.Low,
             CountsAgainstResource1 = code is 14 or 15,
             TransportRank = rank,
+            EvacuationRank = rank,
             PushOutResidue = 0,
         };
 

@@ -426,13 +426,20 @@ public sealed class CarrierBehaviorTests
     }
 
     [TestMethod]
-    public void ACarrierOnTheFlagItCarriesAGoodToHandsItOverAndTheCastleCountsIt()
+    public void ACarrierOnTheFlagItCarriesAGoodToHandsItOverAndTheCastleCountsIt() =>
+        HandsOverIntoAStorage(BuildingType.Castle);
+
+    [TestMethod]
+    public void ACarrierOnTheFlagItCarriesAGoodToHandsItOverAndAStorehouseCountsIt() =>
+        HandsOverIntoAStorage(BuildingType.Storehouse);
+
+    static void HandsOverIntoAStorage(BuildingType type)
     {
         var rig = new CarrierRig(carrier: true);
         var map = rig.Bench.Map;
         map.At(4, 4).FlagMark = true;
         map.At(4, 4).LinkTo(0);
-        var castle = new Building(BuildingType.Castle, 3, 3, 0) { FillLow = 0xff, FillHigh = 0xff };
+        var castle = new Building(type, 3, 3, 0) { FillLow = 0xff, FillHigh = 0xff };
         rig.Bench.Buildings.Add(castle);
         map.At(3, 3).LinkTo(0);
         var load = new Load { Good = Log, Destination = 0 };
@@ -457,6 +464,7 @@ public sealed class CarrierBehaviorTests
         rig.Bench.Clock += 200;
         rig.Registry.Handle(slot, settler);
 
-        rig.Stocked.Should().Equal(new[] { Log }, because: "the castle counts the log once");
+        rig.Stocked.Should().Equal(new[] { Log }, because: "the storage counts the log once");
+        rig.StockedAt.Should().Equal(new[] { 0 }, because: "in the storage of the building it was handed into");
     }
 }

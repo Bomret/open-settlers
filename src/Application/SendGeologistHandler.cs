@@ -3,13 +3,13 @@ using OpenSettlers.Domain;
 namespace OpenSettlers.Simulation;
 
 /// <summary>
-/// Sends a geologist to the flag on the node (<see cref="CommandKind.SendGeologist"/>): the castle's request for a worker of the job, with the
-/// flag as the place he goes to (<c>docs/rules/geologist.md</c>).
+/// Sends a geologist to the flag on the node (<see cref="CommandKind.SendGeologist"/>). It is the request to the storages for a worker of the job,
+/// with the flag as the place he goes to (<c>docs/rules/geologist.md</c>).
 /// </summary>
 public sealed class SendGeologistHandler(
     RuleTables tables,
     Map map,
-    StorageTable storages,
+    PlayerBlocks players,
     CastleRoster roster,
     GameHistory history,
     Causes causes
@@ -23,7 +23,7 @@ public sealed class SendGeologistHandler(
     {
         ref var node = ref map.At(command.X, command.Y);
         if (
-            storages.Of(command.Player).Castle is null
+            !players.HasCastle(command.Player)
             || !tables.ClassOf(node.Object).IsFlag
             || node.Owner != Owner.Player(command.Player)
             || tables.Get<WorkerRequest>(new Geologist()) is not { } request

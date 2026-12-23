@@ -31,6 +31,9 @@ public readonly record struct SettlerFields
 public static class SettlerEncoder
 {
     const int StorageMode = 0xfe;
+
+    // The mode of a settler a storage's settlers switch sends out (0x438f68).
+    const int WanderMode = 0xfd;
     const int BuildingMode = 0xff;
     const int GeologistMode = 6;
     const int WayBackMark = 0x80;
@@ -488,6 +491,7 @@ public static class SettlerEncoder
             ToBuilding => BuildingMode,
             ToFlag => GeologistMode,
             ToRoad road => road.Direction.Value,
+            ToWander => WanderMode,
             _ => StorageMode,
         };
 

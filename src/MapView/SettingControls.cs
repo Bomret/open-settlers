@@ -41,6 +41,22 @@ public static class SettingControls
             Value = value,
         };
 
+    /// <summary>
+    /// The command that sets a storage's switch (<see cref="CommandKind.SetSwitch"/>) for the player of the game view, for the tick the game is at
+    /// or the later <paramref name="tick"/>: the storage is the one whose building stands on the node.
+    /// </summary>
+    public static Command To(Game game, int x, int y, StorageSwitch which, SwitchMode mode, long? tick = null) =>
+        new()
+        {
+            Tick = tick ?? game.TickCount,
+            Player = 0,
+            Kind = CommandKind.SetSwitch,
+            X = x,
+            Y = y,
+            Switch = which,
+            Mode = mode,
+        };
+
     /// <summary>The command that sets the setting to the slider step, for the tick the game is at or the later <paramref name="tick"/>.</summary>
     public static Command To(Game game, DistributionSetting setting, int step, long? tick = null) =>
         new()

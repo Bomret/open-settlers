@@ -74,7 +74,7 @@ A knight's loss. Two places subtract a knight's weight from the player's strengt
 is the fight's resolution: it lowers the strength by the loser's weight and the count word of the loser's level by one (`0x431fe7`), as
 [The fight](military-fight.md#the-resolution-who-wins) records (emulated, ported in `FightBehavior.Resolve`). The second is the castle branch of
 `Building_Remove` (the loop of `0x461b22` to `0x461c3e`, as [The capture](military-fight.md#the-capture) reads it): the take-down of a hut loses no
-knight. **Not ported:** the castle's take-down, which the engine's second party has no castle to reach.
+knight. The castle's take-down is ported (`Removal.TakeDown`, `FightBehavior.CaptureCastle`) and replays in `CaptureEmulatorTests`.
 
 ## The morale step
 
@@ -82,8 +82,8 @@ knight. **Not ported:** the castle's take-down, which the engine's second party 
 
 The phase routine (`0x42965c`, at the last phase of each cycle, before the settler cap and the hand-out) calls `0x42b18d`, which calls the
 player routine `0x42b1ce` for each of the four player blocks. The routine reads two sums that the handlers wrote since the last step: the
-gold the military buildings hold (`+0x17c`) and the gold the castle holds (`+0x180`, the handler of the first castle adds the stock's gold word
-`+0x22`, `0x42e7e0`). It writes three words and clears the sums and the room (`+0x178`):
+gold the military buildings hold (`+0x17c`) and the gold the storages hold (`+0x180`). The tail of
+every storage's handler (`0x42edb9`) adds the item's gold word `+0x22`, for the castle (`0x42e7e0`) and a storehouse (`0x42ecc7`). The routine writes three words and clears the sums and the room (`+0x178`):
 
 - **The gold total** (`+0x188`): the two sums added, capped at `0xffff`. Gold on its way to a building is in neither sum, so it counts for
   nothing until it is inside.
@@ -108,10 +108,9 @@ morale of `0x400`), a total of 0, and the morale after a building holding gold b
 
 **In the engine:** `Morale` (`src/Domain/Morale.cs`) holds the arithmetic, `PlayerBlocks.StepMorale` runs it for the four players at the phase
 `MainPass` calls the routine, and the readouts (`morale`, `gold-total`, and `strength` of the game view, each building's `gold` and
-`gold-coming`) name the words. The engine's morale adjustment (the word `+0x15e`) is 0. In the original the capture of a castle raises it
-by 1 ([The capture](military-fight.md#the-capture)), and the engine's second party has no castle to capture. **Not ported:** that raise of
-the adjustment, the decrement where a taken-down castle's owner had its byte 5 bit 6 set (the castle's take-down is not ported), and the statistics that read
-strength times morale (`0x425cb9`).
+`gold-coming`) name the words. The engine's morale adjustment (the word `+0x15e`, `PlayerBlocks.MoraleAdjustment`) is 0 until a castle falls: the capture of a castle
+raises the conqueror's by 1 and the take-down lowers the owner's by 1 where the castle's byte 5 bit 6 is set ([The capture](military-fight.md#the-capture)), both ported.
+**Not ported:** the statistics that read strength times morale (`0x425cb9`).
 
 ## The gold a building loses
 

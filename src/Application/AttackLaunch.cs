@@ -151,7 +151,7 @@ public sealed class AttackLaunch(
 
     /// <summary>
     /// The attack of a building the player can attack, or null: a finished, occupied military building of another player whose type states
-    /// an attack, at the enemy distance 3 (<c>0x443cf0</c>). The launch and the view's cross both judge a target by it, so the cross is drawn
+    /// an attack, at the enemy distance 3 (<c>0x443cf0</c>). The occupied bit is status bit 4, read as <see cref="Building.Occupied"/> or <see cref="Building.AtWork"/> as the computer player's review of attack targets and the storehouse review read it. The launch and the view's cross both judge a target by it, so the cross is drawn
     /// exactly where the click offers knights.
     /// </summary>
     public static AttackRule? RuleOf(Building building, int player, ContentCatalog catalog) =>
@@ -159,7 +159,7 @@ public sealed class AttackLaunch(
         || building.Constructing
         || building.Site is not null
         || building.IsDemolishing
-        || !building.Occupied
+        || !(building.Occupied || building.AtWork)
         || building.EnemyDistance != TargetDistance
             ? null
             : catalog.EntryOf(building.Type)?.Attack;

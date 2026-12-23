@@ -32,9 +32,7 @@ public sealed class BuildMarkerDrawsTests
 
     // The judgment the evaluator gives the node for player 0, with the castle state of the game.
     static BuildMarker? Judged(Game game, int x, int y) =>
-        BuildMarkers.Of(
-            BuildSite.Evaluate(game.Tables, game.Map, x, y, 0, game.CastleStock.Castle is not null, game.Buildings)
-        );
+        BuildMarkers.Of(BuildSite.Evaluate(game.Tables, game.Map, x, y, 0, game.Players.HasCastle(0), game.Buildings));
 
     static void AssertEveryNodeShowsItsJudgment(Game game)
     {

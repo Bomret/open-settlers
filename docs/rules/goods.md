@@ -59,7 +59,8 @@ direction does one of two things:
      destination.
    - A good of no class, and a good with a class that found no request, go to the storage search (`Flag_StorageSearch` at
      `0x45d3ea`). It runs from the flag, level by level over the roads that hold a carrier, from north to east, to the flag of
-     a storage. A flag that is a storage itself finds none.
+     a storage: the first flag whose byte `0x44` has bit 7 set, the castle's flag or a storehouse's. A flag that is a storage itself finds none
+     ([Storehouse](storehouse.md#the-searches)).
    - A storage's flag found becomes the good's destination. The flag needs another goods turn, so the good gets its direction
      at the next turn.
    - Where no storage is reached and no road of the flag holds a carrier, the flag needs another goods turn and the good waits
@@ -71,7 +72,7 @@ direction does one of two things:
      `0x464117`. It holds two bytes for each good, with class `0xff` for a good of no class. A log asks in the word at `0x44`
      for class 5.
    - Evidence for the storage search: it reads the roads that hold a carrier from the flag's status byte (byte 5, bit `d`). It
-     knows a storage's flag by bit 7 of its byte `0x44`. It answers the flag slot of the storage's building (item `+6`).
+     knows a storage's flag by bit 7 of its byte `0x44` (the castle's placement and a storehouse's keeper write it). It answers the flag slot of the storage's building (item `+6`).
    - Evidence for the destination: the destination is the place's word, and the further turn is bit 7 of the flag's byte 4.
    - Evidence for the direction taken at once: it is written at `0x464539`, where the road's byte without bit 7 takes the
      good's place.
@@ -287,15 +288,16 @@ picks, with its overlay and a second figure, in every recorded pass. The engine'
 
 ## In the engine
 
-`src/Application/GoodsTransport.cs`: `Turn`, `Destine`, `StorageSearch`, and `Direct` port the above. `Destine` calls
+`src/Application/GoodsTransport.cs`: `Turn`, `Destine`, `StorageSearch`, and `Direct` port the above. `StorageSearch` reads the storage mark of the flags (`Flag.IsStorage`:
+the castle's placement sets it for the castle's flag and a storehouse's keeper for its flag), so it finds the nearest storage of either kind. `Destine` calls
 `FlagRequestSearch.Find`, which holds the request search. `LayGood` is the put. `Turn` carries the start of the road choice,
 `roadStart`, from place to place: `Destine` and `Direct` return it, and `CarrierRoadFrom` is the choice. After a found request
 the start is the found flag's slot plus one. After a push-out it is the arriving good's `GoodEntry.PushOutResidue`
 (`RuleTables.PushOutResidue`), which every good's entry states: `ProgramTablesImporter` sets it to the low three bits of the
 good's code. The basic set has no original numbering and states 0 for every good, a **stand-in**. `Exchange` and `WaitForRoad`
 are the carrier's exchange at a flag, and `TransportPriority` reads a good's rank from `RuleTables.TransportPriority`.
-`src/Application/CarrierBehavior.cs` holds `Fetch` and `Claim`, and `Deliver` and `Handover` (state 0xe). `CastleStock.Add` is
-the castle's count of a good, in the place of its catalog entry, and `CastleStock.Logs` reads the log's (the planks' and stones'
+`src/Application/CarrierBehavior.cs` holds `Fetch` and `Claim`, and `Deliver` and `Handover` (state 0xe). `StorageItem.Add` is
+the castle's count of a good, in the place of its catalog entry, and `StorageItem.Logs` reads the log's (the planks' and stones'
 counts are in [Materials for a building site](construction-materials.md)). `Game.Goods` returns the `GoodsTransport`, which a
 test builds on a hand-made flag table. A carrier's good and destination are the `Load` of its `WalksRoad` or `HandsOver`
 activity. `SettlerEncoder` writes them as byte 11 and the word at 12, and the destination as the original numbers the flags

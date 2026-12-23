@@ -15,6 +15,7 @@
     <None Include="computer-decay.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-prune.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-review.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="computer-review-storehouse.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-attack.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-settings.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="computer-needs.txt" CopyToOutputDirectory="PreserveNewest" />
@@ -26,6 +27,11 @@
     <None Include="computer-survey.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="ring-searches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="attack-scorers.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="../Adapters.Tests/storehouse-takedowns.txt"
+      Link="storehouse-takedowns.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Testing/OpenSettlers.Testing.csproj" />

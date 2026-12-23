@@ -68,17 +68,31 @@ FFFF,0001,8001, 16 for 3905,0577,7739, and 27 for 6359,A0D2,B4FA, which the engi
 
 Otherwise it takes the first free slot of the settler table (`Table16_Allocate`) and picks a storage. It goes through
 the slots of the storage table (`Table120`) in use, from slot 0 up to the table's slot count (`+0x266`). A storage
-qualifies when its byte 0 is the player's number, bit 2 of its byte 1 is clear, and, in a knight try, its stock holds at
-least one of good 25 and one of good 26. Of the storages that qualify, it takes the first whose word `+0x40` is 0, else
-the one whose word `+0x40` is lowest, the first of equals. **Inferred:** word `+0x40` counts the settlers without a job
-in the storage. This routine adds 1 to it, and the change into a knight and `Castle_CreateSettlers` take 1 from it for
-each settler that takes a job.
+qualifies when its byte 0 is the player's number, bit 2 of its byte 1 is clear (the bar on new settlers, below), and, in a
+knight try, its stock holds at least one of good 25 and one of good 26. Of the storages that qualify, it takes the first
+whose word `+0x40` is 0, else the one whose word `+0x40` is lowest, the first of equals (a count of `0xffff` is never
+lower than the start value). Word `+0x40` counts the settlers without a job in the storage (a 16-bit word). This routine adds 1 to it, and the
+change into a knight, the requests that take a settler without a job, `Castle_CreateSettlers`, and the recruiting (`0x447770`,
+which wraps a count of 0 to `0xffff`) take 1 from it for each settler that takes a job. `Settler_EnterStorageJob21` (`0x43cc5f`) adds 1 for a settler that comes home.
 
 In a knight try where no storage qualifies, the routine drops the condition of the weapons and goes through the storages
-again. Where none qualifies then, it frees the slot again.
+again. Where none qualifies then, it frees the slot again. The knight is made where the storage the pick named holds both
+goods, so a settler that the second pass placed in a storage without weapons is a settler without a job and the knight stays owed.
+
+**Bit 2 of byte 1 of the storage item** is the bar on new settlers: the pick passes the storage by, whatever it holds. The
+settlers it already holds stay. **Status:** confirmed by the recording `split-barred` below (the item with the
+fewest settlers without a job, bit 2 set, got none). The settlers switch's refuse and empty-out buttons set the bit, and its accept button clears it
+([Storehouse](storehouse.md#the-switches)).
+
+**Emulated.** The harness verb `supply` with the scenario setting `stores` stands a castle game with two finished storehouses
+(`tools/GhidraDump/README.md`, "The scenario settings"). `src/Adapters.Tests/storehouse-supply.txt` holds four games at rate 40, whose
+lines list each settler made (its storage in byte 14, its node the storage building's) and the words `+0x36`, `+0x38`, and `+0x40` of every item:
+the first item with no settler without a job (`split-empty-first`), else the fewest (`split-fewest`, the castle's 5 first settlers count), a barred
+storehouse skipped (`split-barred`), and the knights made only in the storage that holds both goods, the settler made without a job where none
+does (`split-knights`, and the owed knights that the other games keep owed).
 
 The new settler is a settler of job 21, without a job, of the player. It stands on the node of the storage's building
-(the building's slot is word `+4` of the storage item). Its frame, timer, mode, and target are 0. Its stamp is the clock,
+(the building's slot is word `+4` of the storage item, the building's first word its node). Its frame, timer, mode, and target are 0. Its stamp is the clock,
 its state 1 (waiting in a storage), and its byte 14 the storage's slot. The storage's word `+0x40` and the player's word
 `-0x10` each grow by 1.
 
@@ -150,9 +164,8 @@ The three dwords `+0x112`, `+0x116`, and `+0x11a` go back to 0 when they reach `
 
 ## Open leads
 
-- A harness game with several storages, to confirm the pick of the storage, and one that reaches the cap.
+- A harness game that reaches the cap.
 - The order of the 27 counts of the player's settlers: the castle's first settler, of job 4, counts in the first word.
-- Bit 2 of byte 1 of a storage item, which bars it from new settlers.
 - The label of the free-game bar of action 15 on the screen.
 
 ## In the engine
@@ -171,11 +184,14 @@ reads no rate, makes no new settler and digests as before.
   counts in neither p nor n. The
   turn follows [The settler timer](#the-settler-timer) in 16-bit arithmetic, so the period holds across the clock's wrap.
 - Each try feeds the knight accumulator, and makes a settler without a job in the next slot of `Game.Settlers`: on the
-  castle's node, waiting in the castle (`WaitsInCastle`), stamped with the clock, with the history fill and a `settler-made`
-  event, a settler of the supply's player. With a knight owed and a sword and a shield (`Good.Sword`, `Good.Shield`) in the
-  player's `CastleStock`, it becomes a knight of
-  level 0 (`Knight`, `knight-level-0`, the original's job 22) at once, the stock gives
-  up one of each, and the debt falls by one.
+  node of the building of the storage the pick names (`SettlerSupply.Pick`), waiting in that storage (`WaitsInCastle.Storage`),
+  stamped with the clock, with the history fill and a `settler-made` event, a settler of the supply's player. The pick goes through
+  `StorageTable.OfPlayer` in slot order and passes an item with `StorageItem.BarsNewSettlers` (bit 2 of byte 1, true for a refusing and an emptying settlers switch) and, in a knight try, one
+  without a sword and a shield; a knight try with no item left goes through the items again without that condition. The item's
+  `JoblessCount` (the word `+0x40`) grows by one. With a knight owed and a sword and a shield (`Good.Sword`, `Good.Shield`) in that
+  item, the settler becomes a knight of level 0 (`Knight`, `knight-level-0`, the original's job 22) at once, the item gives
+  up one of each and its count falls by one, and the debt falls by one. A player with no item that qualifies makes none, and its period passes.
+  The castle's 20 first settlers count each settler without a job in the castle item's word (`CastleRoster.CreateCastleSettlers`).
 - `SettlerTable.Capacity` is C for the game's map (`SettlerTable.SizeOf`): 500, 1000, or 2000. The engine's table has no
   dummy in slot 0, so it is full at C − 1 settlers (`SettlerTable.IsFull`), as the original's is. A try while the table is
   full makes nothing, and its period passes.
@@ -195,11 +211,12 @@ reads no rate, makes no new settler and digests as before.
 
 Departures:
 
-- One storage for each player, its castle. The pick of the storage with the fewest settlers without a job is not ported, and
-  the castle always qualifies.
+- The word `+0x40` is kept where the supply and the castle's first settlers create settlers, at the knight's change of the supply and of the castle's
+  handler (`0x42e7e0`, which takes 1 off it with the sword and the shield where it makes a defender of a settler without a job), and in the recruiting. The
+  requests that take a settler without a job and the entry of a settler of job 21 are the settler slice's ([Settlers](settlers.md#the-request)).
 - The cap counts the player's settlers of the table (those not freed) where the original counts the player's 27 counts.
 - The table's slot count from the program's memory (`+0x25c`) is not held.
 - **Inferred:** a try that makes no settler, because the cap bars it or the table is full, makes no knight either, so an owed
   knight stays owed. The decompiled code of `0x428a75` leaves open what the knight test reads after such a try.
-- The player's 27 counts of settlers by kind, its count of knights at `+0x11a`, the storage's word `+0x40`, and the resets
+- The player's 27 counts of settlers by kind, its count of knights at `+0x11a`, and the resets
   of the player's counters at `0xffff0000` are not held.
