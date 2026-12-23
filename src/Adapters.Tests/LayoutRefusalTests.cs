@@ -20,6 +20,8 @@ public sealed class LayoutRefusalTests
     const string Good = "{\"x\", \"y\", \"place\": 0 to 7, \"good\": a stable name}";
     const string Directions = "directions must be a list of one or more whole numbers from 0 to 5";
 
+    static string SizeProblem => MapSize.TryFromValue(4, out _, out var problem) ? "" : problem;
+
     static string[] Problems(string text) => [.. Layout.Read(text, "t.jsonc").Problems];
 
     static string[] Extra(string extra) => Problems(LayoutText.Text(extra: "\n" + extra));
@@ -176,6 +178,57 @@ public sealed class LayoutRefusalTests
         Problems(LayoutText.Text(lower: "{}")).Should().Equal([$"t.jsonc: terrainLower: {Reason}"]);
         Problems(LayoutText.Text(lakes: "3")).Should().Equal([$"t.jsonc: lakes: {Reason}"]);
         Problems(LayoutText.Text(lakes: "[null]")).Should().Equal([$"t.jsonc: lakes: {Reason}"]);
+    }
+
+    // One line per fault: the root entries in file order, the missing entries, the map entries in a fixed order (size, seed,
+    // height, terrain, terrainLower, lakes, objects) whatever the file's, and the placed entries in file order.
+    [TestMethod]
+    public void AFileWithSeveralProblemsReportsThemInTheReadersOrder()
+    {
+        const string Text = """
+            {
+              "goods": [3], "bogus": 1, "objects": 3, "lakes": 3, "terrainLower": 3, "terrain": 3, "height": 3,
+              "size": 4, "flags": [3, {"x": 1}], "size": 1, "castle": 3, "buildings": 3,
+              "settlers": 3, "roads": 3
+            }
+            """;
+        const string Rows = "must be a list of strings, one for each row";
+
+        var problems = Problems(Text);
+
+        problems
+            .Select(problem => problem.Replace("t.jsonc: ", ""))
+            .Should()
+            .Equal(
+                "bogus: unknown entry",
+                "size: given twice",
+                "seed: missing",
+                "size: " + SizeProblem,
+                "height: " + Rows,
+                "terrain: " + Rows,
+                "terrainLower: " + Rows,
+                "lakes: " + Rows,
+                "objects: must be a list of {\"x\", \"y\", \"code\"}",
+                "goods[0]: must be " + Good,
+                "flags[0]: must be " + Shape,
+                "flags[1]: x and y must each be a whole number",
+                "castle: must be " + Shape,
+                "buildings: must be a list",
+                "settlers: must be a list",
+                "roads: must be a list of {\"x\", \"y\", \"directions\"}"
+            );
+    }
+
+    [TestMethod]
+    public void ARootThatIsNoObjectIsOneProblem()
+    {
+        Problems("[1]").Should().Equal(["t.jsonc: layout: the file must hold one object"]);
+    }
+
+    [TestMethod]
+    public void TextThatIsNoJsonIsOneSyntaxProblem()
+    {
+        Problems("{ \"size\": 1, ").Should().ContainSingle().Which.Should().StartWith("t.jsonc: syntax: ");
     }
 
     // The whole-number spellings: the readers take a number as whole when System.Text.Json reads it as an int, so only the

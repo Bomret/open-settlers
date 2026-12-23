@@ -331,6 +331,18 @@ public sealed class LayoutApplyTests
     }
 
     [TestMethod]
+    public void ARefusedEntryLeavesTheEarlierEntriesInTheGameAndBuildsNoLaterOne()
+    {
+        var flags = """ "flags": [{"x": 14, "y": 11}, {"x": 11, "y": 11}, {"x": 17, "y": 11}] """;
+        var layout = Read(Castle + flags);
+        var game = NewGame(layout);
+
+        layout.Apply(game).Should().Be("test.jsonc: flags[1]: " + FlagRefusal);
+        game.Players.HasCastle(0).Should().BeTrue();
+        game.Flags.Select(flag => (flag.X, flag.Y)).Should().Equal((11, 11), (14, 11));
+    }
+
+    [TestMethod]
     public void ACastleOnAnotherNodeThanASiteFailsTheLoad()
     {
         var layout = Read(""" "castle": {"x": 40, "y": 0} """);
