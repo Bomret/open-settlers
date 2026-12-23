@@ -99,6 +99,27 @@ public sealed class FocusedTestsTests
     public void ASharedFileSelectsTheWholeSuite(string path) => List("docs/notes.md", path).Should().Equal(["all"]);
 
     [TestMethod]
+    public void AChangedTestFileInASubfolderSelectsItsOwnClass()
+    {
+        Test("DeepTests", "new Hut();", "src/Domain.Tests/Huts/Walks");
+
+        List("src/Domain.Tests/Huts/Walks/DeepTests.cs").Should().Equal(Classes("DeepTests"));
+    }
+
+    [TestMethod]
+    public void AHelperFileInASubfolderOfATestProjectSelectsTheWholeSuite()
+    {
+        Write("src/Domain.Tests/Huts/Walks/Paces.cs", "namespace OpenSettlers.Tests;\nstatic class Paces { }\n");
+        Test("PaceTests", "Paces.A;");
+
+        List("src/Domain.Tests/Huts/Walks/Paces.cs").Should().Equal(["all"]);
+
+        Directory.Delete(Path.Combine(_folder, "src", "Domain.Tests", "Huts"), true);
+
+        List("src/Domain.Tests/Huts/Walks/Paces.cs").Should().Equal(["all"]);
+    }
+
+    [TestMethod]
     [DataRow("src/Domain/Mill.cs")]
     [DataRow("./src/Domain/Mill.cs")]
     public void ASourceFileNoTestNamesSelectsTheWholeSuite(string path) => List(path).Should().Equal(["all"]);
@@ -182,6 +203,49 @@ public sealed class FocusedTestsTests
         Test("RigTests", "Rigs.A;");
 
         List("src/Domain/Hut.cs").Should().Equal(Classes("HelperTests", "HutTests", "RigTests"));
+    }
+
+    [TestMethod]
+    public void AChangedRecordingInASubfolderSelectsTheClassesNamingItsBareFileName()
+    {
+        Write("src/Domain.Tests/Huts/Walks/hut-walks.txt", "# walk\n");
+        Test("WalkTests", "Load(\"hut-walks.txt\");", "src/Domain.Tests/Huts/Walks");
+
+        List("src/Domain.Tests/Huts/Walks/hut-walks.txt").Should().Equal(Classes("WalkTests"));
+    }
+
+    [TestMethod]
+    public void ClassesListsAClassTwoFoldersDeepAndNothingFromBuildOrHiddenFolders()
+    {
+        Test("DeepTests", "new Hut();", "OpenSettlers.Tests/Huts/Walks");
+        foreach (var folder in new[] { "bin/Debug", "obj", "Huts/obj", ".hidden" })
+        {
+            Test("BuiltTests", "new Hut();", $"OpenSettlers.Tests/{folder}");
+        }
+
+        var run = Run("--classes", "OpenSettlers.Tests");
+
+        run.Exit.Should().Be(0, because: run.Stderr);
+        run.Stdout.Should().Be("OpenSettlers.Tests.DeepTests\n");
+    }
+
+    [TestMethod]
+    [DataRow("src/Domain.Tests/Huts/Inner.Tests")]
+    [DataRow("src/Domain.Tests/Huts/Inner.Testing")]
+    [DataRow("src/Domain.Tests/Huts/Tool")]
+    public void AProjectNestedInATestProjectKeepsItsFilesToItself(string nested)
+    {
+        Write($"{nested}/Inner.csproj", "<Project />");
+        Test("InnerTests", "new Hut();", nested);
+        var run = Run("--classes");
+
+        run.Exit.Should().Be(0, because: run.Stderr);
+        var listed = run.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        listed
+            .Count(name => name == "OpenSettlers.Tests.InnerTests")
+            .Should()
+            .Be(nested.EndsWith(".Tests", StringComparison.Ordinal) ? 1 : 0);
+        Run("--classes", "src/Domain.Tests").Stdout.Should().NotContain("InnerTests");
     }
 
     [TestMethod]

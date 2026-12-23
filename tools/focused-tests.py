@@ -5,18 +5,20 @@ Run it from the repository root, with the changed paths as arguments:
 
     python3 -I tools/focused-tests.py [--list] <path>...
 
-A test project is a folder named `*.Tests` at any depth, as the build's exclusion rules read it. A class may be
-split across two test projects under one full name: a selection runs it in each. It runs `dotnet test` on each test
-project that holds a selected class, filtered to the selected classes and always to
+A test project is a folder named `*.Tests` at any depth, as the build's exclusion rules read it. A test or helper
+project holds its files at any depth. Its bin, obj, and hidden folders are not read, and neither is a folder of a
+project nested inside it: another `*.Tests` or `*.Testing` folder, `src/Testing`, or a folder with a .csproj. A class
+may be split across two test projects under one full name: a selection runs it in each. It runs `dotnet test` on each
+test project that holds a selected class, filtered to the selected classes and always to
 `TestCategory!=Install&TestCategory!=Ghidra`. Every such project runs, whatever an earlier one returned, and the first
-non-zero exit status is the result. A whole-suite selection runs `dotnet test --solution OpenSettlers.slnx`
-with the category filter, which reaches every test project. With --list it prints the selection instead and runs
-nothing: one class name per line, or the line `all` for the whole unit suite. Without a path it prints a usage line on
-stderr and exits 2. With --classes it prints every test class it knows, one full name per line, and runs nothing;
---classes <project folder>... limits the list to those test projects.
+non-zero exit status is the result. A whole-suite selection runs `dotnet test --solution OpenSettlers.slnx` with the
+category filter, which reaches every test project. With --list it prints the selection instead and runs nothing: one
+class name per line, or the line `all` for the whole unit suite. Without a path it prints a usage line on stderr and
+exits 2. With --classes it prints every test class it knows, one full name per line, and runs nothing; --classes
+<project folder>... limits the list to those test projects.
 
-The selection follows from the names in the test files. A test class is a class with [TestClass] in a top-level .cs
-file of a test project. A name in a comment does not count.
+The selection follows from the names in the test files. A test class is a class with [TestClass] in a .cs file of a
+test project. A name in a comment does not count.
 
 - A path that the names cannot reason about selects the whole unit suite: a build or toolchain file (SHARED_FILES, any
   .csproj, .props, .targets, or .slnx), a file under src/Generators/, whose source generators reach every project, and
@@ -47,6 +49,7 @@ import sys
 
 TEST_SUFFIX = ".Tests"
 HELPER_SUFFIX = ".Testing"
+SHARED_HELPERS = "src/Testing"
 SOLUTION = "OpenSettlers.slnx"
 CATEGORIES = "TestCategory!=Install&TestCategory!=Ghidra"
 SHARED_FILES = {"Directory.Build.props", "Directory.Build.targets", "global.json", "mise.toml", ".editorconfig"}
@@ -70,29 +73,60 @@ def read(path):
         return handle.read()
 
 
+def searched(folder):
+    """Whether a scan enters a folder of this name: not a hidden folder, bin, or obj."""
+    return not folder.startswith(".") and folder not in ("bin", "obj")
+
+
 @functools.cache
 def folders(suffix):
     """The folders named `*<suffix>` at any depth, as repository paths in name order. Hidden folders, bin, and obj are
     not searched."""
     found = []
     for root, names, _ in os.walk("."):
-        names[:] = [name for name in names if not name.startswith(".") and name not in ("bin", "obj")]
+        names[:] = [name for name in names if searched(name)]
         found += [os.path.relpath(os.path.join(root, name)).replace(os.sep, "/") for name in names if name.endswith(suffix)]
     return sorted(found)
 
 
+def is_project(folder):
+    """Whether a folder is a project of its own: a test or helper project by its name, or one that holds a .csproj."""
+    if folder.endswith((TEST_SUFFIX, HELPER_SUFFIX)) or folder == SHARED_HELPERS:
+        return True
+    return os.path.isdir(folder) and any(name.endswith(".csproj") for name in os.listdir(folder))
+
+
+def cs_files(project):
+    """The .cs files of a test or helper project at any depth, as repository paths in name order. Hidden folders, bin,
+    obj, and the folders of a project nested inside are not searched."""
+    found = []
+    for root, folder_names, names in os.walk(project):
+        root = root.replace(os.sep, "/")
+        folder_names[:] = [name for name in folder_names if searched(name) and not is_project(root + "/" + name)]
+        found += [root + "/" + name for name in names if name.endswith(".cs")]
+    return sorted(found)
+
+
+def owner(path):
+    """The project whose folder holds a path at any depth, the innermost one. A path under a hidden folder, bin, or obj
+    of it has none."""
+    folder = os.path.dirname(path)
+    while folder and not is_project(folder):
+        if not searched(os.path.basename(folder)):
+            return None
+        folder = os.path.dirname(folder)
+    return folder or None
+
+
 def test_files():
-    """Each top-level .cs file of a test project or a helper project: (repository path, text, test classes as
+    """Each .cs file of a test project or a helper project: (repository path, text, test classes as
     (project folder, full name) pairs, which only a test project has)."""
     files = []
     tests = folders(TEST_SUFFIX)
-    shared = ["src/Testing"] if os.path.isdir("src/Testing") else []
+    shared = [SHARED_HELPERS] if os.path.isdir(SHARED_HELPERS) else []
     for project in tests + folders(HELPER_SUFFIX) + shared:
         tested = project in tests
-        for name in sorted(os.listdir(project)):
-            if not name.endswith(".cs"):
-                continue
-            path = project + "/" + name
+        for path in cs_files(project):
             text = code(read(path))
             namespace = NAMESPACE.search(text)
             prefix = namespace.group(1) + "." if namespace else ""
@@ -111,7 +145,7 @@ def is_shared(path, test_classes):
     name = os.path.basename(path)
     if name in SHARED_FILES or name.endswith(SHARED_SUFFIXES) or path.startswith(SHARED_FOLDERS):
         return True
-    in_tests = os.path.dirname(path) in folders(TEST_SUFFIX)
+    in_tests = owner(path) in folders(TEST_SUFFIX)
     return in_tests and path.endswith(".cs") and not test_classes.get(path)
 
 
