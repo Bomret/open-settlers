@@ -5,7 +5,7 @@ kept minimum of each of four lines, and the number of defenders the castle wants
 panels that change them, and the castle's handler that keeps its defenders. Addresses and routine names are in the
 [Program index](program-index.md#simulation). The buildings that ask for knights are in [Military buildings](military-buildings.md).
 
-**Emulated.** The start values, the castle's handler, and the reading of the hinterland occupation were emulated (`src/Adapters.Tests/castle-defenders.txt`, `src/Adapters.Tests/hinterland-occupation.txt`, below). The panel clicks
+**Emulated.** The start values, the castle's handler, and the reading of the hinterland occupation were emulated (`src/Adapters.Tests/Military/castle-defenders.txt`, `src/Adapters.Tests/Military/hinterland-occupation.txt`, below). The panel clicks
 were read from the code and not emulated: their effect is a write of one value in the player block, which the engine's command
 makes in one step.
 
@@ -70,7 +70,7 @@ meets it. The routine ends in the tail that both storage handlers share (`0x42ed
 the storage's gold to the player's sum (`+0x180`). The morale step reads that sum
 ([Gold and morale](military-gold.md#the-morale-step)).
 
-**Emulated:** `src/Adapters.Tests/castle-defenders.txt` records a guard hut and the castle in five scenarios: 3 defenders from the start
+**Emulated:** `src/Adapters.Tests/Military/castle-defenders.txt` records a guard hut and the castle in five scenarios: 3 defenders from the start
 (900 passes), 3 and then 5 from pass 300, 5 and then 1 from pass 500, 5 wanted with no sword and no shield in the castle (600 passes), and a
 castle whose first two knights are promoted (job bytes written by hand: levels 3 and 2) with 3 defenders and then 2 from pass 600 (900 passes).
 The player word was written before a pass, as a click does. The lines hold the castle's knights in the slots 6, 7, and 8, the hut's bytes,
@@ -78,7 +78,7 @@ the nodes the player owns, the generator's words, and the words of the castle's 
 at each pass it moves. `KnightWalkTests` replays them with `SetSetting` commands at the same passes. The promoted scenario reaches the swap
 (equal counts, a waiting knight of level 0 and a defender of level 2, slot 7: the defender's job and the waiting knight's exchange at pass 659;
 the level 3 knight of slot 6 is inside the guard hut in the state `0x46` by then) and the limit read at twice the level (compared at level 2 only: the
-promotion turn of the defender of slot 7). `src/Adapters.Tests/hinterland-occupation.txt`
+promotion turn of the defender of slot 7). `src/Adapters.Tests/Military/hinterland-occupation.txt`
 records a watchtower in two scenarios of 400 passes with the hinterland occupation written as the player word at `-4`: 0 from the start
 (the watchtower wants 1 knight, not its default 2) and 3 and then 0 from pass 60 (it wants 4, then 1). The tests replay them with `SetSetting` of `hinterland-occupation`, so a building that
 reads another line's occupation, or the catalog's fixed room, differs from the original.

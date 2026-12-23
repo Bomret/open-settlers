@@ -8,6 +8,7 @@
     <Using Include="OpenSettlers.Import.Testing" />
     <Using Include="OpenSettlers.Import.HistoryEdition.Testing" />
     <Using Include="OpenSettlers.Application.Testing" />
+    <Using Include="OpenSettlers.Adapters.Simulation" />
     <Using Include="OpenSettlers.Adapters.Testing" />
     <Using Include="OpenSettlers.Application" />
     <Using Include="OpenSettlers.Application.Buildings" />
@@ -52,14 +53,18 @@
       Link="computer-placement.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
-    <None Include="build-sites.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="castle-placements.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="territory-updates.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="enemy-distances.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="military-tail.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="military-capture.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="military-fight.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="military-gold.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/build-sites.txt" Link="build-sites.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Storage/castle-placements.txt" Link="castle-placements.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Military/territory-updates.txt"
+      Link="territory-updates.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Military/enemy-distances.txt" Link="enemy-distances.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Military/military-tail.txt" Link="military-tail.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Military/military-capture.txt" Link="military-capture.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Military/military-fight.txt" Link="military-fight.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Military/military-gold.txt" Link="military-gold.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
       Include="..\Domain.Tests\Military\morale-formula.txt"
       Link="morale-formula.txt"
@@ -90,78 +95,154 @@
       Link="ring-searches.txt"
       CopyToOutputDirectory="PreserveNewest"
     />
-    <None Include="castle-placement-distances.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="construction-scan.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="knight-no-road.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="second-party-passes.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="mission-placements.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="castle-sites.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="flag-verdicts.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="worker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="carrier-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Military/castle-placement-distances.txt"
+      Link="castle-placement-distances.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="Military/construction-scan.txt"
+      Link="construction-scan.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Military/knight-no-road.txt" Link="knight-no-road.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Military/second-party-passes.txt"
+      Link="second-party-passes.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="Military/mission-placements.txt"
+      Link="mission-placements.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Buildings/castle-sites.txt" Link="castle-sites.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/flag-verdicts.txt" Link="flag-verdicts.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Settlers/worker-walks.txt" Link="worker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Transport/carrier-walks.txt" Link="carrier-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="golden.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="attack-launches.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="baker-materials.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="baker-removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="baker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="smelter-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="toolmaker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="smelter-removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="toolmaker-removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="geologist-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="weaponsmith-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="weaponsmith-removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="knight-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="castle-defenders.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="hinterland-occupation.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="military-removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="building-sites.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="busy-road-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="butcher-materials.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="butcher-removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="butcher-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="construction-builder.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="construction-digger.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="construction-materials.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="construction-removal.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="farm-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="fish-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="flag-goods.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="flag-placements.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="food-sites.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="military-sites.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="construction-military.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="construction-mining.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="mine-work.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="mine-removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="worker-tools.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="forester-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="grain-split-farm.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="grain-split-settings.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="grain-split.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="home-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="mill-materials.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="mill-removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="mill-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="pig-materials.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="pig-removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="pig-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-roads.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-flag-roads.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="computer-capture-list.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="road-builds.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="road-splits.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="saw-removals.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="saw-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="settler-supply.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="stone-walks.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="storage-searches.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="storage-switches.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="settler-searches.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="storehouse-stands.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="storehouse-supply.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="storehouse-takedowns.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="wood-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Military/attack-launches.txt" Link="attack-launches.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Storage/baker-materials.txt" Link="baker-materials.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/baker-removals.txt" Link="baker-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/baker-walks.txt" Link="baker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/smelter-walks.txt" Link="smelter-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/toolmaker-walks.txt" Link="toolmaker-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/smelter-removals.txt" Link="smelter-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Buildings/toolmaker-removals.txt"
+      Link="toolmaker-removals.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Jobs/geologist-walks.txt" Link="geologist-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/weaponsmith-walks.txt" Link="weaponsmith-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Buildings/weaponsmith-removals.txt"
+      Link="weaponsmith-removals.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Military/knight-walks.txt" Link="knight-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Military/castle-defenders.txt" Link="castle-defenders.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Military/hinterland-occupation.txt"
+      Link="hinterland-occupation.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="Buildings/military-removals.txt"
+      Link="military-removals.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Buildings/building-sites.txt" Link="building-sites.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Transport/busy-road-walks.txt" Link="busy-road-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Storage/butcher-materials.txt" Link="butcher-materials.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/butcher-removals.txt" Link="butcher-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/butcher-walks.txt" Link="butcher-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Buildings/construction-builder.txt"
+      Link="construction-builder.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="Buildings/construction-digger.txt"
+      Link="construction-digger.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="Buildings/construction-materials.txt"
+      Link="construction-materials.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="Buildings/construction-removal.txt"
+      Link="construction-removal.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Jobs/farm-walks.txt" Link="farm-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/fish-walks.txt" Link="fish-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Transport/flag-goods.txt" Link="flag-goods.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Transport/flag-placements.txt" Link="flag-placements.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/food-sites.txt" Link="food-sites.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/military-sites.txt" Link="military-sites.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Buildings/construction-military.txt"
+      Link="construction-military.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="Buildings/construction-mining.txt"
+      Link="construction-mining.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Jobs/mine-work.txt" Link="mine-work.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/mine-removals.txt" Link="mine-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/worker-tools.txt" Link="worker-tools.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/forester-walks.txt" Link="forester-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Goods/grain-split-farm.txt" Link="grain-split-farm.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Goods/grain-split-settings.txt"
+      Link="grain-split-settings.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Goods/grain-split.txt" Link="grain-split.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Settlers/home-walks.txt" Link="home-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Storage/mill-materials.txt" Link="mill-materials.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/mill-removals.txt" Link="mill-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/mill-walks.txt" Link="mill-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Storage/pig-materials.txt" Link="pig-materials.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/pig-removals.txt" Link="pig-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/pig-walks.txt" Link="pig-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Computer/computer-roads.txt" Link="computer-roads.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Computer/computer-flag-roads.txt"
+      Link="computer-flag-roads.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="Military/computer-capture-list.txt"
+      Link="computer-capture-list.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Buildings/removals.txt" Link="removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Transport/road-builds.txt" Link="road-builds.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Transport/road-splits.txt" Link="road-splits.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Buildings/saw-removals.txt" Link="saw-removals.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/saw-walks.txt" Link="saw-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Settlers/settler-supply.txt" Link="settler-supply.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Jobs/stone-walks.txt" Link="stone-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Storage/storage-searches.txt" Link="storage-searches.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Storage/storage-switches.txt" Link="storage-switches.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Storage/settler-searches.txt" Link="settler-searches.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Storage/storehouse-stands.txt" Link="storehouse-stands.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Settlers/storehouse-supply.txt"
+      Link="storehouse-supply.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="Buildings/storehouse-takedowns.txt"
+      Link="storehouse-takedowns.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None Include="Jobs/wood-walks.txt" Link="wood-walks.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

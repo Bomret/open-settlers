@@ -9,6 +9,7 @@
     <Compile Remove="tools/**;**/*.Tests/**;**/*.Testing/**;src/Testing/**;src/Domain/**;src/Import/**;src/Import.HistoryEdition/**;src/Import.OpenSettlers/**;src/Application/**;src/Adapters/**;src/MapView/**;src/Launch/**;src/Assets/**;src/Generators/**" />
   </ItemGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.Adapters.Simulation" />
     <Using Include="OpenSettlers.Import" />
     <Using Include="OpenSettlers.Application" />
     <Using Include="OpenSettlers.Application.Buildings" />

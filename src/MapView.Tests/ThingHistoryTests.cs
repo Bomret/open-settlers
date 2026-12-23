@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.MapView;
-using OpenSettlers.Simulation;
 using static OpenSettlers.Adapters.Testing.HistoryWorld;
 using static OpenSettlers.Tests.LaidGame;
 

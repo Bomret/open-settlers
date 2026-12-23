@@ -1,5 +1,5 @@
 // The enemy distance 1 on a map of 64 by 32 tiles (size 2): the castle of player 0 at 10,10 and one guard hut of a second party placed as the original's mission start
-// places it, at the offset from the castle where the emulator records the distance 1 in src/Adapters.Tests/enemy-distances.txt (third-group): 35,16, the castle's land
+// places it, at the offset from the castle where the emulator records the distance 1 in src/Adapters.Tests/Military/enemy-distances.txt (third-group): 35,16, the castle's land
 // in the third group of its scan. No other building of player 0 stands, since its land would bring the castle's edge nearer. Play it with play/enemy-distance-far.play.
 {
   "size": 2,

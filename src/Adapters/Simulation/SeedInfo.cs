@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// Seed info (<c>CONTEXT.md</c>): the text report of the map of one seed and size. The report has a fixed order and

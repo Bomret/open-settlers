@@ -193,7 +193,7 @@ once or more. It prints each road search, flag search, flag placement, and commi
 command prints the digest of the spiral table and the object codes of the large objects. The `supply` command runs the
 settler supply of the original in a castle game at a settler rate and start stock level it takes, for example
 `supply:1:1234,5678,9ABC:0:18,20:40:1200:25,0;26,0` (rate 40, no swords and shields in the castle). It prints a line for
-each pass where a settler was made or the knights or the stock changed: `src/Adapters.Tests/settler-supply.txt`
+each pass where a settler was made or the knights or the stock changed: `src/Adapters.Tests/Settlers/settler-supply.txt`
 holds its games, each run in a launch of its own, and `docs/rules/new-settlers.md` the rules it checks.
 
 ### The scenario settings
@@ -236,7 +236,7 @@ The verb `supply` takes a last part HUTS, `fx,fy,T[,o];...` after the stock part
 
 The verb `worker` takes its SETs as the field after PUTS (`PASSES:WARM:LATE:LATEAT:PUTS:SETS`, ';' apart): `lw@PASS,JOB,VALUE` writes the list word of the job (the word at `+0x42 + 2 * JOB` of
 the castle's storage item, decimal) before the pass PASS, and `0` makes a castle that holds no waiting settler of the job. The command stays independent of any launch (INV-0018).
-`worker-nearer-storehouse-makes-with-hatchet` and `knight-nearer-storehouse-makes` in `src/Adapters.Tests/settler-searches.txt` use it.
+`worker-nearer-storehouse-makes-with-hatchet` and `knight-nearer-storehouse-makes` in `src/Adapters.Tests/Storage/settler-searches.txt` use it.
 
 The verb `worker` also lists `it<k>=` (the 120 bytes of the storage item in slot k from slot 1 on, a storehouse's, where they changed), lists
 `cd=` (the word `+0x160` of the player's block, the countdown of the storage tail's request for a settler without a job, where it changed), and `home` lists the
@@ -258,13 +258,13 @@ state's word `+0xdc` at `Building_Weights` (`0x41e615`), so a capture (`0x4305c8
 `mission:N:SEED:L:cx,cy:x,y,T;...` runs the placement of a mission enemy's buildings: a game with the castle of player 0 at `cx,cy`, the
 setup of the mission 6 branch of `0x41eeeb` for player 1, and the start-of-mission placement `0x41f2d2` for each building (type 11, 21, or 22).
 A line per building lists the knights, the item bytes, the owned-node counts, and the nodes that changed hands.
-`src/Adapters.Tests/mission-placements.txt` holds its game, and `docs/rules/military-buildings.md` the rules it checks.
+`src/Adapters.Tests/Military/mission-placements.txt` holds its game, and `docs/rules/military-buildings.md` the rules it checks.
 
 ### The gold and morale verbs
 
 `gold:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS` is the `remove:` game with the phase routine running. Its lines also list the
 words of the players' blocks that the gold of the military buildings, the knights' counts, and the morale step write. The click `z@V,0`
-writes the state's share word, `k@X,V` sets the castle's stock of gold. `src/Adapters.Tests/military-gold.txt` holds its games.
+writes the state's share word, `k@X,V` sets the castle's stock of gold. `src/Adapters.Tests/Military/military-gold.txt` holds its games.
 `morale:G,C,T,K,A,W,O1,O2,O3` runs the player routine `0x42b1ce` alone on hexadecimal words and prints the morale, the strength ratio,
 and the gold total. `src/Domain.Tests/Military/morale-formula.txt` holds its runs. `docs/rules/military-gold.md` holds the rules they check.
 

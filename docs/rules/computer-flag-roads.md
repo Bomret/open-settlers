@@ -4,7 +4,7 @@ This note records the computer player's roads-and-flags task (`Ai_RoadsAndFlagsT
 [rotation](computer-executor.md#the-rotation)) and the list of captured flags it works through. The road search and the flag
 search it calls are in [Computer roads](computer-roads.md). Evidence: the program index rows of `0x469db4`, `0x430b9b`,
 `0x46e00b`, `0x46a599`, `0x44b6e6`, and `0x4422c5`, and the emulator verb `roadtask` (`tools/GhidraDump/README.md`), whose
-recording `src/Adapters.Tests/computer-flag-roads.txt` the tests of `FlagRoads` replay. The survey report of the plan named no
+recording `src/Adapters.Tests/Computer/computer-flag-roads.txt` the tests of `FlagRoads` replay. The survey report of the plan named no
 routine for this task. The role is read from the code.
 
 ## The captured list
@@ -17,7 +17,7 @@ dword is negative is empty. A capture of a building by a knight (`Knight_Capture
 reads the byte, tests that one bit, and branches on the result. The emulator's capture of the guard hut at
 14,6 by player 0 shows the effect, with bits 7 and 6 set or clear together: with both set, the first entry holds the position of the
 hut's flag (15,7). With both clear, the list stays as it was (`capture-hut-computer` and `capture-hut-person` in
-`src/Adapters.Tests/computer-capture-list.txt`). The recordings do not separate bit 7 from bit 6. The player setup (`0x42055e`) sets bit 7 together with bit 6 for a player whose start
+`src/Adapters.Tests/Military/computer-capture-list.txt`). The recordings do not separate bit 7 from bit 6. The player setup (`0x42055e`) sets bit 7 together with bit 6 for a player whose start
 parameter byte is 1 to 11, so the bit is the mark of a computer player ([INV-0019](../invariants.md#inv-0019)). Where it is set the
 fragment takes the position of the building's flag into the first empty entry. A full list drops the position. A person's capture
 reaches the test and records nothing.

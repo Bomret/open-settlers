@@ -8,7 +8,7 @@ request (a hammer and a saw) are in [Mining buildings](mining-buildings.md). The
 routine names are in the [Program index](program-index.md#simulation). The two-input request is the smelters' too ([Smelting](smelting.md)).
 
 **Emulated.** The toolmaker was run in the emulator (`tools/GhidraDump/emulate.py`, the verbs `goods` and `remove`) and compared with the engine:
-`src/Adapters.Tests/toolmaker-walks.txt` (`ToolmakerWalkTests`) and `src/Adapters.Tests/toolmaker-removals.txt` (`ToolmakerRemovalTests`). The
+`src/Adapters.Tests/Jobs/toolmaker-walks.txt` (`ToolmakerWalkTests`) and `src/Adapters.Tests/Buildings/toolmaker-removals.txt` (`ToolmakerRemovalTests`). The
 walk scenarios run four planks and four irons through the toolmaker with the default weights, with the saw's weight alone above 0, and with
 every weight 0. The removal scenarios take the building down with the worker waiting, with a plank or an iron on its way or on site, in the
 first and the last stroke of the work, stepping out with the tool, and laying it down. The tests that need no install are in `ToolmakerTests`.

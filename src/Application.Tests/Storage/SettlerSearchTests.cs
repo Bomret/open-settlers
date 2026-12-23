@@ -11,7 +11,7 @@ namespace OpenSettlers.Tests.Storage;
 // between storages. The tables are made up. The castle stands at 15,5 with its flag at 16,6 (slot 0); a row of flags at 18,6, 20,6, and 22,6 (slots 1
 // to 3) joined by roads east. The second storage is an item anchored at the flag 22,6, marked as a storage's, unless a test stands a building there.
 // The hut stands at 19,5, so its flag is 20,6: the castle is two flags west, the second storage one flag east. The values of the original's searches
-// are in the recordings of src/Adapters.Tests/settler-searches.txt.
+// are in the recordings of src/Adapters.Tests/Storage/settler-searches.txt.
 [TestClass]
 public sealed class SettlerSearchTests
 {

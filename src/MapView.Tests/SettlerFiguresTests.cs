@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.MapView;
-using OpenSettlers.Simulation;
 using static OpenSettlers.Domain.Testing.SettlerCases;
 
 namespace OpenSettlers.Tests;

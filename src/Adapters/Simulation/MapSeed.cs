@@ -1,4 +1,4 @@
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// The three unsigned 16-bit words the map generator loads into the random generator

@@ -1,6 +1,6 @@
 using System;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 // One entry of the file that a game takes as a command: its name in the file (flags[1]) and the command; a refusal
 // reports the reason LayoutBuilder.Refusal gives for the command's kind. A building, settler, or good entry is no command a player gives:

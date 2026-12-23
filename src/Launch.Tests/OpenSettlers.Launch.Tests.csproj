@@ -8,6 +8,7 @@
     <Using Include="OpenSettlers.Import.Testing" />
     <Using Include="OpenSettlers.Import.HistoryEdition.Testing" />
     <Using Include="OpenSettlers.Application.Testing" />
+    <Using Include="OpenSettlers.Adapters.Simulation" />
     <Using Include="OpenSettlers.Adapters.Testing" />
     <Using Include="OpenSettlers.MapView.Testing" />
     <Using Include="OpenSettlers.Application" />

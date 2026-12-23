@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using OpenSettlers.Domain;
 using OpenSettlers.Import;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.MapView;
 

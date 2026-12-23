@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using OpenSettlers.Domain;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.MapView;
 

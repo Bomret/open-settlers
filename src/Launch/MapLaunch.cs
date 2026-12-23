@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using OpenSettlers.MapView;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Launch;
 

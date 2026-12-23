@@ -5,6 +5,7 @@
     <OutputType>Library</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="OpenSettlers.Adapters.Simulation" />
     <Using Include="OpenSettlers.Application" />
     <Using Include="OpenSettlers.Application.Commands" />
     <Using Include="OpenSettlers.Domain.Buildings" />

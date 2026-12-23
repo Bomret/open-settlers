@@ -4,7 +4,6 @@ using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
 using OpenSettlers.Domain.Testing;
 using OpenSettlers.MapView;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Tests;
 

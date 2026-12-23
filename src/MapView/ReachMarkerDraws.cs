@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenSettlers.Domain;
 using OpenSettlers.Import;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.MapView;
 

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 // Reads one file's text and grids and collects every problem it can find; entries that depend on a bad entry are skipped.
 // LayoutEntryReader reads the placed entries into the same problem list.

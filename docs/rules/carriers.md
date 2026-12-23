@@ -8,7 +8,7 @@ with the first worker is in [Settlers](settlers.md); the roads are in [Roads](ro
 **Emulated.** The harness verb `carrier:` (`tools/GhidraDump/emulate.py`) starts a game as the `road` verb does (castle,
 flags, roads) and runs the program's own routines for each pass: `0x428728`, the phase step, `0x46414d`, `0x42cb2d`, and
 `0x42f3d9`. The engine runs the same commands and matches the bytes of the castle's settlers 1 to 5 and the status and road
-bytes of the flag items after every pass (`src/Adapters.Tests/carrier-walks.txt`), in three games: two roads built at
+bytes of the flag items after every pass (`src/Adapters.Tests/Transport/carrier-walks.txt`), in three games: two roads built at
 the same tick, a second road built from the end of the first after 400 passes, and three roads built at the same tick whose
 carriers meet on the way. The `worker` verb runs `0x46414d` too, so `worker-walks.txt` holds the first worker's walk with
 the carriers on the roads.

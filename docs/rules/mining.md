@@ -6,7 +6,7 @@ start are in [Mining buildings](mining-buildings.md); the settings that rank the
 [Distribution settings](distribution.md). Addresses and routine names are in the [Program index](program-index.md#simulation).
 
 **Emulated.** The harness verb `mine:` (`tools/GhidraDump/emulate.py`, the verb `construct:` with the player's messages and flag bytes
-listed, and a `d@PASS,X,Y,BYTE` entry in its SETS field that lays a deposit by hand) ran each scenario of `src/Adapters.Tests/mine-work.txt`
+listed, and a `d@PASS,X,Y,BYTE` entry in its SETS field that lays a deposit by hand) ran each scenario of `src/Adapters.Tests/Jobs/mine-work.txt`
 and the engine matches it: the miner's 16 bytes, the mine's first 14 bytes, the request bytes of its flag, every deposit byte that changed, and
 the generator, at each pass the fixture lists (`MineWorkTests`, category `Install`). The scenarios are a fed granite mine, one with no food that
 waits at the food check until food arrives, one that is left with no deposit and reports itself empty, and the coal, iron, and gold mines.
@@ -90,7 +90,7 @@ made once for each time the word reaches `0x8000`: a mine that digs again and th
 good keeps the word it was placed with. The engine records the report as the event `mine-empty` on the mine (the slot list of the messages is
 not ported: nothing reads or clears it).
 
-The emulator shows the report once: the scenario `mine-granite-empties` (`src/Adapters.Tests/mine-work.txt`) has it in the pass 11816 as `empty=1`,
+The emulator shows the report once: the scenario `mine-granite-empties` (`src/Adapters.Tests/Jobs/mine-work.txt`) has it in the pass 11816 as `empty=1`,
 and the scenarios `mine-empty-type-5-computer` to `-type-8-computer` (`src/Application.Tests/Computer/emergency-program.txt`) show the message call `msg=`
 for each type. The recordings hold no player bytes: bit 3 of byte 2 and bit 5 of `+0x163` come from the routines `0x431c31` and `0x43dae0`.
 

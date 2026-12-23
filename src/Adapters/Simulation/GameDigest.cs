@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// The FNV-1a 64-bit fingerprint of the game state the ticks have produced (a command still queued is no part of it). It covers the tick, the

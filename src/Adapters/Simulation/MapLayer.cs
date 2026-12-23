@@ -1,4 +1,4 @@
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// A layer of the canonical map form: one byte for each tile, in row-major order (<c>docs/rules/map-form.md</c>).

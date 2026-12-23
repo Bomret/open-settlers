@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// How the exporters write a job (ADR 0020, INV-0008, INV-0014): the original's code where the job's entry has one, and for an entry with

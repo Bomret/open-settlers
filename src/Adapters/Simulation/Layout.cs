@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>What reading a layout gave: the layout, or the problems that kept it from loading.</summary>
 public sealed record LayoutResult

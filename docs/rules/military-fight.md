@@ -10,7 +10,7 @@ counts of knights, and morale are in [Military gold](military-gold.md); the buil
 **Emulated.** The fight was run in the emulator (ADR 0008) with the verb `fight:` of `tools/GhidraDump/EmulateMapStart.java`
 (`tools/GhidraDump/emulate.py`). It sets up two knights of different players and runs the original's turn routine `0x42fc81` for them alone,
 at the passes where the settler slice `0x42f3d9` gives them their turn (the pass whose phase is the slot modulo 16), so the generator's draws
-are the fight's. The recordings are `src/Adapters.Tests/military-fight.txt`: every attacker level 0 to 4 against every defender level 0 to 4
+are the fight's. The recordings are `src/Adapters.Tests/Military/military-fight.txt`: every attacker level 0 to 4 against every defender level 0 to 4
 at the morale word 0x0400 (low) and 0x2C00 (high), the attack at a building's flag (50 runs), four runs against a queue of defenders, and ten
 free-walk meetings of two knights (the fixture's header says how to read a line). Each section's status names what the recordings hold. A rule
 the recordings do not reach is marked **not emulated**: it was read from the program's instructions.
@@ -142,7 +142,7 @@ winner in the field walks on (`0x35`) or home (`0x19`) as the table says. A knig
 ## The capture
 
 **Status:** confirmed by reading `Knight_ArriveAtFlag` (`0x43013b`) and **emulated** with the verb `capture:` of
-`tools/GhidraDump/EmulateMapStart.java` (recordings in `src/Adapters.Tests/military-capture.txt`; the fixture's header says how to read a
+`tools/GhidraDump/EmulateMapStart.java` (recordings in `src/Adapters.Tests/Military/military-capture.txt`; the fixture's header says how to read a
 line). The verb starts the attack's world, cuts the target's list of knights, places attackers on the flag in state `0x34` (or a few nodes west
 in state `0x35`, so they arrive later), and runs only the attackers' turns at their slots.
 
@@ -281,7 +281,7 @@ walk to the flag through the call of the defender, the blows, the dying figure, 
 
 `src/Application/Military/FightBehavior.cs` holds the fight's handlers, `src/Domain/Military/FightActivities.cs` the typed states (each cites its states and
 addresses), and `src/Domain/Military/FightBlows.cs` the blow tables. The importer reads the three tables into `RuleTables.FightBlows`
-(`ProgramTablesImporter`); the basic set gives a marked **stand-in**. `src/Adapters.Tests/FightEmulatorTests.cs` replays the 64 scenarios of the
+(`ProgramTablesImporter`); the basic set gives a marked **stand-in**. `src/Adapters.Tests/Military/FightEmulatorTests.cs` replays the 64 scenarios of the
 recordings and compares the winner, the bytes of both knights and the draws at each pass, and the counts. The engine takes the original's
 draws in the original's order (INV-0002) and applies the loser's weight and count at the resolution to `PlayerBlocks.Strength` and
 `KnightsAt`.
@@ -292,7 +292,7 @@ draws in the original's order (INV-0002) and applies the loser's weight and coun
   of two, the roads, the flag's owner, which becomes the conqueror's player as "the flag's owner bits change" does (`0x430985` neighborhood), and
   the flag's roads), and `Territory.HandOver` (the seven nodes and the blind counts, then `Territory.Update` and
   `ScanEnemyDistance`). The building's owner is `Building.Player`, which is writable. The attacker goes in through `Door { IntoBuilding: true }` (state 4,
-  mode `0xff`), as a defender that won steps back in. `src/Adapters.Tests/CaptureEmulatorTests.cs` replays sixteen recordings (hut, tower, large
+  mode `0xff`), as a defender that won steps back in. `src/Adapters.Tests/Military/CaptureEmulatorTests.cs` replays sixteen recordings (hut, tower, large
   castle, own, own with a full list, burning, spare attackers, lost land, ring, home razed, home kept, second attacker, gold, gold with the worker, castle, castle with the worker) and
   compares each building's owner, burn mark, occupied bit, enemy distance, gold and byte 8, both players' owned nodes, which attackers end inside, and,
   for the two gold recordings, the game's gold total of both players after the passes of the whole simulation. The staging places the second party's

@@ -32,7 +32,7 @@
     <!-- The file lives in OpenSettlers.Adapters.Tests/, which checks it; EmulatorLaunchTests compares launches
          with it. -->
     <None
-      Include="../src/Adapters.Tests/settler-supply.txt"
+      Include="../src/Adapters.Tests/Settlers/settler-supply.txt"
       Link="settler-supply.txt"
       CopyToOutputDirectory="PreserveNewest"
     />

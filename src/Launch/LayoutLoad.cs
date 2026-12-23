@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using OpenSettlers.Domain;
-using OpenSettlers.Simulation;
 
 namespace OpenSettlers.Launch;
 

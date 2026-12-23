@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 // The problem lines of one file, in the order the readers find them; each is file: entry: reason.
 sealed class LayoutProblems(string file)

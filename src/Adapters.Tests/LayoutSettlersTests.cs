@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Domain;
-using OpenSettlers.Simulation;
 using static OpenSettlers.Adapters.Testing.LayoutGames;
 using static OpenSettlers.Domain.Testing.MadeProgram;
 

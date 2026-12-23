@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace OpenSettlers.Simulation;
+namespace OpenSettlers.Adapters.Simulation;
 
 /// <summary>
 /// The word an exporter writes for a catalog entry with no original code, whatever its kind (<see cref="GoodWords"/>,
