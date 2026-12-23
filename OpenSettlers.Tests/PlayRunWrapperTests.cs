@@ -1115,6 +1115,10 @@ public class PlayRunWrapperTests
     [DataRow("retired content-set flag", "demo", "--content-set", "basic", "--fps", "10")]
     [DataRow("retired graphics flag", "demo", "--graphics", "basic", "--fps", "10")]
     [DataRow("repeated repro", "demo", "--repro", "--fps", "10", "--repro")]
+    [DataRow("timeout with no value", "demo", "--fps", "10", "--timeout")]
+    [DataRow("empty timeout", "demo", "--timeout", "", "--fps", "10")]
+    [DataRow("zero timeout", "demo", "--timeout", "0", "--fps", "10")]
+    [DataRow("timeout not a number", "demo", "--timeout", "1m", "--fps", "10")]
     [DataRow("no args")]
     public void BadArgumentsExitTwoAndLeaveNoTrace(string reason, params string[] args) =>
         AssertUsageError(Run(args), reason);
@@ -1134,6 +1138,39 @@ public class PlayRunWrapperTests
         result
             .Stderr.Should()
             .Contain(reason.Contains("empty") ? "needs a value" : "own seed and size", because: reason);
+    }
+
+    // The gate never opens, so the fake Godot would wait 120 s: the watchdog stops it after the one second --timeout gives.
+    [TestMethod]
+    public void ARunThatOutlastsItsTimeoutIsStoppedExitsSixAndIsNotStored()
+    {
+        var gate = Path.Combine(_fake, "never");
+        var watch = Stopwatch.StartNew();
+
+        var (status, stdout, _) = Run([.. Args, "--timeout", "1"], new() { ["FAKE_GATE"] = gate });
+
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(20));
+        status.Should().Be(6);
+        stdout.Should().Contain("the run did not end within 1 s and was stopped (--timeout)");
+        Calls.Should().Be(1);
+        File.Exists(Out("demo/end.txt")).Should().BeFalse(because: "the stopped Godot wrote nothing after its wait");
+        Directory.Exists(Out(".cache")).Should().BeFalse();
+        LogLines.Should().ContainSingle().Which.Should().EndWith("\texit=6\ttimeout");
+        Directory.GetFiles(Out("."), ".timeout-*").Should().BeEmpty();
+
+        File.WriteAllText(gate, "open");
+        Run(Args).Status.Should().Be(0);
+        Calls.Should().Be(2, because: "a stopped run stores no result to reuse");
+    }
+
+    [TestMethod]
+    public void ARunWithinItsTimeoutEndsAsBefore()
+    {
+        var (status, stdout, _) = Run([.. Args, "--timeout", "30"]);
+
+        status.Should().Be(0);
+        stdout.Contains("--timeout").Should().BeFalse();
+        LogLines.Should().ContainSingle().Which.Should().EndWith("\texit=0\trun");
     }
 
     [TestMethod]
