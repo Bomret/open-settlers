@@ -99,6 +99,27 @@ public sealed class FocusedTestsTests
     public void ASharedFileSelectsTheWholeSuite(string path) => List("docs/notes.md", path).Should().Equal(["all"]);
 
     [TestMethod]
+    public void AChangedTestFileInASubfolderSelectsItsOwnClass()
+    {
+        Test("DeepTests", "new Hut();", "src/Domain.Tests/Huts/Walks");
+
+        List("src/Domain.Tests/Huts/Walks/DeepTests.cs").Should().Equal(Classes("DeepTests"));
+    }
+
+    [TestMethod]
+    public void AHelperFileInASubfolderOfATestProjectSelectsTheWholeSuite()
+    {
+        Write("src/Domain.Tests/Huts/Walks/Paces.cs", "namespace OpenSettlers.Tests;\nstatic class Paces { }\n");
+        Test("PaceTests", "Paces.A;");
+
+        List("src/Domain.Tests/Huts/Walks/Paces.cs").Should().Equal(["all"]);
+
+        Directory.Delete(Path.Combine(_folder, "src", "Domain.Tests", "Huts"), true);
+
+        List("src/Domain.Tests/Huts/Walks/Paces.cs").Should().Equal(["all"]);
+    }
+
+    [TestMethod]
     [DataRow("src/Domain/Mill.cs")]
     [DataRow("./src/Domain/Mill.cs")]
     public void ASourceFileNoTestNamesSelectsTheWholeSuite(string path) => List(path).Should().Equal(["all"]);

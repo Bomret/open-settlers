@@ -5,18 +5,20 @@ Run it from the repository root, with the changed paths as arguments:
 
     python3 -I tools/focused-tests.py [--list] <path>...
 
-A test project is a folder named `*.Tests` at any depth, as the build's exclusion rules read it. A class may be
-split across two test projects under one full name: a selection runs it in each. It runs `dotnet test` on each test
-project that holds a selected class, filtered to the selected classes and always to
+A test project is a folder named `*.Tests` at any depth, as the build's exclusion rules read it. A test or helper
+project holds its files at any depth. Its bin, obj, and hidden folders are not read, and neither is a folder of a
+project nested inside it: another `*.Tests` or `*.Testing` folder, `src/Testing`, or a folder with a .csproj. A class
+may be split across two test projects under one full name: a selection runs it in each. It runs `dotnet test` on each
+test project that holds a selected class, filtered to the selected classes and always to
 `TestCategory!=Install&TestCategory!=Ghidra`. Every such project runs, whatever an earlier one returned, and the first
-non-zero exit status is the result. A whole-suite selection runs `dotnet test --solution OpenSettlers.slnx`
-with the category filter, which reaches every test project. With --list it prints the selection instead and runs
-nothing: one class name per line, or the line `all` for the whole unit suite. Without a path it prints a usage line on
-stderr and exits 2. With --classes it prints every test class it knows, one full name per line, and runs nothing;
---classes <project folder>... limits the list to those test projects.
+non-zero exit status is the result. A whole-suite selection runs `dotnet test --solution OpenSettlers.slnx` with the
+category filter, which reaches every test project. With --list it prints the selection instead and runs nothing: one
+class name per line, or the line `all` for the whole unit suite. Without a path it prints a usage line on stderr and
+exits 2. With --classes it prints every test class it knows, one full name per line, and runs nothing; --classes
+<project folder>... limits the list to those test projects.
 
-The selection follows from the names in the test files. A test class is a class with [TestClass] in a top-level .cs
-file of a test project. A name in a comment does not count.
+The selection follows from the names in the test files. A test class is a class with [TestClass] in a .cs file of a
+test project. A name in a comment does not count.
 
 - A path that the names cannot reason about selects the whole unit suite: a build or toolchain file (SHARED_FILES, any
   .csproj, .props, .targets, or .slnx), a file under src/Generators/, whose source generators reach every project, and
@@ -105,6 +107,17 @@ def cs_files(project):
     return sorted(found)
 
 
+def owner(path):
+    """The project whose folder holds a path at any depth, the innermost one. A path under a hidden folder, bin, or obj
+    of it has none."""
+    folder = os.path.dirname(path)
+    while folder and not is_project(folder):
+        if not searched(os.path.basename(folder)):
+            return None
+        folder = os.path.dirname(folder)
+    return folder or None
+
+
 def test_files():
     """Each .cs file of a test project or a helper project: (repository path, text, test classes as
     (project folder, full name) pairs, which only a test project has)."""
@@ -132,7 +145,7 @@ def is_shared(path, test_classes):
     name = os.path.basename(path)
     if name in SHARED_FILES or name.endswith(SHARED_SUFFIXES) or path.startswith(SHARED_FOLDERS):
         return True
-    in_tests = os.path.dirname(path) in folders(TEST_SUFFIX)
+    in_tests = owner(path) in folders(TEST_SUFFIX)
     return in_tests and path.endswith(".cs") and not test_classes.get(path)
 
 
