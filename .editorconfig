@@ -87,6 +87,18 @@ dotnet_diagnostic.IDE0303.severity = warning
 dotnet_diagnostic.IDE0304.severity = warning
 dotnet_diagnostic.IDE0305.severity = warning
 
+# "Namespaces": a namespace is the project's root namespace followed by the folder path.
+dotnet_style_namespace_match_folder = true
+dotnet_diagnostic.IDE0130.severity = warning
+
 # "Classes": a primary constructor where the constructor only assigns its parameters.
 csharp_style_prefer_primary_constructors = true
 dotnet_diagnostic.IDE0290.severity = warning
+
+# The two places whose namespace cannot follow their folder are exempt from the namespace rule alone: the Godot views,
+# which compile in the root project, and the init marker of the generators, whose namespace the compiler fixes.
+[src/Viewer/**.cs]
+dotnet_diagnostic.IDE0130.severity = none
+
+[src/Generators/IsExternalInit.cs]
+dotnet_diagnostic.IDE0130.severity = none

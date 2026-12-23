@@ -11,8 +11,8 @@ one list of feature names. The map view has a list of its own, because most of i
 feature of the game. A file that belongs to no single feature lies in the root of its project.
 
 A namespace is the root namespace of its project followed by the folder path, in every project, and the build refuses
-any other. The simulation's namespaces therefore start with the name of their layer: `OpenSettlers.Domain`,
-`OpenSettlers.Application`, and `OpenSettlers.Adapters`. The format readers are in
+another one where IDE0130 judges it. The simulation's namespaces therefore start with the name of their layer:
+`OpenSettlers.Domain`, `OpenSettlers.Application`, and `OpenSettlers.Adapters`. The format readers are in
 `OpenSettlers.Import.HistoryEdition.Formats`, where ADR 0017 kept them in `OpenSettlers.Formats`. The Open Settlers
 source keeps the root namespace `OpenSettlers.Import.ContentSet`, for the reason ADR 0017 gives.
 
@@ -27,4 +27,6 @@ source keeps the root namespace `OpenSettlers.Import.ContentSet`, for the reason
 - A folder never has the name of a type that its project imports, because the namespace would hide the type.
 - Two exemptions stand. The Godot views compile in the root project, and the compiler fixes the namespace of the init
   marker of the generators.
+- IDE0130 does not judge every file. [`CODING.md`](../agents/CODING.md), "What the build enforces", names the cases that
+  stay with review.
 - The generators find types by their full name, so a move of such a type changes its generator with it.

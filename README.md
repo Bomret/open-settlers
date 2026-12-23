@@ -269,7 +269,7 @@ To run Godot by hand, use `mise exec -- <godot>`, where `<godot>` is the name in
 - `layouts/`: the checked-in layouts ("Layouts" under "Run a play script").
 - `src/<Name>.Tests/`: the unit tests (MSTest) of the library `src/<Name>/`. It is the one assembly that sees the library's internals.
   - `src/Testing/` and `src/<Name>.Testing/` hold the shared and the per-library test helpers.
-  - `OpenSettlers.Tests/` beside the Godot project holds the tests of the repository itself: the code-style build, the tools, the content set, and the layout of the test projects (`TestPairTests`).
+  - `OpenSettlers.Tests/` beside the Godot project holds the tests of the repository itself: the code-style build, the tools, the content set, the feature folders (`FeatureFoldersTests`), and the layout of the test projects (`TestPairTests`).
   - The projects also hold the `Install` and `Ghidra` test categories, which the unit commands filter out. The unit tests need neither Godot nor an install.
   - `src/Viewer/` has no test project (ADR 0019, INV-0012, INV-0013).
   - `docs/agents/verification.md` ("Where a new test goes") says where a new test goes.
