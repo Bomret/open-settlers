@@ -492,7 +492,7 @@ public sealed class RepositoryContentTests
     // The repository's tracked files by repository-relative path, from git ls-files with every GIT_* variable of the host
     // removed. Reports inconclusive where git is not on searchPath (the host's path where null) or root is not in a git work
     // tree.
-    static List<string> TrackedFiles(string root, string? searchPath = null)
+    internal static List<string> TrackedFiles(string root, string? searchPath = null)
     {
         var git = PythonTool.Locate(searchPath, "git");
         if (git is null)

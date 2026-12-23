@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -13,6 +14,27 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class OneFilePerTypeTests
 {
+    [TestMethod]
+    public void EveryTypeOfTheRepositoryLiesInOneFile()
+    {
+        var root = PythonTool.RepoRoot();
+        var tracked = RepositoryContentTests.TrackedFiles(root);
+        var files = tracked
+            .Where(file => file.EndsWith(".cs", StringComparison.Ordinal))
+            .Select(file => (File: file, Source: File.ReadAllText(Path.Combine(root, file))))
+            .ToList();
+        var projects = tracked.Where(file => file.EndsWith(".csproj", StringComparison.Ordinal)).ToList();
+
+        // The scan reaches the source and the test projects.
+        files.Should().Contain(file => file.File.StartsWith("src/Domain/", StringComparison.Ordinal));
+        files.Should().Contain(file => file.File.StartsWith("OpenSettlers.Tests/", StringComparison.Ordinal));
+        projects.Should().HaveCountGreaterThan(10);
+
+        var spread = SpreadTypes(projects, files);
+
+        spread.Should().BeEmpty(because: string.Join(Environment.NewLine, spread));
+    }
+
     [TestMethod]
     public void ATypeDeclaredInTwoFilesIsNamedWithBothFiles()
     {
