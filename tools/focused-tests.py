@@ -7,7 +7,7 @@ Run it from the repository root, with the changed paths as arguments:
 
 A test project is a folder named `*.Tests` at any depth, as the build's exclusion rules read it. A test or helper
 project holds its files at any depth. Its bin, obj, and hidden folders are not read, and neither is a folder of a
-project nested inside it: another `*.Tests` or `*.Testing` folder, `src/Testing`, or a folder with a .csproj. A class
+project nested inside it: another `*.Tests` or `*.Testing` folder, or a folder with a .csproj. A class
 may be split across two test projects under one full name: a selection runs it in each. It runs `dotnet test` on each
 test project that holds a selected class, filtered to the selected classes and always to
 `TestCategory!=Install&TestCategory!=Ghidra`. Every such project runs, whatever an earlier one returned, and the first
@@ -91,7 +91,7 @@ def folders(suffix):
 
 def is_project(folder):
     """Whether a folder is a project of its own: a test or helper project by its name, or one that holds a .csproj."""
-    if folder.endswith((TEST_SUFFIX, HELPER_SUFFIX)) or folder == SHARED_HELPERS:
+    if folder.endswith((TEST_SUFFIX, HELPER_SUFFIX)):
         return True
     return os.path.isdir(folder) and any(name.endswith(".csproj") for name in os.listdir(folder))
 
