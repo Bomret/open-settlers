@@ -327,8 +327,7 @@ public sealed class WalkBehavior(
         System.Text.RegularExpressions.Regex.Replace(rules.JobType.Name, "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant();
 
     // The refusal for a node with no building that stands a worker. It names the jobs whose modules let their settler stand in the hut:
-    // "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, or baker's building stands on
-    // the node" for nine, "a's or b's" for two, "a's" for
+    // "no finished woodcutter's, stonecutter's, pig farmer's, miller's, forester's, fisher's, farmer's, butcher's, or baker's building stands on the node" for nine, "a's or b's" for two, "a's" for
     // one, and no job for none. The names are in descending ordinal order, so three names read woodcutter, stonecutter, forester.
     internal static string NoHutRefusal(IEnumerable<JobRules> modules)
     {
