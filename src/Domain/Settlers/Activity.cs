@@ -471,13 +471,17 @@ public sealed record Butchers : Activity
 }
 
 /// <summary>
-/// State 0xb: the sawmiller, the miller, the baker, the butcher, or the pig farmer waits at his building's door with the good in his hands until the node of the flag is
-/// free and the flag has a free place for it (<c>0x43e1d0</c>, <c>0x43e228</c>), then steps onto the flag and lays the good down.
+/// State 0xb: the worker of a hut (the sawmiller, the miller, the baker, the butcher, or the pig farmer) or the keeper of a storage waits at his building's door with the
+/// good in his hands until the node of the flag is free and the flag has a free place for it (<c>0x43e1d0</c>, <c>0x43e228</c>), then steps onto the flag and lays
+/// the good down.
 /// </summary>
 public sealed record StepsOutWithGood : Activity
 {
-    /// <summary>The good he carries out (byte 11): the plank, the flour, the meat, the pig.</summary>
+    /// <summary>The good he carries out (byte 11): the plank, the flour, the meat, the pig, or the good of the storage's outstanding slot.</summary>
     public required Good Good { get; init; }
+
+    /// <summary>The slot of the flag the good is bound for (the word at 12): a storage's keeper has one for a good a request asked for, every other worker none.</summary>
+    public int? Destination { get; init; }
 
     /// <inheritdoc />
     public override int Code => 0xb;
@@ -491,6 +495,9 @@ public sealed record PutsDownGood : Activity
 {
     /// <summary>The good he lays down (byte 11).</summary>
     public required Good Good { get; init; }
+
+    /// <summary>The slot of the flag the good is bound for (the word at 12), which the place takes with the good; null for none.</summary>
+    public int? Destination { get; init; }
 
     /// <inheritdoc />
     public override int Code => 0xd;
@@ -525,7 +532,10 @@ public sealed record BuildsCastle : Activity
     public override bool TakesEveryPassTurn => true;
 }
 
-/// <summary>State 12: the settler has finished standing by at the castle. The original's next steps are not ported.</summary>
+/// <summary>
+/// State 12: the keeper of a storage waits inside for a good in the storage's outstanding slots (<c>0x438df7</c>, <c>docs/rules/storehouse.md</c>, "The
+/// keeper"). The castle's settler takes it when the castle stands, a storehouse's keeper when he arrives, and both after each good carried out.
+/// </summary>
 public sealed record BuiltCastle : Activity
 {
     /// <inheritdoc />

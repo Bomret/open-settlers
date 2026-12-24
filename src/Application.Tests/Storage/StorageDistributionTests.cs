@@ -83,6 +83,7 @@ public sealed class StorageDistributionTests
             bench.Flags,
             bench.Roads,
             bench.Buildings,
+            bench.Settlers,
             goods,
             bench.Draws,
             bench.History
@@ -127,16 +128,79 @@ public sealed class StorageDistributionTests
         rig.Distribution.Run();
 
         rig.Castle.Planks.Should().Be(4);
-        rig.Bench.Flags[0]
-            .Places[0]
-            .Good.Should()
-            .Be(TestCatalog.GoodOf(Planks), because: "the plank lies on the castle's flag");
-        rig.Bench.Flags[0].Places[0].Destination.Should().Be(1, because: "bound for the site's flag");
+        rig.Castle.FirstOutstanding.Should()
+            .Be(
+                new OutstandingSlot { Good = TestCatalog.GoodOf(Planks), Destination = 1 },
+                because: "the plank waits in the first slot, bound for the site's flag"
+            );
+        rig.Castle.SecondOutstanding.IsFree.Should().BeTrue();
+        rig.Bench.Flags[0].FirstEmptyPlace().Should().Be(0, because: "the keeper has not carried it out yet");
         site.FillLow.Should().Be(1, because: "and counted on its way to the site");
         ((int)rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank)
             .Should()
             .Be(0, because: "the request that was served keeps no rank");
-        rig.Bench.Flags[0].NeedsGoodsTurn.Should().BeTrue(because: "the flag's turn gives the plank its direction");
+    }
+
+    [TestMethod]
+    public void AStorageServesTwoRequestsIntoItsSlotsAndNoThirdUntilTheSecondSlotIsFree()
+    {
+        var rig = Started(planks: 5, stones: 0);
+        Site(rig, 1, 0x1e);
+        Site(rig, 2, 0x3e);
+        rig.Distribution.Run();
+        rig.Bench.Draws.Enqueue(2);
+        rig.Distribution.Run();
+
+        rig.Castle.FirstOutstanding.Destination.Should().Be(2);
+        rig.Castle.SecondOutstanding.Should()
+            .Be(new OutstandingSlot { Good = TestCatalog.GoodOf(Planks), Destination = 1 });
+
+        rig.Bench.Flags[2].RankRequest(RequestWord.First, 0x3e);
+        rig.Bench.Draws.Enqueue(2);
+        rig.Distribution.Run();
+
+        rig.Castle.Planks.Should().Be(3, because: "a storage with both slots taken is not listed");
+        ((int)rig.Bench.Flags[2].RequestOf(RequestWord.First).Rank).Should().Be(0x3e, because: "the request stands");
+
+        rig.Castle.SecondOutstanding = default;
+        rig.Bench.Draws.Enqueue(2);
+        rig.Distribution.Run();
+
+        rig.Castle.Planks.Should().Be(2);
+        rig.Castle.SecondOutstanding.Destination.Should().Be(2);
+    }
+
+    // The direct path of the hand-out (0x42a250): it reads the settler the served building names as its worker and not the storage's keeper, and it writes the
+    // constant 0x3c as the word of the destination, which is the engine's flag slot 59. The original's settler slot 0 is a dummy, so a building with
+    // no worker names none.
+    [TestMethod]
+    [DataRow(true, 0, true)]
+    [DataRow(true, 1, false)]
+    [DataRow(false, 0, false)]
+    public void AKeeperTheServedBuildingNamesAsItsWorkerTakesTheGoodAtOnceWhileNoSettlerIsLeaving(
+        bool named,
+        int leaving,
+        bool taken
+    )
+    {
+        var rig = Started(planks: 5, stones: 0);
+        var keeper = new Settler(new CastleSettler(), 0, 3, 3, 0, new BuiltCastle());
+        rig.Bench.Settlers[0].Activity = new BuiltCastle();
+        var site = Site(rig, 1, 0x3e);
+        site.Worker = named ? rig.Bench.Settlers.Add(keeper) : 0;
+        rig.Castle.LeavingCount = leaving;
+
+        rig.Distribution.Run();
+
+        var plank = TestCatalog.GoodOf(Planks);
+        rig.Castle.FirstOutstanding.Should()
+            .Be(
+                taken ? new OutstandingSlot { Good = Good.None } : new OutstandingSlot { Good = plank, Destination = 1 }
+            );
+        keeper
+            .Activity.Should()
+            .Be(taken ? new StepsOutWithGood { Good = plank, Destination = 59 } : new BuiltCastle());
+        rig.Bench.Settlers[0].Activity.Should().Be(new BuiltCastle());
     }
 
     [TestMethod]
@@ -184,7 +248,7 @@ public sealed class StorageDistributionTests
         rig.Distribution.Run();
 
         rig.Castle.Planks.Should().Be(4);
-        rig.Bench.Flags[0].Places[0].Destination.Should().Be(1);
+        rig.Castle.FirstOutstanding.Destination.Should().Be(1);
     }
 
     // The chain of flags 0 to 3: the castle's flag 0 and a storehouse's flag 3 at its ends, a site on each flag between them. The castle holds
@@ -210,6 +274,7 @@ public sealed class StorageDistributionTests
             rig.Bench.Flags,
             rig.Bench.Roads,
             rig.Bench.Buildings,
+            rig.Bench.Settlers,
             rig.Goods,
             rig.Bench.Draws,
             rig.Bench.History
@@ -234,15 +299,13 @@ public sealed class StorageDistributionTests
             );
         rig.Castle.Planks.Should().Be(4);
         storehouse.Planks.Should().Be(4);
-        rig.Bench.Flags[0].Places[0].Destination.Should().Be(1, because: "the castle reaches the site on flag 1 first");
-        rig.Bench.Flags[3]
-            .Places[0]
-            .Destination.Should()
-            .Be(2, because: "the storehouse reaches the site on flag 2 first");
-        rig.Bench.Flags[3]
-            .Places[0]
-            .Good.Should()
-            .Be(TestCatalog.GoodOf(Planks), because: "laid on the storehouse's own flag");
+        rig.Castle.FirstOutstanding.Destination.Should().Be(1, because: "the castle reaches the site on flag 1 first");
+        storehouse
+            .FirstOutstanding.Should()
+            .Be(
+                new OutstandingSlot { Good = TestCatalog.GoodOf(Planks), Destination = 2 },
+                because: "the storehouse reaches the site on flag 2 first"
+            );
     }
 
     [TestMethod]
@@ -254,9 +317,7 @@ public sealed class StorageDistributionTests
 
         storehouse.Planks.Should().Be(0);
         rig.Castle.Planks.Should().Be(4, because: "the castle alone serves, one plank for the step");
-        rig.Bench.Flags[0]
-            .Places[0]
-            .Destination.Should()
+        rig.Castle.FirstOutstanding.Destination.Should()
             .Be(2, because: "the near rank 0x20 has grown to 0x29 by the second level, below the far rank 0xe0");
     }
 
@@ -296,6 +357,7 @@ public sealed class StorageDistributionTests
             rig.Bench.Flags,
             rig.Bench.Roads,
             rig.Bench.Buildings,
+            rig.Bench.Settlers,
             rig.Goods,
             rig.Bench.Draws,
             rig.Bench.History
@@ -316,16 +378,19 @@ public sealed class StorageDistributionTests
                 ],
                 because: "each step goes through both storages, the higher player's first, before the next step starts"
             );
-        foreach (var (castle, flag, site) in new[] { (rig.Castle, 0, 1), (second, 2, 3) })
+        foreach (var (castle, site) in new[] { (rig.Castle, 1), (second, 3) })
         {
             castle.Planks.Should().Be(4);
             castle.Count(TestCatalog.GoodOf(Stones)).Should().Be(4);
-            rig.Bench.Flags[flag]
-                .Places[0]
-                .Good.Should()
-                .Be(TestCatalog.GoodOf(Planks), because: "the plank step is first");
-            rig.Bench.Flags[flag].Places[1].Good.Should().Be(TestCatalog.GoodOf(Stones));
-            rig.Bench.Flags[flag].Places[0].Destination.Should().Be(site);
+            castle
+                .FirstOutstanding.Should()
+                .Be(
+                    new OutstandingSlot { Good = TestCatalog.GoodOf(Planks), Destination = site },
+                    because: "the plank step is first"
+                );
+            castle
+                .SecondOutstanding.Should()
+                .Be(new OutstandingSlot { Good = TestCatalog.GoodOf(Stones), Destination = site });
         }
     }
 
@@ -347,10 +412,8 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        rig.Bench.Flags[0]
-            .Places[0]
-            .Good.Should()
-            .Be(TestCatalog.GoodOf(3), because: "the good 3, of which the castle holds 5, lies on the flag");
+        rig.Castle.FirstOutstanding.Good.Should()
+            .Be(TestCatalog.GoodOf(3), because: "the good 3, of which the castle holds 5, is handed out");
         rig.Castle.Count(TestCatalog.GoodOf(3)).Should().Be(4, because: "its count fell by one");
         rig.Castle.Count(TestCatalog.GoodOf(1)).Should().Be(2, because: "the other foods stay");
         rig.Castle.Count(TestCatalog.GoodOf(6)).Should().Be(3, because: "the other foods stay");
@@ -376,7 +439,7 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        rig.Bench.Flags[0].Places[0].Good.Should().Be(Good.Meat);
+        rig.Castle.FirstOutstanding.Good.Should().Be(Good.Meat);
         rig.Castle.Count(Good.Meat).Should().Be(3);
         rig.Castle.Count(Good.Fish).Should().Be(4);
         rig.Castle.Count(Good.Bread).Should().Be(4);
@@ -394,7 +457,7 @@ public sealed class StorageDistributionTests
         ((int)rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank)
             .Should()
             .Be(0x3e, because: "the request is still asked");
-        rig.Bench.Flags[0].Places[0].IsEmpty.Should().BeTrue();
+        rig.Castle.FirstOutstanding.IsFree.Should().BeTrue();
     }
 
     [TestMethod]
@@ -433,21 +496,21 @@ public sealed class StorageDistributionTests
     }
 
     [TestMethod]
-    public void TheDrawPicksTheOrderOfTheStepsAndSoWhichGoodLiesFirstOnTheFlag()
+    public void TheDrawPicksTheOrderOfTheStepsAndSoWhichGoodTakesTheFirstSlot()
     {
         var planksFirst = Started(planks: 5, stones: 5, draw: 2);
         Site(planksFirst, 1, 0x3e, 0x3e);
         planksFirst.Distribution.Run();
 
-        planksFirst.Bench.Flags[0].Places[0].Good.Should().Be(TestCatalog.GoodOf(Planks));
-        planksFirst.Bench.Flags[0].Places[1].Good.Should().Be(TestCatalog.GoodOf(Stones));
+        planksFirst.Castle.FirstOutstanding.Good.Should().Be(TestCatalog.GoodOf(Planks));
+        planksFirst.Castle.SecondOutstanding.Good.Should().Be(TestCatalog.GoodOf(Stones));
 
         var stonesFirst = Started(planks: 5, stones: 5, draw: 0);
         Site(stonesFirst, 1, 0x3e, 0x3e);
         stonesFirst.Distribution.Run();
 
-        stonesFirst.Bench.Flags[0].Places[0].Good.Should().Be(TestCatalog.GoodOf(Stones));
-        stonesFirst.Bench.Flags[0].Places[1].Good.Should().Be(TestCatalog.GoodOf(Planks));
+        stonesFirst.Castle.FirstOutstanding.Good.Should().Be(TestCatalog.GoodOf(Stones));
+        stonesFirst.Castle.SecondOutstanding.Good.Should().Be(TestCatalog.GoodOf(Planks));
     }
 
     [TestMethod]
@@ -526,9 +589,8 @@ public sealed class StorageDistributionTests
         (((int, int))((rig.Bench.Draws.Taken, rig.Castle.Planks))).Should().Be((1, 5));
     }
 
-    // The control is TheCastleHandsAPlankToTheSiteThatAsksAndItsCountFalls: the same rig with a free place serves the flag.
     [TestMethod]
-    public void WithNoEmptyPlaceOnTheCastlesFlagTheRunDrawsOnceAndHandsNothingOut()
+    public void WithNoEmptyPlaceOnTheCastlesFlagTheRequestIsServedIntoTheSlotAllTheSame()
     {
         var rig = Started(planks: 5, stones: 0);
         Site(rig, 1, 0x3e);
@@ -539,12 +601,7 @@ public sealed class StorageDistributionTests
 
         rig.Distribution.Run();
 
-        (
-            ((int, int, int))(
-                (rig.Bench.Draws.Taken, rig.Castle.Planks, (int)rig.Bench.Flags[1].RequestOf(RequestWord.First).Rank)
-            )
-        )
-            .Should()
-            .Be((1, 5, 0x3e));
+        rig.Castle.Planks.Should().Be(4);
+        rig.Castle.FirstOutstanding.Destination.Should().Be(1);
     }
 }

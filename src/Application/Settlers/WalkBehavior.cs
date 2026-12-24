@@ -215,7 +215,7 @@ public sealed class WalkBehavior(
         causes.RecordBuilding(building, EventType.Entered, history.SettlerId(slot).ToString());
         var storage = settler.Activity.GoingTo is ToStorage;
         movement.Become(settler, new EntersBuilding { Storage = storage });
-        if (movement.Occupant(node) != 0)
+        if (movement.Occupant(node) is not null)
         {
             settler.Frame = 0x55;
             settler.Timer = 0;
@@ -283,7 +283,7 @@ public sealed class WalkBehavior(
         }
 
         var flag = flags[hut.Flag];
-        if (movement.Occupant(node) != 0 || movement.Occupant(movement.Map.Index(flag.X, flag.Y)) != 0)
+        if (movement.Occupant(node) is not null || movement.Occupant(movement.Map.Index(flag.X, flag.Y)) is not null)
         {
             return "a settler stands on the hut's door or on its flag";
         }

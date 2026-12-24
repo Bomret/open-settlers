@@ -542,6 +542,26 @@ public sealed class SettlerEncoderTests
         Fields(new StepsOutWithGood { Good = Good.Plank }).Should().Be((0xb, 8, 0, 0, 0xd));
     }
 
+    // storehouse.md, "The keeper": the word at 12 holds the destination flag's slot plus one in both states, 0 for a good with no destination.
+    [TestMethod]
+    [DataRow(1, 2)]
+    [DataRow(null, 0)]
+    public void AKeeperCarryingAGoodOutHoldsItsDestinationInTheWordAt12(int? destination, int word)
+    {
+        Fields(new StepsOutWithGood { Good = Good.Plank, Destination = destination })
+            .Should()
+            .Be((0xb, 8, word, 0, 0xd));
+        Fields(new PutsDownGood { Good = Good.Plank, Destination = destination }).Should().Be((0xd, 8, word, 0, 0));
+        Fields(
+                new WaitsOutStep
+                {
+                    Then = new PutsDownGood { Good = Good.Plank, Destination = destination },
+                }
+            )
+            .Should()
+            .Be((5, 8, word, 0, 0xd));
+    }
+
     // sawmilling.md: state 0xd "puts the good of byte 11" on the flag.
     [TestMethod]
     public void TheSettlerLayingAGoodDownHoldsItInByte11()

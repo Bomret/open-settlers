@@ -53,8 +53,8 @@ ranks highest above `0xf`, and sets that word's rank to 0 until the next tail wr
 flag in the emulator's games, carried out of the castle by its first settler.
 
 **In the engine:** `CastleRoster.HandleGold` is the tail's part and `KnightRules.AskForGold` the first entry's write. A set whose catalog gives
-gold no request class asks for none. **Stand-in:** the engine lays a handed-out piece on the castle's flag at once
-(`StorageDistribution`), so its gold reaches a building sooner than the original's. `MilitaryGoldTests` lends the engine the castle's gold and
+gold no request class asks for none. A handed-out piece goes through the castle's outstanding slots as every good does
+([Storehouse](storehouse.md#the-outstanding-slots)). `MilitaryGoldTests` runs without the hand-out and lends the engine the castle's gold and
 the building's byte 9 at the passes the original changed them.
 
 ## The knights' counts and their weight

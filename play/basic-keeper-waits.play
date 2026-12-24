@@ -1,0 +1,69 @@
+# The castle's keeper and the two outstanding slots (docs/rules/storehouse.md, "The keeper") on the basic content set, with no install: a guard hut's site
+# asks for goods while the castle rises, and a geologist leaves the castle as the first goods are handed out. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-keeper-waits --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+# The castle stands at 24,3 with its flag at 25,4, and it holds 6 planks and 5 stones. The site at 26,4 has its flag at 27,5. The ticks are those of this
+# seed's game: a change to the turns before them can move them.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.1
+name castle 24 3 castle
+name keeper 24 3 castle-settler
+button Guard hut
+click-tile 26 4
+button Guard hut
+wait 0.1
+button Road
+click-tile 25 4
+click-tile 26 5
+click-tile 27 5
+button Road
+
+# The castle rises, and it hands out nothing.
+fast-forward until ticks >= 50 max 5000
+wait 0.1
+expect castle.constructing = true
+expect planks = 6
+expect stones = 5
+fast-forward until ticks >= 86 max 5000
+button Geologist
+click-tile 27 5
+button Geologist
+
+# Both slots are taken, a plank and a stone. The geologist is leaving, so the keeper waits inside and carries nothing.
+fast-forward until ticks >= 100 max 5000
+expect planks = 5
+expect stones = 4
+expect castle.constructing = false
+expect keeper.state = 0x0c
+wait 0.1
+expect-at 25 4 geologist
+list leaving
+shot leaving 25 4 3 3
+fast-forward until ticks >= 110 max 5000
+expect keeper.state = 0x0c
+expect flag-goods:25,4 = 0
+
+# With both slots taken the site's third good, a plank, stays in the stock until the keeper has taken the first good and laid it.
+fast-forward until flag-goods:25,4 >= 1 max 100
+expect planks = 5
+fast-forward until ticks >= 128 max 5000
+expect planks = 5
+expect stones = 4
+
+# The keeper has the stone, and the geologist who comes back stands on the flag's node, so he waits at the door.
+fast-forward until ticks >= 135 max 5000
+expect keeper.state = 0x0b
+expect planks = 4
+expect-at 25 4 geologist
+wait 0.1
+list door
+shot door 25 4 3 3
+
+# The node is free again, and he steps out.
+fast-forward until ticks >= 150 max 5000
+expect-at 25 4 castle-settler
+expect-count geologist >= 1
+wait 0.1
+shot out 25 4 3 3

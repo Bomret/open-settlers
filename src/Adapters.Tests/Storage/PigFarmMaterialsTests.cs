@@ -11,8 +11,7 @@ namespace OpenSettlers.Tests.Storage;
 // passes of a game with a castle, flags, roads, and a finished pig farm, with the phase routine 0x42965c at the last phase of each cycle,
 // which hands the castle's goods out to the requests. The click k@4,3 gives the castle three grains at the pass 700. The engine runs the
 // same commands and must hold the same request words of the pig farm's flag, the same fill bytes and status of the pig farm, the same
-// grain and pig counts, and the same random generator as the lines list them (docs/rules/pig-farming.md). The fixture's header says what
-// the engine does not reproduce (the carrying of the grain out of the castle), so the passes checked stop where that begins.
+// grain and pig counts, and the same random generator as the lines list them (docs/rules/pig-farming.md).
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class PigFarmMaterialsTests

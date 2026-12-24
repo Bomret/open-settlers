@@ -14,6 +14,9 @@
 # The game holds no gold here, so the request is never served and no other word moved.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
+# engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# reach the flags and the buildings, with the turns and the generator's draws that follow them.
 expect seed = 1234567812345634
 expect size = 1
 # The castle wants 3 defenders from the start and posts its three knights as such, and a fresh game has no settler without a job for the
@@ -41,7 +44,7 @@ button Road
 wait 0.3
 expect-count road = 4
 
-fast-forward until planks = 2 max 20000
+fast-forward until stones = 1 max 20000
 wait 0.3
 expect planks = 2
 expect stones = 1
@@ -56,4 +59,4 @@ shot built 25 3 4 2
 list built
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
-expect digest = 9742d0b2dd21ce0b
+expect digest = 56b51f2fe41be987

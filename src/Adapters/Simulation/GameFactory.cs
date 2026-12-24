@@ -148,7 +148,8 @@ public static class GameFactory
             clock,
             storages,
             tables,
-            players
+            players,
+            hut
         );
         var roadStep = new RoadStep(movement, settlers, history, causes);
         var carriers = new CarrierBehavior(
@@ -326,7 +327,17 @@ public static class GameFactory
             ),
             modules,
             handsOutGoods
-                ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
+                ? new StorageDistribution(
+                    tables,
+                    storages.All,
+                    flags,
+                    network,
+                    buildings,
+                    settlers,
+                    goods,
+                    draws,
+                    history
+                )
                 : null,
             supplies,
             players,

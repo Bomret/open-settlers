@@ -4,7 +4,7 @@
 # Reduction of a worker scenario: each output line with "pass=<number>" gives one line "pass=<number>" with these fields, each only where it
 # changed since the line before: s<slot>= the 16 bytes of a settler in state 0xf (a settler the requests sent), and i<k>= the storage item in
 # slot k (0 the castle's, 1 and 2 the storehouses') as <+0x40>.<+0x4a>.<jobs>.<+0x2e> in hexadecimal: the count of settlers without a job,
-# the count sent out, the jobs whose list word is not 0 (4, the storage's keeper, is a job the engine does not list), and the stock of the
+# the count sent out, the jobs whose list word is not 0 (the word of job 4, the storage's keeper, is the count sent out), and the stock of the
 # hatchet; the scenarios from carrier-nearer-storehouse-empty on add the stock of the sword and of the shield (.<+0x36>.<+0x38>). The worker scenarios build a hut at the flag 20,6 and run its request with the castle's settlers and the storehouses' waiting ones.
 # Reduction of a remove scenario (the geologist): the click line gives "pass=<AT>" with the sent settler's s<slot>=, and the storages' i<k>= are
 # the state after the pass 60, where the lines of the passes before it lag; the lines after it are reduced as a worker scenario's are.

@@ -150,7 +150,8 @@
 //                            evaluator leaves (the word at +0x102), and l:x,y,H the heights of
 //                            the node and its six neighbours set to H (the ground a digger leaves a large site), and k:G,N the castle
 //                            storage's stock word of the good G set to N (a stock written by hand), and w:O,V the player word at +O set to V
-//                            (a distribution setting written as the panels' click does, with O in decimal, 328 for +0x148). The sound
+//                            (a distribution setting written as the panels' click does, with O in decimal, 328 for +0x148), and y:x,y,S the
+//                            worker's word (+0xa) of the building on the node x,y set to the settler slot S (a worker written by hand). The sound
 //                            requests of the routines are skipped, and the line says which one was asked (8 flag, 0x4c building,
 //                            2 road, 4 refusal). PUTS (PASS,FLAG,PLACE,GOOD,DEST;...) lay a good on a place of the flag of that slot
 //                            before that pass, as goods does, with the destination word DEST. SETS (PASS,X,Y,CODE;...) write an object
@@ -174,7 +175,8 @@
 //   construct:...           remove: (the same arguments and lines) with the phase routine 0x42965c run at the last phase of each
 //                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs (the lines of this family also list the storage items of
 //                            the slots 1 to 7 as st1= to st7= where they changed): the castle's goods go out to the
-//                            flags whose requests rank highest, and the pass draws once from the random generator
+//                            flags whose requests rank highest, and the pass draws once from the random generator. The state byte of settler
+//                            slot 0 reads 0 for the call of 0x42965c, as the dummy of a real game holds it (docs/rules/storehouse.md, "The keeper")
 //   mine:...                 construct: (the same arguments and lines) with the player's message slots and flag bytes listed where they changed
 //                            (msg=slot:code@node;..., the node as the dword the message holds; pl=byte+2/byte+0x163, in hex), for the miner's
 //                            work (docs/rules/mining.md). A SET of the form d@PASS,X,Y,VALUE writes the byte 0 of the node's record B, a deposit
@@ -417,8 +419,9 @@
 //
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). The verbs that build their world
 // through startWorld take them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn take stores; supply lists the words of every item as st= under stores).
-// A command whose verb drops a stores entry (an @ entry only capture applies) or slots ends in an error, as do the search verbs, entry, and cycle given a setting.
+// A command whose verb drops a stores entry (an @ entry only capture applies), slots, or dummy ends in an error, as do the search verbs, entry, and cycle given a setting.
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
+//   #dummy=settler           takes the slot 0 of the settler table before the castle, as MapGen_InitParams (0x421530) does, so the castle's keeper has slot 1
 //   #down=PASS@X,Y;...       (the verbs home and supply) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
 //                            settler of the verb was sent home at its pass AT where PASS is AT
 //   #switch=PASS@X,Y,A;...   (the verbs home, worker, wood, and goods) presses the storage panel's button A (195 to 200, as the click u@x,y,A of remove) on the
@@ -697,6 +700,8 @@ public class EmulateMapStart extends GhidraScript {
         flagStoresApplied = false;
         nodeStoresApplied = false;
         slotsApplied = false;
+        settlerDummy = false;
+        settlerDummyApplied = false;
         downSetting = "";
         switchSetting = "";
         switchApplied = false;
@@ -714,6 +719,10 @@ public class EmulateMapStart extends GhidraScript {
 
     /** The scenario setting "slots": the slot limit of the storage table (+0x264), or -1 for the default 100. */
     private int slotsSetting = -1;
+
+    /** The scenario setting "dummy=settler": startWorld takes the settler table's slot 0 before the castle, and whether it did. */
+    private boolean settlerDummy;
+    private boolean settlerDummyApplied;
 
     /** The scenario setting "down" of the verb home: PASS@X,Y;... takes the building at the node X,Y down (0x4617fd) before that pass. */
     private String downSetting = "";
@@ -741,6 +750,12 @@ public class EmulateMapStart extends GhidraScript {
             switch (pair[0]) {
                 case "stores" -> storesSetting = pair[1];
                 case "slots" -> slotsSetting = Integer.parseInt(pair[1]);
+                case "dummy" -> {
+                    if (!pair[1].equals("settler")) {
+                        throw new IllegalArgumentException("the setting dummy takes settler, not " + pair[1]);
+                    }
+                    settlerDummy = true;
+                }
                 case "down" -> downSetting = pair[1];
                 case "switch" -> switchSetting = pair[1];
                 default -> throw new IllegalArgumentException("unknown setting " + setting);
@@ -757,6 +772,9 @@ public class EmulateMapStart extends GhidraScript {
         }
         if (slotsSetting >= 0 && !slotsApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting slots=" + slotsSetting);
+        }
+        if (settlerDummy && !settlerDummyApplied) {
+            throw new IllegalArgumentException("the verb does not apply the setting dummy=settler");
         }
         if (!switchSetting.isEmpty() && !switchApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting switch=" + switchSetting);
@@ -1948,6 +1966,14 @@ public class EmulateMapStart extends GhidraScript {
         if (reserveBuildingZero) {
             putInt(REGISTERS + 0x20, 0);
             call(0x45da8f);
+        }
+        if (settlerDummy) {
+            // The dummy of 0x421530: the first slot, its job, player, state, and timer 0 and its node no node.
+            putInt(REGISTERS + 0x20, 0);
+            call(0x45e121);
+            zero(TABLES + 0x40000, 16);
+            putInt(TABLES + 0x40000 + 4, 0xffffffffL);
+            settlerDummyApplied = true;
         }
         if (settlerSupply) {
             startSettlerSupply(player, Integer.parseInt(parts[2]));
@@ -4902,6 +4928,16 @@ public class EmulateMapStart extends GhidraScript {
                         seen = now;
                         continue;
                     }
+                    if (kind.equals("y")) {
+                        // y@x,y,S writes the settler slot S into the worker's word (+0xa) of the building on the node x,y: a worker written by hand,
+                        // to reach the direct path of the hand-out (0x42a250), which no building that asks for goods takes in a game.
+                        putWord(TABLES + 0x20000 + 0x12L * getWord(layerA + layerB + (((long) y << bits) + x) * 4) + 0xa,
+                                Integer.parseInt(xy[2]));
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
                     if (kind.equals("d")) {
                         // d@x,y,D builds a road from the flag x,y along the directions D (0 to 5), as the road verb draws one, after
                         // the flags a road needs stand: a road drawn in a pass of its own, on the nodes the territory holds then.
@@ -5525,7 +5561,14 @@ public class EmulateMapStart extends GhidraScript {
         int phase = (getWord(STATE + PHASE) + 1) % PHASE_COUNT;
         putWord(STATE + PHASE, phase);
         if (phaseRoutine && phase == PHASE_COUNT - 1) {
+            // The hand-out's direct path (0x42a250) reads the state of the settler the served building names as its worker, which is slot 0 for a
+            // building with no worker: the dummy of a real game (0x421530), whose state is 0, and the castle's own settler here
+            // without the setting dummy=settler. So the state byte of slot 0 reads 0 for the call, and the path stays as a real game's.
+            long first = getInt(STATE + 0xa0) + 0xa;
+            byte[] state = emu.readMemory(toAddr(first), 1);
+            emu.writeMemory(toAddr(first), new byte[] {0});
             call(0x42965c);
+            emu.writeMemory(toAddr(first), state);
         } else if (settlerSupply && phase == PHASE_COUNT - 1) {
             // Player_UpdateSettlerCaps, the first routine 0x42965c runs while the clock runs, without the goods hand-out after it.
             call(0x42a3f1);

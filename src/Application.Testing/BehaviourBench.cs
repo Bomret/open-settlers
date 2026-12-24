@@ -26,7 +26,7 @@ public sealed class BehaviourBench
         // The bench's building 0 and flag 0 stand for the castle and its flag: player 0's storage holds those slots.
         Storages = new StorageTable(Tables.Catalog);
         Storages.Allocate(0).Anchor(0, 0);
-        // Slot 0 of the settler table reads as a free node in an occupant list: the settlers under test take later slots.
+        // A building's worker slot 0 names no settler (Building.Worker): the settlers under test take later slots.
         Settlers.Add(new Settler(new Jobless(), 0, 0, 0, 0, new RawState { StateCode = 0 }));
     }
 

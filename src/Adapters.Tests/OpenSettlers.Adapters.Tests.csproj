@@ -230,6 +230,7 @@
     <None Include="Jobs/saw-walks.txt" Link="saw-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Settlers/settler-supply.txt" Link="settler-supply.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Jobs/stone-walks.txt" Link="stone-walks.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Storage/keeper-carry-out.txt" Link="keeper-carry-out.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Storage/storage-searches.txt" Link="storage-searches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Storage/storage-switches.txt" Link="storage-switches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Storage/settler-searches.txt" Link="settler-searches.txt" CopyToOutputDirectory="PreserveNewest" />

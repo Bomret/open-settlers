@@ -26,6 +26,7 @@ public sealed class GameDigest : IGameDigest
         hash = Mix(hash, game.Players.CastleOf(0) is { } castle ? castle.X * 65536L + castle.Y : -1);
         MixStock(game.Storages.Of(0), ref hash);
         MixSwitches(game, ref hash);
+        MixOutstanding(game, ref hash);
         MixStorages(game, ref hash);
 
         foreach (var item in FlagEncoder.Items(game.Flags))
@@ -268,6 +269,29 @@ public sealed class GameDigest : IGameDigest
         )
         {
             hash = Mix(Mix(Mix(hash, item.Slot), (long)item.GoodsSwitch), (long)item.SettlersSwitch);
+        }
+    }
+
+    // The outstanding slots of the storages (+0x3a to +0x3f of the item): the item's slot, both goods, and both destination words of each storage whose
+    // slots are not as the allocation leaves them, in slot order. A game whose storages handed nothing out leaves the digest as it is.
+    static void MixOutstanding(Game game, ref ulong hash)
+    {
+        foreach (var item in game.Storages.All)
+        {
+            var (first, second) = (item.FirstOutstanding, item.SecondOutstanding);
+            if (first == default && second == default)
+            {
+                continue;
+            }
+
+            hash = Mix(hash, item.Slot);
+            foreach (var held in new[] { first, second })
+            {
+                hash = Mix(
+                    Mix(hash, GoodWords.Of(item.Catalog, held.Good)),
+                    SettlerEncoder.DestinationWord(held.Destination)
+                );
+            }
         }
     }
 

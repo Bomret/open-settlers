@@ -80,6 +80,45 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     /// <summary>The settlers a request has sent out of the storage that have not left it yet (word at 0x4a of the storage item).</summary>
     public int LeavingCount { get; internal set; }
 
+    /// <summary>
+    /// The first outstanding slot (<c>+0x3a</c>, <c>+0x3c</c>), whose good the storage's keeper carries out next. The setters of both slots are public as
+    /// that of <see cref="GoodsSwitch"/> is.
+    /// </summary>
+    public OutstandingSlot FirstOutstanding { get; set; }
+
+    /// <summary>The second outstanding slot (<c>+0x3b</c>, <c>+0x3e</c>); the storage hands out a good only while it is free.</summary>
+    public OutstandingSlot SecondOutstanding { get; set; }
+
+    /// <summary>
+    /// Puts a good that was handed out in the first free outstanding slot (<c>0x42a217</c> to <c>0x42a24a</c>). The caller hands out only while the
+    /// second slot is free.
+    /// </summary>
+    internal void PutOutstanding(Good good, int? destination)
+    {
+        var slot = new OutstandingSlot { Good = good, Destination = destination };
+        if (FirstOutstanding.IsFree)
+        {
+            FirstOutstanding = slot;
+        }
+        else
+        {
+            SecondOutstanding = slot;
+        }
+    }
+
+    /// <summary>
+    /// Takes the good of the first outstanding slot out and moves the second slot up (<c>0x438ea3</c> to <c>0x438ed7</c>): the second slot is free and
+    /// keeps its destination.
+    /// </summary>
+    internal OutstandingSlot TakeOutstanding()
+    {
+        var taken = FirstOutstanding;
+        FirstOutstanding = SecondOutstanding;
+        SecondOutstanding = SecondOutstanding with { Good = Good.None };
+
+        return taken;
+    }
+
     /// <summary>The slot of the settler that waits in the storage's list for a job (word at 0x42 + 2 times the job), 0 for none.</summary>
     public int Waiting(Job job) => _waiting.GetValueOrDefault(job);
 

@@ -12,8 +12,7 @@ namespace OpenSettlers.Tests.Storage;
 // cycle, which hands the castle's goods out to the requests. The click k@2,0 empties the castle's stock of pigs at the pass 100 and the
 // click k@2,9 gives it nine at the pass 700. The engine runs the same commands and must hold the same request words of the shop's flag, the
 // same fill byte and status of the shop, the same pig and meat counts, and the same random generator as the lines list them
-// (docs/rules/butchering.md). The fixture's header says what the engine does not reproduce (the carrying of the pig out of the castle), so
-// the passes checked stop where that begins.
+// (docs/rules/butchering.md).
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class ButcherMaterialsTests

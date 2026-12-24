@@ -11,8 +11,7 @@ namespace OpenSettlers.Tests.Storage;
 // passes of a game with a castle, flags, roads, and a finished bakery, with the phase routine 0x42965c at the last phase of each cycle,
 // which hands the castle's goods out to the requests. The click k@5,3 gives the castle three flours at the pass 700. The engine runs the
 // same commands and must hold the same request words of the bakery's flag, the same fill byte and status of the bakery, the same flour
-// and bread counts, and the same random generator as the lines list them (docs/rules/baking.md). The fixture's header says what the
-// engine does not reproduce (the carrying of the flour out of the castle), so the passes checked stop where that begins.
+// and bread counts, and the same random generator as the lines list them (docs/rules/baking.md).
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class BakerMaterialsTests

@@ -106,7 +106,12 @@ public sealed class ConstructionDeliveryTests
         var game = Started(needs: needs);
         Drain(game, Good.Plank);
         Place(game, BuildingType.Woodcutter);
-        Run(game, 80);
+        // Stops at the pass that ranks the request, before the hand-out of the cycle's last phase takes a plank for it.
+        for (var tick = 0; tick < 80 && game.Flags[1].RequestOf(RequestWord.First).Rank <= 0xf; tick++)
+        {
+            game.Tick();
+        }
+
         // The player's first woodcutter keeps its plank rank in the plank emergency (0x42d66d, docs/rules/emergency-program.md), so the
         // site asks at a rank the hand-out serves.
         (game.Flags[1].RequestOf(RequestWord.First).Rank > 0xf)

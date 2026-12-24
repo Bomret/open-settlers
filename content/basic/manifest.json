@@ -1805,6 +1805,48 @@
       -21
     ]
   },
+  "settler/castle-settler/walks": {
+    "image": "settler/castle-settler-walks.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/castle-settler/carries": {
+    "image": "settler/castle-settler-carries.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/castle-settler/cuts": {
+    "image": "settler/castle-settler-cuts.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/castle-settler/door": {
+    "image": "settler/castle-settler-door.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/castle-settler/hands-over": {
+    "image": "settler/castle-settler-hands-over.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
+  "settler/castle-settler/waits": {
+    "image": "settler/castle-settler-waits.png",
+    "anchor": [
+      -7,
+      -21
+    ]
+  },
   "settler/woodcutter/walks": {
     "image": "settler/woodcutter-walks.png",
     "anchor": [

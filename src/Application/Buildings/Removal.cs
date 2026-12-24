@@ -341,8 +341,11 @@ public sealed class Removal(
     void TakeRoadDown(int index, int direction)
     {
         DismissWaiting(index);
-        var standing = movement.Occupant(index);
-        if (standing != 0 && settlers[standing].Activity is Walks or WalksRoad && Back(settlers[standing]) == direction)
+        if (
+            movement.Occupant(index) is { } standing
+            && settlers[standing].Activity is Walks or WalksRoad
+            && Back(settlers[standing]) == direction
+        )
         {
             Dismiss(standing);
         }
@@ -369,10 +372,9 @@ public sealed class Removal(
             direction = rest.First;
             Map.At(index).Roads = rest.Without(direction);
             DismissWaiting(index);
-            standing = movement.Occupant(index);
-            if (standing != 0 && settlers[standing].Activity is Walks or WalksRoad)
+            if (movement.Occupant(index) is { } onRoad && settlers[onRoad].Activity is Walks or WalksRoad)
             {
-                Dismiss(standing);
+                Dismiss(onRoad);
             }
         }
     }
@@ -383,9 +385,8 @@ public sealed class Removal(
     void EndOfRoad(int index, int back)
     {
         var slot = Map.At(index).LinkedSlot;
-        var standing = movement.Occupant(index);
         if (
-            standing != 0
+            movement.Occupant(index) is { } standing
             && settlers[standing].Activity is HandsOver or WalksRoad or Walks
             && Back(settlers[standing]) == back
         )
@@ -530,7 +531,7 @@ public sealed class Removal(
     void Dismissed(int slot, Settler settler)
     {
         var node = Map.Index(settler.X, settler.Y);
-        if (movement.Occupant(node) != 0)
+        if (movement.Occupant(node) is not null)
         {
             return;
         }
@@ -595,9 +596,8 @@ public sealed class Removal(
     {
         var gathered = new List<int>();
         DismissWaiting(index);
-        var standing = movement.Occupant(index);
         if (
-            standing != 0
+            movement.Occupant(index) is { } standing
             && settlers[standing] is { Activity: WalksRoad { Marked: false } } first
             && Back(first) == direction
         )
@@ -616,16 +616,15 @@ public sealed class Removal(
             var rest = Map.At(index).Roads.Without(back);
             if (Map.At(index).FlagMark)
             {
-                standing = movement.Occupant(index);
                 if (
-                    standing != 0
-                    && settlers[standing] is { Activity: HandsOver or WalksRoad { Marked: false } } last
+                    movement.Occupant(index) is { } atEnd
+                    && settlers[atEnd] is { Activity: HandsOver or WalksRoad { Marked: false } } last
                     && Back(last) == back
                 )
                 {
                     last.Activity = WalkingActivity.Cleared(last.Activity);
-                    Touch(standing, EventType.Gather);
-                    gathered.Add(standing);
+                    Touch(atEnd, EventType.Gather);
+                    gathered.Add(atEnd);
                 }
 
                 return new Walked
@@ -643,12 +642,14 @@ public sealed class Removal(
                 gathered.Add(waiting);
             }
 
-            standing = movement.Occupant(index);
-            if (standing != 0 && settlers[standing] is { Activity: WalksRoad { Marked: false } } passing)
+            if (
+                movement.Occupant(index) is { } onRoad
+                && settlers[onRoad] is { Activity: WalksRoad { Marked: false } } passing
+            )
             {
                 passing.Activity = WalkingActivity.Cleared(passing.Activity);
-                Touch(standing, EventType.Gather);
-                gathered.Add(standing);
+                Touch(onRoad, EventType.Gather);
+                gathered.Add(onRoad);
             }
         }
     }
@@ -668,8 +669,7 @@ public sealed class Removal(
     public void TakeFlagDown(int index)
     {
         var slot = Map.At(index).LinkedSlot;
-        var standing = movement.Occupant(index);
-        if (standing != 0)
+        if (movement.Occupant(index) is { } standing)
         {
             var settler = settlers[standing];
             if (settler.Activity is WaitsOutStep or StepsOntoFlag)
@@ -985,8 +985,8 @@ public sealed class Removal(
     }
 
     // The storage branch of 0x4617fd for a building with a storage item (the castle's is reached by the capture, TakeDown; docs/rules/storehouse.md,
-    // "The take-down"): the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item; the goods in its request slots,
-    // +0x3a to +0x3e, are not held by the engine, whose storage lays a handed-out good at once), the item is freed with its stock, and the
+    // "The take-down"): the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item; the original
+    // also counts the goods in the item's outstanding slots, +0x3a to +0x3e, lost, which is not ported), the item is freed with its stock, and the
     // settlers of the building's node in state 1 or 15 go on in slot order: the first twelve leave (state 0x1c), each further one is freed, and a
     // freed knight takes its weight off the owner's strength and its level's count. The original also lowers the count of every other job; the
     // engine holds only the knights'. The keeper, no settler of those states, is sent home by the worker branch that follows.

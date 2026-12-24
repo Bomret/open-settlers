@@ -25,7 +25,8 @@ public static class RemovalGame
         Map map,
         bool handsOutGoods = false,
         ConverterParity? converter = null,
-        GameStart? setup = null
+        GameStart? setup = null,
+        bool settlerDummy = false
     )
     {
         var game = GameFactory.Create(
@@ -45,6 +46,12 @@ public static class RemovalGame
                     ],
                 }
         );
+        if (settlerDummy)
+        {
+            // The scenario setting dummy=settler: a settler in state 0 has the slot 0, so the castle's settlers have the slots of a real game.
+            ((SettlerTable)game.Settlers).Add(new Settler(new Jobless(), 0, 0, 0, 0, new RawState { StateCode = 0 }));
+        }
+
         var castle = Points(parts[4]).Single();
         game.Enqueue(
             new Command

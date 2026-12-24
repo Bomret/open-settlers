@@ -13,8 +13,8 @@
 # roads 16,6,00 and 18,6,550 by the castle and by the storehouse, each with its stock (the storehouse 3 planks and 3 stones, STOCK 7=3+9=3). In site-storehouse
 # the click k@8,0 takes the castle's planks to 0. A line gives a pass and the tokens that changed since the pass before, the first line all of them: f2 (bytes
 # 0x42 to 0x45 of the site's flag, the request words), b3 (bytes 8 and 9 of the site, the goods on the way and on site), st (the castle's planks and stones),
-# and st1 (the storehouse's planks and stones, listed once its stock changes: its stock before is the command's). The checks stop before the first carried
-# good would be laid, as the header of construction-materials.txt states.
+# and st1 (the storehouse's planks and stones, listed once its stock changes: its stock before is the command's). keeper-carry-out.txt holds the
+# keeper's way out with the goods of these hand-outs.
 # sites-both is a construct command with two sites, the one at the flag 18,6 (the castle labels it first) and the one at the flag 21,8 beyond the storehouse, over
 # the roads 16,6,00, 18,6,550, and 19,4,1122, the sites placed at the pass 450 so that each road holds its carrier: both storages hold planks and each finds
 # the request of its own site (f2 the flag 18,6 and f4 the flag 21,8, b3 and b4 their sites, st1 the storehouse), and the hand-out serves both in each cycle.

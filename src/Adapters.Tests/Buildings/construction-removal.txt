@@ -131,7 +131,7 @@ pass=395 b2=44050000A4A0020000004F000100600C0000
 # castle's builder (s14), the map bytes (m), the generator (rng), and the counts of the tables (c). The flag items, the other settlers, and
 # the castle's stock are left out: the test empties the castle of planks and stones before every pass (as ConstructionBuilderTests does),
 # so the engine hands nothing out, and it lends the site's fill counts at the listed passes instead. A line "pass=N fill2+=NN" adds to
-# byte 8 of the site the growth of its counts that the engine does not model (+01 a good counted on the way, +0F a good delivered), taken
+# byte 8 of the site the growth of its counts by the castle's goods (+01 a good counted on the way, +0F a good delivered), taken
 # from the b2 bytes of the emulator at the pass the original changed them. The click clears both nibbles. The only difference left is the
 # original's hand-out carrier (settler 4, who walks on a trip for the goods). A line "s14=" ends the comparison of the builder where it
 # meets him (the passes 409 and 541): its walk home differs from the engine's in its state bytes from that pass on, which the scenarios

@@ -9,7 +9,7 @@ namespace OpenSettlers.Application.Settlers;
 // flag of its player that a road leaves (state 0x19). Then come the free walk to it (state 0x10, the woodcutter behaviour's) and the
 // arrival (0x4385ab), which starts the walk along the roads to a storage (state 2 with the mode 0xfe). Last comes the entry into a
 // storage (EnterStorage). **Not ported:** the boatman's own state 0x1a (water roads are not ported), the arrival of the jobs whose
-// branch of 0x437ddd is not the generic one (see Job.ArrivesHomeGenerically), and the entry of the jobs 4 and 21 into a storage.
+// branch of 0x437ddd is not the generic one (see Job.ArrivesHomeGenerically).
 
 /// <summary>
 /// The behaviour of the settlers on the walk home: the activities <see cref="ClaimsHomeNode"/> and <see cref="SearchesHome"/>, and
@@ -32,6 +32,9 @@ public sealed class WalkHomeBehavior(
 {
     // The pick of the storage the walk home goes to (0x45d09b).
     readonly StorageSearch _search = new(flags, roads, storages);
+
+    // The timer a storage's keeper waits out before he looks at the outstanding slots: his start (0x43cbac) and his way back in (0x43ceea) set it.
+    internal const ushort KeeperTimer = 0x3f;
 
     // The entries of the spiral table the search reads: 1 to 258, from either end.
     const int SearchEntries = 258;
@@ -63,7 +66,7 @@ public sealed class WalkHomeBehavior(
     public void Claim(int slot, Settler settler)
     {
         var index = Map.Index(settler.X, settler.Y);
-        if (movement.Occupant(index) != 0)
+        if (movement.Occupant(index) is not null)
         {
             return;
         }
@@ -91,17 +94,29 @@ public sealed class WalkHomeBehavior(
     /// list (state 1, mode 0, the item's slot as heading, no target). The turn of state 1 enters it in the list. A settler without a job (job 21)
     /// enters through 0x43cc5f, which also counts it in the item's word at +0x40. The item is the one of the building at the node, the walk's
     /// storage.
-    /// **Not ported:** the entry of job 4.
+    /// The keeper (job 4) who carried a good out enters through 0x43ceea: the node is free again and he waits for the next good (state 12, timer
+    /// 0x3f). The item does not change.
     /// </summary>
     public void EnterStorage(int slot, int node, Settler settler)
     {
         _walking.Remove(slot);
-        if (
-            settler.Job is CastleSettler
-            || movement.BuildingAt(node) is not { } building
-            || storages.OfFlag(building.Flag) is not { } item
-        )
+        if (movement.BuildingAt(node) is not { } building || storages.OfFlag(building.Flag) is not { } item)
         {
+            return;
+        }
+
+        if (settler.Job is CastleSettler)
+        {
+            movement.Release(node);
+            movement.Become(settler, new BuiltCastle());
+            settler.Timer = KeeperTimer;
+            history.RecordSettler(
+                slot,
+                EventType.EnteredStorage,
+                Cause.Settlers,
+                history.BuildingId(item.BuildingSlot).ToString()
+            );
+
             return;
         }
 

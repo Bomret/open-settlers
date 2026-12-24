@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Tests.Buildings;
@@ -11,8 +12,7 @@ namespace OpenSettlers.Tests.Buildings;
 // original's passes of a game with a castle, flags, roads, and building sites, with the phase routine 0x42965c at the last phase of each
 // cycle, which hands the castle's goods out to the requests. The engine runs the same commands and must hold the same request words,
 // the same goods on site and on the way, the same stock, and the same random generator as the lines list them
-// (docs/rules/construction-materials.md). The fixture's header says what the engine does not reproduce (the carrying of the good out of
-// the castle, the builder), so the passes checked stop where those begin. The rules on made-up tables are in SitePassTests,
+// (docs/rules/construction-materials.md), and the same goods and destinations in the castle's outstanding slots. The rules on made-up tables are in SitePassTests,
 // RequestSearchTests, and StorageDistributionTests.
 [TestClass]
 [TestCategory(Needs.Install)]
@@ -191,6 +191,10 @@ public sealed class ConstructionMaterialsTests
         if (stock is not null)
         {
             var bytes = Convert.FromHexString(stock);
+            Storehouses
+                .OutstandingBytes(game.CastleStock)
+                .Should()
+                .Be(Convert.ToHexString(bytes[0x3a..0x40]), because: $"{when}: the castle's outstanding slots");
             foreach (var good in new[] { Good.Log, Good.Plank, Good.Stone })
             {
                 game.CastleStock.Count(good)

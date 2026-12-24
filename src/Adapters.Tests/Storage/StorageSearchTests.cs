@@ -11,8 +11,7 @@ namespace OpenSettlers.Tests.Storage;
 
 // The lines of storage-searches.txt are the output of the emulator verbs goods and construct (tools/GhidraDump/emulate.py, ADR 0008) in a game with
 // the castle and a finished storehouse at the setting's flag, whose keeper's mark stands on its flag from the first pass (docs/rules/storehouse.md, "The
-// searches"). The engine stands the storehouse as the setting does: an item of the storage table with its stock, anchored at the flag, and the flag
-// marked. It then runs the same passes and must hold the same fields. The scenario surplus-storehouse checks where a good with no request goes
+// searches"). The engine stands the storehouse as the setting does (Storehouses.Stand). It then runs the same passes and must hold the same fields. The scenario surplus-storehouse checks where a good with no request goes
 // (the nearest storage's flag, none from a storage's own flag); the surplus-nearer-storehouse scenarios stand the storehouse at 15,9, and the refused
 // ones press its "refuse goods" button (the setting switch) while a good is on its way to it; site-tie and site-storehouse check which storage serves
 // a building site. The rules on made-up tables are in GoodsTransportTests and StorageDistributionTests.
@@ -24,34 +23,6 @@ public sealed class StorageSearchTests
 
     static EmulatorFixture.Scenario Scenario(string name) =>
         EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == name);
-
-    static List<int[]> Points(string list) =>
-        list.Length == 0 ? [] : [.. list.Split(';').Select(point => point.Split(',').Select(int.Parse).ToArray())];
-
-    // The storehouse the setting "stores" stands: HEAD X,Y,PLAYER / STOCK ENTRY=COUNT+... (the word at 6 plus twice the entry: the good entry + 1).
-    static StorageItem StandStorehouse(Game game, string setting)
-    {
-        var entry = setting["stores=".Length..].Split('/');
-        var head = entry[0].Split(',').Select(int.Parse).ToArray();
-        var flag = game.Flags.SlotAt(head[0], head[1]);
-        flag.Should().BeGreaterThanOrEqualTo(0, because: "the command's flags include the storehouse's");
-        var stock = new Dictionary<Good, int>();
-        foreach (var pair in entry.Length > 1 ? entry[1].Split('+', StringSplitOptions.RemoveEmptyEntries) : [])
-        {
-            var parts = pair.Split('=');
-            stock[TestCatalog.GoodOf(int.Parse(parts[0], CultureInfo.InvariantCulture) + 1)] = int.Parse(
-                parts[1],
-                CultureInfo.InvariantCulture
-            );
-        }
-
-        var item = game.Storages.Allocate(head[2]);
-        item.Place(stock);
-        item.Anchor(-1, flag);
-        game.Flags[flag].IsStorage = true;
-
-        return item;
-    }
 
     [TestMethod]
     [DataRow("surplus-storehouse")]
@@ -68,15 +39,7 @@ public sealed class StorageSearchTests
         var parts = settings[0].Split(':');
         var map = RemovalGame.MapOf(parts);
         var game = RemovalGame.Started(parts, map);
-        var storehouse = StandStorehouse(game, settings[1]);
-        if (settings.Length > 2)
-        {
-            // A press of a panel button names the storage by its building's node, so the storehouse's building stands too.
-            var head = game.Flags[storehouse.FlagSlot];
-            Huts.Place(game, head.X - 1, head.Y - 1, BuildingType.Storehouse).Should().BeTrue();
-            storehouse.Anchor(game.Buildings.Count - 1, storehouse.FlagSlot);
-        }
-
+        Storehouses.Stand(game, settings[1]);
         var passes = int.Parse(parts[8], CultureInfo.InvariantCulture);
         // Each put is PASS,PLACE,GOOD,SLOT, the slot in the emulator's numbering.
         var puts = parts[12]
@@ -134,7 +97,7 @@ public sealed class StorageSearchTests
         var parts = settings[0].Split(':');
         var map = RemovalGame.MapOf(parts);
         var game = RemovalGame.Started(parts, map, handsOutGoods: true);
-        var storehouse = StandStorehouse(game, settings[1]);
+        var storehouse = Storehouses.Stand(game, settings[1]);
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
         var lines = scenario.Lines.ToDictionary(line => int.Parse(line["pass"], CultureInfo.InvariantCulture));
@@ -161,7 +124,7 @@ public sealed class StorageSearchTests
                 }
             }
 
-            // The storehouse's building is not stood, so a site's building is the one at its flag.
+            // A site's building is the one at its flag: the storehouse stands before the sites, so their slots differ from the emulator's.
             foreach (var (flagToken, buildingToken, x, y) in sites)
             {
                 if (!tokens.TryGetValue(flagToken, out var request))
@@ -214,18 +177,24 @@ public sealed class StorageSearchTests
     static string Stock(StorageItem item) =>
         $"{item.Count(TestCatalog.GoodOf(8))},{item.Count(TestCatalog.GoodOf(10))}";
 
+    // Writes the castle's stock of the good of a code.
+    internal static void SetStock(Game game, int code, int count)
+    {
+        var good = TestCatalog.GoodOf(code);
+        while (game.CastleStock.Take(good)) { }
+
+        for (var i = 0; i < count; i++)
+        {
+            game.CastleStock.Add(good);
+        }
+    }
+
     // b@x,y,T places the site of the type T; k@G,N writes the castle's stock of the good G to N.
     static void Click(Game game, char kind, int[] node)
     {
         if (kind == 'k')
         {
-            var good = TestCatalog.GoodOf(node[0]);
-            while (game.CastleStock.Take(good)) { }
-
-            for (var i = 0; i < node[1]; i++)
-            {
-                game.CastleStock.Add(good);
-            }
+            SetStock(game, node[0], node[1]);
 
             return;
         }

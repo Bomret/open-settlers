@@ -21,7 +21,8 @@ public sealed class CastleRoster(
     GameClock clock,
     StorageTable storages,
     RuleTables tables,
-    PlayerBlocks players
+    PlayerBlocks players,
+    HutWork hut
 ) : ICastleRoster
 {
     // The jobs of the castle's 20 first settlers in the order of their slots (docs/rules/castle.md): the toolmaker, two geologists, and two
@@ -72,7 +73,7 @@ public sealed class CastleRoster(
     {
         registry.Register<WaitsInCastle>((slot, settler, waits) => Idle(slot, settler, waits));
         registry.Register<BuildsCastle>((slot, settler, _) => StandByCastle(slot, settler));
-        registry.Register<BuiltCastle>((_, _, _) => { });
+        registry.Register<BuiltCastle>((slot, settler, _) => KeepStorage(slot, settler));
         registry.Register<RawState>((_, _, _) => { });
         registry.Register<Leaving>((slot, settler, _) => Leave(slot, settler));
     }
@@ -355,7 +356,7 @@ public sealed class CastleRoster(
         players.CastleGold[building.Player] += item.Count(Good.Gold);
         var node = movement.Map.Index(building.X, building.Y);
         if (
-            movement.Occupant(node) is not 0 and var occupant
+            movement.Occupant(node) is { } occupant
             && settlers[occupant] is var there
             && (there.X != building.X || there.Y != building.Y)
         )
@@ -574,7 +575,7 @@ public sealed class CastleRoster(
     void SendKnightOut(Building building)
     {
         var flag = flags[building.Flag];
-        if (movement.Occupant(movement.Map.Index(flag.X, flag.Y)) != 0)
+        if (movement.Occupant(movement.Map.Index(flag.X, flag.Y)) is not null)
         {
             return;
         }
@@ -971,7 +972,7 @@ public sealed class CastleRoster(
 
     // State 10, the settler that stands by while the castle is built (0x43f17a): each turn adds the elapsed units
     // times 128 to the castle's building progress, and when it wraps past 65536 the castle stands. The settler then
-    // takes state 12, which is not ported.
+    // is the castle's keeper and takes state 12 (KeepStorage).
     void StandByCastle(int slot, Settler settler)
     {
         var delta = ClockUnits.Since(clock.Now, settler.Stamp);
@@ -1012,6 +1013,39 @@ public sealed class CastleRoster(
         );
     }
 
+    // State 12, the keeper inside his storage (0x438df7, docs/rules/storehouse.md, "The keeper"). He waits his timer out once. Then, at each turn
+    // while no settler is leaving the storage, he takes the good of the storage's first outstanding slot with its destination and steps out with it in the same turn (state 11).
+    void KeepStorage(int slot, Settler settler)
+    {
+        if (settler.Timer != 0)
+        {
+            if (!movement.TimerRan(settler))
+            {
+                history.RecordSettler(slot, EventType.Visited, causes.Rule);
+
+                return;
+            }
+
+            settler.Timer = 0;
+            history.RecordSettler(slot, EventType.Visited, causes.Rule);
+        }
+
+        if (
+            movement.BuildingAt(movement.Map.Index(settler.X, settler.Y)) is not { } building
+            || storages.OfBuilding(buildings.SlotOf(building)) is not { } storage
+            || storage.LeavingCount != 0
+            || storage.FirstOutstanding.IsFree
+        )
+        {
+            return;
+        }
+
+        var taken = storage.TakeOutstanding();
+        movement.Become(settler, new StepsOutWithGood { Good = taken.Good, Destination = taken.Destination });
+        history.RecordSettler(slot, EventType.KeeperTookGood, causes.Rule);
+        hut.StepOutWithGood(slot, settler);
+    }
+
     // State 15, a settler that leaves a storage by its door onto the storage's flag (0x43dd4a). It steps south-east
     // when that node and the node of the building it walks to are free. It takes the time of the step times the door's
     // speed, and waits it out in state 5. A busy node keeps it in state 15.
@@ -1024,9 +1058,9 @@ public sealed class CastleRoster(
             ? buildings.FirstOrDefault(b => b.Flag == building.At)
             : null;
         if (
-            movement.Occupant(here) != 0
-            || movement.Occupant(next) != 0
-            || (target is not null && movement.Occupant(movement.Map.Index(target.X, target.Y)) != 0)
+            movement.Occupant(here) is not null
+            || movement.Occupant(next) is not null
+            || (target is not null && movement.Occupant(movement.Map.Index(target.X, target.Y)) is not null)
         )
         {
             settler.Frame = WaitingFrame;

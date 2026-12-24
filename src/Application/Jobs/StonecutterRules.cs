@@ -102,7 +102,7 @@ public sealed class StonecutterRules(JobParts parts) : JobRules<Stonecutter>(par
             var heap = _movement.Neighbour(settler, StoneHeaps.Direction).Index;
             settler.Activity = walk with
             {
-                Trip = StoneHeaps.Eye(walk.Trip, _movement.Occupant(heap) == 0 && StoneHeaps.At(Map, heap)),
+                Trip = StoneHeaps.Eye(walk.Trip, _movement.Occupant(heap) is null && StoneHeaps.At(Map, heap)),
             };
         }
     }
@@ -197,7 +197,7 @@ public sealed class StonecutterRules(JobParts parts) : JobRules<Stonecutter>(par
 
         var here = Map.Index(settler.X, settler.Y);
         var (x, y, node) = _movement.Neighbour(settler, StoneHeaps.Direction);
-        if (_movement.Occupant(node) != 0 || !StoneHeaps.At(Map, node))
+        if (_movement.Occupant(node) is not null || !StoneHeaps.At(Map, node))
         {
             settler.Activity = new WalksFree
             {
@@ -282,7 +282,7 @@ public sealed class StonecutterRules(JobParts parts) : JobRules<Stonecutter>(par
         if (cut.Phase == 1)
         {
             var (x, y, back) = _movement.Neighbour(settler, WayOut);
-            if (_movement.Occupant(back) != 0)
+            if (_movement.Occupant(back) is not null)
             {
                 settler.Timer = 0;
 

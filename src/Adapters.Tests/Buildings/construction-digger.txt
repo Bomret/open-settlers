@@ -10,8 +10,7 @@
 # lines and every token but s13, b2, and h are left out, and a pass line that keeps no token is left out. The tokens of a line are
 # compared by key, in any order. A block named sweep-* is the verb's verdicts line cut to the nodes with the node state 4 to 7.
 # The lines stop at the pass 1959, where the digger has gone into the castle again. The building item is listed up to the pass 1700: later
-# the site's flag asks for materials, which the engine's hand-out lays on the castle's flag at once where the original's first settler carries
-# them out (docs/rules/construction-materials.md).
+# the site's flag asks for materials, and the test empties the castle of planks and stones.
 # Not production code: no routine of the program is transcribed here, only values the program produced.
 
 # digger-sawmill construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:1960:b@14,8,17

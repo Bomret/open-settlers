@@ -13,6 +13,7 @@ public static class DrawnJobs
     public static IReadOnlyList<Job> All { get; } =
     [
         new Carrier(),
+        new CastleSettler(),
         new Woodcutter(),
         new Stonecutter(),
         new Fisher(),

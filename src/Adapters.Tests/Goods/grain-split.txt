@@ -6,8 +6,7 @@
 # type to 0 before the pass 300 (docs/rules/pig-farming.md, "The rank"); the click k@4,5 sets the castle's stock word of the grain (good 4)
 # to 5 at the pass 700. Both ask for grain from the pass 362 on. The first four hand-outs, one per cycle (the passes 724, 757, 790, 823), go
 # to the pig farm, the pig farm, the mill, and the pig farm; the lines run to the pass 899, where the original's castle hands nothing out
-# at the pass 856 (its outstanding slots are full) and gives the fifth grain to the mill at the pass 889; the engine, which keeps no slots,
-# hands the fifth out at 856 (docs/rules/construction-materials.md, "Stand-ins"), so the test checks only the passes before 856. The
+# at the pass 856 (its outstanding slots are full) and gives the fifth grain to the mill at the pass 889. The
 # lines are the emulator's output reduced to what the engine reproduces: the items of the mill's flag (f2) and of the pig farm's flag
 # (f3) (70 bytes, the request words at 0x42 to 0x45), the pig farm's item (b2) and the mill's (b3) (18 bytes: the status at 5, the
 # fill bytes at 8 and 9; the high word of their flag pointers set to 0000), the castle's grain and pig counts, and the generator.

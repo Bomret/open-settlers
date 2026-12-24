@@ -117,7 +117,8 @@ static class GameBench
             clock,
             storages,
             tables,
-            players
+            players,
+            hut
         );
         var roadStep = new RoadStep(movement, settlers, history, causes);
         var carriers = new CarrierBehavior(
@@ -224,7 +225,17 @@ static class GameBench
             ),
             modules,
             handsOutGoods
-                ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
+                ? new StorageDistribution(
+                    tables,
+                    storages.All,
+                    flags,
+                    network,
+                    buildings,
+                    settlers,
+                    goods,
+                    draws,
+                    history
+                )
                 : null,
             supplies,
             // The pass reads the player blocks and the draws only for a game with a computer player, so the other bench games keep the pass they had.

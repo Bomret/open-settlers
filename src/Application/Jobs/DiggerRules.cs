@@ -184,7 +184,7 @@ public sealed class DiggerRules(JobParts parts) : JobRules<Digger>(parts)
     {
         var direction = DirectionOf(node);
         var (x, y, next) = _movement.Neighbour(settler, direction);
-        if (_movement.Occupant(next) != 0)
+        if (_movement.Occupant(next) is not null)
         {
             Wait(settler, (Digs)settler.Activity);
 

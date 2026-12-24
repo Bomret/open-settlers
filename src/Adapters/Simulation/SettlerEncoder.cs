@@ -293,7 +293,7 @@ public static class SettlerEncoder
             {
                 State = a.Code,
                 Mode = GoodWords.Of(catalog, a.Good),
-                Target = 0,
+                Target = DestinationWord(a.Destination),
                 Heading = r.Heading,
                 Next = PutsDownState,
             },
@@ -301,7 +301,7 @@ public static class SettlerEncoder
             {
                 State = a.Code,
                 Mode = GoodWords.Of(catalog, a.Good),
-                Target = 0,
+                Target = DestinationWord(a.Destination),
                 Heading = r.Heading,
                 Next = r.Next,
             },

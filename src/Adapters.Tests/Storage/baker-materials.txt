@@ -5,17 +5,16 @@
 # the castle's stock word of the flour (good 5) to 3 at the pass 700. The lines are the emulator's output reduced to what the engine
 # reproduces: the item of the bakery's flag (f3, 70 bytes, the request words at 0x42 to 0x45), the bakery's item (b2, 18 bytes: the status at
 # 5, the fill bytes at 8 and 9; its flag pointer set to 00), the castle's flour and bread counts, and the generator. The flag and building
-# slots are one higher than the engine's (the dummies of the tables). The engine hands a good out by laying it on the castle's flag at
-# once, where the original's first settler carries it out and lays it there about 34 passes later (the pass 758 here): the checks stop
-# before that pass, so they cover the first hand-out's count (the stock falls by one, the bakery counts one flour on its way, its request
-# ranks 0 and then 0x7f, half of 0xff). Not production code: no routine of the program is transcribed here, only values the program produced.
+# slots are one higher than the engine's (the dummies of the tables). The castle's keeper carries each good
+# out to its flag (docs/rules/storehouse.md, "The keeper"), the first by the pass 758. The first hand-out's count (the stock falls by one, the bakery counts one flour on its way, its request
+# ranks 0 and then 0x7f, half of 0xff) is at the pass 724. Not production code: no routine of the program is transcribed here, only values the program produced.
 # The reduction, so that a reader runs the command again and compares: the verb prints a line per click and per pass, "pass=N phase=P clock=C"
 # and then fields "name=value", after a label of six words. A block line is "pass=N" or "click=<click>" followed by the fields below, in any
 # order (a reader finds them by name); a pass with none of them gives no line. f3: the 70 bytes of the verb's f3 field. b2: the 18 bytes of
 # its b2 field with the bytes 14 to 17 (the flag pointer) set to 00. flour and bread: the castle's stock words of the goods 5 and 6, the
 # little-endian words at the bytes 14 and 16 of the verb's st field (the castle's storage, 120 bytes); both are written whenever either differs
 # from the pair written last, and the first pass writes both. The click line writes the pair that its st field holds, and that pair counts
-# as written last. rng: the verb's rng field. The block ends after the pass 725.
+# as written last. rng: the verb's rng field. The block holds every pass of the run.
 # hand-out construct:1:1234,5678,9ABC:0:15,5:18,6;15,9:16,6,00;16,6,2223:15,9,16:700:900:k@5,3
 pass=0 flour=0 bread=0 rng=AEC7,C7E8,B97D
 pass=5 rng=CFD2,A346,C0B2
@@ -78,3 +77,19 @@ click=k@5,3 flour=3 bread=0
 pass=710 rng=E2CA,5C3E,1C55
 pass=724 f3=09000001410111000000000000000000000000000000000000000000000000000000000046000023000000000000000000000000240002230000000010000000000020000000 b2=380800004040030001000300000000000000 flour=2 bread=0 rng=235D,9256,BC49
 pass=725 f3=090000014101110000000000000000000000000000000000000000000000000000000000460000230000000000000000000000002400022300000000100000000000207F0000
+pass=757 f3=0A000001410111000000000000000000000000000000000000000000000000000000000046000023000000000000000000000000240002230000000010000000000020000000 b2=380800004040030002000300000000000000 flour=1 bread=0 rng=09FA,EE64,A74F
+pass=758 f3=0A0000014101110000000000000000000000000000000000000000000000000000000000460000230000000000000000000000002400022300000000100000000000203F0000
+pass=764 rng=5F11,BDEB,CAD9
+pass=765 rng=D625,9A97,4462
+pass=766 rng=34DE,2237,EF7C
+pass=782 rng=B869,19C2,88D9
+pass=790 f3=0B000001410111000000000000000000000000000000000000000000000000000000000046000023000000000000000000000000240002230000000010000000000020000000 b2=380800004040030003000300000000000000 flour=0 bread=0 rng=E9D3,B9AA,D77C
+pass=791 f3=0C0002014101110000000000000000000000000000000000000000000000000000000000460000230000000000000000000000002400022300000000100000000000201F0000
+pass=800 rng=7401,1446,4893
+pass=823 rng=C0D4,A44F,AE6C
+pass=856 rng=CB4F,7B7A,A95D
+pass=857 f3=0D0002014101110000000000000000000000000000000000000000000000000000000000460000230000000000000000000000002400022300000000100000000000201F0000
+pass=872 rng=EF94,AFD6,926B
+pass=880 rng=0D01,F6CB,A120
+pass=889 rng=A2EC,3090,CBF5
+pass=897 rng=1889,E60A,FE42

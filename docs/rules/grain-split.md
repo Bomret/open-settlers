@@ -61,10 +61,9 @@ level from the castle's flag, and the pig farm's road leaves by a higher directi
 3. The mill, by `0x7f` against `0x3f`.
 4. The pig farm, because both ranks are `0x3f` and the search meets the pig farm first.
 
-The pig farm ends up with one grain more than the mill. The fifth cycle's hand-out depends on the castle's outstanding slots, which the
-engine does not keep ([Materials](construction-materials.md#stand-ins-and-what-is-not-ported)). The original hands nothing out in the cycle
-of the pass 856 and gives the fifth grain to the mill at the pass 889, both in the fixture's lines to the pass 899. The engine hands the
-fifth out at 856, so the test checks the passes before 856.
+The pig farm ends up with one grain more than the mill. In the cycle of the pass 856 the castle's two outstanding slots
+are full ([Storehouse](storehouse.md#the-outstanding-slots)), so it hands nothing out. It gives the fifth grain to the mill at the pass 889. The fixture's lines
+run to the pass 899.
 
 **Grain from a farm** (`grain-split-farm.txt`). A grain on the flag of a farm lies one level from the mill's flag and three from the pig
 farm's. It goes to the pig farm, whose `0xff` outranks the mill's `0x7f` grown by a quarter and one for the level between them. That
