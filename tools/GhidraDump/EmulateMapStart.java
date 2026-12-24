@@ -150,7 +150,8 @@
 //                            evaluator leaves (the word at +0x102), and l:x,y,H the heights of
 //                            the node and its six neighbours set to H (the ground a digger leaves a large site), and k:G,N the castle
 //                            storage's stock word of the good G set to N (a stock written by hand), and w:O,V the player word at +O set to V
-//                            (a distribution setting written as the panels' click does, with O in decimal, 328 for +0x148). The sound
+//                            (a distribution setting written as the panels' click does, with O in decimal, 328 for +0x148), and y:x,y,S the
+//                            worker's word (+0xa) of the building on the node x,y set to the settler slot S (a worker written by hand). The sound
 //                            requests of the routines are skipped, and the line says which one was asked (8 flag, 0x4c building,
 //                            2 road, 4 refusal). PUTS (PASS,FLAG,PLACE,GOOD,DEST;...) lay a good on a place of the flag of that slot
 //                            before that pass, as goods does, with the destination word DEST. SETS (PASS,X,Y,CODE;...) write an object
@@ -174,7 +175,8 @@
 //   construct:...           remove: (the same arguments and lines) with the phase routine 0x42965c run at the last phase of each
 //                            phase cycle, as Sim_StepPhase (0x4291c2) runs it while the clock runs (the lines of this family also list the storage items of
 //                            the slots 1 to 7 as st1= to st7= where they changed): the castle's goods go out to the
-//                            flags whose requests rank highest, and the pass draws once from the random generator
+//                            flags whose requests rank highest, and the pass draws once from the random generator. The state byte of settler
+//                            slot 0 reads 0 for the call of 0x42965c, as the dummy of a real game holds it (docs/rules/storehouse.md, "The keeper")
 //   mine:...                 construct: (the same arguments and lines) with the player's message slots and flag bytes listed where they changed
 //                            (msg=slot:code@node;..., the node as the dword the message holds; pl=byte+2/byte+0x163, in hex), for the miner's
 //                            work (docs/rules/mining.md). A SET of the form d@PASS,X,Y,VALUE writes the byte 0 of the node's record B, a deposit
@@ -4902,6 +4904,16 @@ public class EmulateMapStart extends GhidraScript {
                         seen = now;
                         continue;
                     }
+                    if (kind.equals("y")) {
+                        // y@x,y,S writes the settler slot S into the worker's word (+0xa) of the building on the node x,y: a worker written by hand,
+                        // to reach the direct path of the hand-out (0x42a250), which no building that asks for goods takes in a game.
+                        putWord(TABLES + 0x20000 + 0x12L * getWord(layerA + layerB + (((long) y << bits) + x) * 4) + 0xa,
+                                Integer.parseInt(xy[2]));
+                        Snapshot now = snapshot(width, height);
+                        println("EMU " + label + " click=" + click + difference(seen, now, width, height));
+                        seen = now;
+                        continue;
+                    }
                     if (kind.equals("d")) {
                         // d@x,y,D builds a road from the flag x,y along the directions D (0 to 5), as the road verb draws one, after
                         // the flags a road needs stand: a road drawn in a pass of its own, on the nodes the territory holds then.
@@ -5525,7 +5537,14 @@ public class EmulateMapStart extends GhidraScript {
         int phase = (getWord(STATE + PHASE) + 1) % PHASE_COUNT;
         putWord(STATE + PHASE, phase);
         if (phaseRoutine && phase == PHASE_COUNT - 1) {
+            // The hand-out's direct path (0x42a250) reads the state of the settler the served building names as its worker, which is slot 0 for a
+            // building with no worker: the dummy of a real game (0x421530), whose state is 0, and the castle's own settler here, as the
+            // verbs take no settler dummy. So the state byte of slot 0 reads 0 for the call, and the path stays as a real game's.
+            long first = getInt(STATE + 0xa0) + 0xa;
+            byte[] state = emu.readMemory(toAddr(first), 1);
+            emu.writeMemory(toAddr(first), new byte[] {0});
             call(0x42965c);
+            emu.writeMemory(toAddr(first), state);
         } else if (settlerSupply && phase == PHASE_COUNT - 1) {
             // Player_UpdateSettlerCaps, the first routine 0x42965c runs while the clock runs, without the goods hand-out after it.
             call(0x42a3f1);

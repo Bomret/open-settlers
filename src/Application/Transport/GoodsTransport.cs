@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenSettlers.Domain;
 
@@ -323,8 +324,11 @@ public sealed class GoodsTransport(
     {
         var good = flags[flag].Places[place];
         var destination = good.Destination!.Value;
-        var marked = new bool[flags.Count];
-        var label = new int[flags.Count];
+        // The original marks its flags in a table of all slots, so a destination no flag was ever put on (the hand-out's direct path names one,
+        // docs/rules/storehouse.md, "The keeper") is one the search does not reach.
+        var slots = Math.Max(flags.Count, destination + 1);
+        var marked = new bool[slots];
+        var label = new int[slots];
         marked[flag] = true;
         label[flag] = 6;
         var queue = new List<int>();
