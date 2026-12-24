@@ -1244,7 +1244,7 @@ public sealed class Removal(
 
     // 0x4312ed: what waits for the building at a flag is released. A settler on its way to the flag (the mode below 0: a worker to the building, a settler
     // that walks to the storage picked at that flag) goes home, and picks a storage again;
-    // a carrier that carries a good there loses the destination; a good on any flag that was to go to the flag loses its
+    // a carrier that carries a good there loses the destination, and so does a keeper who takes a good out of his storage; a good on any flag that was to go to the flag loses its
     // destination and its direction, and the flag gets its turn again. The loop over the storage items (0x431882 to 0x431924) empties
     // each outstanding slot that names the flag, the second one first; the second slot moves up into an emptied first one. The good is gone: it does not return
     // to the stock, and nothing counts it lost. The loop reads the destination alone, so a free slot that still names the flag counts as well.
@@ -1262,12 +1262,9 @@ public sealed class Removal(
                 SendHome(walker, settler);
                 Touch(walker, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());
             }
-            else if (
-                settler.Activity is WalksRoad { Load: { Destination: { } destination } load } road
-                && destination == flag
-            )
+            else if (WithoutDestination(settler.Activity, flag) is { } unbound)
             {
-                settler.Activity = road with { Load = load with { Destination = null } };
+                settler.Activity = unbound;
                 Touch(walker, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());
             }
         }
@@ -1327,9 +1324,27 @@ public sealed class Removal(
         }
     }
 
+    // The activity of a settler whose good is bound for the flag, without that destination: a carrier on his road, and a keeper with a good at his door
+    // (state 0xb), on the step (state 5 before 0xd), or on the flag (state 0xd). Null for any other settler.
+    static Activity? WithoutDestination(Activity activity, int flag) =>
+        activity switch
+        {
+            WalksRoad { Load: { } load } road when load.Destination == flag => road with
+            {
+                Load = load with { Destination = null },
+            },
+            StepsOutWithGood steps when steps.Destination == flag => steps with { Destination = null },
+            WaitsOutStep { Then: PutsDownGood lays } wait when lays.Destination == flag => wait with
+            {
+                Then = lays with { Destination = null },
+            },
+            PutsDownGood lays when lays.Destination == flag => lays with { Destination = null },
+            _ => null,
+        };
+
     /// <summary>
-    /// The goods part of the release (<c>0x4311e6</c>), which a storage's refusing or emptying goods switch runs: a carrier's good and each good on
-    /// a flag that was to go to the flag lose it, and the flags get their turn again. The events take the command's <paramref name="cause"/>.
+    /// The goods part of the release (<c>0x4311e6</c>), which a storage's refusing or emptying goods switch runs: a carrier's good, a keeper's good, and each good on
+    /// a flag that was to go to the flag lose it, the flags get their turn again, and the outstanding slots of the storages that name the flag are emptied. The events take the command's <paramref name="cause"/>.
     /// </summary>
     public void ReleaseCarrierGoods(int flag, Cause cause)
     {

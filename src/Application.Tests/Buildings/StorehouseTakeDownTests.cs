@@ -312,6 +312,68 @@ public sealed class StorehouseTakeDownTests
             .Match(activity => activity is ClaimsHomeNode || activity is SearchesHome);
     }
 
+    // The three activities of a keeper with a good in his hands: at the door, on the step onto the flag, and on the flag.
+    static Activity Carries(int state, int destination)
+    {
+        var lays = new PutsDownGood { Good = Good.Plank, Destination = destination };
+
+        return state switch
+        {
+            0xb => new StepsOutWithGood { Good = Good.Plank, Destination = destination },
+            5 => new WaitsOutStep { Then = lays },
+            _ => lays,
+        };
+    }
+
+    static (Good Good, int? Destination) Carried(Activity activity) =>
+        activity switch
+        {
+            StepsOutWithGood steps => (steps.Good, steps.Destination),
+            WaitsOutStep { Then: PutsDownGood lays } => (lays.Good, lays.Destination),
+            PutsDownGood lays => (lays.Good, lays.Destination),
+            _ => (Good.None, null),
+        };
+
+    [TestMethod]
+    [DataRow(0xb)]
+    [DataRow(5)]
+    [DataRow(0xd)]
+    public void TheGoodInTheKeepersHandsLosesOnlyTheDestinationThatIsReleased(int state)
+    {
+        var game = World();
+        var (building, _) = Storehouse(game);
+        var keeper = game.Settlers[building.Worker];
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 17, 5).Should().BeTrue();
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 19, 5).Should().BeTrue();
+        keeper.Activity = Carries(state, game.Flags.SlotAt(18, 6));
+
+        game.Removal.RemoveBuildingAt(19, 5).Should().BeTrue();
+        Carried(keeper.Activity).Should().Be((Good.Plank, game.Flags.SlotAt(18, 6)), because: "another flag goes");
+
+        game.Removal.RemoveBuildingAt(17, 5).Should().BeTrue();
+        Carried(keeper.Activity).Should().Be((Good.Plank, null), because: "the keeper keeps the plank");
+    }
+
+    [TestMethod]
+    [DataRow(0xb)]
+    [DataRow(5)]
+    [DataRow(0xd)]
+    public void AKeeperWithAGoodLosesItWithTheStorehouseAndItsSiteIsNotTold(int state)
+    {
+        var game = World();
+        var (building, _) = Storehouse(game);
+        var keeper = game.Settlers[building.Worker];
+        var site = Site(game, 18);
+        keeper.Activity = Carries(state, site.Flag);
+
+        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+
+        keeper.Job.Should().BeOfType<Carrier>();
+        Carried(keeper.Activity).Good.Should().Be(Good.None);
+        game.Flags[building.Flag].Places.Should().OnlyContain(place => place.IsEmpty, because: "nobody lays the good");
+        (site.FillLow, site.FillHigh).Should().Be((2, 2), because: "the count of the site stays one too high");
+    }
+
     [TestMethod]
     public void AStorehouseThatFallsWithItsLandIsTakenDownAsTheClickTakesItDown()
     {
