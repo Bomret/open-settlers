@@ -285,9 +285,12 @@ public sealed class GameDigest : IGameDigest
             }
 
             hash = Mix(hash, item.Slot);
-            foreach (var (good, destination) in new[] { first, second })
+            foreach (var held in new[] { first, second })
             {
-                hash = Mix(Mix(hash, GoodWords.Of(item.Catalog, good)), SettlerEncoder.DestinationWord(destination));
+                hash = Mix(
+                    Mix(hash, GoodWords.Of(item.Catalog, held.Good)),
+                    SettlerEncoder.DestinationWord(held.Destination)
+                );
             }
         }
     }

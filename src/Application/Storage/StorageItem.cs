@@ -95,13 +95,14 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     /// </summary>
     internal void PutOutstanding(Good good, int? destination)
     {
+        var slot = new OutstandingSlot { Good = good, Destination = destination };
         if (FirstOutstanding.IsFree)
         {
-            FirstOutstanding = new OutstandingSlot(good, destination);
+            FirstOutstanding = slot;
         }
         else
         {
-            SecondOutstanding = new OutstandingSlot(good, destination);
+            SecondOutstanding = slot;
         }
     }
 

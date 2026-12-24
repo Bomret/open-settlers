@@ -104,7 +104,7 @@ public sealed class StorageSwitchDigestTests
         }
 
         var none = default(OutstandingSlot);
-        var plank = new OutstandingSlot(Good.Plank, 1);
+        var plank = new OutstandingSlot { Good = Good.Plank, Destination = 1 };
         ulong[] digests =
         [
             With(none, none),

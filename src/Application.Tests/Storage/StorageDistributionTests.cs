@@ -130,7 +130,7 @@ public sealed class StorageDistributionTests
         rig.Castle.Planks.Should().Be(4);
         rig.Castle.FirstOutstanding.Should()
             .Be(
-                new OutstandingSlot(TestCatalog.GoodOf(Planks), 1),
+                new OutstandingSlot { Good = TestCatalog.GoodOf(Planks), Destination = 1 },
                 because: "the plank waits in the first slot, bound for the site's flag"
             );
         rig.Castle.SecondOutstanding.IsFree.Should().BeTrue();
@@ -152,7 +152,8 @@ public sealed class StorageDistributionTests
         rig.Distribution.Run();
 
         rig.Castle.FirstOutstanding.Destination.Should().Be(2);
-        rig.Castle.SecondOutstanding.Should().Be(new OutstandingSlot(TestCatalog.GoodOf(Planks), 1));
+        rig.Castle.SecondOutstanding.Should()
+            .Be(new OutstandingSlot { Good = TestCatalog.GoodOf(Planks), Destination = 1 });
 
         rig.Bench.Flags[2].RankRequest(RequestWord.First, 0x3e);
         rig.Bench.Draws.Enqueue(2);
@@ -192,7 +193,10 @@ public sealed class StorageDistributionTests
         rig.Distribution.Run();
 
         var plank = TestCatalog.GoodOf(Planks);
-        rig.Castle.FirstOutstanding.Should().Be(taken ? new OutstandingSlot(Good.None, null) : new(plank, 1));
+        rig.Castle.FirstOutstanding.Should()
+            .Be(
+                taken ? new OutstandingSlot { Good = Good.None } : new OutstandingSlot { Good = plank, Destination = 1 }
+            );
         keeper
             .Activity.Should()
             .Be(taken ? new StepsOutWithGood { Good = plank, Destination = 59 } : new BuiltCastle());
@@ -299,7 +303,7 @@ public sealed class StorageDistributionTests
         storehouse
             .FirstOutstanding.Should()
             .Be(
-                new OutstandingSlot(TestCatalog.GoodOf(Planks), 2),
+                new OutstandingSlot { Good = TestCatalog.GoodOf(Planks), Destination = 2 },
                 because: "the storehouse reaches the site on flag 2 first"
             );
     }
@@ -380,8 +384,13 @@ public sealed class StorageDistributionTests
             castle.Count(TestCatalog.GoodOf(Stones)).Should().Be(4);
             castle
                 .FirstOutstanding.Should()
-                .Be(new OutstandingSlot(TestCatalog.GoodOf(Planks), site), because: "the plank step is first");
-            castle.SecondOutstanding.Should().Be(new OutstandingSlot(TestCatalog.GoodOf(Stones), site));
+                .Be(
+                    new OutstandingSlot { Good = TestCatalog.GoodOf(Planks), Destination = site },
+                    because: "the plank step is first"
+                );
+            castle
+                .SecondOutstanding.Should()
+                .Be(new OutstandingSlot { Good = TestCatalog.GoodOf(Stones), Destination = site });
         }
     }
 

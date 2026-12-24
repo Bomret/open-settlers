@@ -1040,8 +1040,8 @@ public sealed class CastleRoster(
             return;
         }
 
-        var (good, destination) = storage.TakeOutstanding();
-        movement.Become(settler, new StepsOutWithGood { Good = good, Destination = destination });
+        var taken = storage.TakeOutstanding();
+        movement.Become(settler, new StepsOutWithGood { Good = taken.Good, Destination = taken.Destination });
         history.RecordSettler(slot, EventType.KeeperTookGood, causes.Rule);
         hut.StepOutWithGood(slot, settler);
     }
