@@ -265,7 +265,8 @@ A line per building lists the knights, the item bytes, the owned-node counts, an
 ### The hand-out of the construct verbs
 
 `construct:`, `mine:`, and `gold:` run the phase routine `0x42965c`, which hands the storages' goods out. Without the setting `dummy=settler` the
-castle's keeper has the settler slot 0, which a real game's dummy holds. The state byte of slot 0 therefore reads 0 for the call. The click
+castle's keeper has the settler slot 0, which a real game's dummy holds. The state byte of slot 0 therefore reads 0 for the call,
+and he holds no node, so settlers leave a castle that he still builds. The click
 `y@x,y,S` writes the settler slot S into the worker's word of the building on the node x,y. `src/Adapters.Tests/Storage/keeper-carry-out.txt` holds
 the games, and `docs/rules/storehouse.md`, "The keeper", the rules they check.
 
