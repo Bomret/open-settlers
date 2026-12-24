@@ -93,7 +93,7 @@ public sealed class DiggerTests
         ((Digs)digger.Activity).Phase.Should().Be(0, because: "he looks again and waits again");
         digger.Frame.Should().Be(0x57 - 6);
 
-        game.Movement.Occupy(east, 0);
+        game.Movement.Release(east);
         GameBench.Run(game, 6000);
 
         Heights(game).Should().Equal(Levelled(target));

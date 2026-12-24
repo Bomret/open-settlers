@@ -356,7 +356,7 @@ public sealed class CastleRoster(
         players.CastleGold[building.Player] += item.Count(Good.Gold);
         var node = movement.Map.Index(building.X, building.Y);
         if (
-            movement.Occupant(node) is not 0 and var occupant
+            movement.Occupant(node) is { } occupant
             && settlers[occupant] is var there
             && (there.X != building.X || there.Y != building.Y)
         )
@@ -575,7 +575,7 @@ public sealed class CastleRoster(
     void SendKnightOut(Building building)
     {
         var flag = flags[building.Flag];
-        if (movement.Occupant(movement.Map.Index(flag.X, flag.Y)) != 0)
+        if (movement.Occupant(movement.Map.Index(flag.X, flag.Y)) is not null)
         {
             return;
         }
@@ -1019,13 +1019,15 @@ public sealed class CastleRoster(
     {
         if (settler.Timer != 0)
         {
-            var ranOut = movement.TimerRan(settler);
-            settler.Timer = ranOut ? (ushort)0 : settler.Timer;
-            history.RecordSettler(slot, EventType.Visited, causes.Rule);
-            if (!ranOut)
+            if (!movement.TimerRan(settler))
             {
+                history.RecordSettler(slot, EventType.Visited, causes.Rule);
+
                 return;
             }
+
+            settler.Timer = 0;
+            history.RecordSettler(slot, EventType.Visited, causes.Rule);
         }
 
         if (
@@ -1056,9 +1058,9 @@ public sealed class CastleRoster(
             ? buildings.FirstOrDefault(b => b.Flag == building.At)
             : null;
         if (
-            movement.Occupant(here) != 0
-            || movement.Occupant(next) != 0
-            || (target is not null && movement.Occupant(movement.Map.Index(target.X, target.Y)) != 0)
+            movement.Occupant(here) is not null
+            || movement.Occupant(next) is not null
+            || (target is not null && movement.Occupant(movement.Map.Index(target.X, target.Y)) is not null)
         )
         {
             settler.Frame = WaitingFrame;

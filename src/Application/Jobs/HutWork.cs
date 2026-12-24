@@ -129,8 +129,8 @@ public sealed class HutWork(
         var (x, y, next) = movement.Neighbour(settler, 1);
         var standing = movement.Occupant(here);
         if (
-            (standing == slot || standing == 0)
-            && movement.Occupant(next) == 0
+            (standing == slot || standing is null)
+            && movement.Occupant(next) is null
             && flags[Map.At(next).LinkedSlot].FirstEmptyPlace() >= 0
         )
         {
@@ -254,7 +254,7 @@ public sealed class HutWork(
         var here = Map.Index(settler.X, settler.Y);
         var (x, y, next) = movement.Neighbour(settler, 1);
         var standing = movement.Occupant(here);
-        if ((standing == slot || standing == 0) && movement.Occupant(next) == 0)
+        if ((standing == slot || standing is null) && movement.Occupant(next) is null)
         {
             var door = movement.BuildingAt(here);
             var shape = 0xd + movement.Height(next) - movement.Height(here);
@@ -354,7 +354,7 @@ public sealed class HutWork(
     }
 
     // A node the walk may step onto: not marked solid (the lake mark) and holding no settler.
-    bool Free(int index) => !Map.At(index).LakeMark && movement.Occupant(index) == 0;
+    bool Free(int index) => !Map.At(index).LakeMark && movement.Occupant(index) is null;
 
     // The direction a row entry names (0 east to 5 north, -1 for an entry that names none: a table with no row) where the
     // step it leads to is free; -1 for such an entry and for a node that is taken.
@@ -549,7 +549,7 @@ public sealed class HutWork(
 
         var here = Map.Index(settler.X, settler.Y);
         var (x, y, node) = movement.Neighbour(settler, 4);
-        if (movement.Occupant(node) != 0)
+        if (movement.Occupant(node) is not null)
         {
             settler.Frame = 0x55;
             settler.Timer = 0;

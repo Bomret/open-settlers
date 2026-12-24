@@ -137,7 +137,6 @@ public sealed class StorageDistribution(
         if (
             storage.LeavingCount == 0
             && buildings.OfFlag(asking) is { Worker: > 0 and var worker }
-            && worker < settlers.Count
             && settlers[worker] is { Activity: BuiltCastle } keeper
         )
         {

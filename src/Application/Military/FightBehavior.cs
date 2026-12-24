@@ -310,8 +310,7 @@ public sealed class FightBehavior(JobParts parts)
     void ComesOut(int slot, Settler settler, DefenderComesOut comes)
     {
         var here = Map.Index(settler.X, settler.Y);
-        var standing = Movement.Occupant(here);
-        if (standing != slot && standing != 0)
+        if (Movement.Occupant(here) is { } standing && standing != slot)
         {
             return;
         }
@@ -581,8 +580,11 @@ public sealed class FightBehavior(JobParts parts)
         for (var direction = 0; direction < Direction.Count; direction++)
         {
             var (x, y, index) = Movement.Neighbour(walker, direction);
-            var otherSlot = Movement.Occupant(index);
-            if (otherSlot == 0 || Settlers[otherSlot] is not { } other || other.Player == walker.Player)
+            if (
+                Movement.Occupant(index) is not { } otherSlot
+                || Settlers[otherSlot] is not { } other
+                || other.Player == walker.Player
+            )
             {
                 continue;
             }

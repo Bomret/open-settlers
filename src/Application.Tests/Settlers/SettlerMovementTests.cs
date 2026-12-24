@@ -25,12 +25,23 @@ public sealed class SettlerMovementTests
         movement.Move(7, settler, 4, 5, map.Index(4, 5));
 
         (
-            ((int, int, int, int))(
+            ((int?, int?, int, int))(
                 (movement.Occupant(map.Index(3, 4)), movement.Occupant(map.Index(4, 5)), settler.X, settler.Y)
             )
         )
             .Should()
-            .Be((0, 7, 4, 5));
+            .Be((null, 7, 4, 5));
+    }
+
+    [TestMethod]
+    public void TheSettlerOfTheSlot0HoldsHisNodeAsAnyOther()
+    {
+        var map = new Map(MapSize.Offered[0]);
+        var movement = Movement(map);
+
+        movement.Move(0, SettlerAt(3, 4), 4, 5, map.Index(4, 5));
+
+        movement.Occupant(map.Index(4, 5)).Should().Be(0);
     }
 
     [TestMethod]

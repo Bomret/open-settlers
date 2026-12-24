@@ -830,6 +830,65 @@ public sealed class PlayerEconomyTests
         }
     }
 
+    // INV-0020: the keeper of every player holds the node of his flag while he stands on it, the one with the settler slot 0 too. A settler who walks to
+    // the flag from the next node of the road waits there (the frame of a blocked step west) until the keeper has gone back in.
+    [TestMethod]
+    public void ASettlerBoundForTheFlagOfEachOfFourPlayersWaitsWhileTheKeeperStandsOnIt()
+    {
+        const int BlockedWest = 0x51 + 3;
+        var q = Quarters.Grid;
+        // A step takes longer than the 16 passes between two turns of a settler, so the walker has a turn while the keeper is on the flag.
+        var game = GameBench.Create(
+            ConstructionTables.Tables(stepTime: 200),
+            GameBench.Flat(Size),
+            setup: Setup(Players)
+        );
+        ForEachPlayer(game, q, CommandKind.PlaceCastle, 0, 0);
+        Flag(game, q);
+        Road(game, q);
+        var keepers = new Settler[Players];
+        for (var player = 0; player < Players; player++)
+        {
+            keepers[player] = game.Settlers.First(s => s.Player == player && s.Job is CastleSettler);
+            game.StorageOf(player).PutOutstanding(Good.Plank, null);
+        }
+
+        var walkers = new Settler?[Players];
+        var seen = Enumerable.Range(0, Players).Select(_ => new HashSet<string>()).ToArray();
+        for (var tick = 0; tick < 2000; tick++)
+        {
+            game.Tick();
+            for (var player = 0; player < Players; player++)
+            {
+                var (flagX, flagY) = (q.CastleX[player] + 1, q.CastleY[player] + 1);
+                if ((keepers[player].X, keepers[player].Y) != (flagX, flagY))
+                {
+                    continue;
+                }
+
+                if (walkers[player] is not { } walker)
+                {
+                    walker = game.Settlers[game.StandKnight(flagX + 1, flagY, player)];
+                    walker.Activity = new Walks { Errand = new ToStorage(), Heading = Heading.Facing(0) };
+                    walkers[player] = walker;
+                }
+                else if (walker.X == flagX)
+                {
+                    seen[player].Add("on the flag");
+                }
+                else if (walker.Frame == BlockedWest)
+                {
+                    seen[player].Add("waits");
+                }
+            }
+        }
+
+        for (var player = 0; player < Players; player++)
+        {
+            seen[player].Should().Equal(["waits"], because: $"the keeper of player {player} stands on the flag");
+        }
+    }
+
     [TestMethod]
     public void TheAttacksOfFourPlayersInOneTickAreMirrorImages()
     {

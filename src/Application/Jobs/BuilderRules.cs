@@ -248,7 +248,7 @@ public sealed class BuilderRules(JobParts parts) : JobRules<Builder>(parts)
     void Leave(int slot, Settler settler)
     {
         var (_, _, next) = _movement.Neighbour(settler, ToFlag);
-        if (_movement.Occupant(next) == 0)
+        if (_movement.Occupant(next) is null)
         {
             settler.Activity = new StepsOntoFlag
             {

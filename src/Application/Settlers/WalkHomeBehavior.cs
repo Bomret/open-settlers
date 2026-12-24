@@ -66,7 +66,7 @@ public sealed class WalkHomeBehavior(
     public void Claim(int slot, Settler settler)
     {
         var index = Map.Index(settler.X, settler.Y);
-        if (movement.Occupant(index) != 0)
+        if (movement.Occupant(index) is not null)
         {
             return;
         }
