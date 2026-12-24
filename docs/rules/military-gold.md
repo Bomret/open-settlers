@@ -49,8 +49,9 @@ is set (the worker inside, which a military building sets when its first knight 
 
 The request is served as the other requests of the flags are: the castle's hand-out of the phase routine (`0x42965c`, [Construction
 materials](construction-materials.md)) searches the flags for the class of gold, hands out one piece to the flag whose second request word
-ranks highest above `0xf`, and sets that word's rank to 0 until the next tail writes it again. The piece takes about 130 passes to reach the
-flag in the emulator's games, carried out of the castle by its keeper.
+ranks highest above `0xf`, and sets that word's rank to 0 until the next tail writes it again. The castle's keeper carries the
+piece out, and the carriers bring it to the building. In `gold-total-zero` the castle hands the first piece out at the pass 427, the keeper has
+laid it at 462, and it is in the watchtower at 813.
 
 **In the engine:** `CastleRoster.HandleGold` is the tail's part and `KnightRules.AskForGold` the first entry's write. A set whose catalog gives
 gold no request class asks for none. A handed-out piece goes through the castle's outstanding slots as every good does
