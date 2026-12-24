@@ -84,6 +84,35 @@ public sealed class StorageSwitchCommandTests
     }
 
     [TestMethod]
+    [DataRow(SwitchMode.Accept, false)]
+    [DataRow(SwitchMode.Refuse, true)]
+    [DataRow(SwitchMode.EmptyOut, true)]
+    public void AGoodsSwitchThatStopsAcceptingTakesTheGoodsBoundForTheStorageOutOfEveryStoragesSlots(
+        SwitchMode mode,
+        bool released
+    )
+    {
+        var (game, items, houses) = World(0, 0);
+        var own = new OutstandingSlot { Good = Good.Plank, Destination = houses[0].Flag };
+        var other = new OutstandingSlot { Good = Good.Stone, Destination = houses[1].Flag };
+        (items[0].FirstOutstanding, items[0].SecondOutstanding) = (other, own);
+        items[1].FirstOutstanding = own;
+        // The other setting first, so that accept is a change too; it releases, so the slots are filled again.
+        if (mode == SwitchMode.Accept)
+        {
+            Set(game, 0, 21, 5, StorageSwitch.Goods, SwitchMode.Refuse).Should().BeTrue();
+            items[0].SecondOutstanding = own;
+            items[1].FirstOutstanding = own;
+        }
+
+        Set(game, 0, 21, 5, StorageSwitch.Goods, mode).Should().BeTrue();
+
+        items[0].FirstOutstanding.Should().Be(other, because: "a good bound for another flag stays");
+        items[0].SecondOutstanding.IsFree.Should().Be(released);
+        items[1].FirstOutstanding.IsFree.Should().Be(released);
+    }
+
+    [TestMethod]
     public void ACommandForAnotherPlayersStorageChangesNothing()
     {
         var (game, items, houses) = World(0);

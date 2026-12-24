@@ -1,0 +1,67 @@
+# The goods a storage has handed out and not carried out yet (docs/rules/removal.md, "The goods a storage has handed out"), on layouts/storehouse-goods.jsonc with
+# the basic content set, no install:
+#   sh tools/play-run.sh storehouse-slot-goods --layout layouts/storehouse-goods.jsonc --content content/basic --fps 10
+# The castle at 6,10 holds 6 planks and 5 stones, and the storehouse at 10,10 gets a stone from the stonecutter. A guard hut at 10,13 asks for materials: in one
+# pass the castle hands out a plank and the storehouse its stone. The game stands still from a fast-forward to the next shot, so a click before the shot comes
+# while the keeper still stands inside.
+wait 0.3
+name store 10 10 storehouse
+fast-forward until ticks >= 1600 max 40000
+wait 0.2
+shot stocked 8 10 6 2
+expect store.stock:stone = 1
+button Guard hut
+click-tile 10 13
+button Guard hut
+wait 0.3
+name hut 10 13 building
+
+# The storehouse goes with the stone in its slot: the stone counts lost, and the site asks again. The castle serves it, which holds the only stones left.
+fast-forward until planks = 5 max 1000
+expect store.stock:stone = 0
+expect stones = 5
+button Remove
+click-tile 10 10
+button Remove
+wait 0.2
+shot razed 8 10 6 2
+fast-forward until stones = 4 max 1000
+
+# The castle's goods switch refuses with the stone in its slot: the slot keeps the stone, the keeper carries it out, and the hut gets it.
+click-tile 6 10
+wait 0.2
+button Goods refuse
+wait 0.2
+shot refused 8 10 6 2
+fast-forward until count guard-hut = 1 max 1000
+fast-forward until ticks >= 4000 max 40000
+wait 0.3
+expect hut.constructing = false
+expect stones = 4
+expect planks = 4
+shot built 8 10 6 2
+button Goods accept
+
+# A second guard hut goes with a plank for it in the castle's slot: the plank leaves the slot and does not come back to the stock.
+button Guard hut
+click-tile 7 13
+button Guard hut
+wait 0.3
+button Road
+click-tile 8 14
+click-tile 9 14
+click-tile 10 14
+click-tile 11 14
+button Road
+wait 0.5
+fast-forward until planks = 3 max 1000
+button Remove
+click-tile 7 13
+button Remove
+wait 0.2
+shot released 10 11 7 2
+fast-forward until ticks >= 6000 max 40000
+wait 0.3
+expect planks = 3
+expect flag-goods:7,11 = 0
+shot end 10 11 7 2

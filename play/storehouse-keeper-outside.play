@@ -1,0 +1,33 @@
+# A storehouse goes while its keeper stands outside with a good (docs/rules/removal.md, "The goods a storage has handed out"), on layouts/storehouse-goods.jsonc with
+# the basic content set, no install:
+#   sh tools/play-run.sh storehouse-keeper-outside --layout layouts/storehouse-goods.jsonc --content content/basic --fps 10
+# The storehouse at 10,10 hands out its stone for a guard hut at 10,13. The keeper stands on the flag at 11,11 with the stone when the storehouse is taken down. The
+# stone goes with his job. The hut is not told, so it asks for no other stone: the castle keeps its stones, those the
+# stonecutter adds included, and the hut stays a site.
+wait 0.3
+fast-forward until ticks >= 1600 max 40000
+wait 0.2
+shot stocked 8 10 6 2
+button Guard hut
+click-tile 10 13
+button Guard hut
+wait 0.3
+name hut 10 13 building
+name keeper 10 10 castle-settler
+fast-forward until planks = 5 max 1000
+fast-forward until ticks >= 1652 max 20
+expect-at 11 11 castle-settler
+expect keeper.next = 0x0d
+button Remove
+click-tile 10 10
+button Remove
+wait 0.2
+shot razed 8 10 6 2
+wait 0.2
+expect keeper.state = 0x10
+expect flag-goods:11,11 = 0
+fast-forward until ticks >= 4000 max 40000
+wait 0.3
+expect stones >= 5
+expect hut.constructing = true
+shot waits 8 10 6 2

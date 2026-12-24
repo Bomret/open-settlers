@@ -11,7 +11,7 @@ namespace OpenSettlers.Application.Buildings;
 // waited); and the split of a road by a flag put on one of its nodes (docs/rules/roads.md#a-flag-on-a-road): Road_SplitAtFlag
 // 0x4662e2 with the walk Road_GatherSettlers 0x463a40 (Gather) and the join of the flag to each end flag, Road_LinkHalf 0x466719.
 // The split is the inverse of the join of a flag taken down (JoinRoads). **Not ported:** what the player's own block holds (the
-// per-player request words, the counts of the buildings), the storage item's request fields (0x4312ed's last loop), the
+// per-player request words, the counts of the buildings), the
 // territory the castle held, the boatmen of the water roads, and the click on the castle (the check gives it class 0, so the click
 // is refused). A military building (types 0xb, 0x15, 0x16) takes its knights home and runs the territory update (0x4617fd), and the
 // update's pass 0x45ed5f takes down what stands on a node that loses its owner (TakeDownLostNode); docs/rules/removal.md.
@@ -985,8 +985,8 @@ public sealed class Removal(
     }
 
     // The storage branch of 0x4617fd for a building with a storage item (the castle's is reached by the capture, TakeDown; docs/rules/storehouse.md,
-    // "The take-down"): the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item; the original
-    // also counts the goods in the item's outstanding slots, +0x3a to +0x3e, lost, which is not ported), the item is freed with its stock, and the
+    // "The take-down"): the goods of the item's outstanding slots (+0x3a to +0x3e) count lost toward their destinations, the second one only where the first
+    // slot holds one (0x461a42 to 0x461a78), the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item), the item is freed with its stock, and the
     // settlers of the building's node in state 1 or 15 go on in slot order: the first twelve leave (state 0x1c), each further one is freed, and a
     // freed knight takes its weight off the owner's strength and its level's count. The original also lowers the count of every other job; the
     // engine holds only the knights'. The keeper, no settler of those states, is sent home by the worker branch that follows.
@@ -995,6 +995,15 @@ public sealed class Removal(
         if (storages?.OfBuilding(buildings.SlotOf(building)) is not { } item)
         {
             return;
+        }
+
+        if (!item.FirstOutstanding.IsFree)
+        {
+            CountLost(item.FirstOutstanding.Good, item.FirstOutstanding.Destination);
+            if (!item.SecondOutstanding.IsFree)
+            {
+                CountLost(item.SecondOutstanding.Good, item.SecondOutstanding.Destination);
+            }
         }
 
         foreach (var entry in item.Catalog.Goods.Where(entry => entry.CountsAgainstResource1))
@@ -1235,10 +1244,10 @@ public sealed class Removal(
 
     // 0x4312ed: what waits for the building at a flag is released. A settler on its way to the flag (the mode below 0: a worker to the building, a settler
     // that walks to the storage picked at that flag) goes home, and picks a storage again;
-    // a carrier that carries a good there loses the destination; a good on any flag that was to go to the flag loses its
-    // destination and its direction, and the flag gets its turn again. The loop over the storage items clears the two outstanding slots
-    // (+0x3a to +0x3e) of an item whose flag is released: the engine holds none, its storage lays a handed-out good on its own flag at
-    // once, so the loop has no counterpart.
+    // a carrier that carries a good there loses the destination, and so does a keeper who takes a good out of his storage; a good on any flag that was to go to the flag loses its
+    // destination and its direction, and the flag gets its turn again. The loop over the storage items (0x431882 to 0x431924) empties
+    // each outstanding slot that names the flag, the second one first; the second slot moves up into an emptied first one. The good is gone: it does not return
+    // to the stock, and nothing counts it lost. The loop reads the destination alone, so a free slot that still names the flag counts as well.
     void ReleaseGoodsFor(int flag, bool walkersToo = true)
     {
         for (var walker = 0; walker < settlers.Count; walker++)
@@ -1253,12 +1262,9 @@ public sealed class Removal(
                 SendHome(walker, settler);
                 Touch(walker, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());
             }
-            else if (
-                settler.Activity is WalksRoad { Load: { Destination: { } destination } load } road
-                && destination == flag
-            )
+            else if (WithoutDestination(settler.Activity, flag) is { } unbound)
             {
-                settler.Activity = road with { Load = load with { Destination = null } };
+                settler.Activity = unbound;
                 Touch(walker, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());
             }
         }
@@ -1303,11 +1309,42 @@ public sealed class Removal(
                 TouchFlag(holder, EventType.ReleaseGoodsFor, history.FlagId(flag).ToString());
             }
         }
+
+        foreach (var item in storages?.All ?? [])
+        {
+            if (item.SecondOutstanding.Destination == flag)
+            {
+                item.SecondOutstanding = item.SecondOutstanding with { Good = Good.None };
+            }
+
+            if (item.FirstOutstanding.Destination == flag)
+            {
+                item.TakeOutstanding();
+            }
+        }
     }
 
+    // The activity of a settler whose good is bound for the flag, without that destination: a carrier on his road, and a keeper with a good at his door
+    // (state 0xb), on the step (state 5 before 0xd), or on the flag (state 0xd). Null for any other settler.
+    static Activity? WithoutDestination(Activity activity, int flag) =>
+        activity switch
+        {
+            WalksRoad { Load: { } load } road when load.Destination == flag => road with
+            {
+                Load = load with { Destination = null },
+            },
+            StepsOutWithGood steps when steps.Destination == flag => steps with { Destination = null },
+            WaitsOutStep { Then: PutsDownGood lays } wait when lays.Destination == flag => wait with
+            {
+                Then = lays with { Destination = null },
+            },
+            PutsDownGood lays when lays.Destination == flag => lays with { Destination = null },
+            _ => null,
+        };
+
     /// <summary>
-    /// The goods part of the release (<c>0x4311e6</c>), which a storage's refusing or emptying goods switch runs: a carrier's good and each good on
-    /// a flag that was to go to the flag lose it, and the flags get their turn again. The events take the command's <paramref name="cause"/>.
+    /// The goods part of the release (<c>0x4311e6</c>), which a storage's refusing or emptying goods switch runs: a carrier's good, a keeper's good, and each good on
+    /// a flag that was to go to the flag lose it, the flags get their turn again, and the outstanding slots of the storages that name the flag are emptied. The events take the command's <paramref name="cause"/>.
     /// </summary>
     public void ReleaseCarrierGoods(int flag, Cause cause)
     {

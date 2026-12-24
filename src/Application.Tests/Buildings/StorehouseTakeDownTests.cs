@@ -93,6 +93,110 @@ public sealed class StorehouseTakeDownTests
         game.Flags[building.Flag].IsStorage.Should().BeFalse();
     }
 
+    // A building site at the flag of the row 6, each fill byte counting two goods on their way to it.
+    static Building Site(Game game, int flagX)
+    {
+        var flag = game.Flags.SlotAt(flagX, 6);
+        var site = new Building(BuildingType.Woodcutter, flagX - 1, 5, flag, constructing: true)
+        {
+            FillLow = 2,
+            FillHigh = 2,
+        };
+        ((BuildingTable)game.Buildings).Add(site);
+
+        return site;
+    }
+
+    static OutstandingSlot Bound(Good good, Building site) => new() { Good = good, Destination = site.Flag };
+
+    [TestMethod]
+    public void ATakenDownStorehouseCountsTheGoodsOfItsSlotsLostTowardTheirSites()
+    {
+        var game = World();
+        var (_, item) = Storehouse(game);
+        var (first, second) = (Site(game, 18), Site(game, 20));
+        item.FirstOutstanding = Bound(Good.Plank, first);
+        item.SecondOutstanding = Bound(Good.Stone, second);
+
+        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+
+        (first.FillLow, first.FillHigh).Should().Be((1, 2), because: "the plank of the first slot is lost");
+        (second.FillLow, second.FillHigh).Should().Be((2, 1), because: "the stone of the second slot is lost");
+    }
+
+    [TestMethod]
+    public void AGoodOfAFreeSlotCountsNothingLost()
+    {
+        var game = World();
+        var (_, item) = Storehouse(game);
+        var site = Site(game, 18);
+        item.FirstOutstanding = Bound(Good.None, site);
+        item.SecondOutstanding = Bound(Good.None, site);
+
+        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+
+        (site.FillLow, site.FillHigh)
+            .Should()
+            .Be((2, 2), because: "a free slot keeps its destination and holds no good");
+    }
+
+    [TestMethod]
+    public void GoldInASlotOfATakenDownStorehouseLeavesTheGameWithTheStocksGold()
+    {
+        var game = World();
+        var (_, item) = Storehouse(game);
+        item.Add(Good.Gold, 2);
+        item.FirstOutstanding = new OutstandingSlot { Good = Good.Gold };
+        game.Map.Resource1Total = 50;
+
+        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+
+        game.Map.Resource1Total.Should().Be(47);
+    }
+
+    // Each slot holds the slot's good for the site at 17,5 (r, taken down in the test) or the one at 19,5 (k), - a free slot that keeps the released
+    // destination. A slot is shown as its good's first letter, - for none, and the destination's letter.
+    [TestMethod]
+    [DataRow("Pr", "Sk", "Sk", "-k", DisplayName = "the first: the second moves up")]
+    [DataRow("Pk", "Sr", "Pk", "-r", DisplayName = "the second: the first stays")]
+    [DataRow("Pr", "Sr", "-r", "-r", DisplayName = "both")]
+    [DataRow("Pk", "Sk", "Pk", "Sk", DisplayName = "neither")]
+    [DataRow("-r", "Sk", "Sk", "-k", DisplayName = "a free first slot moves up as well")]
+    public void ATakenDownSiteTakesTheGoodsBoundForItsFlagOutOfTheSlots(
+        string first,
+        string second,
+        string firstAfter,
+        string secondAfter
+    )
+    {
+        var game = World();
+        var (_, item) = Storehouse(game);
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 17, 5).Should().BeTrue();
+        var (released, kept) = (game.Flags.SlotAt(18, 6), game.Flags.SlotAt(20, 6));
+        item.FirstOutstanding = Slot(first);
+        item.SecondOutstanding = Slot(second);
+        var stock = (item.Count(Good.Plank), item.Count(Good.Stone));
+
+        game.Removal.RemoveBuildingAt(17, 5).Should().BeTrue();
+
+        (item.FirstOutstanding, item.SecondOutstanding).Should().Be((Slot(firstAfter), Slot(secondAfter)));
+        (item.Count(Good.Plank), item.Count(Good.Stone))
+            .Should()
+            .Be(stock, because: "a released good does not return to the stock");
+
+        OutstandingSlot Slot(string text) =>
+            new()
+            {
+                Good = text[0] switch
+                {
+                    'P' => Good.Plank,
+                    'S' => Good.Stone,
+                    _ => Good.None,
+                },
+                Destination = text[1] == 'r' ? released : kept,
+            };
+    }
+
     [TestMethod]
     public void ANewStorehouseThatTakesTheFreedItemHoldsNothingOfTheOldOne()
     {
@@ -208,12 +312,76 @@ public sealed class StorehouseTakeDownTests
             .Match(activity => activity is ClaimsHomeNode || activity is SearchesHome);
     }
 
+    // The three activities of a keeper with a good in his hands: at the door, on the step onto the flag, and on the flag.
+    static Activity Carries(int state, int destination)
+    {
+        var lays = new PutsDownGood { Good = Good.Plank, Destination = destination };
+
+        return state switch
+        {
+            0xb => new StepsOutWithGood { Good = Good.Plank, Destination = destination },
+            5 => new WaitsOutStep { Then = lays },
+            _ => lays,
+        };
+    }
+
+    static (Good Good, int? Destination) Carried(Activity activity) =>
+        activity switch
+        {
+            StepsOutWithGood steps => (steps.Good, steps.Destination),
+            WaitsOutStep { Then: PutsDownGood lays } => (lays.Good, lays.Destination),
+            PutsDownGood lays => (lays.Good, lays.Destination),
+            _ => (Good.None, null),
+        };
+
+    [TestMethod]
+    [DataRow(0xb)]
+    [DataRow(5)]
+    [DataRow(0xd)]
+    public void TheGoodInTheKeepersHandsLosesOnlyTheDestinationThatIsReleased(int state)
+    {
+        var game = World();
+        var (building, _) = Storehouse(game);
+        var keeper = game.Settlers[building.Worker];
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 17, 5).Should().BeTrue();
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 19, 5).Should().BeTrue();
+        keeper.Activity = Carries(state, game.Flags.SlotAt(18, 6));
+
+        game.Removal.RemoveBuildingAt(19, 5).Should().BeTrue();
+        Carried(keeper.Activity).Should().Be((Good.Plank, game.Flags.SlotAt(18, 6)), because: "another flag goes");
+
+        game.Removal.RemoveBuildingAt(17, 5).Should().BeTrue();
+        Carried(keeper.Activity).Should().Be((Good.Plank, null), because: "the keeper keeps the plank");
+    }
+
+    [TestMethod]
+    [DataRow(0xb)]
+    [DataRow(5)]
+    [DataRow(0xd)]
+    public void AKeeperWithAGoodLosesItWithTheStorehouseAndItsSiteIsNotTold(int state)
+    {
+        var game = World();
+        var (building, _) = Storehouse(game);
+        var keeper = game.Settlers[building.Worker];
+        var site = Site(game, 18);
+        keeper.Activity = Carries(state, site.Flag);
+
+        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+
+        keeper.Job.Should().BeOfType<Carrier>();
+        Carried(keeper.Activity).Good.Should().Be(Good.None);
+        game.Flags[building.Flag].Places.Should().OnlyContain(place => place.IsEmpty, because: "nobody lays the good");
+        (site.FillLow, site.FillHigh).Should().Be((2, 2), because: "the count of the site stays one too high");
+    }
+
     [TestMethod]
     public void AStorehouseThatFallsWithItsLandIsTakenDownAsTheClickTakesItDown()
     {
         var game = World();
         var (building, item) = Storehouse(game);
         item.Add(Good.Log, 7);
+        var site = Site(game, 18);
+        item.FirstOutstanding = Bound(Good.Plank, site);
         var waiting = Waits(game, item, new Knight(1));
         game.Players.Strength[0] = 10;
         game.Players.KnightsAt[0][1] = 1;
@@ -225,6 +393,7 @@ public sealed class StorehouseTakeDownTests
         game.Settlers[waiting].Activity.Should().BeOfType<ClaimsHomeNode>();
         game.Players.Strength[0].Should().Be(10, because: "a settler that escapes stays a knight");
         game.Players.KnightsAt[0][1].Should().Be(1);
+        site.FillLow.Should().Be(1, because: "the plank of the slot is lost");
     }
 
     [TestMethod]

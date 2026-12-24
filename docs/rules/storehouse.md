@@ -14,6 +14,8 @@ The recordings lie in these files:
 - `src/Adapters.Tests/Storage/storage-switches.txt` holds the panel's six buttons and the emptying of the castle's goods and settlers.
 - `src/Adapters.Tests/Storage/keeper-carry-out.txt` holds the hand-outs of a castle and of a storehouse, their keepers' ways out and in, and the direct path.
 - `src/Adapters.Tests/Buildings/storehouse-takedowns.txt` holds the take-down of a storehouse.
+- `src/Adapters.Tests/Storage/slot-releases.txt` holds the outstanding slots and the keeper's good when a storehouse or a served site goes, and at a refuse
+  press on the goods switch.
 - The scenario `capture-castle` of `src/Adapters.Tests/Military/military-capture.txt` holds the capture of a castle with settlers in it.
 
 Each take-down and capture recording runs to the end of the burn.
@@ -133,6 +135,8 @@ an emptying storage too ([The switches](#the-switches)). It does not look at the
 keeper. So a castle under construction and a storehouse whose keeper has not arrived each fill their two slots and stop. The keeper
 carries both goods out when he takes his place.
 
+What a take-down, a release, and the goods switch do to the slots stands in [Removal](removal.md#the-goods-a-storage-has-handed-out).
+
 ## A settler waiting in the storehouse
 
 **Status:** confirmed (`0x43cd06`, `0x43cc5f`, `0x438eeb`), **emulated**.
@@ -154,7 +158,8 @@ head is cleared where it names him.
 castle, and `0xa`, the storehouse. The branch runs after the territory update where the type is `0x60`. Where bit 4 of the
 building's byte 5 is set (the item stands) it:
 
-1. Counts the goods in the item's request fields lost (`Good_CountLost`, `0x462c8d`). It takes the words at `+0x20` and
+1. Counts the goods in the item's [outstanding slots](#the-outstanding-slots) lost (`Good_CountLost`, `0x462c8d`,
+   [Removal](removal.md#the-goods-a-storage-has-handed-out)). It takes the words at `+0x20` and
    `+0x22` of the item off the total of resource 1 (`+0x4c` of the game state).
 2. Frees the item (`Table120_Free`, `0x45e012`). The goods in stock are gone with it.
 3. Walks the settler table up to its high-water mark. A settler whose node is the building's and whose state is 1 or 15 is a
@@ -265,6 +270,7 @@ The releases are two parts of `Flag_ReleaseGoods` (`0x4312ed`):
   whose destination is the flag loses it.
 - So does each good on a place of any flag (the shared tail `0x43144f`). A good with a direction keeps none, and its flag gets
   its turn again, as the take-down's release does ([Removal](removal.md#taking-a-building-down)).
+- The same tail empties each storage's outstanding slot that names the flag ([Removal](removal.md#the-goods-a-storage-has-handed-out)).
 
 A good with no destination looks for a storage again at its flag's next turn, and a refusing storage is no pick.
 
@@ -484,14 +490,11 @@ storehouse's count of settlers without a job goes from 1 to 0 and its count sent
 - **The take-down** (`Removal.FreeStorage`) runs in `TakeBuildingDown` for every building that has a storage item. That covers
   a click, the computer's take-down, the radius-2 sweep of a capture (`Removal.HandOver`), and a lost node
   (`Removal.TakeDownLostNode`).
-- The take-down takes the stock's gold goods off the total of resource 1 and frees the item with its stock. The settlers on the
+- The take-down counts the goods of the outstanding slots lost, takes the stock's gold goods off the total of resource 1 and frees the item with its stock. The settlers on the
   building's node in the activities of states 1 and 15 go on in slot order. The first twelve go to state `0x1c`, and each
   further one is freed. A freed knight takes its weight off its owner's strength and its level's count
   (`PlayerBlocks.KnightsAt`). The keeper is sent home by the worker branch (`SendWorkerHome`).
-- **Not ported:** the count of the other jobs, since the engine holds only the knights'. Also not ported are the goods of the
-  item's outstanding slots (`+0x3a` to `+0x3e`) counted lost by `Good_CountLost`. The last loop of `0x4312ed` clears those
-  slots, and it is not ported either. It clears the second slot where its flag word names the released flag. It moves the
-  second slot into the first where the first names it.
+- **Not ported:** the count of the other jobs, since the engine holds only the knights'.
 - **Emulated:** `down-store-few` and `down-store-many` of `src/Adapters.Tests/Buildings/storehouse-takedowns.txt`, quoted by
   `StorehouseTakeDownTests`.
 - A click on an own storehouse gets click class 3 of the check `0x44b6e6`, so the remove tool offers it. The storehouse has

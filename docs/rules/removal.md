@@ -130,9 +130,52 @@ falls past the free slots at its end). It takes about 8 turns, 264 passes.
 
 **Emulated:** the games `hut-inside` (the worker is inside at the pass 571; it takes state `0x19` and walks home to the castle; the building
 burns until its slot is free at the pass 857) and `hut-flag-freed` match. **Inferred, not ported:** the buildings' and the castle's counts in
-the player block, the outstanding slots of the storage items (the last loop of `0x4312ed`, [Storehouse](storehouse.md#in-the-engine)), a worker that is outside the hut (what it does when
+the player block, a worker that is outside the hut (what it does when
 it comes back to a hut that is gone is not recovered), the castle's branch (the territory), and a good whose
 destination flag holds no building (the program reads a null pointer there; the engine leaves it).
+
+### The goods a storage has handed out
+
+**Status:** confirmed (`0x4617fd`, `0x4312ed`), **emulated** (`src/Adapters.Tests/Storage/slot-releases.txt`).
+
+A good that a storage has handed out lies in one of the two [outstanding slots](storehouse.md#the-outstanding-slots) of the storage's item, or in
+the hands of the storage's keeper, until he lays it on the flag. The fill byte of the site that it is bound for counts it.
+
+**The storage goes.** `Building_Remove` counts the good of the first slot lost toward the slot's destination (`Good_CountLost`, `0x462c8d`,
+[A good that is lost](#a-good-that-is-lost)), then the good of the second slot, which it reads only where the first slot holds a good (`0x461a42` to
+`0x461a78`). After that it takes the stock's gold off the total and frees the item. A fill byte that counts one less lets its site ask again.
+
+**The keeper is outside.** The branch that sends the worker home sets byte 11 of a settler of the job 4 to 0 (`0x461f8a`). A keeper with a good in his hands loses it with
+his job and walks home. His word 12 is not read, so the site is not told, and its fill byte stays one too high.
+
+**The flag a good is bound for is released.** `Flag_ReleaseGoods` runs for the flag of a building that goes, and changes nothing else about the
+storage:
+
+- A keeper with a good for the flag in his hands (state 3 or `0xd`, or state 5 or `0xb` with the next state `0xd`) keeps the good, and its destination becomes 0.
+  He lays it as a good with no destination.
+- The last loop (`0x431882` to `0x431924`) looks at each storage item in use, of every player. Where the second slot's word `+0x3e` names the flag, its good `+0x3b` becomes 0 and
+  the word stays. Then, where the first slot's word `+0x3c` names it, the second slot moves up as in the
+  [carry-out](storehouse.md#the-keeper). The loop does not test whether a slot holds a good, so a free first slot whose word still names the flag takes the
+  second slot's good.
+
+A good taken out of a slot is gone. It does not return to the stock, and nothing counts it lost.
+
+**The goods switch.** The refuse and the empty-out button of the goods switch run the goods part of the release (`0x4311e6`) for the storage's own flag. Its tail
+(`0x43144f`) runs through the same loop. It empties the slots of every storage that name the storage's flag. Goods that the storage's own slots hold for other flags stay, and
+its keeper goes on carrying them out.
+
+**Emulated:** a storehouse serves two sites, and the castle has nothing to hand out.
+
+- `storehouse-down`: the storehouse goes with a plank for each site in its slots. The fill bytes of both sites fall by one at once. The castle, which has planks
+  again, hands out for both sites from the seventh pass after the take-down on.
+- `flag-first-slot`, `flag-second-slot`, `flag-both-slots`: a site goes, and the slots with a plank for it are emptied. The slot that stays moves up where it
+  was the second one.
+- `keeper-outside`: the storehouse goes while its keeper stands on the flag. The two goods of the slots count lost, and the plank in his hands does not.
+- `keeper-outside-site-down`: the site that the keeper's plank is bound for goes. He lays the plank with no destination.
+- `goods-refused`: a refuse press leaves both slots as they are.
+
+The loop's use of a word that a free slot keeps is confirmed by address and tested on made-up tables.
+`play/storehouse-slot-goods.play` and `play/storehouse-keeper-outside.play` play the take-down, the refuse press, and the release on the basic set.
 
 ### The burning draw
 
@@ -331,6 +374,8 @@ the castle, the hut's flag, and a flag as a road, a node of no road, and a node 
 - The states `0x44` and `0x45` (`Dismissed`, `Rejoined`) and the carrier's end-of-road counting (`Wait` in `src/Application/Transport/CarrierBehavior.cs`).
 - Departures: the engine's flag table has no dummy, so a flag can hold slot 0, and a settler's target 0 would match it; the original's test of a waiting settler's target (state 1) is left out, and so is the match of a walk to a storage (`ToStorage`), which names no flag ([Goods at a flag](goods.md) states the dummy); a carrier that waits has the
   flag's slot in the target where the original keeps a pointer, so the bytes of a settler in state `0x19` that was one are masked in the test.
+- The goods a storage has handed out: `Removal.FreeStorage` counts the slots' goods lost, and `Removal.ReleaseGoodsFor` takes the released destination from the
+  keeper's good and empties the slots. Tests: `SlotReleaseRecordingTests` (`slot-releases.txt`), `StorehouseTakeDownTests`, and `StorageSwitchCommandTests` (made-up tables).
 - The drawing: the stand-in button "Remove" in `MapViewControl`. A building that burns is drawn with its flames over it until its
   countdown runs out (`ObjectDraws.Of`, ADR 0021); the view derives the countdown at the game's clock and writes no game state (INV-0016).
   The History Edition source reads the flame lists (`FlameLists`, `src/Import.HistoryEdition/`) and picks a type's list by the
