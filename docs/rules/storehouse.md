@@ -128,7 +128,8 @@ for none. The words `+0x3c` and `+0x3e` are their destinations, a flag's slot or
 clears both slots.
 
 A hand-out puts the good into the first slot where that is empty, and else into the second. It lists only storages whose second
-slot is empty, so a storage with two goods hands nothing more out. It does not look at the room on the storage's flag, and it asks for no
+slot is empty, so a storage with two goods hands nothing more out. The test comes before the one of the goods switch (`0x429784`), so it holds back
+an emptying storage too ([The switches](#the-switches)). It does not look at the room on the storage's flag, and it asks for no
 keeper. So a castle under construction and a storehouse whose keeper has not arrived each fill their two slots and stop. The keeper
 carries both goods out when he takes his place.
 
@@ -234,7 +235,7 @@ site](construction-materials.md#the-castles-hand-out)):
 ## The switches
 
 **Status:** confirmed (`0x447956` to `0x447ba6`, `0x429784`, `0x438eeb`, `0x42ede2`). **Emulated**
-(`src/Adapters.Tests/Storage/storage-switches.txt`) for the six handlers. Also emulated (`settler-searches.txt`,
+(`src/Adapters.Tests/Storage/storage-switches.txt`) for the six handlers and the two empty-outs. Also emulated (`settler-searches.txt`,
 `storage-searches.txt`) for a press while a settler or a good is on its way to the storage.
 
 A storage has two switches, one for goods and one for settlers, each set to accept, refuse, or empty out. The panel of a castle
@@ -281,11 +282,16 @@ What the switches change:
   `panel-buttons`). The searches' reading of the bits is confirmed by address and tested on made-up tables. No recording of a
   search over a refusing storage exists.
 - **Emptying goods.** The hand-out routine (`0x42965c`) lists a storage for the race only with byte 1 bit 1 clear. For an item
-  with the bit set (`0x429784`), the branch to `0x429901` goes through the good numbers 25 down to 0. It takes a good whose
+  with the bit set (`0x429784`), the branch to `0x42992b` goes through the good numbers 25 down to 0. It takes a good whose
   stock word is not 0. Of those, it takes the one with the greatest byte in the player's evacuation order. The byte must be
   above 0 and above every earlier one.
-  With none it does nothing. Otherwise the stock falls by one, and the good number plus 1 goes into the item's first free
-  outstanding slot (`+0x3a`, else `+0x3b`) with destination 0. The keeper carries it to the flag later.
+  With none it does nothing. Otherwise the stock falls by one (`0x429893`), and the good number plus 1 goes into the item's first free
+  outstanding slot (`+0x3a`, else `+0x3b`) with destination 0 (`0x4298a1` to `0x4298fb`). The branch runs at each step of the drawn order
+  until both slots are taken. It does not look at the room on the flag. The [keeper](#the-keeper) carries the good to the flag,
+  where it lies with no destination.
+- **Emulated** (`storage-switches.txt`, `castle-goods-empty-out`): the button is pressed at the pass 200. Two goods leave the stock at the pass 229, and
+  each further one at the first routine after the keeper took a good (the passes 262, 328, 394, and so on). The first four reach the flag at the passes
+  264, 330, 396, and 478. The gold (code 15), of the highest order, goes first, and the gold ore (code 14) follows.
 - **The evacuation order** is the player block's bytes from `+0x60`. `Player_SetGoodsOrder` (`0x445643`) writes them, and the
   panel's reset button `0x447e1c` calls it. The order's bytes by good code are:
   - Codes 1 to 10: 5, 3, 6, 1, 2, 4, 7, 8, 9, 10.
@@ -330,15 +336,11 @@ without this part. The play-script verb is `set-switch <x> <y> goods|settlers ac
 The engine departs in these places:
 
 - **Stand-in:** the panel's refuse and empty-out buttons act on a plain click. The engine tests no second pointer button.
-- **Stand-in:** the goods an emptying storage sends out lie on the storage's own flag at once, with no destination
-  (`StorageDistribution.Evacuate`). The original puts them into the outstanding slots, as a hand-out does. So an
-  emptying storage hands out one good per step and cycle until its stock is gone. The original takes at most two into its
-  slots, and the next after the settler has carried one out. The recording `castle-goods-empty-out` shows two goods leave the
-  stock at the first routine, the third 33 passes later. `StorageSwitchRecordingTests` compares the order of all recorded
-  departures from the stock, which is the original's, and no timing.
 - **Stand-in:** the evacuation order is a rule table value of each good (`GoodEntry.EvacuationRank`), the same for every
   player. The History Edition source reads it from `0x445643`. The basic set's rank is the good's transport priority. The
   original keeps the order in the player block, where a panel changes it. The engine has no such panel.
+- `StorageDistribution.Evacuate` is the empty-out branch. `StorageSwitchRecordingTests` compares the stock, the slots, the keeper's bytes, and the goods of
+  the castle's flag with `castle-goods-empty-out` after each pass.
 - A refusing or emptying goods switch runs the goods part of the release (`0x4311e6`). `Removal.ReleaseCarrierGoods` is the
   loops of the take-down's release without its settlers part.
 - A settler on its way to a storage whose settlers switch changes is sent to pick again at once (`SetSwitchHandler`). It

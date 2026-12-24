@@ -7,6 +7,8 @@
 # Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
 # engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
+# Re-pinned for the empty-out through the slots (docs/rules/storehouse.md, "The switches"): the castle takes a good out of its stock only while a slot is free, and the
+# keeper carries it out. Moved parts: the stock and the slots of the emptying castle, and the ticks at which its goods reach the flags.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -53,4 +55,4 @@ expect-event castle switch-set
 expect stones < 3
 # The digest of the game after the four switch commands and the refused one, pinned from this run: the switch states of the three storages are part of it.
 # The digest mixes every storage past a player's first (stock, waiting settlers, counts of leaving and jobless settlers), so this pin moves with a storehouse's holdings.
-expect digest = 9f4c3a559ab232f7
+expect digest = 7c4ef5547443bcda
