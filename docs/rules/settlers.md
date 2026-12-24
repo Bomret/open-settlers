@@ -194,6 +194,9 @@ draw record. `0x44fff3` reads it. The job does not index the tables. The constan
 - Job 0, the carrier (`0x43f8ae`): no constant, so the word is the figure byte. The carried good adds its own word, the 16-bit word
   at `0x43f4b7` plus 2 * good (`0x43f904`). Its high byte is the row of the figure bases. The log adds `0x1400`
   ([Drawing a carrier with a good](goods.md#drawing-a-carrier-with-a-good)).
+- Job 4, a storage's keeper (stub `0x43f764`, handler `0x43f8a4`): draws nothing in state 10. In every other state it goes on in
+  the carrier's handler at `0x43f8ce`, so the word is the figure byte plus the word of the good in byte 11. He looks like a
+  carrier, and he holds the good on his step out of the door ([Storehouse](storehouse.md#the-keeper)).
 - Job 5, the woodcutter (stub `0x43f76c`, handler `0x43fb6b`): a figure byte below 0x80 gets `0x0b00` (`0x43fc16`, the walk).
   It gets `0x1000` (`0x43fc0b`) where byte 13 is 0x80, byte 14 is 1, and the state is 0x10. That is the way back with the log
   ([Woodcutting](woodcutting.md#the-cut)). A figure byte from 0x80 gets `0x0e80` (`0x43fbe5`), so its word is `0x0f00` plus the
@@ -422,8 +425,7 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   **Emulated:** a carrier and a worker go home from the states `0x44` and `0x19` and `0x1c`.
 
 **Not ported:** the commands that tear down, the boatman's state `0x1a` (`0x4350f8`; water roads are not ported), the fight check
-of state `0x35` of the knights (`0x435e5d`: a knight of another player, [Removal](removal.md#taking-a-military-building-down)), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, the entry of the jobs 4 and 21 into
-a storage (`0x43ceea`, and `0x43cc5f`, which also counts the settler in the word `0x40` of the storage item), the chain of
+of state `0x35` of the knights (`0x435e5d`: a knight of another player, [Removal](removal.md#taking-a-military-building-down)), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, the chain of
 blocked settlers, and a storage other than the castle. **Confirmed** by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the
 state `0x19` is drawn (the frame `0x52` picks the sequence) and the state `0x1c` is not. **Inferred:** the second and third rings of the random search and its last phase without end (no run
 reaches them: the scenarios find a node in the first ring), the ring masks of those phases are read from the code only.

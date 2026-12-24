@@ -260,6 +260,13 @@ setup of the mission 6 branch of `0x41eeeb` for player 1, and the start-of-missi
 A line per building lists the knights, the item bytes, the owned-node counts, and the nodes that changed hands.
 `src/Adapters.Tests/Military/mission-placements.txt` holds its game, and `docs/rules/military-buildings.md` the rules it checks.
 
+### The hand-out of the construct verbs
+
+`construct:`, `mine:`, and `gold:` run the phase routine `0x42965c`, which hands the storages' goods out. The harness takes no settler dummy, so the
+castle's keeper has the settler slot 0, which a real game's dummy holds. The state byte of slot 0 therefore reads 0 for the call. The click
+`y@x,y,S` writes the settler slot S into the worker's word of the building on the node x,y. `src/Adapters.Tests/Storage/keeper-carry-out.txt` holds
+the games, and `docs/rules/storehouse.md`, "The keeper", the rules they check.
+
 ### The gold and morale verbs
 
 `gold:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS` is the `remove:` game with the phase routine running. Its lines also list the

@@ -93,9 +93,9 @@ public sealed class StorageDistribution(
 
     // The empty-out branch of the listing (0x429784 to 0x429901): the storage sends out one of the goods it holds, the one of the highest evacuation
     // rank (the player's order of the goods, 0x445643; a good of rank 0 stays), with no destination. The original scans the good numbers 25 down to 0 with a strict "greater", so on a tie the highest code wins; this scan takes the catalog's
-    // first of equal ranks, and the ranks are all different (the History Edition's are 1 to 26 each once, the basic set's priorities are unique). Stand-in as
-    // for the hand-out: the good is laid on the storage's flag at once where the flag holds an empty place (the original puts it in an outstanding
-    // slot, +0x3a or +0x3b, and the goods settler carries it out later).
+    // first of equal ranks, and the ranks are all different (the History Edition's are 1 to 26 each once, the basic set's priorities are unique). Stand-in:
+    // the good is laid on the storage's flag at once where the flag holds an empty place (the original puts it in an outstanding slot, as Serve
+    // does, and the keeper carries it out later).
     void Evacuate(StorageItem storage)
     {
         Good? chosen = null;

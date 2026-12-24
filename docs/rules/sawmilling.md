@@ -69,7 +69,7 @@ A settler on either node, or a full flag, gives the frame `0x52` and the timer 0
 
 Otherwise he takes the flag's node. The frame is `0x0d` plus the height reached less the height left. The timer is the step's time scaled by the door's speed. He waits it out in state 5, which goes on in state `0xd` through byte 15.
 
-State `0xd` (`0x43c6aa`) puts the good of byte 11 on the first empty one of the flag's first seven places. Where those hold goods, it puts the good on the last place with no check. It writes 0 as the place's destination and sets bit 7 of the flag's byte 4. The plank gets its destination at the flag's next turn ([Goods at a flag](goods.md)). The destination is a site that asks for planks, or else the castle.
+State `0xd` (`0x43c6aa`) puts the good of byte 11 on the first empty one of the flag's first seven places. Where those hold goods, it puts the good on the last place with no check. It writes his word 12 as the place's destination and sets bit 7 of the flag's byte 4. Every worker that goes on at `0x43e1d0` has cleared that word just before, so his good has no destination. Only a storage's keeper lays a good with one ([Storehouse](storehouse.md#the-keeper)). The plank gets its destination at the flag's next turn ([Goods at a flag](goods.md)). The destination is a site that asks for planks, or else the castle.
 
 Byte 11 becomes 0. The sawmiller goes on as state 6 (`0x43c7ca`) into the building ([Woodcutting](woodcutting.md#the-start-at-the-hut)). The start routine then takes state `0x18`. With byte 11 at 0 it leaves the flag's request words alone.
 

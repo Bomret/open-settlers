@@ -81,7 +81,7 @@ The carrier's handover at the building's flag is `Settler_DeliverGood` (`0x43c4e
 
 ## The castle's hand-out
 
-**Status:** confirmed for the routine and its order. The carrying out of the good is read from the emulator's runs only.
+**Status:** confirmed.
 
 The routine `0x42965c` runs once in each phase cycle, at the pass of the last phase, 32. It runs only where the clock runs, which means `+0x1fe` is not 0.
 
@@ -108,13 +108,12 @@ Then each storage with a best rank hands out, from the last listed storage down 
 
 **Emulated:** at the first cycle after the sites' placement, the castle of the fixture `two-sites` hands the sawmill a plank and a stone, one for each step. Its stock falls by one of each. The forester gets nothing, because its road holds no carrier yet.
 
-The storage's first settler carries the good out. That is the castle's job-4 settler, once the castle is built. If no settler is leaving the castle, the count at `+0x4a` of the storage item is 0. Then the routine puts the settler into state 11 with the good and the destination in its item. Otherwise the settler's state 12 takes the good at one of its turns. The settler walks out of the door, lays the good on the castle's flag, and walks back in.
+The storage's keeper carries the good out ([Storehouse](storehouse.md#the-keeper)). That is the castle's first settler, once the castle is built. He takes the good at one of his turns while no settler is leaving the castle. He walks out of the door, lays the good on the castle's flag, and walks back in.
 
-**Emulated:** about 130 passes pass from the hand-out to the lay in the games of the fixtures. While the two outstanding slots are full, the castle hands nothing more out.
+**Emulated:** 50 to 150 passes pass from the hand-out to the lay in the games of the fixtures. While the two outstanding slots are full, the castle hands nothing more out.
 
 ## Stand-ins and what is not ported
 
-- **Stand-in:** the engine lays the good on the handing storage's own flag at once, on its first empty place, with the destination. It lists no storage whose flag has no empty place. It keeps no outstanding slots and runs no settler of the storage. So it hands out where the original's slots are still full. `ConstructionMaterialsTests` therefore stops at the passes before the first lay.
 - The builder reaches the forester site at pass 211 in the engine, as in the original. A rank with the builder inside is `0xfe`, not `0x3e`. `ConstructionBuilderTests` empties the castle of planks and stones. It adds the goods to the site's fill at the passes the original delivered them ([The builder](construction.md)).
 - The engine runs the phase routine's hand-out of goods only where a game asks for it, with
   `GameFactory.Create(..., handsOutGoods: true)`. The game view passes that value. The settler cap, which the routine works out
