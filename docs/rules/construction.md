@@ -16,7 +16,7 @@ This note covers how a building site asks for its builder and how the builder wa
 
 That tests the number of blows, their draws, and their ticks.
 
-The goods reach the site at the passes the original delivers them. The fixture lists those passes, and the test adds the goods to the site's fill. The engine's hand-out lays a good on the castle's flag at once ([Materials](construction-materials.md#stand-ins-and-what-is-not-ported)).
+The goods reach the site at the passes the original delivers them. The fixture lists those passes, and the test adds the goods to the site's fill. The test empties the castle of planks and stones, so the engine hands nothing out.
 
 ## The request for a builder
 

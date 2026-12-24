@@ -985,8 +985,8 @@ public sealed class Removal(
     }
 
     // The storage branch of 0x4617fd for a building with a storage item (the castle's is reached by the capture, TakeDown; docs/rules/storehouse.md,
-    // "The take-down"): the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item; the goods in its request slots,
-    // +0x3a to +0x3e, are not held by the engine, whose storage lays a handed-out good at once), the item is freed with its stock, and the
+    // "The take-down"): the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item; the original
+    // also counts the goods in the item's outstanding slots, +0x3a to +0x3e, lost, which is not ported), the item is freed with its stock, and the
     // settlers of the building's node in state 1 or 15 go on in slot order: the first twelve leave (state 0x1c), each further one is freed, and a
     // freed knight takes its weight off the owner's strength and its level's count. The original also lowers the count of every other job; the
     // engine holds only the knights'. The keeper, no settler of those states, is sent home by the worker branch that follows.
