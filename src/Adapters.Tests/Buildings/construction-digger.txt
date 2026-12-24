@@ -10,11 +10,11 @@
 # slots are the engine's. The building slot is one higher than the engine's (the dummy of the table). The label, the phase, and the clock of
 # the verb's lines are dropped, its click lines and every other token are left out, and a pass line that keeps no token is left out. The tokens
 # of a line are compared by key, in any order. A block named sweep-* is the verb's verdicts line cut to the nodes with the node state 4 to 7.
-# The lines run to the pass 1959: the digger has gone into the castle again, the started site asks for materials, and the keeper has laid the
-# first of them on the castle's flag.
+# The command of digger-sawmill runs to the pass 2159: the started site asks for materials at the pass 1748, the keeper lays them on the castle's
+# flag, and the digger waits in the castle again from the pass 2026.
 # Not production code: no routine of the program is transcribed here, only values the program produced.
 
-# digger-sawmill construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:1960:b@14,8,17#dummy=settler
+# digger-sawmill construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:2160:b@14,8,17#dummy=settler
 pass=40 out=000000000000
 pass=49 s1=100000003C05000090010A0000000000
 pass=65 s14=080000003C05000000000FFF03000000 b2=38080000C4800300000000000000
@@ -147,12 +147,27 @@ pass=1930 s1=100D670040060000583C05080300000D out=0A0003000300
 pass=1943 s14=08567F0040070000C03C02FE0100FF00
 pass=1944 b2=38080000C440030002020F000100
 pass=1947 s1=100D000040060000E03C0D0803000000
+pass=1960 s14=08567F0040070000483D02FE0100FF01
+pass=1963 s1=1028FF003C050000603D04008F000000
+pass=1976 s14=0831FE0040060000C83D02FE01000200
+pass=1978 b2=38080000C440030003020F000100 out=0A0803000300
+pass=1980 s1=10283F003C050000E83D0C008F000000
+pass=1993 s14=0831760040060000503E02FE01000200
+pass=1996 s1=105200003C050000683E0B0A0300000D out=080003000300
+pass=2009 s14=0828FF003C050000D03E04FE8F000200
+pass=2026 s14=08288F003C050000583F010000000000
+pass=2029 s1=100D670040060000703F050A0300000D
+pass=2046 s1=100D000040060000F83F0D0A03000000
+pass=2062 s1=1028FF003C050000784004008F000000
+pass=2079 s1=10283F003C05000000410C008F000000
+pass=2095 s1=102800003C05000080410C008F000000
+pass=2128 s1=105200003C05000080410B080300000D out=000003000300
 
-# The game of digger-sawmill with a stone (good 10) laid on the place 0 of the site's flag 15,9 (slot 3) before the pass 820, with the
-# castle's flag as its destination (the put 820,3,0,10,1): the carrier of the road comes for it and stands on the flag's node, the site's
-# south-east neighbour, when the digger's turn of the pass 870 names that node. The node is busy: he takes the frame 0x57 less the index
-# 5, the timer 0x7f, and the phase 0, and steps onto the node at his next turn (pass 886) once the carrier has left it.
-# digger-busy-node construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:960:b@14,8,17:820,3,0,10,1#dummy=settler
+# The game of digger-sawmill with a stone (good 10) laid on the place 0 of the site's flag 15,9 (slot 3) before the pass 836, with the
+# castle's flag as its destination (the put 836,3,0,10,1): the carrier of the road comes for it and stands on the flag's node, the site's
+# south-east neighbour, when the digger's turn of the pass 904 names that node. The node is busy: he takes the frame 0x57 less the index
+# 5, the timer 0x7f, and the phase 0, and steps onto the node at his next turn (pass 920) once the carrier has left it.
+# digger-busy-node construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:1010:b@14,8,17:836,3,0,10,1#dummy=settler
 pass=40 out=000000000000
 pass=49 s1=100000003C05000090010A0000000000
 pass=65 s14=080000003C05000000000FFF03000000 b2=38080000C4800300000000000000
@@ -204,16 +219,19 @@ pass=838 s14=0858100134070000381A08020F020200
 pass=854 s14=0858900034070000B81A08020F020200
 pass=871 s14=0858080034070000401B08020F020200
 pass=887 s14=080D870038080000C01B08020F020100 h=13,7:13>14
-pass=904 s14=080FFE013C090000481C08010F050300
-pass=920 s14=080F7E013C090000C81C08010F050300
-pass=937 s14=080FF6003C090000501D08010F050300
-pass=953 s14=080F76003C090000D01D08010F050300
+pass=904 s14=08527F0038080000481C08010F050000
+pass=920 s14=080FFE013C090000C81C08010F050300
+pass=937 s14=080F76013C090000501D08010F050300
+pass=953 s14=080FF6003C090000D01D08010F050300
+pass=970 s14=080F6E003C090000581E08010F050300
+pass=986 s14=08576D013C090000D81E08010F050200
+pass=1003 s14=0857E5003C090000601F08010F050200
 
-# The same verdict sweep (the click v@0,0, as below) before the pass 1960, when the digger has gone into the castle again and the site has
-# started (its status byte 5 is 0x40 and its progress word 1, as the line b2 of the pass 1910 and the verb's building item show). Like
+# The same verdict sweep (the click v@0,0, as below) before the pass 2100, when the digger has gone into the castle again and the site has
+# started (its status byte 5 is 0x40 and its progress word 1, as the line b2 of the pass 1978 and the verb's building item show). Like
 # the sweeps below, the line holds the nodes with the node state 4 to 7: the four nodes the verb also lists with the state 1 or 3 (the
 # flags 16,6, 18,6, and 15,9 and the site's own node 14,8) are left out.
-# sweep-site-started construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:1961:b@14,8,17;1960=v@0,0#dummy=settler
+# sweep-site-started construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:2101:b@14,8,17;2100=v@0,0#dummy=settler
 verdicts=7,0:7/1/0;8,0:7/1/0;9,0:7/1/0;10,0:7/2/0;11,0:7/2/0;12,0:7/3/0;13,0:7/0/0;14,0:7/3/0;15,0:7/1/0;16,0:7/3/0;17,0:7/1/0;18,0:7/1/0;7,1:7/1/0;8,1:7/0/0;9,1:7/1/0;10,1:7/1/0;11,1:7/2/0;12,1:7/2/0;13,1:7/3/0;14,1:7/3/0;15,1:7/3/0;16,1:7/0/0;17,1:7/1/0;18,1:7/1/0;19,1:7/1/0;7,2:7/1/0;8,2:7/1/0;9,2:7/1/0;10,2:7/1/0;11,2:7/2/0;12,2:7/2/0;13,2:7/2/0;14,2:7/3/0;15,2:7/3/0;16,2:7/3/0;17,2:7/3/0;18,2:7/1/0;19,2:7/0/0;20,2:7/0/0;7,3:7/1/0;8,3:7/1/0;9,3:7/1/0;10,3:7/1/0;11,3:7/2/0;12,3:7/2/0;13,3:7/2/0;14,3:7/1/0;15,3:7/1/0;16,3:7/3/0;17,3:7/3/0;18,3:7/1/0;19,3:7/1/0;20,3:7/0/0;21,3:7/0/0;7,4:7/1/0;8,4:7/2/0;9,4:7/2/0;10,4:7/2/0;11,4:7/2/0;12,4:7/2/0;13,4:7/2/0;14,4:6/1/0;15,4:7/0/0;16,4:7/0/0;17,4:7/1/0;18,4:7/3/0;19,4:7/1/0;20,4:7/0/0;21,4:7/0/0;22,4:7/0/0;7,5:7/1/0;8,5:7/2/0;9,5:7/1/0;10,5:7/1/0;11,5:7/2/0;12,5:7/2/0;13,5:7/2/0;14,5:7/1/0;16,5:6/0/0;17,5:5/3/0;18,5:7/0/0;19,5:7/3/0;20,5:7/1/0;21,5:7/0/0;22,5:7/0/0;23,5:7/0/0;8,6:7/1/0;9,6:7/1/0;10,6:7/0/0;11,6:7/0/0;12,6:7/3/0;13,6:7/2/0;14,6:7/2/0;15,6:6/0/0;17,6:4/0/0;19,6:7/3/0;20,6:7/3/0;21,6:7/1/0;22,6:7/0/0;23,6:7/0/0;9,7:7/1/0;10,7:7/0/0;11,7:7/4/15;12,7:7/3/0;13,7:6/1/0;14,7:7/1/0;15,7:6/2/0;16,7:4/0/0;17,7:7/3/0;18,7:7/4/11;19,7:7/3/0;20,7:7/3/0;21,7:7/3/0;22,7:7/1/0;23,7:7/0/0;10,8:7/1/0;11,8:7/0/0;12,8:7/3/0;13,8:7/1/0;15,8:6/0/0;16,8:4/1/0;17,8:7/3/0;18,8:7/1/0;19,8:7/4/10;20,8:7/3/0;21,8:7/3/0;22,8:7/3/0;23,8:7/1/0;11,9:7/0/0;12,9:7/4/12;13,9:7/3/0;14,9:7/0/0;16,9:4/0/0;17,9:7/3/0;18,9:7/4/13;19,9:7/0/0;20,9:7/3/0;21,9:7/3/0;22,9:7/3/0;23,9:7/1/0;12,10:7/1/0;13,10:7/4/13;14,10:7/3/0;15,10:7/3/0;16,10:7/2/0;17,10:7/3/0;18,10:7/4/14;19,10:7/4/13;20,10:7/3/0;21,10:7/3/0;22,10:7/3/0;23,10:7/1/0;13,11:7/1/0;14,11:7/4/15;15,11:7/2/0;16,11:7/2/0;17,11:7/2/0;18,11:7/3/0;19,11:7/4/14;20,11:7/4/12;21,11:7/3/0;22,11:7/1/0;23,11:7/1/0;14,12:7/1/0;15,12:7/3/0;16,12:7/2/0;17,12:7/2/0;18,12:7/2/0;19,12:7/3/0;20,12:7/4/14;21,12:7/3/0;22,12:7/3/0;23,12:7/0/0;15,13:7/1/0;16,13:7/1/0;17,13:7/1/0;18,13:7/1/0;19,13:7/1/0;20,13:7/1/0;21,13:7/1/0;22,13:7/1/0;23,13:7/1/0;7,29:7/1/0;8,29:7/1/0;9,29:7/1/0;10,29:7/1/0;11,29:7/1/0;12,29:7/1/0;13,29:7/1/0;14,29:7/1/0;15,29:7/1/0;7,30:7/1/0;8,30:7/2/0;9,30:7/3/0;10,30:7/3/0;11,30:7/3/0;12,30:7/3/0;13,30:7/3/0;14,30:7/3/0;15,30:7/4/2;16,30:7/1/0;7,31:7/1/0;8,31:7/1/0;9,31:7/2/0;10,31:7/2/0;11,31:7/3/0;12,31:7/1/0;13,31:7/3/0;14,31:7/3/0;15,31:7/3/0;16,31:7/4/3;17,31:7/1/0
 
 # The build-site evaluator's verdict on every node of the castle's land while the sawmill's site waits for its digger (the click v@0,0: the

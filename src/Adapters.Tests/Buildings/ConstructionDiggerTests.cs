@@ -142,7 +142,7 @@ public sealed class ConstructionDiggerTests
         AssertJudgedAsTheOriginalJudges(game, scenario);
     }
 
-    // The sawmill's site the digger has levelled, started, and left (the pass 1959 of digger-sawmill, where the digger is in the castle
+    // The sawmill's site the digger has levelled, started, and left (the pass 2099 of digger-sawmill, where the digger is in the castle
     // again): the engine's evaluator gives the verdict the emulator's gives on every node.
     [TestMethod]
     public void ANodeNextToALargeSiteTheDiggerHasStartedIsJudgedAsTheOriginalJudgesIt()

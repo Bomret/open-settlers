@@ -106,11 +106,11 @@ Then each storage with a best rank hands out, from the last listed storage down 
 - The stock word of the good falls by one.
 - The good goes into the storage's first free outstanding slot, with the destination. The slot holds the good in bytes `0x3a` and `0x3b`, and the destination in words `0x3c` and `0x3e`.
 
-**Emulated:** at the first cycle after the sites' placement, the castle of the fixture `two-sites` hands the sawmill a plank and a stone, one for each step. Its stock falls by one of each. The forester gets nothing, because its road holds no carrier yet.
+**Emulated:** the castle of the fixture `two-sites` makes its first hand-out at pass 163. Only the forester's road holds a carrier then, so the forester's site gets the plank. The sawmill's road gets its carrier at pass 164. The sawmill's site gets a plank at pass 196 and another at pass 229, and then both outstanding slots are full. Each later hand-out waits for a slot that the keeper empties: a plank for the forester at pass 328, the sawmill's first stone at 394, and a plank for the sawmill at 493. Each hand-out lowers the stock of its good by one.
 
 The storage's keeper carries the good out ([Storehouse](storehouse.md#the-keeper)). That is the castle's first settler, once the castle is built. He takes the good at one of his turns while no settler is leaving the castle. He walks out of the door, lays the good on the castle's flag, and walks back in.
 
-**Emulated:** 50 to 150 passes pass from the hand-out to the lay in the games of the fixtures. While the two outstanding slots are full, the castle hands nothing more out.
+**Emulated:** the keeper lays a good 51 to 216 passes after its hand-out in the games of `construction-builder.txt`. A good in the second slot waits until he has laid the first. While the two outstanding slots are full, the castle hands nothing more out.
 
 ## Stand-ins and what is not ported
 

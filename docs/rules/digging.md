@@ -2,7 +2,7 @@
 
 This note covers how a large building site asks for a digger. It states how he levels the ground of the site's node and its six neighbours to the site's height in state 8. It also states how the build-site evaluator treats a large site that waits for him. Addresses and routine names are in the [Program index](program-index.md#castle-and-build-sites). The request for a worker is in [The builder](construction.md#the-worker-request). The site's placement is in [Build sites](build-sites.md#placing-a-building). The materials the site asks for after the levelling are in [Materials for a building site](construction-materials.md#the-building-passs-turn-of-a-site).
 
-**Emulated.** The file `src/Adapters.Tests/Buildings/construction-digger.txt` holds the output of the harness verb `construct:` (`tools/GhidraDump/README.md`). The game has a sawmill's site, a large type, on ground that is not level. The castle's own digger is the settler of slot 13 with job 2. He walks out to the site at pass 292. He works from pass 342 to pass 1695 in 11 digs that change 11 heights. He walks home by pass 1959.
+**Emulated.** The file `src/Adapters.Tests/Buildings/construction-digger.txt` holds the output of the harness verb `construct:` (`tools/GhidraDump/README.md`). The game has a sawmill's site, a large type, on ground that is not level. The castle's own digger is the settler of slot 14 with job 2. He is at the site at pass 343. He works from pass 392 to pass 1745 in 11 digs that change 11 heights. He is home in the castle at pass 2026.
 
 `ConstructionDiggerTests` runs the engine through the same commands. These values match the fixture:
 
@@ -25,7 +25,7 @@ A large type under construction reaches its handler `0x42d328` (`Building_Handle
 
 The request in step 4 names job 2 and the tool in the stock word `0x20` of the storage item. That tool is good 16, because the word is halved, as for the other workers. The request is the one of [The builder](construction.md#the-worker-request). A request can fail in two ways. It finds no waiting settler of the job, or it finds no jobless settler with a tool in the stock. Then it sets the request-failed bit. So a site with no digger and no shovel waits and asks again.
 
-The castle's first settlers include one digger, in slot 13. So the first large site gets him. A second site gets a jobless settler and a shovel from the stock. A small site starts with the progress word 1 and never reaches the test.
+The castle's first settlers include one digger, in slot 14. So the first large site gets him. A second site gets a jobless settler and a shovel from the stock. A small site starts with the progress word 1 and never reaches the test.
 
 A branch of step 4 serves a player whose player-block byte `+0x163` has bit 6 set (`0x42d4e9`), the restriction of the emergency program that `Player_CheckWarnings` (`0x42abed`) runs for every player ([The emergency program](emergency-program.md)). There only the types 2, 4, and 0x11 (woodcutter, stonecutter, sawmill) ask for a digger. Any other type sets the request-failed bit at once and asks for none. The emulator shows both (`digger-hurry-*` in `emergency-program.txt`).
 
@@ -95,7 +95,7 @@ After pass 0, the building at the digger's node, the site, changes. It takes the
 
 The next building pass sends the site through `0x42d55f` to ask for its builder, because its progress word is now 1. So the builder starts only after the levelling.
 
-**Emulated:** the builder is requested at the first building pass after the digger's end. The progress word is 1 at pass 1695, and the builder's item exists at pass 1715.
+**Emulated:** the builder is requested at the first building pass after the digger's end. In `digger-sawmill` the progress word is 1 at pass 1745, and the site's status shows the request for the builder at pass 1748.
 
 ## The digger's figure
 
@@ -121,7 +121,7 @@ A node of the third ring contributes its target height to the lowest and the hig
 - Its building is under construction.
 - Its progress word is still 0, so the site waits for its digger.
 
-A large site that has started contributes nothing. A finished large building contributes nothing either. **Emulated:** the verdict sweep `sweep-site-started` of `src/Adapters.Tests/Buildings/construction-digger.txt` covers this. It runs before pass 1960 of `digger-sawmill`, where the site has started and the digger is home. It matches the engine on every node with the node state 4 to 7.
+A large site that has started contributes nothing. A finished large building contributes nothing either. **Emulated:** the verdict sweep `sweep-site-started` of `src/Adapters.Tests/Buildings/construction-digger.txt` covers this. It runs before pass 2100 of `digger-sawmill`, where the site has started and the digger is home. It matches the engine on every node with the node state 4 to 7.
 
 A large site taken down while it waited still contributes. It contributes the clock that its take-down put into that word ([Removal](removal.md#taking-a-building-site-down)).
 
