@@ -23,7 +23,7 @@ The goals are the building types 1 to 24, where goal 24 is the castle. Goal 25 i
 The computer opponent plays `layouts/computer-opponent.jsonc` on both content sets with no command for player 1. It builds its economy, grows its
 territory, and attacks player 0.
 On the History Edition it attacks the castle, then the guard hut, and captures the hut (`play/computer-opponent.play`).
-On the basic set it attacks the guard hut twice and the hut holds (`play/basic-computer-opponent.play`).
+On the basic set it attacks the guard hut twice and captures it (`play/basic-computer-opponent.play`).
 `src/Launch.Tests/ComputerOpponentLayoutTests.cs` runs both headless and pins one digest for each.
 
 ## Open

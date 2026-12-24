@@ -1,10 +1,10 @@
 // Player 1 is a computer player of the character 3 with the intelligence 40, on flat grass (play/computer-opponent.play, the History Edition's art and rules;
 // src/Launch.Tests/ComputerOpponentLayoutTests.cs runs it headless). Player 0's castle at 10,10 and its guard hut at 12,14, which holds one knight of level 0, are the
 // computer player's targets; its castle at 22,14 is 10 columns from that hut. Trees and stone heaps stand round its castle, so its woodcutter and stonecutter find
-// work. Both castles keep the start stock their seed draws. Nobody gives a command for player 1.
+// work. Both castles keep the start stock their seed draws, at the level 28. Nobody gives a command for player 1.
 {
   "size": 1,
-  "seed": "1234567812345678",
+  "seed": "4455544685788642",
   "height": [
     "11111111111111111111111111111111",
     "11111111111111111111111111111111",

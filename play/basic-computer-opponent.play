@@ -2,15 +2,15 @@
 # player of the character 3 with the intelligence 40, its castle at 22,14, and player 0's guard hut at 12,14 holds one knight. Nobody gives a command for player 1:
 # the script only lets the game run and checks, by node and player, what the computer player did. The nodes are those the opponent's decisions reach from the seed,
 # the layout and the basic set's rules (the game's draws are deterministic, so a change to the opponent's rules or to the order of the game's draws can move them, and then
-# the nodes and the ticks below change). The guard huts at 21,7 and 24,21 stand finished with a knight by tick 3000, a second guard hut at 29,14 and a third at
-# 29,18 by tick 13000, and the territory then reaches row 3, where a fourth guard hut is placed at 22,3. The first attack on player 0's guard hut is launched at tick 11206 and a
-# second at 17718: the hut holds one knight and stays in player 0's hand through the run, so the script checks that the attack was launched and no capture. Run it with no install:
+# the nodes and the ticks below change). The guard huts at 29,15 and 16,7 stand finished with a knight by tick 3000, and those at 25,21, 22,7, and 26,26
+# by tick 13000. The attacks on player 0's guard hut are launched at ticks 2919 and 5879, and the second captures the hut at 6156. Run it with no install:
 #   sh tools/play-run.sh basic-computer-opponent --layout layouts/computer-opponent.jsonc --content content/basic --fps 10
 # The digest was re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md) and a computer player's weight counter
 # (+0x116, docs/rules/computer-executor.md, "The weight counter"), and when the threshold decay began to refill the build threshold from it; every node and tick
 # check of the script held through that change, so only the digest value moved. It was re-pinned again when the basic set's building weights and its castle's
 # became the project's own invented values (content/basic/rules/buildings.jsonc, StandInRules) instead of the History Edition's table: the weight counter the digest
-# mixes and the threshold decay it feeds changed, and every node and tick check of the script still held.
+# mixes and the threshold decay it feeds changed, and every node and tick check of the script still held. It was re-pinned, with the nodes and ticks, when a storage's keeper
+# began to carry each handed-out good to the flag (docs/rules/storehouse.md, "The keeper"), which delivers it about 130 passes later, and the layout took a seed of a richer start stock.
 wait 0.3
 name home 22 14 castle
 name enemy 10 10 castle
@@ -24,18 +24,18 @@ fast-forward until ticks >= 3000 max 4000
 wait 0.3
 shot economy 24 18 8
 list economy
-name cutter 26 14 woodcutter-hut
-name guard 24 21 guard-hut
-name north 21 7 guard-hut
+name cutter 27 16 woodcutter-hut
+name guard 29 15 guard-hut
+name north 16 7 guard-hut
 expect cutter.player = 1
 expect cutter.constructing = false
 # Each step checks that a road object stands on the node, for each node of the path; it does not check that the nodes link.
-expect-at 27 15 road
 expect-at 23 15 road
-expect-at 23 14 road
-expect-at 24 14 road
-expect-at 25 14 road
-expect-at 26 15 road
+expect-at 24 16 road
+expect-at 25 17 road
+expect-at 26 18 road
+expect-at 27 18 road
+expect-at 28 17 road
 expect guard.player = 1
 expect guard.constructing = false
 expect guard.knights >= 1
@@ -43,22 +43,23 @@ expect north.player = 1
 expect north.knights >= 1
 fast-forward until ticks >= 13000 max 14000
 wait 0.3
-name east 29 14 guard-hut
-name southeast 29 18 guard-hut
+name east 22 7 guard-hut
+name south 25 21 guard-hut
 expect east.player = 1
 expect east.knights >= 1
-expect southeast.player = 1
-expect southeast.knights >= 1
+expect south.player = 1
+expect south.knights >= 1
 expect-event target attack-launched cause placed
-expect target.player = 0
+expect target.player = 1
+expect-event target captured
 shot attack 12 14 6
 list attack
 fast-forward until ticks >= 19000 max 20000
 wait 0.3
-name farnorth 22 3 guard-hut
-expect farnorth.player = 1
-expect target.player = 0
+name far 26 26 guard-hut
+expect far.player = 1
+expect far.knights >= 1
 shot late 22 8 8
 list late
 dump late
-expect digest = 26a1a300e3391cf2
+expect digest = a32dc7ac8ef0b443
