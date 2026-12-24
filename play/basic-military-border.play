@@ -17,6 +17,8 @@
 # Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
 # engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 wait 0.3
 expect knights = 3
 set-setting castle-defenders 1
@@ -44,4 +46,4 @@ wait 0.3
 expect-at 21 10 woodcutter-hut
 shot placed 14 10 12 2
 list placed
-expect digest = 9dc8f3c3d1c83a78
+expect digest = 92a2bb12fef5c199

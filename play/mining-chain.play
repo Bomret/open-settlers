@@ -36,7 +36,9 @@
 # engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
 # reach the flags and the buildings, with the turns and the generator's draws that follow them. The geologist's draws put his signs on other
 # nodes. The keeper holds the flag's node on his way, so a settler bound for it waits. The castle makes one knight more before the forge's first sword
-# arrives, and one more knight and the forge's second sword come before its shield.
+# arrives.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 expect seed = 4455544685788647
 expect size = 1
 wait 0.3
@@ -213,17 +215,17 @@ expect swords = 126
 expect shields = 125
 dump sword-home
 
-# The castle's next knight takes one of each. Then the forge's next sword arrives, and its shield after it, so one sword more than shields is left.
+# The forge's shield follows its sword, so the two counts are equal again. The castle's next knight takes one of each.
+fast-forward until shields >= 126 max 100000
+wait 0.3
+expect knights = 71
+expect swords = 126
+expect shields = 126
+dump shield-home
 fast-forward until knights >= 72 max 100000
 wait 0.3
 expect knights = 72
 expect swords = 125
-expect shields = 124
-dump shield-out
-fast-forward until shields >= 125 max 100000
-wait 0.3
-expect knights = 72
-expect swords = 126
 expect shields = 125
 dump chain-done
-expect digest = e2751486f1fdb156
+expect digest = d4e2b82cfd0075c6
