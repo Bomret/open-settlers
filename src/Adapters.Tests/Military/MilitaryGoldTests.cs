@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
+using OpenSettlers.Tests.Storage;
 using static OpenSettlers.Adapters.Testing.RemovalGame;
 using static OpenSettlers.Testing.EmulatorFixture;
 
@@ -11,10 +13,9 @@ namespace OpenSettlers.Tests.Military;
 
 // The lines of military-gold.txt are the output of the emulator verb gold (tools/GhidraDump/emulate.py, ADR 0008): the original's passes over
 // a castle and a finished military building that its knights occupy, with the words of the players' blocks that the phase routine writes
-// (docs/rules/military-gold.md). The castle's hand-out of gold reaches the building about 130 passes after the building asks for it. The game runs without the hand-out, and the test
-// plays it itself: the castle's stock of gold and the gold nibbles of byte 9 of the building take the recorded values at the pass
-// the original changed them, and the engine must hold the rank of the flag's request for gold, the game's total of resource 1, and the
-// players' sums, morale, strength, and knight counts the lines list, after the pass each is listed at.
+// (docs/rules/military-gold.md). The castle hands its gold out, and the engine must hold the castle's stock of gold, its outstanding slots, its
+// keeper, the building, the rank of the flag's request for gold, the game's total of resource 1, and the players' sums, morale, strength,
+// and knight counts the lines list, after the pass each is listed at.
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class MilitaryGoldTests
@@ -24,6 +25,9 @@ public sealed class MilitaryGoldTests
     // The slot of the building under test and of its flag in the engine's tables (the recording's slot 2 less the dummy of the tables).
     const int HutSlot = 1;
     const int HutFlag = 1;
+
+    // The castle's keeper, the first settler after the dummy of the settler table.
+    const int KeeperSlot = 1;
 
     static readonly Dictionary<int, BuildingType> Types = new()
     {
@@ -70,16 +74,6 @@ public sealed class MilitaryGoldTests
         ]);
     }
 
-    static void SetCastleGold(Game game, int count)
-    {
-        while (game.CastleStock.Count(Good.Gold) > count && game.CastleStock.Take(Good.Gold)) { }
-
-        while (game.CastleStock.Count(Good.Gold) < count)
-        {
-            game.CastleStock.Add(Good.Gold);
-        }
-    }
-
     [TestMethod]
     [DynamicData(nameof(Scenarios))]
     public void TheBuildingsAskForGoldAndTheMoraleFollowsTheGoldAsTheOriginalsPhaseRoutineSetsIt(string name)
@@ -89,7 +83,7 @@ public sealed class MilitaryGoldTests
         var settings = scenario.Command.Split('#');
         var parts = settings[0].Split(':');
         var stores = settings
-            .Skip(1)
+            .Where(setting => setting.StartsWith("stores=", StringComparison.Ordinal))
             .Select(setting => setting["stores=".Length..])
             .SelectMany(text => text.Split(';'))
             .ToList();
@@ -101,7 +95,14 @@ public sealed class MilitaryGoldTests
         {
             MoraleShare = int.Parse(share.Split('@', ',')[1], CultureInfo.InvariantCulture),
         };
-        var game = Started(parts, MapOf(parts), setup: setup);
+        var game = Started(
+            parts,
+            MapOf(parts),
+            // The verb knights runs no phase routine, so its castle hands nothing out.
+            handsOutGoods: parts[0] == "gold",
+            setup: setup,
+            settlerDummy: settings.Contains("dummy=settler")
+        );
         // A storehouse of the setting stands finished at the flag the entry names; its item takes the stock once its first turn has allocated it.
         foreach (var entry in stores)
         {
@@ -126,10 +127,8 @@ public sealed class MilitaryGoldTests
             .Split(';')
             .Select(text => text.Split('=', 2))
             .Select(pair => (When: int.Parse(pair[0], CultureInfo.InvariantCulture), Text: pair[1]))
-            .Where(click => click.Text[0] is 'f' or 'e')
+            .Where(click => click.Text[0] is not 'z')
             .ToList();
-        var hasHut = parts[7].Length > 0;
-        var goldFlows = hasHut && scenario.Lines.Any(row => row.TryGetValue("b", out var item) && item[18..20] != "00");
         // The verb knights runs no phase routine, so no gold request, hand-out, or morale step: only the knights' words are compared.
         var knightsOnly = parts[0] == "knights";
 
@@ -155,7 +154,12 @@ public sealed class MilitaryGoldTests
             foreach (var click in clicks.Where(click => click.When == pass))
             {
                 var node = click.Text[2..].Split(',').Select(int.Parse).ToArray();
-                if (click.Text[0] == 'e')
+                if (click.Text[0] == 'k')
+                {
+                    // k@G,N writes the castle's stock of the good G to N.
+                    StorageSearchTests.SetStock(game, node[0], node[1]);
+                }
+                else if (click.Text[0] == 'e')
                 {
                     game.PlaceFinishedBuilding(Types[node[2]], node[0], node[1], 1).Should().BeTrue();
                     game.StandKnightsInBuilding(node[0], node[1], null).Should().BeNull();
@@ -176,33 +180,7 @@ public sealed class MilitaryGoldTests
                 }
             }
 
-            var key = pass.ToString(CultureInfo.InvariantCulture);
-            var line = byPass.GetValueOrDefault(key);
-            if (line is not null)
-            {
-                SetCastleGold(game, int.Parse(line["cg"], CultureInfo.InvariantCulture));
-                if (
-                    hasHut
-                    && line.TryGetValue("b", out var item)
-                    && HutSlot < game.Buildings.Count
-                    && !game.Buildings[HutSlot].IsDemolishing
-                )
-                {
-                    // The gold nibbles are the byte 9 of the item (the high fill byte). A gold the castle hands out counts on its way in
-                    // them and takes the rank of the request it served (0x42a2f4), which StorageDistribution does where the engine hands out.
-                    var gold = Convert.ToInt32(item[18..20], 16);
-                    if (
-                        game.Buildings[HutSlot].FillHigh != gold
-                        && (game.Buildings[HutSlot].FillHigh & 0xf) < (gold & 0xf)
-                    )
-                    {
-                        game.Flags[HutFlag].RankRequest(RequestWord.Second, 0);
-                    }
-
-                    game.Buildings[HutSlot].FillHigh = gold;
-                }
-            }
-
+            var line = byPass.GetValueOrDefault(pass.ToString(CultureInfo.InvariantCulture));
             game.Tick();
             for (; stocked < stores.Count && game.Storages.IsUsed(stocked + 1); stocked++)
             {
@@ -243,33 +221,33 @@ public sealed class MilitaryGoldTests
                 continue;
             }
 
-            if (goldFlows)
+            Words(game, 0).Should().Be(expectedPlayers[0], because: $"{name}: the words of player 0 after pass {pass}");
+            Words(game, 1).Should().Be(expectedPlayers[1], because: $"{name}: the words of player 1 after pass {pass}");
+            game.CastleStock.Count(Good.Gold)
+                .Should()
+                .Be(
+                    int.Parse(line["cg"], CultureInfo.InvariantCulture),
+                    because: $"{name}: the castle's stock of gold after pass {pass}"
+                );
+            Storehouses
+                .OutstandingBytes(game.CastleStock)
+                .Should()
+                .Be(line["out"], because: $"{name}: the castle's outstanding slots after pass {pass}");
+            WorkerBytes
+                .Hex(game.Settlers[KeeperSlot], game.Map.Size.Width)
+                .Should()
+                .Be(line["s1"], because: $"{name}: the castle's keeper after pass {pass}");
+            if (
+                line.TryGetValue("b", out var item)
+                && HutSlot < game.Buildings.Count
+                && !game.Buildings[HutSlot].IsDemolishing
+            )
             {
-                // The gold's carriers draw from the generator at other passes than the original's (the hand-out stand-in), so the knights'
-                // promotion draws fall at other passes: the sums and the words the routine wrote are compared, and the knights' words must agree
-                // with each other (the strength is the sum of the weights of the counted knights).
-                Words(game, 0)
-                    .Split(',')[..6]
+                BuildingBytes(game.Buildings[HutSlot], game.Map.Size.Width)[..28]
                     .Should()
-                    .Equal(
-                        expectedPlayers[0].Split(',')[..6],
-                        because: $"{name}: the gold words of player 0 after pass {pass}"
-                    );
-                game.Players.Strength[0]
-                    .Should()
-                    .Be(
-                        game.Players.KnightsAt[0].Select((count, level) => (int)count << level).Sum(),
-                        because: $"{name}: the strength of player 0 after pass {pass}"
-                    );
-            }
-            else
-            {
-                Words(game, 0)
-                    .Should()
-                    .Be(expectedPlayers[0], because: $"{name}: the words of player 0 after pass {pass}");
+                    .Be(item[..28], because: $"{name}: the building after pass {pass}");
             }
 
-            Words(game, 1).Should().Be(expectedPlayers[1], because: $"{name}: the words of player 1 after pass {pass}");
             if (line.TryGetValue("fl", out var flag))
             {
                 RequestBytes(game)

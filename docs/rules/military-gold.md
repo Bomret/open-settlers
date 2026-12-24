@@ -50,12 +50,12 @@ is set (the worker inside, which a military building sets when its first knight 
 The request is served as the other requests of the flags are: the castle's hand-out of the phase routine (`0x42965c`, [Construction
 materials](construction-materials.md)) searches the flags for the class of gold, hands out one piece to the flag whose second request word
 ranks highest above `0xf`, and sets that word's rank to 0 until the next tail writes it again. The piece takes about 130 passes to reach the
-flag in the emulator's games, carried out of the castle by its first settler.
+flag in the emulator's games, carried out of the castle by its keeper.
 
 **In the engine:** `CastleRoster.HandleGold` is the tail's part and `KnightRules.AskForGold` the first entry's write. A set whose catalog gives
 gold no request class asks for none. A handed-out piece goes through the castle's outstanding slots as every good does
-([Storehouse](storehouse.md#the-outstanding-slots)). `MilitaryGoldTests` runs without the hand-out and lends the engine the castle's gold and
-the building's byte 9 at the passes the original changed them.
+([Storehouse](storehouse.md#the-outstanding-slots)). `MilitaryGoldTests` runs the hand-out: the castle's keeper, its stock of gold, its
+outstanding slots, and the building match the original's to the end of each game.
 
 ## The knights' counts and their weight
 
