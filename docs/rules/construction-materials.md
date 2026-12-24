@@ -114,7 +114,7 @@ The storage's keeper carries the good out ([Storehouse](storehouse.md#the-keeper
 
 ## Stand-ins and what is not ported
 
-- The builder reaches the forester site at pass 211 in the engine, as in the original. A rank with the builder inside is `0xfe`, not `0x3e`. `ConstructionBuilderTests` empties the castle of planks and stones. It adds the goods to the site's fill at the passes the original delivered them ([The builder](construction.md)).
+- The builder reaches the forester site at pass 261 in the engine, as in the original. A rank with the builder inside is `0xfe`, not `0x3e`.
 - The engine runs the phase routine's hand-out of goods only where a game asks for it, with
   `GameFactory.Create(..., handsOutGoods: true)`. The game view passes that value. The settler cap, which the routine works out
   first, runs in every game with the settler supply, with or without the hand-out ([New settlers](new-settlers.md#in-the-engine)). The routine draws from the generator once in every cycle. The emulator verbs other than `construct:` do not draw. So the scenarios that compare a game with those verbs leave the routine off.

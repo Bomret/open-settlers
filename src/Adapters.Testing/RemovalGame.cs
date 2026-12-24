@@ -132,22 +132,6 @@ public static class RemovalGame
     }
 
     /// <summary>
-    /// A line "fill&lt;slot&gt;+=NN" adds to byte 8 of the building in that slot, and "fill&lt;slot&gt;h+=NN" to byte 9: a good the original
-    /// has handed out or delivered. A line "fill&lt;slot&gt;-=NN" (or "h-=NN") takes from the byte a good the original has released.
-    /// </summary>
-    public static void ApplyFills(Game game, Dictionary<string, string> line)
-    {
-        foreach (var (key, value) in line.Where(pair => pair.Key.StartsWith("fill", StringComparison.Ordinal)))
-        {
-            var sign = key.EndsWith('-') ? -1 : 1;
-            var high = key.EndsWith("h+", StringComparison.Ordinal) || key.EndsWith("h-", StringComparison.Ordinal);
-            var building = game.Buildings[int.Parse(key[4..(high ? ^2 : ^1)], CultureInfo.InvariantCulture) - 1];
-            var counter = high ? FillCounter.High : FillCounter.Low;
-            building.SetFill(counter, building.FillOf(counter) + sign * Convert.ToInt32(value, 16));
-        }
-    }
-
-    /// <summary>
     /// The building's bytes as the item holds them: the node's offset, the type byte, the status, the flag's slot (one more than
     /// the engine's), the two bytes of the fill, the worker, the progress, and the word at 14 that a building taken down keeps its
     /// clock in (a building site holds its target height there, and its needs at 16 and 17). The castle's bytes from 14 hold a

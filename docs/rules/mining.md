@@ -90,7 +90,7 @@ made once for each time the word reaches `0x8000`: a mine that digs again and th
 good keeps the word it was placed with. The engine records the report as the event `mine-empty` on the mine (the slot list of the messages is
 not ported: nothing reads or clears it).
 
-The emulator shows the report once: the scenario `mine-granite-empties` (`src/Adapters.Tests/Jobs/mine-work.txt`) has it in the pass 11816 as `empty=1`,
+The emulator shows the report once: the scenario `mine-granite-empties` (`src/Adapters.Tests/Jobs/mine-work.txt`) has it in the pass 12163 as `empty=1`,
 and the scenarios `mine-empty-type-5-computer` to `-type-8-computer` (`src/Application.Tests/Computer/emergency-program.txt`) show the message call `msg=`
 for each type. The recordings hold no player bytes: bit 3 of byte 2 and bit 5 of `+0x163` come from the routines `0x431c31` and `0x43dae0`.
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Tests.Buildings;
@@ -11,9 +12,9 @@ namespace OpenSettlers.Tests.Buildings;
 // original's passes of a game with a castle, flags, roads, and building sites, in which the castle's builder walks out to a site, takes its
 // planks, and builds it, and the finished forester's worker, a settler without a job, walks out to it (docs/rules/construction.md). The
 // engine runs the same commands, with the goods a scenario lays on a flag by hand, and must hold the same bytes at each checkpoint: the
-// 16 bytes of the builder, the worker, and a carrier (with the draw of each blow), the site's 18 bytes, its flag's request bytes, and the
-// generator. The fixture's header says what the test lends the engine (the delivery of the planks, which the engine's hand-out does at
-// once). The rules on made-up tables are in BuilderTests.
+// 16 bytes of the builder, the worker, a carrier, and the castle's keeper (with the draw of each blow), the castle's outstanding slots, the
+// site's 18 bytes, its flag's request bytes, and the generator. The castle hands the materials out, and its keeper and the carriers bring
+// them. The rules on made-up tables are in BuilderTests.
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class ConstructionBuilderTests
@@ -28,15 +29,12 @@ public sealed class ConstructionBuilderTests
     [DataRow("builder-waits-at-the-door")]
     public void TheBuilderBuildsTheSiteAsTheOriginalDoes(string name) => Replay(Fixture, name);
 
-    // The guard hut, the smallest military building (docs/rules/military-buildings.md): a plank and a stone from the castle, 16 blows,
-    // and the end of the construction, which the original follows with the call of 0x45f402 that the engine does not port. The watchtower
-    // and the large castle are compared to their end in the two scenarios named finished (see the fixture's header).
+    // The three military buildings (docs/rules/military-buildings.md), each to the end of its construction, which the original follows with
+    // the call of 0x45f402: a guard hut takes a plank and a stone from the castle and 16 blows, and the two large ones wait for the digger.
     [TestMethod]
     [DataRow("builder-guard-hut")]
     [DataRow("builder-watchtower")]
     [DataRow("builder-large-castle")]
-    [DataRow("builder-watchtower-finished")]
-    [DataRow("builder-large-castle-finished")]
     public void TheBuilderBuildsAMilitarySiteAsTheOriginalDoes(string name) =>
         Replay("construction-military.txt", name);
 
@@ -72,11 +70,17 @@ public sealed class ConstructionBuilderTests
     internal static void Replay(string fixture, string name)
     {
         var scenario = EmulatorFixture.Load(fixture).Single(candidate => candidate.Name == name);
-        // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS]
-        var parts = scenario.Command.Split(':');
+        // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS][#dummy=settler]
+        var command = scenario.Command.Split('#');
+        var parts = command[0].Split(':');
         var map = RemovalGame.MapOf(parts);
         var width = map.Size.Width;
-        var game = RemovalGame.Started(parts, map, handsOutGoods: true);
+        var game = RemovalGame.Started(
+            parts,
+            map,
+            handsOutGoods: true,
+            settlerDummy: command.Contains("dummy=settler")
+        );
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
         var linesOf = scenario
@@ -153,9 +157,7 @@ public sealed class ConstructionBuilderTests
                 game.ApplyCommands();
             }
 
-            // A good put on the flag it is destined for is the original's release of a good the site counted as on the way (the fixture's
-            // "fill-=" line carries it), so the engine lays none.
-            foreach (var put in puts.Where(candidate => candidate[0] == pass && candidate[4] != candidate[1]))
+            foreach (var put in puts.Where(candidate => candidate[0] == pass))
             {
                 game.LayGood(
                     put[1] - 1,
@@ -166,14 +168,9 @@ public sealed class ConstructionBuilderTests
                 );
             }
 
-            // The planks and stones are taken out of the stock, so the castle hands nothing out: the fixture names the passes of the
-            // original's deliveries. The hand-out still takes its draw from the generator each cycle.
-            while (game.CastleStock.Take(Good.Plank) || game.CastleStock.Take(Good.Stone)) { }
-
             game.Tick();
             foreach (var line in linesOf.GetValueOrDefault(pass) ?? [])
             {
-                RemovalGame.ApplyFills(game, line);
                 Check(game, line, width, $"{name}: after pass {pass}");
             }
         }
@@ -226,6 +223,12 @@ public sealed class ConstructionBuilderTests
                         ])
                         .Should()
                         .Be(value, because: $"{when}: the request words of flag {key[1..]}");
+                    break;
+                case ('o', false) when key == "out":
+                    Storehouses
+                        .OutstandingBytes(game.CastleStock)
+                        .Should()
+                        .Be(value, because: $"{when}: the castle's outstanding slots");
                     break;
                 case ('t', false) when key == "tools":
                     // The stock words of the first and the second tool of the weaponsmith (the hammer, good 17, and the pliers, good 24).

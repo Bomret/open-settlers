@@ -30,7 +30,7 @@ public sealed class ConstructionRemovalTests
 
     // A site that holds goods when it is taken down: the castle has handed out planks, which the site counts as on the way (the low
     // nibble of its byte 8), and one has arrived, which it counts as on site (the high nibble). The click clears both counts with the
-    // site; the fixture's header says why only the site's bytes, the builder, the map, and the generator are compared.
+    // site, and the castle's keeper carries what is still in the castle's outstanding slots on as the original's does.
     [TestMethod]
     [DataRow("fill-on-the-way")]
     [DataRow("fill-on-site")]
