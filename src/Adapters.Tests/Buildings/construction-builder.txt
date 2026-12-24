@@ -8,9 +8,8 @@
 # the settler slots are the same. The listed passes are a selection of the checkpoints (a new recording lists the passes of the old
 # one); each listed value is the last value the verb printed for that token at or before the pass N, and phase is the phase token
 # of the verb's line of the pass N.
-# A line "pass=N fill<slot>+=NN" gives the growth of byte 8 of a building item that the engine does not model: the castle's hand-out
-# (+01, a good on the way) and the delivery at the building (+0F, the good on site). The engine's hand-out lays a good on the castle's
-# flag at once where the original's first settler carries it out about 130 passes later (docs/rules/construction-materials.md), so the
+# A line "pass=N fill<slot>+=NN" gives the growth of byte 8 of a building item by the goods of the castle: the hand-out
+# (+01, a good on the way) and the delivery at the building (+0F, the good on site). The
 # test empties the castle of planks and stones, keeps the draw the hand-out takes, and adds these amounts to the site's fill at the passes
 # the original did. The builder's turns, blows, figures (the draw of each), and ticks are the engine's own.
 # Not production code: no routine of the program is transcribed here, only values the program produced.
@@ -74,7 +73,7 @@ pass=699 phase=7 rng=5F11,BDEB,CAD9 s14=0C67950144050000901509FF02000107 s3=0C69
 # the next pass, and the site asks again at its next turn, 33 passes later. Once the hammer is there the request makes the settler of the
 # slot 3 a builder (0x80, a worker on the way), and the stock word falls to 0. The lines stop at that pass: the original's castle settler
 # then stands on the castle's flag with a good of the hand-out until the pass 345, so the new builder waits in the castle until the pass
-# 348, where the engine's hand-out lays its goods at once and he steps out at the pass 332 (docs/rules/construction-materials.md).
+# 348, where the test's castle holds no plank to hand out and he steps out at the pass 332.
 # builder-no-hammer construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,00;16,6,2223::40:420:k@17,0;b@17,5,9;b@14,8,2;300=k@17,1
 pass=65 phase=0 rng=B270,ACC3,0498 b3=38080000880403000000000001000F000200 f3=023E1000
 pass=66 phase=1 rng=B270,ACC3,0498 b3=38080000880003000000000001000F000200 f3=023E1000

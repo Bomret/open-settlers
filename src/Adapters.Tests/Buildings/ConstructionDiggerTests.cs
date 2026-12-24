@@ -57,8 +57,7 @@ public sealed class ConstructionDiggerTests
                 game.LayGood(put[1] - 1, put[2], TestCatalog.GoodOf(put[3]), put[4] == 0 ? null : put[4] - 1);
             }
 
-            // The castle hands out nothing the engine could lay on a flag at once: the original delivers after 130 passes, so the planks and
-            // stones are taken out of the stock, as the builder's fixture does.
+            // The planks and stones are taken out of the stock, so the castle hands nothing out: the lines hold no good of a hand-out.
             while (game.CastleStock.Take(Good.Plank) || game.CastleStock.Take(Good.Stone)) { }
 
             game.Tick();

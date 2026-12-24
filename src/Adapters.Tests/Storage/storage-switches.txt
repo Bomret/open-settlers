@@ -16,9 +16,9 @@ click=u@15,5,200 item1=c f42=40 f44=80
 click=u@15,5,198 item1=0 f42=c0 f44=80
 
 # The castle's goods switch, emptied out (the button 197 at the pass 60): the phase routine 0x42965c at each last phase takes the stocked good of the highest
-# evacuation order (0x429784 to 0x429901) into an outstanding slot (+0x3a, +0x3b) of the castle's item, and the goods settler carries it to the flag later. The lines
+# evacuation order (0x429784 to 0x429901) into an outstanding slot (+0x3a, +0x3b) of the castle's item, and the keeper carries it to the flag later. The lines
 # list the castle's item (st=, the stock word of the good g at 4 + 2 * g) at each pass where its stock fell: pass 64 takes two goods, both slots filled, the third
-# follows at pass 97 when a slot is free again, and the lower-ranked goods after them. The engine lays a good on the flag at once and keeps no outstanding slot,
+# follows at pass 97 when a slot is free again, and the lower-ranked goods after them. The engine lays an emptied-out good on the flag at once,
 # so it takes more goods at a pass; the order of the goods that leave the stock is what the engine must hold (StorageSwitchRecordingTests compares the order of all recorded departures, no timing). The scenario needs the evacuation order, which the verb writes with 0x445643 before the castle.
 # castle-goods-empty-out construct:1:1234,5678,9ABC:25:15,5:18,6;15,9:16,6,2223::40:430:60=u@15,5,197
 pass=0 st=0000010001000600030004000F00050003000200350004001C00100018002300060003000700150003000200030004000300060003004D004D000000000000000500000000000000000000000000000000000000000000000000000000000000000000000000000000001100010000000000000000000000

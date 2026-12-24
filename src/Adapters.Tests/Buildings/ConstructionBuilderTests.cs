@@ -166,8 +166,8 @@ public sealed class ConstructionBuilderTests
                 );
             }
 
-            // The castle hands out nothing the engine could lay on a flag at once: the original delivers after 130 passes, so the fixture
-            // names the passes of its deliveries. The hand-out still takes its draw from the generator each cycle.
+            // The planks and stones are taken out of the stock, so the castle hands nothing out: the fixture names the passes of the
+            // original's deliveries. The hand-out still takes its draw from the generator each cycle.
             while (game.CastleStock.Take(Good.Plank) || game.CastleStock.Take(Good.Stone)) { }
 
             game.Tick();

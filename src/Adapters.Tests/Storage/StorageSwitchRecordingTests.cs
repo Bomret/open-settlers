@@ -14,7 +14,7 @@ namespace OpenSettlers.Tests.Storage;
 // the same switch and must hold the same bits: the item's byte 1 is the goods switch in bits 0 and 1 and the settlers switch in bits 2 and 3, the flag's
 // byte +0x44 bit 7 is the goods mark, and +0x42 bit 7 the settlers mark (bit 6 stays the storage mark). The scenarios castle-goods-empty-out and
 // castle-settlers-empty-out run the phase routine and the settlers' turns after the castle's emptying buttons: the engine's goods leave the stock in the
-// original's order, and its settlers pass the same states and take the same walk vectors at the same passes (the goods carry-out is not ported).
+// original's order, and its settlers pass the same states and take the same walk vectors at the same passes (the emptied-out goods take no outstanding slot).
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class StorageSwitchRecordingTests

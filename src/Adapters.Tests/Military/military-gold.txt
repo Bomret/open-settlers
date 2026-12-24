@@ -17,8 +17,7 @@
 # hexadecimal), and gm= the two players p:a,b,c,m,s,t,w,k0,k1,k2,k3,k4 in hexadecimal: a, b, and c the accumulators +0x17c, +0x178, and +0x180, m, s, and
 # t the words the routine 0x42b1ce wrote (+0x184 the morale, +0x186 the strength ratio, +0x188 the gold total), w the knight strength +0x11a, and k0 to
 # k4 the counts of the knights of the levels 0 to 4 (-0xe to -6). Not production code: no routine of the program is transcribed here, only values the
-# program produced. The castle's hand-out of gold reaches the hut about 130 passes after the request, which the engine does not reproduce (the stand-in of
-# docs/rules/construction-materials.md), so the test lends the engine the castle's gold and the hut's fill at the passes they changed.
+# program produced. The castle's hand-out of gold reaches the hut about 130 passes after the request. The test's game runs without the hand-out, so the test lends the engine the castle's gold and the hut's fill at the passes they changed.
 # gold-castle-only gold:1:10FA,5678,9ABC:30:15,5:15,9;18,6:16,6,00;16,6,2223::0:140:0=z@10240,0;2=k@15,5
 pass=start cg=4 tot=b4 gm=0:0,0,0,0,0,0,3,3,0,0,0,0;1:0,0,0,0,0,0,0,0,0,0,0,0
 pass=2 cg=5 tot=b4 gm=0:0,0,0,0,0,0,3,3,0,0,0,0;1:0,0,0,0,0,0,0,0,0,0,0,0

@@ -11,9 +11,8 @@ namespace OpenSettlers.Tests.Military;
 
 // The lines of military-gold.txt are the output of the emulator verb gold (tools/GhidraDump/emulate.py, ADR 0008): the original's passes over
 // a castle and a finished military building that its knights occupy, with the words of the players' blocks that the phase routine writes
-// (docs/rules/military-gold.md). The castle's hand-out of gold reaches the building about 130 passes after the building asks for it, which the
-// engine does not reproduce (it lays a handed-out good on the castle's flag at once, docs/rules/construction-materials.md), so the test
-// plays the hand-out itself: the castle's stock of gold and the gold nibbles of byte 9 of the building take the recorded values at the pass
+// (docs/rules/military-gold.md). The castle's hand-out of gold reaches the building about 130 passes after the building asks for it. The game runs without the hand-out, and the test
+// plays it itself: the castle's stock of gold and the gold nibbles of byte 9 of the building take the recorded values at the pass
 // the original changed them, and the engine must hold the rank of the flag's request for gold, the game's total of resource 1, and the
 // players' sums, morale, strength, and knight counts the lines list, after the pass each is listed at.
 [TestClass]

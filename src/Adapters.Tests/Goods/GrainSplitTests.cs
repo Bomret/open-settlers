@@ -175,8 +175,7 @@ public sealed class GrainSplitTests
                         game.CastleStock.Add(Good.Grain);
                     }
                 }
-            },
-            to: 855
+            }
         );
 
     // The clicks w@344,32750 and w@346,65500 of grain-split-settings.txt swap the two settings (the pig farm's 0x7fee, the mill's 0xffdc), so the
@@ -218,8 +217,7 @@ public sealed class GrainSplitTests
                         game.CastleStock.Add(Good.Grain);
                     }
                 }
-            },
-            to: 855
+            }
         );
 
     // The grain of a farm, put on the farm's flag three flags from the pig farm's and one from the mill's: the pig farm's request ranks 0xff
@@ -239,8 +237,8 @@ public sealed class GrainSplitTests
         );
 
     // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS][:castle-off@PASS]; before runs ahead of each pass's tick.
-    // The checks run from the pass from to the pass to.
-    static void Replay(string fixture, Action<Game, int> before, int from = 0, int to = int.MaxValue)
+    // The checks run from the pass from on.
+    static void Replay(string fixture, Action<Game, int> before, int from = 0)
     {
         var scenario = EmulatorFixture.Load(fixture).Single();
         var parts = scenario.Command.Split(':');
@@ -257,7 +255,7 @@ public sealed class GrainSplitTests
         string? pigs = null;
         string? rng = null;
 
-        for (var pass = 0; pass <= Math.Min(Math.Min(last, passes - 1), to); pass++)
+        for (var pass = 0; pass <= Math.Min(last, passes - 1); pass++)
         {
             before(game, pass);
             game.Tick();
