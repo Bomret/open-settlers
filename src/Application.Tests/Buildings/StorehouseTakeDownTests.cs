@@ -93,6 +93,67 @@ public sealed class StorehouseTakeDownTests
         game.Flags[building.Flag].IsStorage.Should().BeFalse();
     }
 
+    // A building site at the flag of the row 6, each fill byte counting two goods on their way to it.
+    static Building Site(Game game, int flagX)
+    {
+        var flag = game.Flags.SlotAt(flagX, 6);
+        var site = new Building(BuildingType.Woodcutter, flagX - 1, 5, flag, constructing: true)
+        {
+            FillLow = 2,
+            FillHigh = 2,
+        };
+        ((BuildingTable)game.Buildings).Add(site);
+
+        return site;
+    }
+
+    static OutstandingSlot Bound(Good good, Building site) => new() { Good = good, Destination = site.Flag };
+
+    [TestMethod]
+    public void ATakenDownStorehouseCountsTheGoodsOfItsSlotsLostTowardTheirSites()
+    {
+        var game = World();
+        var (_, item) = Storehouse(game);
+        var (first, second) = (Site(game, 18), Site(game, 20));
+        item.FirstOutstanding = Bound(Good.Plank, first);
+        item.SecondOutstanding = Bound(Good.Stone, second);
+
+        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+
+        (first.FillLow, first.FillHigh).Should().Be((1, 2), because: "the plank of the first slot is lost");
+        (second.FillLow, second.FillHigh).Should().Be((2, 1), because: "the stone of the second slot is lost");
+    }
+
+    [TestMethod]
+    public void AGoodOfAFreeSlotCountsNothingLost()
+    {
+        var game = World();
+        var (_, item) = Storehouse(game);
+        var site = Site(game, 18);
+        item.FirstOutstanding = Bound(Good.None, site);
+        item.SecondOutstanding = Bound(Good.None, site);
+
+        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+
+        (site.FillLow, site.FillHigh)
+            .Should()
+            .Be((2, 2), because: "a free slot keeps its destination and holds no good");
+    }
+
+    [TestMethod]
+    public void GoldInASlotOfATakenDownStorehouseLeavesTheGameWithTheStocksGold()
+    {
+        var game = World();
+        var (_, item) = Storehouse(game);
+        item.Add(Good.Gold, 2);
+        item.FirstOutstanding = new OutstandingSlot { Good = Good.Gold };
+        game.Map.Resource1Total = 50;
+
+        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+
+        game.Map.Resource1Total.Should().Be(47);
+    }
+
     [TestMethod]
     public void ANewStorehouseThatTakesTheFreedItemHoldsNothingOfTheOldOne()
     {

@@ -59,6 +59,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "road-splits.txt",
         "saw-removals.txt",
         "settler-searches.txt",
+        "slot-releases.txt",
         "smelter-removals.txt",
         "storage-searches.txt",
         "storage-switches.txt",

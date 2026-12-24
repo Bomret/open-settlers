@@ -23,9 +23,13 @@ public sealed class KeeperCarryOutRecordingTests
     [DataRow("castle-settler-leaves")]
     [DataRow("storehouse")]
     [DataRow("direct-path")]
-    public void TheSlotsTheKeeperAndTheLaidGoodsHoldTheBytesOfTheOriginalAfterEachPass(string name)
+    public void TheSlotsTheKeeperAndTheLaidGoodsHoldTheBytesOfTheOriginalAfterEachPass(string name) =>
+        Replay("keeper-carry-out.txt", name);
+
+    // Replays a scenario of a fixture of the verb construct: the engine must hold the bytes of each field the lines list from its first line on.
+    internal static void Replay(string fixture, string name)
     {
-        var scenario = EmulatorFixture.Load("keeper-carry-out.txt").Single(candidate => candidate.Name == name);
+        var scenario = EmulatorFixture.Load(fixture).Single(candidate => candidate.Name == name);
         var command = scenario.Command.Split('#');
         // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS]
         var parts = command[0].Split(':');
@@ -50,7 +54,7 @@ public sealed class KeeperCarryOutRecordingTests
         {
             foreach (var click in clicks[pass])
             {
-                Click(game, click[0], Numbers(click[2..]));
+                Click(game, click);
             }
 
             foreach (var put in puts[pass])
@@ -74,20 +78,33 @@ public sealed class KeeperCarryOutRecordingTests
     static int[] Numbers(string list) =>
         [.. list.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture))];
 
-    // The bytes of a field of the recording: out the item's slots, left its count of settlers leaving, s<slot> a settler, c<slot> a settler's first 12
-    // bytes, f<slot> a flag, numbered one higher than the engine's.
+    // The bytes of a field of the recording: out the item's slots, home the castle's, left the item's count of settlers leaving, s<slot> a settler, c<slot> a
+    // settler's first 12 bytes, b<slot> a building and f<slot> a flag, both numbered one higher than the engine's.
     static string Bytes(Game game, StorageItem storage, string key) =>
         key switch
         {
             "out" => Storehouses.OutstandingBytes(storage),
+            "home" => Storehouses.OutstandingBytes(game.CastleStock),
             "left" => Convert.ToHexString(BitConverter.GetBytes((ushort)storage.LeavingCount)),
             ['s', .. var slot] => SettlerBytes(game, slot),
             ['c', .. var slot] => SettlerBytes(game, slot)[..24],
+            ['b', .. var slot] => RemovalGame.BuildingBytes(
+                game.Buildings[int.Parse(slot, CultureInfo.InvariantCulture) - 1],
+                game.Map.Size.Width
+            ),
             _ => FlagGoodsTests.Fields(game, int.Parse(key[1..], CultureInfo.InvariantCulture) - 1),
         };
 
-    static string SettlerBytes(Game game, string slot) =>
-        WorkerBytes.Hex(game.Settlers[int.Parse(slot, CultureInfo.InvariantCulture)], game.Map.Size.Width);
+    // The settler's 16 bytes. On his walk home the word at 12 holds the flag of the storage he picked, in the emulator's numbering.
+    static string SettlerBytes(Game game, string slot)
+    {
+        var settler = game.Settlers[int.Parse(slot, CultureInfo.InvariantCulture)];
+        var bytes = WorkerBytes.Hex(settler, game.Map.Size.Width);
+
+        return settler.Activity.GoingTo is ToStorage { Target: { } flag }
+            ? string.Concat(bytes[..24], Convert.ToHexString(BitConverter.GetBytes((ushort)(flag + 1))), bytes[28..])
+            : bytes;
+    }
 
     // PASS,FLAG,PLACE,GOOD,DEST lays the good on the place of the flag, bound for the flag DEST; the flags are numbered one higher than the engine's.
     static void Put(Game game, int[] put)
@@ -98,10 +115,12 @@ public sealed class KeeperCarryOutRecordingTests
     }
 
     // b@x,y,T places the site of the type T; g@x,y sends a geologist to the flag; k@G,N writes the castle's stock of the good G to N; y@x,y,S writes
-    // the settler slot S into the worker's word of the building on the node, 0 for none.
-    static void Click(Game game, char kind, int[] numbers)
+    // the settler slot S into the worker's word of the building on the node, 0 for none; f@x,y takes the building on the node down; u@x,y,A presses the
+    // button A, 195 to 197, of the storage's goods switch; d@x,y,D builds a road from the flag along the directions D, a digit each.
+    static void Click(Game game, string click)
     {
-        switch (kind)
+        var numbers = Numbers(click[2..]);
+        switch (click[0])
         {
             case 'k':
                 StorageSearchTests.SetStock(game, numbers[0], numbers[1]);
@@ -111,15 +130,31 @@ public sealed class KeeperCarryOutRecordingTests
                     numbers[2];
                 break;
             default:
+                var command = new Command
+                {
+                    Tick = game.TickCount,
+                    Player = 0,
+                    Kind = CommandKind.PlaceBuilding,
+                    X = numbers[0],
+                    Y = numbers[1],
+                };
                 game.Enqueue(
-                    new Command
+                    click[0] switch
                     {
-                        Tick = game.TickCount,
-                        Player = 0,
-                        Kind = kind == 'g' ? CommandKind.SendGeologist : CommandKind.PlaceBuilding,
-                        X = numbers[0],
-                        Y = numbers[1],
-                        Building = kind == 'g' ? null : TestCatalog.BuildingOf(numbers[2]),
+                        'g' => command with { Kind = CommandKind.SendGeologist },
+                        'f' => command with { Kind = CommandKind.RemoveBuilding },
+                        'd' => command with
+                        {
+                            Kind = CommandKind.BuildRoad,
+                            Directions = [.. click.Split(',')[2].Select(digit => digit - '0')],
+                        },
+                        'u' => command with
+                        {
+                            Kind = CommandKind.SetSwitch,
+                            Switch = StorageSwitch.Goods,
+                            Mode = (SwitchMode)(numbers[2] - 195),
+                        },
+                        _ => command with { Building = TestCatalog.BuildingOf(numbers[2]) },
                     }
                 );
                 game.ApplyCommands();

@@ -985,8 +985,8 @@ public sealed class Removal(
     }
 
     // The storage branch of 0x4617fd for a building with a storage item (the castle's is reached by the capture, TakeDown; docs/rules/storehouse.md,
-    // "The take-down"): the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item; the original
-    // also counts the goods in the item's outstanding slots, +0x3a to +0x3e, lost, which is not ported), the item is freed with its stock, and the
+    // "The take-down"): the goods of the item's outstanding slots (+0x3a to +0x3e) count lost toward their destinations, the second one only where the first
+    // slot holds one (0x461a42 to 0x461a78), the item's gold counts lost off the total of resource 1 (+0x20 and +0x22 of the item), the item is freed with its stock, and the
     // settlers of the building's node in state 1 or 15 go on in slot order: the first twelve leave (state 0x1c), each further one is freed, and a
     // freed knight takes its weight off the owner's strength and its level's count. The original also lowers the count of every other job; the
     // engine holds only the knights'. The keeper, no settler of those states, is sent home by the worker branch that follows.
@@ -995,6 +995,15 @@ public sealed class Removal(
         if (storages?.OfBuilding(buildings.SlotOf(building)) is not { } item)
         {
             return;
+        }
+
+        if (!item.FirstOutstanding.IsFree)
+        {
+            CountLost(item.FirstOutstanding.Good, item.FirstOutstanding.Destination);
+            if (!item.SecondOutstanding.IsFree)
+            {
+                CountLost(item.SecondOutstanding.Good, item.SecondOutstanding.Destination);
+            }
         }
 
         foreach (var entry in item.Catalog.Goods.Where(entry => entry.CountsAgainstResource1))
