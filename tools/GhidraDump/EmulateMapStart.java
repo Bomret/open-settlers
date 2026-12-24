@@ -419,8 +419,9 @@
 //
 // Scenario settings: a command may end in settings, each after a "#" (INV-0018: they belong to the command alone). The verbs that build their world
 // through startWorld take them (the mini-world verbs census, settings, recruit, review, needs, distribute, and warn take stores; supply lists the words of every item as st= under stores).
-// A command whose verb drops a stores entry (an @ entry only capture applies) or slots ends in an error, as do the search verbs, entry, and cycle given a setting.
+// A command whose verb drops a stores entry (an @ entry only capture applies), slots, or dummy ends in an error, as do the search verbs, entry, and cycle given a setting.
 //   #slots=N                 the slot limit of the storage table (+0x264), 100 by default
+//   #dummy=settler           takes the slot 0 of the settler table before the castle, as MapGen_InitParams (0x421530) does, so the castle's keeper has slot 1
 //   #down=PASS@X,Y;...       (the verbs home and supply) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
 //                            settler of the verb was sent home at its pass AT where PASS is AT
 //   #switch=PASS@X,Y,A;...   (the verbs home, worker, wood, and goods) presses the storage panel's button A (195 to 200, as the click u@x,y,A of remove) on the
@@ -699,6 +700,8 @@ public class EmulateMapStart extends GhidraScript {
         flagStoresApplied = false;
         nodeStoresApplied = false;
         slotsApplied = false;
+        settlerDummy = false;
+        settlerDummyApplied = false;
         downSetting = "";
         switchSetting = "";
         switchApplied = false;
@@ -716,6 +719,10 @@ public class EmulateMapStart extends GhidraScript {
 
     /** The scenario setting "slots": the slot limit of the storage table (+0x264), or -1 for the default 100. */
     private int slotsSetting = -1;
+
+    /** The scenario setting "dummy=settler": startWorld takes the settler table's slot 0 before the castle, and whether it did. */
+    private boolean settlerDummy;
+    private boolean settlerDummyApplied;
 
     /** The scenario setting "down" of the verb home: PASS@X,Y;... takes the building at the node X,Y down (0x4617fd) before that pass. */
     private String downSetting = "";
@@ -743,6 +750,12 @@ public class EmulateMapStart extends GhidraScript {
             switch (pair[0]) {
                 case "stores" -> storesSetting = pair[1];
                 case "slots" -> slotsSetting = Integer.parseInt(pair[1]);
+                case "dummy" -> {
+                    if (!pair[1].equals("settler")) {
+                        throw new IllegalArgumentException("the setting dummy takes settler, not " + pair[1]);
+                    }
+                    settlerDummy = true;
+                }
                 case "down" -> downSetting = pair[1];
                 case "switch" -> switchSetting = pair[1];
                 default -> throw new IllegalArgumentException("unknown setting " + setting);
@@ -759,6 +772,9 @@ public class EmulateMapStart extends GhidraScript {
         }
         if (slotsSetting >= 0 && !slotsApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting slots=" + slotsSetting);
+        }
+        if (settlerDummy && !settlerDummyApplied) {
+            throw new IllegalArgumentException("the verb does not apply the setting dummy=settler");
         }
         if (!switchSetting.isEmpty() && !switchApplied) {
             throw new IllegalArgumentException("the verb does not apply the setting switch=" + switchSetting);
@@ -1950,6 +1966,14 @@ public class EmulateMapStart extends GhidraScript {
         if (reserveBuildingZero) {
             putInt(REGISTERS + 0x20, 0);
             call(0x45da8f);
+        }
+        if (settlerDummy) {
+            // The dummy of 0x421530: the first slot, its job, player, state, and timer 0 and its node no node.
+            putInt(REGISTERS + 0x20, 0);
+            call(0x45e121);
+            zero(TABLES + 0x40000, 16);
+            putInt(TABLES + 0x40000 + 4, 0xffffffffL);
+            settlerDummyApplied = true;
         }
         if (settlerSupply) {
             startSettlerSupply(player, Integer.parseInt(parts[2]));
@@ -5538,8 +5562,8 @@ public class EmulateMapStart extends GhidraScript {
         putWord(STATE + PHASE, phase);
         if (phaseRoutine && phase == PHASE_COUNT - 1) {
             // The hand-out's direct path (0x42a250) reads the state of the settler the served building names as its worker, which is slot 0 for a
-            // building with no worker: the dummy of a real game (0x421530), whose state is 0, and the castle's own settler here, as the
-            // verbs take no settler dummy. So the state byte of slot 0 reads 0 for the call, and the path stays as a real game's.
+            // building with no worker: the dummy of a real game (0x421530), whose state is 0, and the castle's own settler here
+            // without the setting dummy=settler. So the state byte of slot 0 reads 0 for the call, and the path stays as a real game's.
             long first = getInt(STATE + 0xa0) + 0xa;
             byte[] state = emu.readMemory(toAddr(first), 1);
             emu.writeMemory(toAddr(first), new byte[] {0});

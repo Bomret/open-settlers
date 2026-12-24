@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -18,21 +19,30 @@ public sealed class KeeperCarryOutRecordingTests
 {
     [TestMethod]
     [DataRow("castle")]
+    [DataRow("castle-full-flag")]
+    [DataRow("castle-settler-leaves")]
     [DataRow("storehouse")]
     [DataRow("direct-path")]
     public void TheSlotsTheKeeperAndTheLaidGoodsHoldTheBytesOfTheOriginalAfterEachPass(string name)
     {
         var scenario = EmulatorFixture.Load("keeper-carry-out.txt").Single(candidate => candidate.Name == name);
-        var settings = scenario.Command.Split('#');
-        // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
-        var parts = settings[0].Split(':');
-        var game = RemovalGame.Started(parts, RemovalGame.MapOf(parts), handsOutGoods: true);
-        var storage = settings.Length > 1 ? Storehouses.Stand(game, settings[1]) : game.CastleStock;
+        var command = scenario.Command.Split('#');
+        // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS]
+        var parts = command[0].Split(':');
+        var game = RemovalGame.Started(
+            parts,
+            RemovalGame.MapOf(parts),
+            handsOutGoods: true,
+            settlerDummy: command.Contains("dummy=settler")
+        );
+        var stores = command.SingleOrDefault(setting => setting.StartsWith("stores=", StringComparison.Ordinal));
+        var storage = stores is null ? game.CastleStock : Storehouses.Stand(game, stores);
         var clicks = parts[10]
             .Split(';')
             .Select(text => text.Split('='))
             .Select(click => (Pass: click.Length > 1 ? click[0] : parts[8], Click: click[^1]))
             .ToLookup(click => int.Parse(click.Pass, CultureInfo.InvariantCulture), click => click.Click);
+        var puts = (parts.Length > 11 ? parts[11].Split(';').Select(Numbers) : []).ToLookup(put => put[0]);
         var lines = scenario.Lines.ToDictionary(line => int.Parse(line["pass"], CultureInfo.InvariantCulture));
         var known = new Dictionary<string, string>();
 
@@ -40,11 +50,12 @@ public sealed class KeeperCarryOutRecordingTests
         {
             foreach (var click in clicks[pass])
             {
-                Click(
-                    game,
-                    click[0],
-                    [.. click[2..].Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture))]
-                );
+                Click(game, click[0], Numbers(click[2..]));
+            }
+
+            foreach (var put in puts[pass])
+            {
+                Put(game, put);
             }
 
             game.Tick();
@@ -60,15 +71,34 @@ public sealed class KeeperCarryOutRecordingTests
         }
     }
 
-    // The bytes of a field of the recording: out the item's slots, s<slot> a settler, f<slot> a flag, numbered one higher than the engine's.
-    static string Bytes(Game game, StorageItem storage, string key) =>
-        key == "out" ? Storehouses.OutstandingBytes(storage)
-        : key[0] == 's'
-            ? WorkerBytes.Hex(game.Settlers[int.Parse(key[1..], CultureInfo.InvariantCulture)], game.Map.Size.Width)
-        : FlagGoodsTests.Fields(game, int.Parse(key[1..], CultureInfo.InvariantCulture) - 1);
+    static int[] Numbers(string list) =>
+        [.. list.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture))];
 
-    // b@x,y,T places the site of the type T; k@G,N writes the castle's stock of the good G to N; y@x,y,S writes the settler slot S into the worker's
-    // word of the building on the node, 0 for none.
+    // The bytes of a field of the recording: out the item's slots, left its count of settlers leaving, s<slot> a settler, c<slot> a settler's first 12
+    // bytes, f<slot> a flag, numbered one higher than the engine's.
+    static string Bytes(Game game, StorageItem storage, string key) =>
+        key switch
+        {
+            "out" => Storehouses.OutstandingBytes(storage),
+            "left" => Convert.ToHexString(BitConverter.GetBytes((ushort)storage.LeavingCount)),
+            ['s', .. var slot] => SettlerBytes(game, slot),
+            ['c', .. var slot] => SettlerBytes(game, slot)[..24],
+            _ => FlagGoodsTests.Fields(game, int.Parse(key[1..], CultureInfo.InvariantCulture) - 1),
+        };
+
+    static string SettlerBytes(Game game, string slot) =>
+        WorkerBytes.Hex(game.Settlers[int.Parse(slot, CultureInfo.InvariantCulture)], game.Map.Size.Width);
+
+    // PASS,FLAG,PLACE,GOOD,DEST lays the good on the place of the flag, bound for the flag DEST; the flags are numbered one higher than the engine's.
+    static void Put(Game game, int[] put)
+    {
+        var flag = game.Flags[put[1] - 1];
+        game.PlaceGood(flag.X, flag.Y, put[2], TestCatalog.GoodOf(put[3])).Should().BeNull();
+        flag.Places[put[2]].SendTo(put[4] - 1);
+    }
+
+    // b@x,y,T places the site of the type T; g@x,y sends a geologist to the flag; k@G,N writes the castle's stock of the good G to N; y@x,y,S writes
+    // the settler slot S into the worker's word of the building on the node, 0 for none.
     static void Click(Game game, char kind, int[] numbers)
     {
         switch (kind)
@@ -86,10 +116,10 @@ public sealed class KeeperCarryOutRecordingTests
                     {
                         Tick = game.TickCount,
                         Player = 0,
-                        Kind = CommandKind.PlaceBuilding,
+                        Kind = kind == 'g' ? CommandKind.SendGeologist : CommandKind.PlaceBuilding,
                         X = numbers[0],
                         Y = numbers[1],
-                        Building = TestCatalog.BuildingOf(numbers[2]),
+                        Building = kind == 'g' ? null : TestCatalog.BuildingOf(numbers[2]),
                     }
                 );
                 game.ApplyCommands();

@@ -94,10 +94,18 @@ stands. A storehouse's keeper takes it at his start. At his turn he:
 
 The step out of state `0xb` (`0x43e228`) and the put of state `0xd` (`0x43c6aa`) are the ones of the workers
 ([Sawmilling](sawmilling.md#the-step-out-and-the-plank)). He waits inside while a settler stands on either node or the flag is
-full. He lays the good with the destination of his word 12, steps back in, and enters by `0x43ceea`.
+full. He lays the good with the destination of his word 12, steps back in, and enters by `0x43ceea`. The step writes his slot into the
+flag's node word, so he holds the node, and a settler who is bound for it waits next to it until he has gone back in.
 
 **Emulated:** in `castle` and `storehouse` of the recording, a keeper with a free flag lays the good 33 to 49 passes after he takes it.
-From the lay to his next look at the slots 33 to 50 passes go by. A keeper whose flag's node is taken waits with the frame `0x52`.
+From the lay to his next look at the slots 33 to 50 passes go by. A keeper whose flag's node is taken waits with the frame `0x52`. The
+other scenarios show his waits and the wait for him:
+
+- `castle`: the road's carrier comes back for the laid good and stands next to the flag with the frame `0x54` while the keeper is on it.
+- `castle-full-flag`: eight stones lie on the castle's flag. The keeper waits at the door from the pass 264 to the pass 396. The carrier takes a stone at
+  the pass 384, and the keeper lays his good on the place that it left.
+- `castle-settler-leaves`: two geologists leave the castle from the pass 262 on. Both slots fill, and the keeper takes no good until the count at `+0x4a` is 0
+  (the pass 317).
 
 **The direct path** (`0x42a250` to `0x42a2e1`) is the end of a hand-out in `0x42965c`. It runs while the item's word at `+0x4a`
 is 0. It reads the worker's word (`+0xa`) of the building that the good goes to, and goes on only where that settler is in state
@@ -108,7 +116,7 @@ a way to the flag slot `0x3c`. Where none leads there, the good gives that desti
 
 **Inferred:** no game takes this path. A building that asks for goods has a worker in another state or none, and with none its word names
 the settler slot 0. A real game's slot 0 holds a dummy in state 0 (`0x421530`). **Emulated:** `direct-path` writes a keeper's slot into the served
-building's word by hand. In the harness the castle's keeper has the slot 0, so its verbs with the phase routine blank the
+building's word by hand. In a harness game without the setting `dummy=settler` the castle's keeper has the slot 0, so the verbs with the phase routine blank the
 state byte of slot 0 for the call of `0x42965c` (`tools/GhidraDump/README.md`).
 
 ## The outstanding slots
@@ -370,9 +378,13 @@ large castle), and its site is served and built as any large building's is.
   `WalkHomeBehavior.EnterStorage` his way back in.
 - **The outstanding slots** are `StorageItem.FirstOutstanding` and `StorageItem.SecondOutstanding`. The digest mixes them for every storage
   that has ever held a good in one.
-- **The engine's settler table has no dummy.** So the first castle's keeper has the settler slot 0. The node's word of settler 0 reads as
-  no settler, so this keeper holds no node while he is outside. A real game's first keeper has slot 1 and holds the flag's node on his way. The harness has the engine's
-  numbering, so the recordings show the engine's case.
+- **The engine's settler table has no dummy.** So the first castle's keeper has the settler slot 0, where a real game's has the slot 1.
+  `SettlerMovement.Occupant` answers no settler for a free node, so the keeper of the slot 0 holds the flag's node as every other keeper does.
+  The castle's scenarios of the recording run with the harness's setting `dummy=settler`, and their replay puts a settler into the slot 0 first. So the
+  engine's keeper has the recorded slot there. Two departures are left:
+  - The settler pass takes the slots by their number modulo 16, so the turns of the settler in the slot 0 come one pass before the original's.
+  - A storage's list of waiting settlers holds slots, and 0 is an empty entry (`StorageItem.Waiting`). Where the first castle has fallen and its keeper
+    waits in a storehouse as a carrier, no request finds him. The original's, in the slot 1, is found.
 - **He is drawn** as a carrier, with the good on his step out of the door ([Settlers](settlers.md)).
 - **Stand-in:** a settler that walks into a storage and is not the one its request picked is no worker of it. The request sets
   `Building.Asked` where it picks a settler (`0x42be63`). `WalkBehavior.Enter` sets no bit 6 and leaves bit 7 as it stands for
@@ -396,7 +408,8 @@ mark for the castle's flag, and the keeper's start sets it for a storehouse's. `
 (`FlagRequestSearch.Race`, which the good's own search runs with one start).
 
 A listed storage's good goes into its outstanding slots, and its keeper carries it out ([The keeper](#the-keeper)).
-`KeeperCarryOutRecordingTests` compares the slots, the keeper's bytes, and the goods of the storage's flag after each pass.
+`KeeperCarryOutRecordingTests` compares the slots, the keeper's bytes, and the goods of the storage's flag after each pass. In `castle` it also compares
+the waiting carrier's bytes, and in `castle-settler-leaves` the count of settlers leaving.
 
 The settler searches are `StorageSearch`, which `CastleRoster` and `WalkHomeBehavior` use:
 
