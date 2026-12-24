@@ -45,8 +45,9 @@
 - Code style in the build: the root `.editorconfig` sets the code-style rules that `docs/agents/CODING.md` ("What the
   build enforces") lists, each at warning severity. It sets no formatting rule. `Directory.Build.props` sets
   `EnforceCodeStyleInBuild` beside `TreatWarningsAsErrors`. It also sets `GenerateDocumentationFile` for every project
-  except the test projects (`*.Tests`) and helper projects (`*.Testing`). A violation fails every build of the project that holds it: `mise run check`,
-  `mise run build`, a plain `dotnet build`, a play run, and the Godot editor's build.
+  except the test projects (`*.Tests`) and helper projects (`*.Testing`).
+  A violation fails every build of the project that holds it. `mise run check` builds every project. `mise run build` and
+  a play run build the Godot project and the libraries it references, and leave out the test and helper projects.
   A doc-comment diagnostic in a library is reported by the build of the library's own project, which generates a
   documentation file. The build of a test project reports none.
   The analyzers ship with the .NET SDK. The rules follow the SDK version that `global.json` and `mise.toml` pin, and a

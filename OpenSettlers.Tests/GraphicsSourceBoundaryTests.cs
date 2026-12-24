@@ -126,8 +126,9 @@ public sealed class GraphicsSourceBoundaryTests
 
     // The History Edition assembly is the one place that names its types, the format readers, and the figure handlers and adds,
     // and the Open Settlers assembly the one place that reads the content set (ADR 0016, ADR 0017, INV-0010, INV-0011). Each
-    // source is built only in the composition root. The map view compiles inside the Godot project, which references both
-    // source assemblies, so the compiler does not keep it from their public types: this scan does. The map view, the asset check and
+    // source is built only in the composition root. The viewer classes compile inside the Godot project, which references both
+    // source assemblies. The libraries src/MapView and src/Assets reach a source assembly through the projects they reference. The
+    // compiler therefore keeps none of them from the public types: this scan does. The map view, the asset check and
     // the asset browser's state (src/Assets), and the viewer classes outside the composition root (the launch code and the main
     // scene, `AssetBrowserView`) read and draw through the ports.
     static readonly string[] PortsOnly =
