@@ -9,7 +9,8 @@
 #   sh tools/play-run.sh storehouse-game --content "$SIEDLER_DIR" --layout layouts/storehouse-game.jsonc --fps 10
 # Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
 # engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
-# reach the flags and the buildings, with the turns and the generator's draws that follow them.
+# reach the flags and the buildings, with the turns and the generator's draws that follow them. The keeper holds the flag's node on his way, so a settler bound
+# for it waits.
 wait 0.3
 fast-forward until ticks >= 3000 max 20000
 wait 0.3
@@ -121,5 +122,5 @@ expect-count storehouse = 0
 expect-count castle = 1
 shot played-on 10 10 8 3
 # The digest of the game at tick 40000 after the storehouse's build, its switches, its take-down, the castle's capture, and the loss of the second party's storehouse with its land: the storage table, the switches, and the capture are part of it.
-expect digest = fbd4c0b868c56f9f
+expect digest = f1ac7d39727c511f
 dump end
