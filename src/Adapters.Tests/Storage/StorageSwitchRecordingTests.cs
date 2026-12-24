@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
+using OpenSettlers.Tests.Transport;
 
 namespace OpenSettlers.Tests.Storage;
 
@@ -13,8 +14,8 @@ namespace OpenSettlers.Tests.Storage;
 // building at 18,3). Each line lists the item's byte 1 and the flag's bytes +0x42 and +0x44 after the click. The engine takes the command that sets
 // the same switch and must hold the same bits: the item's byte 1 is the goods switch in bits 0 and 1 and the settlers switch in bits 2 and 3, the flag's
 // byte +0x44 bit 7 is the goods mark, and +0x42 bit 7 the settlers mark (bit 6 stays the storage mark). The scenarios castle-goods-empty-out and
-// castle-settlers-empty-out run the phase routine and the settlers' turns after the castle's emptying buttons: the engine's goods leave the stock in the
-// original's order, and its settlers pass the same states and take the same walk vectors at the same passes (the emptied-out goods take no outstanding slot).
+// castle-settlers-empty-out run the phase routine and the settlers' turns after the castle's emptying buttons: the engine's goods leave the stock, pass the
+// slots and the keeper's hands, and reach the flag at the original's passes, and its settlers pass the same states and take the same walk vectors at the same passes.
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class StorageSwitchRecordingTests
@@ -110,8 +111,14 @@ public sealed class StorageSwitchRecordingTests
         EmulatorFixture.Scenario scenario
     )
     {
-        var parts = scenario.Command.Split(':');
-        var game = RemovalGame.Started(parts, RemovalGame.MapOf(parts), handsOutGoods: true);
+        var command = scenario.Command.Split('#');
+        var parts = command[0].Split(':');
+        var game = RemovalGame.Started(
+            parts,
+            RemovalGame.MapOf(parts),
+            handsOutGoods: true,
+            settlerDummy: command.Contains("dummy=settler")
+        );
         var click = parts[10].Split('=');
         var (which, mode) = Button(int.Parse(click[1].Split(',')[2], CultureInfo.InvariantCulture));
 
@@ -158,39 +165,24 @@ public sealed class StorageSwitchRecordingTests
         game.ApplyCommands();
     }
 
-    // The castle's count of each good of the original, by its code.
-    static Dictionary<int, int> Stock(Game game) =>
-        TestProgram
-            .Tables()
-            .Catalog.Goods.Where(entry => entry.OriginalCode is not null)
-            .ToDictionary(
-                entry => entry.OriginalCode!.Value,
-                entry => game.CastleStock.Count(new Good { Name = entry.Name })
-            );
+    // The castle's stock words of the original's 26 goods, in the order of their codes.
+    static string StockBytes(Game game) =>
+        Convert.ToHexString([
+            .. Enumerable
+                .Range(1, 26)
+                .SelectMany(code => BitConverter.GetBytes((ushort)game.CastleStock.Count(TestCatalog.GoodOf(code)))),
+        ]);
 
     [TestMethod]
-    public void AnEmptyingCastleSendsItsGoodsOutInTheOrderOfTheOriginalsEvacuation()
+    public void AnEmptyingCastlesGoodsLeaveTheStockAndReachTheFlagAtThePassesOfTheOriginal()
     {
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == "castle-goods-empty-out");
         var (game, passes, clickAt, which, mode) = Start(scenario);
-        // The goods the original's stock lost, in the order they left it: the good of the most stock words that fell at each recorded pass, the first
-        // of equal ranks first (the ranks of the original's order are all different).
-        var recorded = scenario.Lines.Where(line => line.ContainsKey("pass")).ToList();
-        var before = Words(recorded[0]["st"]);
-        var expected = new List<int>();
-        foreach (var line in recorded.Skip(1))
-        {
-            var after = Words(line["st"]);
-            foreach (var code in before.Keys.OrderByDescending(code => Rank(code)))
-            {
-                expected.AddRange(Enumerable.Repeat(code, Math.Max(0, before[code] - after[code])));
-            }
+        var lines = scenario
+            .Lines.Where(line => line.ContainsKey("pass"))
+            .ToDictionary(line => int.Parse(line["pass"], CultureInfo.InvariantCulture));
+        var known = new Dictionary<string, string>();
 
-            before = after;
-        }
-
-        var taken = new List<int>();
-        var stock = Stock(game);
         for (var pass = 0; pass < passes; pass++)
         {
             if (pass == clickAt)
@@ -199,31 +191,23 @@ public sealed class StorageSwitchRecordingTests
             }
 
             game.Tick();
-            var now = Stock(game);
-            foreach (var code in now.Keys.OrderByDescending(code => Rank(code)))
+            foreach (var (key, value) in lines.GetValueOrDefault(pass) ?? [])
             {
-                taken.AddRange(Enumerable.Repeat(code, Math.Max(0, stock[code] - now[code])));
+                known[key] = value;
             }
 
-            stock = now;
+            foreach (var (key, value) in known.Where(pair => pair.Key != "pass"))
+            {
+                var (held, recorded) = key switch
+                {
+                    "stock" => (StockBytes(game), value),
+                    "out" => (Storehouses.OutstandingBytes(game.CastleStock), value),
+                    "s1" => (WorkerBytes.Hex(game.Settlers[1], game.Map.Size.Width), value),
+                    _ => (FlagGoodsTests.Fields(game, 0), FlagGoodsTests.Expected(value)),
+                };
+                held.Should().Be(recorded, because: $"{key} after pass {pass}");
+            }
         }
-
-        taken
-            .Take(expected.Count)
-            .Should()
-            .Equal(expected, because: "the goods leave the castle in the order of the original's evacuation");
-    }
-
-    static int Rank(int code) =>
-        TestProgram.Tables().Catalog.Goods.Single(entry => entry.OriginalCode == code).EvacuationRank;
-
-    static Dictionary<int, int> Words(string st)
-    {
-        var bytes = Convert.FromHexString(st);
-
-        return Enumerable
-            .Range(1, 26)
-            .ToDictionary(code => code, code => bytes[4 + 2 * code] | bytes[5 + 2 * code] << 8);
     }
 
     [TestMethod]

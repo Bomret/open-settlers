@@ -327,17 +327,7 @@ public static class GameFactory
             ),
             modules,
             handsOutGoods
-                ? new StorageDistribution(
-                    tables,
-                    storages.All,
-                    flags,
-                    network,
-                    buildings,
-                    settlers,
-                    goods,
-                    draws,
-                    history
-                )
+                ? new StorageDistribution(tables, storages.All, flags, network, buildings, settlers, draws, history)
                 : null,
             supplies,
             players,

@@ -118,7 +118,7 @@ The storage's keeper carries the good out ([Storehouse](storehouse.md#the-keeper
 - The engine runs the phase routine's hand-out of goods only where a game asks for it, with
   `GameFactory.Create(..., handsOutGoods: true)`. The game view passes that value. The settler cap, which the routine works out
   first, runs in every game with the settler supply, with or without the hand-out ([New settlers](new-settlers.md#in-the-engine)). The routine draws from the generator once in every cycle. The emulator verbs other than `construct:` do not draw. So the scenarios that compare a game with those verbs leave the routine off.
-- **Not ported:** the special branch for a storage with bit 1 of its second byte set and the three routines of the statistics. Every storage of the player is listed, the castle and the storehouses.
+- **Not ported:** the three routines of the statistics. Every storage of the player is listed, the castle and the storehouses. The branch for a storage with bit 1 of its second byte set is the empty-out ([Storehouse](storehouse.md#the-switches)).
 
 ## In the engine
 

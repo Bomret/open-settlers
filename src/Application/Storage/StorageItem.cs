@@ -90,7 +90,8 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     public OutstandingSlot SecondOutstanding { get; set; }
 
     /// <summary>
-    /// Puts a good that was handed out in the first free outstanding slot (<c>0x42a217</c> to <c>0x42a24a</c>). The caller hands out only while the
+    /// Puts a good that was handed out in the first free outstanding slot (<c>0x42a217</c> to <c>0x42a24a</c>, and <c>0x4298a1</c> to <c>0x4298fb</c>
+    /// for an emptied-out good, which has no destination). The caller hands out only while the
     /// second slot is free.
     /// </summary>
     internal void PutOutstanding(Good good, int? destination)

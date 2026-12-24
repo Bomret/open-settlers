@@ -27,7 +27,6 @@ namespace OpenSettlers.Application.Storage;
 /// <param name="roads">The roads between the flags.</param>
 /// <param name="buildings">The building table: a served flag's building counts the good on its way.</param>
 /// <param name="settlers">The settler table: the worker of a served building, which the direct path reads.</param>
-/// <param name="goods">The goods on the flags: the put of an emptied-out good on the storage's flag.</param>
 /// <param name="draws">The game's random generator: the draw of the order.</param>
 /// <param name="history">The history the hand-out is recorded in (no rule reads it).</param>
 public sealed class StorageDistribution(
@@ -37,7 +36,6 @@ public sealed class StorageDistribution(
     RoadNetwork roads,
     BuildingTable buildings,
     SettlerTable settlers,
-    GoodsTransport goods,
     IRandomDraws draws,
     GameHistory history
 )
@@ -61,23 +59,20 @@ public sealed class StorageDistribution(
         {
             for (var player = Territory.Players - 1; player >= 0; player--)
             {
-                // A storage whose goods switch empties it out hands out in the listing itself, in slot order, and is no part of the race (0x429784 tests bit 1 of the item's byte 1).
-                foreach (var storage in storages.Where(s => s.Player == player && s.GoodsSwitch == SwitchMode.EmptyOut))
-                {
-                    Evacuate(storage);
-                }
-
                 var listed = new List<(StorageItem Item, Good Good)>();
-                foreach (var storage in storages)
+                // A storage with both outstanding slots taken is passed by (0x429771 reads the second), whatever its goods switch says.
+                foreach (var storage in storages.Where(s => s.Player == player && s.SecondOutstanding.IsFree))
                 {
+                    // A storage whose goods switch empties it out hands out in the listing itself, in slot order, and is no part of the race (0x429784 tests bit 1 of the item's byte 1).
+                    if (storage.GoodsSwitch == SwitchMode.EmptyOut)
+                    {
+                        Evacuate(storage);
+                        continue;
+                    }
+
                     // The good of the step the storage holds most of (the first of equals); none where the stock holds none.
                     var good = step.Goods.MaxBy(storage.Count);
-                    if (
-                        storage.Player == player
-                        && storage.GoodsSwitch != SwitchMode.EmptyOut
-                        && storage.Count(good) > 0
-                        && storage.SecondOutstanding.IsFree
-                    )
+                    if (storage.Count(good) > 0)
                     {
                         listed.Add((storage, good));
                     }
@@ -91,11 +86,10 @@ public sealed class StorageDistribution(
         }
     }
 
-    // The empty-out branch of the listing (0x429784 to 0x429901): the storage sends out one of the goods it holds, the one of the highest evacuation
-    // rank (the player's order of the goods, 0x445643; a good of rank 0 stays), with no destination. The original scans the good numbers 25 down to 0 with a strict "greater", so on a tie the highest code wins; this scan takes the catalog's
-    // first of equal ranks, and the ranks are all different (the History Edition's are 1 to 26 each once, the basic set's priorities are unique). Stand-in:
-    // the good is laid on the storage's flag at once where the flag holds an empty place (the original puts it in an outstanding slot, as Serve
-    // does, and the keeper carries it out later).
+    // The empty-out branch of the listing (0x429794 to 0x42992b): the storage hands out one of the goods it holds, the one of the highest evacuation
+    // rank (the player's order of the goods, 0x445643; a good of rank 0 stays), into its first free outstanding slot with no destination. The original
+    // scans the good numbers 25 down to 0 with a strict "greater", so on a tie the highest code wins; this scan takes the catalog's
+    // first of equal ranks, and the ranks are all different (the History Edition's are 1 to 26 each once, the basic set's priorities are unique).
     void Evacuate(StorageItem storage)
     {
         Good? chosen = null;
@@ -110,13 +104,13 @@ public sealed class StorageDistribution(
             }
         }
 
-        if (chosen is not { } sent || flags[storage.FlagSlot].FirstEmptyPlace() is not (>= 0 and var place))
+        if (chosen is not { } sent)
         {
             return;
         }
 
         storage.Take(sent);
-        goods.LayGood(storage.FlagSlot, place, sent);
+        storage.PutOutstanding(sent, destination: null);
         history.RecordFlag(
             storage.FlagSlot,
             EventType.Handout,

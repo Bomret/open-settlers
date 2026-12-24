@@ -9,6 +9,8 @@
 # Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
 # engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
+# Re-pinned for the empty-out through the slots (docs/rules/storehouse.md, "The switches"): the castle takes a good out of its stock only while a slot is free, and the
+# keeper carries it out. Moved parts: the stock and the slots of the emptying castle, and the ticks at which its goods reach the flags.
 wait 0.3
 fast-forward until ticks >= 3000 max 20000
 wait 0.3
@@ -118,5 +120,5 @@ wait 0.3
 expect-count storehouse = 0
 expect-count castle = 1
 # The digest of the game after the storehouse's build, its switches, its take-down, the castle's capture, and the loss of the second party's storehouse with its land.
-expect digest = 00ae7bd9bd51bbbe
+expect digest = f337c927c5cfaf11
 dump end

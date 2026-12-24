@@ -225,17 +225,7 @@ static class GameBench
             ),
             modules,
             handsOutGoods
-                ? new StorageDistribution(
-                    tables,
-                    storages.All,
-                    flags,
-                    network,
-                    buildings,
-                    settlers,
-                    goods,
-                    draws,
-                    history
-                )
+                ? new StorageDistribution(tables, storages.All, flags, network, buildings, settlers, draws, history)
                 : null,
             supplies,
             // The pass reads the player blocks and the draws only for a game with a computer player, so the other bench games keep the pass they had.

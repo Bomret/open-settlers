@@ -445,6 +445,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `play/basic-storehouse.play`, `play/basic-storehouse-split.play`, `play/basic-storehouse-switches.play` (with a pinned digest), and
   `play/basic-storage-panel.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1. They cover a storehouse built
   from a fresh game, the new settlers over two storages, the switch commands, and the storage panel.
+- `play/basic-goods-empty-out.play` on the game view with `--content content/basic`, seed `1234567812345634`, size 1: a castle with no road empties its
+  goods out. The flag fills up, the keeper waits at the door, and the stock stays once both outstanding slots are taken.
 - `layouts/castle-falls.jsonc` with `play/castle-falls.play` (the install): a castle falls and its owner plays on with a storehouse.
 - `play/basic-computer-storehouse.play` on `layouts/computer-opponent.jsonc` with `--content content/basic`: the computer opponent builds a storehouse.
 - `play/geologist.play` on the game view with the install, seed `1234567812345634`, with a pinned digest. It builds a road to a flag on the mountain,

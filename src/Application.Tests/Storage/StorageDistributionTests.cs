@@ -84,7 +84,6 @@ public sealed class StorageDistributionTests
             bench.Roads,
             bench.Buildings,
             bench.Settlers,
-            goods,
             bench.Draws,
             bench.History
         );
@@ -204,38 +203,43 @@ public sealed class StorageDistributionTests
     }
 
     [TestMethod]
-    public void AnEmptyingCastleLaysTheGoodOfTheHighestEvacuationRankOnItsFlagWithNoDestinationEachStep()
+    public void AnEmptyingCastlePutsTheGoodOfTheHighestEvacuationRankInItsSlotsWithNoDestination()
     {
-        var rig = Started(planks: 5, stones: 3);
+        var rig = Started(planks: 5, stones: 1);
         rig.Castle.GoodsSwitch = SwitchMode.EmptyOut;
         Site(rig, 1, 0x3e);
 
         rig.Distribution.Run();
 
-        var laid = rig.Bench.Flags[0].Places.Where(place => !place.IsEmpty).ToList();
-        laid.Should().NotBeEmpty();
-        laid.Should()
-            .OnlyContain(place => place.Destination == null, because: "an emptied-out good has no destination");
-        laid[0]
-            .Good.Should()
+        rig.Castle.FirstOutstanding.Should()
             .Be(
-                TestCatalog.GoodOf(Stones),
-                because: "the stone ranks above the plank in the made-up order (10 over 8)"
+                new OutstandingSlot { Good = TestCatalog.GoodOf(Stones), Destination = null },
+                because: "the stone ranks above the plank in the made-up order (10 over 8), and no site is served from an emptying storage"
             );
-        rig.Castle.Planks.Should()
-            .Be(5, because: "the stones go first, and no site is served from an emptying storage");
+        rig.Castle.SecondOutstanding.Should()
+            .Be(
+                new OutstandingSlot { Good = TestCatalog.GoodOf(Planks), Destination = null },
+                because: "the plank follows at the next step, when no stone is left"
+            );
+        rig.Bench.Flags[0].FirstEmptyPlace().Should().Be(0, because: "the keeper has not carried a good out yet");
     }
 
     [TestMethod]
-    public void AnEmptyingCastleHandsTheNextGoodOnceTheHigherRankedOnesAreGone()
+    public void AnEmptyingStorageWithBothSlotsTakenTakesNoGoodFromItsStock()
     {
         var rig = Started(planks: 5, stones: 0);
         rig.Castle.GoodsSwitch = SwitchMode.EmptyOut;
-
+        rig.Distribution.Run();
+        rig.Bench.Draws.Enqueue(2);
         rig.Distribution.Run();
 
-        rig.Castle.Planks.Should().BeLessThan(5);
-        rig.Bench.Flags[0].Places.First(place => !place.IsEmpty).Good.Should().Be(TestCatalog.GoodOf(Planks));
+        rig.Castle.Planks.Should().Be(3, because: "the first run fills both slots, and the second finds them taken");
+
+        rig.Castle.TakeOutstanding();
+        rig.Bench.Draws.Enqueue(2);
+        rig.Distribution.Run();
+
+        rig.Castle.Planks.Should().Be(2, because: "one slot is free again");
     }
 
     [TestMethod]
@@ -275,7 +279,6 @@ public sealed class StorageDistributionTests
             rig.Bench.Roads,
             rig.Bench.Buildings,
             rig.Bench.Settlers,
-            rig.Goods,
             rig.Bench.Draws,
             rig.Bench.History
         );
@@ -358,7 +361,6 @@ public sealed class StorageDistributionTests
             rig.Bench.Roads,
             rig.Bench.Buildings,
             rig.Bench.Settlers,
-            rig.Goods,
             rig.Bench.Draws,
             rig.Bench.History
         );

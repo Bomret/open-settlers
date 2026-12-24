@@ -12,8 +12,6 @@ layout twice to one digest.
 
 ## Open
 
-- An emptying storage lays the goods it sends out on its flag at once. In the original, these goods take the outstanding slots
-  `+0x3a` to `+0x3e` of the storage's item, and the keeper carries them out ([Storehouse](../rules/storehouse.md#the-switches-in-the-engine)). likely
 - The player's evacuation order of goods (the player block's bytes from `+0x60`, changed by the panel's reset button
   `0x447e1c`) is a table value of each good, and the engine has no panel to change it.
 - The tail of the storehouse's handler (`0x42edb9`) clears the link of the building's node where it names a settler that
