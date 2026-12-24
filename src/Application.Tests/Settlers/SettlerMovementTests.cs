@@ -44,6 +44,23 @@ public sealed class SettlerMovementTests
         movement.Occupant(map.Index(4, 5)).Should().Be(0);
     }
 
+    // A replayed world without the settler dummy: the original's node word 0 names nobody.
+    [TestMethod]
+    public void TheSettlerOfTheSlot0LeavesHisNodeFreeWhereTheReplayedWorldHoldsNoDummy()
+    {
+        var map = new Map(MapSize.Offered[0]);
+        var movement = new SettlerMovement(map, [], MadeProgram.MadeTables(), () => _clock, _ => new Residue())
+        {
+            SlotZeroIsNobody = true,
+        };
+
+        movement.Move(0, SettlerAt(3, 4), 4, 5, map.Index(4, 5));
+        movement.Occupy(map.Index(6, 6), 1);
+
+        movement.Occupant(map.Index(4, 5)).Should().BeNull();
+        movement.Occupant(map.Index(6, 6)).Should().Be(1);
+    }
+
     [TestMethod]
     public void TheNeighbourInADirectionWrapsAtTheEdge()
     {

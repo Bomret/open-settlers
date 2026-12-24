@@ -37,13 +37,17 @@ public static class RemovalGame
             withoutModulesOf: converter?.WithoutModules,
             // The emulator verbs run without the settler supply leave player 0 out of the game, so the original's player check never runs.
             setup: setup is null
-                ? GameStart.Replay
+                ? GameStart.Replay with
+                {
+                    WithoutSettlerDummy = !settlerDummy,
+                }
                 : setup with
                 {
                     Players =
                     [
                         .. setup.Players.Select(entry => entry.Player == 0 ? entry with { OutOfGame = true } : entry),
                     ],
+                    WithoutSettlerDummy = !settlerDummy,
                 }
         );
         if (settlerDummy)

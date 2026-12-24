@@ -52,7 +52,8 @@ public sealed record GameStart
     public static GameStart Default { get; } = new() { Players = [new PlayerSetup { Player = 0 }] };
 
     /// <summary>The setup of a world that replays an emulator recording whose player is out of the game (<see cref="PlayerSetup.OutOfGame"/>): player 0 alone.</summary>
-    public static GameStart Replay { get; } = new() { Players = [new PlayerSetup { Player = 0, OutOfGame = true }] };
+    public static GameStart Replay { get; } =
+        new() { Players = [new PlayerSetup { Player = 0, OutOfGame = true }], WithoutSettlerDummy = true };
 
     /// <summary>The players the setup names, each once: the economy players in the game and any second party.</summary>
     public required IReadOnlyList<PlayerSetup> Players { get; init; }
@@ -63,4 +64,11 @@ public sealed record GameStart
     /// (<see cref="PlayerBlocks.Share"/>).
     /// </summary>
     public int? MoraleShare { get; init; }
+
+    /// <summary>
+    /// Whether the replayed emulator recording ran without the settler table's dummy (the scenario setting <c>dummy=settler</c>), so the first
+    /// castle's settler had the slot 0, which a node's settler word reads as nobody (<see cref="Settlers.SettlerMovement.SlotZeroIsNobody"/>). A game
+    /// of play never sets it: the original's start takes the dummy (<c>0x421530</c>).
+    /// </summary>
+    public bool WithoutSettlerDummy { get; init; }
 }

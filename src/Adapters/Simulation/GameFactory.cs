@@ -121,7 +121,10 @@ public static class GameFactory
             tables,
             () => clock.Now,
             activity => SettlerEncoder.ResidueOf(activity, tables.Catalog)
-        );
+        )
+        {
+            SlotZeroIsNobody = setup is { WithoutSettlerDummy: true },
+        };
 
         var goods = new GoodsTransport(movement, flags, network, history, buildings);
         var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws);

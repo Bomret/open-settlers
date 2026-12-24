@@ -143,6 +143,22 @@ public sealed class StorageKeeperTests
     }
 
     [TestMethod]
+    public void NobodyLeavesACastleUnderConstructionWhoseSettlerHoldsItsNode()
+    {
+        var game = World(built: false);
+        GameBench.Apply(game, CommandKind.BuildRoad, FlagX, FlagY, [0, 0, 0, 0]).Should().BeTrue();
+
+        RunUntil(game, () => game.CastleStock.LeavingCount == 1);
+        RunUntil(game, () => Keeper(game).Activity is BuiltCastle);
+
+        game.Settlers.Should()
+            .OnlyContain(settler => settler.X == 15 && settler.Y == 5, because: "the road's carrier waits at the door");
+
+        RunUntil(game, () => game.CastleStock.LeavingCount == 0);
+        game.Settlers.Should().ContainSingle(settler => settler.X == FlagX && settler.Y == FlagY);
+    }
+
+    [TestMethod]
     public void AStorehouseHoldsTwoGoodsUntilItsKeeperArrivesAndCarriesBothOut()
     {
         var game = World();
