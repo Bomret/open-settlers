@@ -748,6 +748,88 @@ public sealed class PlayerEconomyTests
         );
     }
 
+    // The slots and the keeper of the player's castle: his state with its good and the destination flag counted from the castle, and his node counted the same
+    // way: the two parts of the carry-out.
+    static string[] CarryOut(Game game, Quarters q, int player)
+    {
+        var (shiftX, shiftY) = q.Shift(player);
+        string Bound(int? flag) =>
+            flag is { } slot ? $"{Wrap(game.Flags[slot].X - shiftX)},{WrapY(game.Flags[slot].Y - shiftY)}" : "none";
+        var storage = game.StorageOf(player);
+        var keeper = game.Settlers.First(settler => settler.Player == player && settler.Job is CastleSettler);
+        var carried = keeper.Activity switch
+        {
+            StepsOutWithGood { Good: var good, Destination: var to } => $"{good.Name}>{Bound(to)}",
+            PutsDownGood { Good: var good, Destination: var to } => $"{good.Name}>{Bound(to)}",
+            _ => "",
+        };
+        var slots = new[] { storage.FirstOutstanding, storage.SecondOutstanding }.Select(slot =>
+            slot.IsFree ? "-" : $"{slot.Good.Name}>{Bound(slot.Destination)}"
+        );
+        return
+        [
+            string.Join(' ', slots),
+            $"{keeper.Activity.GetType().Name} {carried} {Wrap(keeper.X - shiftX)},{WrapY(keeper.Y - shiftY)}",
+        ];
+    }
+
+    // INV-0020: one rule for the storages of every player. The turns of the tables are staggered by slot, so a player's step can come some ticks after
+    // another's: each part of the carry-out is compared as the row of its changes.
+    [TestMethod]
+    public void TheHandOutsOfFourPlayersAreCarriedOutAlike()
+    {
+        var q = Quarters.Grid;
+        var game = NewGame(Players, handsOutGoods: true);
+        ForEachPlayer(game, q, CommandKind.PlaceCastle, 0, 0);
+        for (var player = 0; player < Players; player++)
+        {
+            for (var plank = 0; plank < 20; plank++)
+            {
+                game.StorageOf(player).Add(Good.Plank);
+            }
+        }
+
+        Flag(game, q);
+        Road(game, q);
+        ForEachPlayer(game, q, CommandKind.PlaceBuilding, 2, 0, building: BuildingType.Forester);
+        var changes = Enumerable
+            .Range(0, Players)
+            .Select(player => CarryOut(game, q, player).Select(part => new List<string> { part }).ToList())
+            .ToList();
+
+        for (var tick = 0; tick < 1000; tick++)
+        {
+            game.Tick();
+            for (var player = 0; player < Players; player++)
+            {
+                foreach (var (row, part) in changes[player].Zip(CarryOut(game, q, player)))
+                {
+                    if (row[^1] != part)
+                    {
+                        row.Add(part);
+                    }
+                }
+            }
+        }
+
+        int Laid(int player) =>
+            game.History.Events.All.Count(e =>
+                e.Type == EventType.PutGood && e.Thing == game.History.FlagId(game.StorageOf(player).FlagSlot)
+            );
+        Laid(0).Should().Be(2, because: "the keeper carried the forester's two planks out");
+        for (var player = 1; player < Players; player++)
+        {
+            Laid(player).Should().Be(Laid(0));
+            for (var part = 0; part < changes[0].Count; part++)
+            {
+                changes[player]
+                    [part]
+                    .Should()
+                    .Equal(changes[0][part], because: $"player {player}'s storage works as player 0's");
+            }
+        }
+    }
+
     [TestMethod]
     public void TheAttacksOfFourPlayersInOneTickAreMirrorImages()
     {

@@ -15,8 +15,8 @@ namespace OpenSettlers.Tests.Storage;
 // storage item. The home scenarios send a settler of the castle home and compare its bytes and the list words of the storages;
 // the home-*-switch-* ones press a storehouse's panel button while the settler walks to it (the setting switch).
 // The recording lists the list words as the original writes them from the first pass; a settler that waits in a storage enters its list at
-// its first turn, which the engine takes within the first 16 passes, so the lists are compared from the pass 16 on. The original's
-// storage item of a keeper (job 4) is a list the engine does not keep (0x43ceea is not ported), so the lists leave the job out.
+// its first turn, which the engine takes within the first 16 passes, so the lists are compared from the pass 16 on. A keeper
+// (job 4) enters no list: the list word of his job (+0x42 + 2 * 4) is the item's count of the settlers sent out (+0x4a), and his way in (0x43ceea) writes neither.
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class SettlerSearchRecordingTests
@@ -269,9 +269,11 @@ public sealed class SettlerSearchRecordingTests
         return Convert.ToHexString(bytes);
     }
 
-    // The jobs whose list the scenarios compare: the carrier, the woodcutter, the forester, and a settler without a job. The castle's own
-    // settlers of other jobs list in the recording as well, and the keeper (job 4) lists in the original only.
-    static readonly int[] ComparedJobs = [0, 5, 8, 21];
+    // The jobs whose list the scenarios compare: the carrier, the keeper, whose word is the count of the settlers sent out, the woodcutter, the
+    // forester, and a settler without a job. The castle's own settlers of other jobs list in the recording as well.
+    static readonly int[] ComparedJobs = [0, KeeperCode, 5, 8, 21];
+
+    const int KeeperCode = 4;
 
     // The recording's description of an item with the jobs that ComparedJobs leaves out dropped.
     static string Compared(string description)
@@ -288,7 +290,7 @@ public sealed class SettlerSearchRecordingTests
     static string Describe(StorageItem item)
     {
         var jobs = ComparedJobs
-            .Where(code => item.Waiting(JobOf(code)) != 0)
+            .Where(code => (code == KeeperCode ? item.LeavingCount : item.Waiting(JobOf(code))) != 0)
             .Select(code => code.ToString(CultureInfo.InvariantCulture));
         var listed = string.Join(',', jobs);
 
