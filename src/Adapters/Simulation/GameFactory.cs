@@ -334,7 +334,6 @@ public static class GameFactory
                     network,
                     buildings,
                     settlers,
-                    goods,
                     draws,
                     history
                 )

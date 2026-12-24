@@ -232,7 +232,6 @@ static class GameBench
                     network,
                     buildings,
                     settlers,
-                    goods,
                     draws,
                     history
                 )
