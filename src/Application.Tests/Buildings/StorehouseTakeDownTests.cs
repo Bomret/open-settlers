@@ -154,6 +154,49 @@ public sealed class StorehouseTakeDownTests
         game.Map.Resource1Total.Should().Be(47);
     }
 
+    // Each slot holds the slot's good for the site at 17,5 (r, taken down in the test) or the one at 19,5 (k), - a free slot that keeps the released
+    // destination. A slot is shown as its good's first letter, - for none, and the destination's letter.
+    [TestMethod]
+    [DataRow("Pr", "Sk", "Sk", "-k", DisplayName = "the first: the second moves up")]
+    [DataRow("Pk", "Sr", "Pk", "-r", DisplayName = "the second: the first stays")]
+    [DataRow("Pr", "Sr", "-r", "-r", DisplayName = "both")]
+    [DataRow("Pk", "Sk", "Pk", "Sk", DisplayName = "neither")]
+    [DataRow("-r", "Sk", "Sk", "-k", DisplayName = "a free first slot moves up as well")]
+    public void ATakenDownSiteTakesTheGoodsBoundForItsFlagOutOfTheSlots(
+        string first,
+        string second,
+        string firstAfter,
+        string secondAfter
+    )
+    {
+        var game = World();
+        var (_, item) = Storehouse(game);
+        game.PlaceFinishedBuilding(BuildingType.Woodcutter, 17, 5).Should().BeTrue();
+        var (released, kept) = (game.Flags.SlotAt(18, 6), game.Flags.SlotAt(20, 6));
+        item.FirstOutstanding = Slot(first);
+        item.SecondOutstanding = Slot(second);
+        var stock = (item.Count(Good.Plank), item.Count(Good.Stone));
+
+        game.Removal.RemoveBuildingAt(17, 5).Should().BeTrue();
+
+        (item.FirstOutstanding, item.SecondOutstanding).Should().Be((Slot(firstAfter), Slot(secondAfter)));
+        (item.Count(Good.Plank), item.Count(Good.Stone))
+            .Should()
+            .Be(stock, because: "a released good does not return to the stock");
+
+        OutstandingSlot Slot(string text) =>
+            new()
+            {
+                Good = text[0] switch
+                {
+                    'P' => Good.Plank,
+                    'S' => Good.Stone,
+                    _ => Good.None,
+                },
+                Destination = text[1] == 'r' ? released : kept,
+            };
+    }
+
     [TestMethod]
     public void ANewStorehouseThatTakesTheFreedItemHoldsNothingOfTheOldOne()
     {
@@ -275,6 +318,8 @@ public sealed class StorehouseTakeDownTests
         var game = World();
         var (building, item) = Storehouse(game);
         item.Add(Good.Log, 7);
+        var site = Site(game, 18);
+        item.FirstOutstanding = Bound(Good.Plank, site);
         var waiting = Waits(game, item, new Knight(1));
         game.Players.Strength[0] = 10;
         game.Players.KnightsAt[0][1] = 1;
@@ -286,6 +331,7 @@ public sealed class StorehouseTakeDownTests
         game.Settlers[waiting].Activity.Should().BeOfType<ClaimsHomeNode>();
         game.Players.Strength[0].Should().Be(10, because: "a settler that escapes stays a knight");
         game.Players.KnightsAt[0][1].Should().Be(1);
+        site.FillLow.Should().Be(1, because: "the plank of the slot is lost");
     }
 
     [TestMethod]

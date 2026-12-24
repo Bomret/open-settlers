@@ -11,6 +11,11 @@ public sealed class SlotReleaseRecordingTests
 {
     [TestMethod]
     [DataRow("storehouse-down")]
+    [DataRow("flag-first-slot")]
+    [DataRow("flag-second-slot")]
+    [DataRow("flag-both-slots")]
+    [DataRow("keeper-outside")]
+    [DataRow("goods-refused")]
     public void TheSlotsTheKeeperAndTheSitesHoldTheBytesOfTheOriginalAfterEachPass(string name) =>
         KeeperCarryOutRecordingTests.Replay("slot-releases.txt", name);
 }
