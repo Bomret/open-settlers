@@ -1,0 +1,56 @@
+# The carry-out of four players on mirrored ground (docs/rules/storehouse.md, "The keeper"; INV-0019) on layouts/four-castles.jsonc with the basic content set and
+# no install. Each player's sawmill asks its castle for a log. Eight coals lie on each castle's flag, so each keeper waits at the door with the log
+# until his road's carrier has taken a coal, and then he lays it. Run it with:
+#   sh tools/play-run.sh basic-four-keepers --layout layouts/four-castles.jsonc --content content/basic --fps 10
+# The castles stand at 10,10, 10,26, 26,10, and 26,26, and their flags at 11,11, 11,27, 27,11, and 27,27. The ticks are those of this layout's game: a
+# change to the turns before them can move them. The keepers' turns are some ticks apart, since each settler's turn comes by his slot.
+wait 0.3
+name keeper0 10 10 castle-settler
+name keeper1 10 26 castle-settler
+name keeper2 26 10 castle-settler
+name keeper3 26 26 castle-settler
+name castle0 10 10 castle
+name castle1 10 26 castle
+name castle2 26 10 castle
+name castle3 26 26 castle
+expect keeper0.player = 0
+expect keeper1.player = 1
+expect keeper2.player = 2
+expect keeper3.player = 3
+expect flag-goods:11,11 = 8
+expect flag-goods:11,27 = 8
+expect flag-goods:27,11 = 8
+expect flag-goods:27,27 = 8
+
+# Each keeper has taken the second log and waits at the door while eight goods lie on his flag.
+fast-forward until ticks >= 210 max 1000
+expect flag-goods:11,11 = 8
+expect flag-goods:11,27 = 8
+expect flag-goods:27,11 = 8
+expect flag-goods:27,27 = 8
+expect keeper0.state = 0x0b
+expect keeper1.state = 0x0b
+expect keeper2.state = 0x0b
+expect keeper3.state = 0x0b
+wait 0.1
+list full
+shot full0 11 11 3 3
+shot full3 27 27 3 3
+
+# A carrier has taken a coal from each flag, and each keeper has laid his log on the free place and is back inside.
+fast-forward until ticks >= 275 max 1000
+expect flag-goods:11,11 = 8
+expect flag-goods:11,27 = 8
+expect flag-goods:27,11 = 8
+expect flag-goods:27,27 = 8
+expect keeper0.state = 0x0c
+expect keeper1.state = 0x0c
+expect keeper2.state = 0x0c
+expect keeper3.state = 0x0c
+expect castle0.stock:log = 1
+expect castle1.stock:log = 1
+expect castle2.stock:log = 1
+expect castle3.stock:log = 1
+wait 0.1
+list laid
+shot laid0 11 11 3 3
