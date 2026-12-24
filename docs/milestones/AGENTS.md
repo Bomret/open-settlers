@@ -2,7 +2,7 @@
 
 Each file in this folder lists where in `Siedler1.exe` one milestone of the [roadmap](../roadmap.md) starts
 its investigation. The roadmap owns each milestone's goal, runnable mode, and done condition. A scope file
-is the input to that milestone's `/superdev:plan` interview.
+is the input to that milestone's planning interview.
 
 - [M3 First loop](m3-first-loop.md)
 - [M4 Construction](m4-construction.md)
