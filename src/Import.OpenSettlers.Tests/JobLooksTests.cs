@@ -21,6 +21,7 @@ public sealed class JobLooksTests
             .Should()
             .BeEquivalentTo([
                 "carrier",
+                "castle-settler",
                 "woodcutter",
                 "stonecutter",
                 "fisher",
