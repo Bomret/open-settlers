@@ -175,6 +175,7 @@ its keeper goes on carrying them out.
 - `goods-refused`: a refuse press leaves both slots as they are.
 
 The loop's use of a word that a free slot keeps is confirmed by address and tested on made-up tables.
+`play/storehouse-slot-goods.play` and `play/storehouse-keeper-outside.play` play the take-down, the refuse press, and the release on the basic set.
 
 ### The burning draw
 
