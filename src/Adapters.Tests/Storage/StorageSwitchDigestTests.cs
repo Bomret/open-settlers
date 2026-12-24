@@ -87,6 +87,39 @@ public sealed class StorageSwitchDigestTests
         }
     }
 
+    // The outstanding slots of the item (docs/rules/storehouse.md, "The outstanding slots"), of a player's first storage and of a later one alike.
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    public void TheGoodAndTheDestinationOfEachOutstandingSlotAreStatesOfTheDigest(int storage)
+    {
+        ulong With(OutstandingSlot first, OutstandingSlot second)
+        {
+            var game = NewGame();
+            game.Storages.Allocate(0);
+            game.Storages[storage].FirstOutstanding = first;
+            game.Storages[storage].SecondOutstanding = second;
+
+            return game.Digest();
+        }
+
+        var none = default(OutstandingSlot);
+        var plank = new OutstandingSlot(Good.Plank, 1);
+        ulong[] digests =
+        [
+            With(none, none),
+            With(plank, none),
+            With(none, plank),
+            With(plank with { Destination = 2 }, none),
+            With(plank with { Destination = null }, none),
+            With(plank with { Good = Good.Stone }, none),
+            With(plank with { Good = Good.None }, none),
+        ];
+
+        digests.Should().OnlyHaveUniqueItems();
+        With(plank, none).Should().Be(digests[1], because: "the same state has the same digest");
+    }
+
     [TestMethod]
     public void ARefusedSwitchCommandLeavesTheDigestAndTheRecordAsTheyWere()
     {

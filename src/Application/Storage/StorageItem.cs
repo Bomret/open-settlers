@@ -80,11 +80,14 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     /// <summary>The settlers a request has sent out of the storage that have not left it yet (word at 0x4a of the storage item).</summary>
     public int LeavingCount { get; internal set; }
 
-    /// <summary>The first outstanding slot (<c>+0x3a</c>, <c>+0x3c</c>), whose good the storage's keeper carries out next.</summary>
-    public OutstandingSlot FirstOutstanding { get; internal set; }
+    /// <summary>
+    /// The first outstanding slot (<c>+0x3a</c>, <c>+0x3c</c>), whose good the storage's keeper carries out next. The setters of both slots are public as
+    /// that of <see cref="GoodsSwitch"/> is.
+    /// </summary>
+    public OutstandingSlot FirstOutstanding { get; set; }
 
     /// <summary>The second outstanding slot (<c>+0x3b</c>, <c>+0x3e</c>); the storage hands out a good only while it is free.</summary>
-    public OutstandingSlot SecondOutstanding { get; internal set; }
+    public OutstandingSlot SecondOutstanding { get; set; }
 
     /// <summary>
     /// Puts a good that was handed out in the first free outstanding slot (<c>0x42a217</c> to <c>0x42a24a</c>). The caller hands out only while the
