@@ -225,6 +225,24 @@ public sealed class StorageDistributionTests
     }
 
     [TestMethod]
+    public void AnEmptyingStorageWithBothSlotsTakenTakesNoGoodFromItsStock()
+    {
+        var rig = Started(planks: 5, stones: 0);
+        rig.Castle.GoodsSwitch = SwitchMode.EmptyOut;
+        rig.Distribution.Run();
+        rig.Bench.Draws.Enqueue(2);
+        rig.Distribution.Run();
+
+        rig.Castle.Planks.Should().Be(3, because: "the first run fills both slots, and the second finds them taken");
+
+        rig.Castle.TakeOutstanding();
+        rig.Bench.Draws.Enqueue(2);
+        rig.Distribution.Run();
+
+        rig.Castle.Planks.Should().Be(2, because: "one slot is free again");
+    }
+
+    [TestMethod]
     public void AGoodsSwitchOfRefuseLeavesTheStorageServingItsSites()
     {
         var rig = Started(planks: 5, stones: 0);

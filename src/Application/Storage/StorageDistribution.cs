@@ -59,23 +59,20 @@ public sealed class StorageDistribution(
         {
             for (var player = Territory.Players - 1; player >= 0; player--)
             {
-                // A storage whose goods switch empties it out hands out in the listing itself, in slot order, and is no part of the race (0x429784 tests bit 1 of the item's byte 1).
-                foreach (var storage in storages.Where(s => s.Player == player && s.GoodsSwitch == SwitchMode.EmptyOut))
-                {
-                    Evacuate(storage);
-                }
-
                 var listed = new List<(StorageItem Item, Good Good)>();
-                foreach (var storage in storages)
+                // A storage with both outstanding slots taken is passed by (0x429771 reads the second), whatever its goods switch says.
+                foreach (var storage in storages.Where(s => s.Player == player && s.SecondOutstanding.IsFree))
                 {
+                    // A storage whose goods switch empties it out hands out in the listing itself, in slot order, and is no part of the race (0x429784 tests bit 1 of the item's byte 1).
+                    if (storage.GoodsSwitch == SwitchMode.EmptyOut)
+                    {
+                        Evacuate(storage);
+                        continue;
+                    }
+
                     // The good of the step the storage holds most of (the first of equals); none where the stock holds none.
                     var good = step.Goods.MaxBy(storage.Count);
-                    if (
-                        storage.Player == player
-                        && storage.GoodsSwitch != SwitchMode.EmptyOut
-                        && storage.Count(good) > 0
-                        && storage.SecondOutstanding.IsFree
-                    )
+                    if (storage.Count(good) > 0)
                     {
                         listed.Add((storage, good));
                     }
