@@ -70,8 +70,8 @@ public sealed class ToolmakerRules(JobParts parts) : JobRules<Toolmaker>(parts)
     public override void Turn(Building toolmaker)
     {
         // 0x42e588: a request that found no worker leaves the generation word 0xffff (0x42c720, 0x42c75d), so the bit-6 test holds and the
-        // ranks stay, as the mill's (toolmaker-asks-fails in emergency-program.txt). Not ported: the limit exit 0x42c71e and the bit-6 read after a
-        // successful request, which the shared KeepsRank approximates.
+        // ranks stay, as the mill's (toolmaker-asks-fails in emergency-program.txt). Not ported: the limit exit 0x42c71e and the ranks
+        // after a request that made the worker of a settler without a job (docs/rules/construction.md, "What a request leaves").
         if (toolmaker.Type != BuildingType.Toolmaker || !FoodHutRequest.KeepsRank(toolmaker))
         {
             return;

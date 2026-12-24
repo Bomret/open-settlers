@@ -21,7 +21,9 @@ static class FoodHutRequest
 
     /// <summary>
     /// Whether the handler keeps the rank of the building's request this turn: the building is no site, and its worker is inside or the
-    /// request it just made found no worker. The two-input buildings (<see cref="TwoInputRequest"/>) keep their ranks on the same turns.
+    /// request it just made found no worker. The two-input buildings (<see cref="TwoInputRequest"/>) keep their ranks on the same turns, and the
+    /// smelters also while their worker is on the way (<see cref="SmelterWorkerRules.Turn"/>). **Not ported** for the others: the rank after a
+    /// request that made the worker of a settler without a job (<c>docs/rules/construction.md</c>, "What a request leaves").
     /// </summary>
     public static bool KeepsRank(Building hut) => !hut.Constructing && (hut.WorkerInside || hut.RequestFailed);
 

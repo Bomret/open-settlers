@@ -42,7 +42,7 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
 
     /// <summary>
     /// The handler of the smelter's type (<c>0x42de2e</c>, <c>0x42df73</c>) after its request for a worker, in the turn of each building that is
-    /// no site: with the worker inside, or where the request it just made found no worker (as for the mill), the rank of the flag's request
+    /// no site: with the worker inside, or on the turn of the request, the rank of the flag's request
     /// for coal is the player's start rank (<see cref="DistributionSetting.IronSmelterCoal"/> or
     /// <see cref="DistributionSetting.GoldSmelterCoal"/>) shifted right by the coals the building holds, on site and on the way, and the rank
     /// of the request for the ore is 0xff shifted right by its ores; each is 0 where the building holds eight or more. A building of another
@@ -50,7 +50,14 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
     /// </summary>
     public override void Turn(Building smelter)
     {
-        if (!IsSmelter(smelter) || !FoodHutRequest.KeepsRank(smelter))
+        // A smelter's request makes its worker of a settler without a job, and then the handler writes both ranks (0x42de94, 0x42dfd9), with no
+        // class before the start routine. The program writes them on the turn of the request alone; the engine keeps them on every turn while
+        // the worker is on the way (inferred as unobservable, docs/rules/smelting.md).
+        if (
+            !IsSmelter(smelter)
+            || smelter.Constructing
+            || !(smelter.WorkerOnTheWay || FoodHutRequest.KeepsRank(smelter))
+        )
         {
             return;
         }
