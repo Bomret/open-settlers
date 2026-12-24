@@ -4,6 +4,9 @@
 # storage is refused, and the digest at the end pins the replay of all of it (the same commands in the same game give the same digest). It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-storehouse-switches --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3 and the storehouse at 25,1, as in basic-storehouse. The rules are the basic set's stand-ins (ADR 0018).
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
+# engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# reach the flags and the buildings, with the turns and the generator's draws that follow them.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -50,4 +53,4 @@ expect-event castle switch-set
 expect stones < 3
 # The digest of the game after the four switch commands and the refused one, pinned from this run: the switch states of the three storages are part of it.
 # The digest mixes every storage past a player's first (stock, waiting settlers, counts of leaving and jobless settlers), so this pin moves with a storehouse's holdings.
-expect digest = 182477e006d1d70a
+expect digest = 9f4c3a559ab232f7

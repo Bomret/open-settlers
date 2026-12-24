@@ -32,6 +32,10 @@
 # and the tick, clock, and supply of the digest, whose waits end at other ticks. The signs and the defenders stay.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
+# engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# reach the flags and the buildings, with the turns and the generator's draws that follow them. The geologist's draws put his signs on other
+# nodes, and the castle's next knight comes before the forge's shield.
 expect seed = 4455544685788647
 expect size = 1
 wait 0.3
@@ -76,11 +80,11 @@ fast-forward until ticks >= 9500 max 9000
 wait 0.3
 list signs
 shot signs 5 2 6 2
-expect-at 11 2 sign-type-2-small
+expect-at 5 0 sign-type-2-small
 # The iron mine at 8,3 digs from the first 32 entries of the spiral around it (docs/rules/mining.md); its own node, entry 0, never yields ore.
-# The iron sign at 7,1 (offset -1,-2, entry 11) lies within that reach; 8,3 itself shows that the geologist found nothing there.
+# The iron sign at 7,1 (offset -1,-2, entry 11) lies within that reach; 9,3 beside the mine's site shows that the geologist found nothing there.
 expect-at 7 1 sign-type-2-small
-expect-at 8 3 sign-nothing-found
+expect-at 9 3 sign-nothing-found
 dump signs
 
 # The iron mine stands within reach of the iron signs, the smelter, the toolmaker, and the weaponsmith on large sites near the castle.
@@ -208,18 +212,17 @@ expect swords = 127
 expect shields = 126
 dump sword-home
 
-# The forge's shield arrives before the castle's next knight: the two are equal again. The castle then makes that knight of one sword and one
-# shield.
-fast-forward until shields >= 127 max 100000
-wait 0.3
-expect knights = 70
-expect swords = 127
-expect shields = 127
-dump shield-home
+# The castle's next knight takes one of each before the forge's shield arrives, so the shield makes the two equal again, at one less.
 fast-forward until knights >= 71 max 100000
+wait 0.3
+expect knights = 71
+expect swords = 126
+expect shields = 125
+dump shield-out
+fast-forward until shields >= 126 max 100000
 wait 0.3
 expect knights = 71
 expect swords = 126
 expect shields = 126
 dump chain-done
-expect digest = 3700bad2d0d19683
+expect digest = 3d8642e544594d64

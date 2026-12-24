@@ -22,6 +22,9 @@
 # other ticks. The stock, the flags, and the defenders stay.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
+# engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# reach the flags and the buildings, with the turns and the generator's draws that follow them.
 expect seed = 4455544685788647
 expect size = 1
 # The castle wants 3 defenders from the start and posts its three knights as such (docs/rules/military-settings.md): the script sets the
@@ -224,4 +227,4 @@ list knight-made
 # knights from the spare pairs, so 11 knights stand when the forge starts (one before), the forge's sword and shield make the 12th, and the settlers' bytes, the
 # supply, and the generator's draws move, and with them the nodes the geologists sign (the coal mine's node 0,3 is left unsigned). The pin before this one was
 # already stale on the scope's tip, which the start stock did not cause.
-expect digest = 724a4a0d8d6527d4
+expect digest = b49bb6e07be25021

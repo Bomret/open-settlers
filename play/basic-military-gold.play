@@ -9,6 +9,9 @@
 # resource 1. It mixes no morale, gold total, or strength of player 0. Re-pin it after a change to the gold request.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
+# engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# reach the flags and the buildings, with the turns and the generator's draws that follow them.
 wait 0.3
 name hut 12 14 guard-hut
 name tower 10 5 watchtower
@@ -30,4 +33,4 @@ expect strength >= 10
 expect morale = 4096
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
-expect digest = 30822e7c3a8bc490
+expect digest = c0697805666af7d0
