@@ -50,14 +50,7 @@ public sealed class SmelterWorkerRules(JobParts parts) : JobRules<SmelterWorker>
     /// </summary>
     public override void Turn(Building smelter)
     {
-        // A smelter's request makes its worker of a settler without a job, and then the handler writes both ranks (0x42de94, 0x42dfd9), with no
-        // class before the start routine. The program writes them on the turn of the request alone; the engine keeps them on every turn while
-        // the worker is on the way (inferred as unobservable, docs/rules/smelting.md).
-        if (
-            !IsSmelter(smelter)
-            || smelter.Constructing
-            || !(smelter.WorkerOnTheWay || FoodHutRequest.KeepsRank(smelter))
-        )
+        if (!IsSmelter(smelter) || !FoodHutRequest.KeepsRankSinceRequest(smelter))
         {
             return;
         }

@@ -77,7 +77,7 @@ The names of the tool goods are **inferred** from the job that asks for each and
 
 ### What a request leaves
 
-**Status:** confirmed. Emulated for a failed request (`toolmaker-asks-fails` in `src/Application.Tests/Computer/emergency-program.txt`) and for a request that made a worker (`builder-iron-smelter` in `src/Adapters.Tests/Buildings/construction-mining.txt`).
+**Status:** confirmed. Emulated for a failed request (`toolmaker-asks-fails` in `src/Application.Tests/Computer/emergency-program.txt`) and for a request that made a worker (`builder-iron-smelter`, `builder-gold-smelter`, and `builder-weaponsmith` in `src/Adapters.Tests/Buildings/construction-mining.txt`).
 
 The search counts a scratch word (`[edi]`) down for each flag of a level (`0x42c720`), and nothing writes the word after the search. So the word tells the caller how the search ended:
 
@@ -91,9 +91,9 @@ The handlers of the buildings that take in goods test bit 6 of that word after t
 - The pig farm at `0x42e13b`, the butcher at `0x42e1f4`, the mill at `0x42e306`, and the baker at `0x42e3bf`.
 - The boat builder at `0x42e48f`, the toolmaker at `0x42e588`, and the weaponsmith at `0x42e6f2`.
 
-**In the engine:** each of these buildings keeps its ranks after a failed request (`FoodHutRequest.KeepsRank`). The smelters keep them also after a request that made the worker (`SmelterWorkerRules.Turn`, [Smelting](smelting.md#the-handler)). The pig farm writes 0 while its worker is on the way ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). The engine has no boat builder.
+**In the engine:** each of these buildings keeps its ranks after a failed request (`FoodHutRequest.KeepsRank`). The smelters and the weaponsmith keep them also after a request that made the worker (`FoodHutRequest.KeepsRankSinceRequest`, [Smelting](smelting.md#the-handler), [Weaponsmithing](weaponsmithing.md#in-the-engine)). The pig farm writes 0 while its worker is on the way ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). The engine has no boat builder.
 
-**Not ported:** the ranks after a request that made the worker, for the sawmill, the mines, the butcher, the mill, the baker, the toolmaker, and the weaponsmith. The ranks after a waiting settler was taken with 64 or more flags left, and the word after the limit, are not ported either.
+**Not ported:** the ranks after a request that made the worker, for the sawmill, the mines, the butcher, the mill, the baker, and the toolmaker. The engine also writes the weaponsmith's ranks after a request that a waiting weaponsmith answers, where the program writes none. The ranks after a waiting settler was taken with 64 or more flags left, and the word after the limit, are not ported either.
 
 ## The builder's turn
 

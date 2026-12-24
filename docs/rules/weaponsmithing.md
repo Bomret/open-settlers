@@ -27,12 +27,16 @@ The weaponsmith's flag asks for two goods at once, one in each of its two reques
 - The building counts the coal it holds in its fill byte 8 and the iron in its fill byte 9. In each byte the high nibble counts the goods on site
   and the low nibble those on their way, as for the smelters. The two counts are kept apart.
 - **The ranks.** `Building_HandleWeaponsmith` (`0x42e68c`) asks for a settler of job 19 with the hammer and the pliers
-  ([Mining buildings](mining-buildings.md#the-workers-and-their-tools)); with the worker inside (status bit 6), or after a request that found none, it keeps
+  ([Mining buildings](mining-buildings.md#the-workers-and-their-tools)); with the worker inside (status bit 6), or on the turn of a request that found none or made the worker, it keeps
   the ranks through the flag pointer at `+0xe`. Where the coal held (both nibbles of byte 8) is below 8, the rank of the first request word
   (flag `+0x43`) is the high byte of the player word at `+0x156` shifted right by that count, else 0. The iron is counted the same way in byte 9: the
   rank of the second word (flag `+0x45`) is the high byte of the word at `+0x150` shifted right by the iron held, or 0 at 8 or more. The two words are
   the distribution settings `weaponsmith-coal` and `weaponsmith-iron` (the program's start values `0xccb0` and `0xffdc`). The read of `+0x150` at
   `0x42e7b0` is verified: it is the iron, the second word.
+- **The turn of the request.** The handler tests bit 6 of its scratch word after the request (`0x42e6f2`). The bit is set after a request that failed
+  and after one that made the worker of a settler without a job ([The builder](construction.md#what-a-request-leaves)). The class bytes are 0 until
+  the worker's start, so no good is sent for these ranks. **Emulated:** `builder-weaponsmith` of
+  `src/Adapters.Tests/Buildings/construction-mining.txt`: from the pass 4190 on the coal's rank is `0xcc`, the iron's is `0xff`, and both classes are 0.
 
 ## The worker's start
 
@@ -79,6 +83,9 @@ a pair. Good 26 is the shield by elimination, the other weapon of the manual's w
   iron in the second from `DistributionSetting.WeaponsmithIron`.
 - The sword and the shield reach the castle's stock, where the existing knight rule takes them ([New settlers](new-settlers.md),
   `CastleRoster.RequestKnight`): a military building that waits for a knight gets one once a sword and a shield are there.
+- `Turn` keeps the ranks also while the worker is on the way (`FoodHutRequest.KeepsRankSinceRequest`), as the smelters' does
+  ([Smelting](smelting.md#in-the-engine)). **Not ported:** a request that a waiting weaponsmith answers leaves the bit clear, so the program writes no
+  rank on that turn, and the engine writes both. **Inferred** as unobservable: no class is asked before the start, which sets both ranks to 0.
 - **Not ported:** the player's count of goods made, which the step out raises.
 - The basic set asks coal in class 7 of the first word and iron in class 2 of the second word (**stand-ins**, `content/basic/rules/goods.jsonc`),
   with a step for each in the three distribution orders; its weapon pair follows the same alternation.
