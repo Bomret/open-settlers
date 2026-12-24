@@ -212,16 +212,20 @@ static class RemovalReplay
         var scenario = Load(fixture).Single(candidate => candidate.Name == name);
         // remove:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS[:SETS]][:castle-off@PASS], the last part for the emulator alone
         // (the castle's handler, which the engine does not port, is switched off there: docs/rules/pig-farming.md)
-        var parts = scenario
-            .Command.Split(':')
+        var settings = scenario.Command.Split('#');
+        var parts = settings[0]
+            .Split(':')
             .Where(part => !part.StartsWith("castle-off@", StringComparison.Ordinal))
             .ToArray();
         var map = MapOf(parts);
         var width = map.Size.Width;
-        // A construct scenario empties the castle of planks and stones before every pass (below), so the castle's hand-out
-        // hands nothing out: no good the original has on the way exists in the engine, and the lines'
-        // "fill<slot>+=NN" lend the counts the original's goods give the site at the passes it counted or received them.
-        var game = Started(parts, map, handsOutGoods: construct, converter: converter);
+        var game = Started(
+            parts,
+            map,
+            handsOutGoods: construct,
+            converter: converter,
+            settlerDummy: settings.Contains("dummy=settler")
+        );
         hexOf ??= converter is null ? null : converter.WorkerHex;
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
@@ -275,6 +279,7 @@ static class RemovalReplay
         string? rng = null;
         string? counts = null;
         string? own = null;
+        string? outstanding = null;
         var owners = Owners(map);
 
         void Take(Dictionary<string, string> line)
@@ -284,16 +289,7 @@ static class RemovalReplay
                 switch (key[0], key.Length > 1 && char.IsDigit(key[1]))
                 {
                     case ('s', true):
-                        // A settler with no bytes in the line ("s14=") is not compared from that pass on.
-                        if (value.Length == 0)
-                        {
-                            settlers.Remove(int.Parse(key[1..], CultureInfo.InvariantCulture));
-                        }
-                        else
-                        {
-                            settlers[int.Parse(key[1..], CultureInfo.InvariantCulture)] = value;
-                        }
-
+                        settlers[int.Parse(key[1..], CultureInfo.InvariantCulture)] = value;
                         break;
                     case ('f', true):
                         flags[int.Parse(key[1..], CultureInfo.InvariantCulture)] = value;
@@ -307,6 +303,7 @@ static class RemovalReplay
             rng = line.GetValueOrDefault("rng") ?? rng;
             counts = line.GetValueOrDefault("c") ?? counts;
             own = line.GetValueOrDefault("own") ?? own;
+            outstanding = line.GetValueOrDefault("out") ?? outstanding;
         }
 
         void Check(string when, Dictionary<string, string> line, byte[][] before)
@@ -363,6 +360,14 @@ static class RemovalReplay
             {
                 var words = game.RandomState;
                 $"{words.W0:X4},{words.W1:X4},{words.W2:X4}".Should().Be(rng, because: $"{name}: the generator {when}");
+            }
+
+            if (outstanding is not null)
+            {
+                Storehouses
+                    .OutstandingBytes(game.CastleStock)
+                    .Should()
+                    .Be(outstanding, because: $"{name}: the castle's outstanding slots {when}");
             }
 
             if (counts is not null)
@@ -513,20 +518,10 @@ static class RemovalReplay
                 );
             }
 
-            if (construct)
-            {
-                while (game.CastleStock.Take(Good.Plank) || game.CastleStock.Take(Good.Stone)) { }
-            }
-
             game.Tick();
             if (pass >= at)
             {
                 var line = passLines.GetValueOrDefault(pass) ?? [];
-                if (construct)
-                {
-                    ApplyFills(game, line);
-                }
-
                 Take(line);
                 Check($"after pass {pass}", line, before);
             }

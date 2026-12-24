@@ -96,7 +96,12 @@ public sealed class StorageSearchTests
         // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
         var parts = settings[0].Split(':');
         var map = RemovalGame.MapOf(parts);
-        var game = RemovalGame.Started(parts, map, handsOutGoods: true);
+        var game = RemovalGame.Started(
+            parts,
+            map,
+            handsOutGoods: true,
+            settlerDummy: settings.Contains("dummy=settler")
+        );
         var storehouse = Storehouses.Stand(game, settings[1]);
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
@@ -157,11 +162,31 @@ public sealed class StorageSearchTests
                 }
             }
 
+            // The keepers of the castle (s1) and of the storehouse (s21).
+            foreach (var (key, value) in tokens.Where(pair => pair.Key is "s1" or "s21"))
+            {
+                WorkerBytes
+                    .Hex(game.Settlers[int.Parse(key[1..], CultureInfo.InvariantCulture)], map.Size.Width)
+                    .Should()
+                    .Be(value, because: $"{name}: the keeper {key} after pass {pass}");
+            }
+
             if (!tokens.ContainsKey("st"))
             {
                 continue;
             }
 
+            Storehouses
+                .OutstandingBytes(game.CastleStock)
+                .Should()
+                .Be(tokens["out"], because: $"{name}: the castle's outstanding slots after pass {pass}");
+            Storehouses
+                .OutstandingBytes(storehouse)
+                .Should()
+                .Be(
+                    tokens.GetValueOrDefault("out1", "000000000000"),
+                    because: $"{name}: the storehouse's outstanding slots after pass {pass}"
+                );
             Stock(game.CastleStock)
                 .Should()
                 .Be(tokens["st"], because: $"{name}: the castle's planks and stones after pass {pass}");

@@ -34,14 +34,14 @@ public sealed class WeaponsmithRules(JobParts parts) : JobRules<Weaponsmith>(par
 
     /// <summary>
     /// The handler of the weaponsmith's type (<c>0x42e68c</c>) after its request for a worker, in the turn of each building that is no site: with
-    /// the worker inside, or where the request it just made found no worker, the rank of the flag's request for coal is the player's start rank
+    /// the worker inside, or on the turn of the request, the rank of the flag's request for coal is the player's start rank
     /// (<see cref="DistributionSetting.WeaponsmithCoal"/>, <c>0x42e73f</c>) shifted right by the coals the building holds, on site and on the way,
     /// and the rank of the request for iron the start rank <see cref="DistributionSetting.WeaponsmithIron"/> (<c>0x42e7b0</c>) shifted right by its
     /// irons; each is 0 where the building holds eight or more. A building of another type is left alone.
     /// </summary>
     public override void Turn(Building smith)
     {
-        if (smith.Type != BuildingType.Weaponsmith || !FoodHutRequest.KeepsRank(smith))
+        if (smith.Type != BuildingType.Weaponsmith || !FoodHutRequest.KeepsRankSinceRequest(smith))
         {
             return;
         }

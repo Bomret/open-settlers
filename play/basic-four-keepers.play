@@ -23,7 +23,7 @@ expect flag-goods:27,11 = 8
 expect flag-goods:27,27 = 8
 
 # Each keeper has taken the second log and waits at the door while eight goods lie on his flag.
-fast-forward until ticks >= 210 max 1000
+fast-forward until ticks >= 245 max 1000
 expect flag-goods:11,11 = 8
 expect flag-goods:11,27 = 8
 expect flag-goods:27,11 = 8
@@ -38,7 +38,7 @@ shot full0 11 11 3 3
 shot full3 27 27 3 3
 
 # A carrier has taken a coal from each flag, and each keeper has laid his log on the free place and is back inside.
-fast-forward until ticks >= 275 max 1000
+fast-forward until ticks >= 290 max 1000
 expect flag-goods:11,11 = 8
 expect flag-goods:11,27 = 8
 expect flag-goods:27,11 = 8

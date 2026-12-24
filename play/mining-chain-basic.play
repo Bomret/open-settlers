@@ -26,6 +26,8 @@
 # engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
 # reach the flags and the buildings, with the turns and the generator's draws that follow them. The keeper holds the flag's node on his way, so a settler bound
 # for it waits.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 expect seed = 4455544685788647
 expect size = 1
 # The castle wants 3 defenders from the start and posts its three knights as such (docs/rules/military-settings.md): the script sets the
@@ -89,16 +91,15 @@ fast-forward until ticks >= 9500 max 9000
 wait 0.3
 list signs
 shot signs 5 2 6 2
+expect-at 7 1 sign-type-2-small
 expect-at 10 1 sign-type-2-small
-expect-at 10 2 sign-type-2-small
 expect-at 29 2 sign-type-3-large
-expect-at 30 2 sign-type-3-small
+expect-at 0 3 sign-type-3-small
 dump signs
 
 # Each mine stands within reach of its signs: a mine digs from the first 32 entries of the spiral around it, and its own node, entry 0, never yields
-# ore (docs/rules/mining.md). The iron mine at 8,3 reaches the iron sign at 10,2 (offset 2,-1, entry 30); the sign at 10,1 lies outside its reach.
-# The coal mine stands at 0,3, a small coal deposit that this geologist's walk leaves unsigned (the walk follows the shared generator, which the start
-# stock moves); it reaches the coal sign at 29,2 (offset -3,-1 across the map's edge, entry 22). The smelter, the toolmaker, and the weaponsmith
+# ore (docs/rules/mining.md). The iron mine at 8,3 reaches the iron sign at 7,1 (offset -1,-2, entry 11).
+# The coal mine stands at 0,3, on a small coal sign, and reaches the coal sign at 29,2 (offset -3,-1 across the map's edge, entry 22). The smelter, the toolmaker, and the weaponsmith
 # stand on large sites near the castle.
 button Iron mine
 click-tile 8 3
@@ -226,6 +227,6 @@ dump knight-made
 list knight-made
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so 11 knights stand when the forge starts (one before), the forge's sword and shield make the 12th, and the settlers' bytes, the
-# supply, and the generator's draws move, and with them the nodes the geologists sign (the coal mine's node 0,3 is left unsigned). The pin before this one was
+# supply, and the generator's draws move, and with them the nodes the geologists sign. The pin before this one was
 # already stale on the scope's tip, which the start stock did not cause.
-expect digest = e1ba363236f5cf5b
+expect digest = fac3e389897c943e

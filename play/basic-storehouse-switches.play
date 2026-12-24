@@ -9,6 +9,8 @@
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
 # Re-pinned for the empty-out through the slots (docs/rules/storehouse.md, "The switches"): the castle takes a good out of its stock only while a slot is free, and the
 # keeper carries it out. Moved parts: the stock and the slots of the emptying castle, and the ticks at which its goods reach the flags.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -55,4 +57,4 @@ expect-event castle switch-set
 expect stones < 3
 # The digest of the game after the four switch commands and the refused one, pinned from this run: the switch states of the three storages are part of it.
 # The digest mixes every storage past a player's first (stock, waiting settlers, counts of leaving and jobless settlers), so this pin moves with a storehouse's holdings.
-expect digest = 7c4ef5547443bcda
+expect digest = 7336a18dd9bbc7dc

@@ -14,6 +14,8 @@
 # faded signs ends at another tick. The stock, the flags, the roads, and the defenders stay.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -114,4 +116,4 @@ wait 0.3
 expect-count sign-type-3-small = 0
 list faded
 dump faded
-expect digest = 4a2a978f3dedabe2
+expect digest = d43c20f9ccf477dc

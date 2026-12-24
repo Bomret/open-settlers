@@ -16,7 +16,7 @@ This note covers how a building site asks for its builder and how the builder wa
 
 That tests the number of blows, their draws, and their ticks.
 
-The goods reach the site at the passes the original delivers them. The fixture lists those passes, and the test adds the goods to the site's fill. The test empties the castle of planks and stones, so the engine hands nothing out.
+The castle hands the planks and stones out. Its keeper and the carriers bring them to the site in the original's passes, and the keeper's bytes and the castle's outstanding slots match at each checkpoint too.
 
 ## The request for a builder
 
@@ -75,6 +75,26 @@ The names of the tool goods are **inferred** from the job that asks for each and
 
 **Not ported:** the storage's counter of settlers (the word at `0x40`), and the player's counts per job.
 
+### What a request leaves
+
+**Status:** confirmed. Emulated for a failed request (`toolmaker-asks-fails` in `src/Application.Tests/Computer/emergency-program.txt`) and for a request that made a worker (`builder-iron-smelter`, `builder-gold-smelter`, and `builder-weaponsmith` in `src/Adapters.Tests/Buildings/construction-mining.txt`).
+
+The search counts a scratch word (`[edi]`) down for each flag of a level (`0x42c720`), and nothing writes the word after the search. So the word tells the caller how the search ended:
+
+- A failed request, and a request that made a worker by the second way, searched a level to its end. The word is `0xffff`, and its bit 6 is set.
+- A request that took a waiting settler of the job leaves the number of flags left on the level. Bit 6 is set only where 64 or more are left.
+- The limit of 994 flags a level (`0x42c71e`) ends a level early, and the word keeps the number of flags left.
+
+The handlers of the buildings that take in goods test bit 6 of that word after the request. The bit is the building's own status bit 6, the worker inside, on a turn with no request. Where the bit is set, the handler writes the rank of each of the flag's requests. The class bytes are still 0 on the turn of the first request, so no good is sent for that rank before the worker's start routine writes the class. The tests are at these addresses:
+
+- The sawmill at `0x42da4c`, the four mines at `0x42db1c`, `0x42dbfa`, `0x42dcd8`, and `0x42ddb6`, and the two smelters at `0x42de94` and `0x42dfd9`.
+- The pig farm at `0x42e13b`, the butcher at `0x42e1f4`, the mill at `0x42e306`, and the baker at `0x42e3bf`.
+- The boat builder at `0x42e48f`, the toolmaker at `0x42e588`, and the weaponsmith at `0x42e6f2`.
+
+**In the engine:** each of these buildings keeps its ranks after a failed request (`FoodHutRequest.KeepsRank`). The smelters and the weaponsmith keep them also after a request that made the worker (`FoodHutRequest.KeepsRankSinceRequest`, [Smelting](smelting.md#the-handler), [Weaponsmithing](weaponsmithing.md#in-the-engine)). The pig farm writes 0 while its worker is on the way ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). The engine has no boat builder.
+
+**Not ported:** the ranks after a request that made the worker, for the sawmill, the mines, the butcher, the mill, the baker, and the toolmaker. The engine also writes the weaponsmith's ranks after a request that a waiting weaponsmith answers, where the program writes none. The ranks after a waiting settler was taken with 64 or more flags left, and the word after the limit, are not ported either.
+
 ## The builder's turn
 
 **Status:** confirmed, and emulated.
@@ -98,7 +118,7 @@ He stays on the node. The site's status bit 6, a worker inside, was set when he 
 - With byte 11 negative, he makes a blow. The step of the type (`0x43f0fa`) is added to the progress word. The table holds two words for each type. The first applies while the progress word is below `0x8000`, and the second from there on. A carry out of the word finishes the building. Otherwise the blows left fall by one. At 0 he looks for the next material at once.
 - After a material taken and after a blow, he draws once from the generator (`0x44257a`, the settler's generator). He takes the frame `0x66` plus the draw's low two bits, plus 4 for the second figure. He adds the time of that frame's step to the timer. The step time table is `0x43f248`. While that does not run the timer over, he goes on.
 
-**Emulated:** the forester's 16 blows take about 100 passes each in a game without a view. A settler's turn comes every 16 or 17 passes. He takes the first material at the first turn after the first plank is on site. The plank is on site at pass 481 and he takes it at pass 491.
+**Emulated:** the forester's 16 blows take about 100 passes each in a game without a view. A settler's turn comes every 16 or 17 passes. He takes the first material at the first turn after the first plank is on site. In `builder-forester` of `construction-builder.txt` the plank is on site at pass 466, and he has taken it by pass 476.
 
 The tables hold these values for the types:
 

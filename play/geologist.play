@@ -11,6 +11,8 @@
 # tick, the applied commands, the castle's waiting list, the stock, the flags, and the defenders stay.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -50,4 +52,4 @@ expect-at 26 11 sign-type-1-small
 shot signs 27 11 4 3
 list world
 dump world
-expect digest = dc4f87611350f856
+expect digest = 0f27b9287e996899

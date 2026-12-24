@@ -7,6 +7,8 @@
 # On that map the castle stands at 21,4, so its flag is at 22,5. Each building brings its flag south-east of it.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 expect seed = 1234567812345678
 expect size = 1
 wait 0.3
@@ -40,4 +42,4 @@ click-tile 22 5
 button Guard hut
 wait 0.3
 expect-count building = 4
-expect digest = 04b17f8c6931dea4
+expect digest = 58717def33eef781

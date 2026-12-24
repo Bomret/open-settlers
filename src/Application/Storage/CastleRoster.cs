@@ -241,6 +241,8 @@ public sealed class CastleRoster(
             {
                 // 0x442f0c keeps the slot of the castle's own settler in the player's word +0x16e, for the castle's take-down.
                 players.CastleSettler[player] = slot;
+                // It also gives him the castle's node, which he holds until the castle stands (0x43f17a), so nobody leaves before (0x43dd4a).
+                movement.Occupy(movement.Map.Index(x, y), slot);
             }
 
             if (job is Jobless)

@@ -379,6 +379,8 @@ public sealed class CaptureEmulatorTests
             if (Types[type] == BuildingType.Castle)
             {
                 PlaceCastleOfSecondParty(game, raw, x, y);
+                // The recording's castle has no settler of its own, who would hold its node while he builds it.
+                game.FreeNode(x, y);
                 continue;
             }
 

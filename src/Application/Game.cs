@@ -276,6 +276,12 @@ public sealed class Game(GameParts parts)
     }
 
     /// <summary>
+    /// Frees the node of the settler that holds it, as a setup of a situation does where the emulator's recording stands a castle without the
+    /// settler who builds it.
+    /// </summary>
+    public void FreeNode(int x, int y) => _parts.Movement.Release(Map.Index(x, y));
+
+    /// <summary>
     /// Places the carrier of the road that leaves the flag on the node in the direction, as a layout's settler entry does
     /// (<see cref="CarrierBehavior.PlaceCarrierOnRoad"/>). Returns why it refused, or null.
     /// </summary>

@@ -47,8 +47,21 @@ public sealed class SettlerMovement(
     /// </summary>
     public int? Occupant(int index) => _occupant.TryGetValue(index, out var slot) ? slot : null;
 
+    /// <summary>Whether the settler of the slot 0 leaves each node he takes free, as in a replayed world without the settler dummy.</summary>
+    public bool SlotZeroIsNobody { get; init; }
+
     /// <summary>The settler in the slot takes the node.</summary>
-    public void Occupy(int index, int slot) => _occupant[index] = slot;
+    public void Occupy(int index, int slot)
+    {
+        if (slot == 0 && SlotZeroIsNobody)
+        {
+            Release(index);
+        }
+        else
+        {
+            _occupant[index] = slot;
+        }
+    }
 
     /// <summary>The node is free of settlers.</summary>
     public void Release(int index) => _occupant.Remove(index);
@@ -102,7 +115,7 @@ public sealed class SettlerMovement(
         _occupant.Remove(map.Index(settler.X, settler.Y));
         settler.X = x;
         settler.Y = y;
-        _occupant[index] = slot;
+        Occupy(index, slot);
     }
 
     /// <summary>

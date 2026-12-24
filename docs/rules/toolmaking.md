@@ -33,7 +33,8 @@ A toolmaker's flag asks for two goods at once, one in each of its two request wo
   request's search for a flag counts the generation word at `[edi]` down (`0x42c01d`, `sub word [edi],1` at `0x42c720`), the exhausted search
   wraps it from 0 to `0xffff` and fails through `0x42c75d`, and nothing after writes it, so the bit-6 test at `0x42e588` reads a set bit
   (emulated: `toolmaker-asks-fails*` in `src/Application.Tests/Computer/emergency-program.txt`). **Not ported:** the exit of the per-generation limit
-  (`0x42c71e`), which leaves the remaining count in `[edi]`, and the read of bit 6 after a successful request. The engine keeps the ranks on
+  (`0x42c71e`), which leaves the remaining count in `[edi]`, and the ranks after a request that made the worker of a settler without a job
+  ([The builder](construction.md#what-a-request-leaves)). The engine keeps the ranks on
   the turns the mill's rule does (`FoodHutRequest.KeepsRank`). For each good the rank is the high byte of the player word shifted right by
   the goods held in that good's fill byte (both nibbles), and 0 at 8 or more. The planks read the word at `+0x14c` (`0x42e5ec`) and the iron the
   word at `+0x14e` (`0x42e65d`).

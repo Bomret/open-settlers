@@ -157,6 +157,11 @@ All the walk's arithmetic is in 16 bits, and a timer that runs out wraps into a 
 - **State 10, the castle's settler** (`0x43f17a`): the settler with the job 4, slot 0, adds the elapsed units times 128 to
   the castle's build progress each turn; when that wraps (about 64 passes after the castle is placed) the castle
   stands: bit 7 of its type goes out, which changes the door speed index from 0x38 to 0x18, and the settler takes state 12.
+  He holds the castle's node until then: the placement writes his slot into the node's settler word (`0x442f0c`), and the turn that
+  finishes the castle clears it. State 15 waits for that node, so nobody leaves a castle under construction. **Emulated:**
+  `builder-forester` of `construction-builder.txt`, a game with the settler table's dummy, where the first carrier waits from the pass 38
+  and leaves after the castle stands. In a harness game without the dummy he has the slot 0, which the word reads as nobody, and the
+  carriers leave at once. The replay of such a recording sets `GameStart.WithoutSettlerDummy`.
 - **A blocked step:** where the next node holds a settler, the timer is 0x7f, the frame `0x51 + direction`, and the heading
   the direction less 6; at the next turn after the timer the settler tries the same direction again.
 - **Passing:** see [Walking home](#walking-home).

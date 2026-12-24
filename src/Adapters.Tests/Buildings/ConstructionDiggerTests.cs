@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Tests.Buildings;
@@ -10,15 +11,19 @@ namespace OpenSettlers.Tests.Buildings;
 // The lines of construction-digger.txt are the output of the emulator verb construct (tools/GhidraDump/emulate.py, ADR 0008): the original's
 // passes of a game with a castle, flags, roads, and a sawmill's site (a large building) on ground that is not level, where the castle's
 // digger walks out to the site and works in state 8 until the seven nodes of the site lie at its height, then goes home (docs/rules/digging.md).
-// The engine runs the same commands and must hold, after every pass, the digger's 16 bytes that the last line of the fixture gave, the
-// heights of the seven nodes, and at the passes of the lines the site's bytes: node for node and tick for tick. The rules on made-up tables
+// The engine runs the same commands and must hold, after every pass, the 16 bytes of the digger and of the castle's keeper and the castle's
+// outstanding slots that the last line of the fixture gave, the heights of the seven nodes, and at the passes of the lines the site's
+// bytes: node for node and tick for tick. The rules on made-up tables
 // are in DiggerTests.
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class ConstructionDiggerTests
 {
     const string Fixture = "construction-digger.txt";
-    const int DiggerSlot = 13;
+
+    // The castle's keeper and digger, in the table with the dummy of a real game in slot 0.
+    const int KeeperSlot = 1;
+    const int DiggerSlot = 14;
     const int SiteSlot = 2;
 
     [TestMethod]
@@ -28,7 +33,7 @@ public sealed class ConstructionDiggerTests
     {
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == name);
         // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS]
-        var parts = scenario.Command.Split(':');
+        var parts = scenario.Command.Split('#')[0].Split(':');
         // PASS,FLAG,PLACE,GOOD,DEST: a good laid on a flag before the pass, the slots the original's (one higher than the engine's).
         var puts =
             parts.Length > 11
@@ -36,13 +41,15 @@ public sealed class ConstructionDiggerTests
                 : [];
         var map = RemovalGame.MapOf(parts);
         var width = map.Size.Width;
-        var game = RemovalGame.Started(parts, map, handsOutGoods: true);
+        var game = RemovalGame.Started(parts, map, handsOutGoods: true, settlerDummy: true);
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
         var linesOf = scenario.Lines.ToDictionary(line => int.Parse(line["pass"], CultureInfo.InvariantCulture));
         var (siteX, siteY) = SiteNode(parts[10]);
 
         string? digger = null;
+        string? keeper = null;
+        string? outstanding = null;
         Dictionary<(int X, int Y), int>? heights = null;
         for (var pass = 0; pass < passes; pass++)
         {
@@ -57,18 +64,17 @@ public sealed class ConstructionDiggerTests
                 game.LayGood(put[1] - 1, put[2], TestCatalog.GoodOf(put[3]), put[4] == 0 ? null : put[4] - 1);
             }
 
-            // The planks and stones are taken out of the stock, so the castle hands nothing out: the lines hold no good of a hand-out.
-            while (game.CastleStock.Take(Good.Plank) || game.CastleStock.Take(Good.Stone)) { }
-
             game.Tick();
             var when = $"{name}: after pass {pass}";
             if (linesOf.TryGetValue(pass, out var line))
             {
-                if (line.TryGetValue("s13", out var bytes))
+                if (line.TryGetValue("s14", out var bytes))
                 {
                     digger = bytes;
                 }
 
+                keeper = line.GetValueOrDefault("s1") ?? keeper;
+                outstanding = line.GetValueOrDefault("out") ?? outstanding;
                 if (line.TryGetValue("b2", out var building))
                 {
                     RemovalGame
@@ -86,6 +92,19 @@ public sealed class ConstructionDiggerTests
                     heights![node].Should().Be(from, because: $"{when}: the height the pass changes at {node}, before");
                     heights[node] = to;
                 }
+            }
+
+            if (keeper is not null)
+            {
+                Settler(game.Settlers[KeeperSlot], width).Should().Be(keeper, because: $"{when}: the keeper");
+            }
+
+            if (outstanding is not null)
+            {
+                Storehouses
+                    .OutstandingBytes(game.CastleStock)
+                    .Should()
+                    .Be(outstanding, because: $"{when}: the castle's outstanding slots");
             }
 
             if (digger is not null)
@@ -118,19 +137,19 @@ public sealed class ConstructionDiggerTests
     public void ANodeNextToALargeSiteThatWaitsForItsDiggerIsJudgedAsTheOriginalJudgesIt(string name)
     {
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == name);
-        var game = Clicked(scenario.Command.Split(':'), withSite: true);
+        var game = Clicked(scenario.Command.Split('#')[0].Split(':'), withSite: true);
 
         AssertJudgedAsTheOriginalJudges(game, scenario);
     }
 
-    // The sawmill's site the digger has levelled, started, and left (the pass 1959 of digger-sawmill, where the digger is in the castle
+    // The sawmill's site the digger has levelled, started, and left (the pass 2099 of digger-sawmill, where the digger is in the castle
     // again): the engine's evaluator gives the verdict the emulator's gives on every node.
     [TestMethod]
     public void ANodeNextToALargeSiteTheDiggerHasStartedIsJudgedAsTheOriginalJudgesIt()
     {
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == "sweep-site-started");
-        var parts = scenario.Command.Split(':');
-        var game = RemovalGame.Started(parts, RemovalGame.MapOf(parts), handsOutGoods: true);
+        var parts = scenario.Command.Split('#')[0].Split(':');
+        var game = RemovalGame.Started(parts, RemovalGame.MapOf(parts), handsOutGoods: true, settlerDummy: true);
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         var sweep = int.Parse(parts[10].Split(';')[1].Split('=')[0], CultureInfo.InvariantCulture);
         for (var pass = 0; pass < sweep; pass++)
@@ -139,9 +158,6 @@ public sealed class ConstructionDiggerTests
             {
                 Place(game, parts[10].Split(';')[0]);
             }
-
-            // As TheDiggerLevelsTheSiteAsTheOriginalDoes: the hand-out is taken out of the stock.
-            while (game.CastleStock.Take(Good.Plank) || game.CastleStock.Take(Good.Stone)) { }
 
             game.Tick();
         }
@@ -186,7 +202,7 @@ public sealed class ConstructionDiggerTests
     public void ALargeBuildingIsRefusedWhereTheWaitingSiteWidensTheRangeOfTheHeightsAndPlacedWhereNoSiteDoes()
     {
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == "sweep-site-flat");
-        var parts = scenario.Command.Split(':');
+        var parts = scenario.Command.Split('#')[0].Split(':');
 
         foreach (var (withSite, placed) in new[] { (true, false), (false, true) })
         {
@@ -221,7 +237,7 @@ public sealed class ConstructionDiggerTests
     public void ALargeBuildingInTheThirdRingWidensTheRangeOnlyWhileItWaitsForItsDigger(string state, bool placed)
     {
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == "sweep-site-flat");
-        var game = Clicked(scenario.Command.Split(':'), withSite: true);
+        var game = Clicked(scenario.Command.Split('#')[0].Split(':'), withSite: true);
         var site = game.Buildings[SiteSlot - 1];
         site.Constructing.Should().BeTrue();
         site.Progress.Should().Be((ushort)0);
@@ -257,7 +273,7 @@ public sealed class ConstructionDiggerTests
     static Game Clicked(string[] parts, bool withSite)
     {
         // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
-        var game = RemovalGame.Started(parts, RemovalGame.MapOf(parts), handsOutGoods: true);
+        var game = RemovalGame.Started(parts, RemovalGame.MapOf(parts), handsOutGoods: true, settlerDummy: true);
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         for (var pass = 0; pass < int.Parse(parts[9], CultureInfo.InvariantCulture); pass++)
         {

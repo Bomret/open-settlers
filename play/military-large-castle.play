@@ -13,6 +13,8 @@
 # engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
 # reach the flags and the buildings, with the turns and the generator's draws that follow them. The keeper holds the flag's node on his way, so a settler bound
 # for it waits.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -49,4 +51,4 @@ dump waiting
 shot waiting 25 3 4 2
 list waiting
 # Re-pinned for the emergency program, which every game runs (docs/rules/emergency-program.md): the set-aside goods come back to the stock.
-expect digest = ca1bbcecdb7f7e22
+expect digest = d5e3e65df297e1ff

@@ -21,9 +21,21 @@ static class FoodHutRequest
 
     /// <summary>
     /// Whether the handler keeps the rank of the building's request this turn: the building is no site, and its worker is inside or the
-    /// request it just made found no worker. The two-input buildings (<see cref="TwoInputRequest"/>) keep their ranks on the same turns.
+    /// request it just made found no worker. The two-input buildings (<see cref="TwoInputRequest"/>) keep their ranks on the same turns, and the
+    /// smelters and the weaponsmith also after the request that made their worker (<see cref="KeepsRankSinceRequest"/>). **Not ported** for the
+    /// others: the rank after a request that made the worker of a settler without a job (<c>docs/rules/construction.md</c>, "What a request leaves").
     /// </summary>
     public static bool KeepsRank(Building hut) => !hut.Constructing && (hut.WorkerInside || hut.RequestFailed);
+
+    /// <summary>
+    /// Whether the handler of a smelter or the weaponsmith keeps its ranks this turn: as <see cref="KeepsRank"/>, and also with the worker on the
+    /// way. The request that makes the worker of a settler without a job leaves the word the handler tests next with bit 6 set (0x42de94, 0x42dfd9,
+    /// 0x42e6f2), so the program writes the ranks on that turn, with no class before the start routine. The engine keeps them on every turn until
+    /// he is inside (inferred as unobservable, <c>docs/rules/smelting.md</c>). **Not ported:** the request that a waiting weaponsmith answers, where the
+    /// program writes no rank.
+    /// </summary>
+    public static bool KeepsRankSinceRequest(Building hut) =>
+        KeepsRank(hut) || (!hut.Constructing && hut.WorkerOnTheWay);
 
     /// <summary>
     /// The rank of the flag's request: <paramref name="rankBase"/> shifted right by the goods the building holds, on site and on the way (the

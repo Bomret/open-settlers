@@ -6,6 +6,8 @@
 # The digest's list of the castle's waiting settlers holds a slot for each job number the engine has not ported, and for each ported job whose catalog entry carries that original code. The basic set's entries carry no code, so the list holds a slot only for the unported numbers. A job that the basic set names without a number, such as the miner, adds its name and slot only while a settler of that job waits.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 wait 0.3
 name hut 12 14 guard-hut
 name tower 10 5 watchtower
@@ -21,4 +23,4 @@ wait 0.3
 expect-at 12 19 flag
 shot occupied 10 10 12 2
 list occupied
-expect digest = b4f17568a17065aa
+expect digest = a0663d84139c4927

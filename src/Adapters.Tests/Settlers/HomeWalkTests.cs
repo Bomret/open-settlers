@@ -174,10 +174,11 @@ public sealed class HomeWalkTests
     public void AKnightSentHomeTakesState0x35AndWalksToTheCastle()
     {
         var game = CastleWithRoad();
-        for (var pass = 0; pass < 5; pass++)
+        // The castle's settler holds the castle's node while he builds it.
+        do
         {
             game.Tick();
-        }
+        } while (game.Buildings[0].Constructing);
 
         var knight = game.Settlers.First(settler => settler.Job == new Knight(0));
         knight.Activity = new ClaimsHomeNode();

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
 using OpenSettlers.Testing;
 
@@ -11,10 +12,9 @@ namespace OpenSettlers.Tests.Jobs;
 // The lines of mine-work.txt are the output of the emulator verb mine (tools/GhidraDump/emulate.py, ADR 0008; docs/rules/mining.md): the
 // original's passes of a game with a castle, flags, roads, and a finished mine, in which the castle's miner walks in, eats, digs the
 // deposits laid around the mine, and carries out what he digs. The engine runs the same command and must hold the same values at each
-// listed pass: the 16 bytes of the miner (s19=), the 14 first bytes of the mine (b2=), the request words of its flag (f4=), each deposit
-// byte that changed (dep=x,y:byte), the generator (rng=), and the mine-empty messages the player holds (empty=, their number). The fixture's
-// header says what the test lends the engine: the food the original's castle hands out and its carriers deliver (fill2+= lines, as in the
-// construction fixtures), because the engine's hand-out is no part of what the miner's rules decide.
+// listed pass: the 16 bytes of the miner (s20=) and of the castle's keeper (s1=), the castle's outstanding slots (out=), the 14 first bytes
+// of the mine (b2=), the request words of its flag (f4=), each deposit byte that changed (dep=x,y:byte), the generator (rng=), and the
+// mine-empty messages the player holds (empty=, their number). The castle hands the food out, and its keeper and the carriers bring it.
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class MineWorkTests
@@ -32,10 +32,16 @@ public sealed class MineWorkTests
     {
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == name);
         // mine:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS[:SETS]]
-        var parts = scenario.Command.Split(':');
+        var command = scenario.Command.Split('#');
+        var parts = command[0].Split(':');
         var map = RemovalGame.MapOf(parts);
         var width = map.Size.Width;
-        var game = RemovalGame.Started(parts, map, handsOutGoods: true);
+        var game = RemovalGame.Started(
+            parts,
+            map,
+            handsOutGoods: true,
+            settlerDummy: command.Contains("dummy=settler")
+        );
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
         var linesOf = scenario
@@ -63,7 +69,6 @@ public sealed class MineWorkTests
                 )
             )
             .ToList();
-        var food = new[] { Good.Fish, Good.Meat, Good.Bread };
         var resource1 = 0;
 
         for (var pass = 0; pass < passes; pass++)
@@ -102,28 +107,9 @@ public sealed class MineWorkTests
                 }
             }
 
-            // The original's castle hands food out and its carriers deliver it: the fixture lends the deliveries, so the engine's own
-            // hand-out has none to make.
-            while (game.CastleStock.Take(Good.Plank) || game.CastleStock.Take(Good.Stone)) { }
-
-            foreach (var good in food)
-            {
-                while (game.CastleStock.Take(good)) { }
-            }
-
             game.Tick();
             foreach (var line in linesOf.GetValueOrDefault(pass) ?? [])
             {
-                RemovalGame.ApplyFills(game, line);
-                if (line.Any(field => field.Key.StartsWith("fill", StringComparison.Ordinal) && field.Value == "01"))
-                {
-                    // The hand-out also takes the rank of the request it serves back to 0 (0x42a0ad), as the engine's own does.
-                    var mine = game.Buildings.Single(building =>
-                        game.Tables.SizeOf(building.Type) == BuildingSize.Mine
-                    );
-                    game.Flags[mine.Flag].RankRequest(RequestWord.First, 0);
-                }
-
                 Check(game, map, line, width, $"{name}: after pass {pass}");
             }
 
@@ -167,6 +153,12 @@ public sealed class MineWorkTests
                         ])
                         .Should()
                         .Be(value, because: $"{when}: the request words of flag {key[1..]}");
+                    break;
+                case ('o', false):
+                    Storehouses
+                        .OutstandingBytes(game.CastleStock)
+                        .Should()
+                        .Be(value, because: $"{when}: the castle's outstanding slots");
                     break;
                 case ('d', false) when key == "dep":
                     foreach (var deposit in value.Split(';'))
