@@ -12,9 +12,6 @@ namespace OpenSettlers.Application.Jobs;
 /// <param name="parts">The shared parts.</param>
 public sealed class CarrierRules(JobParts parts) : JobRules<Carrier>(parts)
 {
-    // The timer the keeper's start routine sets (0x43cbac).
-    const ushort KeeperTimer = 0x3f;
-
     readonly SettlerMovement _movement = parts.Movement;
     readonly FlagTable _flags = parts.Flags;
 
@@ -30,6 +27,6 @@ public sealed class CarrierRules(JobParts parts) : JobRules<Carrier>(parts)
         _flags[building.Flag].IsStorage = true;
         settler.TakeUp(new CastleSettler());
         _movement.Become(settler, new BuiltCastle());
-        settler.Timer = KeeperTimer;
+        settler.Timer = WalkHomeBehavior.KeeperTimer;
     }
 }

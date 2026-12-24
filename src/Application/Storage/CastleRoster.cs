@@ -21,7 +21,8 @@ public sealed class CastleRoster(
     GameClock clock,
     StorageTable storages,
     RuleTables tables,
-    PlayerBlocks players
+    PlayerBlocks players,
+    HutWork hut
 ) : ICastleRoster
 {
     // The jobs of the castle's 20 first settlers in the order of their slots (docs/rules/castle.md): the toolmaker, two geologists, and two
@@ -72,7 +73,7 @@ public sealed class CastleRoster(
     {
         registry.Register<WaitsInCastle>((slot, settler, waits) => Idle(slot, settler, waits));
         registry.Register<BuildsCastle>((slot, settler, _) => StandByCastle(slot, settler));
-        registry.Register<BuiltCastle>((_, _, _) => { });
+        registry.Register<BuiltCastle>((slot, settler, _) => KeepStorage(slot, settler));
         registry.Register<RawState>((_, _, _) => { });
         registry.Register<Leaving>((slot, settler, _) => Leave(slot, settler));
     }
@@ -971,7 +972,7 @@ public sealed class CastleRoster(
 
     // State 10, the settler that stands by while the castle is built (0x43f17a): each turn adds the elapsed units
     // times 128 to the castle's building progress, and when it wraps past 65536 the castle stands. The settler then
-    // takes state 12, which is not ported.
+    // is the castle's keeper and takes state 12 (KeepStorage).
     void StandByCastle(int slot, Settler settler)
     {
         var delta = ClockUnits.Since(clock.Now, settler.Stamp);
@@ -1010,6 +1011,37 @@ public sealed class CastleRoster(
             causes.OfBuilding(castleSlot),
             history.SettlerId(slot).ToString()
         );
+    }
+
+    // State 12, the keeper inside his storage (0x438df7, docs/rules/storehouse.md, "The keeper"). He waits his timer out once. Then, at each turn
+    // while no settler is leaving the storage, he takes the good of the storage's first outstanding slot with its destination and steps out with it in the same turn (state 11).
+    void KeepStorage(int slot, Settler settler)
+    {
+        if (settler.Timer != 0)
+        {
+            var ranOut = movement.TimerRan(settler);
+            settler.Timer = ranOut ? (ushort)0 : settler.Timer;
+            history.RecordSettler(slot, EventType.Visited, causes.Rule);
+            if (!ranOut)
+            {
+                return;
+            }
+        }
+
+        if (
+            movement.BuildingAt(movement.Map.Index(settler.X, settler.Y)) is not { } building
+            || storages.OfBuilding(buildings.SlotOf(building)) is not { } storage
+            || storage.LeavingCount != 0
+            || storage.FirstOutstanding.IsFree
+        )
+        {
+            return;
+        }
+
+        var (good, destination) = storage.TakeOutstanding();
+        movement.Become(settler, new StepsOutWithGood { Good = good, Destination = destination });
+        history.RecordSettler(slot, EventType.KeeperTookGood, causes.Rule);
+        hut.StepOutWithGood(slot, settler);
     }
 
     // State 15, a settler that leaves a storage by its door onto the storage's flag (0x43dd4a). It steps south-east

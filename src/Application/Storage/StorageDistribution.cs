@@ -26,6 +26,7 @@ namespace OpenSettlers.Application.Storage;
 /// <param name="flags">The flag table.</param>
 /// <param name="roads">The roads between the flags.</param>
 /// <param name="buildings">The building table: a served flag's building counts the good on its way.</param>
+/// <param name="settlers">The settler table: the worker of a served building, which the direct path reads.</param>
 /// <param name="goods">The goods on the flags: the put of an emptied-out good on the storage's flag.</param>
 /// <param name="draws">The game's random generator: the draw of the order.</param>
 /// <param name="history">The history the hand-out is recorded in (no rule reads it).</param>
@@ -35,6 +36,7 @@ public sealed class StorageDistribution(
     FlagTable flags,
     RoadNetwork roads,
     BuildingTable buildings,
+    SettlerTable settlers,
     GoodsTransport goods,
     IRandomDraws draws,
     GameHistory history
@@ -123,6 +125,31 @@ public sealed class StorageDistribution(
         );
     }
 
+    // The slot of the flag the direct path names as the destination: the program writes the constant 0x3c, the offset of the slot's destination in the
+    // item, where the keeper's own turn writes the destination itself. The original's flag word is the engine's slot plus one.
+    const int DirectDestination = 0x3c - 1;
+
+    // The direct path of the hand-out (0x42a250 to 0x42a2e1), while no settler is leaving the storage: the settler the SERVED building names as its
+    // worker takes the good of the first slot at once where he is a keeper in state 12. No game reaches it: a building that asks for goods has a
+    // worker in another state or none, and none names the dummy in the original's settler slot 0.
+    void TakeDirectly(StorageItem storage, int asking)
+    {
+        if (
+            storage.LeavingCount == 0
+            && buildings.OfFlag(asking) is { Worker: > 0 and var worker }
+            && worker < settlers.Count
+            && settlers[worker] is { Activity: BuiltCastle } keeper
+        )
+        {
+            keeper.Activity = new StepsOutWithGood
+            {
+                Good = storage.TakeOutstanding().Good,
+                Destination = DirectDestination,
+            }.Carrying(keeper.Activity.Residue);
+            history.RecordSettler(worker, EventType.KeeperTookGood, Cause.Goods);
+        }
+    }
+
     // 0x4299a5 to 0x42a0ad for the race, 0x42a0ad to 0x42a302 for the hand-outs.
     void Serve(List<(StorageItem Item, Good Good)> listed, DistributionStep step)
     {
@@ -151,6 +178,7 @@ public sealed class StorageDistribution(
 
             storage.Take(good);
             storage.PutOutstanding(good, asking[index]);
+            TakeDirectly(storage, asking[index]);
             history.RecordFlag(
                 storage.FlagSlot,
                 EventType.Handout,

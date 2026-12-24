@@ -83,6 +83,7 @@ public sealed class StorageDistributionTests
             bench.Flags,
             bench.Roads,
             bench.Buildings,
+            bench.Settlers,
             goods,
             bench.Draws,
             bench.History
@@ -168,6 +169,36 @@ public sealed class StorageDistributionTests
         rig.Castle.SecondOutstanding.Destination.Should().Be(2);
     }
 
+    // The direct path of the hand-out (0x42a250): it reads the settler the served building names as its worker and not the storage's keeper, and it writes the
+    // constant 0x3c as the word of the destination, which is the engine's flag slot 59. The original's settler slot 0 is a dummy, so a building with
+    // no worker names none.
+    [TestMethod]
+    [DataRow(true, 0, true)]
+    [DataRow(true, 1, false)]
+    [DataRow(false, 0, false)]
+    public void AKeeperTheServedBuildingNamesAsItsWorkerTakesTheGoodAtOnceWhileNoSettlerIsLeaving(
+        bool named,
+        int leaving,
+        bool taken
+    )
+    {
+        var rig = Started(planks: 5, stones: 0);
+        var keeper = new Settler(new CastleSettler(), 0, 3, 3, 0, new BuiltCastle());
+        rig.Bench.Settlers[0].Activity = new BuiltCastle();
+        var site = Site(rig, 1, 0x3e);
+        site.Worker = named ? rig.Bench.Settlers.Add(keeper) : 0;
+        rig.Castle.LeavingCount = leaving;
+
+        rig.Distribution.Run();
+
+        var plank = TestCatalog.GoodOf(Planks);
+        rig.Castle.FirstOutstanding.Should().Be(taken ? new OutstandingSlot(Good.None, null) : new(plank, 1));
+        keeper
+            .Activity.Should()
+            .Be(taken ? new StepsOutWithGood { Good = plank, Destination = 59 } : new BuiltCastle());
+        rig.Bench.Settlers[0].Activity.Should().Be(new BuiltCastle());
+    }
+
     [TestMethod]
     public void AnEmptyingCastleLaysTheGoodOfTheHighestEvacuationRankOnItsFlagWithNoDestinationEachStep()
     {
@@ -239,6 +270,7 @@ public sealed class StorageDistributionTests
             rig.Bench.Flags,
             rig.Bench.Roads,
             rig.Bench.Buildings,
+            rig.Bench.Settlers,
             rig.Goods,
             rig.Bench.Draws,
             rig.Bench.History
@@ -321,6 +353,7 @@ public sealed class StorageDistributionTests
             rig.Bench.Flags,
             rig.Bench.Roads,
             rig.Bench.Buildings,
+            rig.Bench.Settlers,
             rig.Goods,
             rig.Bench.Draws,
             rig.Bench.History

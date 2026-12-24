@@ -136,7 +136,7 @@ public sealed class HutWork(
         {
             var door = movement.BuildingAt(here);
             var shape = 0xd + movement.Height(next) - movement.Height(here);
-            var carried = ((StepsOutWithGood)settler.Activity).Good;
+            var carried = (StepsOutWithGood)settler.Activity;
             movement.Move(slot, settler, x, y, next);
             settler.Frame = (byte)shape;
             var speed = (byte)(movement.Tables.DoorSpeed(door) ^ 0x1f);
@@ -146,7 +146,12 @@ public sealed class HutWork(
             var kept = new Residue { Heading = movement.ResidueOf(settler.Activity).Heading };
             settler.Activity = new WaitsOutStep
             {
-                Then = new PutsDownGood { Good = carried, Residue = kept },
+                Then = new PutsDownGood
+                {
+                    Good = carried.Good,
+                    Destination = carried.Destination,
+                    Residue = kept,
+                },
                 Residue = kept,
             };
         }
@@ -159,14 +164,20 @@ public sealed class HutWork(
         history.RecordSettler(slot, EventType.StepOut, Cause.Settlers);
     }
 
-    // State 0xd (0x43c6aa): the good goes on the first empty place of the flag, or on the last place where the first seven hold goods;
-    // the flag's turn is due. The settler's byte 11 is 0 from here on, and he goes into the building (state 6).
+    // State 0xd (0x43c6aa): the good goes on the first empty place of the flag, or on the last place where the first seven hold goods, with the
+    // settler's word at 12 as its destination (0x43c797): a storage's keeper brings one, the other workers cleared theirs. The flag's turn is due. The
+    // settler's byte 11 is 0 from here on, and he goes into the building (state 6).
     void PutDownGood(int slot, Settler settler)
     {
-        var good = ((PutsDownGood)settler.Activity).Good;
+        var carried = (PutsDownGood)settler.Activity;
         var flag = Map.At(settler.X, settler.Y).LinkedSlot;
-        var place = flags[flag].FirstEmptyPlace();
-        layGood(flag, place >= 0 ? place : FlagPlaces - 1, good);
+        var place = flags[flag].FirstEmptyPlace() is >= 0 and var empty ? empty : FlagPlaces - 1;
+        layGood(flag, place, carried.Good);
+        if (carried.Destination is { } bound)
+        {
+            flags[flag].Places[place].SendTo(bound);
+        }
+
         history.RecordFlag(flag, EventType.PutGood, Cause.Settlers, history.SettlerId(slot).ToString());
         movement.Become(settler, new EntersBuilding(), movement.ResidueOf(settler.Activity) with { Mode = 0 });
         EnterHut(slot, settler);
@@ -193,7 +204,8 @@ public sealed class HutWork(
         if (building is { IsDemolishing: false })
         {
             settler.Timer = (ushort)door.TimeLeft;
-            if (door.EnteringStorage)
+            // The table at 0x43ca54 sends a storage's keeper to his own entry with any mode; every other job enters a storage by the mode 0xfe.
+            if (door.EnteringStorage || settler.Job is CastleSettler)
             {
                 // The timer and stamp change is this rule's; EnterStorage records its own.
                 RecordWork(slot, EventType.Door);
