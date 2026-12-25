@@ -172,7 +172,7 @@ its keeper goes on carrying them out.
   was the second one.
 - `keeper-outside`: the storehouse goes while its keeper stands on the flag. The two goods of the slots count lost, and the plank in his hands does not.
 - `keeper-outside-site-down`: the site that the keeper's plank is bound for goes. He lays the plank with no destination.
-- `goods-refused`: a refuse press leaves both slots as they are.
+- `goods-refused`: a refuse press sets bit 0 of the item's byte 1 and leaves both slots as they are.
 
 The loop's use of a word that a free slot keeps is confirmed by address and tested on made-up tables.
 `play/storehouse-slot-goods.play` and `play/storehouse-keeper-outside.play` play the take-down, the refuse press, and the release on the basic set.

@@ -78,13 +78,14 @@ public sealed class KeeperCarryOutRecordingTests
     static int[] Numbers(string list) =>
         [.. list.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture))];
 
-    // The bytes of a field of the recording: out the item's slots, home the castle's, left the item's count of settlers leaving, s<slot> a settler, c<slot> a
-    // settler's first 12 bytes, b<slot> a building and f<slot> a flag, both numbered one higher than the engine's.
+    // The bytes of a field of the recording: out the item's slots, home the castle's, item1 the item's switch byte, left its count of settlers leaving,
+    // s<slot> a settler, c<slot> a settler's first 12 bytes, b<slot> a building and f<slot> a flag, both numbered one higher than the engine's.
     static string Bytes(Game game, StorageItem storage, string key) =>
         key switch
         {
             "out" => Storehouses.OutstandingBytes(storage),
             "home" => Storehouses.OutstandingBytes(game.CastleStock),
+            "item1" => StorageSwitchRecordingTests.SwitchByte(storage),
             "left" => Convert.ToHexString(BitConverter.GetBytes((ushort)storage.LeavingCount)),
             ['s', .. var slot] => SettlerBytes(game, slot),
             ['c', .. var slot] => SettlerBytes(game, slot)[..24],

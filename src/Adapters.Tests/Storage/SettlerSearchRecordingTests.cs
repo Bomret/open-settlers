@@ -13,7 +13,7 @@ namespace OpenSettlers.Tests.Storage;
 // waiting settlers), runs the same passes, and must hold what the recording holds: the settlers the requests of a hut (the worker, the
 // knight, the carrier) and of the tail (the move of a settler without a job) sent, with the bytes of each, and the counts and lists of every
 // storage item. The home scenarios send a settler of the castle home and compare its bytes and the list words of the storages;
-// the home-*-switch-* ones press a storehouse's panel button while the settler walks to it (the setting switch).
+// the home-*-switch-* ones press a storehouse's panel button while the settler walks to it (the setting switch), and compare its item's switch byte.
 // The recording lists the list words as the original writes them from the first pass; a settler that waits in a storage enters its list at
 // its first turn, which the engine takes within the first 16 passes, so the lists are compared from the pass 16 on. A keeper
 // (job 4) enters no list: the list word of his job (+0x42 + 2 * 4) is the item's count of the settlers sent out (+0x4a), and his way in (0x43ceea) writes neither.
@@ -456,6 +456,7 @@ public sealed class SettlerSearchRecordingTests
         var order = FlagOrder(parts, settings);
         string? settler = null;
         string? waiting = null;
+        string? switches = null;
         for (var pass = 0; pass < passes; pass++)
         {
             if (pass == at)
@@ -478,6 +479,16 @@ public sealed class SettlerSearchRecordingTests
             {
                 settler = fields.GetValueOrDefault("s") ?? settler;
                 waiting = fields.GetValueOrDefault("w") ?? waiting;
+                switches = fields.GetValueOrDefault("item1") ?? switches;
+            }
+
+            if (switches is not null)
+            {
+                // The pressed storehouse is the storage of slot 1.
+                StorageSwitchRecordingTests
+                    .SwitchByte(game.Storages[1])
+                    .Should()
+                    .Be(switches, because: $"{scenario.Name}: the storehouse's switches after pass {pass}");
             }
 
             Bytes(game, game.Settlers[slot], map.Size.Width, order)

@@ -9,7 +9,7 @@
 # The verb's output is reduced as follows. A line gives a pass and the fields that changed since the line before, in hex, from the pass 328 on, the pass of the first hand-out.
 # A click's changes stand on the line of the pass it runs before. out is the bytes +0x3a to +0x3f of the storehouse's item (st1), and home the same bytes of the
 # castle's (st). s<slot> is a settler's 16 bytes, s1 the castle's keeper. b<slot> is a building's 18 bytes. f3 is the storehouse's flag, reduced as FlagGoodsTests names. home and
-# s1 are listed in storehouse-down alone. A field compares from the first line that lists it. The emulator numbers the flags and the buildings one higher than the engine.
+# s1 are listed in storehouse-down alone. item1, in goods-refused alone, is byte 1 of the storehouse's item, the switches (docs/rules/storehouse.md, "The switches"). A field compares from the first line that lists it. The emulator numbers the flags and the buildings one higher than the engine.
 # Not production code: no routine of the program is transcribed here, only values the program produced.
 
 # storehouse-down construct:1:1234,5678,9ABC:25:15,5:18,6;19,4;18,9:::200:600:70=d@16,6,00;70=d@18,6,550;70=d@18,6,222;b@17,5,9;b@17,8,9;k@8,0;k@10,0;420=f@18,3;420=k@8,9;420=k@10,9#stores=19,4,0/7=5+9=5/#dummy=settler
@@ -188,7 +188,7 @@ pass=593 b3=44050000A420020000001F04010090120000
 pass=598 s21=10293F0148030000B81204009F000000 f3=C808880800000000000000000400000000000000000000000000000000A80000
 
 # goods-refused construct:1:1234,5678,9ABC:25:15,5:18,6;19,4;18,9:::200:550:70=d@16,6,00;70=d@18,6,550;70=d@18,6,222;b@17,5,9;b@17,8,9;k@8,0;k@10,0;420=u@18,3,196#stores=19,4,0/7=5+9=5/#dummy=settler
-pass=328 out=080002000000 b3=44050000A480020001000000010000000200
+pass=328 out=080002000000 b3=44050000A480020001000000010000000200 item1=0
 pass=334 out=000000000000 s21=100C95004C040000780A05080200000D
 pass=350 s21=100C15004C040000F80A05080200000D
 pass=361 out=080002000000 b3=44050000A480020002000000010000000200
@@ -199,6 +199,7 @@ pass=394 out=080802000400 b4=44080000A480040001000000010000000200
 pass=395 f3=4808880000000000000002000000000000000000000000000000000000A80000
 pass=400 s21=1029B70048030000880C04009F000000
 pass=416 s21=10293F0048030000080D0C009F000000
+pass=420 item1=1
 pass=433 out=080004000400 s21=1052000048030000900D0B080200000D
 pass=449 s21=100C95004C040000100E05080200000D f3=4808000000000000000002000000000000000000000000000000000000280000
 pass=460 out=080804000400 b4=44080000A480040002000000010000000200

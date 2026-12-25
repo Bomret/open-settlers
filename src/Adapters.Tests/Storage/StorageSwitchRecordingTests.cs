@@ -46,6 +46,10 @@ public sealed class StorageSwitchRecordingTests
             _ => 0,
         };
 
+    // Byte 1 of the storage's item as the recordings list it (item1=).
+    internal static string SwitchByte(StorageItem item) =>
+        (Bits(item.GoodsSwitch, 0) | Bits(item.SettlersSwitch, 2)).ToString("x", CultureInfo.InvariantCulture);
+
     [TestMethod]
     public void EachSwitchCommandLeavesTheItemAndFlagBitsTheOriginalsPanelHandlerWrites()
     {
@@ -90,14 +94,13 @@ public sealed class StorageSwitchRecordingTests
 
             var item = click[0] == 18 ? storehouse : castle;
             var flag = game.Flags[item.FlagSlot];
-            var item1 = Bits(item.GoodsSwitch, 0) | Bits(item.SettlersSwitch, 2);
             var f42 = (flag.IsStorage ? 0x40 : 0) | (flag.AcceptsSettlers ? 0x80 : 0);
             var f44 = flag.AcceptsGoods ? 0x80 : 0;
-            (item1, f42, f44)
+            (SwitchByte(item), f42, f44)
                 .Should()
                 .Be(
                     (
-                        int.Parse(line["item1"], NumberStyles.HexNumber, CultureInfo.InvariantCulture),
+                        line["item1"],
                         int.Parse(line["f42"], NumberStyles.HexNumber, CultureInfo.InvariantCulture),
                         int.Parse(line["f44"], NumberStyles.HexNumber, CultureInfo.InvariantCulture)
                     ),

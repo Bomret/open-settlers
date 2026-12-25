@@ -425,7 +425,8 @@
 //   #down=PASS@X,Y;...       (the verbs home and supply) takes the building at the node X,Y down with Building_Remove (0x4617fd) before the pass PASS, after the
 //                            settler of the verb was sent home at its pass AT where PASS is AT
 //   #switch=PASS@X,Y,A;...   (the verbs home, worker, wood, and goods) presses the storage panel's button A (195 to 200, as the click u@x,y,A of remove) on the
-//                            storage whose building stands on the node X,Y before the pass PASS
+//                            storage whose building stands on the node X,Y before the pass PASS, and prints the line "switch=PASS@X,Y,A" with item1=, f42=,
+//                            and f44= as that click does
 //   #stores=ENTRY;ENTRY...   storages. ENTRY is HEAD/STOCK/WAITING/SWITCHES: HEAD X,Y[,PLAYER] a new finished storehouse with its flag at X,Y (the
 //                            flag button of player 0 puts it where none stands), whose handler's first turn (0x42ecc7) and keeper's start (0x43cbac)
 //                            run, or @X,Y the finished building at that node, which takes a storage item with no keeper; STOCK ENTRY=COUNT+... (the word
@@ -4888,15 +4889,8 @@ public class EmulateMapStart extends GhidraScript {
                         // u@x,y,A runs the storage panel's button A on the storage whose building stands on the node x,y (pressSwitch). The
                         // line lists the item's byte 1 and the flag's bytes +0x42 and +0x44 after the click.
                         int sound = pressSwitch(player, x, y, Integer.parseInt(xy[2]));
-                        long clickNode = (((long) y << bits) + x) * 4;
-                        long clickBuilding = TABLES + 0x20000 + 0x12L * getWord(layerA + layerB + clickNode);
-                        long clickItem = getInt(clickBuilding + 0xe);
-                        long clickFlag = TABLES + (long) ITEM_SIZE * getWord(clickItem + 2);
                         Snapshot now = snapshot(width, height);
-                        println("EMU " + label + " click=" + click + " class=0 sound=" + sound + " item1="
-                                + Integer.toHexString(emu.readMemory(toAddr(clickItem + 1), 1)[0] & 0xff) + " f42="
-                                + Integer.toHexString(emu.readMemory(toAddr(clickFlag + 0x42), 1)[0] & 0xff) + " f44="
-                                + Integer.toHexString(emu.readMemory(toAddr(clickFlag + 0x44), 1)[0] & 0xff)
+                        println("EMU " + label + " click=" + click + " class=0 sound=" + sound + switchBytes(x, y)
                                 + difference(seen, now, width, height));
                         seen = now;
                         continue;
@@ -5250,9 +5244,22 @@ public class EmulateMapStart extends GhidraScript {
                 long player = PLAYERS + 0x1000;
                 putInt(RECORD + 0x82, player);
                 putInt(REGISTERS + 0x20, RECORD);
-                pressSwitch(player, Integer.parseInt(args[0]), Integer.parseInt(args[1]), Integer.parseInt(args[2]));
+                int x = Integer.parseInt(args[0]);
+                int y = Integer.parseInt(args[1]);
+                pressSwitch(player, x, y, Integer.parseInt(args[2]));
+                println("EMU switch=" + press + switchBytes(x, y));
             }
         }
+    }
+
+    /** Byte 1 of the item of the storage whose building stands on the node x,y, and the bytes +0x42 and +0x44 of its flag, in hexadecimal. */
+    private String switchBytes(int x, int y) throws Exception {
+        long node = getInt(STATE + MAP_BUFFER) + getWord(STATE + 0x36) + (((long) y << getWord(STATE + 0x30)) + x) * 4;
+        long item = getInt(TABLES + 0x20000 + 0x12L * getWord(node) + 0xe);
+        long flag = TABLES + (long) ITEM_SIZE * getWord(item + 2);
+        return " item1=" + Integer.toHexString(emu.readMemory(toAddr(item + 1), 1)[0] & 0xff)
+                + " f42=" + Integer.toHexString(emu.readMemory(toAddr(flag + 0x42), 1)[0] & 0xff)
+                + " f44=" + Integer.toHexString(emu.readMemory(toAddr(flag + 0x44), 1)[0] & 0xff);
     }
 
     /**
