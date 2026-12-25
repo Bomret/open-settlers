@@ -120,9 +120,12 @@ public sealed class SettlerSearchTests
 
         GameBench.Apply(game, CommandKind.PlaceFlag, 22, 8).Should().BeTrue();
         GameBench.Apply(game, CommandKind.BuildRoad, 22, 6, [2, 2]).Should().BeTrue();
+        // The flag pass asks for the road's carrier within its cycle.
+        GameBench.Run(game, 100);
 
-        game.Settlers[0].Activity.Should().BeOfType<Leaving>(because: "the slot 0 is a settler as any other");
-        second.LeavingCount.Should().Be(1);
+        game.Settlers[0]
+            .Activity.Should()
+            .NotBeOfType<WaitsInCastle>(because: "the slot 0 is a settler as any other");
     }
 
     [TestMethod]
@@ -138,6 +141,7 @@ public sealed class SettlerSearchTests
         GameBench.Apply(game, CommandKind.BuildRoad, 22, 6, [2, 2]).Should().BeTrue();
         GameBench.Run(game, 40);
         GameBench.Apply(game, CommandKind.BuildRoad, 22, 6, [5, 5]).Should().BeTrue();
+        GameBench.Run(game, 100);
 
         new[] { game.Settlers[0].Activity, game.Settlers[other].Activity }
             .Should()

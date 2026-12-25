@@ -25,7 +25,7 @@ public sealed class StorageTableTests
         again
             .Waiting(new Woodcutter())
             .Should()
-            .Be(0, because: "a settler that waited in the freed item is in no list");
+            .BeNull(because: "a settler that waited in the freed item is in no list");
         table.OfPlayer(1).Should().BeEmpty();
         table.OfPlayer(2).Should().Equal(again);
     }
