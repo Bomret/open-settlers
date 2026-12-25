@@ -144,7 +144,7 @@ smelter asks for its worker through the second way, which makes one of a settler
 - `Miner`, `SmelterWorker`, `Toolmaker`, `Weaponsmith`, and `Geologist` are jobs of the catalog; each job's rules run the start routine and
   give the worker his state's work: `MinerRules` state `0x1d` ([Mining](mining.md)), `SmelterWorkerRules` state `0x1e`
   ([Smelting](smelting.md)), `WeaponsmithRules` state `0x27` ([Weaponsmithing](weaponsmithing.md)), and `ToolmakerRules` state `0x28`
-  ([Toolmaking](toolmaking.md)). **Not ported** (the miner, the toolmaker, and the weaponsmith): the player statistic and the figure frames of carried goods.
+  ([Toolmaking](toolmaking.md)). **Not ported** (the miner, the toolmaker, and the weaponsmith): the player statistic.
 - `content/basic/rules/buildings.jsonc` states stand-in values for the basic set, and `content/basic/rules/jobs.jsonc` names its jobs. They
   are of the project's own making and differ from the program's. Its mine sites are drawn with the small scaffold, a **stand-in** for the
   original's scaffold object.
