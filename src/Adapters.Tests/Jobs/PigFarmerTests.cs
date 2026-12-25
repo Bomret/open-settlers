@@ -18,8 +18,8 @@ namespace OpenSettlers.Tests.Jobs;
 //
 // **Inferred input:** the verb writes the marks 0x42 on the building's node and 0x10 on its flag's node by hand, as the woodcutter's
 // scenarios have them (WoodcutterTests), and the flag pointer a built site leaves in the building's item (0x43ef82). The part
-// castle-off@PASS of a command is the emulator's alone: it sets the castle's building type to 0 before that pass (the castle's handler,
-// not ported, leaves a pointer where the pig farm's handler reads the player block).
+// castle-off@PASS of a command is the emulator's alone: it sets the castle's building type to 0 before that pass (the castle's handler
+// leaves a pointer where the pig farm's handler reads the player block).
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class PigFarmerTests

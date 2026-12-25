@@ -61,7 +61,7 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
     /// holds eight or more. A building of another type is left alone.
     /// <para>
     /// **Stand-in:** the handler has no preamble that sets the pointer to the player block (the mill's has one): it reads the pointer the code
-    /// before it left in a scratch word. The castle's handler (not ported) sets that word to a map-table address on every turn, so in the
+    /// before it left in a scratch word. The castle's handler sets that word to a map-table address on every turn, so in the
     /// original a pig farm that runs after the castle in the same group of 32 slots, with no handler between them that loads the player
     /// block, reads its rank from unrelated memory (the emulator shows 0, and with the worker inside the grain is never served). The engine
     /// does not model that value and always reads the player word: a deliberate departure from the original in that case.

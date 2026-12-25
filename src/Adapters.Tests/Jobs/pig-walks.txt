@@ -3,8 +3,8 @@
 // matter. The building's flag pointer (+0xe, which its handler 0x42e0fa keeps its grain request through) is set by hand, as a built site
 // leaves it (0x43ef82). The verb also runs 0x44579c before the castle, as the player setup of a new game does, so the rank of the grain
 // request starts from the original's word (the high byte of +0x158). The pig farm's handler has no preamble that loads the player block, so
-// it reads the pointer the code before it left: the part castle-off@300 of the command sets the castle's building type (whose handler, not
-// ported, leaves other pointers) to 0 before the pass 300, after the worker is inside, so that the rank is the player's (docs/rules/
+// it reads the pointer the code before it left: the part castle-off@300 of the command sets the castle's building type (whose handler
+// leaves other pointers) to 0 before the pass 300, after the worker is inside, so that the rank is the player's (docs/rules/
 // pig-farming.md, "The rank"). A scenario starts with a "#" line that names its verb command; each line after it gives, for a pass, the 16
 // bytes of the pig farmer (slot 3, s3=: a settler without a job that the castle makes the pig farmer) where his node or part of the work
 // changed (the work's lines only where his stretch changed), the 18 bytes of the building (b=, its flag pointer set to 00) where they

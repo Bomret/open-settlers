@@ -5526,7 +5526,7 @@ public class EmulateMapStart extends GhidraScript {
      */
     protected boolean reserveBuildingZero;
 
-    // The castle's handler (building type 0x18, 0x42e7e0, not ported) sets the scratch word [EDI+0x30] to a map-table address on every
+    // The castle's handler (building type 0x18, 0x42e7e0) sets the scratch word [EDI+0x30] to a map-table address on every
     // turn, and the pig farm's handler (0x42e0fa, which has no preamble of its own) reads its rank through that word as the handlers
     // before it left it. In the original a pig farm whose handler runs after the castle's, with no handler between them that loads
     // the player block, therefore reads its rank from unrelated memory (docs/rules/pig-farming.md). The engine does not model that
