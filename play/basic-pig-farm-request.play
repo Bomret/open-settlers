@@ -1,0 +1,29 @@
+# A finished pig farm ranks its request for grain on the turn that request makes its pig farmer (docs/rules/pig-farming.md, "The rank of
+# the request for grain"), on the basic content set from a fresh game: a person places a pig farm's site and the road to it, the castle's
+# materials build it, and the flag's request ranks the basic set's start rank while the pig farmer is still on the way.
+# It needs no install and no SIEDLER_DIR:
+#   sh tools/play-run.sh basic-pig-farm-request --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+expect seed = 1234567812345634
+wait 0.3
+click-tile 24 3
+wait 0.3
+button Pig farm
+click-tile 25 1
+button Pig farm
+wait 0.3
+expect-at 25 1 pig-farm
+button Road
+click-tile 25 4
+click-tile 25 3
+click-tile 26 3
+click-tile 26 2
+button Road
+wait 0.3
+expect-count road = 3
+
+# The pig farmer leaves the castle in state 2, the walk along the roads.
+fast-forward pig-farmer state 2 max 40000
+wait 0.3
+expect flag-rank:26,2 = 180
+dump pig-farmer-on-the-way
+shot pig-farmer-on-the-way 25 2 4 2
