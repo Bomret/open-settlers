@@ -7,7 +7,7 @@ using OpenSettlers.Domain;
 namespace OpenSettlers.Tests.Buildings;
 
 // The storage branch of Building_Remove (0x4617fd, docs/rules/storehouse.md, "The take-down") over a storehouse, whichever way it goes: the click, the
-// computer's take-down (Removal.TakeDown), the capture's sweep, and a lost node. The tables are made up. The castle stands at 15,5 with its flag at
+// computer's take-down (Removal.TakeDown), the capture's sweep, and a lost node, and over the castle, which its capture takes down. The tables are made up. The castle stands at 15,5 with its flag at
 // 16,6; a row of flags at 18,6, 20,6, and 22,6 is joined by roads east, and the storehouse stands at 21,5 with its flag at 22,6 (slot 3). The values of the
 // original's take-down are in the recordings of src/Adapters.Tests/Buildings/storehouse-takedowns.txt, replayed by ARecordedTakeDownLosesTheStockAndEscapesAndFreesTheSettlersAsTheOriginalDoes.
 [TestClass]
@@ -109,31 +109,65 @@ public sealed class StorehouseTakeDownTests
 
     static OutstandingSlot Bound(Good good, Building site) => new() { Good = good, Destination = site.Flag };
 
+    // The storage of a row: the storehouse, or the castle. The castle's row stands an occupied guard hut at 21,5, which keeps the land of the sites
+    // when the castle's claim goes, so the sites stand on.
+    static (Building Building, StorageItem Item) Storage(Game game, bool castle)
+    {
+        if (!castle)
+        {
+            return Storehouse(game);
+        }
+
+        game.PlaceFinishedBuilding(BuildingType.GuardHut, StoreX, StoreY).Should().BeTrue();
+        game.Buildings.Single(building => building.Type == BuildingType.GuardHut).Occupied = true;
+
+        return (game.Buildings.Single(building => building.Type == BuildingType.Castle), game.CastleStock);
+    }
+
+    // The storage goes: the storehouse by the click, the castle, which the click refuses, as its capture takes it down.
+    static void GoesDown(Game game, Building building)
+    {
+        if (building.Type == BuildingType.Castle)
+        {
+            game.Removal.TakeDown(building);
+        }
+        else
+        {
+            game.Removal.RemoveBuildingAt(building.X, building.Y).Should().BeTrue();
+        }
+
+        building.IsDemolishing.Should().BeTrue();
+    }
+
     [TestMethod]
-    public void ATakenDownStorehouseCountsTheGoodsOfItsSlotsLostTowardTheirSites()
+    [DataRow(false, DisplayName = "a storehouse")]
+    [DataRow(true, DisplayName = "the castle")]
+    public void ATakenDownStorageCountsTheGoodsOfItsSlotsLostTowardTheirSites(bool castle)
     {
         var game = World();
-        var (_, item) = Storehouse(game);
+        var (building, item) = Storage(game, castle);
         var (first, second) = (Site(game, 18), Site(game, 20));
         item.FirstOutstanding = Bound(Good.Plank, first);
         item.SecondOutstanding = Bound(Good.Stone, second);
 
-        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+        GoesDown(game, building);
 
         (first.FillLow, first.FillHigh).Should().Be((1, 2), because: "the plank of the first slot is lost");
         (second.FillLow, second.FillHigh).Should().Be((2, 1), because: "the stone of the second slot is lost");
     }
 
     [TestMethod]
-    public void AGoodOfAFreeSlotCountsNothingLost()
+    [DataRow(false, DisplayName = "a storehouse")]
+    [DataRow(true, DisplayName = "the castle")]
+    public void AGoodOfAFreeSlotCountsNothingLost(bool castle)
     {
         var game = World();
-        var (_, item) = Storehouse(game);
+        var (building, item) = Storage(game, castle);
         var site = Site(game, 18);
         item.FirstOutstanding = Bound(Good.None, site);
         item.SecondOutstanding = Bound(Good.None, site);
 
-        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+        GoesDown(game, building);
 
         (site.FillLow, site.FillHigh)
             .Should()
@@ -141,17 +175,20 @@ public sealed class StorehouseTakeDownTests
     }
 
     [TestMethod]
-    public void GoldInASlotOfATakenDownStorehouseLeavesTheGameWithTheStocksGold()
+    [DataRow(false, DisplayName = "a storehouse")]
+    [DataRow(true, DisplayName = "the castle")]
+    public void GoldInASlotOfATakenDownStorageLeavesTheGameWithTheStocksGold(bool castle)
     {
         var game = World();
-        var (_, item) = Storehouse(game);
+        var (building, item) = Storage(game, castle);
         item.Add(Good.Gold, 2);
         item.FirstOutstanding = new OutstandingSlot { Good = Good.Gold };
+        var stocked = item.Count(Good.Gold) + item.Count(Good.GoldOre);
         game.Map.Resource1Total = 50;
 
-        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+        GoesDown(game, building);
 
-        game.Map.Resource1Total.Should().Be(47);
+        game.Map.Resource1Total.Should().Be(50 - stocked - 1);
     }
 
     // Each slot holds the slot's good for the site at 17,5 (r, taken down in the test) or the one at 19,5 (k), - a free slot that keeps the released
@@ -354,21 +391,26 @@ public sealed class StorehouseTakeDownTests
         Carried(keeper.Activity).Should().Be((Good.Plank, null), because: "the keeper keeps the plank");
     }
 
+    // The castle's keeper is the settler the player's word +0x16e names, and goes home by the castle's own branch (0x461e51).
     [TestMethod]
-    [DataRow(0xb)]
-    [DataRow(5)]
-    [DataRow(0xd)]
-    public void AKeeperWithAGoodLosesItWithTheStorehouseAndItsSiteIsNotTold(int state)
+    [DataRow(0xb, false, DisplayName = "a storehouse, at the door")]
+    [DataRow(5, false, DisplayName = "a storehouse, on the step")]
+    [DataRow(0xd, false, DisplayName = "a storehouse, on the flag")]
+    [DataRow(0xb, true, DisplayName = "the castle, at the door")]
+    [DataRow(5, true, DisplayName = "the castle, on the step")]
+    [DataRow(0xd, true, DisplayName = "the castle, on the flag")]
+    public void AKeeperWithAGoodLosesItWithTheStorageAndItsSiteIsNotTold(int state, bool castle)
     {
         var game = World();
-        var (building, _) = Storehouse(game);
-        var keeper = game.Settlers[building.Worker];
+        var (building, _) = Storage(game, castle);
+        var keeper = game.Settlers[castle ? game.Players.CastleSettler[0] : building.Worker];
         var site = Site(game, 18);
         keeper.Activity = Carries(state, site.Flag);
 
-        game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
+        GoesDown(game, building);
 
         keeper.Job.Should().BeOfType<Carrier>();
+        keeper.Activity.Should().Match(activity => activity is ClaimsHomeNode || activity is SearchesHome);
         Carried(keeper.Activity).Good.Should().Be(Good.None);
         game.Flags[building.Flag].Places.Should().OnlyContain(place => place.IsEmpty, because: "nobody lays the good");
         (site.FillLow, site.FillHigh).Should().Be((2, 2), because: "the count of the site stays one too high");
