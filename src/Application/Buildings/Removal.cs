@@ -557,7 +557,8 @@ public sealed class Removal(
         carriers.Claim(slot, settler);
     }
 
-    // 0x462c8d: a good that is lost (carried by a settler who is dismissed, or lying on a flag that is taken down) is counted back.
+    // 0x462c8d: a good that is lost (carried by a settler who is dismissed, lying on a flag that is taken down, or held in an outstanding
+    // slot of a storage that is taken down) is counted back.
     // The goods 14 and 15 count against the total of resource 1; a good that has a kind counts against the byte of the fill of
     // the building at its destination flag, except the buildings with a storage. **Not ported:** a destination flag with no
     // building, where the original reads a null pointer.

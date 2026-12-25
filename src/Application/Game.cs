@@ -276,8 +276,8 @@ public sealed class Game(GameParts parts)
     }
 
     /// <summary>
-    /// Frees the node of the settler that holds it, as a setup of a situation does where the emulator's recording stands a castle without the
-    /// settler who builds it.
+    /// Frees the node at (<paramref name="x"/>, <paramref name="y"/>) of the settler that holds it, as a setup of a situation does where the
+    /// emulator's recording stands a castle without the settler who builds it.
     /// </summary>
     public void FreeNode(int x, int y) => _parts.Movement.Release(Map.Index(x, y));
 

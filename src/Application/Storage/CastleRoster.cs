@@ -6,8 +6,9 @@ namespace OpenSettlers.Application.Storage;
 
 /// <summary>
 /// The settlers of the storages: the castle's 20 first settlers and the turns of settlers while they wait in a storage. It also covers the
-/// settler that stands by while the castle is built, and the settler that leaves a storage by its door. It holds the lists of waiting settlers
-/// a request takes its worker from, and the building turn that asks the storages for a worker (docs/rules/castle.md, docs/rules/settlers.md).
+/// settler that stands by while the castle is built, the storage's keeper who takes the handed-out goods, and the settler that leaves a
+/// storage by its door. It holds the lists of waiting settlers a request takes its worker from, and the building turn that asks the storages
+/// for a worker (docs/rules/castle.md, docs/rules/settlers.md, docs/rules/storehouse.md).
 /// </summary>
 public sealed class CastleRoster(
     SettlerMovement movement,

@@ -1,5 +1,5 @@
 # The carry-out of four players on mirrored ground (docs/rules/storehouse.md, "The keeper"; INV-0019) on layouts/four-castles.jsonc with the basic content set and
-# no install. Each player's sawmill asks its castle for a log. Eight coals lie on each castle's flag, so each keeper waits at the door with the log
+# no install. Each player's sawmill asks its castle for logs. Eight coals lie on each castle's flag, so each keeper waits at the door with a log
 # until his road's carrier has taken a coal, and then he lays it. Run it with:
 #   sh tools/play-run.sh basic-four-keepers --layout layouts/four-castles.jsonc --content content/basic --fps 10
 # The castles stand at 10,10, 10,26, 26,10, and 26,26, and their flags at 11,11, 11,27, 27,11, and 27,27. The ticks are those of this layout's game: a

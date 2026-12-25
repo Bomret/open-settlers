@@ -8,8 +8,8 @@
 # The shots work-stand, work-out, and work-load (the ticks 3940, 4050, and 4140) show the miner at the pit head, out of the pit head
 # (not drawn), and with his load, in this run's first cycle. An `expect` on the miner's frame before each shot checks the stretch of the
 # cycle the shot shows (docs/rules/mining.md): the frame 125 (0x7d) is the stretch 2, 126 (0x7e) the stretches 3 and 4, and 127 (0x7f) the stretch 8.
-# The ticks hold for the food the castle's keeper carries to the flag (docs/rules/storehouse.md, "The keeper"): the food reaches the mine later, so the
-# miner's cycles start at other ticks than with goods the engine laid on the flag at the hand-out.
+# The ticks hold with the castle's keeper carrying the food to the flag (docs/rules/storehouse.md, "The keeper"). A change to the keeper's turns can move
+# the miner's cycles.
 expect seed = 4455544685788642
 expect size = 1
 wait 0.3

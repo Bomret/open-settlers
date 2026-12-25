@@ -5,10 +5,11 @@ using OpenSettlers.Domain;
 
 namespace OpenSettlers.Tests.Storage;
 
-// The castle's hand-out of goods to the requests of building sites (the phase routine 0x42965c, docs/rules/construction-materials.md):
-// once in each phase cycle the order of the steps is drawn, and for each step the castle hands one good of its stock to the flag whose
-// request of the step's class ranks highest, over the roads that hold a carrier. Flags, sites, and a castle made by hand, with made-up
-// tables; the program's order and ranks are in ConstructionMaterialsTests.
+// The storages' hand-out of goods to the requests of building sites (the phase routine 0x42965c, docs/rules/construction-materials.md):
+// once in each phase cycle the order of the steps is drawn, and for each step a storage hands one good of its stock into a free
+// outstanding slot, bound for the flag whose request of the step's class ranks highest, over the roads that hold a carrier. An emptying
+// storage hands out with no destination. Flags, sites, and storages made by hand, with made-up tables; the program's order and ranks are
+// in ConstructionMaterialsTests.
 [TestClass]
 public sealed class StorageDistributionTests
 {

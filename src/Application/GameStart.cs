@@ -51,7 +51,10 @@ public sealed record GameStart
     /// <summary>The setup of a game of one player: player 0, an economy player.</summary>
     public static GameStart Default { get; } = new() { Players = [new PlayerSetup { Player = 0 }] };
 
-    /// <summary>The setup of a world that replays an emulator recording whose player is out of the game (<see cref="PlayerSetup.OutOfGame"/>): player 0 alone.</summary>
+    /// <summary>
+    /// The setup of a world that replays an emulator recording whose player is out of the game (<see cref="PlayerSetup.OutOfGame"/>) and that
+    /// ran without the settler table's dummy (<see cref="WithoutSettlerDummy"/>): player 0 alone.
+    /// </summary>
     public static GameStart Replay { get; } =
         new() { Players = [new PlayerSetup { Player = 0, OutOfGame = true }], WithoutSettlerDummy = true };
 

@@ -8,8 +8,8 @@ namespace OpenSettlers.Application.Storage;
 
 /// <summary>
 /// A storage item (<c>CONTEXT.md</c>, ADR 0027): the item of the storage table (<see cref="StorageTable"/>) a storage holds, with its
-/// player, its goods, the settlers who wait in it, its counts of settlers leaving and of settlers without a job, and the slots of
-/// its building and of its flag in their tables.
+/// player, its goods, its two outstanding slots, the settlers who wait in it, its counts of settlers leaving and of settlers without a job,
+/// and the slots of its building and of its flag in their tables.
 /// </summary>
 /// <param name="catalog">The content catalog of the game: the stock holds a place for each of its goods.</param>
 /// <param name="player">The player the storage belongs to (0 to 3).</param>

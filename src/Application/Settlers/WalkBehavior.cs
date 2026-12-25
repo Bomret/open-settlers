@@ -319,7 +319,7 @@ public sealed class WalkBehavior(
             ? modules.Any(rules => rules.JobType == request.Job.GetType() && rules.CanStandInHut)
             : IsStorehouse(type);
 
-    // A storage but the castle: its keeper, a carrier, stands in it (the castle has none).
+    // A storage but the castle: a layout stands a carrier in it as its keeper. The castle's keeper is its own first settler.
     bool IsStorehouse(BuildingType type) => movement.Tables.IsStorage(type) && type != BuildingType.Castle;
 
     // What a sentence calls a settler of the module's job: the job type's name in lower case, one word per capital ("pig farmer").

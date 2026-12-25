@@ -2,8 +2,8 @@
 # player of the character 3 with the intelligence 40, its castle at 22,14, and player 0's guard hut at 12,14 holds one knight. Nobody gives a command for player 1:
 # the script only lets the game run and checks, by node and player, what the computer player did. The nodes are those the opponent's decisions reach from the seed,
 # the layout and the basic set's rules (the game's draws are deterministic, so a change to the opponent's rules or to the order of the game's draws can move them, and then
-# the nodes and the ticks below change). The guard huts at 29,15 and 16,7 stand finished with a knight by tick 3000, and those at 25,21, 22,7, and 26,26
-# by tick 13000. The attacks on player 0's guard hut are launched at ticks 2919 and 5879, and the second captures the hut at 6156. Run it with no install:
+# the nodes and the ticks below change). The guard huts at 29,15 and 16,7 stand finished with a knight by tick 3000, those at 25,21 and 22,7 by tick 13000, and
+# the one at 26,26 by tick 19000. The attacks on player 0's guard hut are launched at ticks 2919 and 5879, and the second captures the hut at 6156. Run it with no install:
 #   sh tools/play-run.sh basic-computer-opponent --layout layouts/computer-opponent.jsonc --content content/basic --fps 10
 # The digest was re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md) and a computer player's weight counter
 # (+0x116, docs/rules/computer-executor.md, "The weight counter"), and when the threshold decay began to refill the build threshold from it; every node and tick

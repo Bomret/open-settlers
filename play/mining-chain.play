@@ -199,7 +199,7 @@ dump forge-flag
 name smith 12 11 settler
 expect-event smith makes-weapons
 
-# The castle's swords and shields are equal. A knight takes one of each, then the forge's sword arrives: one sword more than shields. The
+# The castle's swords and shields are equal. Two new knights take one sword and one shield each, then the forge's sword arrives: one sword more than shields. The
 # castle's three defenders (docs/rules/military-settings.md) are no waiting knights, so the count of the knights that wait is 3 below the one it
 # would be without them.
 expect swords = 127

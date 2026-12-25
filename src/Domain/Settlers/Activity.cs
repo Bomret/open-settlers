@@ -39,9 +39,9 @@ public abstract record Activity
 
     /// <summary>
     /// Whether this is one of the activities the play script's <c>fast-forward &lt;job&gt; carrying</c> waits for: a carrier on its
-    /// road with a good in its hands, a settler on its free walk back to its hut with the good it took, or the sawmiller with his
-    /// plank in the sawmill's door and on the step out of it. The activities where a settler hands a good over or puts it down are
-    /// not among them.
+    /// road with a good in its hands, a settler on its free walk back to its hut with the good it took, or the worker of a hut or the
+    /// keeper of a storage with a good at the door and on the step out of it. The activities where a settler hands a good over or puts
+    /// it down are not among them.
     /// </summary>
     public virtual bool Carries => false;
 
@@ -55,7 +55,7 @@ public abstract record Activity
     public Activity Carrying(Residue residue) => this with { Residue = residue };
 }
 
-/// <summary>State 1: a settler waits in the castle; each turn it enters its slot in the castle's list of waiting settlers.</summary>
+/// <summary>State 1: a settler waits in a storage; each turn it enters its slot in the storage's list of waiting settlers.</summary>
 public sealed record WaitsInCastle : Activity
 {
     /// <summary>The slot of the storage the settler waits in; the castle is 0.</summary>
@@ -163,7 +163,7 @@ public sealed record WaitsOutStep : StepsBefore
     /// <inheritdoc />
     public override bool IsDrawn => true;
 
-    /// <summary>The sawmiller's step out of the door holds the plank he lays down after it.</summary>
+    /// <summary>The step out of the door holds the good the settler lays down after it.</summary>
     public override bool Carries => Then is PutsDownGood;
 }
 
@@ -471,13 +471,13 @@ public sealed record Butchers : Activity
 }
 
 /// <summary>
-/// State 0xb: the worker of a hut (the sawmiller, the miller, the baker, the butcher, or the pig farmer) or the keeper of a storage waits at his building's door with the
+/// State 0xb: a worker who makes a good inside his building (the sawmiller or the miller, for example) or the keeper of a storage waits at the building's door with the
 /// good in his hands until the node of the flag is free and the flag has a free place for it (<c>0x43e1d0</c>, <c>0x43e228</c>), then steps onto the flag and lays
 /// the good down.
 /// </summary>
 public sealed record StepsOutWithGood : Activity
 {
-    /// <summary>The good he carries out (byte 11): the plank, the flour, the meat, the pig, or the good of the storage's outstanding slot.</summary>
+    /// <summary>The good he carries out (byte 11): the good the worker made, or the good of the storage's outstanding slot.</summary>
     public required Good Good { get; init; }
 
     /// <summary>The slot of the flag the good is bound for (the word at 12): a storage's keeper has one for a good a request asked for, every other worker none.</summary>
@@ -561,7 +561,7 @@ public sealed record HandsOver : Activity
     public override bool IsDrawn => true;
 }
 
-/// <summary>State 15: the settler leaves the castle by its door onto the castle's flag.</summary>
+/// <summary>State 15: the settler leaves a storage by its door onto the storage's flag.</summary>
 public sealed record Leaving : HasErrand
 {
     /// <inheritdoc />
