@@ -160,8 +160,7 @@ or folder mode, or needs a case-sensitive folder. A test of the first three kind
 test does not fail the result. `PlayRunWrapperTests` does not run on Windows: its
 `[OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]` reports each of its tests skipped there.
 
-`.github/rulesets/main.json` requires the three results (`docs/agents/code-management.md`, "Merge gate"), and
-`CiRulesetTests` fails where the job no longer posts them.
+`docs/agents/code-management.md`, "Merge gate", says which results a merge needs.
 
 ## Integration command
 
@@ -224,8 +223,11 @@ packages itself.
 ## CI
 
 - `check (ubuntu-latest)`
-- `check (macos-latest)`
 - `check (windows-latest)`
+
+The macOS result is left out, because its job can end without a runner: see "Merge gate" in the code management
+document. The automated workflow takes every backticked text in this section as a required check, so this section
+puts nothing else in backticks.
 
 ## Verify skill
 
