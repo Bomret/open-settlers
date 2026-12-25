@@ -22,10 +22,10 @@ public static class GameStorage
         /// <summary>The number of settlers leaving the player's first storage item.</summary>
         public int LeavingCountOf(int player) => game.Storages.Of(player).LeavingCount;
 
-        /// <summary>The slot of the settler that waits in player 0's first storage item for the job, 0 for none.</summary>
-        public int CastleWaitingSlot(Job job) => game.Storages.Of(0).Waiting(job);
+        /// <summary>The slot of the settler that waits in player 0's first storage item for the job, or null for none.</summary>
+        public int? CastleWaitingSlot(Job job) => game.Storages.Of(0).Waiting(job);
 
-        /// <summary>The slot of the settler that waits in the player's first storage item for the job, 0 for none.</summary>
-        public int WaitingSlotOf(int player, Job job) => game.Storages.Of(player).Waiting(job);
+        /// <summary>The slot of the settler that waits in the player's first storage item for the job, or null for none.</summary>
+        public int? WaitingSlotOf(int player, Job job) => game.Storages.Of(player).Waiting(job);
     }
 }

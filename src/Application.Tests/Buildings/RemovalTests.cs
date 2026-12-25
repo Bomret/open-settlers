@@ -125,7 +125,7 @@ public sealed class RemovalTests
         }
 
         hut.WorkerInside.Should().BeTrue(because: "the worker walked out to the hut");
-        var worker = hut.Worker;
+        var worker = hut.Worker!.Value;
         game.Flags[0].Player.Should().Be(1, because: "the second party's flag is in slot 0");
         game.Removal.RemoveBuildingAt(15, 19).Should().BeTrue();
         for (var pass = 0; pass < 4000 && game.Settlers[worker].Activity is not Walks { Errand: ToStorage }; pass++)

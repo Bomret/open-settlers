@@ -376,18 +376,27 @@ public sealed class GameDigest : IGameDigest
             var job = Job.Of(code);
             if (job is UnportedJob || catalog.EntryOf(job)?.OriginalCode == code)
             {
-                hash = Mix(hash, storage.Waiting(job));
+                hash = Mix(hash, SettlerWord(storage.Waiting(job)));
             }
         }
 
         foreach (var entry in catalog.Jobs.Where(entry => entry.OriginalCode is null))
         {
-            if (Job.Named(entry.Name) is { } job && storage.Waiting(job) is var slot and not 0)
+            if (Job.Named(entry.Name) is { } job && storage.Waiting(job) is { } slot)
             {
-                hash = Mix(Mix(hash, (long)Fnv1a.Of(entry.Name)), slot);
+                hash = Mix(Mix(hash, (long)Fnv1a.Of(entry.Name)), SettlerWord(slot));
             }
         }
     }
+
+    // A word that names a settler: 0 for none, as the original writes it, and a value no slot has for the slot 0, so that the digest tells the two
+    // apart.
+    static int SettlerWord(int? slot) => slot switch
+    {
+        null => 0,
+        0 => ushort.MaxValue + 1,
+        { } other => other,
+    };
 
     // The commands the game applied, folded one after the other.
     static ulong Applied(Game game)
@@ -476,7 +485,9 @@ public sealed class GameDigest : IGameDigest
                     building.Y,
                     building.Flag,
                     BuildingEncoder.Status(building),
-                    BuildingEncoder.Worker(building),
+                    building is { IsDemolishing: false, Knights.Count: 0, Worker: 0 }
+                        ? SettlerWord(0)
+                        : BuildingEncoder.Worker(building),
                     BuildingEncoder.ProgressWord(building),
                     BuildingEncoder.Fill(building),
                     building.Stamp,

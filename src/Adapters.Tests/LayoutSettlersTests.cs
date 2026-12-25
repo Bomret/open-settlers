@@ -84,7 +84,7 @@ public sealed class LayoutSettlersTests
         (((int, int))((worker.X, worker.Y))).Should().Be((13, 10));
         (game.Buildings[1].WorkerInside && !game.Buildings[1].WorkerOnTheWay).Should().BeTrue();
         game.Buildings[1].Worker.Should().Be(game.Settlers.ToList().IndexOf(worker));
-        game.CastleWaitingSlot(new Woodcutter()).Should().Be(0);
+        game.CastleWaitingSlot(new Woodcutter()).Should().BeNull();
     }
 
     [TestMethod]
@@ -265,7 +265,7 @@ public sealed class LayoutSettlersTests
             game.ApplyCommands();
         }
 
-        var waiting = game.CastleWaitingSlot(jobless);
+        var waiting = game.CastleWaitingSlot(jobless)!.Value;
         var lowest = game
             .Settlers.ToList()
             .FindIndex(settler => settler.Job == jobless && settler.Activity is WaitsInCastle);

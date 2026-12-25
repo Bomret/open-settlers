@@ -290,7 +290,7 @@ public sealed class SettlerSearchRecordingTests
     static string Describe(StorageItem item)
     {
         var jobs = ComparedJobs
-            .Where(code => (code == KeeperCode ? item.LeavingCount : item.Waiting(JobOf(code))) != 0)
+            .Where(code => code == KeeperCode ? item.LeavingCount != 0 : item.Waiting(JobOf(code)) is not null)
             .Select(code => code.ToString(CultureInfo.InvariantCulture));
         var listed = string.Join(',', jobs);
 
@@ -505,7 +505,7 @@ public sealed class SettlerSearchRecordingTests
 
             var words = string.Join(
                 ',',
-                standing.Select(item => item.Waiting(job)).Select(listed => $"{listed & 0xff:X2}{listed >> 8:X2}")
+                standing.Select(item => item.Waiting(job) ?? 0).Select(listed => $"{listed & 0xff:X2}{listed >> 8:X2}")
             );
             words.Should().Be(waiting, because: $"{scenario.Name}: the lists after pass {pass}");
         }

@@ -53,13 +53,13 @@ public sealed class StorageTableTests
         settlers.Add(new Settler(new Jobless(), 0, 0, 0, 0, new RawState { StateCode = 0 }));
         var slot = settlers.Add(new Settler(new Woodcutter(), 0, 0, 0, 0, new WaitsInCastle { Storage = 1 }));
 
-        for (var tick = 0; tick < 100 && game.Storages[1].Waiting(new Woodcutter()) == 0; tick++)
+        for (var tick = 0; tick < 100 && game.Storages[1].Waiting(new Woodcutter()) is null; tick++)
         {
             game.Tick();
         }
 
         game.Storages[1].Waiting(new Woodcutter()).Should().Be(slot);
-        game.Storages[0].Waiting(new Woodcutter()).Should().Be(0);
+        game.Storages[0].Waiting(new Woodcutter()).Should().BeNull();
     }
 
     [TestMethod]

@@ -120,16 +120,19 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
         return taken;
     }
 
-    /// <summary>The slot of the settler that waits in the storage's list for a job (word at 0x42 + 2 times the job), 0 for none.</summary>
-    public int Waiting(Job job) => _waiting.GetValueOrDefault(job);
+    /// <summary>
+    /// The slot of the settler that waits in the storage's list for a job (word at 0x42 + 2 times the job), or null for none. The original's word
+    /// names none with 0 (<see cref="Settlers.SettlerMovement.Occupant"/>).
+    /// </summary>
+    public int? Waiting(Job job) => _waiting.GetValueOrDefault(job);
 
-    /// <summary>The storage's list of waiting settlers for a job is empty: it holds none of them (the word at 0x42 + 2 times the job is 0).</summary>
-    public void ClearWaiting(Job job) => Entry(job) = 0;
+    /// <summary>The storage's list of waiting settlers for a job is empty: it holds none of them (the word at 0x42 + 2 times the job names none).</summary>
+    public void ClearWaiting(Job job) => Entry(job) = null;
 
     // The entry of a job in the storage's list of waiting settlers.
-    internal ref ushort Entry(Job job) => ref CollectionsMarshal.GetValueRefOrAddDefault(_waiting, job, out _);
+    internal ref int? Entry(Job job) => ref CollectionsMarshal.GetValueRefOrAddDefault(_waiting, job, out _);
 
-    readonly Dictionary<Job, ushort> _waiting = [];
+    readonly Dictionary<Job, int?> _waiting = [];
 
     /// <summary>The storage's building and flag stand in the slots of their tables.</summary>
     public void Anchor(int buildingSlot, int flagSlot)

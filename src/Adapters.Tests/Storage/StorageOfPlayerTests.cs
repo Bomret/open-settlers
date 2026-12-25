@@ -185,7 +185,7 @@ public sealed class StorageOfPlayerTests
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, 13, 10).Should().BeTrue();
         Run(game, 4000);
         var hut = game.Buildings.Last();
-        var worker = hut.Worker;
+        var worker = hut.Worker!.Value;
         game.Settlers[worker].Job.Should().Be(new Woodcutter());
 
         game.Enqueue(

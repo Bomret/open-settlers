@@ -32,7 +32,7 @@ public static class BuildingEncoder
     public static int Worker(Building building) =>
         building.IsDemolishing ? building.BurnLeft
         : building.Knights.Count > 0 ? building.Knights[^1]
-        : building.Worker;
+        : building.Worker ?? 0;
 
     /// <summary>
     /// The word at 12: the cycle history of a finished mine, and the build progress of every other building, the castle included.

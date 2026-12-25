@@ -176,7 +176,7 @@ public sealed class CarrierTests
         carrier.Timer = 0;
         var toStorage = false;
 
-        for (var tick = 0; tick < 2000 && game.CastleWaitingSlot(new Carrier()) == 0; tick++)
+        for (var tick = 0; tick < 2000 && game.CastleWaitingSlot(new Carrier()) is null; tick++)
         {
             game.Tick();
             toStorage |= carrier.Activity is Walks { Errand: ToStorage };

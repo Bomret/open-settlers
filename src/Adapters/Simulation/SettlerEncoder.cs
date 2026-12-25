@@ -330,8 +330,8 @@ public static class SettlerEncoder
                 State = a.Code,
                 Mode = r.Mode,
                 Target = r.Target,
-                Heading = a.Previous & 0xff,
-                Next = a.Previous >> 8,
+                Heading = (a.Previous ?? 0) & 0xff,
+                Next = (a.Previous ?? 0) >> 8,
             },
             // The states of a fight (docs/rules/military-fight.md): the word at 14 is the opponent's slot where the state has one.
             AttackerAwaits a => LinkedTo(a.Code, r, a.Defender),

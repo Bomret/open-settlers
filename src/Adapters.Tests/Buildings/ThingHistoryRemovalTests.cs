@@ -152,7 +152,7 @@ public sealed class ThingHistoryRemovalTests
     {
         var game = World();
         var hut = game.History.BuildingId(1);
-        var worker = game.History.SettlerId(game.Buildings[1].Worker);
+        var worker = game.History.SettlerId(game.Buildings[1].Worker!.Value);
 
         Do(game, CommandKind.RemoveBuilding, 16, 2);
         var razedAt = game.TickCount - 1;

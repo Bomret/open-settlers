@@ -181,7 +181,7 @@ public sealed class StorageKeeperTests
         RunUntil(game, () => Laid() == 2);
 
         storehouse.FirstOutstanding.IsFree.Should().BeTrue();
-        game.Settlers[building.Worker].Job.Should().Be(new CastleSettler());
+        game.Settlers[building.Worker!.Value].Job.Should().Be(new CastleSettler());
         building.WorkerInside.Should().BeTrue();
         storehouse.LeavingCount.Should().Be(0);
     }

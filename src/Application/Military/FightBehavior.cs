@@ -281,7 +281,7 @@ public sealed class FightBehavior(JobParts parts)
 
         if (building.Knights.Count > 0 && Settlers[building.Knights[0]].Activity is KnightInside next)
         {
-            Settlers[building.Knights[0]].Activity = next with { Previous = 0 };
+            Settlers[building.Knights[0]].Activity = next with { Previous = null };
         }
 
         settler.Timer = 0;

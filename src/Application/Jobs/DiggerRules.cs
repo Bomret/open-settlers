@@ -249,7 +249,7 @@ public sealed class DiggerRules(JobParts parts) : JobRules<Digger>(parts)
         {
             site.Progress = 1;
             site.WorkerInside = false;
-            site.Worker = 0;
+            site.Worker = null;
             _history.RecordBuilding(
                 _buildings.SlotOf(site),
                 EventType.Levelled,

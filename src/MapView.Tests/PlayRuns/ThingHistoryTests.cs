@@ -322,7 +322,7 @@ public sealed class ThingHistoryTests
         line.Should()
             .Be(
                 $"building 16,2 type=0x02 player=0 constructing=false status=0x{BuildingEncoder.Status(hut):x2} flag=3 worker={hut.Worker} "
-                    + $"id=building#1.1 flag-id=flag#3.1 worker-id={game.History.SettlerId(hut.Worker)} woodcutter-hut"
+                    + $"id=building#1.1 flag-id=flag#3.1 worker-id={game.History.SettlerId(hut.Worker!.Value)} woodcutter-hut"
             );
     }
 

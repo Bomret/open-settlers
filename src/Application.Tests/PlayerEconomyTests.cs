@@ -734,7 +734,7 @@ public sealed class PlayerEconomyTests
         // Each castle's list of waiting settlers names a geologist once its settlers have taken their first turn.
         for (
             var tick = 0;
-            tick < 400 && Enumerable.Range(0, Players).Any(p => game.WaitingSlotOf(p, new Geologist()) == 0);
+            tick < 400 && Enumerable.Range(0, Players).Any(p => game.WaitingSlotOf(p, new Geologist()) is null);
             tick++
         )
         {
@@ -972,7 +972,7 @@ public sealed class PlayerEconomyTests
             item.Add(Good.Sword, words[0]);
             item.Add(Good.Shield, words[1]);
             item.JoblessCount = (ushort)words[2];
-            item.Entry(new Jobless()) = (ushort)words[3];
+            item.Entry(new Jobless()) = words[3] == 0 ? null : words[3];
             items[HexWord(recorded.Split('=')[0])] = item;
         }
 
@@ -1009,7 +1009,9 @@ public sealed class PlayerEconomyTests
             item.Count(Good.Shield).Should().Be(words[1], because: $"the shields of item {recorded[0]}");
             item.JoblessCount.Should()
                 .Be((ushort)words[2], because: $"the settlers without a job of item {recorded[0]}");
-            item.Entry(new Jobless()).Should().Be((ushort)words[3], because: $"the list head of item {recorded[0]}");
+            (item.Entry(new Jobless()) ?? 0)
+                .Should()
+                .Be((ushort)words[3], because: $"the list head of item {recorded[0]}");
         }
     }
 
@@ -1024,7 +1026,7 @@ public sealed class PlayerEconomyTests
 
         Apply(game, 1, CommandKind.Recruit, 0, 0, value: 1).Should().BeTrue();
 
-        storage.Entry(new Jobless()).Should().Be(0, because: "0x447770 clears the head wherever it makes a knight");
+        storage.Entry(new Jobless()).Should().BeNull(because: "0x447770 clears the head wherever it makes a knight");
     }
 
     [TestMethod]

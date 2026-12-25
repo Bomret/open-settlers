@@ -947,7 +947,7 @@ public sealed class Removal(
 
         FreeStorage(building);
         var worker = building.Worker;
-        building.Worker = 0;
+        building.Worker = null;
         building.BurnLeft = 0x7ff;
         building.Stamp = movement.Clock;
         var wasWorking = building.WorkerInside;
@@ -971,9 +971,9 @@ public sealed class Removal(
                 building.BurnLeft = 0x1fff;
                 SendCastleSettlerHome(building.Player);
             }
-            else
+            else if (worker is { } standing)
             {
-                SendWorkerHome(worker);
+                SendWorkerHome(standing);
             }
         }
 

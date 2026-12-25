@@ -78,7 +78,7 @@ public sealed class ComputerMainPassTests
             game.Roster.ClearWaiting(0, new Jobless());
             game.Tick();
             phases.Add(game.PassPhase);
-            waiting.Add(game.Roster.Waiting(0, new Jobless()));
+            waiting.Add(game.Roster.Waiting(0, new Jobless()) ?? 0);
         }
 
         phases.Skip(30).Take(5).Should().Equal(31, 32, 0, 1, 2);

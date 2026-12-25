@@ -207,7 +207,7 @@ public sealed class BuilderRules(JobParts parts) : JobRules<Builder>(parts)
         var siteSlot = _buildings.SlotOf(site);
         site.Progress = 0;
         site.WorkerInside = false;
-        site.Worker = 0;
+        site.Worker = null;
         site.Constructing = false;
         site.Site = null;
         // 0x43f053: the finished building adds its type's weight to its player's weight counter (+0x116).

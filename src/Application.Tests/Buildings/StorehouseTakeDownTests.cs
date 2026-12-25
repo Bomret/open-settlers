@@ -248,7 +248,7 @@ public sealed class StorehouseTakeDownTests
 
         fresh.Slot.Should().Be(slot, because: "the freed slot is used again");
         fresh.Count(Good.Log).Should().Be(0);
-        fresh.Waiting(new Woodcutter()).Should().Be(0);
+        fresh.Waiting(new Woodcutter()).Should().BeNull();
         fresh.BuildingSlot.Should().Be(-1);
     }
 
@@ -338,7 +338,7 @@ public sealed class StorehouseTakeDownTests
     {
         var game = World();
         var (building, _) = Storehouse(game);
-        var keeper = building.Worker;
+        var keeper = building.Worker!.Value;
         game.Settlers[keeper].Job.Should().BeOfType<CastleSettler>(because: "the keeper runs the storage");
 
         game.Removal.RemoveBuildingAt(StoreX, StoreY).Should().BeTrue();
@@ -379,7 +379,7 @@ public sealed class StorehouseTakeDownTests
     {
         var game = World();
         var (building, _) = Storehouse(game);
-        var keeper = game.Settlers[building.Worker];
+        var keeper = game.Settlers[building.Worker!.Value];
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, 17, 5).Should().BeTrue();
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, 19, 5).Should().BeTrue();
         keeper.Activity = Carries(state, game.Flags.SlotAt(18, 6));
@@ -403,7 +403,7 @@ public sealed class StorehouseTakeDownTests
     {
         var game = World();
         var (building, _) = Storage(game, castle);
-        var keeper = game.Settlers[castle ? game.Players.CastleSettler[0] : building.Worker];
+        var keeper = game.Settlers[castle ? game.Players.CastleSettler[0] : building.Worker!.Value];
         var site = Site(game, 18);
         keeper.Activity = Carries(state, site.Flag);
 
