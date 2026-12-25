@@ -1015,6 +1015,29 @@ public sealed class PlayerEconomyTests
         }
     }
 
+    // The first castle's keeper has the settler slot 0, which holds a dummy in the original's table. After the castle's fall he can wait in a storage
+    // without a job.
+    [TestMethod]
+    public void ARecruitCommandMakesAKnightOfTheSettlerOfTheSlot0()
+    {
+        var game = NewGame(2);
+        Castle(game, 0, 0);
+        var storage = game.StorageOf(0);
+        storage.Add(Good.Sword, 1);
+        storage.Add(Good.Shield, 1);
+        foreach (var settler in game.Settlers)
+        {
+            settler.Activity = new Door { TimeLeft = 1 };
+        }
+
+        game.Settlers[0].TakeUp(new Jobless());
+        game.Settlers[0].Activity = new WaitsInCastle { Storage = storage.Slot };
+
+        Apply(game, 0, CommandKind.Recruit, 0, 0, value: 1).Should().BeTrue();
+
+        game.Settlers[0].Job.Should().Be(new Knight(0));
+    }
+
     [TestMethod]
     public void ARecruitCommandClearsTheListHeadOfTheJoblessWhicheverSettlerItNames()
     {

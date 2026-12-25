@@ -394,8 +394,6 @@ large castle), and its site is served and built as any large building's is.
   The castle's scenarios of the recording run with the harness's setting `dummy=settler`, and their replay puts a settler into the slot 0 first. So the
   engine's keeper has the recorded slot there. Two departures are left:
   - The settler pass takes the slots by their number modulo 16, so the turns of the settler in the slot 0 come one pass before the original's.
-  - The recruit command passes the slot 0 by, as `0x447770` passes the dummy (`RecruitHandler`). Where the first castle has fallen and its keeper
-    waits in a storage without a job, the command makes no knight of him.
 - **He is drawn** as a carrier, with the good on his step out of the door ([Settlers](settlers.md)).
 - **Stand-in:** a settler that walks into a storage and is not the one its request picked is no worker of it. The request sets
   `Building.Asked` where it picks a settler (`0x42be63`). `WalkBehavior.Enter` sets no bit 6 and leaves bit 7 as it stands for

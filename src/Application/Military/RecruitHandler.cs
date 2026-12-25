@@ -29,7 +29,7 @@ public sealed class RecruitHandler(
         }
 
         var left = command.Value.Value;
-        for (var slot = 1; slot < settlers.Count && left > 0; slot++)
+        for (var slot = 0; slot < settlers.Count && left > 0; slot++)
         {
             var settler = settlers[slot];
             if (
