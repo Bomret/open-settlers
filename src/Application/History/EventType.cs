@@ -339,8 +339,11 @@ public static class EventType
     /// <summary>A carrier gives a good to a building, and the building's storage gains it.</summary>
     public const string Handover = "handover";
 
-    /// <summary>A storage hands a good of its stock out to a request: the good lies on the storage's flag, bound for the request's flag.</summary>
+    /// <summary>A storage hands a good of its stock out: the good waits in an outstanding slot of the storage, bound for the flag of the request it serves, or with no destination where the storage empties its goods out.</summary>
     public const string Handout = "handout";
+
+    /// <summary>The keeper of a storage takes a good out of the storage's first outstanding slot to carry it out.</summary>
+    public const string KeeperTookGood = "keeper-took-good";
 
     /// <summary>Every type, for a check of a name.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -424,6 +427,7 @@ public static class EventType
         Deliver,
         Handover,
         Handout,
+        KeeperTookGood,
         SearchSpot,
         PlantSapling,
         SearchGround,

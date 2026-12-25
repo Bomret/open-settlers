@@ -4,6 +4,13 @@
 # storage is refused, and the digest at the end pins the replay of all of it (the same commands in the same game give the same digest). It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
 #   sh tools/play-run.sh basic-storehouse-switches --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3 and the storehouse at 25,1, as in basic-storehouse. The rules are the basic set's stand-ins (ADR 0018).
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"). The change: the castle's keeper carries each good handed out to the flag, in
+# place of the engine laying it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# reach the flags and the buildings, with the turns and the generator's draws that follow them.
+# Re-pinned for the empty-out through the slots (docs/rules/storehouse.md, "The switches"): the castle takes a good out of its stock only while a slot is free, and the
+# keeper carries it out. Moved parts: the stock and the slots of the emptying castle, and the ticks at which its goods reach the flags.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -50,4 +57,4 @@ expect-event castle switch-set
 expect stones < 3
 # The digest of the game after the four switch commands and the refused one, pinned from this run: the switch states of the three storages are part of it.
 # The digest mixes every storage past a player's first (stock, waiting settlers, counts of leaving and jobless settlers), so this pin moves with a storehouse's holdings.
-expect digest = 182477e006d1d70a
+expect digest = 7336a18dd9bbc7dc

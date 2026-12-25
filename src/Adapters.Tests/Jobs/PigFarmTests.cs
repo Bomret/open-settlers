@@ -205,14 +205,13 @@ public sealed class PigFarmTests
         while (game.CastleStock.Take(Good.Grain)) { }
 
         game.CastleStock.Add(Good.Grain);
-        var farmer = FarmerInside(game);
 
-        ConstructionWorld.Run(game, 4000);
+        RunUntil(game, () => farm.FillLow >> 4 != 0, 4000)
+            .Should()
+            .BeTrue(because: "the grain the castle handed out reaches the pig farm");
 
         game.CastleStock.Count(Good.Grain).Should().Be(0, because: "the castle handed its grain out");
-        ((farm.FillLow >> 4) + (farm.FillLow & 0xf) + (((TendsPigs)farmer.Activity).Phase == 0 ? 0 : 1))
-            .Should()
-            .Be(1, because: "the pig farm counts it on its way or on site, or the pig farmer took it");
+        Held(farm).Should().Be(1, because: "the pig farm counts the one grain on site and none on its way");
     }
 
     [TestMethod]

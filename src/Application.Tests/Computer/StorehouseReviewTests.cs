@@ -187,7 +187,7 @@ public sealed class StorehouseReviewTests
             store[0]
                 .Split('+', StringSplitOptions.RemoveEmptyEntries)
                 .Select(stock => stock.Split('='))
-                // The item's words from +0x3a on are no stock (the outstanding slots, the engine holds none): they weigh nothing, as the recording shows.
+                // The item's words from +0x3a on are no stock (the outstanding slots): they weigh nothing, as the recording shows.
                 .Where(pair => Hex(pair[0]) <= 0x38)
                 .ToDictionary(pair => new Good { Name = $"good-{(Hex(pair[0]) - 6) / 2 + 1}" }, pair => Hex(pair[1]))
         );

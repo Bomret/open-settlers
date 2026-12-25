@@ -7,7 +7,7 @@ using OpenSettlers.MapView;
 
 namespace OpenSettlers.Tests.Panels;
 
-// The stand-in readout of the castle's log, plank, stone, and food counts in the play view (the engine does not draw the original's stock window).
+// The stand-in readout of the storages' log, plank, stone, and food counts in the play view (the engine does not draw the original's stock window).
 // The tests against the basic set's and the install's start stock are in src/Launch.Tests/CastleReadoutTests.cs, since the map view cannot reach the
 // Open Settlers source.
 [TestClass]
@@ -32,7 +32,7 @@ public sealed class CastleReadoutTests
     }
 
     [TestMethod]
-    public void TheReadoutNamesTheKnightsInTheCastleAndTheSwordsAndShieldsInStock()
+    public void TheReadoutNamesTheWaitingKnightsAndTheSwordsAndShieldsInStock()
     {
         CastleReadout
             .Text(4, 9, 2, [0, 0, 0, 0, 0, 0], army: (3, 2, 1))
@@ -43,7 +43,7 @@ public sealed class CastleReadoutTests
     }
 
     [TestMethod]
-    public void TheKnightsInTheCastleAreThoseOfPlayerZeroAlone()
+    public void TheWaitingKnightsAreThoseOfPlayerZeroAlone()
     {
         var game = GameFactory.Create(
             MadeProgram.Made(),

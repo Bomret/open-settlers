@@ -10,6 +10,8 @@ namespace OpenSettlers.Adapters.Simulation;
 /// them).
 /// It covers the owned-node counts where they differ from the map, and the distribution settings that differ from the defaults.
 /// It covers every storage past a player's first, with its stock, waiting settlers, and counts of leaving and jobless settlers.
+/// It covers every storage's switches where one is off accept.
+/// It covers a storage's outstanding slots where they are not as the allocation leaves them.
 /// It covers the settler supply where the game runs it, and the state of each player's emergency program where it differs from the setup's.
 /// A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
 /// original's encoding (ADR 0013), so the digest does not change with the typed representation.
@@ -26,6 +28,7 @@ public sealed class GameDigest : IGameDigest
         hash = Mix(hash, game.Players.CastleOf(0) is { } castle ? castle.X * 65536L + castle.Y : -1);
         MixStock(game.Storages.Of(0), ref hash);
         MixSwitches(game, ref hash);
+        MixOutstanding(game, ref hash);
         MixStorages(game, ref hash);
 
         foreach (var item in FlagEncoder.Items(game.Flags))
@@ -271,6 +274,29 @@ public sealed class GameDigest : IGameDigest
         }
     }
 
+    // The outstanding slots of the storages (+0x3a to +0x3f of the item): the item's slot, both goods, and both destination words of each storage whose
+    // slots are not as the allocation leaves them, in slot order. A game whose storages handed nothing out leaves the digest as it is.
+    static void MixOutstanding(Game game, ref ulong hash)
+    {
+        foreach (var item in game.Storages.All)
+        {
+            var (first, second) = (item.FirstOutstanding, item.SecondOutstanding);
+            if (first == default && second == default)
+            {
+                continue;
+            }
+
+            hash = Mix(hash, item.Slot);
+            foreach (var held in new[] { first, second })
+            {
+                hash = Mix(
+                    Mix(hash, GoodWords.Of(item.Catalog, held.Good)),
+                    SettlerEncoder.DestinationWord(held.Destination)
+                );
+            }
+        }
+    }
+
     // Every storage item past a player's first: its stock, waiting settlers, and counts of leaving and jobless settlers, in slot order (the
     // first items' parts are mixed elsewhere). A game with one storage a player leaves the digest as it is.
     static void MixStorages(Game game, ref ulong hash)
@@ -352,18 +378,28 @@ public sealed class GameDigest : IGameDigest
             var job = Job.Of(code);
             if (job is UnportedJob || catalog.EntryOf(job)?.OriginalCode == code)
             {
-                hash = Mix(hash, storage.Waiting(job));
+                hash = Mix(hash, SettlerWord(storage.Waiting(job)));
             }
         }
 
         foreach (var entry in catalog.Jobs.Where(entry => entry.OriginalCode is null))
         {
-            if (Job.Named(entry.Name) is { } job && storage.Waiting(job) is var slot and not 0)
+            if (Job.Named(entry.Name) is { } job && storage.Waiting(job) is { } slot)
             {
-                hash = Mix(Mix(hash, (long)Fnv1a.Of(entry.Name)), slot);
+                hash = Mix(Mix(hash, (long)Fnv1a.Of(entry.Name)), SettlerWord(slot));
             }
         }
     }
+
+    // A word that names a settler: 0 for none, as the original writes it, and a value no slot has for the slot 0, so that the digest tells the two
+    // apart.
+    static int SettlerWord(int? slot) =>
+        slot switch
+        {
+            null => 0,
+            0 => ushort.MaxValue + 1,
+            { } other => other,
+        };
 
     // The commands the game applied, folded one after the other.
     static ulong Applied(Game game)
@@ -452,7 +488,9 @@ public sealed class GameDigest : IGameDigest
                     building.Y,
                     building.Flag,
                     BuildingEncoder.Status(building),
-                    BuildingEncoder.Worker(building),
+                    building is { IsDemolishing: false, Knights.Count: 0, Worker: 0 }
+                        ? SettlerWord(0)
+                        : BuildingEncoder.Worker(building),
                     BuildingEncoder.ProgressWord(building),
                     BuildingEncoder.Fill(building),
                     building.Stamp,

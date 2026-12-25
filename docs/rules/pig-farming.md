@@ -11,7 +11,7 @@ item holds the pointer to its flag at `+0xe` that a built site leaves (`0x43ef82
 original's word. The engine matches the pig farmer after every change of his node, state, or stretch, the building's bytes, the flag's goods and request words, the castle's grain and pig counts,
 and the generator's words in three games (`src/Adapters.Tests/Jobs/pig-walks.txt`): no grain in 3000 passes, one grain to the castle's first pig (pass 12709), and eight grains laid at once
 with a ninth later. The removal matches in six games (`pig-removals.txt`), the first hand-out in one (`pig-materials.txt`, verb `construct:`), and the draw in one recording
-(`settler-draws.txt`, `pig-farmer`). The part `castle-off@300` of those commands is explained in [The rank](#the-rank-of-the-request-for-grain).
+(`settler-draws.txt`, `pig-farmer`), and the rank on the turn of the request that makes the pig farmer in one (`src/Adapters.Tests/Buildings/worker-request-ranks.txt`, `pig-farm`). The part `castle-off@300` of those commands is explained in [The rank](#the-rank-of-the-request-for-grain).
 
 ## The building and the job
 
@@ -37,14 +37,14 @@ The settler takes state `0x25` with byte 11 at 0. Where byte 11 was 0 he takes s
 
 **Status:** confirmed; **emulated**; the pointer is a **stand-in**.
 
-The handler keeps the rank at `0x43` with the worker inside (status bit 6), and after a request for a worker that found none: the high byte of the player word at `+0x158`, shifted right by the
+The handler keeps the rank at `0x43` with the worker inside (status bit 6), after a request for a worker that found none, and on the turn of a request that makes the pig farmer of a settler without a job ([What a request leaves](construction.md#what-a-request-leaves)): the high byte of the player word at `+0x158`, shifted right by the
 goods that the building's fill byte 8 counts, the low nibble (on the way) and the high nibble (on site) together, and 0 where they are 8 or more. `Player_SetDefaults3` (`0x44579c`) stores `0xffdc`
 there, so the rank is `0xff`, `0x7f`, and so on, down to 1 at seven grains and 0 at eight. The engine reads the byte from the player's pig-farm-grain setting (`DistributionSettings.Rank`, [Distribution settings](distribution.md)). Each grain that a request serves halves the served
 rank where its bit 0 is set, and the handler writes the rank again from the fill: the rank `0xff` shifted by any count below 8 keeps bit 0, so the pig farm takes eight grains, one more than the mill's seven. **Inferred** departure: the engine reads the building's request-failed bit, which stays set until the retry scan clears it, so it keeps the rank on every turn while the bit holds, where the program writes it only on the turn whose request failed. It is unobservable: the written value equals the stored one while the fill is unchanged, and no grain class is asked before the worker's first start.
 
 The mill's handler loads the pointer to the player block before it reads the word. The pig farm's handler has no such step: it reads the pointer that the code before it left in a scratch word of the
 item block (`[EDI+0x30]`), which the pass (`Table18_Pass`, `0x42cb2d`) leaves alone between buildings. Within a group of 32 slots the handlers run in the order of the slots. The castle's handler (type
-0x18, `0x42e7e0`, **not ported**) sets that word to a map-table address on every turn, at its common tail from `0x42edb9`, and on some turns to a slot address after that; it never leaves the player
+0x18, `0x42e7e0`) sets that word to a map-table address on every turn, at its common tail from `0x42edb9`, and on some turns to a slot address after that; it never leaves the player
 block there. So a pig farm whose handler runs after the castle's in the same group, with no handler between them that loads the player block, reads its rank from unrelated memory: the emulator's pig
 farm then writes the rank 0, and its grain is never served. The castle holds the first slot, and a pig farm in the slots up to 31 shares its group. Of the handlers that can run in between, the mill's
 (`0x42e2a0`) loads the player block in its preamble and so restores the word; the others' preambles are an open lead (the dump holds only the castle's and the type 1 handler's functions), as is
@@ -52,8 +52,9 @@ which slot orders occur in a game.
 
 **Stand-in.** The engine always reads the player word. That departs from the original in the case above, where the original's value is unrelated memory that the engine does not model (ADR 0003);
 no deterministic original value is recovered. The harness part `castle-off@PASS` makes the emulator take the player word, so the rest of the rule can be compared: it sets the castle's type to 0 for
-the building slice of each pass from that pass on, and the type is back for the settler slice, which reads the door speed of the type. The pig farm's turns before the worker is inside are the
-exception: the games show the rank 0 at the turn that finds a worker (the pass 98), which the engine writes for every turn while the worker is on the way (`PigFarmerRules.Turn`). Nothing reads the
+the building slice of each pass from that pass on, and the type is back for the settler slice, which reads the door speed of the type. A request that makes the pig farmer
+with the castle's handler off writes the rank from the player word (`worker-request-ranks.txt`, `pig-farm`). With the handler on, the same turn writes 0 (the games of `pig-walks.txt` at the pass 98), and
+the rank stays until the handler writes it again, since no turn writes it while the worker is on the way. The engine writes the player word on that turn, by the stand-in. Nothing reads the
 rank then, since the request has no class before the start routine runs.
 
 ## State 0x25

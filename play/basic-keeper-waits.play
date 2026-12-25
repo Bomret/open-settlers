@@ -1,0 +1,88 @@
+# The castle's keeper and the two outstanding slots (docs/rules/storehouse.md, "The keeper") on the basic content set, with no install: a guard hut's site
+# asks for goods while the castle rises, nobody leaves the castle before it stands (docs/rules/settlers.md, state 10), and a geologist leaves it as the
+# first goods are handed out. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-keeper-waits --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+# The castle stands at 24,3 with its flag at 25,4, and it holds 6 planks and 5 stones. The site at 26,4 has its flag at 27,5. The ticks are those of this
+# seed's game: a change to the turns before them can move them.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.1
+name castle 24 3 castle
+name keeper 24 3 castle-settler
+button Guard hut
+click-tile 26 4
+button Guard hut
+wait 0.1
+button Road
+click-tile 25 4
+click-tile 26 5
+click-tile 27 5
+button Road
+
+# The castle rises, and the carrier of the road and the builder of the site wait in it. A hand-out goes only over roads that hold a carrier, so the castle
+# hands out nothing.
+fast-forward until ticks >= 50 max 5000
+wait 0.1
+expect castle.constructing = true
+expect-count leaves-castle = 2
+list rising
+shot rising 25 4 3 3
+expect planks = 6
+expect stones = 5
+fast-forward until ticks >= 119 max 5000
+button Geologist
+click-tile 27 5
+button Geologist
+
+# Both slots are taken, a plank and a stone. The geologist is leaving, so the keeper waits inside and carries nothing.
+fast-forward until ticks >= 133 max 5000
+expect planks = 5
+expect stones = 4
+expect castle.constructing = false
+expect keeper.state = 0x0c
+wait 0.1
+expect-at 25 4 geologist
+list leaving
+shot leaving 25 4 3 3
+fast-forward until ticks >= 143 max 5000
+expect keeper.state = 0x0c
+expect flag-goods:25,4 = 0
+
+# With both slots taken the site's third good, a plank, stays in the stock until the keeper has taken the first good and laid it.
+fast-forward until flag-goods:25,4 >= 1 max 100
+expect planks = 5
+fast-forward until ticks >= 161 max 5000
+expect planks = 5
+expect stones = 4
+
+# The keeper has the stone and steps out with it, since nobody stands on the flag's node.
+fast-forward until ticks >= 168 max 5000
+expect planks = 4
+expect-at 25 4 castle-settler
+wait 0.1
+shot out 25 4 3 3
+fast-forward until flag-goods:25,4 >= 2 max 100
+expect-count geologist >= 1
+wait 0.1
+list laid
+
+# A second geologist leaves the castle, and the road's carrier stands on the next node of his way. So he stays on the flag's node, and the keeper, who has
+# the next plank, waits at the door.
+fast-forward until ticks >= 174 max 5000
+button Geologist
+click-tile 27 5
+button Geologist
+fast-forward until ticks >= 199 max 5000
+expect keeper.state = 0x0b
+expect-at 25 4 geologist
+wait 0.1
+list door
+shot door 25 4 3 3
+
+# The node is free again, and he steps out.
+fast-forward until ticks >= 215 max 5000
+expect-at 25 4 castle-settler
+wait 0.1
+shot free 25 4 3 3

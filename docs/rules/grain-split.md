@@ -61,10 +61,9 @@ level from the castle's flag, and the pig farm's road leaves by a higher directi
 3. The mill, by `0x7f` against `0x3f`.
 4. The pig farm, because both ranks are `0x3f` and the search meets the pig farm first.
 
-The pig farm ends up with one grain more than the mill. The fifth cycle's hand-out depends on the castle's outstanding slots, which the
-engine does not keep ([Materials](construction-materials.md#stand-ins-and-what-is-not-ported)). The original hands nothing out in the cycle
-of the pass 856 and gives the fifth grain to the mill at the pass 889, both in the fixture's lines to the pass 899. The engine hands the
-fifth out at 856, so the test checks the passes before 856.
+The pig farm ends up with one grain more than the mill. In the cycle of the pass 856 the castle's two outstanding slots
+are full ([Storehouse](storehouse.md#the-outstanding-slots)), so it hands nothing out. It gives the fifth grain to the mill at the pass 889. The fixture's lines
+run to the pass 899.
 
 **Grain from a farm** (`grain-split-farm.txt`). A grain on the flag of a farm lies one level from the mill's flag and three from the pig
 farm's. It goes to the pig farm, whose `0xff` outranks the mill's `0x7f` grown by a quarter and one for the level between them. That
@@ -80,14 +79,13 @@ also pins the cases above, including the case of both buildings full while neith
 
 ## The second order of the goods
 
-**Status:** the role is **inferred**; the engine does not port it.
+**Status:** confirmed (`0x445643`, `0x429784` to `0x42992b`), **emulated**.
 
 `Player_SetGoodsOrder` (`0x445643`) writes a second order of the 26 goods at the player's `+0x60` to `+0x79`. The split does not read it.
-The phase routine `0x42965c` reads it in the branch for a storage whose item has bit 1 of its second byte set. The engine does not port that
-branch ([Materials](construction-materials.md#stand-ins-and-what-is-not-ported)). The storage then picks, among the goods its stock holds,
-the one with the highest value in the order. It puts that good in an outstanding slot to hand out, with the first free destination. The
-castle's own item has that bit clear in every game of the fixtures, so the castle uses the three orders of hand-out steps and never this
-order. The bit means a storage that sends all its goods away, which is inferred from the branch's shape.
+The phase routine `0x42965c` reads it in the branch for a storage whose item has bit 1 of its second byte set, which the panel's button "empty
+goods out" sets. The storage then picks, among the goods its stock holds, the one with the highest value in the order. It puts that good in an
+outstanding slot with no destination ([Storehouse](storehouse.md#the-switches)). A storage with the bit clear, as the castle of this
+note's fixtures, uses the three orders of hand-out steps and never this order.
 
 ## The program's other default words
 

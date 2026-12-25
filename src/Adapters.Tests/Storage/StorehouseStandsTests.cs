@@ -219,7 +219,7 @@ public sealed class StorehouseStandsTests
         BuildingHex(building, width)
             .Should()
             .Be(first, because: "the building keeps its bytes as the recording lists no change");
-        building.Worker.Should().Be(0);
+        building.Worker.Should().BeNull();
         var stood = Scenario("stand-table-full").Lines.Single()["flag"];
         var mark = FlagEncoder.StorageMark(game.Flags[building.Flag]);
         (mark.At42, mark.At44)

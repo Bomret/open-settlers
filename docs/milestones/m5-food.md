@@ -17,7 +17,8 @@ when it fills the player blocks of a new game:
 - The split of grain between the mill and the pig farm: [Grain split](../rules/grain-split.md). known
   - The two start ranks at player `+0x158` and `+0x15a` (`0x44579c`).
   - The request search that ranks both requests, and the castle's hand-out.
-  - The second order of the goods at player `+0x60` (`0x445643`), which belongs to a storage branch that is not ported.
+  - The second order of the goods at player `+0x60` (`0x445643`), which a storage that empties out its goods reads.
+    That branch is ported ([The switches](../rules/storehouse.md#the-switches)).
 - The building types of the fisher (1), the farm (0xc), the butcher (0xd), the pig farm (0xe), the mill (0xf), and the baker
   (0x10), their jobs, tools, sizes, and materials, and the goods 1 to 26 (1 to 6: fish, pig, meat, grain, flour, bread; 7 to 10:
   log, plank, boat, stone; 11 to 15: iron ore, iron, coal, gold ore, gold; 16 to 24: the nine tools; 25 and 26: sword, shield) with

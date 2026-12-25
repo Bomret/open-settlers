@@ -265,8 +265,8 @@ public sealed class MiningBuildingTests
         worker.Activity.Should().BeAssignableTo<WaitsInCastle>(because: "he is home again");
         game.CastleWaitingSlot(new SmelterWorker())
             .Should()
-            .Be(0, because: "no list names him (0x43910a returns at once)");
-        game.CastleWaitingSlot(new Miner()).Should().NotBe(0, because: "a miner waiting in the castle is listed");
+            .BeNull(because: "no list names him (0x43910a returns at once)");
+        game.CastleWaitingSlot(new Miner()).Should().NotBeNull(because: "a miner waiting in the castle is listed");
     }
 
     [TestMethod]

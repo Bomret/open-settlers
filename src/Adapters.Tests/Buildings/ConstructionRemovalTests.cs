@@ -7,10 +7,11 @@ using OpenSettlers.Domain;
 
 namespace OpenSettlers.Tests.Buildings;
 
-// The lines of construction-removal.txt are the output of the emulator verb remove (tools/GhidraDump/emulate.py, ADR 0008): the original's
-// remove click (0x4615cf, the building's take-down 0x4617fd with the release of its goods 0x4312ed) on a building site that has a worker at work
-// or on the way, and goods on site, on a carrier, and waiting at a flag (docs/rules/removal.md, "Taking a building site down"). The engine
-// places the site and makes the same click in the same passes and must hold the bytes of the lines after each click and each pass.
+// The lines of construction-removal.txt are the output of the emulator verbs remove and construct (tools/GhidraDump/emulate.py, ADR 0008): the
+// original's remove click (0x4615cf, the building's take-down 0x4617fd with the release of its goods 0x4312ed) on a building site that has a
+// worker at work or on the way, and goods on site, on a carrier, and waiting at a flag (docs/rules/removal.md, "Taking a building site down").
+// The verb construct is remove with the phase routine, so its castle hands goods out. The engine places the site and makes the same click in
+// the same passes and must hold the bytes of the lines after each click and each pass.
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class ConstructionRemovalTests
@@ -28,9 +29,9 @@ public sealed class ConstructionRemovalTests
     [DataRow("goods-at-the-flag")]
     public void RemovingABuildingSiteChangesTheGameAsTheOriginalDoes(string name) => Replay(name, construct: false);
 
-    // A site that holds goods when it is taken down: the castle has handed out planks, which the site counts as on the way (the low
-    // nibble of its byte 8), and one has arrived, which it counts as on site (the high nibble). The click clears both counts with the
-    // site; the fixture's header says why only the site's bytes, the builder, the map, and the generator are compared.
+    // A site that holds goods when it is taken down: the castle has handed them out, and the site counts each as on the way (the low
+    // nibble of its byte 8 for planks, of byte 9 for stones) and, once it has arrived, as on site (the high nibble). The click clears
+    // the counts with the site. The castle's outstanding slots are empty by the click in each of these scenarios.
     [TestMethod]
     [DataRow("fill-on-the-way")]
     [DataRow("fill-on-site")]

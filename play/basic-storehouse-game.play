@@ -6,6 +6,11 @@
 # which holds no defender (the basic castle states a stand-in attack, content/basic/rules/buildings.jsonc), as in play/storehouse-game.play, and the second party's storehouse, which stood on the castle's
 # land alone, burns with it. The digest at the end pins the run (the same layout and commands give one digest, INV-0002), pinned from this run. Run it with no install:
 #   sh tools/play-run.sh basic-storehouse-game --layout layouts/storehouse-game.jsonc --content content/basic --fps 10
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"). The change: the castle's keeper carries each good handed out to the flag, in
+# place of the engine laying it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# reach the flags and the buildings, with the turns and the generator's draws that follow them.
+# Re-pinned for the empty-out through the slots (docs/rules/storehouse.md, "The switches"): the castle takes a good out of its stock only while a slot is free, and the
+# keeper carries it out. Moved parts: the stock and the slots of the emptying castle, and the ticks at which its goods reach the flags.
 wait 0.3
 fast-forward until ticks >= 3000 max 20000
 wait 0.3
@@ -115,5 +120,5 @@ wait 0.3
 expect-count storehouse = 0
 expect-count castle = 1
 # The digest of the game after the storehouse's build, its switches, its take-down, the castle's capture, and the loss of the second party's storehouse with its land.
-expect digest = 06cdd8c341805232
+expect digest = f337c927c5cfaf11
 dump end

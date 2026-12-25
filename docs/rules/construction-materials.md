@@ -2,7 +2,7 @@
 
 This note covers how a building site asks for the planks and stones its type needs. It also covers how the castle hands them out of its stock, how a good on a flag finds the site that asks for it, and how a delivery counts into the site. Addresses and routine names are in the [Program index](program-index.md#construction). The placement that writes the site is in [Build sites](build-sites.md#placing-a-building). The flag's turn that gives a good its destination is in [Goods at a flag](goods.md#the-turn-of-a-flags-goods).
 
-**Emulated.** The harness verb `construct:` (`tools/GhidraDump/emulate.py`) is `remove:` with two additions. It runs the phase routine `0x42965c` at the last phase of each cycle, as `Sim_StepPhase` (`0x4291c2`) runs it while the clock runs. It also writes the player's default words (`0x445752`) at the game's start. The other verbs do neither. In them the castle hands nothing out, and a site's request for planks has the rank 0.
+**Emulated.** The harness verb `construct:` (`tools/GhidraDump/emulate.py`) is `remove:` with one addition. It runs the phase routine `0x42965c` at the last phase of each cycle, as `Sim_StepPhase` (`0x4291c2`) runs it while the clock runs. Both verbs write the player's default words (`0x445752`) at the game's start. The verbs `mine:`, `gold:`, and `capture:` run the routine too. In a verb that does not run it, the castle hands nothing out.
 
 The click `l@x,y,H` of the verb sets the heights of a node and its six neighbours. That is the ground a digger leaves a large site.
 
@@ -81,7 +81,7 @@ The carrier's handover at the building's flag is `Settler_DeliverGood` (`0x43c4e
 
 ## The castle's hand-out
 
-**Status:** confirmed for the routine and its order. The carrying out of the good is read from the emulator's runs only.
+**Status:** confirmed.
 
 The routine `0x42965c` runs once in each phase cycle, at the pass of the last phase, 32. It runs only where the clock runs, which means `+0x1fe` is not 0.
 
@@ -106,20 +106,19 @@ Then each storage with a best rank hands out, from the last listed storage down 
 - The stock word of the good falls by one.
 - The good goes into the storage's first free outstanding slot, with the destination. The slot holds the good in bytes `0x3a` and `0x3b`, and the destination in words `0x3c` and `0x3e`.
 
-**Emulated:** at the first cycle after the sites' placement, the castle of the fixture `two-sites` hands the sawmill a plank and a stone, one for each step. Its stock falls by one of each. The forester gets nothing, because its road holds no carrier yet.
+**Emulated:** the castle of the fixture `two-sites` makes its first hand-out at pass 163. Only the forester's road holds a carrier then, so the forester's site gets the plank. The sawmill's road gets its carrier at pass 164. The sawmill's site gets a plank at pass 196 and another at pass 229, and then both outstanding slots are full. Each later hand-out waits for a slot that the keeper empties: a plank for the forester at pass 328, the sawmill's first stone at 394, and a plank for the sawmill at 493. Each hand-out lowers the stock of its good by one.
 
-The storage's first settler carries the good out. That is the castle's job-4 settler, once the castle is built. If no settler is leaving the castle, the count at `+0x4a` of the storage item is 0. Then the routine puts the settler into state 11 with the good and the destination in its item. Otherwise the settler's state 12 takes the good at one of its turns. The settler walks out of the door, lays the good on the castle's flag, and walks back in.
+The storage's keeper carries the good out ([Storehouse](storehouse.md#the-keeper)). That is the castle's first settler, once the castle is built. He takes the good at one of his turns while no settler is leaving the castle. He walks out of the door, lays the good on the castle's flag, and walks back in.
 
-**Emulated:** about 130 passes pass from the hand-out to the lay in the games of the fixtures. While the two outstanding slots are full, the castle hands nothing more out.
+**Emulated:** the keeper lays a good 51 to 216 passes after its hand-out in the games of `construction-builder.txt`. A good in the second slot waits until he has laid the first. While the two outstanding slots are full, the castle hands nothing more out.
 
 ## Stand-ins and what is not ported
 
-- **Stand-in:** the engine lays the good on the handing storage's own flag at once, on its first empty place, with the destination. It lists no storage whose flag has no empty place. It keeps no outstanding slots and runs no settler of the storage. So it hands out where the original's slots are still full. `ConstructionMaterialsTests` therefore stops at the passes before the first lay.
-- The builder reaches the forester site at pass 211 in the engine, as in the original. A rank with the builder inside is `0xfe`, not `0x3e`. `ConstructionBuilderTests` empties the castle of planks and stones. It adds the goods to the site's fill at the passes the original delivered them ([The builder](construction.md)).
+- The builder reaches the forester site at pass 261 in the engine, as in the original. A rank with the builder inside is `0xfe`, not `0x3e`.
 - The engine runs the phase routine's hand-out of goods only where a game asks for it, with
   `GameFactory.Create(..., handsOutGoods: true)`. The game view passes that value. The settler cap, which the routine works out
-  first, runs in every game with the settler supply, with or without the hand-out ([New settlers](new-settlers.md#in-the-engine)). The routine draws from the generator once in every cycle. The emulator verbs other than `construct:` do not draw. So the scenarios that compare a game with those verbs leave the routine off.
-- **Not ported:** the special branch for a storage with bit 1 of its second byte set and the three routines of the statistics. Every storage of the player is listed, the castle and the storehouses.
+  first, runs in every game with the settler supply, with or without the hand-out ([New settlers](new-settlers.md#in-the-engine)). The routine draws from the generator once in every cycle. Of the emulator verbs, only `construct:`, `mine:`, `gold:`, and `capture:` run the routine, so only they make this draw. So the scenarios that compare a game with any other verb leave the routine off.
+- **Not ported:** the three routines of the statistics. Every storage of the player is listed, the castle and the storehouses. The branch for a storage with bit 1 of its second byte set is the empty-out ([Storehouse](storehouse.md#the-switches)).
 
 ## In the engine
 

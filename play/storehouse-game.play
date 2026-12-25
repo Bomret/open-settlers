@@ -7,6 +7,12 @@
 # game with the basic set's stand-in attack on its castle. Run it with the install in SIEDLER_DIR; the digest at the end pins the whole run (the same layout and
 # commands give one digest, INV-0002), pinned from this run:
 #   sh tools/play-run.sh storehouse-game --content "$SIEDLER_DIR" --layout layouts/storehouse-game.jsonc --fps 10
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"). The change: the castle's keeper carries each good handed out to the flag, in
+# place of the engine laying it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# reach the flags and the buildings, with the turns and the generator's draws that follow them. The keeper holds the flag's node on his way, so a settler bound
+# for it waits.
+# Re-pinned for the empty-out through the slots (docs/rules/storehouse.md, "The switches"): the castle takes a good out of its stock only while a slot is free, and the
+# keeper carries it out. Moved parts: the stock and the slots of the emptying castle, and the ticks at which its goods reach the flags.
 wait 0.3
 fast-forward until ticks >= 3000 max 20000
 wait 0.3
@@ -118,5 +124,5 @@ expect-count storehouse = 0
 expect-count castle = 1
 shot played-on 10 10 8 3
 # The digest of the game at tick 40000 after the storehouse's build, its switches, its take-down, the castle's capture, and the loss of the second party's storehouse with its land: the storage table, the switches, and the capture are part of it.
-expect digest = f9676b962a296d3a
+expect digest = d438b4fa05a924d7
 dump end

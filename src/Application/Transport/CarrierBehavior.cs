@@ -519,7 +519,7 @@ public sealed class CarrierBehavior(
     public void Claim(int slot, Settler settler)
     {
         var here = Map.Index(settler.X, settler.Y);
-        if (movement.Occupant(here) != 0)
+        if (movement.Occupant(here) is not null)
         {
             return;
         }

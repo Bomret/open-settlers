@@ -26,9 +26,8 @@ public sealed class RoadStep(SettlerMovement movement, SettlerTable settlers, Ga
         var here = movement.Map.Index(settler.X, settler.Y);
         var (x, y, next) = movement.Neighbour(settler, direction);
         int shape;
-        var other = movement.Occupant(next);
         var forward = Heading.Facing(new Direction { Value = direction }.Opposite);
-        if (other == 0)
+        if (movement.Occupant(next) is not { } other)
         {
             shape = 4 + 9 * direction + movement.Height(next) - movement.Height(here);
             settler.Activity = Cleared(WithHeading(settler.Activity, forward));

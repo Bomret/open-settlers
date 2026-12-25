@@ -94,10 +94,7 @@ public sealed class AttackLaunch(
 
             // Another player's settler on the building's flag keeps its knights inside; the player's own does not.
             var flag = flags[source.Flag];
-            if (
-                movement.Occupant(map.Index(flag.X, flag.Y)) is var standing and not 0
-                && settlers[standing].Player != player
-            )
+            if (movement.Occupant(map.Index(flag.X, flag.Y)) is { } standing && settlers[standing].Player != player)
             {
                 continue;
             }

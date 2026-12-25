@@ -25,6 +25,7 @@ public sealed class GameSurfaceTests
             "AttackOffer",
             "Digest",
             "Enqueue",
+            "FreeNode",
             "OwnedNodes",
             "PlaceCarrierOnRoad",
             "PlaceFinishedBuilding",

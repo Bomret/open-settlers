@@ -25,7 +25,8 @@ public static class RemovalGame
         Map map,
         bool handsOutGoods = false,
         ConverterParity? converter = null,
-        GameStart? setup = null
+        GameStart? setup = null,
+        bool settlerDummy = false
     )
     {
         var game = GameFactory.Create(
@@ -36,15 +37,25 @@ public static class RemovalGame
             withoutModulesOf: converter?.WithoutModules,
             // The emulator verbs run without the settler supply leave player 0 out of the game, so the original's player check never runs.
             setup: setup is null
-                ? GameStart.Replay
+                ? GameStart.Replay with
+                {
+                    WithoutSettlerDummy = !settlerDummy,
+                }
                 : setup with
                 {
                     Players =
                     [
                         .. setup.Players.Select(entry => entry.Player == 0 ? entry with { OutOfGame = true } : entry),
                     ],
+                    WithoutSettlerDummy = !settlerDummy,
                 }
         );
+        if (settlerDummy)
+        {
+            // The scenario setting dummy=settler: a settler in state 0 has the slot 0, so the castle's settlers have the slots of a real game.
+            ((SettlerTable)game.Settlers).Add(new Settler(new Jobless(), 0, 0, 0, 0, new RawState { StateCode = 0 }));
+        }
+
         var castle = Points(parts[4]).Single();
         game.Enqueue(
             new Command
@@ -118,22 +129,6 @@ public static class RemovalGame
             },
             size!
         );
-    }
-
-    /// <summary>
-    /// A line "fill&lt;slot&gt;+=NN" adds to byte 8 of the building in that slot, and "fill&lt;slot&gt;h+=NN" to byte 9: a good the original
-    /// has handed out or delivered. A line "fill&lt;slot&gt;-=NN" (or "h-=NN") takes from the byte a good the original has released.
-    /// </summary>
-    public static void ApplyFills(Game game, Dictionary<string, string> line)
-    {
-        foreach (var (key, value) in line.Where(pair => pair.Key.StartsWith("fill", StringComparison.Ordinal)))
-        {
-            var sign = key.EndsWith('-') ? -1 : 1;
-            var high = key.EndsWith("h+", StringComparison.Ordinal) || key.EndsWith("h-", StringComparison.Ordinal);
-            var building = game.Buildings[int.Parse(key[4..(high ? ^2 : ^1)], CultureInfo.InvariantCulture) - 1];
-            var counter = high ? FillCounter.High : FillCounter.Low;
-            building.SetFill(counter, building.FillOf(counter) + sign * Convert.ToInt32(value, 16));
-        }
     }
 
     /// <summary>

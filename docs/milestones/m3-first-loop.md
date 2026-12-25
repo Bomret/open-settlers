@@ -5,17 +5,14 @@ Goal and done condition: [roadmap, M3](../roadmap.md#m3-first-loop). Marks: [Lea
 ## Item tables
 
 The four item tables, their item sizes, their allocator and release pairs, and how a pass walks them are
-settled: [Item tables](../rules/item-tables.md). The fields of a settler, a building, and the storage's list of
-waiting settlers are settled as far as the first walk reads them: [Settlers](../rules/settlers.md#the-items). What is
-left open:
+settled: [Item tables](../rules/item-tables.md). The fields of a settler and a building are settled as far as the first walk
+reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Table120` is settled:
+[Storehouse](../rules/storehouse.md). What is left open:
 
 - `Table70`: the flag items' own fields: the goods at `+0xc` to `+0x13`, their destination words at `+0x14`, the direction bytes
   at `+0x3c` to `+0x41`, and bit 7 of byte 4 are settled: [Goods at a flag](../rules/goods.md#the-fields). The request words at
-  `+0x42` to `+0x45` are open (no building asks for a good yet). The status at `+5` and the road bytes at `+6` to `+0xb` are
+  `+0x42` to `+0x45` are settled: [Materials](../rules/construction-materials.md#the-request-words). The status at `+5` and the road bytes at `+6` to `+0xb` are
   settled as far as the carriers read them: [Carriers](../rules/carriers.md#the-flag-pass). likely
-- `Table120`: the stock words and the counters of the storage item besides `+0x42` and `+0x4a`; player `+0x108`
-  indexes it. The stock word of a good at `+4 + 2 * good` is settled for a log delivered to the castle
-  ([Goods at a flag](../rules/goods.md#the-delivery-into-the-castle)). likely
 - `Table16`: the states other than 1 to 6, 10, 12, 15, 0xe, 0x42 to 0x45, 0x19, 0x1c, and the fields they use (state 3 and 0x42 are
   settled for a carrier, with and without goods: [Carriers](../rules/carriers.md#the-carriers-walk),
   [Goods at a flag](../rules/goods.md)). `0x43013b` is `Knight_ArriveAtFlag`, the handler of state 0x34 (a knight on the flag of a
@@ -33,7 +30,7 @@ left open:
 - `0x46414d`: known. The phase's slice of `Table70`. Its road loop asks for carriers
   ([Carriers](../rules/carriers.md#the-flag-pass)); its goods part (destination by `0x45d3ea`, direction by `0x464aa8`,
   `0x464bb2`, `0x464c36`) is in [Goods at a flag](../rules/goods.md), confirmed against the emulator for a log at a flag with one
-  storage. Open leads: the request words of a building and the priority table of the player's block. The harness verb `wood:` leaves flag slot 0 to the castle's flag, where no good ever
+  storage. The priority table of the player's block is settled: [Transport priorities](../rules/goods.md#transport-priorities). The harness verb `wood:` leaves flag slot 0 to the castle's flag, where no good ever
   leaves; `goods:` takes the dummy slot as the original's game start does.
 - `0x42cb2d`, `0x42f3d9`: known. The slices of `Table18` and `Table16`: [Settlers](../rules/settlers.md#the-pass).
 - `0x42f4f1`: runs the turn of each settler in view once more; with `Game.EveryPassTurns` the engine gives that turn to
@@ -56,14 +53,12 @@ left open:
 - `0x4615cf`, `0x462d88`, `0x4617fd`, `0x462153`, `0x462e1d` with `0x463204`, `0x46385b`, `0x463a40`, `0x463ef9`, `0x4312ed`,
   `0x462c8d`, and `0x42cf9d`: known and ported for a flag, a road, and the woodcutter's hut, and the engine matches the emulator
   (the verb `remove`): [Removal](../rules/removal.md). Open leads (inferred, not run): a carrier carrying a good on a road that goes, a
-  worker or carrier on its way to a road or a hut that goes, more settlers on a joined road than its length class holds, the castle's and the military buildings' branches of `0x4617fd` (the
-  territory `0x45e375`, the storage's settlers), the storage items' request fields and the player blocks' request words
-  (`0x462bbc`, `0x462ad5`, `0x4312ed`), a worker that is outside a hut that goes, and the sprites of a burning house.
+  worker or carrier on its way to a road that goes, more settlers on a joined road than its length class holds, and the player blocks' request words
+  (`0x462bbc`, `0x462ad5`).
 - `0x42be63`, `0x42ca7a`, and the search in the settler's walk: known. The route search and the request for a worker:
   [Settlers](../rules/settlers.md#the-route-search). `0x42b455` is the same search for a carrier, started at both ends of
   a land road: known, with the second way of the request (a jobless settler, no tool):
-  [Carriers](../rules/carriers.md#the-request). Open lead: `0x42b4bc`, the boatman of a water road, and the second way of
-  the request for a worker with a tool. likely
+  [Carriers](../rules/carriers.md#the-request). Open lead: `0x42b4bc`, the boatman of a water road. likely
 - `0x4312ed` (`Flag_ReleaseGoods`): releases what waits for the building at a flag when the building goes; known
   ([Removal](../rules/removal.md#taking-a-building-down)).
 
@@ -74,8 +69,8 @@ left open:
   places it in a free game: [Castle](../rules/castle.md).
 - `0x442f0c` with `0x44333d`: known. The castle's 20 first settlers and the tools they take from the stock; the
   engine creates them: [Castle](../rules/castle.md#what-the-placement-writes).
-- `0x45e375` with `0x45f402`: likely. The territory claim and the border bits of the castle's flag; the engine
-  holds the result of the claim, not the routines.
+- `0x45e375` with `0x45f402`: known. The territory update and the scan for the enemy distance; the engine runs both:
+  [Territory](../rules/territory.md).
 - `0x41f2d2`: places a group of 3, 6, or 12 settlers of one job on the start node of a mission start. guess
 - `0x42055e`: known. Fills the player blocks of a new game.
 - The castle's draw position (at its node, `docs/rules/map-objects.md`): open lead, inferred.
@@ -109,8 +104,10 @@ left open:
   colour (player 0), and the row order. It also confirms the draws of the carrier (each good, dismissed, walking home), the
   woodcutter, and the settler of the type 1 hut ([Settlers](../rules/settlers.md#the-draw-path-emulated)). Open leads: the
   states and jobs no recording holds, and the colours of the other players.
-- The castle's own handler (building type 0x18, `0x42e7e0`) and the settlers the castle makes later (`0x428a75`), and the ambient
-  sounds of each view (`0x428964`): they may draw from the random generator; the port draws nothing for them. The knights' idle
+- The ambient sounds of each view (`0x428964`) may draw from the random generator; the port draws nothing for them. The castle's
+  own handler (building type 0x18, `0x42e7e0`) is ported except for one countdown and draws nothing
+  ([Military settings](../rules/military-settings.md#the-castles-handler)). The settlers the castle makes later (`0x428a75`) are
+  ported and draw nothing ([New settlers](../rules/new-settlers.md)). The knights' idle
   turns (jobs 22 to 26) are known and ported ([Woodcutting](../rules/woodcutting.md#the-random-generator)).
 - The walk home is known into the castle: the claim `0x434946`, the search `0x4353ef`, the arrival `0x4385ab`, the walk to the
   storage (state 2, mode `0xfe`, with the pick `0x45d09b`), the entry through the door (state 4, `0x43cd06`), and the swap of two
@@ -142,10 +139,9 @@ left open:
   ([Settlers](../rules/settlers.md#the-walk)).
 - A carrier waiting in state 0x42 is not drawn, and the figure row of job 0 (base 0) is the walking carrier's: both confirmed by the
   draw run ([Carriers](../rules/carriers.md#drawing)); a dismissed carrier (states 0x44, 0x45) is not drawn either (the `rejoined` and `dismissed` recordings).
-- A road that already holds two carriers (ported with the removal: the carrier counts its turns at the road's end and may leave the
-  road, [Carriers](../rules/carriers.md#the-carriers-walk); the two carriers of a joined road and the fourth turn on a busy road that
-  drains are emulated), the settlers' search level count (`+0x10a` of the player block, which only matters with several storages), and
-  the storage's settler count (`+0x40`), which the request lowers and the engine does not keep.
+- A road that already holds two carriers is ported with the removal: the carrier counts its turns at the road's end and may leave the
+  road ([Carriers](../rules/carriers.md#the-carriers-walk)). The two carriers of a joined road and the fourth turn on a busy road that
+  drains are emulated.
 
 ## Open questions
 

@@ -51,7 +51,7 @@ public sealed class JobCatalogTests
         // The list of waiting settlers of a set whose jobs have no codes holds no fixed place for them: each waiting one adds its own part.
         var woodcutter = Started("woodcutter");
         var forester = Started("forester");
-        woodcutter.CastleWaitingSlot(new Woodcutter()).Should().Be(0, because: "no woodcutter waits before his turn");
+        woodcutter.CastleWaitingSlot(new Woodcutter()).Should().BeNull(because: "no woodcutter waits before his turn");
         WaitingPart(forester)
             .Should()
             .Be(WaitingPart(woodcutter), because: "a job with no settler waiting adds nothing, whatever its name");
@@ -60,8 +60,8 @@ public sealed class JobCatalogTests
             var tick = 0;
             tick < 200
                 && (
-                    woodcutter.CastleWaitingSlot(new Woodcutter()) == 0
-                    || forester.CastleWaitingSlot(new Forester()) == 0
+                    woodcutter.CastleWaitingSlot(new Woodcutter()) is null
+                    || forester.CastleWaitingSlot(new Forester()) is null
                 );
             tick++
         )
@@ -70,7 +70,7 @@ public sealed class JobCatalogTests
             forester.Tick();
         }
 
-        woodcutter.CastleWaitingSlot(new Woodcutter()).Should().NotBe(0, because: "a woodcutter waits in the castle");
+        woodcutter.CastleWaitingSlot(new Woodcutter()).Should().NotBeNull(because: "a woodcutter waits in the castle");
         forester
             .CastleWaitingSlot(new Forester())
             .Should()

@@ -1,0 +1,42 @@
+# A castle that empties its goods out through its two outstanding slots (docs/rules/storehouse.md, "The switches") on the basic content set, with no install.
+# No road leaves the castle's flag, so the goods stay where the keeper lays them. Run it with seed 1234567812345634 and size 1:
+#   sh tools/play-run.sh basic-goods-empty-out --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
+# The castle stands at 24,3 with its flag at 25,4, and it holds 6 planks and 5 stones, the goods it sends out first.
+expect seed = 1234567812345634
+expect size = 1
+wait 0.3
+click-tile 24 3
+wait 0.1
+name castle 24 3 castle
+name keeper 24 3 castle-settler
+fast-forward until ticks >= 200 max 5000
+expect planks = 6
+expect stones = 5
+set-switch 24 3 goods empty-out
+
+# Two planks leave the stock for the two slots, and none lies on the flag.
+fast-forward until planks < 6 max 200
+expect planks = 4
+expect flag-goods:25,4 = 0
+
+# The keeper lays each good on the flag until its eight places are full.
+fast-forward until flag-goods:25,4 = 8 max 2000
+expect planks = 0
+expect stones = 3
+wait 0.1
+list laid
+
+# The flag is full. The keeper waits at the door with a good, both slots are taken, and the stock stays as it is. (The four planks are the rest of the
+# owed planks the emergency program gave back to the castle, docs/rules/emergency-program.md.)
+fast-forward until ticks >= 2000 max 5000
+expect keeper.state = 0x0b
+expect planks = 4
+expect stones = 3
+fast-forward until ticks >= 3000 max 5000
+expect keeper.state = 0x0b
+expect planks = 4
+expect stones = 3
+expect flag-goods:25,4 = 8
+wait 0.1
+list full
+shot full 25 4 3 3

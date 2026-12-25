@@ -85,7 +85,7 @@ public sealed class StorehouseTests
         item.Player.Should().Be(0);
         item.BuildingSlot.Should().Be(1, because: "the item holds the building's slot");
         item.FlagSlot.Should().Be(building.Flag, because: "and the flag's");
-        var keeper = game.Settlers[building.Worker];
+        var keeper = game.Settlers[building.Worker!.Value];
         keeper.Job.Should().Be(new CastleSettler(), because: "the keeper becomes the storage's goods settler");
         keeper.Activity.Should().BeOfType<BuiltCastle>(because: "in the state 12");
         keeper.Timer.Should().Be(0x3f);
@@ -362,7 +362,7 @@ public sealed class StorehouseTests
         building.Constructing.Should().BeFalse(because: "a layout's building stands finished");
         building.WorkerInside.Should().BeTrue(because: "the keeper has walked in");
         building.WorkerOnTheWay.Should().BeFalse();
-        var keeper = game.Settlers[building.Worker];
+        var keeper = game.Settlers[building.Worker!.Value];
         keeper
             .Job.Should()
             .Be(new Carrier(), because: "he is the carrier the castle gave until his start routine runs");
@@ -371,7 +371,7 @@ public sealed class StorehouseTests
 
         game.Storages.Count.Should().Be(2, because: "the building's first turn took its item");
         game.Flags[building.Flag].IsStorage.Should().BeTrue(because: "the keeper's start marked the flag");
-        game.Settlers[building.Worker].Job.Should().Be(new CastleSettler());
+        game.Settlers[building.Worker!.Value].Job.Should().Be(new CastleSettler());
     }
 
     [TestMethod]

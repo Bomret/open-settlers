@@ -6,9 +6,9 @@ using OpenSettlers.Domain;
 namespace OpenSettlers.Application.Settlers;
 
 /// <summary>
-/// The ground the settlers share: which settler stands on which node (a node of settler 0 reads as free, as in the
-/// original), the step of a settler onto a node, the timer that counts the clock down, the building a node holds, and the
-/// change of a settler from one activity to another. The behaviours of the settlers build on it.
+/// The ground the settlers share: which settler stands on which node, the step of a settler onto a node, the timer that counts the
+/// clock down, the building a node holds, and the change of a settler from one activity to another. The behaviours of the settlers
+/// build on it.
 /// </summary>
 /// <param name="map">The map the settlers walk on.</param>
 /// <param name="buildings">The building table.</param>
@@ -41,11 +41,27 @@ public sealed class SettlerMovement(
     public IEnumerable<(int Index, int Slot)> Occupied =>
         _occupant.OrderBy(pair => pair.Key).Select(pair => (pair.Key, pair.Value));
 
-    /// <summary>The slot of the settler that stands on the node, 0 for none.</summary>
-    public int Occupant(int index) => _occupant.TryGetValue(index, out var slot) ? slot : 0;
+    /// <summary>
+    /// The slot of the settler that stands on the node, or null for a free node. The original's word names none with 0, the slot its settler
+    /// table's dummy holds; this table has no dummy, so the slot 0 is a settler as any other.
+    /// </summary>
+    public int? Occupant(int index) => _occupant.TryGetValue(index, out var slot) ? slot : null;
+
+    /// <summary>Whether the settler of the slot 0 leaves each node he takes free, as in a replayed world without the settler dummy.</summary>
+    public bool SlotZeroIsNobody { get; init; }
 
     /// <summary>The settler in the slot takes the node.</summary>
-    public void Occupy(int index, int slot) => _occupant[index] = slot;
+    public void Occupy(int index, int slot)
+    {
+        if (slot == 0 && SlotZeroIsNobody)
+        {
+            Release(index);
+        }
+        else
+        {
+            _occupant[index] = slot;
+        }
+    }
 
     /// <summary>The node is free of settlers.</summary>
     public void Release(int index) => _occupant.Remove(index);
@@ -99,7 +115,7 @@ public sealed class SettlerMovement(
         _occupant.Remove(map.Index(settler.X, settler.Y));
         settler.X = x;
         settler.Y = y;
-        _occupant[index] = slot;
+        Occupy(index, slot);
     }
 
     /// <summary>

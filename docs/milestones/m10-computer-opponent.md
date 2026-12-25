@@ -23,7 +23,7 @@ The goals are the building types 1 to 24, where goal 24 is the castle. Goal 25 i
 The computer opponent plays `layouts/computer-opponent.jsonc` on both content sets with no command for player 1. It builds its economy, grows its
 territory, and attacks player 0.
 On the History Edition it attacks the castle, then the guard hut, and captures the hut (`play/computer-opponent.play`).
-On the basic set it attacks the guard hut twice and the hut holds (`play/basic-computer-opponent.play`).
+On the basic set it attacks the guard hut twice and captures it (`play/basic-computer-opponent.play`).
 `src/Launch.Tests/ComputerOpponentLayoutTests.cs` runs both headless and pins one digest for each.
 
 ## Open
@@ -32,3 +32,10 @@ Open work, each stated by its rule note and the [program index](../rules/program
 
 - Where the attack task's target holds no finished military building, the original's scan jumps into the next goal's list and can take the map's first words as its entry, a defect. The engine starts the scan again from the goal's list, a stand-in under ADR 0026, and writes no map byte ([Computer attack](../rules/computer-attack.md#the-target)).
 - The free-site road mode of the road search is not ported ([Computer roads](../rules/computer-roads.md#the-commit)).
+- With a poor start stock the computer player runs out of planks and stops growing. `layouts/computer-opponent.jsonc` has a seed that draws the start stock level 28.
+  The seed `1234567812345678` draws the level 2. With that seed in its place on the basic set, the storage of player 1 holds no plank at the tick 30000.
+  The building review takes down each woodcutter's hut that has no tree in its search
+  ([Computer building review](../rules/computer-building-review.md)), and at that tick player 1 has none. No further hut follows.
+  The can-build check refuses while no builder waits and the castle holds no hammer ([Computer build task](../rules/computer-build.md#the-entry-0x469a7a)).
+  Each builder stays at a site that waits for planks. The storage's slots are empty and its keeper is inside
+  (`src/Launch.Tests/ComputerOpponentLayoutTests.cs`). It is open whether the original's computer player recovers from such a stock.

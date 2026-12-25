@@ -15,23 +15,21 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class ComputerOpponentLayoutTests
 {
-    // The ticks of the run: the capture of player 0's hut at 14809 is the last thing the play script waits for, and the bound leaves 1191 ticks beyond it.
+    // The ticks of the run: the capture of player 0's hut at 15358 is the last thing the play script waits for.
     const int Bound = 16000;
 
-    // The game view's digest at the tick Bound, as play/computer-opponent.play dumps it. Re-pinned when the digest began to mix each player's emergency program and a computer player's weight counter, and the threshold decay began to refill the build threshold, and when the attack on player 0's castle at 12390 began to call out its defenders. Re-pinned when a waiting settler's storage became the slot of its storage item: player 1's castle takes the slot 1.
-    const ulong HistoryEditionDigest = 0x820dbe2c53d2c7aeUL;
+    // The game view's digest at the tick Bound, as play/computer-opponent.play dumps it. That script's header gives the reasons of its re-pins.
+    const ulong HistoryEditionDigest = 0xe99b406384acd351UL;
 
-    // The basic set's run ends at the tick play/basic-computer-opponent.play ends at: the fourth guard hut is placed at 22,3 by then, and the attacks on the
-    // hut are launched at 11206 and 17718. The hut holds one knight and stays player 0's.
+    // The basic set's run ends at the tick play/basic-computer-opponent.play ends at: the attacks on the hut are launched at 2919 and 5879, and the
+    // second captures it at 6156.
     const int BasicBound = 19000;
 
-    // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it. Re-pinned when the basic set's building and castle
-    // weights became the project's own invented values: the weight counter the digest mixes and the threshold decay it feeds changed. Re-pinned when a waiting
-    // settler's storage became the slot of its storage item: player 1's castle takes the slot 1. Re-pinned when the basic set gained a storehouse: the computer's survey scores the goal of the type, as it does on the History Edition's catalog, so its draws move.
-    const ulong BasicDigest = 0x26a1a300e3391cf2UL;
+    // The game view's digest at the tick BasicBound, as play/basic-computer-opponent.play dumps it. That script's header gives the reasons of its re-pins.
+    const ulong BasicDigest = 0xa32dc7ac8ef0b443UL;
 
-    // The run's end for the storehouse: the computer player places one at 26450 (the build task's goal 10), it is finished at 29639, and its keeper is inside at 29753.
-    const int StorehouseBound = 30000;
+    // The run's end for the storehouse: the computer player places one at 34221 (the build task's goal 10), it is finished at 35133, and its keeper is inside at 35280.
+    const int StorehouseBound = 36000;
 
     // The nodes player 0's castle and guard hut stand on, which the computer player attacks.
     const int HutX = 12;
@@ -53,6 +51,11 @@ public sealed class ComputerOpponentLayoutTests
                 path
             )
             : Layout.ReadFile(path);
+        return Started(tables, read);
+    }
+
+    static Game Started(RuleTables tables, LayoutResult read)
+    {
         read.Layout.Should().NotBeNull(because: string.Join("; ", read.Problems));
         LayoutLoad
             .Start(
@@ -164,8 +167,8 @@ public sealed class ComputerOpponentLayoutTests
             .Be(1, because: "the attack on player 0's hut captured it");
     }
 
-    // The tick by which the computer player's attacks have captured player 0's castle and it burned: the first launch is at 6000 to 8000, the castle is
-    // player 1's by 12000 and gone by 20000.
+    // The tick by which the computer player's attacks have captured player 0's castle and it burned: the first launch is at 4103 and the castle is
+    // gone by 5735.
     const int CastleBound = 20000;
 
     // The basic set's castle states an attack of its own (content/basic/rules/buildings.jsonc), so a castle of that set is a target too. This test runs
@@ -227,6 +230,32 @@ public sealed class ComputerOpponentLayoutTests
         game.Flags[item.FlagSlot]
             .IsStorage.Should()
             .BeTrue(because: "its flag marks it as a storage the searches reach");
+    }
+
+    // The seed 1234567812345678 draws the start stock level 2 (docs/milestones/m10-computer-opponent.md, "Open"). By tick 30000 the woodcutter's huts
+    // are taken down with no tree left to fell, and no planks are left.
+    [TestMethod]
+    public void WithAPoorStartStockTheStorageSlotsEmptyAndTheKeeperStaysAvailableOnTheBasicSet()
+    {
+        var path = Path.Combine(PythonTool.RepoRoot(), "layouts", "computer-opponent.jsonc");
+        var read = Layout.Read(
+            File.ReadAllText(path).Replace("4455544685788642", "1234567812345678", System.StringComparison.Ordinal),
+            path
+        );
+        var game = Started(Basic(), read);
+        for (var tick = 0; tick < 30000; tick++)
+        {
+            game.Tick();
+        }
+
+        var storage = game.Storages.Of(1);
+        storage.Planks.Should().Be(0, because: "the case is the one of a player who ran out");
+        game.Buildings.Should().NotContain(b => b.Player == 1 && !b.IsFree && b.Type == BuildingType.Woodcutter);
+        storage.FirstOutstanding.IsFree.Should().BeTrue();
+        storage.SecondOutstanding.IsFree.Should().BeTrue();
+        storage.LeavingCount.Should().Be(0);
+        game.Settlers.Should()
+            .ContainSingle(s => s.Player == 1 && s.Activity is BuiltCastle, because: "the keeper stands inside");
     }
 
     [TestMethod]

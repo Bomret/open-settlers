@@ -28,6 +28,20 @@ click-tile 10 13
 button Guard hut
 wait 0.3
 expect-at 10 13 building
+# A storage's keeper carries each good handed out through the door and lays it on the flag (docs/rules/storehouse.md, "The keeper"): the castle's
+# first, then the storehouse's with the stone.
+fast-forward castle-settler carrying max 80000
+wait 0.2
+expect-at 7 11 waits-out-step
+shot castle-keeper-out 7 11 3 2
+fast-forward until flag-goods:7,11 >= 1 max 1000
+fast-forward castle-settler carrying max 80000
+wait 0.2
+expect-at 11 11 waits-out-step
+shot keeper-out 11 11 3 2
+list keeper-out
+fast-forward until flag-goods:11,11 >= 1 max 1000
+shot keeper-laid 11 11 3 2
 fast-forward until ticks >= 3000 max 80000
 wait 0.3
 expect stones = 5

@@ -215,7 +215,7 @@ public sealed class WalkBehavior(
         causes.RecordBuilding(building, EventType.Entered, history.SettlerId(slot).ToString());
         var storage = settler.Activity.GoingTo is ToStorage;
         movement.Become(settler, new EntersBuilding { Storage = storage });
-        if (movement.Occupant(node) != 0)
+        if (movement.Occupant(node) is not null)
         {
             settler.Frame = 0x55;
             settler.Timer = 0;
@@ -283,7 +283,7 @@ public sealed class WalkBehavior(
         }
 
         var flag = flags[hut.Flag];
-        if (movement.Occupant(node) != 0 || movement.Occupant(movement.Map.Index(flag.X, flag.Y)) != 0)
+        if (movement.Occupant(node) is not null || movement.Occupant(movement.Map.Index(flag.X, flag.Y)) is not null)
         {
             return "a settler stands on the hut's door or on its flag";
         }
@@ -319,7 +319,7 @@ public sealed class WalkBehavior(
             ? modules.Any(rules => rules.JobType == request.Job.GetType() && rules.CanStandInHut)
             : IsStorehouse(type);
 
-    // A storage but the castle: its keeper, a carrier, stands in it (the castle has none).
+    // A storage but the castle: a layout stands a carrier in it as its keeper. The castle's keeper is its own first settler.
     bool IsStorehouse(BuildingType type) => movement.Tables.IsStorage(type) && type != BuildingType.Castle;
 
     // What a sentence calls a settler of the module's job: the job type's name in lower case, one word per capital ("pig farmer").

@@ -8,8 +8,8 @@ namespace OpenSettlers.Application.Storage;
 
 /// <summary>
 /// A storage item (<c>CONTEXT.md</c>, ADR 0027): the item of the storage table (<see cref="StorageTable"/>) a storage holds, with its
-/// player, its goods, the settlers who wait in it, its counts of settlers leaving and of settlers without a job, and the slots of
-/// its building and of its flag in their tables.
+/// player, its goods, its two outstanding slots, the settlers who wait in it, its counts of settlers leaving and of settlers without a job,
+/// and the slots of its building and of its flag in their tables.
 /// </summary>
 /// <param name="catalog">The content catalog of the game: the stock holds a place for each of its goods.</param>
 /// <param name="player">The player the storage belongs to (0 to 3).</param>
@@ -80,16 +80,59 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     /// <summary>The settlers a request has sent out of the storage that have not left it yet (word at 0x4a of the storage item).</summary>
     public int LeavingCount { get; internal set; }
 
-    /// <summary>The slot of the settler that waits in the storage's list for a job (word at 0x42 + 2 times the job), 0 for none.</summary>
-    public int Waiting(Job job) => _waiting.GetValueOrDefault(job);
+    /// <summary>
+    /// The first outstanding slot (<c>+0x3a</c>, <c>+0x3c</c>), whose good the storage's keeper carries out next. The setters of both slots are public as
+    /// that of <see cref="GoodsSwitch"/> is.
+    /// </summary>
+    public OutstandingSlot FirstOutstanding { get; set; }
 
-    /// <summary>The storage's list of waiting settlers for a job is empty: it holds none of them (the word at 0x42 + 2 times the job is 0).</summary>
-    public void ClearWaiting(Job job) => Entry(job) = 0;
+    /// <summary>The second outstanding slot (<c>+0x3b</c>, <c>+0x3e</c>). The storage hands out a good only while it is free.</summary>
+    public OutstandingSlot SecondOutstanding { get; set; }
+
+    /// <summary>
+    /// Puts a good that was handed out in the first free outstanding slot (<c>0x42a217</c> to <c>0x42a24a</c>, and <c>0x4298a1</c> to <c>0x4298fb</c>
+    /// for an emptied-out good, which has no destination). The caller hands out only while the
+    /// second slot is free.
+    /// </summary>
+    internal void PutOutstanding(Good good, int? destination)
+    {
+        var slot = new OutstandingSlot { Good = good, Destination = destination };
+        if (FirstOutstanding.IsFree)
+        {
+            FirstOutstanding = slot;
+        }
+        else
+        {
+            SecondOutstanding = slot;
+        }
+    }
+
+    /// <summary>
+    /// Takes the good of the first outstanding slot out and moves the second slot up (<c>0x438ea3</c> to <c>0x438ed7</c>): the second slot is free and
+    /// keeps its destination.
+    /// </summary>
+    internal OutstandingSlot TakeOutstanding()
+    {
+        var taken = FirstOutstanding;
+        FirstOutstanding = SecondOutstanding;
+        SecondOutstanding = SecondOutstanding with { Good = Good.None };
+
+        return taken;
+    }
+
+    /// <summary>
+    /// The slot of the settler that waits in the storage's list for a job (word at 0x42 + 2 times the job), or null for none. The original's word
+    /// names none with 0 (<see cref="Settlers.SettlerMovement.Occupant"/>).
+    /// </summary>
+    public int? Waiting(Job job) => _waiting.GetValueOrDefault(job);
+
+    /// <summary>The storage's list of waiting settlers for a job is empty: it holds none of them (the word at 0x42 + 2 times the job names none).</summary>
+    public void ClearWaiting(Job job) => Entry(job) = null;
 
     // The entry of a job in the storage's list of waiting settlers.
-    internal ref ushort Entry(Job job) => ref CollectionsMarshal.GetValueRefOrAddDefault(_waiting, job, out _);
+    internal ref int? Entry(Job job) => ref CollectionsMarshal.GetValueRefOrAddDefault(_waiting, job, out _);
 
-    readonly Dictionary<Job, ushort> _waiting = [];
+    readonly Dictionary<Job, int?> _waiting = [];
 
     /// <summary>The storage's building and flag stand in the slots of their tables.</summary>
     public void Anchor(int buildingSlot, int flagSlot)

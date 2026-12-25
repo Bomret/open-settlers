@@ -89,7 +89,7 @@ public sealed class HutWork(
 
     /// <summary>
     /// Registers the behaviour of the shared activities: the door, the entry into a hut, the step onto the flag, the free walk, and the step
-    /// out with a good and its put (the sawmiller's and the miller's).
+    /// out with a good and its put (those of a worker who makes a good inside his building and of a storage's keeper).
     /// </summary>
     public void Register(ActivityRegistry registry)
     {
@@ -129,14 +129,14 @@ public sealed class HutWork(
         var (x, y, next) = movement.Neighbour(settler, 1);
         var standing = movement.Occupant(here);
         if (
-            (standing == slot || standing == 0)
-            && movement.Occupant(next) == 0
+            (standing == slot || standing is null)
+            && movement.Occupant(next) is null
             && flags[Map.At(next).LinkedSlot].FirstEmptyPlace() >= 0
         )
         {
             var door = movement.BuildingAt(here);
             var shape = 0xd + movement.Height(next) - movement.Height(here);
-            var carried = ((StepsOutWithGood)settler.Activity).Good;
+            var carried = (StepsOutWithGood)settler.Activity;
             movement.Move(slot, settler, x, y, next);
             settler.Frame = (byte)shape;
             var speed = (byte)(movement.Tables.DoorSpeed(door) ^ 0x1f);
@@ -146,7 +146,12 @@ public sealed class HutWork(
             var kept = new Residue { Heading = movement.ResidueOf(settler.Activity).Heading };
             settler.Activity = new WaitsOutStep
             {
-                Then = new PutsDownGood { Good = carried, Residue = kept },
+                Then = new PutsDownGood
+                {
+                    Good = carried.Good,
+                    Destination = carried.Destination,
+                    Residue = kept,
+                },
                 Residue = kept,
             };
         }
@@ -159,14 +164,20 @@ public sealed class HutWork(
         history.RecordSettler(slot, EventType.StepOut, Cause.Settlers);
     }
 
-    // State 0xd (0x43c6aa): the good goes on the first empty place of the flag, or on the last place where the first seven hold goods;
-    // the flag's turn is due. The settler's byte 11 is 0 from here on, and he goes into the building (state 6).
+    // State 0xd (0x43c6aa): the good goes on the first empty place of the flag, or on the last place where the first seven hold goods, with the
+    // settler's word at 12 as its destination (0x43c797): a storage's keeper brings one, the other workers cleared theirs. The flag's turn is due. The
+    // settler's byte 11 is 0 from here on, and he goes into the building (state 6).
     void PutDownGood(int slot, Settler settler)
     {
-        var good = ((PutsDownGood)settler.Activity).Good;
+        var carried = (PutsDownGood)settler.Activity;
         var flag = Map.At(settler.X, settler.Y).LinkedSlot;
-        var place = flags[flag].FirstEmptyPlace();
-        layGood(flag, place >= 0 ? place : FlagPlaces - 1, good);
+        var place = flags[flag].FirstEmptyPlace() is >= 0 and var empty ? empty : FlagPlaces - 1;
+        layGood(flag, place, carried.Good);
+        if (carried.Destination is { } bound)
+        {
+            flags[flag].Places[place].SendTo(bound);
+        }
+
         history.RecordFlag(flag, EventType.PutGood, Cause.Settlers, history.SettlerId(slot).ToString());
         movement.Become(settler, new EntersBuilding(), movement.ResidueOf(settler.Activity) with { Mode = 0 });
         EnterHut(slot, settler);
@@ -193,9 +204,10 @@ public sealed class HutWork(
         if (building is { IsDemolishing: false })
         {
             settler.Timer = (ushort)door.TimeLeft;
-            if (door.EnteringStorage)
+            // The table at 0x43ca54 sends a storage's keeper to his own entry with any mode. Every other job enters a storage by the mode 0xfe.
+            if (door.EnteringStorage || settler.Job is CastleSettler)
             {
-                // The timer and stamp change is this rule's; EnterStorage records its own.
+                // The timer and stamp change is this rule's. EnterStorage records its own.
                 RecordWork(slot, EventType.Door);
                 walkHome.EnterStorage(slot, node, settler);
 
@@ -242,7 +254,7 @@ public sealed class HutWork(
         var here = Map.Index(settler.X, settler.Y);
         var (x, y, next) = movement.Neighbour(settler, 1);
         var standing = movement.Occupant(here);
-        if ((standing == slot || standing == 0) && movement.Occupant(next) == 0)
+        if ((standing == slot || standing is null) && movement.Occupant(next) is null)
         {
             var door = movement.BuildingAt(here);
             var shape = 0xd + movement.Height(next) - movement.Height(here);
@@ -342,7 +354,7 @@ public sealed class HutWork(
     }
 
     // A node the walk may step onto: not marked solid (the lake mark) and holding no settler.
-    bool Free(int index) => !Map.At(index).LakeMark && movement.Occupant(index) == 0;
+    bool Free(int index) => !Map.At(index).LakeMark && movement.Occupant(index) is null;
 
     // The direction a row entry names (0 east to 5 north, -1 for an entry that names none: a table with no row) where the
     // step it leads to is free; -1 for such an entry and for a node that is taken.
@@ -537,7 +549,7 @@ public sealed class HutWork(
 
         var here = Map.Index(settler.X, settler.Y);
         var (x, y, node) = movement.Neighbour(settler, 4);
-        if (movement.Occupant(node) != 0)
+        if (movement.Occupant(node) is not null)
         {
             settler.Frame = 0x55;
             settler.Timer = 0;

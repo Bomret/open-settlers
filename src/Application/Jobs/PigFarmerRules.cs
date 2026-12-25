@@ -55,44 +55,30 @@ public sealed class PigFarmerRules(JobParts parts) : JobRules<PigFarmer>(parts)
         registry.Register<TendsPigs>((slot, settler, _) => Work(slot, settler));
 
     /// <summary>
-    /// The handler of the pig farm's type (<c>0x42e0fa</c>) after its request for a worker, in the turn of each building that is no site:
-    /// with the worker inside, or where the request it just made found no worker, the rank of the flag's request for grain is the player's
-    /// start rank (<see cref="DistributionSetting.PigFarmGrain"/>) shifted right by the goods the building holds, on site and on the way, and 0 where it
+    /// The handler of the pig farm's type (<c>0x42e0fa</c>) after its request for a worker, in the turn of each building that is no site: on
+    /// the turns <see cref="FoodHutRequest.KeepsRank"/> names, the rank of the flag's request for grain is the player's start rank
+    /// (<see cref="DistributionSetting.PigFarmGrain"/>) shifted right by the goods the building holds, on site and on the way, and 0 where it
     /// holds eight or more. A building of another type is left alone.
     /// <para>
     /// **Stand-in:** the handler has no preamble that sets the pointer to the player block (the mill's has one): it reads the pointer the code
-    /// before it left in a scratch word. The castle's handler (not ported) sets that word to a map-table address on every turn, so in the
+    /// before it left in a scratch word. The castle's handler sets that word to a map-table address on every turn, so in the
     /// original a pig farm that runs after the castle in the same group of 32 slots, with no handler between them that loads the player
-    /// block, reads its rank from unrelated memory (the emulator shows 0 and the grain is never served). The engine does not model that
-    /// value and always reads the player word: a deliberate departure from the original in that case. For the turns while the worker is
-    /// on the way the emulator shows 0 and the request has no class before the worker's start routine runs; the engine writes 0 there.
+    /// block, reads its rank from unrelated memory (the emulator shows 0, and with the worker inside the grain is never served). The engine
+    /// does not model that value and always reads the player word: a deliberate departure from the original in that case.
     /// </para>
     /// </summary>
     public override void Turn(Building farm)
     {
-        if (farm.Type != BuildingType.PigFarm || farm.Constructing)
+        if (farm.Type != BuildingType.PigFarm || !FoodHutRequest.KeepsRank(farm))
         {
             return;
         }
 
-        byte rank;
-        if (farm.WorkerInside || farm.RequestFailed)
-        {
-            rank = FoodHutRequest.RankOf(
-                farm,
-                _movement.Tables.FillCounterOf(Good.Grain),
-                _settings[farm.Player].Rank(DistributionSetting.PigFarmGrain)
-            );
-        }
-        else if (farm.WorkerOnTheWay)
-        {
-            rank = 0;
-        }
-        else
-        {
-            return;
-        }
-
+        var rank = FoodHutRequest.RankOf(
+            farm,
+            _movement.Tables.FillCounterOf(Good.Grain),
+            _settings[farm.Player].Rank(DistributionSetting.PigFarmGrain)
+        );
         FoodHutRequest.SetRank(_movement, _flags, farm, Good.Grain, rank);
     }
 

@@ -11,7 +11,7 @@ namespace OpenSettlers.Tests;
 [TestClass]
 public sealed class InstallTests
 {
-    const string Descriptor = "{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"copy\"}";
+    const string Descriptor = "{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"copy\"}";
 
     static string BasicFolder() => PythonTool.InRepo("content", "basic");
 
@@ -136,10 +136,10 @@ public sealed class InstallTests
     {
         using var fake = new FakeInstall(withProgram: false).Put(
             "content.json",
-            "{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"later\"}"u8.ToArray()
+            "{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"older\"}"u8.ToArray()
         );
 
-        Refusal(fake.Root).Should().Contain("format version 2, and the engine reads version 1");
+        Refusal(fake.Root).Should().Contain("format version 1, and the engine reads version 2");
     }
 
     [TestMethod]

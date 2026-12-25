@@ -20,7 +20,7 @@ public sealed record ContentDescriptor
     public const string FormatName = "open-settlers";
 
     /// <summary>The format version the engine reads. A descriptor of another version is refused.</summary>
-    public const int ReadVersion = 1;
+    public const int ReadVersion = 2;
 
     /// <summary>The set's name.</summary>
     public required string Name { get; init; }

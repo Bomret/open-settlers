@@ -319,11 +319,14 @@ public sealed record Thing
     }
 
     // The building with the ID of its slot, and its flag and worker as IDs. A building that burns holds its countdown in the
-    // worker word, so it has no worker link; no worker is slot 0.
+    // worker word, so it has no worker link.
     static Thing Of(Game game, Building building, int slot)
     {
         var thing = Of(building, game.Tables.Catalog, game.Players.Military[building.Player]);
-        var worker = !building.IsDemolishing && building.Worker > 0 && building.Worker < game.Settlers.Count;
+        var worker =
+            !building.IsDemolishing && building.Worker is { } slotOfWorker && slotOfWorker < game.Settlers.Count
+                ? slotOfWorker
+                : (int?)null;
         var flag = FlagLink(game, building.Flag);
 
         return thing with
@@ -333,8 +336,8 @@ public sealed record Thing
                 .. thing.Values,
                 ("id", game.History.BuildingId(slot).ToString()),
                 .. flag is { } flagId ? [("flag-id", flagId)] : Array.Empty<(string, string)>(),
-                .. worker
-                    ? [("worker-id", game.History.SettlerId(building.Worker).ToString())]
+                .. worker is { } standing
+                    ? [("worker-id", game.History.SettlerId(standing).ToString())]
                     : Array.Empty<(string, string)>(),
                 .. StorageValues(game, slot),
                 // The knights the attack window offers player 0 against the building.

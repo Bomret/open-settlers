@@ -13,6 +13,12 @@
 # request words of its flag, which the digest covers, carry the class of gold. The game holds no gold here, so the request is never served and no other word moved.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"). The change: the castle's keeper carries each good handed out to the flag, in
+# place of the engine laying it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# reach the flags and the buildings, with the turns and the generator's draws that follow them. The keeper holds the flag's node on his way, so a settler bound
+# for it waits.
+# Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
+# stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
 expect seed = 1234567812345634
 expect size = 1
 wait 0.3
@@ -62,4 +68,4 @@ shot built 25 3 4 2
 list built
 # Re-pinned for the emergency program, which every game runs (docs/rules/emergency-program.md): the set-aside stones and planks come back and the
 # generator's words and the sites' requests move with them.
-expect digest = b13048de6a6282fb
+expect digest = 6a669d05c6523daa

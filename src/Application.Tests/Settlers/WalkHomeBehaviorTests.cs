@@ -23,7 +23,7 @@ public sealed class WalkHomeBehaviorTests
 
         ((bench.Movement.Occupant(bench.Map.Index(6, 6)), behaviour.IsWalking(slot), settler.Activity.GetType()))
             .Should()
-            .Be((slot, true, typeof(SearchesHome)));
+            .Be(((int?)slot, true, typeof(SearchesHome)));
     }
 
     [TestMethod]
@@ -177,7 +177,7 @@ public sealed class WalkHomeBehaviorTests
         ((bench.Movement.Occupant(node), settler.Activity))
             .Should()
             .Be(
-                (0, new WaitsInCastle { Storage = second.Slot }),
+                ((int?)null, new WaitsInCastle { Storage = second.Slot }),
                 because: "it waits in the item of the storage it entered, not the player's first"
             );
     }

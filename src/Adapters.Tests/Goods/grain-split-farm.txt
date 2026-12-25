@@ -8,10 +8,11 @@
 # a quarter and one for each level between (docs/rules/goods.md, "The search for a request"). The lines are reduced as in grain-split.txt: the
 # items of the mill's flag (f2), the pig farm's flag (f3), and the third flag (f4) (70 bytes, the request words at 0x42 to 0x45), the pig farm's
 # item (b2) and the mill's (b3), the castle's grain and pig counts, and the generator. The checks run from the pass 300, the first pass
-# with castle-off in effect. Before it the original's pig farm flag ranks 0 from the pass 98 to the pass 248 where the engine shows 0xff: that is
-# the castle-pointer regime of the pig farm's handler, which the engine replaces by the player word (a stand-in, docs/rules/pig-farming.md,
-# "The rank of the request for grain"), and the grain's search does not read it. The checks stop at the pass 700, before the grain is
-# carried the whole way (the engine's carriers are checked by their own fixtures).
+# with castle-off in effect. The original's pig farm flag ranks 0 from the pass 98 to the pass 427, where the engine shows 0xff: the request at
+# the pass 98 makes the pig farmer with the castle's handler on, the castle-pointer regime of the pig farm's handler, which the engine replaces
+# by the player word (a stand-in, docs/rules/pig-farming.md, "The rank of the request for grain"), and the handler writes the rank again at the
+# pass 428. The grain's search does not read the rank in between. The checks stop at the pass 700, before the grain is carried the whole way
+# (the engine's carriers are checked by their own fixtures).
 # The reduction, so that a reader runs the command again and compares: the verb prints a line per click and per pass, "pass=N phase=P clock=C"
 # and then fields "name=value", after a label of six words. A block line is "pass=N" or "click=<click>" followed by the fields below, in any
 # order (a reader finds them by name); a pass with none of them gives no line. f2, f3, and f4: the 70 bytes of the verb's f2, f3, and f4

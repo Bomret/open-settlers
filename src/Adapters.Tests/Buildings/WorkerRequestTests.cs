@@ -53,7 +53,7 @@ public sealed class WorkerRequestTests
 
         game.CastleStock.Count(Tool).Should().Be(tools);
         ConstructionWorld.OfJob(game, new Jobless()).Length.Should().Be(jobless);
-        game.Settlers[game.Buildings[1].Worker].Job.Should().Be(new Woodcutter());
+        game.Settlers[game.Buildings[1].Worker!.Value].Job.Should().Be(new Woodcutter());
     }
 
     [TestMethod]

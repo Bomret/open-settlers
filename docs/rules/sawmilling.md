@@ -42,7 +42,7 @@ The settler takes state `0x18` with byte 11 at 0.
 
 **Status:** confirmed; **emulated**.
 
-The building's handler (`0x42da0b`) runs in the building pass. It first requests a worker, where status bits 2, 6, and 7 are clear. While the worker is inside, status bit 6 is set, and the handler keeps the rank of the request for logs. It also keeps the rank after a request that found no worker: the routine of the request (`0x42be63`) leaves the word at `[edi]` with bit 6 set on failure, and the handler tests that bit next (`0x42da4c`), as the mill's handler does ([Milling](milling.md#the-rank-of-the-request-for-grain)). **Confirmed** from the instructions of `0x42da0b` and `0x42be63`; the engine reads the building's request-failed bit for it (`SawmillerRules.Turn`). **Inferred** departure: that bit stays set until the retry scan clears it, so the engine keeps the rank on every turn while it holds, where the program writes the rank only on the turn whose request failed (a later turn has status bit 2 set, so the handler's first test sees a nonzero mask). It is unobservable: the written value equals the stored one while the fill is unchanged, and no log class is asked before the worker's first start.
+The building's handler (`0x42da0b`) runs in the building pass. It first requests a worker, where status bits 2, 6, and 7 are clear. While the worker is inside, status bit 6 is set, and the handler keeps the rank of the request for logs. It also keeps the rank after a request that found no worker, or made one of a settler without a job: the routine of the request (`0x42be63`) then leaves the word at `[edi]` with bit 6 set ([The builder](construction.md#what-a-request-leaves)), and the handler tests that bit next (`0x42da4c`), as the mill's handler does ([Milling](milling.md#the-rank-of-the-request-for-grain)). **Confirmed** from the instructions of `0x42da0b` and `0x42be63`; the engine reads the building's request-failed bit for it (`SawmillerRules.Turn`). **Inferred** departure: that bit stays set until the retry scan clears it, so the engine keeps the rank on every turn while it holds, where the program writes the rank only on the turn whose request failed (a later turn has status bit 2 set, so the handler's first test sees a nonzero mask). It is unobservable: the written value equals the stored one while the fill is unchanged, and no log class is asked before the worker's first start.
 
 The fill byte at 9 of the building's item holds two counts. Its high nibble counts the logs on site, and its low nibble counts the logs on the way in. The carrier's handover adds `0x0f`. A request that serves the flag counts one more log on the way ([Goods at a flag](goods.md)). The rank at the flag's `0x45` is `0xff` shifted right by the sum of both counts where the sum is below 8. Otherwise the rank is 0.
 
@@ -69,7 +69,7 @@ A settler on either node, or a full flag, gives the frame `0x52` and the timer 0
 
 Otherwise he takes the flag's node. The frame is `0x0d` plus the height reached less the height left. The timer is the step's time scaled by the door's speed. He waits it out in state 5, which goes on in state `0xd` through byte 15.
 
-State `0xd` (`0x43c6aa`) puts the good of byte 11 on the first empty one of the flag's first seven places. Where those hold goods, it puts the good on the last place with no check. It writes 0 as the place's destination and sets bit 7 of the flag's byte 4. The plank gets its destination at the flag's next turn ([Goods at a flag](goods.md)). The destination is a site that asks for planks, or else the castle.
+State `0xd` (`0x43c6aa`) puts the good of byte 11 on the first empty one of the flag's first seven places. Where those hold goods, it puts the good on the last place with no check. It writes his word 12 as the place's destination and sets bit 7 of the flag's byte 4. Every worker that goes on at `0x43e1d0` has cleared that word just before, so his good has no destination. Only a storage's keeper lays a good with one ([Storehouse](storehouse.md#the-keeper)). The plank gets its destination at the flag's next turn ([Goods at a flag](goods.md)). The destination is a site that asks for planks, or else the castle.
 
 Byte 11 becomes 0. The sawmiller goes on as state 6 (`0x43c7ca`) into the building ([Woodcutting](woodcutting.md#the-start-at-the-hut)). The start routine then takes state `0x18`. With byte 11 at 0 it leaves the flag's request words alone.
 
@@ -99,8 +99,6 @@ A sawmill is taken down as every finished building is ([Removal](removal.md)), a
 
 ## Open leads
 
-- A second sawmill: the request's second way, a new settler made of a jobless one with a saw (good 22) from the stock
-  ([Settlers](settlers.md#the-request)); the castle holds one worker of job 6. guess
 - The state `0xb` with a settler waiting at the door: no draw run covers it. guess
 - The record move at `0x43fc2c` and the saw's sound (`0x43fc85`). guess
 

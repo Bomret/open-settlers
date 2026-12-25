@@ -102,6 +102,79 @@ public sealed class SettlerSearchTests
     static int SlotOf(Game game, Job job) =>
         Enumerable.Range(1, game.Settlers.Count - 1).First(slot => game.Settlers[slot].Job == job);
 
+    // The first castle's keeper has the settler slot 0. After the castle's fall he is a carrier and can wait in another storage.
+    static void FormerKeeperWaits(Game game, StorageItem storage)
+    {
+        var former = game.Settlers[0];
+        former.TakeUp(new Carrier());
+        former.Activity = new WaitsInCastle { Storage = storage.Slot };
+        GameBench.Run(game, 200);
+    }
+
+    [TestMethod]
+    public void ARoadRequestTakesTheSettlerOfTheSlot0FromTheStorageHeWaitsIn()
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        FormerKeeperWaits(game, second);
+
+        GameBench.Apply(game, CommandKind.PlaceFlag, 22, 8).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 22, 6, [2, 2]).Should().BeTrue();
+        // The flag pass asks for the road's carrier within its cycle.
+        GameBench.Run(game, 100);
+
+        game.Settlers[0].Activity.Should().NotBeOfType<WaitsInCastle>(because: "the slot 0 is a settler as any other");
+    }
+
+    [TestMethod]
+    public void TheSettlerOfTheSlot0DoesNotEraseTheEntryOfAnotherWaitingSettlerOfHisJob()
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        var other = Wait(game, second, new Carrier());
+        FormerKeeperWaits(game, second);
+        GameBench.Apply(game, CommandKind.PlaceFlag, 22, 8).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.PlaceFlag, 22, 4).Should().BeTrue();
+
+        GameBench.Apply(game, CommandKind.BuildRoad, 22, 6, [2, 2]).Should().BeTrue();
+        GameBench.Run(game, 40);
+        GameBench.Apply(game, CommandKind.BuildRoad, 22, 6, [5, 5]).Should().BeTrue();
+        GameBench.Run(game, 100);
+
+        new[] { game.Settlers[0].Activity, game.Settlers[other].Activity }
+            .Should()
+            .AllSatisfy(activity => activity.Should().NotBeOfType<WaitsInCastle>(), because: "both waited for a road");
+    }
+
+    [TestMethod]
+    public void TheSettlerOfTheSlot0IsFoundWhereNoListNamesHim()
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        FormerKeeperWaits(game, second);
+        second.ClearWaiting(new Carrier());
+        game.Roster.ClearWaiting(0, new Carrier());
+
+        game.Roster.CastleSettler(0, new Carrier()).Should().Be(0);
+    }
+
+    [TestMethod]
+    public void AWorkerRequestTakesTheSettlerOfTheSlot0()
+    {
+        var game = World();
+        var second = SecondStorage(game);
+        var former = game.Settlers[0];
+        former.TakeUp(new Woodcutter());
+        former.Activity = new WaitsInCastle { Storage = second.Slot };
+        GameBench.Run(game, 200);
+        var hut = Hut(game);
+
+        game.Roster.RequestWorker(hut, Woodcutters).Should().BeTrue();
+
+        former.Activity.Should().BeOfType<Leaving>();
+        second.LeavingCount.Should().Be(1);
+    }
+
     [TestMethod]
     public void AWorkerRequestTakesTheSettlerFromTheNearestStorageThatHoldsOneAndNotFromTheCastle()
     {
@@ -115,8 +188,8 @@ public sealed class SettlerSearchTests
         hut.Asked.Should().Be(near, because: "the second storage is one flag from the hut, the castle two");
         second.LeavingCount.Should().Be(1);
         game.CastleStock.LeavingCount.Should().Be(0);
-        game.CastleStock.Waiting(new Woodcutter()).Should().NotBe(0, because: "the castle keeps its woodcutter");
-        second.Waiting(new Woodcutter()).Should().Be(0);
+        game.CastleStock.Waiting(new Woodcutter()).Should().NotBeNull(because: "the castle keeps its woodcutter");
+        second.Waiting(new Woodcutter()).Should().BeNull();
     }
 
     [TestMethod]
@@ -202,7 +275,7 @@ public sealed class SettlerSearchTests
                 forester,
                 because: "the castle lies one generation beyond the second storage, which could only make him"
             );
-        second.Waiting(new Jobless()).Should().NotBe(0, because: "the second storage kept its settler without a job");
+        second.Waiting(new Jobless()).Should().NotBeNull(because: "the second storage kept its settler without a job");
         second.Count(ConstructionTables.ForesterTool).Should().Be(1);
     }
 
@@ -549,7 +622,7 @@ public sealed class SettlerSearchTests
         game.PlaceFinishedBuilding(BuildingType.Woodcutter, HutX, HutY).Should().BeTrue();
         game.StandWorkerInFinishedHut(BuildingType.Woodcutter, HutX, HutY).Should().BeNull();
         var hut = game.Buildings.Single(building => building.Type == BuildingType.Woodcutter);
-        var worker = hut.Worker;
+        var worker = hut.Worker!.Value;
         game.Removal.RemoveBuildingAt(HutX, HutY).Should().BeTrue();
 
         return worker;
@@ -579,7 +652,7 @@ public sealed class SettlerSearchTests
         WaitsIn(game, worker)
             .Should()
             .BeSameAs(item, because: "the storehouse is one flag from the hut's flag, the castle two");
-        for (var tick = 0; tick < 200 && item.Waiting(new Woodcutter()) == 0; tick++)
+        for (var tick = 0; tick < 200 && item.Waiting(new Woodcutter()) is null; tick++)
         {
             game.Tick();
         }
@@ -683,12 +756,12 @@ public sealed class SettlerSearchTests
         }
 
         item.JoblessCount.Should().Be(1, because: "a settler without a job entered the storehouse");
-        for (var tick = 0; tick < 200 && item.Waiting(new Jobless()) == 0; tick++)
+        for (var tick = 0; tick < 200 && item.Waiting(new Jobless()) is null; tick++)
         {
             game.Tick();
         }
 
-        item.Waiting(new Jobless()).Should().NotBe(0);
+        item.Waiting(new Jobless()).Should().NotBeNull();
         game.CastleStock.JoblessCount.Should()
             .Be((ushort)(castleBefore - 1 - 1), because: "the keeper was made of one, and one moved");
     }

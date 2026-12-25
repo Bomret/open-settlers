@@ -12,7 +12,10 @@ The recordings lie in these files:
 - `src/Adapters.Tests/Storage/storehouse-stands.txt` holds a stood storehouse with its stock, its waiting settlers, and its switch
   bytes. It also holds the first turn of a finished site's handler and its keeper's arrival, and the same with a full table.
 - `src/Adapters.Tests/Storage/storage-switches.txt` holds the panel's six buttons and the emptying of the castle's goods and settlers.
+- `src/Adapters.Tests/Storage/keeper-carry-out.txt` holds the hand-outs of a castle and of a storehouse, their keepers' ways out and in, and the direct path.
 - `src/Adapters.Tests/Buildings/storehouse-takedowns.txt` holds the take-down of a storehouse.
+- `src/Adapters.Tests/Storage/slot-releases.txt` holds the outstanding slots and the keeper's good when a storehouse or a served site goes, and at a refuse
+  press on the goods switch.
 - The scenario `capture-castle` of `src/Adapters.Tests/Military/military-capture.txt` holds the capture of a castle with settlers in it.
 
 Each take-down and capture recording runs to the end of the burn.
@@ -78,6 +81,66 @@ The flag's `+0x44` bit 7 is the mark the search for a storage reads ([The search
 goods", and `+0x42` bit 7 is the switch "accept settlers" ([The switches](#the-switches)). A keeper that arrives after a
 switch change writes both marks as accept again, and the item's bits stay.
 
+His entry when he comes back through the door (entry 4 of the table, `0x43ceea`) clears the link word of the building's node,
+sets state `0xc`, and sets the timer `0x3f`. It writes nothing in the storage item. So no list and no count of the item ever
+holds a keeper. The list word of job 4 would lie at `+0x4a`, which is the item's count of settlers leaving.
+
+**The carry-out** (state `0xc`, `0x438df7`). The castle's keeper is its first settler, who takes this state once the castle
+stands. A storehouse's keeper takes it at his start. At his turn he:
+
+1. Takes the time since his stamp off the timer. While it has not run out, he waits. After that the timer is 0.
+2. Does nothing while the item's word at `+0x4a` is not 0 (a settler is leaving) or the first outstanding slot is empty.
+3. Takes the good of the first slot into his byte 11 and its destination into his word 12. The second slot moves up: the byte
+   `+0x3b` goes to `+0x3a` and becomes 0, and the word `+0x3e` goes to `+0x3c` and stays as it is.
+4. Sets byte 15 to `0xd` and the state `0xb`, and takes that state's step in the same turn.
+
+The step out of state `0xb` (`0x43e228`) and the put of state `0xd` (`0x43c6aa`) are the ones of the workers
+([Sawmilling](sawmilling.md#the-step-out-and-the-plank)). He waits inside while a settler stands on either node or the flag is
+full. He lays the good with the destination of his word 12, steps back in, and enters by `0x43ceea`. The step writes his slot into the
+flag's node word, so he holds the node, and a settler who is bound for it waits next to it until he has gone back in.
+
+**Emulated:** in `castle` and `storehouse` of the recording, a keeper with a free flag lays the good 33 to 49 passes after he takes it.
+From the lay to his next look at the slots 33 to 50 passes go by. A keeper whose flag's node is taken waits with the frame `0x52`. The
+other scenarios show his waits and the wait for him:
+
+- `castle`: the road's carrier comes back for the laid good and stands next to the flag with the frame `0x54` while the keeper is on it.
+- `castle-full-flag`: eight stones lie on the castle's flag. The keeper waits at the door from the pass 264 to the pass 396. The carrier takes a stone at
+  the pass 384, and the keeper lays his good on the place that it left.
+- `castle-settler-leaves`: two geologists leave the castle from the pass 262 on. Both slots fill, and the keeper takes no good until the count at `+0x4a` is 0
+  (the pass 317).
+
+**The direct path** (`0x42a250` to `0x42a2e1`) is the end of a hand-out in `0x42965c`. It runs while the item's word at `+0x4a`
+is 0. It reads the worker's word (`+0xa`) of the building that the good goes to, and goes on only where that settler is in state
+`0xc`. It then gives him the good of the first slot, as his own turn does, with two differences: his word 12 takes the constant
+`0x3c`, which is the offset of the slot's destination in the item, and the step out begins at his next turn. The good's flag looks for
+a way to the flag slot `0x3c`. Where none leads there, the good gives that destination up and goes on as a good with none
+([Goods at a flag](goods.md)).
+
+**Inferred:** no game takes this path. A building that asks for goods has a worker in another state or none, and with none its word names
+the settler slot 0. A real game's slot 0 holds a dummy in state 0 (`0x421530`). **Emulated:** `direct-path` writes a keeper's slot into the served
+building's word by hand. In a harness game without the setting `dummy=settler` the castle's keeper has the slot 0, so the verbs with the phase routine blank the
+state byte of slot 0 for the call of `0x42965c` (`tools/GhidraDump/README.md`).
+
+**In the engine:** `StorageDistribution.TakeDirectly` ports the path although no game reaches it, so that the hand-out is the program's
+routine whole and `direct-path` holds it. A building with no worker names none, and one that names the settler slot 0 names a settler like any
+other.
+
+## The outstanding slots
+
+**Status:** confirmed (`0x429771`, `0x42a16a` to `0x42a24a`), **emulated**.
+
+A storage item holds two goods it has handed out and its keeper has not taken yet. The bytes `+0x3a` and `+0x3b` are the goods, 0
+for none. The words `+0x3c` and `+0x3e` are their destinations, a flag's slot or 0. The allocation of the item (`0x45dd1c`)
+clears both slots.
+
+A hand-out puts the good into the first slot where that is empty, and else into the second. It lists only storages whose second
+slot is empty, so a storage with two goods hands nothing more out. The test comes before the one of the goods switch (`0x429784`), so it holds back
+an emptying storage too ([The switches](#the-switches)). It does not look at the room on the storage's flag, and it asks for no
+keeper. So a castle under construction and a storehouse whose keeper has not arrived each fill their two slots and stop. The keeper
+carries both goods out when he takes his place.
+
+What a take-down, a release, and the goods switch do to the slots stands in [Removal](removal.md#the-goods-a-storage-has-handed-out).
+
 ## A settler waiting in the storehouse
 
 **Status:** confirmed (`0x43cd06`, `0x43cc5f`, `0x438eeb`), **emulated**.
@@ -99,7 +162,8 @@ head is cleared where it names him.
 castle, and `0xa`, the storehouse. The branch runs after the territory update where the type is `0x60`. Where bit 4 of the
 building's byte 5 is set (the item stands) it:
 
-1. Counts the goods in the item's request fields lost (`Good_CountLost`, `0x462c8d`). It takes the words at `+0x20` and
+1. Counts the goods in the item's [outstanding slots](#the-outstanding-slots) lost (`Good_CountLost`, `0x462c8d`,
+   [Removal](removal.md#the-goods-a-storage-has-handed-out)). It takes the words at `+0x20` and
    `+0x22` of the item off the total of resource 1 (`+0x4c` of the game state).
 2. Frees the item (`Table120_Free`, `0x45e012`). The goods in stock are gone with it.
 3. Walks the settler table up to its high-water mark. A settler whose node is the building's and whose state is 1 or 15 is a
@@ -163,8 +227,8 @@ site](construction-materials.md#the-castles-hand-out)):
 - A storage keeps the best rank above 15 its own flags found. After each level that reached a new flag, every storage's best
   rank grows by a quarter and one (up to 255). A storage at 255 searches no further.
 - Then each storage that found a request hands out, from the last listed down to the first. The request's rank becomes 0, the
-  site counts one more good on its way, and the stock falls by one. The good goes into the storage's first free outstanding
-  slot with the destination.
+  site counts one more good on its way, and the stock falls by one. The good goes into the storage's first free slot with the
+  destination ([The outstanding slots](#the-outstanding-slots)).
 
 **Emulated:** these scenarios record the hand-out:
 
@@ -180,7 +244,7 @@ site](construction-materials.md#the-castles-hand-out)):
 ## The switches
 
 **Status:** confirmed (`0x447956` to `0x447ba6`, `0x429784`, `0x438eeb`, `0x42ede2`). **Emulated**
-(`src/Adapters.Tests/Storage/storage-switches.txt`) for the six handlers. Also emulated (`settler-searches.txt`,
+(`src/Adapters.Tests/Storage/storage-switches.txt`) for the six handlers and the two empty-outs. Also emulated (`settler-searches.txt`,
 `storage-searches.txt`) for a press while a settler or a good is on its way to the storage.
 
 A storage has two switches, one for goods and one for settlers, each set to accept, refuse, or empty out. The panel of a castle
@@ -210,6 +274,7 @@ The releases are two parts of `Flag_ReleaseGoods` (`0x4312ed`):
   whose destination is the flag loses it.
 - So does each good on a place of any flag (the shared tail `0x43144f`). A good with a direction keeps none, and its flag gets
   its turn again, as the take-down's release does ([Removal](removal.md#taking-a-building-down)).
+- The same tail empties each storage's outstanding slot that names the flag ([Removal](removal.md#the-goods-a-storage-has-handed-out)).
 
 A good with no destination looks for a storage again at its flag's next turn, and a refusing storage is no pick.
 
@@ -224,14 +289,19 @@ What the switches change:
 - **The searches.** A flag with bit 7 of `+0x44` clear is no storage to the search for a good with no request
   (`Flag_StorageSearch`, `0x45d3ea`). A flag with bit 7 of `+0x42` clear is none to the settlers' searches (`0x42b678`,
   `0x42c041`, and the pick `Storage_Pick`, `0x45d09b`). **Emulated:** the bits the buttons write (`storage-switches.txt`,
-  `panel-buttons`). The searches' reading of the bits is confirmed by address and tested on made-up tables. No recording of a
-  search over a refusing storage exists.
+  `panel-buttons`). The searches' reading of the bits is confirmed by address and tested on made-up tables. The scenarios
+  above emulate two searches that pass a refusing storehouse by: the good's search and the pick of a settler on his way home.
 - **Emptying goods.** The hand-out routine (`0x42965c`) lists a storage for the race only with byte 1 bit 1 clear. For an item
-  with the bit set (`0x429784`), the branch to `0x429901` goes through the good numbers 25 down to 0. It takes a good whose
+  with the bit set (`0x429784`), the branch to `0x42992b` goes through the good numbers 25 down to 0. It takes a good whose
   stock word is not 0. Of those, it takes the one with the greatest byte in the player's evacuation order. The byte must be
   above 0 and above every earlier one.
-  With none it does nothing. Otherwise the stock falls by one, and the good number plus 1 goes into the item's first free
-  outstanding slot (`+0x3a`, else `+0x3b`) with destination 0. The goods settler carries it to the flag later.
+  With none it does nothing. Otherwise the stock falls by one (`0x429893`), and the good number plus 1 goes into the item's first free
+  outstanding slot (`+0x3a`, else `+0x3b`) with destination 0 (`0x4298a1` to `0x4298fb`). The branch runs at each step of the drawn order
+  until both slots are taken. It does not look at the room on the flag. The [keeper](#the-keeper) carries the good to the flag,
+  where it lies with no destination.
+- **Emulated** (`storage-switches.txt`, `castle-goods-empty-out`): the button is pressed at the pass 200. Two goods leave the stock at the pass 229, and
+  each further one at the first routine after the keeper took a good (the passes 262, 328, 394, and so on). The first four reach the flag at the passes
+  264, 330, 396, and 478. The gold (code 15), of the highest order, goes first, and the gold ore (code 14) follows.
 - **The evacuation order** is the player block's bytes from `+0x60`. `Player_SetGoodsOrder` (`0x445643`) writes them, and the
   panel's reset button `0x447e1c` calls it. The order's bytes by good code are:
   - Codes 1 to 10: 5, 3, 6, 1, 2, 4, 7, 8, 9, 10.
@@ -276,17 +346,11 @@ without this part. The play-script verb is `set-switch <x> <y> goods|settlers ac
 The engine departs in these places:
 
 - **Stand-in:** the panel's refuse and empty-out buttons act on a plain click. The engine tests no second pointer button.
-- **Stand-in:** the goods an emptying storage hands out lie on the storage's own flag at once, with no destination. The
-  hand-out's stand-in does the same (below). The original's outstanding slots and its goods settler's carry-out are not
-  ported. So an
-  emptying storage hands out one good per step and cycle until its stock is gone. The original takes at most two into its
-  slots, and the next after the settler has carried one out. The recording `castle-goods-empty-out` shows two goods leave the
-  stock at the first routine, the third 33 passes later. `StorageSwitchRecordingTests` compares the order of all recorded
-  departures from the stock, which is the original's, and no timing. The goods settler's carry-out and the outstanding slots
-  are a later feature.
 - **Stand-in:** the evacuation order is a rule table value of each good (`GoodEntry.EvacuationRank`), the same for every
   player. The History Edition source reads it from `0x445643`. The basic set's rank is the good's transport priority. The
   original keeps the order in the player block, where a panel changes it. The engine has no such panel.
+- `StorageDistribution.Evacuate` is the empty-out branch. `StorageSwitchRecordingTests` compares the stock, the slots, the keeper's bytes, and the goods of
+  the castle's flag with `castle-goods-empty-out` after each pass.
 - A refusing or emptying goods switch runs the goods part of the release (`0x4311e6`). `Removal.ReleaseCarrierGoods` is the
   loops of the take-down's release without its settlers part.
 - A settler on its way to a storage whose settlers switch changes is sent to pick again at once (`SetSwitchHandler`). It
@@ -320,8 +384,21 @@ large castle), and its site is served and built as any large building's is.
   gold total and the morale rise with the 10). The emulator stands the storehouse's first turn at the stand, so its tail runs
   one building turn earlier than the engine's. `MilitaryGoldTests` compares the lines from the pass 97 on.
 - **The keeper** is the start routine of job 0 (`CarrierRules.Start`). The carrier the building asked for (the building's
-  worker slot names him) clears the node's link and marks the flag as a storage's (`Flag.IsStorage`). He becomes the goods
-  settler of the storage (job 4, state 12, timer `0x3f`).
+  worker slot names him) clears the node's link and marks the flag as a storage's (`Flag.IsStorage`). He becomes a castle
+  settler (job 4, state 12, timer `0x3f`). `CastleRoster.KeepStorage` is his turn in state 12 (`BuiltCastle`), of the castle's
+  keeper too. `HutWork` holds his step out and the put (`StepsOutWithGood` and `PutsDownGood`, which carry the good and its destination), and
+  `WalkHomeBehavior.EnterStorage` his way back in.
+- **The outstanding slots** are `StorageItem.FirstOutstanding` and `StorageItem.SecondOutstanding`. The digest mixes them for each storage whose
+  slots are not as the allocation leaves them.
+- **The engine's settler table has no dummy.** So the first castle's keeper has the settler slot 0, where a real game's has the slot 1.
+  Every word that names a settler is therefore empty by its own value. `SettlerMovement.Occupant`, `StorageItem.Waiting`, `Building.Worker`,
+  `Building.Asked`, and `KnightInside.Previous` hold no settler as null. So the keeper of the slot 0 holds the flag's node, waits in a list, and
+  takes a building as every other settler does. An exporter writes 0 for none, and for the slot 0 too. `Game.Digest` tells the two apart in the
+  lists and in a building's worker.
+  The castle's scenarios of the recording run with the harness's setting `dummy=settler`, and their replay puts a settler into the slot 0 first. So the
+  engine's keeper has the recorded slot there. One departure is left: the settler pass takes the slots by their number modulo 16, so the turns of
+  the settler in the slot 0 come one pass before the original's.
+- **He is drawn** as a carrier, with the good on his step out of the door ([Settlers](settlers.md)).
 - **Stand-in:** a settler that walks into a storage and is not the one its request picked is no worker of it. The request sets
   `Building.Asked` where it picks a settler (`0x42be63`). `WalkBehavior.Enter` sets no bit 6 and leaves bit 7 as it stands for
   another settler. So a storehouse that waits for its keeper keeps asking for him (before the request) or keeps its keeper on
@@ -332,7 +409,7 @@ large castle), and its site is served and built as any large building's is.
   replays the scenarios `site-keeper` and `site-table-full`. It compares the building's bytes and the item's owner, flag,
   and building words. It also compares the keeper's bytes up to his start and the flag's two bytes with `stand-stock`
   (`site-keeper` keeps no flag
-  token, so the flag's bytes stand on that capture). The keeper's turns in state 12 are not ported.
+  token, so the flag's bytes stand on that capture).
 - **A layout** stands a finished storehouse with its keeper walked in from the castle, as the other layout workers are
   (`WalkBehavior.StandWorkerInHut`). Its first turn runs at the first pass.
 
@@ -343,11 +420,9 @@ The searches of the goods are ported over every storage of the player. `GoodsTra
 mark for the castle's flag, and the keeper's start sets it for a storehouse's. `StorageDistribution` races the listed storages
 (`FlagRequestSearch.Race`, which the good's own search runs with one start).
 
-**Stand-in:** the engine lays a handed-out good on the storage's own flag at once, on its first empty place, and keeps no
-outstanding slots. So it lists no storage whose flag holds no empty place. A storage is never held out of the list by two
-goods that wait for the storage's settler. The original's settler carries the good out about 130 passes later, so the
-recordings are compared up to the first such lay. A storehouse with no keeper does not hand out in the original either way,
-since no keeper takes the good out. The engine's stand-in hands out whatever the item holds.
+A listed storage's good goes into its outstanding slots, and its keeper carries it out ([The keeper](#the-keeper)).
+`KeeperCarryOutRecordingTests` compares the slots, the keeper's bytes, and the goods of the storage's flag after each pass. In `castle` it also compares
+the waiting carrier's bytes, and in `castle-settler-leaves` the count of settlers leaving.
 
 The settler searches are `StorageSearch`, which `CastleRoster` and `WalkHomeBehavior` use:
 
@@ -416,20 +491,15 @@ storehouse's count of settlers without a job goes from 1 to 0 and its count sent
   building that is taken down does the same. The same release covers a settler sent to another storage by the move of settlers
   without a job (`RequestJobless`, mode `0xfe`, job 21).
 - The settler enters the item of the storage at the flag it reaches and waits in that item's list. A settler without a job is
-  counted in its `+0x40` (`0x43cc5f`). The entry of job 4 (`0x43ceea`) is not ported.
+  counted in its `+0x40` (`0x43cc5f`).
 - **The take-down** (`Removal.FreeStorage`) runs in `TakeBuildingDown` for every building that has a storage item. That covers
   a click, the computer's take-down, the radius-2 sweep of a capture (`Removal.HandOver`), and a lost node
   (`Removal.TakeDownLostNode`).
-- The take-down takes the stock's gold goods off the total of resource 1 and frees the item with its stock. The settlers on the
+- The take-down counts the goods of the outstanding slots lost and takes the stock's gold goods off the total of resource 1. It frees the item with its stock. The settlers on the
   building's node in the activities of states 1 and 15 go on in slot order. The first twelve go to state `0x1c`, and each
   further one is freed. A freed knight takes its weight off its owner's strength and its level's count
   (`PlayerBlocks.KnightsAt`). The keeper is sent home by the worker branch (`SendWorkerHome`).
-- **Not ported:** the count of the other jobs, since the engine holds only the knights'. Also not ported are the goods of the
-  item's outstanding slots (`+0x3a` to `+0x3e`) counted lost by `Good_CountLost`. The last loop of `0x4312ed` clears those
-  slots, and it is not ported either. It clears the second slot where its flag word names the released flag. It moves the
-  second slot into the first where the first names it. The engine's storage lays a handed-out good on its own flag at once,
-  so
-  it holds no slot.
+- **Not ported:** the count of the other jobs, since the engine holds only the knights'.
 - **Emulated:** `down-store-few` and `down-store-many` of `src/Adapters.Tests/Buildings/storehouse-takedowns.txt`, quoted by
   `StorehouseTakeDownTests`.
 - A click on an own storehouse gets click class 3 of the check `0x44b6e6`, so the remove tool offers it. The storehouse has
@@ -450,9 +520,6 @@ storehouse's count of settlers without a job goes from 1 to 0 and its count sent
   `EmergencyCheck`, [Emergency program](emergency-program.md)).
 - The castle's own settler, in state 10 while the castle is built, stands by with nothing to build where its castle burned
   (`CastleRoster.StandByCastle`). The original writes the freed slot's bytes, which no routine reads.
-- **Stand-in:** the engine lays a handed-out good on the flag at once. The original's goods settler (job 4, states 11 and 12)
-  carries it out and frees the outstanding slots `+0x3a` to `+0x3e` only then. The recordings of the fall compare up to the
-  first hand-out, which none of them reaches.
 - The `home-no-storage-left` replay (`SettlerSearchRecordingTests`) clears the castle flag's storage mark and takes no castle
   down. The `home` verb's world keeps the flags and roads after the castle's fall (the recording's searches find them). The
   engine's fall takes the owner's land and with it every flag.

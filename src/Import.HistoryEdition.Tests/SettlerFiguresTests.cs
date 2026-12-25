@@ -289,10 +289,9 @@ public sealed class SettlerFiguresTests
         Map? map = null
     ) => SettlerTerms.Entries(tables, Terms(settlers, clock, map));
 
-    // A job draws its figure through its handler (0x43f744 plus 8 for each job); a job the engine holds no handler for, such as the
-    // castle's own settler or a settler without a job, draws nothing, even where it walks.
+    // A job draws its figure through its handler (0x43f744 plus 8 for each job); a job the engine holds no handler for, such as a
+    // settler without a job, draws nothing, even where it walks.
     [TestMethod]
-    [DataRow(4)]
     [DataRow(21)]
     public void ASettlerOfAJobWithoutAFigureHandlerIsNotDrawn(int job)
     {
@@ -359,6 +358,32 @@ public sealed class SettlerFiguresTests
         var entries = Entries(Tables(), [Carrier(mode: 7, state: 0xe)]);
 
         entries.Should().Equal([2353, 3003]);
+    }
+
+    // A storage's keeper draws in the carrier's figures (the handler 0x43f8a4 of job 4 goes on in the carrier's): with the row of his good on
+    // the step out of the door that lays it down next, and with none on the way back.
+    [TestMethod]
+    public void AStoragesKeeperIsDrawnWithTheGoodHeCarriesOut()
+    {
+        static Settler Keeper(Activity activity) => new(new CastleSettler(), 0, 4, 3, 0, activity) { Frame = 7 };
+        var tables = Tables();
+        var log = Carrier(mode: 7, state: 3).Activity is WalksRoad { Load.Good: var good } ? good : Good.None;
+
+        var carries = Entries(
+            tables,
+            [
+                Keeper(
+                    new WaitsOutStep
+                    {
+                        Then = new PutsDownGood { Good = log, Destination = 2 },
+                    }
+                ),
+            ]
+        );
+        var back = Entries(tables, [Keeper(new WaitsOutStep { Then = new EntersBuilding() })]);
+
+        carries.Should().Equal([2353, 3003]);
+        back[0].Should().Be(1953);
     }
 
     [TestMethod]

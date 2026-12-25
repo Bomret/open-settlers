@@ -1,15 +1,15 @@
 # The computer opponent builds a storehouse (docs/rules/computer-build.md, goal 10) on layouts/computer-opponent.jsonc with the basic content set: player 1 places
-# a storehouse at tick 26450 (the build task's goal 10), it is finished at 29639, and its keeper is inside at 29753. Nobody gives a command for player 1. The node,
+# a storehouse at tick 34221 (the build task's goal 10), it is finished at 35133, and its keeper is inside at 35280. Nobody gives a command for player 1. The node,
 # like those of basic-computer-opponent, is what the opponent's decisions reach from the seed, the layout, and the basic set's rules. The script checks the finished
 # storehouse and its keeper by node and player. The switches the building review sets on it show in no dump field and in no panel (a panel opens for a person's
 # storage only), so StorehouseReviewTests checks them against the recordings. Run it with no install:
 #   sh tools/play-run.sh basic-computer-storehouse --layout layouts/computer-opponent.jsonc --content content/basic --fps 10
 wait 0.3
-fast-forward until ticks >= 30000 max 31000
+fast-forward until ticks >= 36000 max 37000
 wait 0.3
-name store 24 13 storehouse
+name store 25 15 storehouse
 expect store.player = 1
 expect store.constructing = false
 expect store.worker > 0
-shot storehouse 24 13 7 4
+shot storehouse 25 15 7 4
 list late

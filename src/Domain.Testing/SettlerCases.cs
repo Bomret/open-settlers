@@ -141,6 +141,7 @@ public static class SettlerCases
         new Stonecutter(),
         new Digger(),
         new Builder(),
+        new CastleSettler(),
         new Forester(),
         new Sawmiller(),
         new Miller(),

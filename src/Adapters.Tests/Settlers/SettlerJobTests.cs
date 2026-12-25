@@ -104,7 +104,7 @@ public sealed class SettlerJobTests
             game.Tick();
         }
 
-        var slot = game.Buildings[1].Worker;
+        var slot = game.Buildings[1].Worker!.Value;
         var worker = game.Settlers[slot];
         var id = game.History.SettlerId(slot);
         // The engine has no builder outside the castle, so the hut's woodcutter is given the builder's job: the test shows

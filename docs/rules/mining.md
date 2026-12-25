@@ -32,7 +32,7 @@ player's emergency program, which every player runs ([The emergency program](eme
 **Status:** confirmed.
 
 The handler of each mine type (`0x42dab6`, `0x42db94`, `0x42dc72`, `0x42dd50`) asks for its miner as the other buildings do. With the miner
-inside, it keeps the rank of its flag's first request word: the high byte of the player's food setting of the type (`+0x140`, `+0x142`,
+inside, and after a request that found none or made one of a settler without a job ([The builder](construction.md#what-a-request-leaves)), it keeps the rank of its flag's first request word: the high byte of the player's food setting of the type (`+0x140`, `+0x142`,
 `+0x144`, `+0x146`) shifted right by the food the mine holds, on site and on the way (the two nibbles of byte 8), and 0 where it holds eight or
 more. It is the same rank rule as the mill's request for grain ([Milling](milling.md#the-rank-of-the-request-for-grain)). The castle hands a
 food good to the mine's flag, and the hand-out takes the rank back to 0 until the next turn of the handler.
@@ -90,7 +90,7 @@ made once for each time the word reaches `0x8000`: a mine that digs again and th
 good keeps the word it was placed with. The engine records the report as the event `mine-empty` on the mine (the slot list of the messages is
 not ported: nothing reads or clears it).
 
-The emulator shows the report once: the scenario `mine-granite-empties` (`src/Adapters.Tests/Jobs/mine-work.txt`) has it in the pass 11816 as `empty=1`,
+The emulator shows the report once: the scenario `mine-granite-empties` (`src/Adapters.Tests/Jobs/mine-work.txt`) has it in the pass 12163 as `empty=1`,
 and the scenarios `mine-empty-type-5-computer` to `-type-8-computer` (`src/Application.Tests/Computer/emergency-program.txt`) show the message call `msg=`
 for each type. The recordings hold no player bytes: bit 3 of byte 2 and bit 5 of `+0x163` come from the routines `0x431c31` and `0x43dae0`.
 

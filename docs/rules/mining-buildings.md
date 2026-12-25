@@ -14,9 +14,8 @@ The placement, the materials, and the builder are in [Build sites](build-sites.m
 
 - The four mines stand on the mountain node 13,5 of the map of the seed `1234,5678,9ABC` (flag 14,6). The site takes the object code 2 and the
   progress word 1, no digger is asked for, and the builder takes the planks and the stone in the order of the type's table with the blows of
-  its steps. Every mine stands at the pass 3841. The four large sites (node 14,8) wait for the digger first. They stall as the watchtower and
-  the large castle do ([Military buildings](military-buildings.md)): the last plank is handed out and counted on the way but never reaches the
-  site, so the fixtures end at the site's last change.
+  its steps. Every mine stands at the pass 3924. The four large sites (node 14,8) wait for the digger first. The smelters stand at the
+  pass 5541, the toolmaker at 7323, and the weaponsmith at 4172.
 - A weaponsmith with no settler of his job waiting in the castle is made of a settler without a job and takes the hammer and the pliers (20 and 20
   after 21 and 21). With the pliers (or the hammer) missing the request fails at each turn (status bit 2 set, then cleared by the retry scan),
   nothing is taken, and once the tool is in the stock the request makes him. The toolmaker's request is met by the castle's own toolmaker, the
@@ -145,7 +144,7 @@ smelter asks for its worker through the second way, which makes one of a settler
 - `Miner`, `SmelterWorker`, `Toolmaker`, `Weaponsmith`, and `Geologist` are jobs of the catalog; each job's rules run the start routine and
   give the worker his state's work: `MinerRules` state `0x1d` ([Mining](mining.md)), `SmelterWorkerRules` state `0x1e`
   ([Smelting](smelting.md)), `WeaponsmithRules` state `0x27` ([Weaponsmithing](weaponsmithing.md)), and `ToolmakerRules` state `0x28`
-  ([Toolmaking](toolmaking.md)). **Not ported** (the miner, the toolmaker, and the weaponsmith): the flag's request bytes the start writes, the player statistic, and the figure frames of carried goods.
+  ([Toolmaking](toolmaking.md)). **Not ported** (the miner, the smelter worker, the toolmaker, and the weaponsmith): the player statistic.
 - `content/basic/rules/buildings.jsonc` states stand-in values for the basic set, and `content/basic/rules/jobs.jsonc` names its jobs. They
   are of the project's own making and differ from the program's. Its mine sites are drawn with the small scaffold, a **stand-in** for the
   original's scaffold object.

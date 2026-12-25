@@ -109,12 +109,15 @@ byte's low nibble, the mark `0xff`); `RemovalLogicTests` holds a test of the eng
 
 **Status:** confirmed for the woodcutter's hut (the type 2), emulated.
 
-`Building_Remove` marks the building with bit 5 of its status byte, the mark of a building that is taken down. The attack count `0x444954` and the launch `0x44ad82` skip a marked building ([the attack](military-attack.md)). The click does not reach the branch for the castle's node, whose class is 0, or the branches of the other types. The routine also clears the bit `0x02` of the node's flag byte and the bit `0x10` of the
+`Building_Remove` marks the building with bit 5 of its status byte, the mark of a building that is taken down. The attack count `0x444954` and the launch `0x44ad82` skip a marked building ([the attack](military-attack.md)). The castle and the storehouse have a branch of their own ([the take-down](storehouse.md#the-take-down)), and so have the military buildings ([below](#taking-a-military-building-down)). The click does not reach the castle's, because its node has the class 0. The routine also clears the bit `0x02` of the node's flag byte and the bit `0x10` of the
 flag's. It clears the building's fill bytes, clears the class bytes at `0x42` and `0x44` of its flag (a building site's requests, whose ranks stay,
 [Materials for a building site](construction-materials.md#the-request-words)), takes the status bits 3 and 4 off, puts `0x7ff` in the word that held the worker's slot
 and the clock in the word at 14. If the worker is inside (bit 6) the bit goes and the worker walks home: a settler of the job 4
 loses its job and mode, its timer is 0, and it takes state `0x19` where its node's settler word is its own slot, else `0x1c` (the
-claim of the node, then `0x19`). A worker that is outside (walking to the hut, or cutting) is not touched by this routine. A building site is taken down by the same
+claim of the node, then `0x19`). Bit 6 stays set while the worker is out at his work, so he is sent home in the same way, from where he
+stands (**emulated**: `forester-out`, `stonecutter-out`, `farmer-tending`, and `fisher-fishing` of `removals.txt`). A worker on his way to the
+building has not set bit 6 yet. This routine does not touch him, and the release below sends him home (**emulated**: `builder-on-the-way` of
+`construction-removal.txt`). A building site is taken down by the same
 routine ([below](#taking-a-building-site-down)).
 
 Then what waits for the building at its flag is released (`Flag_ReleaseGoods`, `0x4312ed`): a settler on its way to the flag with the
@@ -129,10 +132,51 @@ The building burns: the building pass (`0x42cb2d`) takes the clock since its las
 falls past the free slots at its end). It takes about 8 turns, 264 passes.
 
 **Emulated:** the games `hut-inside` (the worker is inside at the pass 571; it takes state `0x19` and walks home to the castle; the building
-burns until its slot is free at the pass 857) and `hut-flag-freed` match. **Inferred, not ported:** the buildings' and the castle's counts in
-the player block, the outstanding slots of the storage items (the last loop of `0x4312ed`, [Storehouse](storehouse.md#in-the-engine)), a worker that is outside the hut (what it does when
-it comes back to a hut that is gone is not recovered), the castle's branch (the territory), and a good whose
-destination flag holds no building (the program reads a null pointer there; the engine leaves it).
+burns until its slot is free at the pass 857) and `hut-flag-freed` match. **Inferred, not ported:** the counts of buildings by type in
+the player block, and a good whose destination flag holds no building (the program reads a null pointer there; the engine leaves it).
+
+### The goods a storage has handed out
+
+**Status:** confirmed (`0x4617fd`, `0x4312ed`), **emulated** (`src/Adapters.Tests/Storage/slot-releases.txt`).
+
+A good that a storage has handed out lies in one of the two [outstanding slots](storehouse.md#the-outstanding-slots) of the storage's item, or in
+the hands of the storage's keeper, until he lays it on the flag. The fill byte of the site that it is bound for counts it.
+
+**The storage goes.** `Building_Remove` counts the good of the first slot lost toward the slot's destination (`Good_CountLost`, `0x462c8d`,
+[A good that is lost](#a-good-that-is-lost)), then the good of the second slot, which it reads only where the first slot holds a good (`0x461a42` to
+`0x461a78`). After that it takes the stock's gold off the total and frees the item. A fill byte that counts one less lets its site ask again.
+
+**The keeper is outside.** The branch that sends the worker home sets byte 11 of a settler of the job 4 to 0 (`0x461f8a`). A keeper with a good in his hands loses it with
+his job and walks home. His word 12 is not read, so the site is not told, and its fill byte stays one too high.
+
+**The flag a good is bound for is released.** `Flag_ReleaseGoods` runs for the flag of a building that goes, and changes nothing else about the
+storage:
+
+- A keeper with a good for the flag in his hands (state 3 or `0xd`, or state 5 or `0xb` with the next state `0xd`) keeps the good, and its destination becomes 0.
+  He lays it as a good with no destination.
+- The last loop (`0x431882` to `0x431924`) looks at each storage item in use, of every player. Where the second slot's word `+0x3e` names the flag, its good `+0x3b` becomes 0 and
+  the word stays. Then, where the first slot's word `+0x3c` names it, the second slot moves up as in the
+  [carry-out](storehouse.md#the-keeper). The loop does not test whether a slot holds a good, so a free first slot whose word still names the flag takes the
+  second slot's good.
+
+A good taken out of a slot is gone. It does not return to the stock, and nothing counts it lost.
+
+**The goods switch.** The refuse and the empty-out button of the goods switch run the goods part of the release (`0x4311e6`) for the storage's own flag. Its tail
+(`0x43144f`) runs through the same loop. It empties the slots of every storage that name the storage's flag. Goods that the storage's own slots hold for other flags stay, and
+its keeper goes on carrying them out.
+
+**Emulated:** a storehouse serves two sites, and the castle has nothing to hand out.
+
+- `storehouse-down`: the storehouse goes with a plank for each site in its slots. The fill bytes of both sites fall by one at once. The castle, which has planks
+  again, hands out for both sites from the seventh pass after the take-down on.
+- `flag-first-slot`, `flag-second-slot`, `flag-both-slots`: a site goes, and the slots with a plank for it are emptied. The slot that stays moves up where it
+  was the second one.
+- `keeper-outside`: the storehouse goes while its keeper stands on the flag. The two goods of the slots count lost, and the plank in his hands does not.
+- `keeper-outside-site-down`: the site that the keeper's plank is bound for goes. He lays the plank with no destination.
+- `goods-refused`: a refuse press sets bit 0 of the item's byte 1 and leaves both slots as they are.
+
+The loop's use of a word that a free slot keeps is confirmed by address and tested on made-up tables.
+`play/storehouse-slot-goods.play` and `play/storehouse-keeper-outside.play` play the take-down, the refuse press, and the release on the basic set.
 
 ### The burning draw
 
@@ -180,7 +224,7 @@ loses his job and walks home as the miller does; the meat in his hand is lost, a
 
 The same routine takes a finished farm (type 0xc, a large building) down. The games `farmer-inside` (the farmer searches for a node at the
 pass 600) and `farmer-tending` (he is out on the fields at the pass 1200) of `removals.txt` match the engine byte for byte. The farmer inside
-loses his job and walks home as the woodcutter does. A farmer outside is not touched by the routine, as no settler outside is. The fields are
+loses his job and walks home as the woodcutter does. The farmer out on the fields takes state `0x19` where he stands and walks home. The fields are
 objects of the map and the routine does not read them: the field he sowed, and any other, stands on and goes on growing and decaying in
 the object pass ([Farming](farming.md#the-fields-in-the-object-pass)).
 
@@ -211,14 +255,10 @@ What the routine does to the parts of a site:
   (`+0x10`), and status bits 3 and 4 are cleared; the byte of the stones it needs (`+0x11`) stays and nothing reads it; the word at 14, which held the target height,
   takes the clock; the worker word takes `0x7ff` and counts down as the burn of a hut does. The planks and stones on site therefore end with the site, and no count of
   the player's goods rises or falls (a good counted lost is one that lay on a flag or on a carrier, [below](#a-good-that-is-lost)). **Emulated:** the verb `construct`
-  (the castle hands goods out) with the remove click before the pass 300 (`fill-on-the-way`: byte 8 reads `02`, two goods counted on the way) and before the pass 485
+  (the castle hands goods out) with the remove click before the pass 300 (`fill-on-the-way`: byte 8 reads `02`, two goods counted on the way) and before the pass 470
   (`fill-on-site`: `11`, one delivered and one on the way): byte 8 reads `00` after the click, and the site's bytes, the builder's walk home to the pass of its first wait, the map
-  bytes, the counts of the tables, and the generator match to the end of the burn. The comparison leaves out the flags' items and the castle's stock: the test empties the
-  castle of planks and stones before every pass, so the engine hands nothing out, and lends the site's fill counts at the listed passes (the goods the click releases are
-  compared in `goods-waiting`, `goods-carried`, and `goods-at-the-flag`, which lay them by hand). The original's hand-out carrier (a settler of the original, slot 4, on a trip
-  for the goods) is the only difference: the original's builder differs from the engine's in its state bytes for a pass at 409 (`fill-on-the-way`) and 541 (`fill-on-site`) on
-  its way home, past him, a trip the engine has no settler for; the walk home matches without the hand-out (`builder-at-work`), so the cause is taken to be the hand-out's
-  goods (not recovered), and the builder's bytes are compared up to the pass before.
+  bytes, the counts of the tables, the castle's keeper, its outstanding slots, and the generator match to the end of the burn. The goods the
+  click releases are compared in `goods-waiting`, `goods-carried`, and `goods-at-the-flag`, which lay them by hand.
 - **The request classes.** The class bytes at `+0x42` and `+0x44` of the site's flag are cleared, their ranks stay ([Materials](construction-materials.md#the-request-words)), so no
   flag's turn serves the site any more.
 - **The goods on the way.** A carrier that carries a good for the flag has the destination 0, and each good that waits on any flag with the flag as its destination loses
@@ -269,7 +309,7 @@ byte) and cleared the marks of its node and its flag, as [above](#taking-a-build
 - **The walk home of a knight.** The search of state `0x19` ends in state `0x35` for the jobs 22 to 26 (`0x435821`). State `0x35` (`0x435e5d`) takes
   the clock since its last turn off its timer. It then looks at the six neighbours for a knight of another player in state `0x35`, where a fight begins. After that it
   goes on into the body of the free walk of `0x436c38` (`0x436c70`). Every other part of the walk, and its arrival (`0x437ddd`), is the free walk's.
-  A game of one player has no knight of another, so the engine runs the free walk. The fight check is **not ported** (M9). **Emulated:** all seven
+  A game of one player has no knight of another, so the knight runs the free walk. The engine ports the look at the neighbors ([The fight](military-fight.md)). **Emulated:** all seven
   scenarios compare the knights' 16 bytes through their walk to the castle.
 
 **Emulated:** `guard-hut-occupied`, `watchtower-occupied`, and `large-castle-occupied` hold one, two, and three knights inside. The click comes at the pass 340, 420,
@@ -319,8 +359,9 @@ the byte 9 of the castle's fill fell in `hut-flag-freed`).
 **Status:** confirmed, emulated.
 
 The castle's node and its flag cannot be taken down by a click: the check gives the flag class 1 (the castle stands at its north-west) and the node
-class 0 (see the table). The branch of `Building_Remove` for the type `0x18` (settlers sent home from the castle, its storage freed, the territory
-updated with `0x45e375`) is called by `0x45ed5f` as well; it is not reached by the clicks and is not ported. **Emulated:** the game `refusals` clicks the castle's flag,
+class 0 (see the table). The clicks do not reach the branch of `Building_Remove` for the type `0x18` (settlers sent home from the castle, its storage freed, the territory
+updated with `0x45e375`). The capture of a castle runs it ([The capture](military-fight.md#the-capture)), and the engine ports it
+([Storehouse](storehouse.md#the-walk-home-the-take-down-and-the-fall-in-the-engine)). **Emulated:** the game `refusals` clicks the castle's flag,
 the castle, the hut's flag, and a flag as a road, a node of no road, and a node of nobody's: each gets sound 4 (the error) and changes nothing.
 
 ## In the engine
@@ -331,6 +372,8 @@ the castle, the hut's flag, and a flag as a road, a node of no road, and a node 
 - The states `0x44` and `0x45` (`Dismissed`, `Rejoined`) and the carrier's end-of-road counting (`Wait` in `src/Application/Transport/CarrierBehavior.cs`).
 - Departures: the engine's flag table has no dummy, so a flag can hold slot 0, and a settler's target 0 would match it; the original's test of a waiting settler's target (state 1) is left out, and so is the match of a walk to a storage (`ToStorage`), which names no flag ([Goods at a flag](goods.md) states the dummy); a carrier that waits has the
   flag's slot in the target where the original keeps a pointer, so the bytes of a settler in state `0x19` that was one are masked in the test.
+- The goods a storage has handed out: `Removal.FreeStorage` counts the slots' goods lost, and `Removal.ReleaseGoodsFor` takes the released destination from the
+  keeper's good and empties the slots. Tests: `SlotReleaseRecordingTests` (`slot-releases.txt`), `StorehouseTakeDownTests`, and `StorageSwitchCommandTests` (made-up tables).
 - The drawing: the stand-in button "Remove" in `MapViewControl`. A building that burns is drawn with its flames over it until its
   countdown runs out (`ObjectDraws.Of`, ADR 0021); the view derives the countdown at the game's clock and writes no game state (INV-0016).
   The History Edition source reads the flame lists (`FlameLists`, `src/Import.HistoryEdition/`) and picks a type's list by the

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Adapters.Testing;
 using OpenSettlers.Domain;
 
 namespace OpenSettlers.Tests.Buildings;
@@ -11,14 +12,16 @@ namespace OpenSettlers.Tests.Buildings;
 // original's passes of a game with a castle, flags, roads, and building sites, with the phase routine 0x42965c at the last phase of each
 // cycle, which hands the castle's goods out to the requests. The engine runs the same commands and must hold the same request words,
 // the same goods on site and on the way, the same stock, and the same random generator as the lines list them
-// (docs/rules/construction-materials.md). The fixture's header says what the engine does not reproduce (the carrying of the good out of
-// the castle, the builder), so the passes checked stop where those begin. The rules on made-up tables are in SitePassTests,
+// (docs/rules/construction-materials.md), the same goods and destinations in the castle's outstanding slots, and the same bytes of its keeper. The rules on made-up tables are in SitePassTests,
 // RequestSearchTests, and StorageDistributionTests.
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class ConstructionMaterialsTests
 {
     const string Fixture = "construction-materials.txt";
+
+    // The castle's keeper, the first settler after the dummy of the settler table.
+    const int KeeperSlot = 1;
 
     [TestMethod]
     [DataRow("two-sites")]
@@ -29,9 +32,15 @@ public sealed class ConstructionMaterialsTests
     {
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == name);
         // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS
-        var parts = scenario.Command.Split(':');
+        var command = scenario.Command.Split('#');
+        var parts = command[0].Split(':');
         var map = RemovalGame.MapOf(parts);
-        var game = RemovalGame.Started(parts, map, handsOutGoods: true);
+        var game = RemovalGame.Started(
+            parts,
+            map,
+            handsOutGoods: true,
+            settlerDummy: command.Contains("dummy=settler")
+        );
         var at = int.Parse(parts[8], CultureInfo.InvariantCulture);
         var passes = int.Parse(parts[9], CultureInfo.InvariantCulture);
         var lines = scenario
@@ -40,6 +49,7 @@ public sealed class ConstructionMaterialsTests
         var clickLines = scenario.Lines.Where(line => line.ContainsKey("click")).ToList();
         var flags = new Dictionary<int, string>();
         var buildings = new Dictionary<int, string>();
+        string? keeper = null;
         string? stock = null;
         string? rng = null;
 
@@ -54,6 +64,9 @@ public sealed class ConstructionMaterialsTests
                         break;
                     case ('b', true):
                         buildings[int.Parse(key[1..], CultureInfo.InvariantCulture)] = value;
+                        break;
+                    case ('s', true):
+                        keeper = value;
                         break;
                     case ('s', false) when key == "st":
                         stock = value;
@@ -77,13 +90,13 @@ public sealed class ConstructionMaterialsTests
                     var node = click[2..].Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture));
                     Click(game, click[0], [.. node]);
                     Take(clickLines[index]);
-                    Check(game, $"{name}: after the click {click}", flags, buildings, stock, rng);
+                    Check(game, $"{name}: after the click {click}", flags, buildings, keeper, stock, rng);
                 }
             }
 
             game.Tick();
             Take(lines.GetValueOrDefault(pass) ?? []);
-            Check(game, $"{name}: after pass {pass}", flags, buildings, stock, rng);
+            Check(game, $"{name}: after pass {pass}", flags, buildings, keeper, stock, rng);
         }
     }
 
@@ -143,6 +156,7 @@ public sealed class ConstructionMaterialsTests
         string when,
         Dictionary<int, string> flags,
         Dictionary<int, string> buildings,
+        string? keeper,
         string? stock,
         string? rng
     )
@@ -188,9 +202,21 @@ public sealed class ConstructionMaterialsTests
                 .Be(bytes[12] | bytes[13] << 8, because: $"{when}: the progress word of site {slot}");
         }
 
+        if (keeper is not null)
+        {
+            WorkerBytes
+                .Hex(game.Settlers[KeeperSlot], game.Map.Size.Width)
+                .Should()
+                .Be(keeper, because: $"{when}: the castle's keeper");
+        }
+
         if (stock is not null)
         {
             var bytes = Convert.FromHexString(stock);
+            Storehouses
+                .OutstandingBytes(game.CastleStock)
+                .Should()
+                .Be(Convert.ToHexString(bytes[0x3a..0x40]), because: $"{when}: the castle's outstanding slots");
             foreach (var good in new[] { Good.Log, Good.Plank, Good.Stone })
             {
                 game.CastleStock.Count(good)

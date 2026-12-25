@@ -123,7 +123,7 @@ public sealed class BuilderTests
         inside.Should().BeTrue(because: "while the builder works the site holds him as its worker");
         site.Constructing.Should().BeFalse();
         site.WorkerInside.Should().BeFalse(because: "the worker bit goes with the building's end");
-        site.Worker.Should().Be(0, because: "so does the worker's slot");
+        site.Worker.Should().BeNull(because: "so does the worker's slot");
         builder.Activity.Should().NotBeAssignableTo<Builds>(because: "he no longer builds");
         (builder.Activity is LeavesSite or WaitsOutStep { GoingTo: ToStorage })
             .Should()

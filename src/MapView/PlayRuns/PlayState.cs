@@ -9,7 +9,7 @@ namespace OpenSettlers.MapView.PlayRuns;
 
 /// <summary>
 /// What a play run can observe of the map view: the camera's wrapped integer position, the zoom scale, and the seed
-/// and size last applied. In the game view it also holds the game's tick count, the castle's log count, and the count of
+/// and size last applied. In the game view it also holds the game's tick count, the log count in player 0's first storage, and the count of
 /// goods on each flag; its dump also gives the game's digest. A <c>dump</c> step writes it and an <c>expect</c> step checks
 /// one field of it.
 /// </summary>
@@ -33,7 +33,7 @@ public sealed record PlayState
     /// <summary>The game's tick count; null in the map view.</summary>
     public long? Ticks { get; init; } = null;
 
-    /// <summary>The castle's log count, 0 before a castle stands; null in the map view.</summary>
+    /// <summary>The log count in player 0's first storage, 0 while player 0 has no storage; null in the map view.</summary>
     public int? Logs { get; init; } = null;
 
     /// <summary>The count of goods on each flag that holds some, by the flag's node; a flag left out holds none. Null in the map view.</summary>
@@ -45,24 +45,24 @@ public sealed record PlayState
     /// <summary>The running game the named-thing steps read events from; null in the map view.</summary>
     public Game? Game { get; init; } = null;
 
-    /// <summary>The castle's plank count, 0 before a castle stands; null in the map view.</summary>
+    /// <summary>The plank count in player 0's first storage, 0 while player 0 has no storage; null in the map view.</summary>
     public int? Planks { get; init; } = null;
 
-    /// <summary>The castle's stone count, 0 before a castle stands; null in the map view.</summary>
+    /// <summary>The stone count in player 0's first storage, 0 while player 0 has no storage; null in the map view.</summary>
     public int? Stones { get; init; } = null;
 
     /// <summary>
-    /// The castle's count of each food good, in the order of <see cref="PlayFields.Food"/> (<c>Good.Foods</c>); null in the map view.
+    /// The count of each food good in player 0's first storage, in the order of <see cref="PlayFields.Food"/> (<c>Good.Foods</c>); null in the map view.
     /// </summary>
     public IReadOnlyList<int>? Food { get; init; } = null;
 
-    /// <summary>The knights that wait in the castle, 0 before a castle stands; null in the map view.</summary>
+    /// <summary>The knights that wait in a storage, 0 while none waits; null in the map view.</summary>
     public int? Knights { get; init; } = null;
 
-    /// <summary>The castle's sword count; null in the map view.</summary>
+    /// <summary>The sword count in player 0's first storage; null in the map view.</summary>
     public int? Swords { get; init; } = null;
 
-    /// <summary>The castle's shield count; null in the map view.</summary>
+    /// <summary>The shield count in player 0's first storage; null in the map view.</summary>
     public int? Shields { get; init; } = null;
 
     /// <summary>The decimals zoom is written with and compared at.</summary>
@@ -253,7 +253,7 @@ public sealed record PlayState
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "no numeric play field"),
         };
 
-    // The castle's count of the good a stock field names; a name that is no good of the content set is a problem of the script.
+    // The count in player 0's first storage of the good a stock field names; a name that is no good of the content set is a problem of the script.
     double StockCount(string name)
     {
         var game = Game ?? throw new InvalidOperationException("no game runs");
@@ -338,22 +338,22 @@ public static class PlayFields
     /// </summary>
     public const string Time = "time";
 
-    /// <summary>The castle's log count, in the game view only.</summary>
+    /// <summary>The log count in player 0's first storage, in the game view only.</summary>
     public const string Logs = "logs";
 
-    /// <summary>The castle's plank count, in the game view only.</summary>
+    /// <summary>The plank count in player 0's first storage, in the game view only.</summary>
     public const string Planks = "planks";
 
-    /// <summary>The castle's stone count, in the game view only.</summary>
+    /// <summary>The stone count in player 0's first storage, in the game view only.</summary>
     public const string Stones = "stones";
 
-    /// <summary>The knights that wait in the castle, in the game view only.</summary>
+    /// <summary>The knights that wait in a storage, in the game view only.</summary>
     public const string Knights = "knights";
 
-    /// <summary>The castle's sword count, in the game view only.</summary>
+    /// <summary>The sword count in player 0's first storage, in the game view only.</summary>
     public const string Swords = "swords";
 
-    /// <summary>The castle's shield count, in the game view only.</summary>
+    /// <summary>The shield count in player 0's first storage, in the game view only.</summary>
     public const string Shields = "shields";
 
     /// <summary>
@@ -387,8 +387,8 @@ public static class PlayFields
     public static readonly string[] All = [CameraX, CameraY, Zoom, Seed, Size];
 
     /// <summary>
-    /// The castle's counts of the food goods 1 to 6 (<c>Good.Foods</c>: fish, pig, meat, grain, flour, bread), in the game view only.
-    /// The field of the pig is <c>pigs</c>. The castle bar writes each field's word with a capital.
+    /// The counts in player 0's first storage of the food goods 1 to 6 (<c>Good.Foods</c>: fish, pig, meat, grain, flour, bread), in the game view only.
+    /// The field of the pig is <c>pigs</c>. The stock bar writes each field's word with a capital.
     /// </summary>
     public static readonly string[] Food = ["fish", "pigs", "meat", "grain", "flour", "bread"];
 
@@ -454,7 +454,7 @@ public static class PlayFields
         field.StartsWith(Setting, StringComparison.Ordinal) ? MilitarySetting.Named(field[Setting.Length..]) : null;
 
     /// <summary>
-    /// The start of the field of the castle's count of a good, in the game view only: <c>stock:&lt;name&gt;</c> is the count of the good the
+    /// The start of the field of the count of a good in player 0's first storage, in the game view only: <c>stock:&lt;name&gt;</c> is the count of the good the
     /// stable name names (<c>stock:iron</c>, <c>stock:coal</c>), whatever the good is.
     /// </summary>
     public const string Stock = "stock:";

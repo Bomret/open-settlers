@@ -11,8 +11,7 @@ namespace OpenSettlers.Tests.Storage;
 // passes of a game with a castle, flags, roads, and a finished pig farm, with the phase routine 0x42965c at the last phase of each cycle,
 // which hands the castle's goods out to the requests. The click k@4,3 gives the castle three grains at the pass 700. The engine runs the
 // same commands and must hold the same request words of the pig farm's flag, the same fill bytes and status of the pig farm, the same
-// grain and pig counts, and the same random generator as the lines list them (docs/rules/pig-farming.md). The fixture's header says what
-// the engine does not reproduce (the carrying of the grain out of the castle), so the passes checked stop where that begins.
+// grain and pig counts, and the same random generator as the lines list them (docs/rules/pig-farming.md).
 [TestClass]
 [TestCategory(Needs.Install)]
 public sealed class PigFarmMaterialsTests
@@ -20,6 +19,12 @@ public sealed class PigFarmMaterialsTests
     const string Fixture = "pig-materials.txt";
     const int PigFarmFlag = 2;
     const int PigFarm = 1;
+
+    // Stand-in (docs/rules/pig-farming.md, "The rank"): the request at the first of these passes makes the pig farmer with the castle's handler
+    // still on, so the original reads the rank from unrelated memory and writes 0, which stays until the handler writes the rank again at the
+    // second. The engine reads the player word.
+    const int CastleOnRequestPass = 98;
+    const int RankWrittenAgainPass = 329;
 
     [TestMethod]
     public void TheCastleHandsGrainOutToThePigFarmAsTheOriginalDoes()
@@ -74,7 +79,10 @@ public sealed class PigFarmMaterialsTests
                         second.Rank,
                     ])
                     .Should()
-                    .Be(request, because: $"the request words of the pig farm's flag after pass {pass}");
+                    .Be(
+                        pass is >= CastleOnRequestPass and < RankWrittenAgainPass ? "00FF0000" : request,
+                        because: $"the request words of the pig farm's flag after pass {pass}"
+                    );
             }
 
             if (building is not null)

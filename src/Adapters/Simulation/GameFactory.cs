@@ -121,7 +121,10 @@ public static class GameFactory
             tables,
             () => clock.Now,
             activity => SettlerEncoder.ResidueOf(activity, tables.Catalog)
-        );
+        )
+        {
+            SlotZeroIsNobody = setup is { WithoutSettlerDummy: true },
+        };
 
         var goods = new GoodsTransport(movement, flags, network, history, buildings);
         var walkHome = new WalkHomeBehavior(movement, storages, flags, network, history, draws);
@@ -148,7 +151,8 @@ public static class GameFactory
             clock,
             storages,
             tables,
-            players
+            players,
+            hut
         );
         var roadStep = new RoadStep(movement, settlers, history, causes);
         var carriers = new CarrierBehavior(
@@ -326,7 +330,7 @@ public static class GameFactory
             ),
             modules,
             handsOutGoods
-                ? new StorageDistribution(tables, storages.All, flags, network, buildings, goods, draws, history)
+                ? new StorageDistribution(tables, storages.All, flags, network, buildings, settlers, draws, history)
                 : null,
             supplies,
             players,

@@ -48,7 +48,9 @@ more phases: [Timing](timing.md#rules-that-count-passes)), the flag pass `0x4641
   game with 49 phases, where one pass can run several of the phases 33 to 48
   ([Timing](timing.md#rules-that-count-passes)). The building pass returns at phase 32 and up (`0x42cb3a`).
   A finished building goes to the handler of its type (the table at
-  `0x42cd1d`, 8 bytes an entry); the castle's own handler (`0x42e7e0`, knights and defence) is not ported.
+  `0x42cd1d`, 8 bytes an entry); the castle's own handler (`0x42e7e0`) keeps the wanted defenders and is ported,
+  except for its countdown `+0x174`, which repeats the request for a knight
+  ([Military settings](military-settings.md#the-castles-handler)).
 - The settler pass handles the settlers whose slot modulo 16 is the phase modulo 16, so a settler is handled at two
   phases of each cycle, 16 passes apart. The next cycle follows after 17 passes in a game with 33 phases and after
   17 to 33 passes in a game with 49 phases. The settler pass returns at phase 32 and up (`0x42f3e6`). Each goes
@@ -157,11 +159,15 @@ All the walk's arithmetic is in 16 bits, and a timer that runs out wraps into a 
 - **State 10, the castle's settler** (`0x43f17a`): the settler with the job 4, slot 0, adds the elapsed units times 128 to
   the castle's build progress each turn; when that wraps (about 64 passes after the castle is placed) the castle
   stands: bit 7 of its type goes out, which changes the door speed index from 0x38 to 0x18, and the settler takes state 12.
+  He holds the castle's node until then: the placement writes his slot into the node's settler word (`0x442f0c`), and the turn that
+  finishes the castle clears it. State 15 waits for that node, so nobody leaves a castle under construction. **Emulated:**
+  `builder-forester` of `construction-builder.txt`, a game with the settler table's dummy, where the first carrier waits from the pass 38
+  and leaves after the castle stands. In a harness game without the dummy he has the slot 0, which the word reads as nobody, and the
+  carriers leave at once. The replay of such a recording sets `GameStart.WithoutSettlerDummy`.
 - **A blocked step:** where the next node holds a settler, the timer is 0x7f, the frame `0x51 + direction`, and the heading
   the direction less 6; at the next turn after the timer the settler tries the same direction again.
 - **Passing:** see [Walking home](#walking-home).
-- **Not ported:** the chain of blocked settlers that ends in a step against the chain ([Walking home](#walking-home)) and the
-  castle's own handler (`0x42e7e0`). The settlers the castle makes later are in [New settlers](new-settlers.md#in-the-engine).
+- **Not ported:** the chain of blocked settlers that ends in a step against the chain ([Walking home](#walking-home)). The settlers the castle makes later are in [New settlers](new-settlers.md#in-the-engine).
 
 ## Drawing the walk: leads
 
@@ -194,6 +200,9 @@ draw record. `0x44fff3` reads it. The job does not index the tables. The constan
 - Job 0, the carrier (`0x43f8ae`): no constant, so the word is the figure byte. The carried good adds its own word, the 16-bit word
   at `0x43f4b7` plus 2 * good (`0x43f904`). Its high byte is the row of the figure bases. The log adds `0x1400`
   ([Drawing a carrier with a good](goods.md#drawing-a-carrier-with-a-good)).
+- Job 4, a storage's keeper (stub `0x43f764`, handler `0x43f8a4`): draws nothing in state 10. In every other state it goes on in
+  the carrier's handler at `0x43f8ce`, so the word is the figure byte plus the word of the good in byte 11. He looks like a
+  carrier, and he holds the good on his step out of the door ([Storehouse](storehouse.md#the-keeper)).
 - Job 5, the woodcutter (stub `0x43f76c`, handler `0x43fb6b`): a figure byte below 0x80 gets `0x0b00` (`0x43fc16`, the walk).
   It gets `0x1000` (`0x43fc0b`) where byte 13 is 0x80, byte 14 is 1, and the state is 0x10. That is the way back with the log
   ([Woodcutting](woodcutting.md#the-cut)). A figure byte from 0x80 gets `0x0e80` (`0x43fbe5`), so its word is `0x0f00` plus the
@@ -389,9 +398,9 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   castle's flag where a road leads to it, or where the settler stands on it. With storehouses, the pick is the nearest storage flag, made once at the first flag and kept in word 12 to the end of the walk (the engine's `ToStorage.Target`); a settler whose storage is gone is sent home again by `0x4312ed` (the mode below 0 with that target) and picks again after its search. A pick that fails sends the settler to state
   `0x19` with mode 1 and timer 0, as does a route search that finds no road on (`0x43a24e`: for the modes `0x80` to
   `0xfe`). The walk is the walk of a worker to its hut: it steps along the route, at the castle's flag enters the castle
-  (`0x43c7c2`), and takes state 4. Each player has its own storage, its castle. A settler of a player with no castle, such as
-  a second party's knight sent home, finds no storage flag, so its pick fails and it keeps searching; it never enters another
-  player's castle. **Emulated** (`home-no-storage-left` of `src/Adapters.Tests/Storage/settler-searches.txt`, the castle taken down before the walk): the pick finds no flag and the settler
+  (`0x43c7c2`), and takes state 4. Each player has storages of its own: its castle and its storehouses. A settler of a player with no storage, such as
+  a second party's knight sent home, finds no storage flag. Its pick fails, and it keeps searching. It never enters another
+  player's storage. **Emulated** (`home-no-storage-left` of `src/Adapters.Tests/Storage/settler-searches.txt`, the castle taken down before the walk): the pick finds no flag and the settler
   goes on in the states `0x10`, `0x19`, and 2 to the end of the run. `WalkHomeBehaviorTests` pins the missing fallback and `RemovalTests` the game running on.
 - **Passing (`0x43a6c1`).** A step east, south-east, or south onto a node that a walking settler (state 2 or 3) holds, and
   that settler is blocked on the node of this one (its byte 14 is the opposite direction less 6), swaps the two: each takes
@@ -421,23 +430,16 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   `0x46385b` a settler on a road that goes away (state `0x19`), and a carrier that waited next to a flag takes state `0x44` and then `0x19`.
   **Emulated:** a carrier and a worker go home from the states `0x44` and `0x19` and `0x1c`.
 
-**Not ported:** the commands that tear down, the boatman's state `0x1a` (`0x4350f8`; water roads are not ported), the fight check
-of state `0x35` of the knights (`0x435e5d`: a knight of another player, [Removal](removal.md#taking-a-military-building-down)), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, the entry of the jobs 4 and 21 into
-a storage (`0x43ceea`, and `0x43cc5f`, which also counts the settler in the word `0x40` of the storage item), the chain of
-blocked settlers, and a storage other than the castle. **Confirmed** by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the
+**Not ported:** the boatman's state `0x1a` (`0x4350f8`; water roads are not ported), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, and the chain of
+blocked settlers. **Confirmed** by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the
 state `0x19` is drawn (the frame `0x52` picks the sequence) and the state `0x1c` is not. **Inferred:** the second and third rings of the random search and its last phase without end (no run
 reaches them: the scenarios find a node in the first ring), the ring masks of those phases are read from the code only.
 
 ## Open leads
 
-- The second way of the request for a worker (a jobless settler and a tool); the carriers' request has it without the tool
-  ([Carriers](carriers.md#the-request)).
-- The states 12 and 25; the states 4, 6, 7, 0x10, 0x11, and 0x12 are in [Woodcutting](woodcutting.md).
-- The castle's handler of type 0x18 and the goods part of the flag pass `0x46414d`.
+- The countdown `+0x174` of the castle's handler (`0x42e7e0`), which repeats the request for a knight.
 - The count of blocked turns (10 on a flag, 50 elsewhere) and the step against a chain of blocked settlers (`0x439985`): no
   run reaches them.
-- A worker that is outside a hut that is taken down, and the settlers of the castle, the military buildings, and the storage that the
-  teardown `0x4617fd` handles in branches of its own: [Removal](removal.md#taking-a-building-down).
 - That the phase count is 33 for the game of one player with no computer opponent (`0x42055e`).
 - The hut's object code and its site rule (no run places a building).
 - The knights' idle turns draw from the game's generator, which continues from the map's generator: ported

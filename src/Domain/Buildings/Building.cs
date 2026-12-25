@@ -51,7 +51,14 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// The slot of the settler the building's last request for a worker picked (<c>0x42be63</c>). A storage takes only this settler as its worker
     /// (stand-in, docs/rules/storehouse.md); the engine's own field, no byte of the building holds it.
     /// </summary>
-    public int Asked { get; set; }
+    public int? Asked { get; set; }
+
+    /// <summary>
+    /// Whether the request of the building's turn that is running made its worker of a settler without a job (the second way of <c>0x42be63</c>,
+    /// docs/rules/construction.md, "What a request leaves"). The handler of a building that takes in goods writes its ranks on that turn. Each turn
+    /// sets it anew; the engine's own field, no byte of the building holds it.
+    /// </summary>
+    public bool WorkerMade { get; set; }
 
     /// <summary>Whether the worker is inside the building.</summary>
     public bool WorkerInside { get; set; }
@@ -97,8 +104,8 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// </summary>
     public bool UnderAttack { get; set; }
 
-    /// <summary>The slot of the worker inside; 0 for none.</summary>
-    public int Worker { get; set; }
+    /// <summary>The slot of the worker inside; null for none.</summary>
+    public int? Worker { get; set; }
 
     /// <summary>
     /// The slots of the knights inside a military building, in the order they went in; empty for any other building. The last one is the head

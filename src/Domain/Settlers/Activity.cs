@@ -39,9 +39,9 @@ public abstract record Activity
 
     /// <summary>
     /// Whether this is one of the activities the play script's <c>fast-forward &lt;job&gt; carrying</c> waits for: a carrier on its
-    /// road with a good in its hands, a settler on its free walk back to its hut with the good it took, or the sawmiller with his
-    /// plank in the sawmill's door and on the step out of it. The activities where a settler hands a good over or puts it down are
-    /// not among them.
+    /// road with a good in its hands, a settler on its free walk back to its hut with the good it took, or the worker of a hut or the
+    /// keeper of a storage with a good at the door and on the step out of it. The activities where a settler hands a good over or puts
+    /// it down are not among them.
     /// </summary>
     public virtual bool Carries => false;
 
@@ -55,10 +55,10 @@ public abstract record Activity
     public Activity Carrying(Residue residue) => this with { Residue = residue };
 }
 
-/// <summary>State 1: a settler waits in the castle; each turn it enters its slot in the castle's list of waiting settlers.</summary>
+/// <summary>State 1: a settler waits in a storage. Each turn it enters its slot in the storage's list of waiting settlers.</summary>
 public sealed record WaitsInCastle : Activity
 {
-    /// <summary>The slot of the storage the settler waits in; the castle is 0.</summary>
+    /// <summary>The slot of the storage the settler waits in. The castle is 0.</summary>
     public int Storage { get; init; } = 0;
 
     /// <inheritdoc />
@@ -163,7 +163,7 @@ public sealed record WaitsOutStep : StepsBefore
     /// <inheritdoc />
     public override bool IsDrawn => true;
 
-    /// <summary>The sawmiller's step out of the door holds the plank he lays down after it.</summary>
+    /// <summary>The step out of the door holds the good the settler lays down after it.</summary>
     public override bool Carries => Then is PutsDownGood;
 }
 
@@ -471,13 +471,17 @@ public sealed record Butchers : Activity
 }
 
 /// <summary>
-/// State 0xb: the sawmiller, the miller, the baker, the butcher, or the pig farmer waits at his building's door with the good in his hands until the node of the flag is
-/// free and the flag has a free place for it (<c>0x43e1d0</c>, <c>0x43e228</c>), then steps onto the flag and lays the good down.
+/// State 0xb: a worker who makes a good inside his building (the sawmiller or the miller, for example) or the keeper of a storage waits at the building's door with the
+/// good in his hands until the node of the flag is free and the flag has a free place for it (<c>0x43e1d0</c>, <c>0x43e228</c>), then steps onto the flag and lays
+/// the good down.
 /// </summary>
 public sealed record StepsOutWithGood : Activity
 {
-    /// <summary>The good he carries out (byte 11): the plank, the flour, the meat, the pig.</summary>
+    /// <summary>The good he carries out (byte 11): the good the worker made, or the good of the storage's outstanding slot.</summary>
     public required Good Good { get; init; }
+
+    /// <summary>The slot of the flag the good is bound for (the word at 12): a storage's keeper has one for a good a request asked for, every other worker none.</summary>
+    public int? Destination { get; init; }
 
     /// <inheritdoc />
     public override int Code => 0xb;
@@ -491,6 +495,9 @@ public sealed record PutsDownGood : Activity
 {
     /// <summary>The good he lays down (byte 11).</summary>
     public required Good Good { get; init; }
+
+    /// <summary>The slot of the flag the good is bound for (the word at 12), which the place takes with the good. It is null for none.</summary>
+    public int? Destination { get; init; }
 
     /// <inheritdoc />
     public override int Code => 0xd;
@@ -525,7 +532,10 @@ public sealed record BuildsCastle : Activity
     public override bool TakesEveryPassTurn => true;
 }
 
-/// <summary>State 12: the settler has finished standing by at the castle. The original's next steps are not ported.</summary>
+/// <summary>
+/// State 12: the keeper of a storage waits inside for a good in the storage's outstanding slots (<c>0x438df7</c>, <c>docs/rules/storehouse.md</c>, "The
+/// keeper"). The castle's settler takes it when the castle stands, a storehouse's keeper when he arrives, and both after each good carried out.
+/// </summary>
 public sealed record BuiltCastle : Activity
 {
     /// <inheritdoc />
@@ -551,7 +561,7 @@ public sealed record HandsOver : Activity
     public override bool IsDrawn => true;
 }
 
-/// <summary>State 15: the settler leaves the castle by its door onto the castle's flag.</summary>
+/// <summary>State 15: the settler leaves a storage by its door onto the storage's flag.</summary>
 public sealed record Leaving : HasErrand
 {
     /// <inheritdoc />
@@ -835,8 +845,8 @@ public sealed record KnightInside : Activity
     /// <summary>The post the knight holds.</summary>
     public required KnightPost Post { get; init; }
 
-    /// <summary>The slot of the knight that went in before this one (the head of the building's list at the time), 0 for the first.</summary>
-    public int Previous { get; init; }
+    /// <summary>The slot of the knight that went in before this one (the head of the building's list at the time), null for the first.</summary>
+    public int? Previous { get; init; }
 
     /// <summary>The original's state of the post: 0x46, 0x47, 0x48, or 0x4b. The one place the codes live.</summary>
     public override int Code =>
@@ -851,9 +861,8 @@ public sealed record KnightInside : Activity
 }
 
 /// <summary>
-/// A state code the engine has no name for, kept as it is: no rule takes a settler into it and its turn changes nothing. The
-/// original's branches that reach the state 0x49 are not ported, and a settler a layout or a snapshot places in
-/// another state keeps it raw (INV-0006).
+/// A state code the engine has no name for, kept as it is: no rule takes a settler into it and its turn changes nothing. A settler
+/// that a layout or a snapshot places in such a state keeps the code raw (INV-0006).
 /// </summary>
 public sealed record RawState : Activity
 {

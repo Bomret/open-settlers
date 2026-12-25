@@ -8,7 +8,7 @@ namespace OpenSettlers.Application.Jobs;
 /// <c>baking.md</c>, <c>pig-farming.md</c>, <c>butchering.md</c>, <c>sawmilling.md</c>, <c>mining.md</c>): the building's handler keeps the rank of
 /// the flag's request, and the start routine of the job at the door writes the request. What differs between the jobs stays with each job's
 /// rules: the rank base (the mill's reads a player word, the pig farm's another, the baker's and the butcher's are the immediate 0xff), the
-/// status bit the work sets (<see cref="Building.AtWork"/>: the miller and the baker only), and the pig farm's turns while the worker is on the way.
+/// status bit the work sets (<see cref="Building.AtWork"/>: the miller and the baker only).
 /// The rules keep the rank on every turn while the building's request-failed bit holds, where the program writes it only on the turn whose
 /// request failed (inferred as unobservable: the written value equals the stored one while the fill is unchanged, and no input class is
 /// asked before the worker's first start).
@@ -20,10 +20,13 @@ static class FoodHutRequest
     const int StoreFull = 8;
 
     /// <summary>
-    /// Whether the handler keeps the rank of the building's request this turn: the building is no site, and its worker is inside or the
-    /// request it just made found no worker. The two-input buildings (<see cref="TwoInputRequest"/>) keep their ranks on the same turns.
+    /// Whether the handler keeps the rank of the building's request this turn: the building is no site, and its worker is inside, or the
+    /// request it just made found no worker or made one of a settler without a job. Such a request leaves the word at <c>[edi]</c> with bit 6
+    /// set, which the handler tests next (<c>docs/rules/construction.md</c>, "What a request leaves"); a request that a waiting settler of the job
+    /// answers leaves it clear. The two-input buildings (<see cref="TwoInputRequest"/>) keep their ranks on the same turns.
     /// </summary>
-    public static bool KeepsRank(Building hut) => !hut.Constructing && (hut.WorkerInside || hut.RequestFailed);
+    public static bool KeepsRank(Building hut) =>
+        !hut.Constructing && (hut.WorkerInside || hut.RequestFailed || hut.WorkerMade);
 
     /// <summary>
     /// The rank of the flag's request: <paramref name="rankBase"/> shifted right by the goods the building holds, on site and on the way (the

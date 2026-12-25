@@ -194,6 +194,7 @@ public sealed class OpenSettlersSourceTests
                     "weaponsmith",
                     "geologist",
                     "converter-worker",
+                    "castle-settler",
                 }
                 from kind in new[] { "walks", "carries", "cuts", "door", "hands-over", "waits" }
                 select $"settler/{job}/{kind}"
@@ -1520,7 +1521,7 @@ public sealed class OpenSettlersSourceTests
     {
         using var folder = new ContentFolder();
 
-        folder.Load().Draw(Settler(new CastleSettler(), Walking())).Should().BeNull();
+        folder.Load().Draw(Settler(new Jobless(), Walking())).Should().BeNull();
     }
 
     [TestMethod]
@@ -1538,6 +1539,7 @@ public sealed class OpenSettlersSourceTests
     [DataRow("butcher")]
     [DataRow("pig-farmer")]
     [DataRow("knight")]
+    [DataRow("castle-settler")]
     public void EachJobDrawsAnImageForEveryActivityKind(string job)
     {
         using var folder = new ContentFolder();
@@ -1558,6 +1560,7 @@ public sealed class OpenSettlersSourceTests
             ["butcher"] = new Butcher(),
             ["pig-farmer"] = new PigFarmer(),
             ["knight"] = new Knight(),
+            ["castle-settler"] = new CastleSettler(),
         };
         Activity[] activities =
         [

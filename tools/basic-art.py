@@ -780,6 +780,7 @@ def road_marker(kind, difference=0):
 
 JOBS = {
     "carrier": (60, 100, 170),
+    "castle-settler": (60, 100, 170),
     "woodcutter": (60, 130, 60),
     "stonecutter": (140, 140, 150),
     "fisher": (170, 110, 40),

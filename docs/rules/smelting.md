@@ -38,12 +38,19 @@ look the player block up through the owner and then run in two steps.
 
 - **The request for the worker.** With bits 2, 6, and 7 of the status clear, the handler asks for a settler of job 10 with no tool
   (`0x42be63`, [Mining buildings](mining-buildings.md#the-workers-and-their-tools)); a request that finds none sets bit 2.
-- **The ranks.** With the worker inside (bit 6), or after a request that found none, the handler keeps the ranks through the flag pointer at
+- **The ranks.** With the worker inside (bit 6), or on the turn of its request for a worker, the handler keeps the ranks through the flag pointer at
   `+0xe` of the building. Where the coal held (both nibbles of byte 8) is below 8, the rank of the first request word (flag `+0x43`) is the high
   byte of the player word shifted right by that count: the word at `+0x152` read at `0x42dee1` for the iron smelter and the word at `+0x154`
   read at `0x42e026` for the gold smelter. At 8 or more the rank is 0. The ore is counted the same way in byte 9: the rank of the second
   request word (flag `+0x45`) is `0xff` shifted right by the ore held, or 0 at 8 or more (`0x42df4f` to `0x42df6f`, and the same code in the
   gold smelter's handler).
+- **The turn of the request.** The handler tests bit 6 of its scratch word after the request (`0x42de94`, `0x42dfd9`). The bit is set after a
+  request that failed and after one that made the worker of a settler without a job
+  ([The builder](construction.md#what-a-request-leaves)). No smelter worker waits in a storage's list
+  ([Mining buildings](mining-buildings.md#the-castles-settlers)), so each request of a smelter ends in one of these two ways, and its turn writes both
+  ranks. The class bytes are 0 until the worker's start, so no good is sent for these ranks. **Emulated:** `builder-iron-smelter` and
+  `builder-gold-smelter` of `src/Adapters.Tests/Buildings/construction-mining.txt`: from the pass 5543 on the coal's rank is `0x7f` (iron
+  smelter) or `0xff` (gold smelter), the ore's is `0xff`, and both classes are 0.
 
 So the smelters read the words at `+0x152` and `+0x154`. The weaponsmith's handler (`0x42e68c`) reads the word at `+0x156` at `0x42e73f` for its
 coal, in the first request word, and `+0x150` at `0x42e7b0` for its iron, in the second.
@@ -86,6 +93,9 @@ counts the stretches left.
   `Smelts` is state `0x1e` (its phase 0 waits, 1 works with the node held, 2 is the last stretch with the node free; `Remaining` is the count).
   The frame and the metal follow the building's type, the gold smelter's or the iron smelter's; the byte 13 that `Start` writes stays in the
   settler's residue, for the exporter alone.
+- `Turn` keeps the ranks on the turn of a request that made the worker, as the program does (`Building.WorkerMade`). After a failed request it keeps
+  them on every turn while the request-failed bit holds, where the program writes them on the turn of the request alone. **Inferred** as
+  unobservable: the written values equal the stored ones while the fill is unchanged, and no class is asked before the worker's first start.
 - `TwoInputRequest` is the request of a building that takes in two goods, which the toolmaker and the weaponsmith use too: `KeepRanks` writes
   the two ranks (each good counted in the fill byte its catalog entry names, the coal in the low and the ore in the high byte in both content sets, each from its own base rank), `Ask` writes both
   class bytes with rank 0, and `RankOf` shifts a base rank by the goods one fill byte holds.

@@ -19,6 +19,7 @@ public static class Setups
                 new PlayerSetup { Player = 0, OutOfGame = true },
                 new PlayerSetup { Player = 1, SecondParty = true },
             ],
+            WithoutSettlerDummy = true,
         };
 
     /// <summary>
@@ -33,5 +34,6 @@ public static class Setups
                 new PlayerSetup { Player = 0, OutOfGame = true },
                 new PlayerSetup { Player = 1, OutOfGame = true },
             ],
+            WithoutSettlerDummy = true,
         };
 }

@@ -100,7 +100,7 @@ public sealed class KnightWalkTests
         string.Join(
             ',',
             (
-                (int[])
+                (int?[])
                     [
                         game.CastleStock.Count(Good.Sword),
                         game.CastleStock.Count(Good.Shield),
@@ -110,7 +110,7 @@ public sealed class KnightWalkTests
                             .Range(0, Knight.LastLevel + 1)
                             .Select(level => game.CastleWaitingSlot(new Knight(level))),
                     ]
-            ).Select(word => word.ToString("X4", CultureInfo.InvariantCulture))
+            ).Select(word => (word ?? 0).ToString("X4", CultureInfo.InvariantCulture))
         );
 
     static BuildingType TypeOf(string name) =>
