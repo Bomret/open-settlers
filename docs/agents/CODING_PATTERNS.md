@@ -156,9 +156,21 @@ A malformed module fails the build with a message that names the class:
 
 Rules read and write typed state: `Settler` with a `Job` and one `Activity`, `Flag` with its `FlagSide`s and
 `WaitingGood`s, `Road`, `Good`, `BuildingType`, `Terrain`, `MapObject`, `ObjectClass`, `Direction`, and `Heading`.
-Never read a packed byte, a bit mask, a map layer, or a bare code in the domain or the application. The original's
-codes sit at the edge: an importer turns them into the typed model and an exporter turns the typed model back, so
-`Game.Digest()` and the events keep the original's encoding. A field with no recovered meaning stays a named raw
+Never read a packed byte, a bit mask, a map layer, or a bare code in the domain or the application, except where a
+recovered rule depends on the original's form. The exceptions are:
+
+- The fill counters of a building (`Building.FillLow`, `Building.FillHigh`) keep two counts in one byte. The rules that
+  compare them, such as `SitePass` and `Removal`, read them by nibble.
+- The computer opponent keeps the original's numbering in its own state words. Its ring searches test the owner, terrain,
+  and object bytes of a node by bit, and its census counts the waiting settlers by job number (ADR 0024, INV-0014).
+- `UnportedJob.ArrivesHomeGenerically` reads the job's number, because an unported job has no stable name (INV-0014).
+- Some rules compare the code of a map object, an owner, or a terrain, as the original's test does.
+
+`OriginalCodeBoundaryTests` lists each allowed read of a code, with its reason. A new one needs an entry there. The test
+does not see a nibble or a bit read from another field, so state the reason in a comment beside it.
+
+Everywhere else, the original's codes sit at the edge: an importer turns them into the typed model and an exporter turns
+the typed model back, so `Game.Digest()` and the events keep the original's encoding. A field with no recovered meaning stays a named raw
 field, so the exporters lose nothing. A test of a rule asserts typed state. Only a test of an importer or exporter
 asserts bytes. A rule reads what it needs through a typed accessor or a port (`IThingSnapshots`, `IRandomDraws`),
 and a test builds a `RuleTables` or a flag table by hand instead of importing the install's.

@@ -182,7 +182,8 @@ mise exec -- pwsh -NoProfile -Command 'Remove-Item Env:\SIEDLER_DIR -ErrorAction
 ```
 
 Neither the full command nor the focused one runs these tests. Run the integration command for a change to what they
-test: the install readers, the emulator tools in `tools/GhidraDump/`.
+test: the install readers, the rules and the map generator (compared with the original's program in the emulator or run
+on the install's tables), the drawing and the layouts on the install, and the emulator tools in `tools/GhidraDump/`.
 
 ## Timing command
 
