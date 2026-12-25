@@ -115,25 +115,18 @@ cat "$c"
 
 ## Merge gate
 
-`.github/rulesets/main.json` is the ruleset of `main`. It requires the results `check (ubuntu-latest)`,
-`check (macos-latest)`, and `check (windows-latest)`, each as posted by GitHub Actions (`integration_id` 15368). It does
-not require a branch to be up to date with `main`. Repository admins can bypass it only through a pull request.
-`CiRulesetTests` fails where the CI job no longer posts the results the ruleset requires.
+GitHub enforces no result on a merge into `main`: the repository has no ruleset. Before a merge, check these results:
 
-The file takes effect only when it is applied. Apply it once, after all three results are green on `main`:
+- `check (ubuntu-latest)` and `check (windows-latest)` must be green.
+- `check (macos-latest)` holds a merge back only when the job ran and failed. Hosted macOS runners are scarce. A job that
+  no runner picks up ends as `cancelled` after about 15 minutes, and it does not hold a merge back.
 
-```sh
-gh api -X POST repos/Bomret/open-settlers/rulesets --input .github/rulesets/main.json
-```
-
-After a change to the file, update the applied ruleset by its id:
+To tell the two apart, read the annotations of the check run. A job that got no runner reports "The job was not acquired
+by Runner of type hosted".
 
 ```sh
-gh api -X PUT repos/Bomret/open-settlers/rulesets/<id> --input .github/rulesets/main.json
+gh api repos/Bomret/open-settlers/check-runs/<id>/annotations --jq '.[].message'
 ```
-
-`gh api repos/Bomret/open-settlers/rulesets` lists the applied rulesets with their ids. Once the ruleset is applied, a
-red or pending result refuses the merge of a non-admin, and the merge call answers with the host's message.
 
 ## Edit the pull request body
 
