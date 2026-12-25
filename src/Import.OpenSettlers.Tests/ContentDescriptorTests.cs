@@ -19,7 +19,7 @@ public sealed class ContentDescriptorTests
 
         opened.Should().BeTrue(because: problem);
         descriptor!.Name.Should().Be("basic");
-        descriptor.Version.Should().Be(1);
+        descriptor.Version.Should().Be(2);
     }
 
     [TestMethod]
@@ -32,24 +32,24 @@ public sealed class ContentDescriptorTests
 
     [TestMethod]
     [DataRow("{", "not valid JSON")]
-    [DataRow("{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"x\" // set\n}", "not valid JSON")]
-    [DataRow("{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"x\",}", "not valid JSON")]
+    [DataRow("{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"x\" // set\n}", "not valid JSON")]
+    [DataRow("{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"x\",}", "not valid JSON")]
     [DataRow("[1]", "the root is not an object")]
-    [DataRow("{\"version\": 1, \"name\": \"x\"}", "format: missing")]
+    [DataRow("{\"version\": 2, \"name\": \"x\"}", "format: missing")]
     [DataRow("{\"format\": \"open-settlers\", \"name\": \"x\"}", "version: missing")]
     [DataRow("{\"format\": \"open-settlers\", \"version\": 1}", "name: missing")]
     [DataRow("{\"format\": \"open-settlers\", \"version\": \"1\", \"name\": \"x\"}", "version: not an integer")]
     [DataRow("{\"format\": \"open-settlers\", \"version\": 1.5, \"name\": \"x\"}", "version: not an integer")]
     [DataRow("{\"format\": \"open-settlers\", \"version\": 3000000000, \"name\": \"x\"}", "version: not an integer")]
-    [DataRow("{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"\"}", "name: empty")]
-    [DataRow("{\"format\": \"open-settlers\", \"version\": 1, \"name\": 7}", "name: not a string")]
-    [DataRow("{\"format\": 1, \"version\": 1, \"name\": \"x\"}", "format: not a string")]
+    [DataRow("{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"\"}", "name: empty")]
+    [DataRow("{\"format\": \"open-settlers\", \"version\": 2, \"name\": 7}", "name: not a string")]
+    [DataRow("{\"format\": 1, \"version\": 2, \"name\": \"x\"}", "format: not a string")]
     [DataRow(
-        "{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"x\", \"name\": \"y\"}",
+        "{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"x\", \"name\": \"y\"}",
         "name: duplicate key"
     )]
     [DataRow(
-        "{\"format\": \"other\", \"version\": 1, \"name\": \"x\"}",
+        "{\"format\": \"other\", \"version\": 2, \"name\": \"x\"}",
         "format: \"other\" is not the content format open-settlers"
     )]
     public void ADescriptorItCannotReadIsRefusedNamingTheFileAndTheFault(string text, string fault)
@@ -61,17 +61,17 @@ public sealed class ContentDescriptorTests
     }
 
     [TestMethod]
-    public void AnUnknownVersionIsRefusedNamingTheVersionFoundAndTheVersionsRead()
+    public void AnOlderVersionIsRefusedNamingTheVersionFoundAndTheVersionsRead()
     {
         using var folder = new TempFolder();
         var file = folder.Put(
             ContentDescriptor.File,
-            "{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"x\"}"
+            "{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"x\"}"
         );
 
         Refusal(folder.Root)
             .Should()
-            .Be($"{file}: version: the content set has format version 2, and the engine reads version 1");
+            .Be($"{file}: version: the content set has format version 1, and the engine reads version 2");
     }
 
     [TestMethod]
@@ -80,7 +80,7 @@ public sealed class ContentDescriptorTests
         using var folder = new TempFolder();
         folder.Put(
             ContentDescriptor.File,
-            "{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"mine\", \"author\": \"me\"}"
+            "{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"mine\", \"author\": \"me\"}"
         );
 
         ContentDescriptor.TryOpen(folder.Root, out var descriptor, out var problem).Should().BeTrue(because: problem);
@@ -93,7 +93,7 @@ public sealed class ContentDescriptorTests
         using var volume = new CaseSensitiveVolume();
         using var folder = volume
             .NewFolder()
-            .Put("Content.JSON", "{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"cased\"}"u8.ToArray());
+            .Put("Content.JSON", "{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"cased\"}"u8.ToArray());
 
         ContentDescriptor.TryOpen(folder.Root, out var descriptor, out var problem).Should().BeTrue(because: problem);
         descriptor!.Name.Should().Be("cased");
@@ -105,8 +105,8 @@ public sealed class ContentDescriptorTests
         using var volume = new CaseSensitiveVolume();
         using var folder = volume
             .NewFolder()
-            .Put("CONTENT.json", "{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"upper\"}"u8.ToArray())
-            .Put("content.json", "{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"exact\"}"u8.ToArray());
+            .Put("CONTENT.json", "{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"upper\"}"u8.ToArray())
+            .Put("content.json", "{\"format\": \"open-settlers\", \"version\": 2, \"name\": \"exact\"}"u8.ToArray());
 
         ContentDescriptor.TryOpen(folder.Root, out var descriptor, out var problem).Should().BeTrue(because: problem);
         descriptor!.Name.Should().Be("exact");

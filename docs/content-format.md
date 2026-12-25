@@ -24,7 +24,7 @@ any letter case. Where names differ only in case, the exact spelling `content.js
 ordinal order. The descriptor of the basic set:
 
 ```json
-{"format": "open-settlers", "version": 1, "name": "basic"}
+{"format": "open-settlers", "version": 2, "name": "basic"}
 ```
 
 The descriptor is strict JSON: no comments and no trailing commas. Its root is an object with these fields:
@@ -32,7 +32,7 @@ The descriptor is strict JSON: no comments and no trailing commas. Its root is a
 | Field | Type | Value |
 |---|---|---|
 | `format` | string | `open-settlers`, the name of the content format. |
-| `version` | integer | The format version that the set meets. The engine reads version 1. |
+| `version` | integer | The format version that the set meets. The engine reads version 2. |
 | `name` | string | The set's name. It is not empty. |
 
 The engine ignores a field that it does not know. It refuses the folder, with a message that names the file and the
