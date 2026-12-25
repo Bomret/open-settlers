@@ -37,7 +37,7 @@ public sealed class ContentDescriptorTests
     [DataRow("[1]", "the root is not an object")]
     [DataRow("{\"version\": 2, \"name\": \"x\"}", "format: missing")]
     [DataRow("{\"format\": \"open-settlers\", \"name\": \"x\"}", "version: missing")]
-    [DataRow("{\"format\": \"open-settlers\", \"version\": 1}", "name: missing")]
+    [DataRow("{\"format\": \"open-settlers\", \"version\": 2}", "name: missing")]
     [DataRow("{\"format\": \"open-settlers\", \"version\": \"1\", \"name\": \"x\"}", "version: not an integer")]
     [DataRow("{\"format\": \"open-settlers\", \"version\": 1.5, \"name\": \"x\"}", "version: not an integer")]
     [DataRow("{\"format\": \"open-settlers\", \"version\": 3000000000, \"name\": \"x\"}", "version: not an integer")]
