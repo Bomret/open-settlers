@@ -128,7 +128,10 @@ public sealed class KeeperCarryOutRecordingTests
                 break;
             case 'y':
                 game.Buildings.Single(building => (building.X, building.Y) == (numbers[0], numbers[1])).Worker =
-                    numbers[2];
+                    // The original's word 0 names none.
+                    numbers[2] == 0
+                        ? null
+                        : numbers[2];
                 break;
             default:
                 var command = new Command
