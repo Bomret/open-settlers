@@ -56,7 +56,7 @@ public sealed record PlayState
     /// </summary>
     public IReadOnlyList<int>? Food { get; init; } = null;
 
-    /// <summary>The knights that wait in the castle, 0 before a castle stands; null in the map view.</summary>
+    /// <summary>The knights that wait in a storage, 0 while none waits; null in the map view.</summary>
     public int? Knights { get; init; } = null;
 
     /// <summary>The castle's sword count; null in the map view.</summary>
@@ -347,7 +347,7 @@ public static class PlayFields
     /// <summary>The castle's stone count, in the game view only.</summary>
     public const string Stones = "stones";
 
-    /// <summary>The knights that wait in the castle, in the game view only.</summary>
+    /// <summary>The knights that wait in a storage, in the game view only.</summary>
     public const string Knights = "knights";
 
     /// <summary>The castle's sword count, in the game view only.</summary>

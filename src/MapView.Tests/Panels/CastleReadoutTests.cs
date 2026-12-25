@@ -32,7 +32,7 @@ public sealed class CastleReadoutTests
     }
 
     [TestMethod]
-    public void TheReadoutNamesTheKnightsInTheCastleAndTheSwordsAndShieldsInStock()
+    public void TheReadoutNamesTheWaitingKnightsAndTheSwordsAndShieldsInStock()
     {
         CastleReadout
             .Text(4, 9, 2, [0, 0, 0, 0, 0, 0], army: (3, 2, 1))
@@ -43,7 +43,7 @@ public sealed class CastleReadoutTests
     }
 
     [TestMethod]
-    public void TheKnightsInTheCastleAreThoseOfPlayerZeroAlone()
+    public void TheWaitingKnightsAreThoseOfPlayerZeroAlone()
     {
         var game = GameFactory.Create(
             MadeProgram.Made(),
