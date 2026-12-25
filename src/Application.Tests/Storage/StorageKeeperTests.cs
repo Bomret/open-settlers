@@ -16,9 +16,14 @@ public sealed class StorageKeeperTests
     const int FlagY = 6;
     const int Bound = 1;
 
-    static Game World(bool built = true)
+    static Game World(bool built = true, bool handsOutGoods = false)
     {
-        var game = GameBench.Create(ConstructionTables.Tables(stepTime: 100), GameBench.Flat());
+        var game = GameBench.Create(
+            ConstructionTables.Tables(stepTime: 100),
+            GameBench.Flat(),
+            handsOutGoods: handsOutGoods,
+            everyPassTurns: handsOutGoods
+        );
         GameBench.Apply(game, CommandKind.PlaceCastle, 15, 5).Should().BeTrue();
         GameBench.Apply(game, CommandKind.PlaceFlag, 20, 6).Should().BeTrue();
         if (built)
@@ -184,5 +189,49 @@ public sealed class StorageKeeperTests
         game.Settlers[building.Worker!.Value].Job.Should().Be(new CastleSettler());
         building.WorkerInside.Should().BeTrue();
         storehouse.LeavingCount.Should().Be(0);
+    }
+
+    // The hand-out fills the slots from the requests of three flags, and nothing but the keeper's arrival frees one for the third plank.
+    [TestMethod]
+    public void RequestsFillAStorehouseWithNoKeeperAndNoThirdGoodLeavesUntilHeArrives()
+    {
+        var game = World(handsOutGoods: true);
+        GameBench.Apply(game, CommandKind.BuildRoad, FlagX, FlagY, [0, 0, 0, 0]).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.PlaceFlag, 20, 8).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 20, 6, [2, 2]).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.PlaceFlag, 20, 4).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 20, 6, [5, 5]).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.PlaceFlag, 20, 10).Should().BeTrue();
+        GameBench.Apply(game, CommandKind.BuildRoad, 20, 8, [2, 2]).Should().BeTrue();
+        GameBench.Run(game, 3000);
+        game.PlaceFinishedBuilding(BuildingType.Storehouse, 19, 5).Should().BeTrue();
+        RunUntil(game, () => game.Storages.Count == 2);
+        var storehouse = game.Storages[1];
+        var building = game.Buildings[storehouse.BuildingSlot];
+        storehouse.Add(Good.Plank, 5);
+        // The castle serves nothing: both of its slots are taken, and its keeper waits while a settler is leaving.
+        game.CastleStock.LeavingCount++;
+        game.CastleStock.PutOutstanding(Good.Stone, null);
+        game.CastleStock.PutOutstanding(Good.Stone, null);
+        foreach (var y in new[] { 4, 8, 10 })
+        {
+            var flag = game.Flags.Single(candidate => candidate.X == 20 && candidate.Y == y);
+            flag.AskFor(RequestWord.First, ConstructionTables.PlankClass);
+            flag.RankRequest(RequestWord.First, 0x3e);
+        }
+
+        int HandedOut() =>
+            game.History.Events.All.Count(e =>
+                e.Type == EventType.Handout && e.Thing == game.History.FlagId(building.Flag)
+            );
+
+        RunUntil(game, () => !storehouse.SecondOutstanding.IsFree);
+        while (!building.WorkerInside)
+        {
+            (storehouse.Planks, HandedOut()).Should().Be((3, 2), because: "both slots are taken, so no third good leaves");
+            game.Tick();
+        }
+
+        RunUntil(game, () => HandedOut() == 3);
     }
 }
