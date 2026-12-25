@@ -28,6 +28,10 @@ public sealed class PigFarmerTests
     const int WorkerSlot = 3;
     const int HutSlot = 1;
 
+    // Stand-in (docs/rules/pig-farming.md, "The rank"): the request at this pass makes the pig farmer with the castle's handler still on, so the
+    // original reads the rank from unrelated memory and writes 0. The engine reads the player word.
+    const int CastleOnRequestPass = 98;
+
     sealed record Scenario
     {
         public required string Name { get; init; }
@@ -252,6 +256,14 @@ public sealed class PigFarmerTests
 
             if (line.TryGetValue("req", out var requests))
             {
+                if (pass == CastleOnRequestPass)
+                {
+                    requests
+                        .Should()
+                        .Be("00000000", because: $"{name}: the recording holds the castle's leftover rank");
+                    requests = "00FF0000";
+                }
+
                 Requests(game.Flags[hutFlag])
                     .Should()
                     .Be(requests, because: $"{name}: the request words of the building's flag after pass {pass}");

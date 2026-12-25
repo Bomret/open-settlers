@@ -20,6 +20,12 @@ public sealed class PigFarmMaterialsTests
     const int PigFarmFlag = 2;
     const int PigFarm = 1;
 
+    // Stand-in (docs/rules/pig-farming.md, "The rank"): the request at the first of these passes makes the pig farmer with the castle's handler
+    // still on, so the original reads the rank from unrelated memory and writes 0, which stays until the handler writes the rank again at the
+    // second. The engine reads the player word.
+    const int CastleOnRequestPass = 98;
+    const int RankWrittenAgainPass = 329;
+
     [TestMethod]
     public void TheCastleHandsGrainOutToThePigFarmAsTheOriginalDoes()
     {
@@ -73,7 +79,10 @@ public sealed class PigFarmMaterialsTests
                         second.Rank,
                     ])
                     .Should()
-                    .Be(request, because: $"the request words of the pig farm's flag after pass {pass}");
+                    .Be(
+                        pass is >= CastleOnRequestPass and < RankWrittenAgainPass ? "00FF0000" : request,
+                        because: $"the request words of the pig farm's flag after pass {pass}"
+                    );
             }
 
             if (building is not null)

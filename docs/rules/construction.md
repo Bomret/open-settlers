@@ -77,7 +77,7 @@ The storage's counter of settlers without a job (the word at `0x40`, `StorageIte
 
 ### What a request leaves
 
-**Status:** confirmed. Emulated for a failed request (`toolmaker-asks-fails` in `src/Application.Tests/Computer/emergency-program.txt`) and for a request that made a worker (`builder-iron-smelter`, `builder-gold-smelter`, and `builder-weaponsmith` in `src/Adapters.Tests/Buildings/construction-mining.txt`, and `src/Adapters.Tests/Buildings/worker-request-ranks.txt` for the mill, the baker, the butcher, the sawmill, the toolmaker, and the mines).
+**Status:** confirmed. Emulated for a failed request (`toolmaker-asks-fails` in `src/Application.Tests/Computer/emergency-program.txt`) and for a request that made a worker (`builder-iron-smelter`, `builder-gold-smelter`, and `builder-weaponsmith` in `src/Adapters.Tests/Buildings/construction-mining.txt`, and `src/Adapters.Tests/Buildings/worker-request-ranks.txt` for the mill, the baker, the pig farm, the butcher, the sawmill, the toolmaker, and the mines).
 
 The search counts a scratch word (`[edi]`) down for each flag of a level (`0x42c720`), and nothing writes the word after the search. So the word tells the caller how the search ended:
 
@@ -91,7 +91,7 @@ The handlers of the buildings that take in goods test bit 6 of that word after t
 - The pig farm at `0x42e13b`, the butcher at `0x42e1f4`, the mill at `0x42e306`, and the baker at `0x42e3bf`.
 - The boat builder at `0x42e48f`, the toolmaker at `0x42e588`, and the weaponsmith at `0x42e6f2`.
 
-**In the engine:** each of these buildings keeps its ranks after a failed request and on the turn of a request that made its worker (`FoodHutRequest.KeepsRank`, from `Building.WorkerMade`). The pig farm is the exception: it writes 0 while its worker is on the way ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). The engine has no boat builder.
+**In the engine:** each of these buildings keeps its ranks after a failed request and on the turn of a request that made its worker (`FoodHutRequest.KeepsRank`, from `Building.WorkerMade`). The pig farm's rank comes from the player word, which the original's handler does not always reach ([Pig farming](pig-farming.md#the-rank-of-the-request-for-grain)). The engine has no boat builder.
 
 **Not ported:** the ranks after a waiting settler was taken with 64 or more flags left, and the word after the limit.
 

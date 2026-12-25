@@ -21,13 +21,14 @@ public sealed class WorkerRequestRankTests
     [DataRow("mill")]
     [DataRow("baker")]
     [DataRow("butcher")]
+    [DataRow("pig-farm")]
     [DataRow("sawmills")]
     [DataRow("toolmakers")]
     [DataRow("mines")]
     public void ARequestThatMakesTheWorkerLeavesTheRanksTheOriginalWrites(string name)
     {
         var scenario = EmulatorFixture.Load(Fixture).Single(candidate => candidate.Name == name);
-        // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS#SETTINGS
+        // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS#SETTINGS, the pig farm's with a last part castle-off@PASS for the emulator alone
         var parts = scenario.Command.Split('#')[0].Split(':');
         var game = RemovalGame.Started(parts, RemovalGame.MapOf(parts), handsOutGoods: true, settlerDummy: true);
         var at = Number(parts[8]);

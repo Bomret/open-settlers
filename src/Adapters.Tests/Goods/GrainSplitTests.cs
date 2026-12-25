@@ -23,6 +23,12 @@ public sealed class GrainSplitTests
     const int Mill = 2;
     const int FarmFlag = 3;
 
+    // Stand-in (docs/rules/pig-farming.md, "The rank"): the request at the first of these passes makes the pig farmer with the castle's handler
+    // still on, so the original reads the pig farm's rank from unrelated memory and writes 0, which stays until the handler writes the rank
+    // again. The engine reads the player word.
+    const int CastleOnRequestPass = 98;
+    const int RankWrittenAgainPass = 329;
+
     // With neither building asking, no flag has a request for grain, so the hand-out finds no taker and the grain stays in the castle. The
     // cases of one asker are pig-materials.txt (the pig farm alone) and mill-materials.txt (the mill alone).
     [TestMethod]
@@ -233,12 +239,18 @@ public sealed class GrainSplitTests
                     game.LayGood(FarmFlag, 0, Good.Grain);
                 }
             },
-            from: 300
+            from: 300,
+            rankWrittenAgain: 428
         );
 
     // construct:N:SEED:L:cx,cy:FLAGS:ROADS:HUTS:AT:PASSES:CLICKS[:PUTS][:castle-off@PASS]; before runs ahead of each pass's tick.
     // The checks run from the pass from on.
-    static void Replay(string fixture, Action<Game, int> before, int from = 0)
+    static void Replay(
+        string fixture,
+        Action<Game, int> before,
+        int from = 0,
+        int rankWrittenAgain = RankWrittenAgainPass
+    )
     {
         var scenario = EmulatorFixture.Load(fixture).Single();
         var parts = scenario.Command.Split(':');
@@ -298,7 +310,12 @@ public sealed class GrainSplitTests
                             second.Rank,
                         ])
                         .Should()
-                        .Be(request, because: $"the request words of the flag {key} after pass {pass}");
+                        .Be(
+                            key == "f3" && pass >= CastleOnRequestPass && pass < rankWrittenAgain
+                                ? "00FF0000"
+                                : request,
+                            because: $"the request words of the flag {key} after pass {pass}"
+                        );
                 }
             }
 
