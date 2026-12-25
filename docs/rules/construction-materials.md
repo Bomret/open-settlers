@@ -2,7 +2,7 @@
 
 This note covers how a building site asks for the planks and stones its type needs. It also covers how the castle hands them out of its stock, how a good on a flag finds the site that asks for it, and how a delivery counts into the site. Addresses and routine names are in the [Program index](program-index.md#construction). The placement that writes the site is in [Build sites](build-sites.md#placing-a-building). The flag's turn that gives a good its destination is in [Goods at a flag](goods.md#the-turn-of-a-flags-goods).
 
-**Emulated.** The harness verb `construct:` (`tools/GhidraDump/emulate.py`) is `remove:` with two additions. It runs the phase routine `0x42965c` at the last phase of each cycle, as `Sim_StepPhase` (`0x4291c2`) runs it while the clock runs. It also writes the player's default words (`0x445752`) at the game's start. The other verbs do neither. In them the castle hands nothing out, and a site's request for planks has the rank 0.
+**Emulated.** The harness verb `construct:` (`tools/GhidraDump/emulate.py`) is `remove:` with one addition. It runs the phase routine `0x42965c` at the last phase of each cycle, as `Sim_StepPhase` (`0x4291c2`) runs it while the clock runs. Both verbs write the player's default words (`0x445752`) at the game's start. The verbs `mine:`, `gold:`, and `capture:` run the routine too. In a verb that does not run it, the castle hands nothing out.
 
 The click `l@x,y,H` of the verb sets the heights of a node and its six neighbours. That is the ground a digger leaves a large site.
 
@@ -117,7 +117,7 @@ The storage's keeper carries the good out ([Storehouse](storehouse.md#the-keeper
 - The builder reaches the forester site at pass 261 in the engine, as in the original. A rank with the builder inside is `0xfe`, not `0x3e`.
 - The engine runs the phase routine's hand-out of goods only where a game asks for it, with
   `GameFactory.Create(..., handsOutGoods: true)`. The game view passes that value. The settler cap, which the routine works out
-  first, runs in every game with the settler supply, with or without the hand-out ([New settlers](new-settlers.md#in-the-engine)). The routine draws from the generator once in every cycle. The emulator verbs other than `construct:` do not draw. So the scenarios that compare a game with those verbs leave the routine off.
+  first, runs in every game with the settler supply, with or without the hand-out ([New settlers](new-settlers.md#in-the-engine)). The routine draws from the generator once in every cycle. Of the emulator verbs, only `construct:`, `mine:`, `gold:`, and `capture:` run the routine, so only they make this draw. So the scenarios that compare a game with any other verb leave the routine off.
 - **Not ported:** the three routines of the statistics. Every storage of the player is listed, the castle and the storehouses. The branch for a storage with bit 1 of its second byte set is the empty-out ([Storehouse](storehouse.md#the-switches)).
 
 ## In the engine
