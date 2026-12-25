@@ -77,7 +77,7 @@ public static class CastleReadout
         settlers.Count(settler => settler.Player == 0 && settler.Job is Knight && settler.Activity is WaitsInCastle);
 
     /// <summary>
-    /// The goods the castle holds that the content set's start stock does not list, an added good, each with its count, in the
+    /// The goods a storage holds that the content set's start stock does not list, an added good, each with its count, in the
     /// catalog's order of stable names. A good that any row of <paramref name="startStock"/> names is listed
     /// (<c>RuleTables.StartStock</c>, the rows each content set fills with every good it has, zeros included). The rule reads that
     /// content data and no good's name or original code, so the bar of either content set at game start is the nine fields and
