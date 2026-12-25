@@ -22,7 +22,7 @@ flag, the castle's grain count, the generator, and every object byte that change
 The handler of the building type 0xc (`0x42e25e`) asks for a settler of job 14 with the tool of stock word `0x28`, the good 20, the
 scythe. The castle holds no farmer, so a jobless settler and a scythe become one, as for the other tool jobs ([Settlers](settlers.md#the-request)).
 At the door the start routine (`0x43d311`) empties the farm's node of the settler's slot and takes state `0x21`. A settler sent home
-(byte 11 equal `0xfe`) enters the storage's list instead, as the woodcutter does. The name of the job is **inferred**
+(byte 11 equal `0xfe`) goes back to the castle's list instead: not ported, as for the woodcutter. The name of the job is **inferred**
 ([Food buildings](food-buildings.md#the-evidence-for-the-chains)).
 
 ## Choosing a node
@@ -117,4 +117,4 @@ of each stage in its own image, and the grain on a flag as the other goods.
 ## Open leads
 
 - The sound request at the harvest's figure bytes `0x83` and `0x84` and the program's use of byte 15 `0x10` as the state after the step are read as the forester's are.
-- The passing of settlers on the free walk is not ported ([Woodcutting](woodcutting.md#the-walk)).
+- A farmer sent home by byte 11 equal `0xfe` and the passing of settlers on the free walk are not ported ([Woodcutting](woodcutting.md#the-walk)).

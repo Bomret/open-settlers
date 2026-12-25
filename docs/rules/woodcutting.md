@@ -33,8 +33,7 @@ object 0xa8, entry 1418 (`0x44e63b`); the type 1's is 0xa7, entry 1417 (`0x44e62
 At the hut's door the worker is in state 4 ([Settlers](settlers.md#the-walk)). When its timer has run down to the time the door
 leaves it (word 12), and the building's status bit 5 is clear, it runs the routine of its job through the table at `0x43ca54`: for
 job 5, `0x43cf15`. Where the settler is not sent home (byte 11, the mode, is not `0xfe`) the routine empties the hut's node of the
-settler's slot and takes state 0x12. A settler sent home enters the storage and its list of waiting settlers
-([Walking home](settlers.md#walking-home)).
+settler's slot and takes state 0x12. A settler sent home goes back into the castle's list of waiting settlers: not ported.
 
 ## Choosing a tree
 
@@ -161,6 +160,8 @@ read from the registers the decompile shows); an open lead.
 - The woodcutter's walk to the storage (mode 0xfe) is ported with the walk home ([Settlers](settlers.md#walking-home)). The free
   walk's other directions and the passing of settlers,
   and the handlers of the codes 0x67 and up. likely
+- The tool for a second woodcutter (the request's second way, [Settlers](settlers.md#the-request)): the castle holds one worker of
+  job 5. guess
 - The player block's counters of goods on flags (`0x436b46` counts the good up at `+good - 0x6f` of the player block). guess
 - The hut's marks: the engine sets the flag bits `0x42` at the hut's node and `0x10` at its flag's node as the castle's placement
   does, and the verb sets them the same way; the original's placement of a hut is not recovered. **Inferred.**

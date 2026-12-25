@@ -8,7 +8,9 @@ Goal and done condition: [roadmap, M4](../roadmap.md#m4-construction). Marks: [L
   `+0x101`. It has more than ten callers. known ([Build sites](../rules/build-sites.md))
 - `0x44ba52`, `0x44bd72`, `0x44be72`: its checks on neighbor tiles; they read the owner bits of tile
   byte 1 and an offset list at `0x674a30`. known ([Build sites](../rules/build-sites.md))
-- `0x45e375`, `0x45f402`: the territory update and the scan for the enemy distance. known ([Territory](../rules/territory.md))
+- `0x45e375`: runs five checks on the tiles around a position: `0x45080d`, `0x45e44b`, `0x45e4ca`,
+  `0x45eb4c`, and `0x45f154`. guess
+- `0x45f402`: another neighborhood check. guess
 - `0x449a63`, `0x449f58`, `0x44a0aa`: `Building_Place` writes a building site (its type, needs, target
   height, progress, object code) and its flag; `Flag_MoveDeposit` and `Deposit_MergeInto` move the deposit of
   a node that takes an object. known ([Build sites](../rules/build-sites.md#placing-a-building))
@@ -21,7 +23,7 @@ Goal and done condition: [roadmap, M4](../roadmap.md#m4-construction). Marks: [L
 
 ## Construction
 
-- `0x45ed5f`: takes down what stands on a node that lost its owner. known ([Removal](../rules/removal.md#the-take-down-of-a-lost-node))
+- `0x45ed5f`: creates or connects objects after a check passes. guess
 - `0x42cf9d`: `Building_Free`, the end of a burning building: clears the tile's object, frees the slot, and
   judges the node again; where the node state is 5, 6, or 7 and the site fits the type from the size table
   `0x42d307`, it places a building through `0x449a63`. known ([program index](../rules/program-index.md))
