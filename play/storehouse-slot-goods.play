@@ -34,7 +34,6 @@ wait 0.2
 button Goods refuse
 wait 0.2
 shot refused 8 10 6 2
-fast-forward until count guard-hut = 1 max 1000
 fast-forward until ticks >= 4000 max 40000
 wait 0.3
 expect-event castle switch-set
@@ -44,7 +43,8 @@ expect planks = 4
 shot built 8 10 6 2
 button Goods accept
 
-# A second guard hut goes with a plank for it in the castle's slot: the plank leaves the slot and does not come back to the stock.
+# A second guard hut goes with a plank for it in the castle's slot: the plank leaves the slot and does not come back to the stock. The castle accepts goods
+# again, so it takes in the stones the stonecutter adds. A castle that still refuses them ends with fewer.
 button Guard hut
 click-tile 7 13
 button Guard hut
@@ -65,5 +65,6 @@ shot released 10 11 7 2
 fast-forward until ticks >= 6000 max 40000
 wait 0.3
 expect planks = 3
+expect stones = 5
 expect flag-goods:7,11 = 0
 shot end 10 11 7 2
