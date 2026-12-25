@@ -51,6 +51,11 @@ public sealed class ComputerOpponentLayoutTests
                 path
             )
             : Layout.ReadFile(path);
+        return Started(tables, read);
+    }
+
+    static Game Started(RuleTables tables, LayoutResult read)
+    {
         read.Layout.Should().NotBeNull(because: string.Join("; ", read.Problems));
         LayoutLoad
             .Start(
@@ -225,6 +230,33 @@ public sealed class ComputerOpponentLayoutTests
         game.Flags[item.FlagSlot]
             .IsStorage.Should()
             .BeTrue(because: "its flag marks it as a storage the searches reach");
+    }
+
+    // The seed 1234567812345678 draws the start stock level 2 (docs/milestones/m10-computer-opponent.md, "Open"). By tick 30000 the woodcutter's huts
+    // are taken down with no tree left to fell, and no planks are left.
+    [TestMethod]
+    public void WithAPoorStartStockTheStorageSlotsEmptyAndTheKeeperStaysAvailableOnTheBasicSet()
+    {
+        var path = Path.Combine(PythonTool.RepoRoot(), "layouts", "computer-opponent.jsonc");
+        var read = Layout.Read(
+            File.ReadAllText(path).Replace("4455544685788642", "1234567812345678", System.StringComparison.Ordinal),
+            path
+        );
+        var game = Started(Basic(), read);
+        for (var tick = 0; tick < 30000; tick++)
+        {
+            game.Tick();
+        }
+
+        var storage = game.Storages.Of(1);
+        storage.Planks.Should().Be(0, because: "the case is the one of a player who ran out");
+        game.Buildings.Should()
+            .NotContain(b => b.Player == 1 && !b.IsFree && b.Type == BuildingType.Woodcutter);
+        storage.FirstOutstanding.IsFree.Should().BeTrue();
+        storage.SecondOutstanding.IsFree.Should().BeTrue();
+        storage.LeavingCount.Should().Be(0);
+        game.Settlers.Should()
+            .ContainSingle(s => s.Player == 1 && s.Activity is BuiltCastle, because: "the keeper stands inside");
     }
 
     [TestMethod]
