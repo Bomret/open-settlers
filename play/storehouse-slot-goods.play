@@ -34,8 +34,8 @@ wait 0.2
 button Goods refuse
 wait 0.2
 shot refused 8 10 6 2
-expect-event castle switch-set
 fast-forward until count guard-hut = 1 max 1000
+expect-event castle switch-set
 fast-forward until ticks >= 4000 max 40000
 wait 0.3
 expect hut.constructing = false
