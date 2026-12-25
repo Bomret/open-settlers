@@ -440,8 +440,17 @@ script alone. Add a layout only where none of them holds the situation.
 - `layouts/storehouse-game.jsonc` with `play/storehouse-game.play` (the install) and `play/basic-storehouse-game.play` (`--content content/basic`, no install):
   a storehouse built, its switches set in its panel, and its stock and waiting settlers checked. Then the storehouse is taken down and the second
   party's castle is taken. Each script ends on a pinned digest.
-- `layouts/storehouse-goods.jsonc` with `play/storehouse-goods.play` (goods go to and come from the nearest storage) and `play/storehouse-takedown.play`
-  (the Remove button razes a storehouse and refuses the castle), both with `--content content/basic` and no install.
+- `layouts/storehouse-goods.jsonc` with four scripts, all with `--content content/basic` and no install:
+  - `play/storehouse-goods.play`: goods go to and come from the nearest storage.
+  - `play/storehouse-takedown.play`: the Remove button razes a storehouse and refuses the castle.
+  - `play/storehouse-slot-goods.play`: a good in an outstanding slot when its storehouse is razed, when the castle's goods switch refuses, and when
+    the site it is bound for is razed.
+  - `play/storehouse-keeper-outside.play`: a storehouse is razed while its keeper stands on the flag with a good. The good goes with his job, and the
+    site it was bound for stays a site.
+- `layouts/four-castles.jsonc` with `play/basic-four-keepers.play` (`--content content/basic`, no install): four players on mirrored ground. Each
+  castle's keeper waits at the door with a log while eight goods lie on his flag, and lays it once a carrier has taken one.
+- `play/basic-keeper-waits.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the castle hands out nothing
+  while it rises. Its keeper stays inside while a geologist leaves, and waits at the door while a settler stands on the flag's node.
 - `play/basic-storehouse.play`, `play/basic-storehouse-split.play`, `play/basic-storehouse-switches.play` (with a pinned digest), and
   `play/basic-storage-panel.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1. They cover a storehouse built
   from a fresh game, the new settlers over two storages, the switch commands, and the storage panel.

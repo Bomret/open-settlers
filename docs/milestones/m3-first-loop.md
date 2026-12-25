@@ -57,8 +57,8 @@ left open:
   `0x462c8d`, and `0x42cf9d`: known and ported for a flag, a road, and the woodcutter's hut, and the engine matches the emulator
   (the verb `remove`): [Removal](../rules/removal.md). Open leads (inferred, not run): a carrier carrying a good on a road that goes, a
   worker or carrier on its way to a road or a hut that goes, more settlers on a joined road than its length class holds, the castle's and the military buildings' branches of `0x4617fd` (the
-  territory `0x45e375`, the storage's settlers), the storage items' request fields and the player blocks' request words
-  (`0x462bbc`, `0x462ad5`, `0x4312ed`), a worker that is outside a hut that goes, and the sprites of a burning house.
+  territory `0x45e375`, the storage's settlers), the player blocks' request words
+  (`0x462bbc`, `0x462ad5`), a worker that is outside a hut that goes, and the sprites of a burning house.
 - `0x42be63`, `0x42ca7a`, and the search in the settler's walk: known. The route search and the request for a worker:
   [Settlers](../rules/settlers.md#the-route-search). `0x42b455` is the same search for a carrier, started at both ends of
   a land road: known, with the second way of the request (a jobless settler, no tool):
