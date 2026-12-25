@@ -285,8 +285,8 @@ What the switches change:
 - **The searches.** A flag with bit 7 of `+0x44` clear is no storage to the search for a good with no request
   (`Flag_StorageSearch`, `0x45d3ea`). A flag with bit 7 of `+0x42` clear is none to the settlers' searches (`0x42b678`,
   `0x42c041`, and the pick `Storage_Pick`, `0x45d09b`). **Emulated:** the bits the buttons write (`storage-switches.txt`,
-  `panel-buttons`). The searches' reading of the bits is confirmed by address and tested on made-up tables. No recording of a
-  search over a refusing storage exists.
+  `panel-buttons`). The searches' reading of the bits is confirmed by address and tested on made-up tables. The scenarios
+  above emulate two searches that pass a refusing storehouse by: the good's search and the pick of a settler on his way home.
 - **Emptying goods.** The hand-out routine (`0x42965c`) lists a storage for the race only with byte 1 bit 1 clear. For an item
   with the bit set (`0x429784`), the branch to `0x42992b` goes through the good numbers 25 down to 0. It takes a good whose
   stock word is not 0. Of those, it takes the one with the greatest byte in the player's evacuation order. The byte must be

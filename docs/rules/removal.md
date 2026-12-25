@@ -114,7 +114,10 @@ flag's. It clears the building's fill bytes, clears the class bytes at `0x42` an
 [Materials for a building site](construction-materials.md#the-request-words)), takes the status bits 3 and 4 off, puts `0x7ff` in the word that held the worker's slot
 and the clock in the word at 14. If the worker is inside (bit 6) the bit goes and the worker walks home: a settler of the job 4
 loses its job and mode, its timer is 0, and it takes state `0x19` where its node's settler word is its own slot, else `0x1c` (the
-claim of the node, then `0x19`). A worker that is outside (walking to the hut, or cutting) is not touched by this routine. A building site is taken down by the same
+claim of the node, then `0x19`). Bit 6 stays set while the worker is out at his work, so he is sent home in the same way, from where he
+stands (**emulated**: `forester-out`, `stonecutter-out`, `farmer-tending`, and `fisher-fishing` of `removals.txt`). A worker on his way to the
+building has not set bit 6 yet. This routine does not touch him, and the release below sends him home (**emulated**: `builder-on-the-way` of
+`construction-removal.txt`). A building site is taken down by the same
 routine ([below](#taking-a-building-site-down)).
 
 Then what waits for the building at its flag is released (`Flag_ReleaseGoods`, `0x4312ed`): a settler on its way to the flag with the
@@ -130,9 +133,7 @@ falls past the free slots at its end). It takes about 8 turns, 264 passes.
 
 **Emulated:** the games `hut-inside` (the worker is inside at the pass 571; it takes state `0x19` and walks home to the castle; the building
 burns until its slot is free at the pass 857) and `hut-flag-freed` match. **Inferred, not ported:** the counts of buildings by type in
-the player block, a worker that is outside the hut (what it does when
-it comes back to a hut that is gone is not recovered), and a good whose
-destination flag holds no building (the program reads a null pointer there; the engine leaves it).
+the player block, and a good whose destination flag holds no building (the program reads a null pointer there; the engine leaves it).
 
 ### The goods a storage has handed out
 
@@ -223,7 +224,7 @@ loses his job and walks home as the miller does; the meat in his hand is lost, a
 
 The same routine takes a finished farm (type 0xc, a large building) down. The games `farmer-inside` (the farmer searches for a node at the
 pass 600) and `farmer-tending` (he is out on the fields at the pass 1200) of `removals.txt` match the engine byte for byte. The farmer inside
-loses his job and walks home as the woodcutter does. A farmer outside is not touched by the routine, as no settler outside is. The fields are
+loses his job and walks home as the woodcutter does. The farmer out on the fields takes state `0x19` where he stands and walks home. The fields are
 objects of the map and the routine does not read them: the field he sowed, and any other, stands on and goes on growing and decaying in
 the object pass ([Farming](farming.md#the-fields-in-the-object-pass)).
 

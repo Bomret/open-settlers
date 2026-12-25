@@ -33,7 +33,8 @@ object 0xa8, entry 1418 (`0x44e63b`); the type 1's is 0xa7, entry 1417 (`0x44e62
 At the hut's door the worker is in state 4 ([Settlers](settlers.md#the-walk)). When its timer has run down to the time the door
 leaves it (word 12), and the building's status bit 5 is clear, it runs the routine of its job through the table at `0x43ca54`: for
 job 5, `0x43cf15`. Where the settler is not sent home (byte 11, the mode, is not `0xfe`) the routine empties the hut's node of the
-settler's slot and takes state 0x12. A settler sent home goes back into the castle's list of waiting settlers: not ported.
+settler's slot and takes state 0x12. A settler sent home enters the storage and its list of waiting settlers
+([Walking home](settlers.md#walking-home)).
 
 ## Choosing a tree
 

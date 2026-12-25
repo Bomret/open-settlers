@@ -48,7 +48,9 @@ more phases: [Timing](timing.md#rules-that-count-passes)), the flag pass `0x4641
   game with 49 phases, where one pass can run several of the phases 33 to 48
   ([Timing](timing.md#rules-that-count-passes)). The building pass returns at phase 32 and up (`0x42cb3a`).
   A finished building goes to the handler of its type (the table at
-  `0x42cd1d`, 8 bytes an entry); the castle's own handler (`0x42e7e0`, knights and defence) is not ported.
+  `0x42cd1d`, 8 bytes an entry); the castle's own handler (`0x42e7e0`) keeps the wanted defenders and is ported,
+  except for its countdown `+0x174`, which repeats the request for a knight
+  ([Military settings](military-settings.md#the-castles-handler)).
 - The settler pass handles the settlers whose slot modulo 16 is the phase modulo 16, so a settler is handled at two
   phases of each cycle, 16 passes apart. The next cycle follows after 17 passes in a game with 33 phases and after
   17 to 33 passes in a game with 49 phases. The settler pass returns at phase 32 and up (`0x42f3e6`). Each goes
@@ -165,8 +167,7 @@ All the walk's arithmetic is in 16 bits, and a timer that runs out wraps into a 
 - **A blocked step:** where the next node holds a settler, the timer is 0x7f, the frame `0x51 + direction`, and the heading
   the direction less 6; at the next turn after the timer the settler tries the same direction again.
 - **Passing:** see [Walking home](#walking-home).
-- **Not ported:** the chain of blocked settlers that ends in a step against the chain ([Walking home](#walking-home)) and the
-  castle's own handler (`0x42e7e0`). The settlers the castle makes later are in [New settlers](new-settlers.md#in-the-engine).
+- **Not ported:** the chain of blocked settlers that ends in a step against the chain ([Walking home](#walking-home)). The settlers the castle makes later are in [New settlers](new-settlers.md#in-the-engine).
 
 ## Drawing the walk: leads
 
@@ -438,11 +439,9 @@ reaches them: the scenarios find a node in the first ring), the ring masks of th
 
 - The second way of the request for a worker (a jobless settler and a tool); the carriers' request has it without the tool
   ([Carriers](carriers.md#the-request)).
-- The states 12 and 25; the states 4, 6, 7, 0x10, 0x11, and 0x12 are in [Woodcutting](woodcutting.md).
-- The castle's handler of type 0x18 and the goods part of the flag pass `0x46414d`.
+- The countdown `+0x174` of the castle's handler (`0x42e7e0`), which repeats the request for a knight.
 - The count of blocked turns (10 on a flag, 50 elsewhere) and the step against a chain of blocked settlers (`0x439985`): no
   run reaches them.
-- A worker that is outside a hut that is taken down: [Removal](removal.md#taking-a-building-down).
 - That the phase count is 33 for the game of one player with no computer opponent (`0x42055e`).
 - The hut's object code and its site rule (no run places a building).
 - The knights' idle turns draw from the game's generator, which continues from the map's generator: ported

@@ -21,7 +21,7 @@ Goal and done condition: [roadmap, M4](../roadmap.md#m4-construction). Marks: [L
 
 ## Construction
 
-- `0x45ed5f`: creates or connects objects after a check passes. guess
+- `0x45ed5f`: takes down what stands on a node that lost its owner. known ([Removal](../rules/removal.md#the-take-down-of-a-lost-node))
 - `0x42cf9d`: `Building_Free`, the end of a burning building: clears the tile's object, frees the slot, and
   judges the node again; where the node state is 5, 6, or 7 and the site fits the type from the size table
   `0x42d307`, it places a building through `0x449a63`. known ([program index](../rules/program-index.md))
@@ -61,8 +61,7 @@ Goal and done condition: [roadmap, M4](../roadmap.md#m4-construction). Marks: [L
   register the choice among several roads starts from not recovered ([Goods at a flag](../rules/goods.md))
 - `0x42965c`, `0x42a313`, `0x42a35d`, `0x42a3a7`: the phase routine and its three orders of steps, by which the castle hands its
   goods out to the flags whose requests rank highest; the castle's first settler carries each good out and lays it on the castle's
-  flag. known for the routine and its order, the carrying out is read from the emulator's runs only
-  ([Materials](../rules/construction-materials.md#the-castles-hand-out))
+  flag. known ([Materials](../rules/construction-materials.md#the-castles-hand-out), [the keeper](../rules/storehouse.md#the-keeper))
 - `0x464117`, `0x4644ab` to `0x464a3f`: the classes of the goods and the request search of a flag's turn. known
   ([Materials](../rules/construction-materials.md#the-request-search))
 

@@ -73,7 +73,7 @@ The names of the tool goods are **inferred** from the job that asks for each and
 
 **Emulated** (`builder-no-jobless`): five roads have carriers that take the five settlers without a job. Then a second site's request fails at each of its turns in the same way. It also fails at a turn where the castle's list of settlers without a job is empty because the next one has not entered it yet. The castle's goods still go out to both sites.
 
-**Not ported:** the storage's counter of settlers (the word at `0x40`), and the player's counts per job.
+The storage's counter of settlers without a job (the word at `0x40`, `StorageItem.JoblessCount`) falls by one. **Not ported:** the player's counts per job.
 
 ### What a request leaves
 

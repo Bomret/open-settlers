@@ -279,7 +279,6 @@ picks, with its overlay and a second figure, in every recorded pass. The engine'
 ## Open leads
 
 - The counter in the player block that the put adds to (`+good - 0x6f`).
-- State 0x44 and later (`Settler_StateDismissed` at `0x43007b`, `Settler_StateRejoined` at `0x4300f1`).
 - The passing of two settlers that come the other way at a flag (the emulated game of several carriers shows it at a flag where
   a carrier with a log and a carrier that is to fetch one meet): the swap of a step east, south-east, or south is ported with
   the walk home ([Settlers](settlers.md#walking-home)). The golden scenario `head-on-pass-layout` (`layouts/head-on-pass.jsonc`)

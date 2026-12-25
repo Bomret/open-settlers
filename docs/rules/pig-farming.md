@@ -44,7 +44,7 @@ rank where its bit 0 is set, and the handler writes the rank again from the fill
 
 The mill's handler loads the pointer to the player block before it reads the word. The pig farm's handler has no such step: it reads the pointer that the code before it left in a scratch word of the
 item block (`[EDI+0x30]`), which the pass (`Table18_Pass`, `0x42cb2d`) leaves alone between buildings. Within a group of 32 slots the handlers run in the order of the slots. The castle's handler (type
-0x18, `0x42e7e0`, **not ported**) sets that word to a map-table address on every turn, at its common tail from `0x42edb9`, and on some turns to a slot address after that; it never leaves the player
+0x18, `0x42e7e0`) sets that word to a map-table address on every turn, at its common tail from `0x42edb9`, and on some turns to a slot address after that; it never leaves the player
 block there. So a pig farm whose handler runs after the castle's in the same group, with no handler between them that loads the player block, reads its rank from unrelated memory: the emulator's pig
 farm then writes the rank 0, and its grain is never served. The castle holds the first slot, and a pig farm in the slots up to 31 shares its group. Of the handlers that can run in between, the mill's
 (`0x42e2a0`) loads the player block in its preamble and so restores the word; the others' preambles are an open lead (the dump holds only the castle's and the type 1 handler's functions), as is
