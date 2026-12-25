@@ -61,17 +61,19 @@ public sealed class ContentDescriptorTests
     }
 
     [TestMethod]
-    public void AnOlderVersionIsRefusedNamingTheVersionFoundAndTheVersionsRead()
+    [DataRow(1)]
+    [DataRow(3)]
+    public void AnotherVersionIsRefusedNamingTheVersionFoundAndTheVersionsRead(int version)
     {
         using var folder = new TempFolder();
         var file = folder.Put(
             ContentDescriptor.File,
-            "{\"format\": \"open-settlers\", \"version\": 1, \"name\": \"x\"}"
+            $"{{\"format\": \"open-settlers\", \"version\": {version}, \"name\": \"x\"}}"
         );
 
         Refusal(folder.Root)
             .Should()
-            .Be($"{file}: version: the content set has format version 1, and the engine reads version 2");
+            .Be($"{file}: version: the content set has format version {version}, and the engine reads version 2");
     }
 
     [TestMethod]
