@@ -6,6 +6,7 @@
 # while the keeper still stands inside.
 wait 0.3
 name store 10 10 storehouse
+name castle 6 10 castle
 fast-forward until ticks >= 1600 max 40000
 wait 0.2
 shot stocked 8 10 6 2
@@ -33,6 +34,7 @@ wait 0.2
 button Goods refuse
 wait 0.2
 shot refused 8 10 6 2
+expect-event castle switch-set
 fast-forward until count guard-hut = 1 max 1000
 fast-forward until ticks >= 4000 max 40000
 wait 0.3
