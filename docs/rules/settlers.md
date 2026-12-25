@@ -437,8 +437,6 @@ reaches them: the scenarios find a node in the first ring), the ring masks of th
 
 ## Open leads
 
-- The second way of the request for a worker (a jobless settler and a tool); the carriers' request has it without the tool
-  ([Carriers](carriers.md#the-request)).
 - The countdown `+0x174` of the castle's handler (`0x42e7e0`), which repeats the request for a knight.
 - The count of blocked turns (10 on a flag, 50 elsewhere) and the step against a chain of blocked settlers (`0x439985`): no
   run reaches them.

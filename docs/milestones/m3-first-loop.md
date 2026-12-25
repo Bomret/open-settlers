@@ -58,8 +58,7 @@ reads them: [Settlers](../rules/settlers.md#the-items). The storage item of `Tab
 - `0x42be63`, `0x42ca7a`, and the search in the settler's walk: known. The route search and the request for a worker:
   [Settlers](../rules/settlers.md#the-route-search). `0x42b455` is the same search for a carrier, started at both ends of
   a land road: known, with the second way of the request (a jobless settler, no tool):
-  [Carriers](../rules/carriers.md#the-request). Open lead: `0x42b4bc`, the boatman of a water road, and the second way of
-  the request for a worker with a tool. likely
+  [Carriers](../rules/carriers.md#the-request). Open lead: `0x42b4bc`, the boatman of a water road. likely
 - `0x4312ed` (`Flag_ReleaseGoods`): releases what waits for the building at a flag when the building goes; known
   ([Removal](../rules/removal.md#taking-a-building-down)).
 

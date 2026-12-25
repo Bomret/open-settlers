@@ -99,8 +99,6 @@ A sawmill is taken down as every finished building is ([Removal](removal.md)), a
 
 ## Open leads
 
-- A second sawmill: the request's second way, a new settler made of a jobless one with a saw (good 22) from the stock
-  ([Settlers](settlers.md#the-request)); the castle holds one worker of job 6. guess
 - The state `0xb` with a settler waiting at the door: no draw run covers it. guess
 - The record move at `0x43fc2c` and the saw's sound (`0x43fc85`). guess
 

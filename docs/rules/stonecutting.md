@@ -125,7 +125,6 @@ A worker out at a heap is sent home where he stands. He takes state `0x19`, sear
 ## Open leads
 
 - The check of state `0x16` on the way back after a failed cut. likely
-- A second stonecutter: the request's second way, a new settler made of a jobless one with a pick (good `0x2e`) from the stock ([Settlers](settlers.md#the-request)). The castle holds one worker of job 7. guess
 
 ## In the engine
 

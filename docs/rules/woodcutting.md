@@ -161,8 +161,6 @@ read from the registers the decompile shows); an open lead.
 - The woodcutter's walk to the storage (mode 0xfe) is ported with the walk home ([Settlers](settlers.md#walking-home)). The free
   walk's other directions and the passing of settlers,
   and the handlers of the codes 0x67 and up. likely
-- The tool for a second woodcutter (the request's second way, [Settlers](settlers.md#the-request)): the castle holds one worker of
-  job 5. guess
 - The player block's counters of goods on flags (`0x436b46` counts the good up at `+good - 0x6f` of the player block). guess
 - The hut's marks: the engine sets the flag bits `0x42` at the hut's node and `0x10` at its flag's node as the castle's placement
   does, and the verb sets them the same way; the original's placement of a hut is not recovered. **Inferred.**
