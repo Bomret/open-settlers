@@ -845,7 +845,7 @@ public sealed record KnightInside : Activity
     /// <summary>The post the knight holds.</summary>
     public required KnightPost Post { get; init; }
 
-    /// <summary>The slot of the knight that went in before this one (the head of the building's list at the time), 0 for the first.</summary>
+    /// <summary>The slot of the knight that went in before this one (the head of the building's list at the time), null for the first.</summary>
     public int? Previous { get; init; }
 
     /// <summary>The original's state of the post: 0x46, 0x47, 0x48, or 0x4b. The one place the codes live.</summary>

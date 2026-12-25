@@ -396,8 +396,8 @@ large castle), and its site is served and built as any large building's is.
   takes a building as every other settler does. An exporter writes 0 for none, and for the slot 0 too. `Game.Digest` tells the two apart in the
   lists and in a building's worker.
   The castle's scenarios of the recording run with the harness's setting `dummy=settler`, and their replay puts a settler into the slot 0 first. So the
-  engine's keeper has the recorded slot there. Two departures are left:
-  - The settler pass takes the slots by their number modulo 16, so the turns of the settler in the slot 0 come one pass before the original's.
+  engine's keeper has the recorded slot there. One departure is left: the settler pass takes the slots by their number modulo 16, so the turns of
+  the settler in the slot 0 come one pass before the original's.
 - **He is drawn** as a carrier, with the good on his step out of the door ([Settlers](settlers.md)).
 - **Stand-in:** a settler that walks into a storage and is not the one its request picked is no worker of it. The request sets
   `Building.Asked` where it picks a settler (`0x42be63`). `WalkBehavior.Enter` sets no bit 6 and leaves bit 7 as it stands for

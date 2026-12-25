@@ -104,7 +104,7 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// </summary>
     public bool UnderAttack { get; set; }
 
-    /// <summary>The slot of the worker inside; 0 for none.</summary>
+    /// <summary>The slot of the worker inside; null for none.</summary>
     public int? Worker { get; set; }
 
     /// <summary>
