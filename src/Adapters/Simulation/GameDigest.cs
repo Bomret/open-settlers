@@ -10,7 +10,8 @@ namespace OpenSettlers.Adapters.Simulation;
 /// them).
 /// It covers the owned-node counts where they differ from the map, and the distribution settings that differ from the defaults.
 /// It covers every storage past a player's first, with its stock, waiting settlers, and counts of leaving and jobless settlers.
-/// It covers every storage's switches where one is off accept, and its outstanding slots where the storage handed a good out.
+/// It covers every storage's switches where one is off accept.
+/// It covers a storage's outstanding slots where they are not as the allocation leaves them.
 /// It covers the settler supply where the game runs it, and the state of each player's emergency program where it differs from the setup's.
 /// A player 1 to 3 in the game with an economy of its own adds its castle, stock, distribution settings, and supply. Each part is written in the
 /// original's encoding (ADR 0013), so the digest does not change with the typed representation.

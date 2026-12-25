@@ -9,8 +9,8 @@
 # resource 1. It mixes no morale, gold total, or strength of player 0. Re-pin it after a change to the gold request.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
-# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
-# engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"). The change: the castle's keeper carries each good handed out to the flag, in
+# place of the engine laying it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
 # Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
 # stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.

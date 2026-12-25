@@ -32,8 +32,8 @@
 # and the tick, clock, and supply of the digest, whose waits end at other ticks. The signs and the defenders stay.
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
-# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
-# engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"). The change: the castle's keeper carries each good handed out to the flag, in
+# place of the engine laying it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
 # reach the flags and the buildings, with the turns and the generator's draws that follow them. The geologist's draws put his signs on other
 # nodes. The keeper holds the flag's node on his way, so a settler bound for it waits. The castle makes one knight more before the forge's first sword
 # arrives.
@@ -84,7 +84,7 @@ wait 0.3
 list signs
 shot signs 5 2 6 2
 expect-at 5 0 sign-type-2-small
-# The iron mine at 8,3 digs from the first 32 entries of the spiral around it (docs/rules/mining.md); its own node, entry 0, never yields ore.
+# The iron mine at 8,3 digs from the first 32 entries of the spiral around it (docs/rules/mining.md). Its own node, entry 0, never yields ore.
 # The iron sign at 7,1 (offset -1,-2, entry 11) lies within that reach; 9,3 beside the mine's site shows that the geologist found nothing there.
 expect-at 7 1 sign-type-2-small
 expect-at 9 3 sign-nothing-found

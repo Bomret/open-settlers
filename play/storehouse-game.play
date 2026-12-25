@@ -7,8 +7,8 @@
 # game with the basic set's stand-in attack on its castle. Run it with the install in SIEDLER_DIR; the digest at the end pins the whole run (the same layout and
 # commands give one digest, INV-0002), pinned from this run:
 #   sh tools/play-run.sh storehouse-game --content "$SIEDLER_DIR" --layout layouts/storehouse-game.jsonc --fps 10
-# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"): the castle's keeper carries each good handed out to the flag, where the
-# engine laid it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
+# Re-pinned for the keeper's carry-out (docs/rules/storehouse.md, "The keeper"). The change: the castle's keeper carries each good handed out to the flag, in
+# place of the engine laying it there at the hand-out. Moved parts: the storages' outstanding slots, which the digest mixes, the keeper's bytes, and the ticks at which the goods
 # reach the flags and the buildings, with the turns and the generator's draws that follow them. The keeper holds the flag's node on his way, so a settler bound
 # for it waits.
 # Re-pinned for the empty-out through the slots (docs/rules/storehouse.md, "The switches"): the castle takes a good out of its stock only while a slot is free, and the

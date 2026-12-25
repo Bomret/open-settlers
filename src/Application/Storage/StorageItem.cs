@@ -86,7 +86,7 @@ public sealed class StorageItem(ContentCatalog catalog, int player = 0, int slot
     /// </summary>
     public OutstandingSlot FirstOutstanding { get; set; }
 
-    /// <summary>The second outstanding slot (<c>+0x3b</c>, <c>+0x3e</c>); the storage hands out a good only while it is free.</summary>
+    /// <summary>The second outstanding slot (<c>+0x3b</c>, <c>+0x3e</c>). The storage hands out a good only while it is free.</summary>
     public OutstandingSlot SecondOutstanding { get; set; }
 
     /// <summary>

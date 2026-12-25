@@ -204,10 +204,10 @@ public sealed class HutWork(
         if (building is { IsDemolishing: false })
         {
             settler.Timer = (ushort)door.TimeLeft;
-            // The table at 0x43ca54 sends a storage's keeper to his own entry with any mode; every other job enters a storage by the mode 0xfe.
+            // The table at 0x43ca54 sends a storage's keeper to his own entry with any mode. Every other job enters a storage by the mode 0xfe.
             if (door.EnteringStorage || settler.Job is CastleSettler)
             {
-                // The timer and stamp change is this rule's; EnterStorage records its own.
+                // The timer and stamp change is this rule's. EnterStorage records its own.
                 RecordWork(slot, EventType.Door);
                 walkHome.EnterStorage(slot, node, settler);
 

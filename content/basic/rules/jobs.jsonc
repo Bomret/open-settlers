@@ -9,7 +9,7 @@
     "builder", // Builds a site once its materials are there.
     "butcher", // Works in the butcher's shop and turns pigs into meat.
     "carrier", // Carries goods along a road.
-    "castle-settler", // A storage's keeper, who carries its goods out; the castle's first settler also stands by while the castle is built.
+    "castle-settler", // A storage's keeper, who carries its goods out. The castle's first settler also stands by while the castle is built.
     "converter-worker", // Works in every converter that the set adds with a recipe and turns its input into its output.
     "digger", // Levels the ground of a large site.
     "farmer", // Sows and harvests the farm's fields.

@@ -444,14 +444,16 @@ script alone. Add a layout only where none of them holds the situation.
 - `layouts/storehouse-goods.jsonc` with four scripts, all with `--content content/basic` and no install:
   - `play/storehouse-goods.play`: goods go to and come from the nearest storage.
   - `play/storehouse-takedown.play`: the Remove button razes a storehouse and refuses the castle.
-  - `play/storehouse-slot-goods.play`: a good in an outstanding slot when its storehouse is razed, when the castle's goods switch refuses, and when
-    the site it is bound for is razed.
+  - `play/storehouse-slot-goods.play`: a good in an outstanding slot, in these cases:
+    - its storehouse is razed
+    - the castle's goods switch refuses
+    - the site it is bound for is razed.
   - `play/storehouse-keeper-outside.play`: a storehouse is razed while its keeper stands on the flag with a good. The good goes with his job, and the
     site it was bound for stays a site.
 - `layouts/four-castles.jsonc` with `play/basic-four-keepers.play` (`--content content/basic`, no install): four players on mirrored ground. Each
   castle's keeper waits at the door with a log while eight goods lie on his flag, and lays it once a carrier has taken one.
 - `play/basic-keeper-waits.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the castle hands out nothing
-  while it rises. Its keeper stays inside while a geologist leaves, and waits at the door while a settler stands on the flag's node.
+  while it rises, because the road's carrier waits in it and a hand-out goes only over roads that hold a carrier. Its keeper stays inside while a geologist leaves, and waits at the door while a settler stands on the flag's node.
 - `play/basic-storehouse.play`, `play/basic-storehouse-split.play`, `play/basic-storehouse-switches.play` (with a pinned digest), and
   `play/basic-storage-panel.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1. They cover a storehouse built
   from a fresh game, the new settlers over two storages, the switch commands, and the storage panel.

@@ -388,11 +388,11 @@ large castle), and its site is served and built as any large building's is.
   settler (job 4, state 12, timer `0x3f`). `CastleRoster.KeepStorage` is his turn in state 12 (`BuiltCastle`), of the castle's
   keeper too. `HutWork` holds his step out and the put (`StepsOutWithGood` and `PutsDownGood`, which carry the good and its destination), and
   `WalkHomeBehavior.EnterStorage` his way back in.
-- **The outstanding slots** are `StorageItem.FirstOutstanding` and `StorageItem.SecondOutstanding`. The digest mixes them for every storage
-  that has ever held a good in one.
+- **The outstanding slots** are `StorageItem.FirstOutstanding` and `StorageItem.SecondOutstanding`. The digest mixes them for each storage whose
+  slots are not as the allocation leaves them.
 - **The engine's settler table has no dummy.** So the first castle's keeper has the settler slot 0, where a real game's has the slot 1.
-  Every word that names a settler is therefore empty by its own value: `SettlerMovement.Occupant`, `StorageItem.Waiting`, `Building.Worker`,
-  `Building.Asked`, and `KnightInside.Previous` hold no settler as null, so the keeper of the slot 0 holds the flag's node, waits in a list, and
+  Every word that names a settler is therefore empty by its own value. `SettlerMovement.Occupant`, `StorageItem.Waiting`, `Building.Worker`,
+  `Building.Asked`, and `KnightInside.Previous` hold no settler as null. So the keeper of the slot 0 holds the flag's node, waits in a list, and
   takes a building as every other settler does. An exporter writes 0 for none, and for the slot 0 too. `Game.Digest` tells the two apart in the
   lists and in a building's worker.
   The castle's scenarios of the recording run with the harness's setting `dummy=settler`, and their replay puts a settler into the slot 0 first. So the
@@ -495,7 +495,7 @@ storehouse's count of settlers without a job goes from 1 to 0 and its count sent
 - **The take-down** (`Removal.FreeStorage`) runs in `TakeBuildingDown` for every building that has a storage item. That covers
   a click, the computer's take-down, the radius-2 sweep of a capture (`Removal.HandOver`), and a lost node
   (`Removal.TakeDownLostNode`).
-- The take-down counts the goods of the outstanding slots lost, takes the stock's gold goods off the total of resource 1 and frees the item with its stock. The settlers on the
+- The take-down counts the goods of the outstanding slots lost and takes the stock's gold goods off the total of resource 1. It frees the item with its stock. The settlers on the
   building's node in the activities of states 1 and 15 go on in slot order. The first twelve go to state `0x1c`, and each
   further one is freed. A freed knight takes its weight off its owner's strength and its level's count
   (`PlayerBlocks.KnightsAt`). The keeper is sent home by the worker branch (`SendWorkerHome`).

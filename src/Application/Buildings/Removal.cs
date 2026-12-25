@@ -11,9 +11,8 @@ namespace OpenSettlers.Application.Buildings;
 // waited); and the split of a road by a flag put on one of its nodes (docs/rules/roads.md#a-flag-on-a-road): Road_SplitAtFlag
 // 0x4662e2 with the walk Road_GatherSettlers 0x463a40 (Gather) and the join of the flag to each end flag, Road_LinkHalf 0x466719.
 // The split is the inverse of the join of a flag taken down (JoinRoads). **Not ported:** what the player's own block holds (the
-// per-player request words, the counts of the buildings), the
-// territory the castle held, the boatmen of the water roads, and the click on the castle (the check gives it class 0, so the click
-// is refused). A military building (types 0xb, 0x15, 0x16) takes its knights home and runs the territory update (0x4617fd), and the
+// per-player request words, the counts of the buildings), the boatmen of the water roads, and the click on the castle (the check
+// gives it class 0, so the click is refused). A military building (types 0xb, 0x15, 0x16) takes its knights home and runs the territory update (0x4617fd), and the
 // update's pass 0x45ed5f takes down what stands on a node that loses its owner (TakeDownLostNode); docs/rules/removal.md.
 
 /// <summary>
@@ -1244,10 +1243,10 @@ public sealed class Removal(
     }
 
     // 0x4312ed: what waits for the building at a flag is released. A settler on its way to the flag (the mode below 0: a worker to the building, a settler
-    // that walks to the storage picked at that flag) goes home, and picks a storage again;
-    // a carrier that carries a good there loses the destination, and so does a keeper who takes a good out of his storage; a good on any flag that was to go to the flag loses its
+    // that walks to the storage picked at that flag) goes home, and picks a storage again.
+    // A carrier that carries a good there loses the destination, and so does a keeper who takes a good out of his storage. A good on any flag that was to go to the flag loses its
     // destination and its direction, and the flag gets its turn again. The loop over the storage items (0x431882 to 0x431924) empties
-    // each outstanding slot that names the flag, the second one first; the second slot moves up into an emptied first one. The good is gone: it does not return
+    // each outstanding slot that names the flag, the second one first. The second slot moves up into an emptied first one. The good is gone: it does not return
     // to the stock, and nothing counts it lost. The loop reads the destination alone, so a free slot that still names the flag counts as well.
     void ReleaseGoodsFor(int flag, bool walkersToo = true)
     {

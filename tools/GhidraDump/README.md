@@ -210,7 +210,7 @@ player owns, as the flag button of player 0 puts the flag there. A command whose
 
 - `slots=N` sets the slot limit of the storage table (the word `+0x264`, 100 by default). `slots=1` leaves room for the castle only, so
   a storehouse's handler finds the table full.
-- `dummy=settler` takes the slot 0 of the settler table before the castle, as `MapGen_InitParams` (`0x421530`) does at a real game's start, so
+- `dummy=settler` takes the slot 0 of the settler table before the castle, as `MapGen_InitParams` (`0x421530`) does at a real game's start. So
   the castle's settlers have the slots from 1 on. A node's word of 0 names no settler, so without the setting the castle's keeper (slot 0) holds no node.
 - `stores=ENTRY;ENTRY...` stands storages. An entry is `HEAD/STOCK/WAITING/SWITCHES` (the last three may be empty):
   - `HEAD` is `X,Y[,PLAYER]` for a new finished storehouse whose flag is at X,Y (the flag button of player 0 puts the flag where none
@@ -264,7 +264,7 @@ A line per building lists the knights, the item bytes, the owned-node counts, an
 
 ### The hand-out of the construct verbs
 
-`construct:`, `mine:`, and `gold:` run the phase routine `0x42965c`, which hands the storages' goods out. Without the setting `dummy=settler` the
+`construct:`, `mine:`, `gold:`, and `capture:` run the phase routine `0x42965c`, which hands the storages' goods out. Without the setting `dummy=settler` the
 castle's keeper has the settler slot 0, which a real game's dummy holds. The state byte of slot 0 therefore reads 0 for the call,
 and he holds no node, so settlers leave a castle that he still builds. The click
 `y@x,y,S` writes the settler slot S into the worker's word of the building on the node x,y. `src/Adapters.Tests/Storage/keeper-carry-out.txt` holds

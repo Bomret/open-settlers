@@ -55,10 +55,10 @@ public abstract record Activity
     public Activity Carrying(Residue residue) => this with { Residue = residue };
 }
 
-/// <summary>State 1: a settler waits in a storage; each turn it enters its slot in the storage's list of waiting settlers.</summary>
+/// <summary>State 1: a settler waits in a storage. Each turn it enters its slot in the storage's list of waiting settlers.</summary>
 public sealed record WaitsInCastle : Activity
 {
-    /// <summary>The slot of the storage the settler waits in; the castle is 0.</summary>
+    /// <summary>The slot of the storage the settler waits in. The castle is 0.</summary>
     public int Storage { get; init; } = 0;
 
     /// <inheritdoc />
@@ -496,7 +496,7 @@ public sealed record PutsDownGood : Activity
     /// <summary>The good he lays down (byte 11).</summary>
     public required Good Good { get; init; }
 
-    /// <summary>The slot of the flag the good is bound for (the word at 12), which the place takes with the good; null for none.</summary>
+    /// <summary>The slot of the flag the good is bound for (the word at 12), which the place takes with the good. It is null for none.</summary>
     public int? Destination { get; init; }
 
     /// <inheritdoc />
@@ -861,9 +861,8 @@ public sealed record KnightInside : Activity
 }
 
 /// <summary>
-/// A state code the engine has no name for, kept as it is: no rule takes a settler into it and its turn changes nothing. The
-/// original's branches that reach the state 0x49 are not ported, and a settler a layout or a snapshot places in
-/// another state keeps it raw (INV-0006).
+/// A state code the engine has no name for, kept as it is: no rule takes a settler into it and its turn changes nothing. A settler
+/// that a layout or a snapshot places in such a state keeps the code raw (INV-0006).
 /// </summary>
 public sealed record RawState : Activity
 {

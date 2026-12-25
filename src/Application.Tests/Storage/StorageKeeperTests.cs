@@ -7,7 +7,7 @@ namespace OpenSettlers.Tests.Storage;
 
 // The keeper of a storage (job 4), who carries the goods of the storage's outstanding slots out to its flag (docs/rules/storehouse.md, "The
 // keeper"): states 12, 11, and 13, and the way back through the door. The castle stands at 15,5 with its flag at 16,6 (slot 0) on a flat map with
-// made-up tables; its keeper has slot 0. World() joins no road to the castle's flag, so a good stays where the keeper lays it; a test that needs
+// made-up tables. Its keeper has slot 0. World() joins no road to the castle's flag, so a good stays where the keeper lays it. A test that needs
 // a road builds it. The values of the original are in the recordings of src/Adapters.Tests/Storage/keeper-carry-out.txt.
 [TestClass]
 public sealed class StorageKeeperTests

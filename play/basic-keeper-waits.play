@@ -21,7 +21,8 @@ click-tile 26 5
 click-tile 27 5
 button Road
 
-# The castle rises: it hands out nothing, and the carrier of the road and the builder of the site wait in it.
+# The castle rises, and the carrier of the road and the builder of the site wait in it. A hand-out goes only over roads that hold a carrier, so the castle
+# hands out nothing.
 fast-forward until ticks >= 50 max 5000
 wait 0.1
 expect castle.constructing = true
