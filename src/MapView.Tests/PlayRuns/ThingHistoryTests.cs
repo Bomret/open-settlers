@@ -54,10 +54,9 @@ public sealed class ThingHistoryTests
     [TestMethod]
     public void TheDigestOfAFixedGameIsTheOneTakenBeforeThingHistory()
     {
-        // The digest takes each flag's two request words (FlagEncoder.Requests) and the object pass's decay counter; the value was
-        // regenerated for them. The castle's placement sets 7 planks and 2 stones aside for the emergency program, which every game runs
-        // (docs/rules/emergency-program.md, 0x442704), so the stock the digest holds is the start stock less those goods. It was regenerated again when the digest began to mix each
-        // player's emergency program.
+        // The digest takes each flag's two request words (FlagEncoder.Requests), the object pass's decay counter, and each player's emergency
+        // program. The castle's placement sets 7 planks and 2 stones aside for the emergency program, which every game runs
+        // (docs/rules/emergency-program.md, 0x442704), so the stock the digest holds is the start stock less those goods.
         World().Digest().Should().Be(15019566634781816344UL);
     }
 

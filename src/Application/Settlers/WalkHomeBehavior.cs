@@ -88,7 +88,7 @@ public sealed class WalkHomeBehavior(
     public int StorageFlag(int flag) => _search.Pick(flag);
 
     /// <summary>
-    /// The settler's job takes it into the storage it stands in the door of. This is 0x43cd06 for every job but 4 and 21. The routines of those
+    /// The settler's job takes it into the storage it stands in the door of. This is 0x43cd06 for every job but 4 and 21. The routines of all the other
     /// jobs in the table at 0x43ca54 begin with the test of the mode 0xfe. The node it stands on is free again, and it waits in the
     /// storage's
     /// list (state 1, mode 0, the item's slot as heading, no target). The turn of state 1 enters it in the list. A settler without a job (job 21)
