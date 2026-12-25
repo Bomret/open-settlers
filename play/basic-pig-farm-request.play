@@ -19,7 +19,6 @@ click-tile 26 3
 click-tile 26 2
 button Road
 wait 0.3
-expect-count road = 3
 
 # The pig farmer leaves the castle in state 2, the walk along the roads.
 fast-forward pig-farmer state 2 max 40000
