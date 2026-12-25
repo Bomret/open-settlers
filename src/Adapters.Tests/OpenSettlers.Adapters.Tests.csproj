@@ -231,6 +231,11 @@
     <None Include="Settlers/settler-supply.txt" Link="settler-supply.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Jobs/stone-walks.txt" Link="stone-walks.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Storage/keeper-carry-out.txt" Link="keeper-carry-out.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Buildings/worker-request-ranks.txt"
+      Link="worker-request-ranks.txt"
+      CopyToOutputDirectory="PreserveNewest"
+    />
     <None Include="Storage/slot-releases.txt" Link="slot-releases.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Storage/storage-searches.txt" Link="storage-searches.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Storage/storage-switches.txt" Link="storage-switches.txt" CopyToOutputDirectory="PreserveNewest" />

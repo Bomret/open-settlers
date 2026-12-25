@@ -53,7 +53,8 @@ which slot orders occur in a game.
 **Stand-in.** The engine always reads the player word. That departs from the original in the case above, where the original's value is unrelated memory that the engine does not model (ADR 0003);
 no deterministic original value is recovered. The harness part `castle-off@PASS` makes the emulator take the player word, so the rest of the rule can be compared: it sets the castle's type to 0 for
 the building slice of each pass from that pass on, and the type is back for the settler slice, which reads the door speed of the type. The pig farm's turns before the worker is inside are the
-exception: the games show the rank 0 at the turn that finds a worker (the pass 98), which the engine writes for every turn while the worker is on the way (`PigFarmerRules.Turn`). Nothing reads the
+exception: the games show the rank 0 at the turn that finds a worker (the pass 98), which the engine writes for every turn while the worker is on the way (`PigFarmerRules.Turn`). That game still has the
+castle's handler on at that pass. With it off, the turn of a request that makes the pig farmer writes the rank from the player word (emulated: a pig farm stood with `h@15,9,14` and `castle-off@300`), which is **not ported**. Nothing reads the
 rank then, since the request has no class before the start routine runs.
 
 ## State 0x25

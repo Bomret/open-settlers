@@ -32,7 +32,7 @@ player's emergency program, which every player runs ([The emergency program](eme
 **Status:** confirmed.
 
 The handler of each mine type (`0x42dab6`, `0x42db94`, `0x42dc72`, `0x42dd50`) asks for its miner as the other buildings do. With the miner
-inside, it keeps the rank of its flag's first request word: the high byte of the player's food setting of the type (`+0x140`, `+0x142`,
+inside, and after a request that found none or made one of a settler without a job ([The builder](construction.md#what-a-request-leaves)), it keeps the rank of its flag's first request word: the high byte of the player's food setting of the type (`+0x140`, `+0x142`,
 `+0x144`, `+0x146`) shifted right by the food the mine holds, on site and on the way (the two nibbles of byte 8), and 0 where it holds eight or
 more. It is the same rank rule as the mill's request for grain ([Milling](milling.md#the-rank-of-the-request-for-grain)). The castle hands a
 food good to the mine's flag, and the hand-out takes the rank back to 0 until the next turn of the handler.

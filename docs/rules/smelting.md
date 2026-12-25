@@ -93,8 +93,9 @@ counts the stretches left.
   `Smelts` is state `0x1e` (its phase 0 waits, 1 works with the node held, 2 is the last stretch with the node free; `Remaining` is the count).
   The frame and the metal follow the building's type, the gold smelter's or the iron smelter's; the byte 13 that `Start` writes stays in the
   settler's residue, for the exporter alone.
-- `Turn` keeps the ranks on every turn while the request-failed bit holds or the worker is on the way, where the program writes them on the turn of the
-  request alone. **Inferred** as unobservable: the flag asks for no class before the worker's start, and the start sets both ranks to 0.
+- `Turn` keeps the ranks on the turn of a request that made the worker, as the program does (`Building.WorkerMade`). After a failed request it keeps
+  them on every turn while the request-failed bit holds, where the program writes them on the turn of the request alone. **Inferred** as
+  unobservable: the written values equal the stored ones while the fill is unchanged, and no class is asked before the worker's first start.
 - `TwoInputRequest` is the request of a building that takes in two goods, which the toolmaker and the weaponsmith use too: `KeepRanks` writes
   the two ranks (each good counted in the fill byte its catalog entry names, the coal in the low and the ore in the high byte in both content sets, each from its own base rank), `Ask` writes both
   class bytes with rank 0, and `RankOf` shifts a base rank by the goods one fill byte holds.

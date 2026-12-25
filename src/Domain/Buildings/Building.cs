@@ -53,6 +53,13 @@ public sealed class Building(BuildingType type, int x, int y, int flag, bool con
     /// </summary>
     public int? Asked { get; set; }
 
+    /// <summary>
+    /// Whether the request of the building's turn that is running made its worker of a settler without a job (the second way of <c>0x42be63</c>,
+    /// docs/rules/construction.md, "What a request leaves"). The handler of a building that takes in goods writes its ranks on that turn. Each turn
+    /// sets it anew; the engine's own field, no byte of the building holds it.
+    /// </summary>
+    public bool WorkerMade { get; set; }
+
     /// <summary>Whether the worker is inside the building.</summary>
     public bool WorkerInside { get; set; }
 

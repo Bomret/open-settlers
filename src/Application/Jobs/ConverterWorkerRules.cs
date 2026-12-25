@@ -33,8 +33,8 @@ public sealed class ConverterWorkerRules(JobParts parts) : JobRules<ConverterWor
 
     /// <summary>
     /// The turn of each building that is no site and has a recipe, as the turn of the original's converter handlers (<c>0x42da0b</c>,
-    /// <c>0x42e2a0</c>, <c>0x42e37e</c>, <c>0x42e1b3</c>): with the worker inside, or where the request it just made found no worker, the
-    /// rank of the flag's request for each input is the recipe's rank base shifted right by the goods the building holds of that input, on
+    /// <c>0x42e2a0</c>, <c>0x42e37e</c>, <c>0x42e1b3</c>): with the worker inside, or where the request it just made found no worker or made
+    /// one, the rank of the flag's request for each input is the recipe's rank base shifted right by the goods the building holds of that input, on
     /// site and on the way, and 0 where it holds eight or more. A recipe of one input keeps that one request; a recipe of two keeps the
     /// request of each input in its own word. A building with no recipe is left alone: its own job's module keeps its request.
     /// </summary>

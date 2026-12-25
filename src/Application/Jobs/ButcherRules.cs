@@ -39,7 +39,7 @@ public sealed class ButcherRules(JobParts parts) : JobRules<Butcher>(parts)
 
     /// <summary>
     /// The handler of the shop's type (<c>0x42e1b3</c>) after its request for a worker, in the turn of each building that is no site: with
-    /// the worker inside, or where the request it just made found no worker (the failed request leaves the word at <c>[edi]</c> with bit 6
+    /// the worker inside, or where the request it just made found no worker or made one (such a request leaves the word at <c>[edi]</c> with bit 6
     /// set, which the handler tests next), the rank of the flag's request for pigs is 0xff shifted right by the goods the building holds, on
     /// site and on the way, and 0 where it holds eight or more. A building of another type is left alone.
     /// </summary>

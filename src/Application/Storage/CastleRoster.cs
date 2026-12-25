@@ -270,6 +270,7 @@ public sealed class CastleRoster(
     /// <param name="building">The building whose turn it is.</param>
     public void HandleBuilding(Building building)
     {
+        building.WorkerMade = false;
         if (!building.Constructing && tables.Catalog.EntryOf(building.Type) is { KnightRoom: > 0 } military)
         {
             HandleMilitary(building, military);
@@ -726,7 +727,7 @@ public sealed class CastleRoster(
     /// </summary>
     public bool RequestWorker(Building building, WorkerRequest request)
     {
-        if (TakeWorker(building.Flag, request, out var storage) is not { } slot)
+        if (TakeWorker(building.Flag, request, out var storage, out var made) is not { } slot)
         {
             return false;
         }
@@ -735,6 +736,7 @@ public sealed class CastleRoster(
         movement.Become(settler, new Leaving { Errand = new ToBuilding { At = building.Flag } });
         building.WorkerOnTheWay = true;
         building.Asked = slot;
+        building.WorkerMade = made;
         storage!.LeavingCount++;
         var buildingSlot = buildings.SlotOf(building);
         var buildingId = history.BuildingId(buildingSlot);
@@ -804,7 +806,7 @@ public sealed class CastleRoster(
     /// </summary>
     public int RequestGeologist(int flag, WorkerRequest request)
     {
-        if (TakeWorker(flag, request, out var storage) is not { } slot)
+        if (TakeWorker(flag, request, out var storage, out _) is not { } slot)
         {
             return -1;
         }
@@ -819,18 +821,20 @@ public sealed class CastleRoster(
     // The settler a worker request takes (0x42be63). The search from the flag gives the storage, which gives the one its list names for the job.
     // Else it makes one of a settler without a job that takes the job and the tools of the request from its stock. Null for none, which changes
     // nothing.
-    int? TakeWorker(int flag, WorkerRequest request, out StorageItem? storage)
+    int? TakeWorker(int flag, WorkerRequest request, out StorageItem? storage, out bool made)
     {
         var job = request.Job;
         var found = _search.Find([flag], landOnly: false, item => item.Waiting(job) is not null, item => Makes(item, request));
-        if (found is not var (item, _, made))
+        if (found is not var (item, _, makes))
         {
             storage = null;
+            made = false;
 
             return null;
         }
 
         storage = item;
+        made = makes;
         var slot = (made ? item.Waiting(new Jobless()) : item.Waiting(job))!.Value;
         item.ClearWaiting(made ? new Jobless() : job);
         if (made)

@@ -110,7 +110,7 @@ public sealed class MinerRules(JobParts parts) : JobRules<Miner>(parts)
 
     /// <summary>
     /// The handler of a mine's type, in the turn of each building that is no site: with the miner inside, or where the request it just made
-    /// found no worker, the rank of the flag's request for food is the player's food setting of the type shifted right by the food the mine
+    /// found no worker or made one, the rank of the flag's request for food is the player's food setting of the type shifted right by the food the mine
     /// holds, on site and on the way, and 0 where it holds eight or more (the same as the mill's request for grain). A building of another
     /// type is left alone.
     /// </summary>

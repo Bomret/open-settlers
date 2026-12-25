@@ -83,9 +83,8 @@ a pair. Good 26 is the shield by elimination, the other weapon of the manual's w
   iron in the second from `DistributionSetting.WeaponsmithIron`.
 - The sword and the shield reach the castle's stock, where the existing knight rule takes them ([New settlers](new-settlers.md),
   `CastleRoster.RequestKnight`): a military building that waits for a knight gets one once a sword and a shield are there.
-- `Turn` keeps the ranks also while the worker is on the way (`FoodHutRequest.KeepsRankSinceRequest`), as the smelters' does
-  ([Smelting](smelting.md#in-the-engine)). **Not ported:** a request that a waiting weaponsmith answers leaves the bit clear, so the program writes no
-  rank on that turn, and the engine writes both. **Inferred** as unobservable: no class is asked before the start, which sets both ranks to 0.
+- `Turn` keeps the ranks on the turns the smelters' does ([Smelting](smelting.md#in-the-engine)). A request that a waiting weaponsmith answers leaves
+  the bit clear, and neither the program nor the engine writes a rank on that turn.
 - **Not ported:** the player's count of goods made, which the step out raises.
 - The basic set asks coal in class 7 of the first word and iron in class 2 of the second word (**stand-ins**, `content/basic/rules/goods.jsonc`),
   with a step for each in the three distribution orders; its weapon pair follows the same alternation.

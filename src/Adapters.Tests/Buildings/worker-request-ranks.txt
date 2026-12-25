@@ -1,0 +1,23 @@
+# Expected values for the ranks a finished building writes on the turn of its request for a worker (docs/rules/construction.md, "What a
+# request leaves"), captured from the original program in the emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb construct. A castle
+# with 30 as its start level has stood for 600 passes, so its settlers wait in its lists. Then each click h@x,y,T stands a finished building of the
+# type T north-west of the flag x,y, and the first turn of each building asks for its worker. A castle holds no miller, baker, or butcher, so
+# those requests make the worker. It holds one sawmiller, one toolmaker, and two miners, so the first request for those takes a waiting settler.
+# The reduction, so that a reader runs the command again and compares: a line holds the pass and each value that changed, of the passes from 599 on.
+# f<slot> is the four request bytes 0x42 to 0x45 of the flag item of the slot, and b<slot> the status byte 5 of the building item of the slot, both
+# from the verb's fields of the same names and both numbered one higher than the engine's. The castle's flag and building (slot 1) are left out.
+# Not production code: no routine of the program is transcribed here, only values the program produced.
+# mill construct:1:1234,5678,9ABC:30:15,5:15,9;19,8;14,6:16,6,2223;16,6,00022;16,6,33::600:700:h@15,9,15#dummy=settler
+pass=626 f2=007F0000 b2=80
+# baker construct:1:1234,5678,9ABC:30:15,5:15,9;19,8;14,6:16,6,2223;16,6,00022;16,6,33::600:700:h@15,9,16#dummy=settler
+pass=626 f2=00FF0000 b2=80
+# butcher construct:1:1234,5678,9ABC:30:15,5:15,9;19,8;14,6:16,6,2223;16,6,00022;16,6,33::600:700:h@15,9,13#dummy=settler
+pass=626 f2=00FF0000 b2=80
+# sawmills construct:1:1234,5678,9ABC:30:15,5:15,9;19,8;14,6:16,6,2223;16,6,00022;16,6,33::600:700:h@15,9,17;h@19,8,17#dummy=settler
+pass=626 f3=000000FF b2=80 b3=80
+# toolmakers construct:1:1234,5678,9ABC:30:15,5:15,9;19,8;14,6:16,6,2223;16,6,00022;16,6,33::600:700:h@15,9,19;h@19,8,19#dummy=settler
+pass=626 f3=004C00B3 b2=80 b3=80
+# mines construct:1:1234,5678,9ABC:30:15,5:14,6;16,8;17,11:16,6,33;16,6,22;16,8,0222::600:700:h@14,6,6;h@16,8,6;h@17,11,6#dummy=settler
+pass=626 f3=00B30000 f4=00B30000 b2=80 b3=80 b4=04
+pass=627 b4=00
+pass=659 b4=80

@@ -42,6 +42,7 @@ public sealed partial class EmulatorRecordingHeaderTests
         "grain-split-settings.txt",
         "grain-split.txt",
         "keeper-carry-out.txt",
+        "worker-request-ranks.txt",
         "military-capture.txt",
         "military-fight.txt",
         "military-gold.txt",
