@@ -228,7 +228,9 @@ public sealed class StorageKeeperTests
         RunUntil(game, () => !storehouse.SecondOutstanding.IsFree);
         while (!building.WorkerInside)
         {
-            (storehouse.Planks, HandedOut()).Should().Be((3, 2), because: "both slots are taken, so no third good leaves");
+            (storehouse.Planks, HandedOut())
+                .Should()
+                .Be((3, 2), because: "both slots are taken, so no third good leaves");
             game.Tick();
         }
 

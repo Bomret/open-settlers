@@ -107,7 +107,11 @@ public sealed class CastleRoster(
     // The settler the storage's list names for the job, else the first settler of the job that waits in the storage, or -1.
     int CastleSettler(StorageItem item, Job job)
     {
-        if (item.Waiting(job) is { } listed && settlers[listed] is { Activity: WaitsInCastle } waiting && waiting.Job == job)
+        if (
+            item.Waiting(job) is { } listed
+            && settlers[listed] is { Activity: WaitsInCastle } waiting
+            && waiting.Job == job
+        )
         {
             return listed;
         }
@@ -824,7 +828,12 @@ public sealed class CastleRoster(
     int? TakeWorker(int flag, WorkerRequest request, out StorageItem? storage, out bool made)
     {
         var job = request.Job;
-        var found = _search.Find([flag], landOnly: false, item => item.Waiting(job) is not null, item => Makes(item, request));
+        var found = _search.Find(
+            [flag],
+            landOnly: false,
+            item => item.Waiting(job) is not null,
+            item => Makes(item, request)
+        );
         if (found is not var (item, _, makes))
         {
             storage = null;
@@ -854,9 +863,7 @@ public sealed class CastleRoster(
     (int Slot, int End)? ICastleRoster.TakeCarrier(int start, int far, bool layout)
     {
         // A request reads the lists of waiting settlers, and a layout stands the carrier before the castle's settlers took their first turn.
-        int Held(StorageItem item, Job job) =>
-            layout ? CastleSettler(item, job)
-            : item.Waiting(job) ?? -1;
+        int Held(StorageItem item, Job job) => layout ? CastleSettler(item, job) : item.Waiting(job) ?? -1;
         var found = _search.Find(
             [start, far],
             landOnly: true,

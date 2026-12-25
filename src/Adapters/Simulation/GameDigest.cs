@@ -391,12 +391,13 @@ public sealed class GameDigest : IGameDigest
 
     // A word that names a settler: 0 for none, as the original writes it, and a value no slot has for the slot 0, so that the digest tells the two
     // apart.
-    static int SettlerWord(int? slot) => slot switch
-    {
-        null => 0,
-        0 => ushort.MaxValue + 1,
-        { } other => other,
-    };
+    static int SettlerWord(int? slot) =>
+        slot switch
+        {
+            null => 0,
+            0 => ushort.MaxValue + 1,
+            { } other => other,
+        };
 
     // The commands the game applied, folded one after the other.
     static ulong Applied(Game game)

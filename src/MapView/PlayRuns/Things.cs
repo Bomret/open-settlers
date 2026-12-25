@@ -323,9 +323,10 @@ public sealed record Thing
     static Thing Of(Game game, Building building, int slot)
     {
         var thing = Of(building, game.Tables.Catalog, game.Players.Military[building.Player]);
-        var worker = !building.IsDemolishing && building.Worker is { } slotOfWorker && slotOfWorker < game.Settlers.Count
-            ? slotOfWorker
-            : (int?)null;
+        var worker =
+            !building.IsDemolishing && building.Worker is { } slotOfWorker && slotOfWorker < game.Settlers.Count
+                ? slotOfWorker
+                : (int?)null;
         var flag = FlagLink(game, building.Flag);
 
         return thing with

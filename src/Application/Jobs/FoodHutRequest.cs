@@ -25,7 +25,8 @@ static class FoodHutRequest
     /// set, which the handler tests next (<c>docs/rules/construction.md</c>, "What a request leaves"); a request that a waiting settler of the job
     /// answers leaves it clear. The two-input buildings (<see cref="TwoInputRequest"/>) keep their ranks on the same turns.
     /// </summary>
-    public static bool KeepsRank(Building hut) => !hut.Constructing && (hut.WorkerInside || hut.RequestFailed || hut.WorkerMade);
+    public static bool KeepsRank(Building hut) =>
+        !hut.Constructing && (hut.WorkerInside || hut.RequestFailed || hut.WorkerMade);
 
     /// <summary>
     /// The rank of the flag's request: <paramref name="rankBase"/> shifted right by the goods the building holds, on site and on the way (the

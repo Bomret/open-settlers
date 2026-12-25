@@ -123,9 +123,7 @@ public sealed class SettlerSearchTests
         // The flag pass asks for the road's carrier within its cycle.
         GameBench.Run(game, 100);
 
-        game.Settlers[0]
-            .Activity.Should()
-            .NotBeOfType<WaitsInCastle>(because: "the slot 0 is a settler as any other");
+        game.Settlers[0].Activity.Should().NotBeOfType<WaitsInCastle>(because: "the slot 0 is a settler as any other");
     }
 
     [TestMethod]

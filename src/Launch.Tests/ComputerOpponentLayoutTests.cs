@@ -250,8 +250,7 @@ public sealed class ComputerOpponentLayoutTests
 
         var storage = game.Storages.Of(1);
         storage.Planks.Should().Be(0, because: "the case is the one of a player who ran out");
-        game.Buildings.Should()
-            .NotContain(b => b.Player == 1 && !b.IsFree && b.Type == BuildingType.Woodcutter);
+        game.Buildings.Should().NotContain(b => b.Player == 1 && !b.IsFree && b.Type == BuildingType.Woodcutter);
         storage.FirstOutstanding.IsFree.Should().BeTrue();
         storage.SecondOutstanding.IsFree.Should().BeTrue();
         storage.LeavingCount.Should().Be(0);
