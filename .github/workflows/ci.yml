@@ -22,8 +22,8 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
 jobs:
-  # .github/rulesets/main.json requires the contexts this job id and matrix give, and CiRulesetTests compares them.
-  # A name: key on the job would rename them.
+  # The job id and the matrix name the results, such as `check (ubuntu-latest)`, that docs/agents/verification.md lists
+  # under "CI". A name: key on the job would rename them.
   check:
     strategy:
       fail-fast: false
