@@ -226,7 +226,8 @@ public sealed class StorageKeeperTests
             );
 
         RunUntil(game, () => !storehouse.SecondOutstanding.IsFree);
-        while (!building.WorkerInside)
+        building.WorkerInside.Should().BeFalse(because: "the keeper is still on his way");
+        for (var tick = 0; tick < 5000 && !building.WorkerInside; tick++)
         {
             (storehouse.Planks, HandedOut())
                 .Should()
@@ -234,6 +235,7 @@ public sealed class StorageKeeperTests
             game.Tick();
         }
 
+        building.WorkerInside.Should().BeTrue(because: "the keeper arrives");
         RunUntil(game, () => HandedOut() == 3);
     }
 }
