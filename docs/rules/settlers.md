@@ -429,9 +429,8 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   `0x46385b` a settler on a road that goes away (state `0x19`), and a carrier that waited next to a flag takes state `0x44` and then `0x19`.
   **Emulated:** a carrier and a worker go home from the states `0x44` and `0x19` and `0x1c`.
 
-**Not ported:** the commands that tear down, the boatman's state `0x1a` (`0x4350f8`; water roads are not ported), the fight check
-of state `0x35` of the knights (`0x435e5d`: a knight of another player, [Removal](removal.md#taking-a-military-building-down)), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, the chain of
-blocked settlers, and a storage other than the castle. **Confirmed** by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the
+**Not ported:** the boatman's state `0x1a` (`0x4350f8`; water roads are not ported), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, and the chain of
+blocked settlers. **Confirmed** by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the
 state `0x19` is drawn (the frame `0x52` picks the sequence) and the state `0x1c` is not. **Inferred:** the second and third rings of the random search and its last phase without end (no run
 reaches them: the scenarios find a node in the first ring), the ring masks of those phases are read from the code only.
 
@@ -443,8 +442,7 @@ reaches them: the scenarios find a node in the first ring), the ring masks of th
 - The castle's handler of type 0x18 and the goods part of the flag pass `0x46414d`.
 - The count of blocked turns (10 on a flag, 50 elsewhere) and the step against a chain of blocked settlers (`0x439985`): no
   run reaches them.
-- A worker that is outside a hut that is taken down, and the settlers of the castle, the military buildings, and the storage that the
-  teardown `0x4617fd` handles in branches of its own: [Removal](removal.md#taking-a-building-down).
+- A worker that is outside a hut that is taken down: [Removal](removal.md#taking-a-building-down).
 - That the phase count is 33 for the game of one player with no computer opponent (`0x42055e`).
 - The hut's object code and its site rule (no run places a building).
 - The knights' idle turns draw from the game's generator, which continues from the map's generator: ported

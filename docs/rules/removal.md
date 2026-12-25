@@ -109,7 +109,7 @@ byte's low nibble, the mark `0xff`); `RemovalLogicTests` holds a test of the eng
 
 **Status:** confirmed for the woodcutter's hut (the type 2), emulated.
 
-`Building_Remove` marks the building with bit 5 of its status byte, the mark of a building that is taken down. The attack count `0x444954` and the launch `0x44ad82` skip a marked building ([the attack](military-attack.md)). The click does not reach the branch for the castle's node, whose class is 0, or the branches of the other types. The routine also clears the bit `0x02` of the node's flag byte and the bit `0x10` of the
+`Building_Remove` marks the building with bit 5 of its status byte, the mark of a building that is taken down. The attack count `0x444954` and the launch `0x44ad82` skip a marked building ([the attack](military-attack.md)). The castle and the storehouse have a branch of their own ([the take-down](storehouse.md#the-take-down)), and so have the military buildings ([below](#taking-a-military-building-down)). The click does not reach the castle's, because its node has the class 0. The routine also clears the bit `0x02` of the node's flag byte and the bit `0x10` of the
 flag's. It clears the building's fill bytes, clears the class bytes at `0x42` and `0x44` of its flag (a building site's requests, whose ranks stay,
 [Materials for a building site](construction-materials.md#the-request-words)), takes the status bits 3 and 4 off, puts `0x7ff` in the word that held the worker's slot
 and the clock in the word at 14. If the worker is inside (bit 6) the bit goes and the worker walks home: a settler of the job 4
@@ -129,9 +129,9 @@ The building burns: the building pass (`0x42cb2d`) takes the clock since its las
 falls past the free slots at its end). It takes about 8 turns, 264 passes.
 
 **Emulated:** the games `hut-inside` (the worker is inside at the pass 571; it takes state `0x19` and walks home to the castle; the building
-burns until its slot is free at the pass 857) and `hut-flag-freed` match. **Inferred, not ported:** the buildings' and the castle's counts in
+burns until its slot is free at the pass 857) and `hut-flag-freed` match. **Inferred, not ported:** the counts of buildings by type in
 the player block, a worker that is outside the hut (what it does when
-it comes back to a hut that is gone is not recovered), the castle's branch (the territory), and a good whose
+it comes back to a hut that is gone is not recovered), and a good whose
 destination flag holds no building (the program reads a null pointer there; the engine leaves it).
 
 ### The goods a storage has handed out
@@ -308,7 +308,7 @@ byte) and cleared the marks of its node and its flag, as [above](#taking-a-build
 - **The walk home of a knight.** The search of state `0x19` ends in state `0x35` for the jobs 22 to 26 (`0x435821`). State `0x35` (`0x435e5d`) takes
   the clock since its last turn off its timer. It then looks at the six neighbours for a knight of another player in state `0x35`, where a fight begins. After that it
   goes on into the body of the free walk of `0x436c38` (`0x436c70`). Every other part of the walk, and its arrival (`0x437ddd`), is the free walk's.
-  A game of one player has no knight of another, so the engine runs the free walk. The fight check is **not ported** (M9). **Emulated:** all seven
+  A game of one player has no knight of another, so the knight runs the free walk. The engine ports the look at the neighbors ([The fight](military-fight.md)). **Emulated:** all seven
   scenarios compare the knights' 16 bytes through their walk to the castle.
 
 **Emulated:** `guard-hut-occupied`, `watchtower-occupied`, and `large-castle-occupied` hold one, two, and three knights inside. The click comes at the pass 340, 420,
@@ -358,8 +358,9 @@ the byte 9 of the castle's fill fell in `hut-flag-freed`).
 **Status:** confirmed, emulated.
 
 The castle's node and its flag cannot be taken down by a click: the check gives the flag class 1 (the castle stands at its north-west) and the node
-class 0 (see the table). The branch of `Building_Remove` for the type `0x18` (settlers sent home from the castle, its storage freed, the territory
-updated with `0x45e375`) is called by `0x45ed5f` as well; it is not reached by the clicks and is not ported. **Emulated:** the game `refusals` clicks the castle's flag,
+class 0 (see the table). The clicks do not reach the branch of `Building_Remove` for the type `0x18` (settlers sent home from the castle, its storage freed, the territory
+updated with `0x45e375`). The capture of a castle runs it ([The capture](military-fight.md#the-capture)), and the engine ports it
+([Storehouse](storehouse.md#the-walk-home-the-take-down-and-the-fall-in-the-engine)). **Emulated:** the game `refusals` clicks the castle's flag,
 the castle, the hut's flag, and a flag as a road, a node of no road, and a node of nobody's: each gets sound 4 (the error) and changes nothing.
 
 ## In the engine

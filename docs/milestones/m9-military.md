@@ -5,7 +5,6 @@ Goal and done condition: [roadmap, M9](../roadmap.md#m9-military). Marks:
 
 ## Open questions
 
-- The castle's take-down is not emulated.
 - The capture's request for knights from the new owner's castle is tested in a made-up world and not emulated.
 
 Settled, with the note that holds each: the gold and the morale ([Gold and morale](../rules/military-gold.md)), the attack's click,

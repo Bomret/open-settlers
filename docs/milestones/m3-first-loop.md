@@ -56,8 +56,7 @@ left open:
 - `0x4615cf`, `0x462d88`, `0x4617fd`, `0x462153`, `0x462e1d` with `0x463204`, `0x46385b`, `0x463a40`, `0x463ef9`, `0x4312ed`,
   `0x462c8d`, and `0x42cf9d`: known and ported for a flag, a road, and the woodcutter's hut, and the engine matches the emulator
   (the verb `remove`): [Removal](../rules/removal.md). Open leads (inferred, not run): a carrier carrying a good on a road that goes, a
-  worker or carrier on its way to a road or a hut that goes, more settlers on a joined road than its length class holds, the castle's and the military buildings' branches of `0x4617fd` (the
-  territory `0x45e375`, the storage's settlers), the player blocks' request words
+  worker or carrier on its way to a road or a hut that goes, more settlers on a joined road than its length class holds, the player blocks' request words
   (`0x462bbc`, `0x462ad5`), a worker that is outside a hut that goes, and the sprites of a burning house.
 - `0x42be63`, `0x42ca7a`, and the search in the settler's walk: known. The route search and the request for a worker:
   [Settlers](../rules/settlers.md#the-route-search). `0x42b455` is the same search for a carrier, started at both ends of
@@ -74,8 +73,8 @@ left open:
   places it in a free game: [Castle](../rules/castle.md).
 - `0x442f0c` with `0x44333d`: known. The castle's 20 first settlers and the tools they take from the stock; the
   engine creates them: [Castle](../rules/castle.md#what-the-placement-writes).
-- `0x45e375` with `0x45f402`: likely. The territory claim and the border bits of the castle's flag; the engine
-  holds the result of the claim, not the routines.
+- `0x45e375` with `0x45f402`: known. The territory update and the scan for the enemy distance; the engine runs both:
+  [Territory](../rules/territory.md).
 - `0x41f2d2`: places a group of 3, 6, or 12 settlers of one job on the start node of a mission start. guess
 - `0x42055e`: known. Fills the player blocks of a new game.
 - The castle's draw position (at its node, `docs/rules/map-objects.md`): open lead, inferred.

@@ -138,7 +138,7 @@ The tables hold these values for the types:
 
 The player's counts of the type move. There is one less building site and one more building (`0x43f053` to `0x43f07b`). The weight counter `+0x116` of the player grows by a byte of the table at `+0xdc` of the game state (`0x43f059`; [The weight counter](computer-executor.md#the-weight-counter)). The engine ports it (`BuilderRules.Finish`). The player's other counts are **not ported** ([Removal](removal.md)).
 
-For the types 0xb, 0x15, and 0x16, the military buildings, the routine calls `0x45f402`, which writes the building's two low status bits from the owners around it ([Military buildings](military-buildings.md#the-end-of-the-construction)). This is **not ported**.
+For the types 0xb, 0x15, and 0x16, the military buildings, the routine calls `0x45f402`, which writes the building's two low status bits from the owners around it ([Military buildings](military-buildings.md#the-end-of-the-construction)). The engine ports it (`Territory.ScanEnemyDistance`).
 
 The builder's byte 11 becomes `0xfe`. Bytes 14 and 15 become 0 and 2. His timer is 0, and he takes state `0x4a`.
 
