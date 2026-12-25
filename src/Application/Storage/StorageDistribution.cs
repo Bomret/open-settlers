@@ -124,13 +124,13 @@ public sealed class StorageDistribution(
     const int DirectDestination = 0x3c - 1;
 
     // The direct path of the hand-out (0x42a250 to 0x42a2e1), while no settler is leaving the storage: the settler the SERVED building names as its
-    // worker takes the good of the first slot at once where he is a keeper in state 12. No game reaches it: a building that asks for goods has a
-    // worker in another state or none, and none names the dummy in the original's settler slot 0.
+    // worker takes the good of the first slot at once where he is a keeper in state 12. The port holds it for fidelity, and no game reaches it: a
+    // building that asks for goods has a worker in another state or none.
     void TakeDirectly(StorageItem storage, int asking)
     {
         if (
             storage.LeavingCount == 0
-            && buildings.OfFlag(asking) is { Worker: > 0 and var worker }
+            && buildings.OfFlag(asking) is { Worker: { } worker }
             && settlers[worker] is { Activity: BuiltCastle } keeper
         )
         {

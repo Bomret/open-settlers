@@ -170,8 +170,8 @@ public sealed class StorageDistributionTests
     }
 
     // The direct path of the hand-out (0x42a250): it reads the settler the served building names as its worker and not the storage's keeper, and it writes the
-    // constant 0x3c as the word of the destination, which is the engine's flag slot 59. The original's settler slot 0 is a dummy, so a building with
-    // no worker names none.
+    // constant 0x3c as the word of the destination, which is the engine's flag slot 59. A building with no worker names none (the original's word 0,
+    // its dummy settler).
     [TestMethod]
     [DataRow(true, 0, true)]
     [DataRow(true, 1, false)]
@@ -186,7 +186,7 @@ public sealed class StorageDistributionTests
         var keeper = new Settler(new CastleSettler(), 0, 3, 3, 0, new BuiltCastle());
         rig.Bench.Settlers[0].Activity = new BuiltCastle();
         var site = Site(rig, 1, 0x3e);
-        site.Worker = named ? rig.Bench.Settlers.Add(keeper) : 0;
+        site.Worker = named ? rig.Bench.Settlers.Add(keeper) : null;
         rig.Castle.LeavingCount = leaving;
 
         rig.Distribution.Run();
@@ -200,6 +200,20 @@ public sealed class StorageDistributionTests
             .Activity.Should()
             .Be(taken ? new StepsOutWithGood { Good = plank, Destination = 59 } : new BuiltCastle());
         rig.Bench.Settlers[0].Activity.Should().Be(new BuiltCastle());
+    }
+
+    [TestMethod]
+    public void TheDirectPathTakesTheSettlerOfTheSlot0WhereTheServedBuildingNamesHim()
+    {
+        var rig = Started(planks: 5, stones: 0);
+        rig.Bench.Settlers[0].Activity = new BuiltCastle();
+        Site(rig, 1, 0x3e).Worker = 0;
+
+        rig.Distribution.Run();
+
+        rig.Bench.Settlers[0]
+            .Activity.Should()
+            .Be(new StepsOutWithGood { Good = TestCatalog.GoodOf(Planks), Destination = 59 });
     }
 
     [TestMethod]

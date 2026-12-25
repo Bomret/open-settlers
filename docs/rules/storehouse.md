@@ -121,6 +121,10 @@ the settler slot 0. A real game's slot 0 holds a dummy in state 0 (`0x421530`). 
 building's word by hand. In a harness game without the setting `dummy=settler` the castle's keeper has the slot 0, so the verbs with the phase routine blank the
 state byte of slot 0 for the call of `0x42965c` (`tools/GhidraDump/README.md`).
 
+**In the engine:** `StorageDistribution.TakeDirectly` ports the path although no game reaches it, so that the hand-out is the program's
+routine whole and `direct-path` holds it. A building with no worker names none, and one that names the settler slot 0 names a settler like any
+other.
+
 ## The outstanding slots
 
 **Status:** confirmed (`0x429771`, `0x42a16a` to `0x42a24a`), **emulated**.
