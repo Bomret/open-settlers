@@ -32,11 +32,14 @@ namespace OpenSettlers.Viewer;
 /// macOS only): when the display server reports that the window cannot draw (hidden, minimized, or covered), the main
 /// loop skips the frame's draw (<c>main/main.cpp:5081</c>), while Movie Maker still writes a frame on every iteration
 /// (<c>main/main.cpp:5151</c>) from the last drawn viewport texture, and a shot reads that same stale texture. So each
-/// frame the driver schedules a zero-second, process-always <see cref="SceneTreeTimer"/>; the tree runs timers after the
-/// frame's last deferred-call flush and before Movie Maker takes the frame, and its callback forces the draw
-/// (<see cref="RenderingServer.ForceDraw"/> with a frame step of 0) when <see cref="DisplayServer.WindowCanDraw"/> is
-/// false. A frame the window can draw is drawn by Godot alone, as without the driver. The frame step of 0 holds a
-/// shader's <c>TIME</c> still on a forced draw; no shader of the viewer reads it.
+/// frame the driver schedules a zero-second, process-always <see cref="SceneTreeTimer"/>, whose callback defers the
+/// forced draw (<see cref="RenderingServer.ForceDraw"/> with a frame step of 0, when
+/// <see cref="DisplayServer.WindowCanDraw"/> is false). The tree runs timers after its own last deferred-call flush and
+/// before it deletes the nodes queued with <c>QueueFree</c> (<c>scene/main/scene_tree.cpp:729</c> and <c>:735</c>), so a
+/// draw in the timer callback itself would show the queued nodes beside their replacements. The deferred call runs in
+/// the main loop's flush after the tree's step, where Godot's own draw follows: the queued nodes are gone, and Movie
+/// Maker has not taken the frame yet. A frame the window can draw is drawn by Godot alone, as without the driver. The
+/// frame step of 0 holds a shader's <c>TIME</c> still on a forced draw; no shader of the viewer reads it.
 /// </para>
 /// </summary>
 public partial class PlayDriver : Node
@@ -127,7 +130,8 @@ public partial class PlayDriver : Node
         SetProcess(false);
     }
 
-    // One timer per frame: it fires in the frame it was made in and is gone after it.
+    // One timer per frame: it fires in the frame it was made in and is gone after it. The draw is deferred from the
+    // timer, so it runs after the tree has deleted the nodes queued in this frame.
     void ScheduleDraw()
     {
         var frame = Engine.GetProcessFrames();
@@ -137,7 +141,7 @@ public partial class PlayDriver : Node
         }
 
         _drawScheduled = frame;
-        GetTree().CreateTimer(0, processAlways: true).Timeout += DrawIfHidden;
+        GetTree().CreateTimer(0, processAlways: true).Timeout += () => Callable.From(DrawIfHidden).CallDeferred();
     }
 
     static void DrawIfHidden()

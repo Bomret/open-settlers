@@ -373,7 +373,9 @@ frame's draw for this. `PlayDriver`'s class summary states the rule.
 
 Platform-layer finding, Godot 4.7.2 on macOS, the only host checked: when the window cannot draw, Godot skips the
 frame's draw (`main/main.cpp:5081`). Movie Maker still writes a frame from the last drawn viewport texture
-(`main/main.cpp:5151`). A `shot` reads that same texture.
+(`main/main.cpp:5151`). A `shot` reads that same texture. The driver forces its draw after the tree has deleted the
+nodes queued with `QueueFree`, as Godot's own draw does. A forced draw before that shows replaced nodes beside the new
+ones.
 
 `--repro` checks the rule on a script:
 
