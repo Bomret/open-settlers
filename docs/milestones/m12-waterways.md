@@ -32,6 +32,4 @@ and the boatman (job 1). The engine ports none of them.
 
 ## Open questions
 
-- What the game does with a road that is land at one end and water at the other, which taking down a flag between
-  a land road and a water road leaves ([Roads](../rules/roads.md#water-roads)).
 - How the carriers' handover at a flag treats a water road ([Carriers](../rules/carriers.md)).

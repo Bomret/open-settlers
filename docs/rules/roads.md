@@ -296,6 +296,19 @@ flag's). The take-down of a flag between two roads writes no land bit at the far
 each far flag keeps the bit it had for its own road, so a flag between two water roads leaves a water road, and a flag
 between a land road and a water road leaves a road that is land at one end and water at the other.
 
+**Inferred:** play never joins a land road and a water road. This follows from each case in which a flag is
+taken down:
+
+- The remove click refuses a flag with a road of water ([The clicks and the check](removal.md#the-clicks-and-the-check)).
+- The take-down of a building takes its flag down only where the flag has no road
+  ([Taking a building down](removal.md#taking-a-building-down)).
+- The take-down of a lost node takes down every road at the flag first
+  ([The take-down of a lost node](removal.md#the-take-down-of-a-lost-node)).
+- The capture of a building takes down the roads and a flag on five of its nodes (`0x430c5b`,
+  [The capture](military-fight.md#the-capture)). The engine takes the roads down first.
+- The computer player takes down a flag that it has just placed for a geologist, where its search built no road
+  ([Computer build](computer-build.md)).
+
 ### The pointer button that places a flag on a road
 
 **Status:** confirmed for the branch and for what sets the bit, except that the road walk `0x444b29` is **inferred** (named by its callers, not run); **inferred** that the bit is the right pointer button
@@ -520,4 +533,5 @@ sets the bit.
 halves in place of the old road, the water kind goes to both, the settlers on the road are gathered as the take-down of a flag
 gathers them (`JoinRoads` is the inverse), and the half without a carrier asks for one at the next flag pass. The events are
 `split-roads`, with the cause of the flag's placement. `RoadSplitTests` replays the `split-*` runs of `road-splits.txt`.
-A road holds one kind in the engine: the join of a water road and a land road is a land road.
+A road holds one kind in the engine: the join of a water road and a land road is a land road (**stand-in**; play never
+reaches this join, [Water roads](#water-roads)).
