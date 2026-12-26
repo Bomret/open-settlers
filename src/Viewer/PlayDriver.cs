@@ -62,7 +62,9 @@ public partial class PlayDriver : Node
     readonly MapViewControl _view;
     readonly PlayRun _run;
     readonly string _outputFolder;
-    readonly HeldKeys _held = new();
+
+    // The keys MapViewControl polls to scroll.
+    readonly HeldKeys _held = new([(long)Key.Left, (long)Key.Right, (long)Key.Up, (long)Key.Down]);
     readonly bool _minimized;
     bool _hidden;
     ulong? _drawScheduled;
@@ -321,12 +323,12 @@ public partial class PlayDriver : Node
             _held.Release(chord.Key);
         }
 
-        Press(chord, pressed, echo: false);
+        Press(chord, pressed);
 
         return null;
     }
 
-    static void Press(KeyChord chord, bool pressed, bool echo)
+    static void Press(KeyChord chord, bool pressed)
     {
         var key = (Key)chord.Key;
         Godot.Input.ParseInputEvent(
@@ -339,7 +341,6 @@ public partial class PlayDriver : Node
                 AltPressed = chord.Alt,
                 MetaPressed = chord.Meta,
                 Pressed = pressed,
-                Echo = echo,
             }
         );
         // Flushed at once, so the steps of one frame reach the handlers in file order.
@@ -347,8 +348,9 @@ public partial class PlayDriver : Node
     }
 
     // The window releases every pressed key when it loses focus, and the display server decides when that happens, so
-    // a held arrow key would stop the camera at a different frame in each run. Each held key the window released is
-    // pressed again, as an echo, before the frame's steps.
+    // a held arrow key would stop the camera at a different frame in each run. Each held arrow key the window released
+    // is pressed again before the frame's steps. The press is no echo: Godot tracks no echo as a pressed key
+    // (Platform-layer finding, Godot 4.7.2, core/input/input.cpp:814).
     void KeepHeld()
     {
         foreach (var key in _held.ToPressAgain(key => Godot.Input.IsKeyPressed((Key)key)))
@@ -362,8 +364,7 @@ public partial class PlayDriver : Node
                     Alt = false,
                     Meta = false,
                 },
-                true,
-                echo: true
+                true
             );
         }
     }

@@ -46,8 +46,8 @@ public static class MapKeys
 {
     /// <summary>
     /// The action of a key event. <paramref name="key"/> is the bare key, without modifiers (Godot's <c>Keycode</c>),
-    /// so a held Shift or Ctrl changes nothing. A released key, an echo (a repeat of a held key, which a play run
-    /// re-presses after a focus loss), and any key while the seed field has focus do nothing, Escape included.
+    /// so a held Shift or Ctrl changes nothing. A released key, an echo (a repeat of a held key),
+    /// and any key while the seed field has focus do nothing, Escape included.
     /// </summary>
     public static MapKeyAction Action(MapKey key, bool pressed, bool echo, bool seedFocused)
     {
