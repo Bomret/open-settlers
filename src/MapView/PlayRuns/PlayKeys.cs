@@ -66,7 +66,11 @@ public static class PlayKeys
 }
 
 /// <summary>The keys a play run holds down; <see cref="ToPressAgain"/> names those the window released.</summary>
-public sealed class HeldKeys
+/// <param name="polled">
+/// The bare keys the view polls while they are down. Only these are pressed again: the view acts on any other key at its
+/// press, so a second press would act twice.
+/// </param>
+public sealed class HeldKeys(IReadOnlyCollection<long> polled)
 {
     readonly HashSet<long> _keys = [];
 
@@ -76,6 +80,7 @@ public sealed class HeldKeys
     /// <summary>A released key is no longer held.</summary>
     public void Release(long key) => _keys.Remove(key);
 
-    /// <summary>The held keys <c>isPressed</c> reports as not pressed, to press again as an echo.</summary>
-    public IReadOnlyList<long> ToPressAgain(Func<long, bool> isPressed) => _keys.Where(key => !isPressed(key)).ToList();
+    /// <summary>The held keys the view polls that <c>isPressed</c> reports as not pressed, to press again.</summary>
+    public IReadOnlyList<long> ToPressAgain(Func<long, bool> isPressed) =>
+        _keys.Where(key => polled.Contains(key) && !isPressed(key)).ToList();
 }

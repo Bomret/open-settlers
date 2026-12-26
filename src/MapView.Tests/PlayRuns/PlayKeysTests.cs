@@ -164,7 +164,7 @@ public sealed class PlayKeysTests
     [TestMethod]
     public void ExactlyTheHeldKeysTheWindowReleasedArePressedAgain()
     {
-        var held = new HeldKeys();
+        var held = new HeldKeys([10, 20, 30]);
         held.Hold(10);
         held.Hold(20);
         held.Hold(30);
@@ -178,7 +178,7 @@ public sealed class PlayKeysTests
     [TestMethod]
     public void AKeyReleasedByAStepIsNotPressedAgain()
     {
-        var held = new HeldKeys();
+        var held = new HeldKeys([10, 20, 30]);
         held.Hold(10);
         held.Hold(20);
         held.Release(10);
@@ -188,10 +188,23 @@ public sealed class PlayKeysTests
         again.ToArray().Should().Equal([20]);
     }
 
+    // A key the view acts on at each press, such as a zoom key, would act a second time.
+    [TestMethod]
+    public void AHeldKeyTheViewDoesNotPollIsNotPressedAgain()
+    {
+        var held = new HeldKeys([10]);
+        held.Hold(10);
+        held.Hold(40);
+
+        var again = held.ToPressAgain(_ => false);
+
+        again.ToArray().Should().Equal([10]);
+    }
+
     [TestMethod]
     public void NoKeyIsPressedAgainWhileTheWindowReportsAllHeldKeysPressed()
     {
-        var held = new HeldKeys();
+        var held = new HeldKeys([10, 20, 30]);
         held.Hold(10);
 
         held.ToPressAgain(_ => true).Count.Should().Be(0);
