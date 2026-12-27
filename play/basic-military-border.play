@@ -19,6 +19,8 @@
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
 # Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
 # stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
+# The pinned digest holds the storages' waiting lists, in which the basic set's boat builder, a ported job with no original code,
+# stands under its name (docs/agents/verification.md, "Pinned digests after a change").
 wait 0.3
 expect knights = 3
 set-setting castle-defenders 1
@@ -46,4 +48,4 @@ wait 0.3
 expect-at 21 10 woodcutter-hut
 shot placed 14 10 12 2
 list placed
-expect digest = 92a2bb12fef5c199
+expect digest = dfd4f0a8f0119859

@@ -20,6 +20,8 @@
 # reach the flags and the buildings, with the turns and the generator's draws that follow them.
 # Re-pinned for the castle's node (docs/rules/settlers.md, state 10): the castle's settler holds it while he builds, so nobody leaves the castle before it
 # stands. Moved parts: the ticks at which the first settlers leave, with their bytes, the goods they bring, and the generator's draws that follow.
+# The pinned digest holds the storages' waiting lists, in which the basic set's boat builder, a ported job with no original code,
+# stands under its name (docs/agents/verification.md, "Pinned digests after a change").
 expect seed = 1234567812345634
 expect size = 1
 # The castle wants 3 defenders from the start and posts its three knights as such, and a fresh game has no settler without a job for the
@@ -75,4 +77,4 @@ shot built 25 3 4 2
 list built
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
-expect digest = fc2ea0493bb63d2b
+expect digest = 28a43995a8a78d2b
