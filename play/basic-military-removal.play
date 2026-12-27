@@ -3,6 +3,8 @@
 # knight walks home to the castle, the nodes the castle does not claim lose their owner, and the woodcutter's hut and its flag, which stand
 # on them, are taken down. A woodcutter's hut is then refused at 21,10 again.
 # Run it on the basic set, with no install (the History Edition's counterpart is play/military-removal.play):
+# The pinned digest was re-pinned when the boatman (job 1) became a ported job: the basic set gives him no original code, so the digest
+# mixes its waiting lists by the name, and only while one waits there (GameDigest.MixWaiting). No other part of the state moved.
 #   sh tools/play-run.sh basic-military-removal --layout layouts/military-border.jsonc --content content/basic --fps 10
 # The castle's start settlers include geologists, miners, and a toolmaker. The basic set names these jobs without a number, so the digest takes their job and their place in the castle's waiting list by stable name.
 # The castle wants 3 defenders from the start and posts its three knights as such, so none would be left for the guard hut
@@ -60,4 +62,4 @@ shot shrunk 14 10 12 2
 list shrunk
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
-expect digest = 6a2a2a41ccac1efc
+expect digest = 2b624a244ea39d1c

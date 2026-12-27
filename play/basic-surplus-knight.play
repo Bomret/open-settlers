@@ -1,6 +1,8 @@
 # A building holds more knights than it wants and sends one out (layouts/military-knights-road.jsonc, the road from the castle to the hut's flag lets him find it): with no enemy near (distance 0) the guard hut at 12,14 wants 1 knight (the
 # default occupation) and holds 2, so the knight of the lowest level steps out, walks to the castle, and the hut keeps 1. Run it on the basic content set, with no install and no
 # SIEDLER_DIR (the History Edition's counterpart is play/surplus-knight.play):
+# The pinned digest was re-pinned when the boatman (job 1) became a ported job: the basic set gives him no original code, so the digest
+# mixes its waiting lists by the name, and only while one waits there (GameDigest.MixWaiting). No other part of the state moved.
 #   sh tools/play-run.sh basic-surplus-knight --layout layouts/military-knights-road.jsonc --content content/basic --fps 10
 # The digest covers the knights' states and the buildings' knight lists, so a change to the surplus rule (which knight leaves, when, and where he walks) moves it (INV-0007). It is the value
 # of this layout's run at 4000 ticks on the basic content set; re-pin it after a change to that rule.
@@ -42,4 +44,4 @@ shot hut-after 12 14 2 8
 shot tower-after 10 5 2 8
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
-expect digest = 31f52f126f062bc5
+expect digest = 6eef5b3db3924865

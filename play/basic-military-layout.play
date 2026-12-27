@@ -2,6 +2,8 @@
 # taken down by the Remove button with the first castle untouched, and a large castle site at 15,10 is built to its end from the castle's
 # 20 planks and 20 stones, so it stands finished too, and so does a watchtower built at 6,10 afterwards. The basic set's stand-in needs differ from the History Edition's, so the digest does too.
 # Run it on the basic content set, with no install and no SIEDLER_DIR (the History Edition's counterpart is play/military-layout.play):
+# The pinned digest was re-pinned when the boatman (job 1) became a ported job: the basic set gives him no original code, so the digest
+# mixes its waiting lists by the name, and only while one waits there (GameDigest.MixWaiting). No other part of the state moved.
 #   sh tools/play-run.sh basic-military-layout --layout layouts/military.jsonc --content content/basic --fps 10
 # The castle stands at 10,10 with its flag at 11,11; the guard hut stands at 12,14, the watchtower at 10,5, and the large castle at 6,10.
 # The digest covers the knights' request (INV-0007): each finished military building asks the castle for knights, a request that finds none sets the building's status bit 2, and the large castle built here is occupied by a knight; the buildings' and settlers' bytes are part of it.
@@ -73,4 +75,4 @@ expect third.constructing = false
 expect-count building = 5
 shot watchtower 10 10 8 2
 list watchtower
-expect digest = 97c01be15d4a95e4
+expect digest = 9d28d1407346e404

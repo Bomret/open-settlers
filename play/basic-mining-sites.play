@@ -2,6 +2,8 @@
 # mountain site (a mine on a node that holds a site for a small building is refused), and the two smelters, the toolmaker, and the
 # weaponsmith only on a site for a large building (a large type on a mountain site is refused). Every toggle is pressed once, which fails the
 # run where a button is not shown. It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
+# The pinned digest was re-pinned when the boatman (job 1) became a ported job: the basic set gives him no original code, so the digest
+# mixes its waiting lists by the name, and only while one waits there (GameDigest.MixWaiting). No other part of the state moved.
 #   sh tools/play-run.sh basic-mining-sites --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and the mountain lies to the south: the nodes 25,8 and 28,9 are mine
 # sites, whose flags stand at 26,9 and 29,10. The rules are the basic set's stand-ins (ADR 0018).
@@ -67,4 +69,4 @@ list sites
 dump sites
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move. With the stock back at 3 the earlier pin holds.
-expect digest = 6894dae66323fce5
+expect digest = f8a604f5915f74c5

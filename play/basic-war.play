@@ -15,6 +15,8 @@
 # knight. The fight is still drawn from the generator, which depends on the turns the game took before it, as in play/basic-attack.play (that script fast-forwards
 # to tick 3000 for the alignment); this script's click falls at tick 3000 as well. A change to the turns the settlers take can move the draw; the first expect after
 # the fight (post.player = 0, the fight-won and captured events) then names the misalignment, and the tick to click at is changed until it passes again. Run it with:
+# The pinned digest was re-pinned when the boatman (job 1) became a ported job: the basic set gives him no original code, so the digest
+# mixes its waiting lists by the name, and only while one waits there (GameDigest.MixWaiting). No other part of the state moved.
 #   sh tools/play-run.sh basic-war --layout layouts/war.jsonc --content content/basic --fps 10
 # The pinned digests were re-pinned when the digest began to mix each player's emergency program (docs/rules/emergency-program.md); every other check
 # of the script held through that change.
@@ -76,4 +78,4 @@ expect own.gold = 1
 expect morale = 4096
 wait 0.3
 shot captured 25 14 4 4
-expect digest = 97be3513d7dde8bc
+expect digest = ed299a4bdda4221c

@@ -2,6 +2,8 @@
 # the guard hut at 12,14). The hut's room is 1 piece in the basic set (its `goldRoom`, content/basic/rules/buildings.jsonc), so the castle hands out
 # 1 and the hut holds 1. The game view's readouts name the hut's gold, its gold on the way, and the player's morale, gold total, and strength
 # (docs/controls.md). Run it on the basic content set, with no install and no SIEDLER_DIR (the History Edition's counterpart is play/military-gold.play):
+# The pinned digest was re-pinned when the boatman (job 1) became a ported job: the basic set gives him no original code, so the digest
+# mixes its waiting lists by the name, and only while one waits there (GameDigest.MixWaiting). No other part of the state moved.
 #   sh tools/play-run.sh basic-military-gold --layout layouts/military-gold.jsonc --content content/basic --fps 10
 # The layout's map counts no gold of its own (the castle's stock is no part of the game's total of resource 1), so the morale is 0x1000, the value the
 # routine writes where the game holds no gold (docs/rules/military-gold.md, "The morale step"); the gold total is the castle's 3 pieces and the hut's 1.
@@ -35,4 +37,4 @@ expect strength >= 10
 expect morale = 4096
 # The value moved with the drawn fight (slice 06): the knights' walk in state 0x35 is a drawn activity now, so each knight on a free walk takes the extra turn of every
 # pass in the game view, as every drawn walker does (Settler.TakesEveryPassTurn). Only the settlers part of the digest moved; with the walk not turned the pinned value of before held.
-expect digest = 14e223be3b6e120d
+expect digest = 8cda8d049a8fe1cd

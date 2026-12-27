@@ -1,5 +1,7 @@
 # The geologist on the basic content set, from a fresh game, with no install: a road joins the castle's flag to a flag on the mountain, the
 # Geologist button sends a geologist to that flag, and he tests the mountain nodes around it and puts his signs. It needs no install and no SIEDLER_DIR. Run it with seed 1234567812345634 and size 1:
+# The pinned digest was re-pinned when the boatman (job 1) became a ported job: the basic set gives him no original code, so the digest
+# mixes its waiting lists by the name, and only while one waits there (GameDigest.MixWaiting). No other part of the state moved.
 #   sh tools/play-run.sh basic-geologist --game-view --content content/basic --seed 1234567812345634 --size 1 --fps 10
 # On that map the castle stands at 24,3, so its flag is at 25,4, and the mountain lies to the south. The rules are the basic set's
 # stand-ins (ADR 0018).
@@ -53,4 +55,4 @@ dump world
 # Re-pinned for the basic start stock of swords and shields (12 where it was 3, content/basic/rules/goods.jsonc): the castle's stock is in the digest and the castle makes
 # knights from the spare pairs, so the settlers' bytes, the supply, and the generator's draws move, and with them the nodes the geologist signs (the small type 3
 # deposit lay at 26,12 before). With the stock back at 3 the earlier pin and the earlier sign hold.
-expect digest = 86e1889c383fbfb0
+expect digest = f0f8d92c5e7ca5d0

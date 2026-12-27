@@ -458,6 +458,8 @@ script alone. Add a layout only where none of them holds the situation.
   castle's keeper waits at the door with a log while eight goods lie on his flag, and lays it once a carrier has taken one.
 - `layouts/land-roads.jsonc` with `play/land-roads-basic.play` (`--content content/basic`, no install): a water road and a longer land road join two
   flags. A carrier takes the land road, turns back to the castle once that road is taken down, and the road gets its carrier once it is built again. Then the settlers beside a flag with a water road alone walk on past it to a flag with a land road.
+- `layouts/boatman.jsonc` with `play/boatman-basic.play` (`--content content/basic`, no install): two water roads. The layout stands a boatman on
+  one and the other asks the castle for its own. Each carries a log from its far flag to the castle.
 - `play/basic-keeper-waits.play` on the game view with `--content content/basic` and no install, seed `1234567812345634`, size 1: the castle hands out nothing
   while it rises, because the road's carrier waits in it and a hand-out goes only over roads that hold a carrier. Its keeper stays inside while a geologist leaves, and waits at the door while a settler stands on the flag's node.
 - `play/basic-storehouse.play`, `play/basic-storehouse-split.play`, `play/basic-storehouse-switches.play` (with a pinned digest), and
