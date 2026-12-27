@@ -93,4 +93,6 @@ building's are ([Construction](construction.md)).
   `boat-builder` scenarios of `src/Adapters.Tests/Storage/settler-searches.txt`, and the draws in `src/Import.HistoryEdition.Tests/`
   (`boat-draws.txt` for the boat). `play/boat-builder-boat.play` shows the work on both sets.
 - **Not ported:** the sound.
-- The computer player's goal 3 names no building type ([Computer build task](computer-build.md)).
+- The computer player's goal 3 names no building type ([Computer build task](computer-build.md)). `OpponentNumbering` gives the type the
+  number 3, so the census, the ring searches, and the survey count it ([Computer survey](computer-survey.md)). The build task's counts of
+  finished buildings and sites leave it out.

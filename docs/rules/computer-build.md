@@ -60,8 +60,8 @@ distribution words.
 **The goals as types (INV-0014).** A goal's number is the type code the original's placement builds (`0x449a63`, `0x46d832`). The engine names the type by
 its stable name (`BuildGoals`): goal 1 the fisher, 2 the woodcutter, 4 the stonecutter, 5 to 8 the granite, coal, iron, and gold mine, 9 the forester, 10 the
 storehouse, 11 the guard hut, 12 the farm, 13 the butcher, 14 the pig farm, 15 the mill, 16 the baker, 17 the sawmill, 18 the iron smelter, 19 the toolmaker,
-20 the weaponsmith, 21 the watchtower, 22 the large castle, and 23 the gold smelter. Goal 3 (the boat builder) has no building type here. The rule reads no original
-code, so the basic set, which gives its entries none, plays the same goals. A building type beyond these (a content set's own) is no goal and no count. A goal
+20 the weaponsmith, 21 the watchtower, 22 the large castle, and 23 the gold smelter. The goals name no building type for goal 3 (the boat builder),
+whose type has the number 3 in `OpponentNumbering`. The rule reads no original code, so the basic set, which gives its entries none, plays the same goals. A building type beyond these (a content set's own) is no goal and no count. A goal
 is available where its type is an entry of the content catalog that a player's placement builds (`BuildingPlacement.PlaceableOf`), the storehouse included
 (`BuildGoals.IsAvailable`): the computer player chooses goal 10 by its need and condition and places the storehouse by the placement mode 3 like any other goal.
 

@@ -188,7 +188,8 @@ holds the goods of the game's level, so goal 24 can weigh another level than the
   set plays the same). A building of a type the original lacks counts nothing, since the original has no such type (**departure**). The original's table holds even offsets only, and the engine's counters are words, so an odd offset is not ported.
 - `src/Application.Tests/Computer/ring-searches.txt` holds the emulator's runs and `RingSearchesTests` replays them.
 - `GoalLists` (`src/Application/Computer/`) holds the 35 lists of a computer player (`PlayerBlocks.GoalsOf`) and records as `Ai_RecordGoal` does. The goals the survey scores are
-  the flag, the geologist, and the building goals 1 to 24 for which the content set has the stable type that the goal's number names (`ComputerOpponent`'s goal set, `OpponentNumbering`). A goal
+  the flag, the geologist, and the building goals 1 to 24 for which the content set has the stable type that the goal's number names (`ComputerOpponent`'s goal set, `OpponentNumbering`). Goal 3
+  is among them where the set has the boat builder, although the build task names no type for it, so its placement builds nothing. A goal
   no type names is no goal, so no list ever holds an entry for a type the original lacks (**departure**: the original has all 24 types). The opponent selects by stable types on both
   content sets: a catalog entry's original code plays no part. The goal lists enter the game digest of a game with a computer player only.
 - `AttackScorers.Run` (`src/Application/Computer/`) runs the nine scorers for a node; `src/Application.Tests/Computer/attack-scorers.txt` holds the emulator's runs and
