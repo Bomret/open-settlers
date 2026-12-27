@@ -519,6 +519,8 @@ script alone. Add a layout only where none of them holds the situation.
   out lays its boat on its flag. The run lines are in the script's header.
 - `play/computer-boat-builder.play` on `layouts/computer-boat-builder.jsonc`, with the install or `--content content/basic`: the computer
   opponent places a boat builder, and a boat reaches its castle. The run lines are in the script's header.
+- `play/computer-water-road.play` on `layouts/computer-water-road.jsonc`, with the install or `--content content/basic`: the computer
+  opponent lays a water road over a lake, and its boatman carries a log across. The run lines are in the script's header.
 - `play/mining-site-history.play` on the game view with the install, seed `4455544685788642`: a coal mine site on the mountain, drawn with the original's scaffold object 185.
 - `play/mining-chain-basic.play` on the game view with `--content content/basic`, seed `4455544685788647`, size 1, and no install.
   `play/mining-chain.play` runs the same seed with the install. Both play the milestone's chain from a fresh game.
