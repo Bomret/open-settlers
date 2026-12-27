@@ -580,7 +580,7 @@ public sealed partial class OpenSettlersRuleTablesTests
 
         var message = folder.Refusal();
 
-        message.Should().StartWith($"{Jobs}: names[0]: 'chef' is no stable name of a job, use baker, builder");
+        message.Should().StartWith($"{Jobs}: names[0]: 'chef' is no stable name of a job, use baker, boatman");
     }
 
     [TestMethod]
