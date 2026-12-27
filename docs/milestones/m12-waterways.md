@@ -28,7 +28,7 @@ The site, the request for the worker, the worker's start, the rank of the reques
 ## The boatman
 
 - `Road_RequestBoatman` (`0x42b4bc`): known and ported.
-- `0x4350f8`: known, not ported.
+- `0x4350f8` and `0x4349a0`: known and ported ([Carriers](../rules/carriers.md#a-road-that-goes)).
 - Entry 1 of `0x43ca54` is `Settler_EnterStorage` (`0x43cd06`): job 1 has no start routine of its own. likely
 
 ## Open questions

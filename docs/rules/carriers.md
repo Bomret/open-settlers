@@ -126,7 +126,37 @@ with does not return to the stock.
 No good is routed over a water road before its boatman is on it, since the searches of the goods follow the roads a settler
 is on (byte `+5` of a flag item).
 
-A road taken down under a boatman gives him state `0x1a`, which the engine does not hold ([Removal](removal.md#taking-a-road-down)).
+### A road that goes
+
+**Status:** confirmed (`0x46385b`, `0x4350f8`, `0x4349a0`), **emulated** (`src/Adapters.Tests/Transport/boatman-removals.txt`)
+for the remove click, a lost node, and a fallen castle, with the boatman on his way, rowing empty, rowing with a good,
+waiting, and handing over.
+
+A road goes by the remove click, a lost node, a capture, or a fallen castle
+([Removal](removal.md#taking-a-road-down)). A boatman who walks to it (state 2) takes state `0x19` as a carrier does. A boatman
+on it takes state `0x1a`, also from the wait of state `0x44`. A good he carries is counted lost.
+
+**State `0x1a`** (`0x4350f8`), when the timer has run out, searches the spiral entries 1 to 258 for a flag of his player with a
+land road. With none, it draws offsets until the node holds no object: the east offset is the low five bits of a draw less 16,
+the south offset the bits 8 to 12 less 16. It looks at no owner, height, or water. The offsets become a vector in bytes 11 and
+12, with byte 13 `0x80`, byte 14 `0xff`, byte 15 0, the timer 0, and state `0x1b`.
+
+**State `0x1b`** (`0x4349a0`), when the timer has run out, looks at the node he stands on. Without the lake mark (bit 6 of the
+flag layer), he takes state `0x19` with the mode 0 and the timer 0. With it, he takes a step of the free walk
+([Woodcutting](woodcutting.md)) and goes on while the step's time does not wrap the timer. The step differs from the free walk:
+
+- A used-up vector is no arrival.
+- A node is free where it holds no object and no settler. The lake mark is not looked at, so a step may take him ashore.
+- A debt of turns that overflows wraps around; it does not start again from the vector.
+
+**Stand-in** (ADR 0026). State `0x1b` has no test for its arrival. A target on the water leaves him there: with the vector used
+up and no walk's memory, he steps to the neighbor the vector (0, 0) asks for and back for good (**emulated**, the scenario
+`water-target`: he rows to and fro for more than 5000 passes). The engine gives him state `0x1a` again in place of that step,
+where the node it leads to has the lake mark and is free. He searches or draws once more and so comes to land. **Inferred:** a
+lake wider than the 32 nodes a draw covers, in every direction from him, would keep him on it.
+
+A capture dismisses through the same walk, so it does the same to him (**confirmed** by address). In the engine the state
+`0x1a` is `SeeksShore` (`WalkHomeBehavior`) and the state `0x1b` is `RowsToShore` (`HutWork`).
 
 ## The carrier's walk
 
@@ -230,7 +260,6 @@ node is the middle of the road.
   state 0x42 and 3 with a good, and the castle's handover (state 0xe) are in [Goods at a flag](goods.md). `0x42abed` is no
   storage handover: it is the player block's per-turn warning check (it posts messages 10 and 11 through `Msg_Post` from
   counters at `+0x14` and `+0x18` of a 120-byte item).
-- The boatman's states `0x1a` (`0x4350f8`) and `0x1b` (`0x4349a0`), which he takes where his road goes away.
 - The passing of two settlers on a road (ported: [Settlers](settlers.md#walking-home)), and a carrier that goes home when its road goes
   away (ported: [Removal](removal.md#taking-a-road-down)).
 - Which flags' carriers a flag pass of a player with a computer opponent sees: the phase count (33) is inferred.

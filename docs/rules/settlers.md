@@ -469,7 +469,8 @@ slot (slot 0 when it comes first) and has no dummy; the engine treats every buil
   `0x46385b` a settler on a road that goes away (state `0x19`), and a carrier that waited next to a flag takes state `0x44` and then `0x19`.
   **Emulated:** a carrier and a worker go home from the states `0x44` and `0x19` and `0x1c`.
 
-**Not ported:** the boatman's state `0x1a` (`0x4350f8`), the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, and the chain of
+A boatman whose water road goes takes state `0x1a` in place of state `0x19` ([The boatman](carriers.md#a-road-that-goes)).
+**Not ported:** the arrivals of the jobs 8, 11, 14, and 20 where they do not walk home, and the chain of
 blocked settlers. **Confirmed** by the `walk-home`, `dismissed`, and `dismissed-with-log` recordings: the
 state `0x19` is drawn (the frame `0x52` picks the sequence) and the state `0x1c` is not. **Inferred:** the second and third rings of the random search and its last phase without end (no run
 reaches them: the scenarios find a node in the first ring), the ring masks of those phases are read from the code only.
