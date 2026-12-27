@@ -36,5 +36,7 @@ fast-forward until ticks >= 17600 max 40000
 wait 0.3
 list after
 expect store.waiting = 68
-expect-count carrier >= 1
+# The half at the storehouse's flag runs from 7,11 to the new flag 9,11: its carrier waits next to a flag (state 0x42) at its middle.
+name sent 8 11 carrier
+expect sent.state = 0x42
 shot refusing 6 10 6 4

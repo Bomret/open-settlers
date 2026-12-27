@@ -445,6 +445,8 @@ script alone. Add a layout only where none of them holds the situation.
 - `layouts/storehouse-game.jsonc` with `play/storehouse-game.play` (the install) and `play/basic-storehouse-game.play` (`--content content/basic`, no install):
   a storehouse built, its switches set in its panel, and its stock and waiting settlers checked. Then the storehouse is taken down and the second
   party's castle is taken. Each script ends on a pinned digest.
+  `play/basic-storehouse-refuses-settlers.play` (`--content content/basic`, no install) shows a storehouse whose settlers switch refuses still
+  giving the carrier a road asks for.
 - `layouts/storehouse-goods.jsonc` with four scripts, all with `--content content/basic` and no install:
   - `play/storehouse-goods.play`: goods go to and come from the nearest storage.
   - `play/storehouse-takedown.play`: the Remove button razes a storehouse and refuses the castle.
