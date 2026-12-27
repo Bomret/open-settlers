@@ -41,7 +41,7 @@ wait 0.3
 shot growing-later 26 4 3 2
 
 # The finished house asks for its worker, who waits inside.
-fast-forward boat-builder state makes-boats max 60000
+fast-forward boat-builder state 0x29 max 60000
 wait 0.3
 name hut 26 4 building
 expect-count digger = 0

@@ -9,7 +9,7 @@ expect stock:hammer = 0
 name hut 13 10 building
 shot door 13 10 2 3
 list door
-fast-forward boat-builder state makes-boats max 1000
+fast-forward boat-builder state 0x29 max 1000
 wait 0.3
 expect-count boat-builder = 1
 shot standing 13 10 2 3
