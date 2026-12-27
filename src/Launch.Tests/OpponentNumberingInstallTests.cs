@@ -17,7 +17,7 @@ public sealed class OpponentNumberingInstallTests
             .Catalog.Buildings.Where(entry => entry.OriginalCode is >= 1 and <= 24)
             .ToArray();
 
-        entries.Should().HaveCount(23, because: "the engine has no type for the original's number 3");
+        entries.Should().HaveCount(24, because: "the engine has a type for each of the original's numbers 1 to 24");
         foreach (var entry in entries)
         {
             OpponentNumbering
