@@ -1228,6 +1228,13 @@ public sealed class PlayScript
                 return (null, $"unknown alias '{args[2]}'");
             }
         }
+        else if (NamedThings.IsText(field))
+        {
+            if (args[1] != "=")
+            {
+                return (null, $"'{field}' takes only '=', not '{args[1]}'");
+            }
+        }
         else if (!NamedThings.Numeric(args[2], out wanted))
         {
             return (null, $"'{args[2]}' is not a number");

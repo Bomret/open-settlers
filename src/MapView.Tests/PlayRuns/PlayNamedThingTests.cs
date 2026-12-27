@@ -171,6 +171,53 @@ public sealed class PlayNamedThingTests
         problems.Any(p => p.StartsWith("play/t.play line 3:")).Should().BeTrue();
     }
 
+    // A flag that holds goods, listed as the things of a play run list them.
+    static PlayState WithGoods(Game game, string goods) =>
+        StateOf(game) with
+        {
+            Things =
+            [
+                .. Thing
+                    .Of(game, null)
+                    .Select(thing =>
+                        thing.Kind == ThingId.FlagKind ? thing with { Values = [.. thing.Values, ("goods", goods)] } : thing
+                    ),
+            ],
+        };
+
+    [TestMethod]
+    public void ATextFieldOfAThingComparesAsText()
+    {
+        var game = Castle();
+        var run = new PlayRun(
+            Parse("name f 18 6 flag\nexpect f.goods = grain,log\nexpect f.goods = grain"),
+            () => WithGoods(game, "grain,log"),
+            _out,
+            _ => null
+        );
+        run.Advance(1.0 / 30);
+
+        Problem(run).Should().Contain("expect f.goods = grain failed: actual grain,log");
+    }
+
+    [TestMethod]
+    [DataRow("expect f.goods > grain", "'goods' takes only '=', not '>'")]
+    [DataRow("expect f.carrying < log", "'carrying' takes only '=', not '<'")]
+    public void ATextFieldTakesOnlyEquals(string line, string reason)
+    {
+        var script = Parse("name f 18 6 flag\n" + line);
+
+        string.Join("\n", script.Problems).Should().Be("play/t.play line 2: " + reason);
+    }
+
+    [TestMethod]
+    public void ATextFieldIsRefusedAtAMark()
+    {
+        var game = Castle();
+
+        Problem(Run("name f 18 6 flag\nmark m\nexpect f.goods@m = grain", game)).Should().Contain("shows only now");
+    }
+
     [TestMethod]
     public void NameWithNoMatchFailsAndListsTheNode()
     {
