@@ -852,8 +852,7 @@ public sealed class SettlerFiguresTests
     }
 
     // The carried good's figure word is the walking figure byte plus the table's word for the good (0x43f8ae to 0x43f92a):
-    // the table starts at 0x43f4b7 and its word holds the row in the high byte. **Inferred:** that the carrier's job (0)
-    // with a good in byte 11 in state 3 is the only one drawn so.
+    // the table starts at 0x43f4b7 and its word holds the row in the high byte.
     [TestMethod]
     public void ACarrierCarryingALogIsDrawnWithTheFigureByteOfTheLogAdded()
     {

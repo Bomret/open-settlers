@@ -203,7 +203,7 @@ public sealed class OpenSettlersSourceTests
                 select $"settler/{job}/{kind}"
             );
 
-    // The types a placement builds: the construction milestone's, the six food buildings, and the three military buildings.
+    // The types a placement builds for the basic set: the original's types and the charcoal burner.
     static readonly BuildingType[] Placed =
     [
         BuildingType.Woodcutter,

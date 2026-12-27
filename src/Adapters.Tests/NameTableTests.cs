@@ -94,7 +94,8 @@ public sealed class NameTableTests
     [TestMethod]
     public void TheNameTableHoldsNoBuildingType()
     {
-        // A building type takes its name from its catalog entry (ADR 0020), whose name cites its evidence (BuildingTablesTests).
+        // A building type takes its name from its catalog entry (ADR 0020), whose name cites its evidence
+        // (BuildingTables).
         foreach (var entry in NameTable.Entries)
         {
             entry.Name.Should().NotBe("castle");

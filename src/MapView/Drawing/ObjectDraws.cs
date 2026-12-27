@@ -64,9 +64,11 @@ public static class ObjectDraws
     /// sprite's own header offsets apply where the sprite is drawn. Every object is a term, and a source that has no
     /// image for one draws nothing for it. Resources are no objects and are never drawn. With a
     /// <paramref name="castle"/>, it is drawn at its node, by the progress word of its building (the castle of <paramref name="buildings"/> on its node; <paramref name="otherCastles"/> are the castles of the other players, drawn the same way)
-    /// while it is under construction, and each woodcutter's hut of <paramref name="buildings"/> likewise. An animated object draws its frame at the frame counter <paramref name="counter"/>. A building that burns is
-    /// drawn with the <paramref name="flames"/> of its type right after it (ADR 0021), their phase taken from its countdown at
-    /// the game's clock <paramref name="clock"/>; once the countdown has run out, nothing is drawn for it. A building is drawn where its type is one the placement builds for
+    /// while it is under construction, and each other building of <paramref name="buildings"/> likewise. An animated
+    /// object draws its frame at the frame counter <paramref name="counter"/>. A building that burns is drawn with the
+    /// <paramref name="flames"/> of its type right after it (ADR 0021), their phase taken from its countdown at the
+    /// game's clock <paramref name="clock"/>; once the countdown has run out, nothing is drawn for it. A building is
+    /// drawn where its type is one the placement builds for
     /// <paramref name="catalog"/>, the original's types where none is given.
     /// </summary>
     public static List<ObjectTerm> Of(

@@ -107,7 +107,7 @@ settler of another player on the flag, and the walk of several knights.
 
 State 0x41 (`0x43de75`) is the step from the building's door onto its flag, south-east of it, as state 7 is: the knight waits the step out in
 state 5 and takes up its next state, 0x35. Where a settler of another player stands on the flag the original turns the knight back inside
-(**not ported**, **not emulated**). In state 0x35 the knight walks the free walk along its vector, the walk of [Woodcutting](woodcutting.md#the-free-walk) behind
+(**not ported**, **not emulated**). In state 0x35 the knight walks the free walk along its vector, the walk of [Woodcutting](woodcutting.md#the-walk) behind
 the check for a knight of another player (the fight, [The fight](military-fight.md)). The vector is applied from the building's flag, so a vector from node to
 node ends the walk on the target's flag.
 

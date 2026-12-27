@@ -1,6 +1,6 @@
 # Materials for a building site
 
-This note covers how a building site asks for the planks and stones its type needs. It also covers how the castle hands them out of its stock, how a good on a flag finds the site that asks for it, and how a delivery counts into the site. Addresses and routine names are in the [Program index](program-index.md#construction). The placement that writes the site is in [Build sites](build-sites.md#placing-a-building). The flag's turn that gives a good its destination is in [Goods at a flag](goods.md#the-turn-of-a-flags-goods).
+This note covers how a building site asks for the planks and stones its type needs. It also covers how the castle hands them out of its stock, how a good on a flag finds the site that asks for it, and how a delivery counts into the site. Addresses and routine names are in the [Program index](program-index.md). The placement that writes the site is in [Build sites](build-sites.md#placing-a-building). The flag's turn that gives a good its destination is in [Goods at a flag](goods.md#the-turn-of-a-flags-goods).
 
 **Emulated.** The harness verb `construct:` (`tools/GhidraDump/emulate.py`) is `remove:` with one addition. It runs the phase routine `0x42965c` at the last phase of each cycle, as `Sim_StepPhase` (`0x4291c2`) runs it while the clock runs. Both verbs write the player's default words (`0x445752`) at the game's start. The verbs `mine:`, `gold:`, and `capture:` run the routine too. In a verb that does not run it, the castle hands nothing out.
 
