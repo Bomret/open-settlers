@@ -1,9 +1,10 @@
 # Expected values for settlers that a water road cuts off (docs/rules/settlers.md, "Water roads"), captured from the original program in the
 # emulator (ADR 0008): tools/GhidraDump/emulate.py, the verb remove with the scenario setting tr=, which writes the terrain of a lake (the triangles
 # beside the steps from 16,6 east to 22,6) after the castle and before the flags and the roads, and the setting boatmen=coming, which marks the
-# water road as expecting its boatman, so that no flag asks for one (the engine does not port the request). The roads: a water road from the castle's flag 16,6
-# to 20,6, a land road from 16,6 to 18,9, another from 18,9 to 20,6, and one from 16,6 to 16,8. In each scenario a land road is taken down
-# (r@) while a settler walks over it, so that a water road is his only way on, and in most it is built again (d@). The scenarios:
+# water road as expecting its boatman, so that no flag asks for one: no boatman joins the road, and the lines hold the cut-off settlers alone. The
+# roads: a water road from the castle's flag 16,6 to 20,6, a land road from 16,6 to 18,9, another from 18,9 to 20,6, and one from 16,6 to 16,8. In
+# each scenario a land road is taken down (r@) while a settler walks over it, so that a water road is his only way on, and in most it is built
+# again (d@). The scenarios:
 # geologist-cut-off (g@20,6 sends him), geologist-cut-off-and-rejoined, worker-cut-off (the woodcutter of the hut h@18,9,2), carrier-cut-off (the
 # carrier of the road to 18,9), and knight-cut-off (the knight of the guard hut h@18,9,11). The lines are the verb's output reduced to the tokens m,
 # c, rng, and the settlers, flags, and buildings; a click line keeps class and sound; a pass line that keeps no token is left out. Not production
