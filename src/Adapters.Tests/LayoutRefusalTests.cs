@@ -14,8 +14,8 @@ public sealed class LayoutRefusalTests
         "{\"type\": a stable name, \"x\", \"y\", and for a military building optionally \"knights\": {\"knight-level-0\": 2}} "
         + "(the node of the building, finished with its flag south-east of it, with the castle's knights inside)";
     const string Settler =
-        "{\"job\": \"carrier\", \"state\": \"waiting-on-road\", \"x\", \"y\", \"direction\"} (a flag of the road and "
-        + "the direction the road leaves it)";
+        "{\"job\": \"carrier\" on a land road or \"boatman\" on a water road, \"state\": \"waiting-on-road\", \"x\", \"y\", "
+        + "\"direction\"} (a flag of the road and the direction the road leaves it)";
     const string Good = "{\"x\", \"y\", \"place\": 0 to 7, \"good\": a stable name}";
     const string Directions = "directions must be a list of one or more whole numbers from 0 to 5";
 

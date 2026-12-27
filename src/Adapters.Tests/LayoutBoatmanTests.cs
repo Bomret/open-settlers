@@ -1,5 +1,6 @@
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenSettlers.Application.Testing;
 using OpenSettlers.Domain;
 using static OpenSettlers.Adapters.Testing.LayoutGames;
 using static OpenSettlers.Testing.LayoutText;
@@ -136,8 +137,54 @@ public sealed class LayoutBoatmanTests
     }
 
     [TestMethod]
+    [DataRow("boatman", false)]
+    [DataRow("carrier", true)]
+    public void AStorehouseTakesAWaitingCarrierForItsKeeperAndNoBoatman(string job, bool taken)
+    {
+        // Two of the job, so that the land road to the storehouse leaves one for the keeper.
+        var castle = $$""", "settlers": {"{{job}}": 2}""";
+        const string Road = """
+            "flags": [{"x": 11, "y": 16}],
+            "roads": [{"x": 11, "y": 11, "directions": [2, 2, 2, 2, 2]}]
+            """;
+
+        var game = Applied(castle, Road);
+        // A layout's storehouse stands with its keeper, so this one is placed finished and asks for its own.
+        Huts.Place(game, 10, 15, BuildingType.Storehouse).Should().BeTrue();
+        for (var tick = 0; tick < 6000; tick++)
+        {
+            game.Tick();
+        }
+
+        var storehouse = game.Buildings.Single(building => building.Type == BuildingType.Storehouse);
+        (storehouse.WorkerOnTheWay || storehouse.WorkerInside).Should().Be(taken);
+        Waiting(game, new Boatman()).Should().Be(taken ? 0 : 2);
+    }
+
+    [TestMethod]
     public void ARoadPartLandAndPartWaterFailsTheLoadNamingTheRoad() =>
         Refused("", Built, steps: 2).Should().StartWith("test.jsonc: roads[1]: ");
+
+    [TestMethod]
+    public void AFlagWithWaterAllAroundFailsTheLoadNamingTheFlag()
+    {
+        // The six triangles around the node 14,11 lie in the columns 13 and 14 of its row and of the row above.
+        var pond = new string('g', 13) + "ww" + new string('g', 17);
+        var water = Grid('g', (Above, pond), (Along, pond));
+        var layout = Layout.Read(
+            Text(
+                terrain: water,
+                lower: water,
+                extra: "\n\"castle\": {\"x\": 10, \"y\": 10},\n\"flags\": [{\"x\": 14, \"y\": 11}]"
+            ),
+            "test.jsonc"
+        );
+
+        layout
+            .Layout!.Apply(NewGame(layout.Layout!))
+            .Should()
+            .StartWith("test.jsonc: flags[0]: the original's flag button does not allow a flag on the node");
+    }
 
     [TestMethod]
     public void TheSameLayoutAndTicksGiveTheSameDigest()
